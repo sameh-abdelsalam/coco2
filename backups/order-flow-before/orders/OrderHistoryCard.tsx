@@ -1,0 +1,45 @@
+import { CreditCard, FilePlus2, MessageCircle, Pencil, Printer, Repeat, Truck, Undo2, UserCheck, type LucideIcon } from 'lucide-react';
+import type { FullOrder, OrderEvent } from '@/types';
+import { orderEvents } from '@/lib/order-history';
+
+const ICONS: Record<OrderEvent['kind'], LucideIcon> = {
+  created: FilePlus2,
+  payment: CreditCard,
+  delivery: Truck,
+  carrier: UserCheck,
+  edit: Pencil,
+  message: MessageCircle,
+  label: Printer,
+  return: Undo2,
+  exchange: Repeat,
+};
+
+/** ISO times are shown as a short Arabic date and time; the creation line keeps the order's own date text. */
+const when = (e: OrderEvent) => {
+  if (e.kind === 'created') return e.at;
+  const d = new Date(e.at);
+  return Number.isNaN(d.getTime()) ? e.at : d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+};
+
+/** Activity log of an order on its details page, newest first, as a vertical timeline. */
+export function OrderHistoryCard({ order }: { order: FullOrder }) {
+  const events = orderEvents(order);
+  return (
+    <ol className="relative space-y-3 pr-4 before:absolute before:right-[0.6rem] before:top-1 before:bottom-1 before:w-px before:bg-[#00A844]/30">
+      {events.map((e, i) => {
+        const Icon = ICONS[e.kind];
+        return (
+          <li key={i} className="relative flex items-start gap-3">
+            <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-full bg-[#E5F5EB] text-[#007E33] ring-2 ring-white">
+              <Icon className="h-3 w-3" />
+            </span>
+            <div className="pr-4">
+              <p className="text-xs font-bold text-[#17212F]">{e.text}</p>
+              <p className="text-[11px] text-[#68778A]">{when(e)}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

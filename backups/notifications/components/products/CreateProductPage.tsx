@@ -1,0 +1,109 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
+import { cn } from 'cn';
+import { Switch } from '@/components/ui/switch';
+import { generateProductCode } from '@/lib/products-data';
+import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, UnitInput, inputCls, textareaCls } from '@/components/common/form';
+import { useProductForm } from './use-product-form';
+import { ProductImagesStep } from './ProductImagesStep';
+import { ProductVariantsStep } from './ProductVariantsStep';
+import { ProductStorePageStep } from './ProductStorePageStep';
+import { ProductCategoryStep } from './ProductCategoryStep';
+
+/** Add a product, or edit one when `editId` is given. */
+export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => {
+  const navigate = useNavigate();
+  const form = useProductForm(editId);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const { dims, setDims, published } = form;
+
+  const handleSave = () => {
+    const list = form.save();
+    setErrors(list);
+    if (Object.keys(list).length) {
+      scrollToFirstError();
+      return;
+    }
+    navigate('/products');
+  };
+
+  if (editId && !form.existing) {
+    return <RecordNotFound message="هذا المنتج غير موجود. ربما حُذف." backLabel="العودة إلى المنتجات" onBack={() => navigate('/products')} />;
+  }
+
+  return (
+    <div className="space-y-3 pb-8">
+
+      <Step n={1} title="بيانات المنتج" hint="الاسم والكود والوصف.">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field error={errors.name} label="اسم المنتج">
+            <input value={form.name} onChange={(e) => form.setName(e.target.value)} placeholder="قميص قطن أكسفورد" className={inputCls} />
+          </Field>
+          <Field error={errors.code} label="كود المنتج (SKU)" hint="يُنشأ تلقائيًا، ويمكنك كتابة الكود الخاص بك بدلًا منه.">
+            <div className="flex gap-2">
+              <input
+                value={form.code}
+                onChange={(e) => form.setCode(e.target.value.toUpperCase())}
+                dir="ltr"
+                className={cn(inputCls, 'text-right font-mono')}
+              />
+              <button
+                type="button"
+                onClick={() => form.setCode(generateProductCode())}
+                className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C5CED9] bg-white text-xs font-bold text-[#17212F] hover:bg-[#F1F4F7] cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                كود جديد
+              </button>
+            </div>
+          </Field>
+        </div>
+        <Field label="الوصف (اختياري)">
+          <textarea value={form.description} onChange={(e) => form.setDescription(e.target.value)} rows={3} className={textareaCls} />
+        </Field>
+      </Step>
+
+      <ProductImagesStep images={form.images} setImages={form.setImages} />
+
+      <ProductVariantsStep form={form} errors={errors} />
+
+      <ProductStorePageStep form={form} />
+
+      <Step title="الوزن والمقاسات" hint="اختياري. يساعد شركات الشحن على حساب التكلفة بدقة.">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Field label="الوزن">
+            <UnitInput compact value={dims.weight} onChange={(v) => setDims((d) => ({ ...d, weight: v }))} unit="جرام" label="الوزن" integer />
+          </Field>
+          <Field label="الطول">
+            <UnitInput compact value={dims.length} onChange={(v) => setDims((d) => ({ ...d, length: v }))} unit="سم" label="الطول" />
+          </Field>
+          <Field label="العرض">
+            <UnitInput compact value={dims.width} onChange={(v) => setDims((d) => ({ ...d, width: v }))} unit="سم" label="العرض" />
+          </Field>
+          <Field label="الارتفاع">
+            <UnitInput compact value={dims.height} onChange={(v) => setDims((d) => ({ ...d, height: v }))} unit="سم" label="الارتفاع" />
+          </Field>
+        </div>
+      </Step>
+
+      <ProductCategoryStep form={form} error={errors.category} />
+
+      <Step n={5} title="حالة النشر" hint="المسودة لا تظهر في متجرك حتى تنشرها.">
+        <Switch
+          checked={published}
+          onChange={form.setPublished}
+          label={published ? 'منشور' : 'مسودة'}
+          description={published ? 'سيظهر المنتج في متجرك بعد الحفظ مباشرة.' : 'سيُحفظ المنتج ولن يظهر في متجرك حتى تنشره.'}
+          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+        />
+      </Step>
+
+      <FormActions
+        saveLabel={editId ? 'حفظ التعديلات' : published ? 'حفظ ونشر المنتج' : 'حفظ كمسودة'}
+        onSave={handleSave}
+        onCancel={() => navigate('/products')}
+      />
+    </div>
+  );
+};

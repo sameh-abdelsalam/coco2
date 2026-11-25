@@ -1,0 +1,97 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config holds all runtime configuration loaded from environment variables.
+type Config struct {
+	AppEnv      string
+	AppAddr     string
+	AppSecret   string
+	DatabaseURL string
+	RedisURL    string
+	SMTPHost    string
+	SMTPPort    int
+	MailFrom    string
+	MailName    string
+	WAAddr      string
+	WAToken     string
+	JWTTTL      time.Duration
+}
+
+// Load reads configuration from environment variables and validates required values.
+func Load() (Config, error) {
+	cfg := Config{
+		AppEnv:      envOr("APP_ENV", "development"),
+		AppAddr:     envOr("APP_ADDR", "127.0.0.1:8080"),
+		AppSecret:   os.Getenv("APP_SECRET"),
+		DatabaseURL: os.Getenv("DATABASE_URL"),
+		RedisURL:    os.Getenv("REDIS_URL"),
+		SMTPHost:    envOr("SMTP_HOST", "127.0.0.1"),
+		SMTPPort:    envInt("SMTP_PORT", 25),
+		MailFrom:    envOr("MAIL_FROM", "no-reply@kokoorders.online"),
+		MailName:    envOr("MAIL_FROM_NAME", "koko"),
+		WAAddr:      envOr("WA_ADDR", "127.0.0.1:8090"),
+		WAToken:     os.Getenv("WA_TOKEN"),
+		JWTTTL:      envDuration("JWT_TTL", 24*time.Hour),
+	}
+
+	var errs []string
+	if strings.TrimSpace(cfg.AppSecret) == "" {
+		errs = append(errs, "APP_SECRET is required")
+	} else if cfg.AppEnv != "development" && len(cfg.AppSecret) < 32 {
+		errs = append(errs, "APP_SECRET must be at least 32 characters outside development")
+	}
+	if strings.TrimSpace(cfg.DatabaseURL) == "" {
+		errs = append(errs, "DATABASE_URL is required")
+	}
+	if strings.TrimSpace(cfg.RedisURL) == "" {
+		errs = append(errs, "REDIS_URL is required")
+	}
+	if len(errs) > 0 {
+		return Config{}, errors.New(strings.Join(errs, "; "))
+	}
+	return cfg, nil
+}
+
+func envOr(key, fallback string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func envInt(key string, fallback int) int {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return fallback
+	}
+	return n
+}
+
+func envDuration(key string, fallback time.Duration) time.Duration {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return fallback
+	}
+	return d
+}
+
+// String redacts secrets for safe logging.
+func (c Config) String() string {
+	return fmt.Sprintf("env=%s addr=%s smtp=%s:%d wa=%s", c.AppEnv, c.AppAddr, c.SMTPHost, c.SMTPPort, c.WAAddr)
+}

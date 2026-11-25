@@ -1,0 +1,44 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+
+/**
+ * Global Page Scroll Reset Component
+ * Ensures every new page navigation starts at the initial scroll position (top of the page).
+ * Resets the page viewport and content area without changing the sidebar's own scroll position.
+ */
+export function ScrollToTop() {
+  const { pathname, search, hash } = useLocation();
+
+  useEffect(() => {
+    // If there is an intentional hash anchor, scroll to that anchor if it exists
+    if (hash) {
+      const element = document.getElementById(hash.replace('#', ''));
+      if (element) {
+        element.scrollIntoView();
+        return;
+      }
+    }
+
+    // 1. Reset standard window and document scroll
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: 'instant',
+    });
+
+    if (document.documentElement) {
+      document.documentElement.scrollTop = 0;
+    }
+    if (document.body) {
+      document.body.scrollTop = 0;
+    }
+
+    // The sidebar content is independently scrollable and must retain its position between routes.
+    const pageScrollContainers = document.querySelectorAll('[data-slot="sidebar-inset"]');
+    pageScrollContainers.forEach((el) => {
+      el.scrollTop = 0;
+    });
+  }, [pathname, search]);
+
+  return null;
+}

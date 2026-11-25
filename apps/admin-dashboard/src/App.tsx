@@ -1,0 +1,48 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AppSidebar } from '@/components/app-sidebar';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
+import { ScrollToTop } from '@/components/common/ScrollToTop';
+import { AppHeader } from '@/components/layout/AppHeader';
+import { PageContent } from '@/components/layout/PageContent';
+import type { HomeSubTab } from '@/components/dashboard/HomePage';
+import { useActivePage } from '@/hooks/use-active-page';
+import { PAGE_METADATA } from '@/lib/page-metadata';
+import { useTransferWatcher } from '@/lib/order-flow/transfers';
+import { Toaster } from '@/components/ui/toaster';
+
+/**
+ * App shell: sidebar on the right, sticky header, and the current page below it.
+ * The page wrapper is keyed by the page id so every page plays the motion-page entrance.
+ */
+export function App() {
+  const navigate = useNavigate();
+  const route = useActivePage();
+  const { activePage } = route;
+  // Lives here, not in the home page, so the chosen sub-tab survives leaving the home page.
+  const [homeSubTab, setHomeSubTab] = useState<HomeSubTab>('overview');
+  // Wallet transfers are matched and timed out while the dashboard is open.
+  useTransferWatcher();
+
+  const handleNavigate = (pageId: string) => navigate(pageId === 'home' ? '/' : `/${pageId}`);
+  const currentMeta = PAGE_METADATA[activePage] || PAGE_METADATA.home;
+
+  return (
+    <SidebarProvider defaultOpen={true}>
+      {/* Every route navigation starts at the top of the page. */}
+      <ScrollToTop />
+      <AppSidebar activeId={activePage.split('/')[0]} onNavigateTab={handleNavigate} />
+
+      <SidebarInset className="bg-[#E9EDF2] flex flex-col flex-1 min-w-0 font-['flat-jooza']">
+        <AppHeader meta={currentMeta} onBack={handleNavigate} />
+        <div key={activePage} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
+          <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
+        </div>
+      </SidebarInset>
+      {/* Every notification of the dashboard (saves, errors, deletes, automatic events), bottom left. */}
+      <Toaster />
+    </SidebarProvider>
+  );
+}
+
+export default App;

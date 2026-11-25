@@ -1,0 +1,123 @@
+import { Undo2, X } from 'lucide-react';
+import { SiWhatsapp } from 'react-icons/si';
+import type { FullOrder } from '@/types';
+import { ModalOverlay } from '@/components/ui/modal-overlay';
+import { usePresence } from '@/hooks/use-presence';
+
+/**
+ * Order preview dialog opened from the row's eye button: customer, products, total and carrier,
+ * with shortcuts to print the label, register a return and send the WhatsApp confirmation.
+ * Every shortcut closes the dialog first. Content is kept from the last open order while it fades out.
+ */
+export function OrderPreviewDialog({
+  order,
+  onClose,
+  onPrintLabel,
+  onRegisterReturn,
+  onWhatsApp,
+}: {
+  order: FullOrder | null;
+  onClose: () => void;
+  onPrintLabel: () => void;
+  onRegisterReturn: (order: FullOrder) => void;
+  onWhatsApp: (order: FullOrder) => void;
+}) {
+  const presence = usePresence(order);
+  const shown = presence.value;
+  if (!presence.mounted || !shown) return null;
+
+  return (
+    <ModalOverlay>
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
+        <div className="bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-lg w-full overflow-hidden motion-dialog" data-state={presence.state}>
+          <div className="p-5 border-b border-[#C5CED9] flex items-center justify-between bg-[#F1F4F7]">
+            <div>
+              <h3 className="text-base font-bold text-[#17212F]">تفاصيل الطلب {shown.orderNumber}</h3>
+              <span className="text-xs text-[#526174]">{shown.date}</span>
+            </div>
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-icon bg-white hover:bg-[#F1F4F7] border border-[#C5CED9] flex items-center justify-center text-[#17212F] cursor-pointer transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-6 space-y-4 text-xs text-center">
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-container bg-[#F1F4F7] border border-[#C5CED9]">
+              <div className="text-center">
+                <span className="text-[#526174] block">العميل</span>
+                <span className="font-bold text-[#17212F] block mt-0.5">{shown.customerName}</span>
+                <span className="font-mono text-[#526174] block">{shown.customerPhone}</span>
+              </div>
+              <div className="text-center">
+                <span className="text-[#526174] block">العنوان</span>
+                <span className="font-bold text-[#17212F] block mt-0.5">{shown.customerCity}</span>
+                <span className="text-[#007E33] font-bold block">نسبة الاستلام: {shown.deliverySuccessRate}%</span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-container bg-white border border-[#C5CED9] text-center">
+              <span className="text-[#526174] block font-medium">المنتجات المطلوبة:</span>
+              <p className="font-bold text-[#17212F] mt-1">{shown.itemsSummary}</p>
+              <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#C5CED9]">
+                <span className="text-[#526174]">الإجمالي المستحق:</span>
+                <span className="text-base font-bold text-[#17212F]">
+                  {shown.total} {shown.currency}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-3 rounded-container bg-[#F1F4F7] border border-[#C5CED9]">
+              <div className="text-right">
+                <span className="text-[#526174] block">شركة الشحن والتتبع</span>
+                <span className="font-bold text-[#17212F]">{shown.carrierLabel}</span>
+                <span className="text-[11px] font-mono text-[#526174] block">{shown.trackingNumber}</span>
+              </div>
+              <button
+                onClick={() => {
+                  onClose();
+                  onPrintLabel();
+                }}
+                className="px-3 py-2 bg-[#00A844] text-white rounded-control font-bold hover:bg-[#008F3A] transition cursor-pointer"
+              >
+                طباعة البوليصة
+              </button>
+            </div>
+          </div>
+
+          <div className="p-4 border-t border-[#C5CED9] bg-[#F1F4F7] flex flex-wrap justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onRegisterReturn(shown);
+              }}
+              className="px-4 py-2 bg-white text-[#17212F] hover:bg-[#F1F4F7] border border-[#C5CED9] font-bold rounded-control cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Undo2 className="w-4 h-4 text-rose-600" />
+              تسجيل رفض أو مرتجع أو استبدال
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onWhatsApp(shown);
+              }}
+              className="px-4 py-2 bg-[#E5F5EB] text-[#007E33] hover:bg-[#d6f0de] border border-[#00A844]/30 font-bold rounded-control cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <SiWhatsapp className="w-4 h-4" />
+              إرسال تأكيد واتساب
+            </button>
+            <button
+              onClick={onClose}
+              className="px-4 py-2 bg-white text-[#17212F] hover:bg-[#F1F4F7] border border-[#C5CED9] font-bold rounded-control transition cursor-pointer"
+            >
+              إغلاق
+            </button>
+          </div>
+        </div>
+      </div>
+    </ModalOverlay>
+  );
+}

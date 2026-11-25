@@ -1,0 +1,165 @@
+# 08. Project structure
+
+Last updated: 2026-11-24. Describes the code as it is in `apps/admin-dashboard/src`.
+Rules for the UI and for working are in `CLAUDE.md`; what each screen does is in `07_CURRENT_STATE.md`.
+
+## 1. Folder map
+
+```
+src/
+  main.tsx                 Entry: router, tatweel, renders App
+  App.tsx                  App shell only: sidebar, header, current page (about 40 lines)
+  index.css                Design tokens: colors, radius, motion, font, scrolling
+  types/index.ts           Shared types (FullOrder, LiveOrder, MetricCard, ...)
+  hooks/                   Generic React hooks (no module knowledge)
+  lib/                     Data stores, sample data and pure helpers (no JSX)
+  components/
+    layout/                App shell pieces: AppHeader, PageContent (page switch), NotBuiltPage
+    ui/                    Low-level primitives (shadcn/Radix based, plus our own)
+    data-table/            The smart-table system used by every list page
+    common/                Shared building blocks for pages (forms, list-page pieces, small widgets)
+    <module>/              One folder per module (orders, products, categories, ...)
+    settings/tracking/     The ad tracking tab, one file per card
+```
+
+### 1.1 `hooks/`
+
+| File | What it is for |
+| --- | --- |
+| `use-active-page.ts` | Reads the URL into a page id (`orders`, `orders/new`, `orders/edit`, `payments/app`, `settings`) plus `editId`, `appId`, `settingsTab` |
+| `use-presence.ts` | Keeps a non-Radix dialog mounted while it fades out, and keeps its last content |
+| `use-copy-to-clipboard.ts` | Copy text and show a check mark for a moment; supports a key per row |
+| `use-rows.ts` | Editable list of form rows with add, remove and update |
+| `use-mobile.ts` | Small-screen detection used by the sidebar |
+
+### 1.2 `lib/`
+
+| File | What it holds |
+| --- | --- |
+| `collection.ts` | `createCollection` and `useCollection`: the in-memory store every module uses |
+| `<module>-store.ts` | One store per module (orders, products, categories, customers, discounts, returns, damaged, collections, abandoned carts, integrations, settings) with its statuses and labels |
+| `orders-data.ts`, `products-data.ts` | Sample records and product helpers |
+| `order-catalog.ts` | Governorates and shipping prices, payment channels, known customers |
+| `payment-status.ts` | The 7 order payment statuses (labels and colors) |
+| `page-metadata.ts` | `PAGE_METADATA` (header title, description, back target per page id) and `BUILT_PAGES` |
+| `money.ts` | `CURRENCY` (`ج.م`) and `formatMoney` |
+| `images.ts` | Image upload limits: JPG, PNG, WebP up to 8 MB |
+| `names.ts` | `formatTwoPartName` for short names in tables |
+| `tatweel.ts` | Automatic decorative tatweel for static Arabic text |
+
+### 1.3 `components/data-table/` (import from `@/components/data-table`)
+
+| Export | Use |
+| --- | --- |
+| `useRowSelection` | Row and page select-all with indeterminate state |
+| `useActiveFilters` | Counts active filters; defaults (such as the "today" period) never count |
+| `useRowAccordion` | One open details panel per table: `isOpen(id, panel?)`, `toggle(id, panel)`, `open` |
+| `DataTableToolbar` | First card of a list page: search and the primary create button |
+| `FloatingActionBar`, `TableAction` | Bulk actions for selected rows and filtered results |
+| `ConfirmDialog`, `ActionResultDialog` | Confirmation (every delete) and per-row result of a bulk action |
+| `SelectionCheckbox`, `selectedRowClass` | Row checkbox and the selected row style |
+| `AccordionFields` | Label/value layout inside an accordion row |
+| `StatusChanger` | Status buttons inside an accordion (selected one filled with its color) |
+| `StableBadge`, `textColorOf` | Status text that keeps the width of the longest status |
+| `exportToCsv` | CSV download |
+
+### 1.4 `components/common/`
+
+| File | Exports |
+| --- | --- |
+| `ModulePage.tsx` | `FiltersCard` (filters card with in-card option panels), `StatusTabs`, `TablePagination`, `AccordionCell`, `rowClass`, `DETAILS_ROW`, `Stat` |
+| `form.tsx` | `Step`, `Field`, `UnitInput`, `Chips`, `FieldError`, `FormActions`, `RecordNotFound`, and the classes `inputCls`, `textareaCls`, `smallInputCls`, `addRowBtnCls` |
+| `StatusPill.tsx` | Green or grey status label with an icon ("مربوط" / "غير مربوط") |
+| `CopyField.tsx` | Read-only value with a copy button |
+| `GovernorateSelect.tsx` | Searchable governorate input with a floating list |
+| `delivery-rate.tsx` | Delivery-rate circle and advice text |
+| `ScrollToTop.tsx` | Scrolls to the top on every route change |
+
+### 1.5 `components/ui/`
+
+Primitives: `switch`, `modal-overlay` (every floating window), `floating-range-calendar` and `date-picker` (every date choice), `calendar`, `popover`, `dropdown-menu`, `tooltip`, `sheet`, `sidebar`, `pagination`, `tabs` and the other shadcn files.
+
+## 2. How a module is organised
+
+Every module folder follows the same shape. The orders module is the reference:
+
+```
+components/orders/
+  OrdersManagementPage.tsx   List page: composes the pieces below, owns dialogs and bulk actions
+  order-statuses.ts          Delivery statuses (tabs), their badge and solid colors, changer options
+  orders-list-config.ts      Page size, CSV columns, filter options, matchesOrderFilters, toLiveOrder
+  use-order-filters.tsx      Filter state, FiltersCard definitions, reset and active count
+  OrderRow.tsx               One table row (cells, accordion toggles, row actions)
+  OrderDetailsRow.tsx        The accordion row under an order (customer, delivery rate, products, payment, delivery)
+  OrderProductsPanel.tsx     Products accordion with the order notes
+  OrderPreviewDialog.tsx     Preview dialog (label printing, register a return, WhatsApp confirmation)
+  OrderSourceIcon.tsx        Brand icon of the order source
+  OrderPeriodPanel.tsx       Period presets plus the floating calendar inside the filters card
+  CreateOrderPage.tsx        Create and edit page (editId)
+  WhatsAppConfirmModal.tsx   WhatsApp confirmation dialog
+```
+
+The products create page is split the same way:
+
+```
+components/products/
+  CreateProductPage.tsx      Composes the steps, save and cancel
+  use-product-form.ts        All form state, filled from the product in edit mode; save()
+  product-draft.ts           Draft types, generated SKUs, validateProduct, buildProduct (pure functions)
+  ProductImagesStep.tsx      Step 2: images
+  ProductVariantsStep.tsx    Step 3: single price or main variants with sub-variants
+  ProductStorePageStep.tsx   Optional store page content (features, reasons, FAQ, policies)
+  ProductCategoryStep.tsx    Step 4: category
+  PriceFields.tsx, ImagePicker.tsx, RemoveRowButton.tsx   Small pieces used by the steps
+```
+
+Settings live in `components/settings/`. `SettingsPage.tsx` holds the inner navigation, the draft,
+save and undo. Each tab has its own file: `StoreSettings.tsx`, `StoreDesignOffer.tsx` (style tab),
+`TrackingSettings.tsx` and `ConfirmationSettings.tsx`. The ad tracking tab (`TrackingSettings.tsx`) only composes one file per
+card in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
+fields, `trackingIssues`). Every plain settings card (tracking, confirmation, and the "store running" card) uses `SettingsCard`; collapsible store sections use the `Section` in `StoreSettings.tsx`.
+
+Rules that keep it this way:
+- One job per file. When a file grows past a few hundred lines, split it by responsibility.
+- Statuses, labels, colors and options live in one place (a store or a `*-config`/`*-statuses` file), never in JSX.
+- Pure logic (filtering, validation, building records) goes in plain `.ts` functions, state in a `use-*` hook, markup in components.
+- Before writing a card, field, tab bar, pagination or copy button, use the shared one above.
+
+## 3. How a page is shown
+
+1. `useActivePage` turns the URL into a page id.
+2. `App.tsx` looks the id up in `PAGE_METADATA` for the header and renders `PageContent` inside the
+   page wrapper (`motion-page`, keyed by the page id).
+3. `PageContent` switches on the page id. Ids not in `BUILT_PAGES` show `NotBuiltPage`.
+4. Edit pages get `editId` and are keyed by it, so another record remounts a fresh form.
+
+## 4. Adding a new module (list, create and edit)
+
+Example: a "suppliers" module.
+
+1. **Data**: create `src/lib/suppliers-store.ts` with the record type, its statuses (id, label, color, solid)
+   and `export const suppliersStore = createCollection<Supplier>(SAMPLE)`. Pages read it with
+   `const [suppliers, setSuppliers] = useCollection(suppliersStore)`; never copy it into `useState`.
+2. **List page**: `src/components/suppliers/SuppliersManagementPage.tsx`, in this order:
+   `DataTableToolbar` (search and "إضافة مورد" button to `/suppliers/new`), `FiltersCard`, `StatusTabs`
+   (counts computed from the records), the table (container and cell rules in `CLAUDE.md` section 5,
+   `rowClass`, `AccordionCell`, `DETAILS_ROW`, `useRowAccordion`, `useRowSelection`), `TablePagination`,
+   `FloatingActionBar`, and `ConfirmDialog` for deletes. Row actions: edit (navigates to
+   `/suppliers/<id>/edit`), preview, delete. Move statuses into the store and long helpers into
+   `suppliers-list-config.ts` as the orders module does.
+3. **Create and edit page**: `src/components/suppliers/CreateSupplierPage.tsx` taking `editId?: string`.
+   Build it from `Step`, `Field`, `inputCls`, `UnitInput`, `Chips` and the shared `Switch`; show
+   errors under each field (`Field error=` or `FieldError`), `FormActions` at the bottom, and `RecordNotFound` when `editId` has no record.
+   Dates use `FloatingRangeCalendar` or `DateRangePicker`; long lists use a searchable input.
+4. **Route**: in `src/lib/page-metadata.ts` add `suppliers`, `suppliers/new` and `suppliers/edit`
+   (the last two with `backTo: 'suppliers'`) and add the three ids to `BUILT_PAGES`. In
+   `src/hooks/use-active-page.ts` add `suppliers` to `EDIT_ROUTE`. In
+   `src/components/layout/PageContent.tsx` add the three cases (the edit one with `key={editId} editId={editId}`).
+5. **Menu**: add an entry to the sidebar list in `src/components/app-sidebar.tsx`
+   (`{ id: 'suppliers', title: 'إدارة الموردين', url: '/suppliers', icon: ... }`).
+6. **Check and document**: run `npx tsc --noEmit -p tsconfig.app.json` and `npm run build` in
+   `apps/admin-dashboard`, then describe the module in `docs/07_CURRENT_STATE.md`.
+
+A page that is not a module (for example a report) only needs steps 4 and 5 with a single id.
+An app-store style page (like payments and shipping) reuses `AppStorePage` from
+`components/payments/PaymentAppsPage.tsx` and its data in `integrations-store.ts`.

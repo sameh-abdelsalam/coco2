@@ -1,0 +1,134 @@
+package orders
+
+type OrderItem struct {
+	Name      string  `json:"name"`
+	Variant   string  `json:"variant,omitempty"`
+	Quantity  int     `json:"quantity"`
+	UnitPrice float64 `json:"unitPrice"`
+	Image     string  `json:"image,omitempty"`
+}
+
+type OrderEvent struct {
+	At   string `json:"at"`
+	Kind string `json:"kind"`
+	Text string `json:"text"`
+}
+
+type MoneyEntry struct {
+	ID        string  `json:"id"`
+	At        string  `json:"at"`
+	Kind      string  `json:"kind"` // transfer | credit | cod_collected | refund | remittance | compensation | charge
+	Amount    float64 `json:"amount"`
+	Fee       float64 `json:"fee,omitempty"`
+	Channel   string  `json:"channel,omitempty"`
+	Reference string  `json:"reference,omitempty"`
+	By        string  `json:"by,omitempty"`
+	Note      string  `json:"note,omitempty"`
+}
+
+type TransferCheck struct {
+	State      string  `json:"state"` // awaiting | checking | matched | failed
+	Amount     float64 `json:"amount"`
+	Channel    string  `json:"channel"`
+	Deadline   string  `json:"deadline"`
+	Reference  string  `json:"reference,omitempty"`
+	FailReason string  `json:"failReason,omitempty"`
+	RemindedAt string  `json:"remindedAt,omitempty"`
+}
+
+type ConfirmationCheck struct {
+	State        string `json:"state"`   // manual | sending | waiting_reply | no_reply | change_requested | declined | send_failed | call_needed | confirmed
+	Channel      string `json:"channel"` // whatsapp | phone | trusted | manual
+	SentAt       string `json:"sentAt,omitempty"`
+	CustomerNote string `json:"customerNote,omitempty"`
+}
+
+type LostRecord struct {
+	Kind          string   `json:"kind"`   // lost | damaged
+	Bearer        string   `json:"bearer"` // carrier | store | split
+	CarrierAmount *float64 `json:"carrierAmount,omitempty"`
+	GoodsCost     float64  `json:"goodsCost"`
+	ShippingCost  float64  `json:"shippingCost"`
+	Resolution    string   `json:"resolution,omitempty"` // resend | refund
+	ResendOrderID string   `json:"resendOrderId,omitempty"`
+}
+
+type OrderAttribution struct {
+	Source      string `json:"source,omitempty"`
+	Medium      string `json:"medium,omitempty"`
+	Campaign    string `json:"campaign,omitempty"`
+	Content     string `json:"content,omitempty"`
+	Term        string `json:"term,omitempty"`
+	ClickID     string `json:"clickId,omitempty"`
+	LandingPage string `json:"landingPage,omitempty"`
+}
+
+type FullOrder struct {
+	ID                      string             `json:"id"`
+	OrderNumber             string             `json:"orderNumber"`
+	Date                    string             `json:"date"`
+	Channel                 string             `json:"channel,omitempty"` // store | manual
+	Source                  string             `json:"source"`
+	SourceLabel             string             `json:"sourceLabel"`
+	SourceColor             string             `json:"sourceColor"`
+	CustomerName            string             `json:"customerName"`
+	CustomerPhone           string             `json:"customerPhone"`
+	CustomerCity            string             `json:"customerCity"`
+	CustomerAltPhone        string             `json:"customerAltPhone,omitempty"`
+	CustomerGovernorate     string             `json:"customerGovernorate,omitempty"`
+	CustomerArea            string             `json:"customerArea,omitempty"`
+	CustomerAddress         string             `json:"customerAddress,omitempty"`
+	CustomerDeliveredOrders *int               `json:"customerDeliveredOrders,omitempty"`
+	CustomerRefusedOrders   *int               `json:"customerRefusedOrders,omitempty"`
+	CustomerOpenOrders      *int               `json:"customerOpenOrders,omitempty"`
+	Items                   []OrderItem        `json:"items,omitempty"`
+	DeliverySuccessRate     int                `json:"deliverySuccessRate"`
+	ItemsCount              int                `json:"itemsCount"`
+	ItemsSummary            string             `json:"itemsSummary"`
+	Total                   float64            `json:"total"`
+	Currency                string             `json:"currency"`
+	PaymentMethod           string             `json:"paymentMethod"` // online | cod
+	PaymentStatus           string             `json:"paymentStatus"`
+	PaymentStatusLabel      string             `json:"paymentStatusLabel"`
+	DeliveryStatus          string             `json:"deliveryStatus"`
+	DeliveryStatusLabel     string             `json:"deliveryStatusLabel"`
+	StatusView              string             `json:"statusView,omitempty"`
+	PaymentPlan             string             `json:"paymentPlan,omitempty"` // cod | wallet | deposit
+	DepositAmount           float64            `json:"depositAmount,omitempty"`
+	Transfer                *TransferCheck     `json:"transfer,omitempty"`
+	Ledger                  []MoneyEntry       `json:"ledger,omitempty"`
+	PreviousDue             float64            `json:"previousDue,omitempty"`
+	DiscountCode            string             `json:"discountCode,omitempty"`
+	CodeDiscount            float64            `json:"codeDiscount,omitempty"`
+	ConfirmedBy             string             `json:"confirmedBy,omitempty"` // manual | auto
+	CancelledBy             string             `json:"cancelledBy,omitempty"` // manual | auto
+	Lost                    *LostRecord        `json:"lost,omitempty"`
+	Confirmation            *ConfirmationCheck `json:"confirmation,omitempty"`
+	StockHeld               bool               `json:"stockHeld,omitempty"`
+	Carrier                 string             `json:"carrier"`
+	PaymentChannel          string             `json:"paymentChannel,omitempty"`
+	PaidAmount              float64            `json:"paidAmount,omitempty"`
+	ShippingFee             float64            `json:"shippingFee,omitempty"`
+	CustomerHasWhatsApp     *bool              `json:"customerHasWhatsApp,omitempty"`
+	Notes                   string             `json:"notes,omitempty"`
+	CarrierLabel            string             `json:"carrierLabel"`
+	TrackingNumber          string             `json:"trackingNumber"`
+	Attribution             *OrderAttribution  `json:"attribution,omitempty"`
+	History                 []OrderEvent       `json:"history,omitempty"`
+}
+
+type MoneySummaryResult struct {
+	Plan            string  `json:"plan"`
+	Transferred     float64 `json:"transferred"`
+	Collected       float64 `json:"collected"`
+	Refunded        float64 `json:"refunded"`
+	Net             float64 `json:"net"`
+	PrepaidRequired float64 `json:"prepaidRequired"`
+	PrepaidMissing  float64 `json:"prepaidMissing"`
+	DueOnDelivery   float64 `json:"dueOnDelivery"`
+	HeldByCarrier   float64 `json:"heldByCarrier"`
+	RemittedNet     float64 `json:"remittedNet"`
+	RemittanceFees  float64 `json:"remittanceFees"`
+	Compensation    float64 `json:"compensation"`
+	Charges         float64 `json:"charges"`
+}

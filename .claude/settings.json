@@ -1,0 +1,32 @@
+{
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": false,
+    "openseo@openseo": false,
+    "geo-optimizer@geoready": false
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/graphify-update.mjs\"",
+            "async": true,
+            "timeout": 150
+          }
+        ]
+      }
+    ]
+  }
+}

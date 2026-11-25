@@ -1,0 +1,80 @@
+package customers
+
+import (
+	"errors"
+	"math"
+	"regexp"
+	"strings"
+)
+
+// PhoneError is the one wrong-number message, identical to PHONE_ERROR in the dashboard (src/lib/phone.ts).
+const PhoneError = "رقم الهاتف غير صحيح.\nرقم الهاتف المصري 11 رقمًا ويبدأ بـ 010 أو 011 أو 012 أو 015."
+
+var egyptMobileRe = regexp.MustCompile(`^01[0125]\d{8}$`)
+
+var (
+	ErrNotFound    = errors.New("العميل غير موجود.")
+	ErrPhoneExists = errors.New("رقم الموبايل مسجّل لعميل آخر بالفعل.")
+)
+
+// NormalizePhone keeps digits only and turns Arabic-Indic digits into Latin ones, like phoneDigits in the dashboard.
+func NormalizePhone(p string) string {
+	var b strings.Builder
+	for _, r := range p {
+		switch {
+		case r >= '0' && r <= '9':
+			b.WriteRune(r)
+		case r >= '٠' && r <= '٩':
+			b.WriteRune('0' + (r - '٠'))
+		}
+	}
+	return b.String()
+}
+
+// IsEgyptMobile reports an 11-digit number starting with 010, 011, 012 or 015.
+func IsEgyptMobile(p string) bool {
+	return egyptMobileRe.MatchString(NormalizePhone(p))
+}
+
+// Customer mirrors the dashboard Customer type field by field.
+type Customer struct {
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	Phone           string `json:"phone"`
+	AltPhone        string `json:"altPhone,omitempty"`
+	HasWhatsApp     bool   `json:"hasWhatsApp"`
+	Governorate     string `json:"governorate"`
+	Address         string `json:"address"`
+	DeliveredOrders int    `json:"deliveredOrders"`
+	RefusedOrders   int    `json:"refusedOrders"`
+	ReturnedOrders  int    `json:"returnedOrders,omitempty"`
+	OpenOrders      int    `json:"openOrders"`
+	Notes           string `json:"notes,omitempty"`
+}
+
+// DeliveryRateOf is the delivery rate in percent; a customer without history counts as 100%.
+func DeliveryRateOf(c Customer) int {
+	done := c.DeliveredOrders + c.RefusedOrders
+	if done == 0 {
+		return 100
+	}
+	return int(math.Round(float64(c.DeliveredOrders) / float64(done) * 100))
+}
+
+// Validate returns one message per field for the create and edit forms.
+func Validate(c Customer) map[string]string {
+	errs := map[string]string{}
+	if strings.TrimSpace(c.Name) == "" {
+		errs["name"] = "اكتب اسم العميل."
+	}
+	if !IsEgyptMobile(c.Phone) {
+		errs["phone"] = PhoneError
+	}
+	if c.AltPhone != "" && !IsEgyptMobile(c.AltPhone) {
+		errs["altPhone"] = PhoneError
+	}
+	if strings.TrimSpace(c.Governorate) == "" {
+		errs["governorate"] = "اختر المحافظة."
+	}
+	return errs
+}

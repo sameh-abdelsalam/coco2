@@ -1,0 +1,129 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/redis/go-redis/v9"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/config"
+	"koko/services/api/internal/customers"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/discounts"
+	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/platform/logger"
+	"koko/services/api/internal/platform/ratelimit"
+	"koko/services/api/migrations"
+)
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		panic(err)
+	}
+	log := logger.New(cfg.AppEnv)
+	log.Info("starting koko-api", "config", cfg.String())
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := db.OpenPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		log.Error("database connection failed", "error", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	if err := db.MigrateUp(ctx, pool, migrations.FS); err != nil {
+		log.Error("database migration failed", "error", err)
+		os.Exit(1)
+	}
+
+	rdbOpts, err := redis.ParseURL(cfg.RedisURL)
+	if err != nil {
+		log.Error("redis url invalid", "error", err)
+		os.Exit(1)
+	}
+	rdb := redis.NewClient(rdbOpts)
+	defer func() { _ = rdb.Close() }()
+	if err := rdb.Ping(ctx).Err(); err != nil {
+		log.Error("redis ping failed", "error", err)
+		os.Exit(1)
+	}
+
+	authStore := auth.NewPGStore(pool)
+	pinGate := auth.NewPINGate(auth.NewRedisPinLockStore(rdb))
+	limiter := ratelimit.NewRedisLimiter(rdb)
+	authHandler := auth.NewHandler(authStore, pinGate, limiter, cfg.AppSecret, cfg.JWTTTL)
+	catalogHandler := catalog.NewHandler(catalog.NewPGStore(pool))
+	customersHandler := customers.NewHandler(customers.NewPGStore(pool))
+	discountsHandler := discounts.NewHandler(discounts.NewPGStore(pool))
+
+	r := chi.NewRouter()
+	r.Use(middleware.Recoverer)
+	r.Use(httpx.RequestLogger(log))
+
+	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		if err := pool.Ping(r.Context()); err != nil {
+			httpx.Error(w, http.StatusServiceUnavailable, "db_down", "قاعدة البيانات غير متاحة.", nil)
+			return
+		}
+		if err := rdb.Ping(r.Context()).Err(); err != nil {
+			httpx.Error(w, http.StatusServiceUnavailable, "redis_down", "خدمة الذاكرة المؤقتة غير متاحة.", nil)
+			return
+		}
+		httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+
+	r.Route("/api/v1", func(r chi.Router) {
+		r.Post("/auth/register", authHandler.Register)
+		r.Post("/auth/login", authHandler.Login)
+		r.Post("/auth/logout", authHandler.Logout)
+
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireAuth(cfg.AppSecret))
+			r.Get("/auth/me", authHandler.Me)
+
+			r.Route("/admin", func(r chi.Router) {
+				r.Post("/pin/verify", authHandler.VerifyOwnerPIN)
+				catalogHandler.Routes(r)
+				customersHandler.Routes(r)
+				discountsHandler.Routes(r)
+
+				r.Group(func(r chi.Router) {
+					r.Use(auth.RequireRole("owner"))
+					r.Get("/employees", authHandler.ListEmployees)
+					r.Post("/employees", authHandler.CreateEmployee)
+					r.Put("/pin", authHandler.SetOwnerPIN)
+				})
+			})
+		})
+	})
+
+	srv := &http.Server{
+		Addr:              cfg.AppAddr,
+		Handler:           r,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Error("http server error", "error", err)
+			stop()
+		}
+	}()
+
+	<-ctx.Done()
+	log.Info("shutting down koko-api")
+	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_ = srv.Shutdown(shutCtx)
+}

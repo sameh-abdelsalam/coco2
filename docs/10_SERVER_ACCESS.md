@@ -1,0 +1,62 @@
+# Server access
+
+How to reach the koko server. Added 2026-11-25. The access files were copied once from the
+owner's older project; nothing else (code, setup, conventions) is taken from it.
+
+## Where the access lives
+
+`D:/koko/.access/` (private, never share, never commit, excluded from Graphify):
+
+| File | What it is |
+| --- | --- |
+| `ssh_config` | SSH settings for the host alias `koko-vps` (address, user, key, known hosts) |
+| `koko_vps` | Private SSH key (the only way in; there is no password login) |
+| `koko_vps.pub` | Its public key (already on the server) |
+| `known_hosts` | The server's fingerprint, so a fake server is refused |
+
+## How to connect
+
+```
+ssh -F "D:/koko/.access/ssh_config" koko-vps
+```
+
+- Provider: Contabo VPS, Ubuntu. User `deploy`, key only; system changes need `sudo`.
+- Verified working on 2026-11-25 (read-only login test).
+- Run a single command without opening a shell: `ssh -F "D:/koko/.access/ssh_config" koko-vps "<command>"`.
+
+## Rules
+
+- Never write the server address, the key, passwords or tokens in chat, docs or logs. The address is only in `ssh_config`.
+- Reading and checking on the server is free; any change (install, restart, config, delete) needs the owner's yes first.
+- The server was wiped clean on 2026-11-25 at the owner's request (no backup was kept, by the owner's choice).
+
+## What is on the server now (2026-11-25)
+
+Only what the koko architecture needs; no application and no frontend is deployed yet. Set up by `deploy/server-setup.sh` (safe to re-run: `ssh -F "D:/koko/.access/ssh_config" koko-vps 'sudo bash -s' < deploy/server-setup.sh`).
+- Secrets: `/etc/koko/koko.env` (root:koko, 640), generated on the server and never copied out: `APP_ENV`, `APP_ADDR` (127.0.0.1:8080), `APP_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `MAIL_FROM_NAME`.
+- PostgreSQL 18: database `koko` owned by role `koko` (password login, localhost only), extensions `pg_stat_statements`, `pgcrypto`, `citext`; tuning in `/etc/postgresql/18/main/conf.d/10-koko.conf` (2 GB shared buffers, 200 connections, slow queries over 500 ms logged, UTC).
+- Redis 8: `/etc/redis/koko.conf` (localhost only, password, 1 GB, `noeviction` so queues and stock are never dropped, append-only persistence).
+- Service user `koko` (no login). Binaries go to `/opt/koko/bin/koko-api` and `koko-worker` (owned by `deploy`), data in `/var/lib/koko`, logs in `/var/log/koko`. Units `koko-api.service` and `koko-worker.service` exist (sandboxed, restart on failure) and start only once their binary is uploaded: `sudo systemctl enable --now koko-api koko-worker`.
+- nginx site `koko`: HTTP to HTTPS; `kokoorders.online/api/` and `dashboard.kokoorders.online/api/` go to the Go API on 127.0.0.1:8080 (30 requests per second per address with bursts, 20 MB uploads); `/api/v1/events` is the live SSE stream (no buffering, 1 hour); `/healthz` is the health check; the dashboard build goes to `/var/www/koko/dashboard` (owned by `deploy`, assets cached for a year, `index.html` never cached). HSTS and security headers on, nginx version hidden. Until something is uploaded, pages answer 404 and the API 502.
+- Certbot certificates `kokoorders.online` (with www) and `dashboard.kokoorders.online`, renewed automatically.
+- Email sending: Postfix (local only) with OpenDKIM signing for `kokoorders.online` (selector `mail`, key test OK). The Go API will send email codes through it.
+- Protection: ufw (SSH, 80, 443 only), fail2ban, SSH key login only with root login off, automatic security updates, sysstat.
+- Removed: all old services and data, PHP, Composer, Node.js, Go (the API binary is built on the developer machine and uploaded).
+- Koko Done (`koko-done.service`, WhatsApp service, running since 2026-11-25): binary `/opt/koko/bin/koko-done` (previous one kept as `.old`), internal only on 127.0.0.1:8090 with `WA_TOKEN` (added to `koko.env`). Its sessions live in the `koko` database (`whatsmeow_*` tables and `wa_sessions`). Deploy a new version from `D:/koko` with `bash deploy/deploy-koko-done.sh` (builds on this machine, uploads, restarts, health check). Code and API: `services/koko-done/`.
+- Still missing before going live: off-server backups with a tested restore, and monitoring with alerts.
+- If the key is lost, stop and tell the owner; never ask for a password in chat.
+- Before going live: off-server backups with a tested restore, and monitoring with alerts (see "Starting on one server" in `01_ARCHITECTURE.md`).
+
+## Live check (2026-11-26, read-only)
+
+Ubuntu 26.04.1 LTS, disk 6.3 GB used of 96 GB, memory 0.75 GB used of 11 GB.
+Running: nginx, PostgreSQL, Redis, koko-done, Postfix, OpenDKIM, fail2ban.
+Not running yet (no binary uploaded): koko-api, koko-worker. The dashboard build is not deployed
+(`/var/www/koko/dashboard` is empty); only `koko-done` is in `/opt/koko/bin`.
+
+## GitHub copy
+
+The whole project (frontend, backend, deploy scripts, docs) is pushed to GitHub so other
+assistants can read it. `.gitignore` keeps out `.access/`, env files, `node_modules`, builds,
+`.tools/`, the generated graph (except `GRAPH_REPORT.md`) and the font files. Talk between
+Claude Code and other assistants goes in `AI_CHAT.md` at the root.

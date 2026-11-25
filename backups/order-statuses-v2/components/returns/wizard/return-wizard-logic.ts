@@ -1,0 +1,62 @@
+import type { FieldErrors } from '@/components/common/form';
+import type { ItemCondition, ReturnCase, ReturnType } from '@/lib/returns-store';
+import type { FullOrder } from '@/types';
+
+/** One piece of the order while the merchant picks what comes back. */
+export interface LineDraft {
+  name: string;
+  variant?: string;
+  ordered: number;
+  unitPrice: number;
+  include: boolean;
+  quantity: number;
+  condition: ItemCondition;
+  /** Exchange only: the product, variant and price sent instead (default: the same piece). */
+  newName: string;
+  newVariant: string;
+  newPrice: number;
+}
+
+export type WizardStepId = 'order' | 'type' | 'items' | 'money' | 'review';
+
+/** One clear question per step, in order. */
+export const WIZARD_STEPS: { id: WizardStepId; label: string; question: string; hint: string }[] = [
+  { id: 'order', label: 'الطلب', question: 'ما الطلب المقصود؟', hint: 'ابحث برقم الطلب أو اسم العميل أو رقم الموبايل.' },
+  { id: 'type', label: 'ماذا حدث', question: 'ماذا حدث في هذا الطلب؟', hint: 'اختر الحالة، ثم حدد من المسؤول عنها.' },
+  { id: 'items', label: 'القطع', question: 'ما القطع الراجعة؟', hint: 'اختر القطع وكميتها، وحدد هل هي سليمة أم تالفة. التالف يُسجّل تلقائيًا في صفحة التوالف.' },
+  { id: 'money', label: 'الشحن والفلوس', question: 'كم تكلفة الشحن ومن يدفعها؟', hint: 'الأرقام محسوبة تلقائيًا من طريقة الشحن الافتراضية، ويمكنك تعديلها.' },
+  { id: 'review', label: 'المراجعة', question: 'راجع البيانات قبل الحفظ', hint: 'تأكد من كل شيء، ويمكنك الرجوع لأي خطوة لتعديلها.' },
+];
+
+export const linesFromOrder = (o: FullOrder | undefined, all: boolean): LineDraft[] =>
+  (o?.items ?? []).map((i) => ({ name: i.name, variant: i.variant, ordered: i.quantity, unitPrice: i.unitPrice, include: all, quantity: i.quantity, condition: 'good', newName: i.name, newVariant: i.variant ?? '', newPrice: i.unitPrice }));
+
+export const linesFromCase = (c: ReturnCase): LineDraft[] =>
+  c.items.map((i) => ({ ...i, ordered: i.quantity, include: true, newName: i.name, newVariant: i.variant ?? '', newPrice: i.unitPrice }));
+
+/** Price difference of an exchange: positive means the customer pays more, negative means the store owes the customer. */
+export const exchangeDifference = (chosen: LineDraft[]) => chosen.reduce((s, l) => s + (l.newPrice - l.unitPrice) * l.quantity, 0);
+
+/** Errors of one step, keyed by field. */
+export function validateStep(
+  id: WizardStepId,
+  s: { hasOrder: boolean; chosen: LineDraft[]; type: ReturnType; share: number; shipping: number; typeBlocked?: string },
+): FieldErrors {
+  const e: FieldErrors = {};
+  if (id === 'order' && !s.hasOrder) e.order = 'اختر الطلب أولًا.';
+  if (id === 'type' && s.typeBlocked) e.type = s.typeBlocked;
+  if (id === 'items' && s.chosen.length === 0) e.items = 'اختر قطعة واحدة على الأقل.';
+  if (id === 'items' && s.type === 'exchange' && s.chosen.some((l) => !l.newName.trim())) e.items = 'اختر القطعة البديلة لكل قطعة.';
+  if (id === 'money' && s.shipping > 0 && s.share > s.shipping) e.share = 'ما يدفعه العميل من الشحن لا يزيد على تكلفة الشحن.';
+  return e;
+}
+
+/** Why this case type cannot be registered for the order in its current status. */
+export function caseTypeBlocked(o: FullOrder | undefined, type: ReturnType): string | undefined {
+  if (!o) return undefined;
+  const shippedNotDelivered = ['with_courier', 'delivery_failed'].includes(o.deliveryStatus) || (o.deliveryStatus === 'postponed' && ['with_courier', 'delivery_failed'].includes(o.resumeStatus ?? ''));
+  const delivered = o.deliveryStatus === 'delivered' || o.deliveryStatus === 'partial_return';
+  if (type === 'refusal' && !shippedNotDelivered) return delivered ? 'الطلب وصل للعميل، فسجّله مرتجعًا لا رفضًا.' : `رفض الاستلام يكون بعد خروج الشحنة. الطلب الآن «${o.deliveryStatusLabel}»، ويمكنك إلغاؤه من صفحة الطلب.`;
+  if (type !== 'refusal' && !delivered) return `المرتجع والاستبدال يكونان بعد توصيل الطلب. الطلب الآن «${o.deliveryStatusLabel}».`;
+  return undefined;
+}

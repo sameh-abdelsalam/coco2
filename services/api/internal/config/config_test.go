@@ -1,0 +1,46 @@
+package config
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestLoad(t *testing.T) {
+	t.Run("missing required env", func(t *testing.T) {
+		t.Setenv("APP_ENV", "production")
+		t.Setenv("APP_SECRET", "")
+		t.Setenv("DATABASE_URL", "")
+		t.Setenv("REDIS_URL", "")
+		if _, err := Load(); err == nil {
+			t.Fatal("expected error when required env vars are missing")
+		}
+	})
+
+	t.Run("short secret rejected outside development", func(t *testing.T) {
+		t.Setenv("APP_ENV", "production")
+		t.Setenv("APP_SECRET", "short")
+		t.Setenv("DATABASE_URL", "postgres://localhost/koko")
+		t.Setenv("REDIS_URL", "redis://localhost:6379/0")
+		_, err := Load()
+		if err == nil || !strings.Contains(err.Error(), "32 characters") {
+			t.Fatalf("expected short secret error, got %v", err)
+		}
+	})
+
+	t.Run("valid production config", func(t *testing.T) {
+		t.Setenv("APP_ENV", "production")
+		t.Setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
+		t.Setenv("DATABASE_URL", "postgres://user:pass@localhost/koko")
+		t.Setenv("REDIS_URL", "redis://:secret@localhost:6379/0")
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.AppAddr != "127.0.0.1:8080" {
+			t.Fatalf("unexpected default addr: %s", cfg.AppAddr)
+		}
+		if strings.Contains(cfg.String(), "0123456789abcdef") || strings.Contains(cfg.String(), "pass") {
+			t.Fatalf("String() leaked secret: %s", cfg.String())
+		}
+	})
+}

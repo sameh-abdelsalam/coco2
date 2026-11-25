@@ -1,0 +1,59 @@
+import { AccordionFields } from '@/components/data-table';
+import { formatMoney } from '@/lib/money';
+import { MONEY_KIND_LABELS, moneySummary } from '@/lib/order-flow/ledger';
+import { refundDue } from '@/lib/order-flow/rules';
+import { getIntegrationName } from '@/lib/order-flow/payment-options';
+import type { FullOrder } from '@/types';
+import { OrderActionsBar } from './actions/OrderActionsBar';
+
+const PLAN_LABELS = { cod: 'الدفع عند الاستلام', wallet: 'تحويل كامل على المحفظة', deposit: 'دفع جزئي بالتحويل والباقي عند الاستلام' };
+const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+
+/** The order's money: plan, what came in and went out (from the ledger), what is still due, and the money actions. */
+export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?: boolean }) {
+  const m = moneySummary(order);
+  const due = refundDue(order);
+  const t = order.transfer;
+  return (
+    <div className="space-y-3">
+      <AccordionFields
+        fields={[
+          { label: 'طريقة الدفع', value: PLAN_LABELS[m.plan] },
+          { label: 'إجمالي الطلب', value: formatMoney(order.total) },
+          { label: m.plan === 'deposit' ? 'الدفع الجزئي المطلوب' : 'المطلوب تحويله', value: m.prepaidRequired ? formatMoney(m.prepaidRequired) : undefined },
+          { label: 'وصل من العميل', value: formatMoney(m.transferred + m.collected) },
+          { label: 'يحصّله المندوب', value: formatMoney(m.dueOnDelivery) },
+          { label: 'مع شركة الشحن', value: m.heldByCarrier ? formatMoney(m.heldByCarrier) : undefined },
+          { label: 'رُدّ للعميل', value: m.refunded ? formatMoney(m.refunded) : undefined },
+        ]}
+      />
+      {t && m.prepaidMissing > 0 && (
+        <p className="text-[11px] text-center text-[#526174]">
+          تحويل {formatMoney(m.prepaidMissing)} عبر {getIntegrationName(t.channel)}
+          {t.state === 'awaiting' && ` قبل ${new Date(t.deadline).toLocaleTimeString('ar-EG', { timeStyle: 'short' })}`}
+          {t.reference && `، رقم العملية ${t.reference}`}
+          {t.failReason && ` - ${t.failReason}`}
+        </p>
+      )}
+      {due > 0 && <p className="rounded-container bg-amber-50 text-amber-800 p-2 text-xs font-bold text-center">مستحق للعميل {formatMoney(due)}</p>}
+      {!compact && (order.ledger ?? []).length > 0 && (
+        <ul className="text-xs">
+          {(order.ledger ?? []).map((e) => (
+            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-[#00A844]/15 last:border-b-0">
+              <span className="font-bold text-[#17212F]">{MONEY_KIND_LABELS[e.kind]}</span>
+              <span className={e.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-[#007E33]'}>
+                {e.kind === 'refund' ? '-' : ''}
+                {formatMoney(e.amount)}
+                {e.fee ? ` (رسوم ${formatMoney(e.fee)})` : ''}
+              </span>
+              <span className="text-[#68778A]">
+                {[e.channel && getIntegrationName(e.channel), e.reference, e.by === 'auto' ? 'تلقائي' : e.by, when(e.at)].filter(Boolean).join(' - ')}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <OrderActionsBar inline order={order} group="money" />
+    </div>
+  );
+}

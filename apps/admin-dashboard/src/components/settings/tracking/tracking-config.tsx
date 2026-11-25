@@ -1,0 +1,75 @@
+import React from 'react';
+import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
+import { RECENT_TRACKING_EVENTS, type AdPlatform, type PixelSetting, type PurchaseMoment, type StoreSettings } from '@/lib/settings-store';
+
+export type Tracking = StoreSettings['tracking'];
+/** Props every tracking card receives from the settings page. */
+export interface TrackingCardProps {
+  t: Tracking;
+  set: (p: Partial<Tracking>) => void;
+}
+
+/** Name of the platform sending server-side events, shown in hints. */
+export const PLATFORM_NAME = 'كوكو أوردرز';
+
+export interface PlatformDef {
+  key: AdPlatform;
+  name: string;
+  hint: string;
+  icon: React.ReactNode;
+  /** Order `source` value whose orders count for this platform. */
+  source: string;
+}
+
+/** The ad platforms a store can connect, in display order. */
+export const PLATFORMS: PlatformDef[] = [
+  {
+    key: 'meta',
+    name: 'ميتا (فيسبوك وإنستجرام)',
+    hint: `يُضاف البكسل إلى المتجر تلقائيًا، ورمز الوصول (Token) يجعل الشراء يُرسل من ${PLATFORM_NAME} أيضًا، وهذا أدق ويتجاوز مانعات الإعلانات.`,
+    icon: <SiMeta className="w-5 h-5 text-[#0866FF]" />,
+    source: 'meta',
+  },
+  { key: 'tiktok', name: 'تيك توك', hint: 'البكسل وواجهة الأحداث (Events API).', icon: <SiTiktok className="w-5 h-5 text-[#17212F]" />, source: 'tiktok' },
+  { key: 'google', name: 'جوجل', hint: 'Analytics 4 وإعلانات جوجل وTag Manager.', icon: <SiGoogle className="w-5 h-5 text-[#4285F4]" />, source: 'google' },
+  { key: 'snapchat', name: 'سناب شات', hint: 'البكسل وواجهة التحويلات (Conversions API).', icon: <SiSnapchat className="w-5 h-5 text-[#FFCC00]" />, source: 'snapchat' },
+];
+
+/** A platform counts as connected when it is switched on and has a pixel or measurement ID. */
+export const isConnected = (p: PixelSetting) => p.enabled && !!p.id;
+
+/** Fields of the Google offline conversions setup: key, label, and whether it is a secret. */
+export const GOOGLE_OFFLINE_FIELDS = [
+  ['developerToken', 'رمز المطوّر (Developer Token)', true],
+  ['oauthClientId', 'معرّف عميل OAuth', false],
+  ['oauthClientSecret', 'سر عميل OAuth', true],
+  ['refreshToken', 'رمز التحديث (Refresh Token)', true],
+  ['confirmedAction', 'إجراء التحويل للطلب المؤكد', false],
+  ['deliveredAction', 'إجراء التحويل للطلب المسلّم', false],
+] as const;
+
+/** When a purchase is reported to the ad platforms. */
+export const PURCHASE_MOMENTS: [PurchaseMoment, string, string][] = [
+  ['ordered', 'لحظة الطلب', 'الأسرع، لكنه يشمل الطلبات التي تُرفض لاحقًا.'],
+  ['confirmed', 'عند تأكيد الطلب', 'يستبعد الطلبات غير المؤكدة.'],
+  ['delivered', 'عند التسليم (مستحسن)', 'الأدق: تتعلم الإعلانات من المشترين الحقيقيين.'],
+];
+
+/** Problems in the tracking setup, in the order they are shown on the health card. */
+export const RECENT_EVENTS_FAILURE_ISSUE = 'بعض الأحداث الأخيرة فشلت.';
+
+export const trackingIssues = (t: Tracking): string[] => {
+  const connectedCount = PLATFORMS.filter((p) => isConnected(t[p.key])).length;
+  const list: string[] = [];
+  if (connectedCount === 0) list.push('لا توجد أي منصة إعلانات مربوطة.');
+  PLATFORMS.forEach((p) => {
+    const v = t[p.key];
+    if (v.enabled && !v.id) list.push(`${p.name}: معرّف البكسل غير مكتوب.`);
+    // Google sends server events through offline conversions, not an access token.
+    if (isConnected(v) && t.serverSide && p.key !== 'google' && !v.token) list.push(`${p.name}: الإرسال من المنصة مفعّل لكن رمز الوصول غير مكتوب.`);
+  });
+  if (t.purchaseAt === 'ordered') list.push('يُحتسب الشراء لحظة الطلب، فتتعلم الإعلانات من طلبات قد تُرفض.');
+  if (connectedCount > 0 && !t.serverSide) list.push(`الإرسال من ${PLATFORM_NAME} متوقف، فتضيع أحداث مستخدمي مانعات الإعلانات والآيفون.`);
+  if (RECENT_TRACKING_EVENTS.some((e) => !e.ok)) list.push(RECENT_EVENTS_FAILURE_ISSUE);
+  return list;
+};

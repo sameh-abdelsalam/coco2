@@ -1,0 +1,27 @@
+# Private: server access (SSH key, config, known hosts). Never upload.
+.access/
+
+# Secrets and local settings
+.env
+.env.*
+*.env
+*.pem
+*.key
+.claude/settings.local.json
+
+# Dependencies, builds and local tools
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.build/
+.tools/
+*.exe
+*.old
+
+# Generated code map (only the readable report is kept)
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
+
+# Font files (licensed; not needed to read the code)
+apps/admin-dashboard/public/fonts/

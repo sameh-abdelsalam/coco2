@@ -1,0 +1,13 @@
+# Never map dependencies, build output, fonts, images or the map itself.
+node_modules/
+**/node_modules/
+.tools/
+**/dist/
+**/public/fonts/
+**/public/icons/
+graphify-out/
+plans/handoffs/
+
+# Private server access (key, ssh config). Never map or share.
+.access/
+.build/

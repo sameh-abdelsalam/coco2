@@ -1,0 +1,109 @@
+# 01. System Architecture & Technical Decisions
+
+> Target architecture. Only the merchant admin dashboard is built so far (see `07_CURRENT_STATE.md`).
+
+---
+
+## 1. High-Level Architecture Overview
+
+The platform is designed as an enterprise-grade **Pure Headless Multi-Tenant E-Commerce Ecosystem** capable of scaling to millions of concurrent shoppers and thousands of merchants.
+
+```mermaid
+flowchart TD
+    subgraph ClientTier ["Client Tier (Bespoke Storefronts & Dashboards)"]
+        StoreA["Merchant A Custom Storefront (Next.js / Bespoke)"]
+        StoreB["Merchant B Custom Storefront (Next.js / 3D WebGL)"]
+        AdminDashboard["Merchant Admin Dashboard (React + Vite + TypeScript)"]
+    end
+
+    subgraph EdgeLayer ["Edge & CDN Layer (Cloudflare)"]
+        CF["Cloudflare for SaaS\n(Edge SSL, Static Assets Caching, DDoS Protection)"]
+    end
+
+    subgraph CoreBackend ["Core Platform Engine (Go / Golang)"]
+        Gateway["High-Throughput API Gateway (Chi / Fiber)"]
+        StorefrontService["Storefront Service (Catalog, Cart, Checkout)"]
+        AdminService["Merchant Admin Service (Products, Orders, Settings)"]
+        LedgerService["Financial & Accounting Ledger Service"]
+        RealtimeCentrifugo["Real-Time Engine (Centrifugo / SSE Server)"]
+        WorkerPool["Background Workers (Asynq / Redis Streams)"]
+    end
+
+    subgraph MemoryTier ["In-Memory Data Tier (Redis Cluster)"]
+        RedisInv["Atomic Inventory (Lua Scripts - 0.2ms latency)"]
+        RedisSessions["Session Cache & Rate Limiting"]
+        RedisQueues["Job Queues & Event Streaming"]
+    end
+
+    subgraph PersistenceTier ["Relational Database Tier (PostgreSQL)"]
+        PostgresDB[("PostgreSQL 16+\n(Multi-Tenant Schema / RLS, Immutable Ledger)")]
+    end
+
+    StoreA --> CF --> Gateway
+    StoreB --> CF --> Gateway
+    AdminDashboard --> Gateway
+
+    Gateway --> StorefrontService
+    Gateway --> AdminService
+    AdminService --> LedgerService
+
+    StorefrontService --> RedisInv
+    StorefrontService --> RedisSessions
+    StorefrontService --> PostgresDB
+
+    AdminService --> PostgresDB
+    AdminService --> RedisQueues
+    RedisQueues --> WorkerPool
+    WorkerPool --> RealtimeCentrifugo
+    RealtimeCentrifugo -->|Live SSE Alert| AdminDashboard
+```
+
+---
+
+## Scale principle (binding, confirmed by the owner 2026-11-24)
+
+The platform is designed for large scale from day one, so that growth only ever needs more or bigger servers, never a rewrite. Every backend part is built so it can scale out:
+- **Stateless services:** API and workers keep no session or state in memory; any request can go to any server, so adding servers behind the load balancer is enough.
+- **Data ready to grow:** every table carries `tenant_id`, indexes and keys are chosen for large volumes, money is stored as integer piasters, and heavy reads go to read replicas and caches.
+- **Work off the request path:** messages, ad events, shipping updates, imports and reports run in background queues that scale by adding workers.
+- **Files and static content outside the servers:** images and files live in object storage behind a CDN.
+- **Clear module boundaries:** each module talks to the others through defined interfaces, so a busy module can later move to its own servers without changing the rest.
+- **Measured, not assumed:** load tests and monitoring show which part to scale next.
+
+### Starting on one server
+
+The platform starts on a single server. The API, the queue workers, PostgreSQL and Redis run there as separate services, so each one can later move to its own server without code changes (usual order: database first, then more API and worker servers, then database read replicas). Two things are required even with one server, from the first day in production:
+- **Off-server backups:** automatic database and file backups stored outside the server, with a tested restore, so losing the server never loses data.
+- **Basic monitoring and alerts:** an alert when the server is down, slow, or running out of disk or memory, because with one server any outage stops the whole platform.
+
+The components in the ADRs below (Redis, queues, the real-time engine, the ledger) stay part of the design. The order in which they are built and tuned is decided when the backend starts, after the frontend is done.
+
+## 2. Core Architectural Decisions (ADRs)
+
+### ADR-001: Backend Technology Selection
+* **Status:** confirmed by the owner (2026-11-24). koko is an independent project; decisions are never taken from any other project.
+* **Decision:** Go (Golang) as the primary backend language.
+* **Justification:** Single static binary deployment, negligible RAM consumption (30–60 MB vs 1–2 GB in Node/Java), native Concurrency via lightweight Goroutines (2KB per connection), and extreme CPU efficiency for raw JSON serialization and network I/O.
+
+### ADR-002: Frontend Architecture for Merchant Dashboard
+* **Decision:** React 18/19 with Vite, TypeScript, and Tailwind CSS + shadcn/ui.
+* **Justification:** Single-Page Application (SPA) model is optimal for data-dense admin workflows. Vite ensures sub-second Hot Module Replacement (HMR). TypeScript guarantees type-safety across financial metrics and product definitions.
+
+### ADR-003: Storefront Isolation (Pure Headless Strategy)
+* **Decision:** Storefronts are 100% decoupled from the backend and from each other.
+* **Justification:** Merchants have complete creative freedom (3D Canvas, WebGL, custom video feeds). High traffic on one store (e.g. Black Friday) has zero blast radius on other merchants.
+* **Update 2026-11-25 (owner):** koko is both the system and the store. There are no ready-made or automatic themes: each merchant's store style is made by hand by the koko team on request, on top of the central API. Store orders carry the ad source automatically from the store's tracking. This replaces the starter-store note below.
+* **Starter store (confirmed by the owner, 2026-11-24):** every new merchant gets one ready-made store with a single fixed theme on the platform link (`kokoorders.online/<store>`), only so they can try the platform right away. The starter theme's colors are fixed; the dashboard's "store style" settings only change its font, corners and buttons. When a merchant wants their own site, it is built as a separate bespoke storefront and connected to their store through the Storefront API and their custom domain. The starter store and the bespoke stores read the same API.
+
+### ADR-006: WhatsApp service (Koko Done)
+* **Status:** confirmed by the owner (2026-11-25).
+* **Decision:** a separate Go service `koko-done` built on whatsmeow (WhatsApp Web multi-device protocol, no browser). It holds every store's session, sends with anti-ban pacing and publishes replies to a Redis stream; the API decides what to send and what a reply means.
+* **Justification:** same language as the backend, a few MB per session so thousands fit on one server, sessions stored in PostgreSQL. Unofficial access can still get a number banned, so it is built so a store can later move to the official WhatsApp Cloud API without changing the API.
+
+### ADR-004: Financial Ledger & Accounting System
+* **Decision:** Immutable Double-Entry Bookkeeping in PostgreSQL.
+* **Justification:** Financial balances are calculated from immutable debit/credit entries, avoiding floating-point bugs and race conditions (`UPDATE balance = balance + x`).
+
+### ADR-005: Concurrency & Overselling Prevention
+* **Decision:** In-Memory Atomic Inventory Decrementing using Redis and Lua Scripting.
+* **Justification:** Redis executes Lua scripts atomically on a single thread in sub-millisecond time, preventing overselling without locking relational database rows.

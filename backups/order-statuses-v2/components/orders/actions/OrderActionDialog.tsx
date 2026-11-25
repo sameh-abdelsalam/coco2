@@ -1,0 +1,107 @@
+import { useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { ModalOverlay } from '@/components/ui/modal-overlay';
+import { usePresence } from '@/hooks/use-presence';
+import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { usePinGate } from '@/components/common/PinGate';
+import { ordersStore } from '@/lib/orders-store';
+import { useCollection } from '@/lib/collection';
+import { ruleOf, type OrderActionId } from '@/lib/order-flow/rules';
+import type { Actor } from '@/lib/order-flow/engine';
+import type { ActionFormProps, ActionOutcome } from './action-form';
+import * as D from './delivery-forms';
+import * as M from './money-forms';
+
+/** The form shown for each action (refusal, return and exchange open the return window instead). */
+const FORMS: Partial<Record<OrderActionId, React.FC<ActionFormProps>>> = {
+  confirm: D.ConfirmForm,
+  send_confirmation: D.SendConfirmationForm,
+  process: D.ProcessForm,
+  ship: D.ShipForm,
+  deliver: D.DeliverForm,
+  fail_attempt: D.FailAttemptForm,
+  retry: D.RetryForm,
+  postpone: D.PostponeForm,
+  resume: D.ResumeForm,
+  cancel: D.CancelForm,
+  lost: D.LostForm,
+  reopen: D.ReopenForm,
+  confirm_transfer: M.ConfirmTransferForm,
+  remind_transfer: M.RemindTransferForm,
+  switch_cod: M.SwitchCodForm,
+  refund: M.RefundForm,
+  compensation: M.CompensationForm,
+};
+
+export const hasActionForm = (id: OrderActionId) => id in FORMS;
+
+export interface ActionRequest {
+  orderId: string;
+  action: OrderActionId;
+}
+
+function Body({ request, closing, onClose }: { request: ActionRequest; closing: boolean; onClose: () => void }) {
+  const [orders] = useCollection(ordersStore);
+  const order = orders.find((o) => o.id === request.orderId);
+  const rule = ruleOf(request.action);
+  const Form = FORMS[request.action];
+  const runRef = useRef<((actor: Actor) => ActionOutcome) | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const pin = usePinGate();
+
+  const save = () =>
+    pin.guard(rule.needsPin, rule.label, (actor) => {
+      const out = runRef.current?.(actor);
+      if (!out) return onClose();
+      setErrors(typeof out === 'string' ? { form: out } : out);
+      scrollToFirstError();
+    });
+
+  return (
+    <>
+      <header className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-bold text-[#17212F]">{rule.label}</h3>
+          {order && <p className="text-[11px] text-[#526174] font-mono">{order.orderNumber}</p>}
+        </div>
+        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#C5CED9] flex items-center justify-center text-[#17212F] cursor-pointer">
+          <X className="w-4 h-4" />
+        </button>
+      </header>
+      <div className="p-4 overflow-y-auto">{order && Form ? <Form order={order} errors={errors} runRef={runRef} /> : <p className="text-xs text-[#526174]">هذا الطلب غير موجود.</p>}</div>
+      <footer className="px-4 py-3 border-t border-[#C5CED9] bg-[#F1F4F7] flex justify-between gap-2">
+        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C5CED9] text-[#17212F] cursor-pointer">
+          إلغاء
+        </button>
+        <button
+          type="button"
+          onClick={save}
+          disabled={closing || !order}
+          className={
+            rule.tone === 'danger'
+              ? 'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-rose-600 text-white cursor-pointer'
+              : 'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#00A844] text-white hover:bg-[#008F3A] cursor-pointer'
+          }
+        >
+          {rule.label}
+        </button>
+      </footer>
+      {pin.dialog}
+    </>
+  );
+}
+
+/** One floating window for every order action; the form inside depends on the action. */
+export function OrderActionDialog({ request, onClose }: { request: ActionRequest | null; onClose: () => void }) {
+  const presence = usePresence(request);
+  if (!presence.mounted) return null;
+  return (
+    <ModalOverlay>
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 font-['flat-jooza'] z-[100] backdrop-blur-sm" role="presentation">
+        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+          <Body key={`${presence.value.orderId}-${presence.value.action}`} request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
+        </div>
+      </div>
+    </ModalOverlay>
+  );
+}

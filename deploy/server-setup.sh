@@ -1,0 +1,202 @@
+#!/bin/bash
+# koko server setup: PostgreSQL, Redis, service user, systemd units, nginx. Safe to re-run.
+set -euo pipefail
+
+# --- service user and folders
+id koko >/dev/null 2>&1 || useradd --system --home /opt/koko --shell /usr/sbin/nologin koko
+install -d -o deploy -g deploy -m 755 /opt/koko /opt/koko/bin /opt/koko/releases
+install -d -o root -g koko -m 750 /etc/koko
+install -d -o koko -g koko -m 750 /var/lib/koko /var/log/koko
+install -d -o deploy -g deploy -m 755 /var/www/koko /var/www/koko/dashboard
+
+# --- secrets (generated once, kept only in /etc/koko/koko.env)
+ENV=/etc/koko/koko.env
+if [ ! -f "$ENV" ]; then
+  DBPASS=$(openssl rand -hex 24); REDISPASS=$(openssl rand -hex 24); APPKEY=$(openssl rand -hex 32)
+  cat > "$ENV" <<EOF
+APP_ENV=production
+APP_ADDR=127.0.0.1:8080
+APP_SECRET=$APPKEY
+DATABASE_URL=postgres://koko:$DBPASS@127.0.0.1:5432/koko?sslmode=disable
+REDIS_URL=redis://:$REDISPASS@127.0.0.1:6379/0
+SMTP_HOST=127.0.0.1
+SMTP_PORT=25
+MAIL_FROM=no-reply@kokoorders.online
+MAIL_FROM_NAME=koko
+EOF
+  chown root:koko "$ENV"; chmod 640 "$ENV"
+fi
+DBPASS=$(sed -n 's#^DATABASE_URL=postgres://koko:\([^@]*\)@.*#\1#p' "$ENV")
+REDISPASS=$(sed -n 's#^REDIS_URL=redis://:\([^@]*\)@.*#\1#p' "$ENV")
+
+# --- PostgreSQL 18
+cat > /etc/postgresql/18/main/conf.d/10-koko.conf <<'EOF'
+# koko tuning: 6 vCPU, 11 GB RAM shared with Redis and the API, SSD.
+listen_addresses = 'localhost'
+max_connections = 200
+shared_buffers = 2GB
+effective_cache_size = 6GB
+work_mem = 16MB
+maintenance_work_mem = 512MB
+wal_compression = on
+max_wal_size = 4GB
+min_wal_size = 1GB
+checkpoint_completion_target = 0.9
+random_page_cost = 1.1
+effective_io_concurrency = 200
+max_worker_processes = 6
+max_parallel_workers = 6
+max_parallel_workers_per_gather = 2
+password_encryption = scram-sha-256
+shared_preload_libraries = 'pg_stat_statements'
+log_min_duration_statement = 500ms
+log_lock_waits = on
+log_temp_files = 0
+idle_in_transaction_session_timeout = 60s
+timezone = 'UTC'
+EOF
+systemctl restart postgresql@18-main
+sudo -u postgres psql -v ON_ERROR_STOP=1 -q <<EOF
+DO \$\$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'koko') THEN
+    CREATE ROLE koko LOGIN PASSWORD '$DBPASS';
+  ELSE
+    ALTER ROLE koko LOGIN PASSWORD '$DBPASS';
+  END IF;
+END \$\$;
+EOF
+sudo -u postgres psql -Atc "SELECT 1 FROM pg_database WHERE datname='koko'" | grep -q 1 || \
+  sudo -u postgres createdb -O koko -E UTF8 -T template0 koko
+sudo -u postgres psql -q -d koko -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements; CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS citext; REVOKE ALL ON SCHEMA public FROM PUBLIC; GRANT ALL ON SCHEMA public TO koko;"
+
+# --- Redis 8: queues and stock must never be evicted, and must survive a restart
+mkdir -p /etc/redis/conf.d
+cat > /etc/redis/koko.conf <<EOF
+# koko settings (included from redis.conf)
+bind 127.0.0.1 -::1
+protected-mode yes
+requirepass $REDISPASS
+maxmemory 1gb
+maxmemory-policy noeviction
+appendonly yes
+appendfsync everysec
+EOF
+chown redis:redis /etc/redis/koko.conf; chmod 640 /etc/redis/koko.conf
+grep -q '^include /etc/redis/koko.conf' /etc/redis/redis.conf || echo 'include /etc/redis/koko.conf' >> /etc/redis/redis.conf
+systemctl restart redis-server
+
+# --- systemd units (enabled only once the binaries are uploaded)
+for svc in api worker; do
+cat > /etc/systemd/system/koko-$svc.service <<EOF
+[Unit]
+Description=koko $svc
+After=network-online.target postgresql@18-main.service redis-server.service
+Wants=network-online.target
+ConditionPathExists=/opt/koko/bin/koko-$svc
+
+[Service]
+User=koko
+Group=koko
+EnvironmentFile=/etc/koko/koko.env
+ExecStart=/opt/koko/bin/koko-$svc
+Restart=always
+RestartSec=2
+LimitNOFILE=65536
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/koko /var/log/koko
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+done
+systemctl daemon-reload
+
+# --- nginx
+cat > /etc/nginx/conf.d/koko-http.conf <<'EOF'
+# koko shared http settings
+server_tokens off;
+client_max_body_size 20m;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_proxied any;
+gzip_types text/css application/javascript application/json image/svg+xml text/plain;
+limit_req_zone $binary_remote_addr zone=koko_api:20m rate=30r/s;
+limit_req_status 429;
+upstream koko_api { server 127.0.0.1:8080; keepalive 64; }
+EOF
+cat > /etc/nginx/snippets/koko-api.conf <<'EOF'
+# Live events (SSE): no buffering, long-lived connection.
+location /api/v1/events {
+    proxy_pass http://koko_api;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 1h;
+}
+location /api/ {
+    limit_req zone=koko_api burst=60 nodelay;
+    proxy_pass http://koko_api;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+}
+location = /healthz { proxy_pass http://koko_api; }
+EOF
+cat > /etc/nginx/snippets/koko-headers.conf <<'EOF'
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header X-Frame-Options "DENY" always;
+EOF
+cat > /etc/nginx/sites-available/koko <<'EOF'
+server {
+    listen 80; listen [::]:80;
+    server_name kokoorders.online www.kokoorders.online dashboard.kokoorders.online;
+    location /.well-known/acme-challenge/ { root /var/www/html; }
+    location / { return 301 https://$host$request_uri; }
+}
+# Central API (storefronts and integrations use kokoorders.online/api/)
+server {
+    listen 443 ssl; listen [::]:443 ssl; http2 on;
+    server_name kokoorders.online www.kokoorders.online;
+    ssl_certificate /etc/letsencrypt/live/kokoorders.online/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/kokoorders.online/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    include /etc/nginx/snippets/koko-headers.conf;
+    include /etc/nginx/snippets/koko-api.conf;
+    location / { return 404; }
+}
+# Merchant dashboard (static Vite build) + the same API
+server {
+    listen 443 ssl; listen [::]:443 ssl; http2 on;
+    server_name dashboard.kokoorders.online;
+    ssl_certificate /etc/letsencrypt/live/dashboard.kokoorders.online/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/dashboard.kokoorders.online/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    include /etc/nginx/snippets/koko-headers.conf;
+    include /etc/nginx/snippets/koko-api.conf;
+    root /var/www/koko/dashboard;
+    location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/koko-headers.conf; }
+    location / { try_files $uri /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+}
+EOF
+sed -i 's/^\(\s*server_tokens build;.*\)$/\t# server_tokens set in conf.d\/koko-http.conf/' /etc/nginx/nginx.conf
+nginx -t
+systemctl reload nginx
+systemctl enable --now certbot.timer >/dev/null 2>&1 || true
+echo SETUP_OK

@@ -1,0 +1,110 @@
+import { OrdersManagementPage } from '@/components/orders/OrdersManagementPage';
+import { CreateOrderPage } from '@/components/orders/CreateOrderPage';
+import { OrderDetailsPage } from '@/components/orders/OrderDetailsPage';
+import { ProductsManagementPage } from '@/components/products/ProductsManagementPage';
+import { CreateProductPage } from '@/components/products/CreateProductPage';
+import { CategoriesManagementPage } from '@/components/categories/CategoriesManagementPage';
+import { CreateCategoryPage } from '@/components/categories/CreateCategoryPage';
+import { CustomersManagementPage } from '@/components/customers/CustomersManagementPage';
+import { CreateCustomerPage } from '@/components/customers/CreateCustomerPage';
+import { DiscountsManagementPage } from '@/components/discounts/DiscountsManagementPage';
+import { CreateDiscountPage } from '@/components/discounts/CreateDiscountPage';
+import { PaymentAppsPage, ShippingAppsPage } from '@/components/payments/PaymentAppsPage';
+import { PaymentAppSettingsPage } from '@/components/payments/PaymentAppSettingsPage';
+import { ShippingAppSettingsPage } from '@/components/shipping/ShippingAppSettingsPage';
+import { AbandonedCartsPage } from '@/components/abandoned-carts/AbandonedCartsPage';
+import { ReturnsManagementPage } from '@/components/returns/ReturnsManagementPage';
+import { DamagedManagementPage } from '@/components/damaged/DamagedManagementPage';
+import { CreateDamagedPage } from '@/components/damaged/CreateDamagedPage';
+import { CollectionsManagementPage } from '@/components/collections/CollectionsManagementPage';
+import { SettingsPage } from '@/components/settings/SettingsPage';
+import { HomePage, type HomeSubTab } from '@/components/dashboard/HomePage';
+import { BUILT_PAGES, type PageMeta } from '@/lib/page-metadata';
+import type { useActivePage } from '@/hooks/use-active-page';
+import { NotBuiltPage } from './NotBuiltPage';
+
+type ActivePage = ReturnType<typeof useActivePage>;
+
+/**
+ * Renders the screen of the current page id. Edit pages are keyed by the record id
+ * so switching records remounts the form with fresh data.
+ * To add a page: add its PAGE_METADATA entry, its id to BUILT_PAGES, and a line here.
+ */
+export function PageContent({
+  route,
+  meta,
+  onNavigate,
+  homeSubTab,
+  setHomeSubTab,
+}: {
+  route: ActivePage;
+  meta: PageMeta;
+  onNavigate: (pageId: string) => void;
+  homeSubTab: HomeSubTab;
+  setHomeSubTab: (tab: HomeSubTab) => void;
+}) {
+  const { activePage: page, editId, orderId, appId, settingsTab } = route;
+
+  if (!BUILT_PAGES.includes(page)) return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
+
+  switch (page) {
+    case 'home':
+      return <HomePage homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />;
+    case 'orders':
+      return <OrdersManagementPage />;
+    case 'orders/new':
+      return <CreateOrderPage />;
+    case 'orders/details':
+      return <OrderDetailsPage key={orderId} orderId={orderId} />;
+    case 'orders/edit':
+      return <CreateOrderPage key={editId} editId={editId} />;
+    case 'products':
+      return <ProductsManagementPage />;
+    case 'products/new':
+      return <CreateProductPage />;
+    case 'products/edit':
+      return <CreateProductPage key={editId} editId={editId} />;
+    case 'categories':
+      return <CategoriesManagementPage />;
+    case 'categories/new':
+      return <CreateCategoryPage />;
+    case 'categories/edit':
+      return <CreateCategoryPage key={editId} editId={editId} />;
+    case 'customers':
+      return <CustomersManagementPage />;
+    case 'customers/new':
+      return <CreateCustomerPage />;
+    case 'customers/edit':
+      return <CreateCustomerPage key={editId} editId={editId} />;
+    case 'discounts':
+      return <DiscountsManagementPage />;
+    case 'discounts/new':
+      return <CreateDiscountPage />;
+    case 'discounts/edit':
+      return <CreateDiscountPage key={editId} editId={editId} />;
+    case 'returns':
+      return <ReturnsManagementPage />;
+    case 'damaged':
+      return <DamagedManagementPage />;
+    case 'damaged/new':
+      return <CreateDamagedPage />;
+    case 'damaged/edit':
+      return <CreateDamagedPage key={editId} editId={editId} />;
+    case 'collections':
+      return <CollectionsManagementPage />;
+    case 'settings':
+      return <SettingsPage tab={settingsTab} />;
+    case 'abandoned-carts':
+      return <AbandonedCartsPage />;
+    case 'payments':
+      return <PaymentAppsPage />;
+    case 'payments/app':
+      return appId ? <PaymentAppSettingsPage key={appId} appId={appId} /> : null;
+    case 'shipping':
+      return <ShippingAppsPage />;
+    case 'shipping/app':
+      return appId ? <ShippingAppSettingsPage key={appId} appId={appId} /> : null;
+    default:
+      return null;
+  }
+}

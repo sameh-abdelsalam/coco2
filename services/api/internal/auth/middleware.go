@@ -1,0 +1,64 @@
+package auth
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/platform/httpx"
+)
+
+type ctxKey string
+
+const claimsCtxKey ctxKey = "auth_claims"
+
+// ClaimsFromContext returns the authenticated JWT claims from the request context.
+func ClaimsFromContext(ctx context.Context) (Claims, bool) {
+	c, ok := ctx.Value(claimsCtxKey).(Claims)
+	return c, ok
+}
+
+// RequireAuth validates the Bearer JWT and attaches Claims to the request context.
+func RequireAuth(secret string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hdr := r.Header.Get("Authorization")
+			if !strings.HasPrefix(hdr, "Bearer ") {
+				httpx.Error(w, http.StatusUnauthorized, "unauthorized", "يرجى تسجيل الدخول أولًا.", nil)
+				return
+			}
+			token := strings.TrimSpace(strings.TrimPrefix(hdr, "Bearer "))
+			claims, err := VerifyJWT(secret, token, time.Now())
+			if err != nil {
+				httpx.Error(w, http.StatusUnauthorized, "unauthorized", "انتهت جلسة الدخول، يرجى تسجيل الدخول مجددًا.", nil)
+				return
+			}
+			ctx := context.WithValue(r.Context(), claimsCtxKey, claims)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+// RequireRole restricts access to users with the specified role (e.g. "owner").
+func RequireRole(role string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			c, ok := ClaimsFromContext(r.Context())
+			if !ok || c.Role != role {
+				httpx.Error(w, http.StatusForbidden, "forbidden", "هذا الإجراء متاح لمالك المتجر فقط.", nil)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// TenantID returns the tenant of the signed-in user. Routes behind RequireAuth always have one.
+func TenantID(r *http.Request) uuid.UUID {
+	c, _ := ClaimsFromContext(r.Context())
+	id, _ := uuid.Parse(c.TenantID)
+	return id
+}
