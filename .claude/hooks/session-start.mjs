@@ -15,6 +15,7 @@ const lines = [
   '- Before searching for where something lives: run `python tools/graphify.py query "<question>"` (or `explain "<name>"`) from D:/koko and read only the files it names. The map refreshes itself after each turn.',
   '- Writing a spec, proposal or decision document with the owner: use the `doc-coauthoring` skill.',
   '- When the session gets long or the owner pauses work: offer the `handoff` skill (or `handoffplan` for a phased plan).',
+  '- instinct works through GitHub (sameh-abdelsalam/koko): run `gh pr list -R sameh-abdelsalam/koko` and `gh issue view 1 -R sameh-abdelsalam/koko --comments`, review any instinct pull request per docs/12_AI_COLLABORATION.md (you make the final call), and tell the owner what is waiting.',
   '- Reply to the owner in Arabic.',
 ];
 

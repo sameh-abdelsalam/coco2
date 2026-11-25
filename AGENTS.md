@@ -15,7 +15,9 @@ Most important rules in short (details in `CLAUDE.md`):
 - No screenshots to verify UI. Run `npx tsc --noEmit -p tsconfig.app.json` inside
   `apps/admin-dashboard` and let the owner check visually.
 - Re-read a file right before editing it; other sessions and tools work on the same folder.
-- The project is not a git repository: back up files before deleting them.
+- The project is on GitHub (`sameh-abdelsalam/koko`, public). `main` is protected: work on a
+  branch and open a pull request; Claude Code reviews and merges it. instinct follows
+  `docs/12_AI_COLLABORATION.md` and talks on the pinned issue #1. Never commit a secret.
 
 ## 2. Skills
 
