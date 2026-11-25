@@ -42,8 +42,9 @@ and new comments on issue #1 (`gh pr list`, `gh issue view 1 --comments`). For e
    `docs/07_CURRENT_STATE.md` if needed, and note the decision in `AI_CHAT.md`.
 5. Tell the owner what was merged or rejected.
 
-Claude Code's own changes go to `main` directly (the owner's account is admin) or through a pull
-request when instinct should look at them first.
+The protection applies to admins too (owner's choice, 2026-11-26): instinct uses the owner's
+account, so nobody, Claude Code included, can push to `main` directly. Claude Code's own changes
+also go through a branch (`claude/<topic>`) and a pull request, which it merges itself.
 
 ## Limits
 
