@@ -39,6 +39,7 @@ func IsEgyptMobile(p string) bool {
 // Customer mirrors the dashboard Customer type field by field.
 type Customer struct {
 	ID              string `json:"id"`
+	Number          string `json:"number"` // unified numbering (migration 0021)
 	Name            string `json:"name"`
 	Phone           string `json:"phone"`
 	AltPhone        string `json:"altPhone,omitempty"`

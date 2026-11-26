@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/numbers"
 	"koko/services/api/internal/orders"
 )
 
@@ -101,11 +100,8 @@ func nullUUID(s string) any {
 
 func insertCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase) (string, error) {
 	var id string
-	number, err := numbers.Next(ctx, tx, tid, numbers.ReturnCase)
-	if err != nil {
-		return "", err
-	}
-	err = tx.QueryRow(ctx, `INSERT INTO return_cases (number, tenant_id, type, order_id, order_number, customer_name, customer_phone,
+	number := "" // given by the database: RF-, RT- or EX- by type (migration 0021)
+	err := tx.QueryRow(ctx, `INSERT INTO return_cases (number, tenant_id, type, order_id, order_number, customer_name, customer_phone,
 		governorate, fault_by, reason, shipping_cost_piasters, customer_share_piasters, paid_by_customer_piasters,
 		surcharge_piasters, status, money_status, case_date, notes, return_tracking, carried_to_order, received,
 		exchange_order_id, exchange_order_number)

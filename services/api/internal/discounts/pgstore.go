@@ -22,13 +22,13 @@ type PGStore struct {
 func NewPGStore(pool *pgxpool.Pool) *PGStore { return &PGStore{pool: pool} }
 
 const columns = `id, code, type, value, min_subtotal_piasters, max_uses, used, active,
-	COALESCE(to_char(starts_at, 'YYYY-MM-DD'), ''), COALESCE(to_char(ends_at, 'YYYY-MM-DD'), '')`
+	COALESCE(to_char(starts_at, 'YYYY-MM-DD'), ''), COALESCE(to_char(ends_at, 'YYYY-MM-DD'), ''), number`
 
 func scan(row pgx.Row) (Discount, error) {
 	var d Discount
 	var value int64
 	var minSubtotal *int64
-	err := row.Scan(&d.ID, &d.Code, &d.Type, &value, &minSubtotal, &d.MaxUses, &d.Used, &d.Active, &d.StartsAt, &d.EndsAt)
+	err := row.Scan(&d.ID, &d.Code, &d.Type, &value, &minSubtotal, &d.MaxUses, &d.Used, &d.Active, &d.StartsAt, &d.EndsAt, &d.Number)
 	d.Value = money.Piasters(value)
 	if minSubtotal != nil {
 		m := money.Piasters(*minSubtotal)

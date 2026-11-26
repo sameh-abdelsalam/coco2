@@ -29,7 +29,7 @@ func (s *PGStore) ListCategories(ctx context.Context, tid uuid.UUID) ([]Category
 	out := []Category{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx,
-			`SELECT id, name, slug, description, image, status FROM categories
+			`SELECT id, name, slug, description, image, status, number FROM categories
 			 WHERE tenant_id = $1 ORDER BY created_at`, tid)
 		if err != nil {
 			return err
@@ -37,7 +37,7 @@ func (s *PGStore) ListCategories(ctx context.Context, tid uuid.UUID) ([]Category
 		defer rows.Close()
 		for rows.Next() {
 			var c Category
-			if err := rows.Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.Image, &c.Status); err != nil {
+			if err := rows.Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.Image, &c.Status, &c.Number); err != nil {
 				return err
 			}
 			out = append(out, c)
@@ -107,7 +107,7 @@ func (s *PGStore) DeleteCategories(ctx context.Context, tid uuid.UUID, ids []str
 	})
 }
 
-const productColumns = `id, name, code, category_name, image, images, description, status, has_variants, store_page, shipping_dims`
+const productColumns = `id, name, code, category_name, image, images, description, status, has_variants, store_page, shipping_dims, number`
 
 func (s *PGStore) ListProducts(ctx context.Context, tid uuid.UUID) ([]Product, error) {
 	out := []Product{}
@@ -247,7 +247,7 @@ func scanProduct(row pgx.Row) (Product, error) {
 	var images, storePage, shipping []byte
 	var hasVariants bool
 	if err := row.Scan(&p.ID, &p.Name, &p.Code, &p.Category, &p.Image, &images, &p.Description,
-		&p.Status, &hasVariants, &storePage, &shipping); err != nil {
+		&p.Status, &hasVariants, &storePage, &shipping, &p.Number); err != nil {
 		return Product{}, err
 	}
 	p.HasVariants = &hasVariants

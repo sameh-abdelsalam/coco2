@@ -28,7 +28,7 @@ func NewPGStore(pool *pgxpool.Pool) *PGStore {
 func (s *PGStore) List(ctx context.Context, tid uuid.UUID, kind string) ([]Integration, error) {
 	var out []Integration
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		q := `SELECT id, kind, name, installed, enabled, settings FROM integrations WHERE tenant_id = $1`
+		q := `SELECT id, kind, name, installed, enabled, settings, number FROM integrations WHERE tenant_id = $1`
 		args := []any{tid}
 		if kind != "" {
 			q += ` AND kind = $2`
@@ -43,7 +43,7 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, kind string) ([]Integ
 		for rows.Next() {
 			var it Integration
 			var raw []byte
-			if err := rows.Scan(&it.ID, &it.Kind, &it.Name, &it.Installed, &it.Enabled, &raw); err != nil {
+			if err := rows.Scan(&it.ID, &it.Kind, &it.Name, &it.Installed, &it.Enabled, &raw, &it.Number); err != nil {
 				return err
 			}
 			if len(raw) > 0 {
@@ -67,9 +67,9 @@ func (s *PGStore) Get(ctx context.Context, tid uuid.UUID, id string) (Integratio
 func getTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, out *Integration) error {
 	var raw []byte
 	err := tx.QueryRow(ctx,
-		`SELECT id, kind, name, installed, enabled, settings FROM integrations WHERE tenant_id = $1 AND id = $2`,
+		`SELECT id, kind, name, installed, enabled, settings, number FROM integrations WHERE tenant_id = $1 AND id = $2`,
 		tid, id,
-	).Scan(&out.ID, &out.Kind, &out.Name, &out.Installed, &out.Enabled, &raw)
+	).Scan(&out.ID, &out.Kind, &out.Name, &out.Installed, &out.Enabled, &raw, &out.Number)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}

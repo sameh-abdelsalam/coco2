@@ -22,6 +22,7 @@ import (
 // Cart is one abandoned cart; items are kept as the store front saved them (prices in pounds).
 type Cart struct {
 	ID           string          `json:"id"`
+	Number       string          `json:"number"` // unified numbering (migration 0021)
 	CustomerName string          `json:"customerName"`
 	Phone        string          `json:"phone"`
 	Items        json.RawMessage `json:"items"`
@@ -40,7 +41,7 @@ func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Cart, error) {
 	out := []Cart{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id::text, customer_name, phone, items, source, last_activity, status, order_number
+		rows, err := tx.Query(ctx, `SELECT id::text, customer_name, phone, items, source, last_activity, status, order_number, number
 			FROM abandoned_carts WHERE tenant_id = $1 ORDER BY last_activity DESC`, tid)
 		if err != nil {
 			return err
@@ -48,7 +49,7 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Cart, error) {
 		defer rows.Close()
 		for rows.Next() {
 			var c Cart
-			if err := rows.Scan(&c.ID, &c.CustomerName, &c.Phone, &c.Items, &c.Source, &c.LastActivity, &c.Status, &c.OrderNumber); err != nil {
+			if err := rows.Scan(&c.ID, &c.CustomerName, &c.Phone, &c.Items, &c.Source, &c.LastActivity, &c.Status, &c.OrderNumber, &c.Number); err != nil {
 				return err
 			}
 			out = append(out, c)

@@ -20,6 +20,7 @@ var codeRe = regexp.MustCompile(`^[A-Z0-9]+(-[A-Z0-9]+)*$`)
 // both are kept in hundredths (money.Piasters), so a percent like 12.5 stays exact too.
 type Discount struct {
 	ID          string          `json:"id"`
+	Number      string          `json:"number"` // unified numbering (migration 0021)
 	Code        string          `json:"code"`
 	Type        string          `json:"type"` // percent | fixed
 	Value       money.Piasters  `json:"value"`

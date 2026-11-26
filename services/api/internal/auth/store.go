@@ -29,6 +29,7 @@ type User struct {
 	PasswordHash string    `json:"-"`
 	Role         string    `json:"role"`
 	Active       bool      `json:"active"`
+	Number       string    `json:"number"` // EM-101 (migration 0021)
 }
 
 // Store defines persistence operations for auth and tenants.
@@ -80,9 +81,9 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 	err = tx.QueryRow(ctx,
 		`INSERT INTO users (tenant_id, name, email, password_hash, role)
 		 VALUES ($1, $2, $3, $4, 'owner')
-		 RETURNING id, tenant_id, name, email, password_hash, role, active`,
+		 RETURNING id, tenant_id, name, email, password_hash, role, active, number`,
 		tenantID, ownerName, email, passwordHash,
-	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active)
+	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return User{}, ErrEmailExists
@@ -118,9 +119,9 @@ func (s *PGStore) FindUserByEmail(ctx context.Context, email string) (User, erro
 		return User{}, err
 	}
 	err = tx.QueryRow(ctx,
-		`SELECT id, tenant_id, name, email, password_hash, role, active FROM users WHERE email = $1`,
+		`SELECT id, tenant_id, name, email, password_hash, role, active, number FROM users WHERE email = $1`,
 		email,
-	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active)
+	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -137,9 +138,9 @@ func (s *PGStore) FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) 
 	var u User
 	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
-			`SELECT id, tenant_id, name, email, password_hash, role, active FROM users WHERE id = $1 AND tenant_id = $2`,
+			`SELECT id, tenant_id, name, email, password_hash, role, active, number FROM users WHERE id = $1 AND tenant_id = $2`,
 			userID, tenantID,
-		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active)
+		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
@@ -153,9 +154,9 @@ func (s *PGStore) CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, 
 		return tx.QueryRow(ctx,
 			`INSERT INTO users (tenant_id, name, email, password_hash, role)
 			 VALUES ($1, $2, $3, $4, 'employee')
-			 RETURNING id, tenant_id, name, email, password_hash, role, active`,
+			 RETURNING id, tenant_id, name, email, password_hash, role, active, number`,
 			tenantID, name, email, passwordHash,
-		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active)
+		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
@@ -170,7 +171,7 @@ func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User
 	var out []User
 	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx,
-			`SELECT id, tenant_id, name, email, role, active FROM users WHERE tenant_id = $1 ORDER BY created_at ASC`,
+			`SELECT id, tenant_id, name, email, role, active, number FROM users WHERE tenant_id = $1 ORDER BY created_at ASC`,
 			tenantID,
 		)
 		if err != nil {
@@ -179,7 +180,7 @@ func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User
 		defer rows.Close()
 		for rows.Next() {
 			var u User
-			if err := rows.Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.Role, &u.Active); err != nil {
+			if err := rows.Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.Role, &u.Active, &u.Number); err != nil {
 				return err
 			}
 			out = append(out, u)

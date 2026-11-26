@@ -79,7 +79,8 @@ type IntegrationSettings struct {
 
 type Integration struct {
 	ID        string              `json:"id"`
-	Kind      string              `json:"kind"` // payment | shipping
+	Number    string              `json:"number"` // unified numbering (migration 0021)
+	Kind      string              `json:"kind"`   // payment | shipping
 	Name      string              `json:"name"`
 	Installed bool                `json:"installed"`
 	Enabled   bool                `json:"enabled"`

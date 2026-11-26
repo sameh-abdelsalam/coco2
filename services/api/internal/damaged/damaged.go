@@ -19,6 +19,7 @@ import (
 // Item is one damaged piece record.
 type Item struct {
 	ID          string         `json:"id"`
+	Number      string         `json:"number"` // unified numbering (migration 0021)
 	ProductName string         `json:"productName"`
 	Variant     string         `json:"variant,omitempty"`
 	Quantity    int            `json:"quantity"`
@@ -92,12 +93,12 @@ type Store struct {
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool, now: time.Now} }
 
 const columns = `id::text, product_name, variant, quantity, unit_cost_piasters, source, order_number,
-	COALESCE(return_id::text, ''), reason, item_date, status`
+	COALESCE(return_id::text, ''), reason, item_date, status, number`
 
 func scan(row pgx.Row) (Item, error) {
 	var d Item
 	err := row.Scan(&d.ID, &d.ProductName, &d.Variant, &d.Quantity, &d.UnitCost, &d.Source, &d.OrderNumber,
-		&d.ReturnID, &d.Reason, &d.Date, &d.Status)
+		&d.ReturnID, &d.Reason, &d.Date, &d.Status, &d.Number)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return d, ErrNotFound
 	}
