@@ -105,23 +105,23 @@ export function OrderRow({
       </td>
 
       <td className="py-3 px-1 text-center align-middle whitespace-nowrap">
-        <AccordionCell open={isOpen('payment')} onClick={() => onTogglePanel('payment')} controls={detailsId} title="تغيير حالة الدفع" className="px-1">
+        <AccordionCell open={isOpen('payment')} onClick={() => onTogglePanel('payment')} controls={detailsId} title="تغيير حالة الدفع" className="px-1" chevronInside>
           <span className="inline-flex flex-col items-center leading-tight">
-            <StableBadge label={payment.label} labels={PAYMENT_LABELS} colorClass={textColorOf(payment.solid)} />
+            <StableBadge label={payment.label} labels={PAYMENT_LABELS} colorClass={textColorOf(payment.solid)} chevron open={isOpen('payment')} />
             <span className="text-[10px] text-[#68778A] mt-0.5">{paymentMethodLabel(order)}</span>
           </span>
         </AccordionCell>
       </td>
 
       <td className="py-3 px-1 text-center align-middle whitespace-nowrap">
-        <AccordionCell open={isOpen('shipping')} onClick={() => onTogglePanel('shipping')} controls={detailsId} title="تغيير حالة التوصيل" className="px-1">
-          <StableBadge label={order.deliveryStatusLabel} labels={ORDER_STATUS_LABELS} colorClass={getStatusTextColor(order)} />
+        <AccordionCell open={isOpen('shipping')} onClick={() => onTogglePanel('shipping')} controls={detailsId} title="تغيير حالة التوصيل" className="px-1" chevronInside>
+          <StableBadge label={order.deliveryStatusLabel} labels={ORDER_STATUS_LABELS} colorClass={getStatusTextColor(order)} chevron open={isOpen('shipping')} />
         </AccordionCell>
       </td>
 
       <td className="py-3 px-1 text-center align-middle">
-        <AccordionCell open={isOpen('carrier')} onClick={() => onTogglePanel('carrier')} controls={detailsId} title="إسناد الشحنة إلى شركة أو مندوب" className="px-1">
-          <StableBadge label={order.carrierLabel} labels={carrierLabels} colorClass="text-[#17212F]" />
+        <AccordionCell open={isOpen('carrier')} onClick={() => onTogglePanel('carrier')} controls={detailsId} title="إسناد الشحنة إلى شركة أو مندوب" className="px-1" chevronInside>
+          <StableBadge label={order.carrierLabel} labels={carrierLabels} colorClass="text-[#17212F]" chevron open={isOpen('carrier')} />
         </AccordionCell>
       </td>
 

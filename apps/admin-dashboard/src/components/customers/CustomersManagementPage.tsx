@@ -23,6 +23,7 @@ import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
 import { renderRateCircle, getDeliveryAdvice } from '@/components/common/delivery-rate';
 import { useCollection } from '@/lib/collection';
+import { openPage } from '@/lib/notify';
 import { customersStore, deleteCustomers, deliveryRateOf, ordersOfCustomer, type Customer } from '@/lib/customers-store';
 import { reportFailure } from '@/lib/api/records';
 import { ordersStore } from '@/lib/orders-store';
@@ -510,7 +511,18 @@ export const CustomersManagementPage: React.FC = () => {
                   ) : (
                     ordersOfCustomer(shown, orders).map((o) => (
                       <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                        <span className="font-bold font-mono text-[#17212F]">{o.orderNumber}</span>
+                        {/* The order number opens the order (owner, 2026-11-26). */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setViewing(null);
+                            openPage(`/orders/${o.id}`);
+                          }}
+                          title={`فتح الطلب ${o.orderNumber}`}
+                          className="motion-micro font-bold font-mono text-[#007E33] underline underline-offset-2 cursor-pointer"
+                        >
+                          {o.orderNumber}
+                        </button>
                         <span className="text-[#526174]">{o.date}</span>
                         <span className="font-bold text-[#17212F]">{money(o.total)}</span>
                         <span className="text-[#526174]">{o.deliveryStatusLabel}</span>

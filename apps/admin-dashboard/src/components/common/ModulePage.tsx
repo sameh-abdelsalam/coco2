@@ -249,18 +249,21 @@ export const AccordionCell: React.FC<{
   controls?: string;
   /** Overrides the default spacing (for example a tighter padding). */
   className?: string;
-}> = ({ open, onClick, title, children, controls, className }) => (
+  /** The arrow is drawn by the content (StableBadge chevron), so text and arrow stay centered together. */
+  chevronInside?: boolean;
+}> = ({ open, onClick, title, children, controls, className, chevronInside }) => (
   <button
     type="button"
     onClick={onClick}
     aria-expanded={open}
     aria-controls={controls}
     title={title}
-    // A status keeps its widest width (StableBadge) but sits right next to the chevron (owner, 2026-11-26).
-    className={cn('motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer [&_.stable-label]:justify-self-end [&_.stable-label]:text-end', className)}
+    className={cn('motion-micro inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer', className)}
   >
     {children}
-    <ChevronDown className={cn('w-3.5 h-3.5 text-[#526174] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#00A844]')} />
+    {!chevronInside && (
+      <ChevronDown className={cn('w-3.5 h-3.5 text-[#526174] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#00A844]')} />
+    )}
   </button>
 );
 
