@@ -60,10 +60,10 @@ Deployed with `bash deploy/deploy-api.sh` (builds API, worker and dashboard from
 copy, uploads, keeps the previous release as `.old` / `dashboard.old`, restarts, health check). The
 running commit is in `/opt/koko/RELEASE`. First release: `6d2ac55` (orders backend O1-O7 and O8 part 1).
 - `https://dashboard.kokoorders.online` serves the dashboard in API mode (`VITE_API_URL=/api/v1`); `/healthz` 200, the API answers.
-- Migrations ran up to `0011_whatsapp`. No store account exists yet: the owner creates it through `POST /api/v1/auth/register`.
+- Migrations ran up to `0011_whatsapp`. No store account exists yet: the owner creates it from the sign-up page.
 - Not done yet, by the owner's choice (2026-11-26): off-server backups with a tested restore, and monitoring with alerts. Required before real orders.
 - Known gap: returns, collections, damaged, customers, products, categories, discounts, payment and shipping apps and settings still show sample data in this release (O8 part 2 is in progress).
-- `/api/v1/auth/register` is open to anyone; anyone can create a store account.
+- New stores sign up at the dashboard's sign-up page with a 6-digit code emailed through the local Postfix (`/api/v1/auth/signup/start` and `/verify`, 10 minutes, 5 tries, limits per client and per email). The old open `/api/v1/auth/register` is removed (404) since release `c247bca`.
 
 ## GitHub copy
 
