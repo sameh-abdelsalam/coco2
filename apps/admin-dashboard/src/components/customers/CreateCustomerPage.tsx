@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { GovernorateSelect } from '@/components/common/GovernorateSelect';
-import { customersStore } from '@/lib/customers-store';
+import { customersStore, saveCustomer } from '@/lib/customers-store';
 import { normalizePhone } from '@/lib/order-catalog';
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, inputCls } from '@/components/common/form';
@@ -30,7 +30,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
     );
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const list: FieldErrors = {};
     if (!name.trim()) (list.name ??= 'اكتب اسم العميل.');
     // Existing sample customers may have non-Egyptian numbers; only new or changed numbers are checked.
@@ -52,8 +52,8 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
       address: address.trim(),
       notes: notes.trim() || undefined,
     };
-    if (existing) customersStore.update(existing.id, data);
-    else customersStore.add({ id: `cu_${Date.now()}`, deliveredOrders: 0, refusedOrders: 0, openOrders: 0, ...data });
+    const error = await saveCustomer(existing?.id, data);
+    if (error) return void notify.error('تعذّر حفظ العميل', { description: error });
     notify.success(existing ? 'تم حفظ بيانات العميل' : 'تمت إضافة العميل', { description: data.name });
     navigate('/customers');
   };

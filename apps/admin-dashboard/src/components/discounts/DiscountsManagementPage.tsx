@@ -20,11 +20,14 @@ import { Switch } from '@/components/ui/switch';
 import { useCollection } from '@/lib/collection';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { notify } from '@/lib/notify';
+import { reportFailure } from '@/lib/api/records';
 import {
   DISCOUNT_STATES,
   discountStateOf,
   discountValueLabel,
+  deleteDiscounts,
   discountsStore,
+  setDiscountsActive,
   type Discount,
   type DiscountState,
   type DiscountType,
@@ -39,7 +42,7 @@ const periodLabel = (d: Discount) => (d.startsAt || d.endsAt ? `${dateLabel(d.st
 
 export const DiscountsManagementPage: React.FC = () => {
   const navigate = useNavigate();
-  const [discounts, setDiscounts] = useCollection(discountsStore);
+  const [discounts] = useCollection(discountsStore);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | DiscountType>('all');
@@ -91,7 +94,7 @@ export const DiscountsManagementPage: React.FC = () => {
   ];
   const stamp = () => new Date().toISOString().slice(0, 10);
 
-  const setActiveFor = (ids: Set<string>, active: boolean) => setDiscounts((prev) => prev.map((d) => (ids.has(d.id) ? { ...d, active } : d)));
+  const setActiveFor = (ids: Set<string>, active: boolean) => void setDiscountsActive([...ids], active).then(reportFailure);
 
   const selectionActions: TableAction[] = [
     {
@@ -235,8 +238,10 @@ export const DiscountsManagementPage: React.FC = () => {
                           <Switch
                             checked={d.active}
                             onChange={(on) => {
-                              discountsStore.update(d.id, { active: on });
-                              notify.success(on ? `تم تفعيل الكود ${d.code}` : `تم إيقاف الكود ${d.code}`);
+                              void setDiscountsActive([d.id], on).then((error) => {
+                                if (error) return reportFailure(error);
+                                notify.success(on ? `تم تفعيل الكود ${d.code}` : `تم إيقاف الكود ${d.code}`);
+                              });
                             }}
                             label={d.active ? `إيقاف ${d.code}` : `تشغيل ${d.code}`}
                             className="[&>span:first-child]:sr-only"
@@ -321,7 +326,7 @@ export const DiscountsManagementPage: React.FC = () => {
         description={<>سيتم حذف {selection.count} كود خصم نهائياً، ولن يتمكن العملاء من استخدامها. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} كود`}
         onConfirm={() => {
-          discountsStore.remove([...selection.selectedIds]);
+          void deleteDiscounts([...selection.selectedIds]).then(reportFailure);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -336,7 +341,7 @@ export const DiscountsManagementPage: React.FC = () => {
         confirmLabel="حذف الكود"
         onConfirm={() => {
           if (!deleting) return;
-          discountsStore.remove([deleting.id]);
+          void deleteDiscounts([deleting.id]).then(reportFailure);
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}

@@ -21,6 +21,8 @@ import {
 import { AccordionCell, DETAILS_ROW, FiltersCard, Stat, StatusTabs, TablePagination, rowClass } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
 import { COLLECTION_STATUSES, collectionsStore, netAmount, type CollectionItem, type CollectionStatus } from '@/lib/collections-store';
+import { resolveShort } from '@/lib/api/collections-api';
+import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
 import { currentActor } from '@/components/common/PinGate';
 import { recordRemittance } from '@/lib/order-flow/engine';
@@ -111,17 +113,18 @@ export const CollectionsManagementPage: React.FC = () => {
   const stamp = () => new Date().toISOString().slice(0, 10);
 
   /** Closes a short remittance: the missing money arrived (a remittance line), or it becomes the holder's fees. */
-  const settleShort = (c: CollectionItem, arrived: boolean) => {
-    const short = c.shortAmount ?? 0;
-    const actor = currentActor();
-    if (arrived) {
-      collectionsStore.update(c.id, { status: 'remitted', shortAmount: undefined });
-      if (c.orderId) recordRemittance(c.orderId, { amount: short, fee: 0, reference: c.remittanceRef }, actor);
-    } else {
-      collectionsStore.update(c.id, { status: 'remitted', fees: c.fees + short, shortAmount: undefined });
-      if (c.orderId) recordRemittance(c.orderId, { amount: short, fee: short, reference: c.remittanceRef }, actor);
-    }
-  };
+  const settleShort = (c: CollectionItem, arrived: boolean) =>
+    void resolveShort(c.id, arrived, () => {
+      const short = c.shortAmount ?? 0;
+      const actor = currentActor();
+      if (arrived) {
+        collectionsStore.update(c.id, { status: 'remitted', shortAmount: undefined });
+        if (c.orderId) recordRemittance(c.orderId, { amount: short, fee: 0, reference: c.remittanceRef }, actor);
+      } else {
+        collectionsStore.update(c.id, { status: 'remitted', fees: c.fees + short, shortAmount: undefined });
+        if (c.orderId) recordRemittance(c.orderId, { amount: short, fee: short, reference: c.remittanceRef }, actor);
+      }
+    }).then(reportFailure);
   const selectionActions: TableAction[] = [
     { id: 'remit', label: `تسجيل توريد (${remittable.length})`, icon: HandCoins, variant: 'primary', hidden: remittable.length === 0, onRun: () => setRemitItems(remittable) },
     { id: 'export', label: 'تصدير المحدد', icon: Download, onRun: () => exportToCsv(selection.selectedRows, csv, `collections-selected-${stamp()}`) },

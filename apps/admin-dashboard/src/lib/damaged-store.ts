@@ -1,4 +1,5 @@
 import { createCollection } from '@/lib/collection'
+import { deleteRecords, recordAction, saveRecord } from '@/lib/api/records'
 
 /** Where a damaged item came from. */
 export type DamageSource = 'return' | 'warehouse' | 'shipping'
@@ -52,3 +53,21 @@ const INITIAL: DamagedItem[] = [
 
 /** Damaged goods for this session. Replace with API data when the backend is connected. */
 export const damagedStore = createCollection<DamagedItem>(INITIAL)
+
+/** Damaged goods on the API (`/admin/damaged`). */
+export const remoteDamaged = { store: damagedStore, path: '/damaged' }
+
+type DamagedInput = Omit<DamagedItem, 'id' | 'date'>
+
+/** Saves a new damaged record or changes one; returns the error message, or undefined when saved. */
+export const saveDamaged = (existingId: string | undefined, data: DamagedInput) =>
+  saveRecord(remoteDamaged, existingId, data, () => {
+    if (existingId) damagedStore.update(existingId, data)
+    else damagedStore.add({ id: `dm_${Date.now()}`, date: new Date().toISOString().slice(0, 10), ...data })
+  })
+
+/** Records what happened to the damaged pieces. */
+export const setDamageStatus = (id: string, status: DamageStatus) =>
+  recordAction(remoteDamaged, 'PUT', `${id}/status`, { status }, () => damagedStore.update(id, { status }))
+
+export const deleteDamaged = (ids: string[]) => deleteRecords(remoteDamaged, ids, () => damagedStore.remove(ids))

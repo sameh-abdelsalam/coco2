@@ -1,5 +1,6 @@
 import { API_URL, tokenStore } from '@/lib/api/client';
-import { loadOrders, refreshOrder } from '@/lib/api/orders-api';
+import { refreshOrder } from '@/lib/api/orders-api';
+import { loadAllData, refreshSideData } from '@/lib/api/sync';
 import { ordersStore } from '@/lib/orders-store';
 import { notify, openPage } from '@/lib/notify';
 
@@ -20,6 +21,8 @@ function apply(event: string, data: LiveOrder) {
   if (event === 'order.deleted') return ordersStore.remove([data.orderId]);
   const isNew = !ordersStore.get(data.orderId);
   void refreshOrder(data.orderId);
+  // A change made elsewhere may also have moved stock, customers, returns or collections.
+  refreshSideData();
   if (event === 'order.created' && isNew)
     notify.info('طلب جديد', { description: `${data.orderNumber}${data.customerName ? ` - ${data.customerName}` : ''}`, group: 'new-order', action: { label: 'فتح الطلب', onClick: () => openPage(`/orders/${data.orderId}`) } });
 }
@@ -34,7 +37,7 @@ export function startLiveStream(): () => void {
       try {
         const res = await fetch(`${API_URL}/events`, { headers: { Authorization: `Bearer ${tokenStore.get() ?? ''}` }, signal: controller.signal });
         if (!res.ok || !res.body) throw new Error(String(res.status));
-        if (reconnecting) await loadOrders();
+        if (reconnecting) await loadAllData();
         delay = 1000;
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = '';

@@ -5,7 +5,7 @@ import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
 import { productsStore } from '@/lib/products-store';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
-import { DAMAGE_SOURCES, DAMAGE_STATUSES, damagedStore, type DamageSource, type DamageStatus } from '@/lib/damaged-store';
+import { DAMAGE_SOURCES, DAMAGE_STATUSES, damagedStore, saveDamaged, type DamageSource, type DamageStatus } from '@/lib/damaged-store';
 import { Chips, FieldError, FormActions, scrollToFirstError, type FieldErrors, inputCls, RecordNotFound } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
@@ -42,7 +42,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
     return (p?.variants.find((x) => x.name === v) ?? p?.variants[0])?.costPrice;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const list: FieldErrors = {};
     if (!productName.trim()) (list.product ??= 'اختر المنتج أو اكتب اسمه.');
     if (!(Number(quantity) > 0)) (list.quantity ??= 'اكتب الكمية التالفة.');
@@ -60,8 +60,8 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
       reason: reason.trim() || undefined,
       status,
     };
-    if (existing) damagedStore.update(existing.id, data);
-    else damagedStore.add({ id: `dm_${Date.now()}`, date: new Date().toISOString().slice(0, 10), ...data });
+    const error = await saveDamaged(existing?.id, data);
+    if (error) return void notify.error('تعذّر حفظ السجل', { description: error });
     notify.success(existing ? 'تم حفظ التعديلات' : 'تم تسجيل القطعة التالفة', { description: data.productName });
     navigate('/damaged');
   };

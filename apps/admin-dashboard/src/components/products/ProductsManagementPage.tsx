@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, Download, Eye, Layers, Package, Pencil, Plus, Tag, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { productsStore } from '@/lib/products-store';
+import { deleteProducts, productsStore } from '@/lib/products-store';
+import { reportFailure } from '@/lib/api/records';
 import { useCollection } from '@/lib/collection';
 import { useCategories } from '@/lib/categories-store';
 import { cn } from 'cn';
@@ -83,7 +84,7 @@ const ProductThumb: React.FC<{ src?: string; alt: string }> = ({ src, alt }) =>
 
 export const ProductsManagementPage: React.FC = () => {
   const navigate = useNavigate();
-  const [products, setProducts] = useCollection(productsStore);
+  const [products] = useCollection(productsStore);
   const categories = useCategories();
 
   // Filters
@@ -166,7 +167,7 @@ export const ProductsManagementPage: React.FC = () => {
 
   const handleDeleteSelected = () => {
     const ids = selection.selectedIds;
-    setProducts((prev) => prev.filter((p) => !ids.has(p.id)));
+    void deleteProducts([...ids]).then(reportFailure);
     selection.clear();
     setConfirmBulkDelete(false);
   };
@@ -174,7 +175,7 @@ export const ProductsManagementPage: React.FC = () => {
   const handleDeleteOne = () => {
     if (!deleting) return;
     const id = deleting.id;
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+    void deleteProducts([id]).then(reportFailure);
     if (selection.isSelected(id)) selection.toggle(id);
     setDeleting(null);
   };

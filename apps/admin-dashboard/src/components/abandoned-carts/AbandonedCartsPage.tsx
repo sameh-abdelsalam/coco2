@@ -23,12 +23,14 @@ import {
   CART_STATUSES,
   WHATSAPP_CONNECTED,
   abandonedCartsStore,
+  remoteCarts,
   cartValue,
   recoverySettingsStore,
   type AbandonedCart,
   type CartStatus,
   type RecoverySettings,
 } from '@/lib/abandoned-carts-store';
+import { deleteRecords, reportFailure } from '@/lib/api/records';
 import { discountStateOf, discountValueLabel, discountsStore } from '@/lib/discounts-store';
 import { formatMoney as money } from '@/lib/money';
 import { notify } from '@/lib/notify';
@@ -474,7 +476,7 @@ export const AbandonedCartsPage: React.FC = () => {
         confirmLabel={`حذف ${selection.count} سلة`}
         onConfirm={() => {
           const ids = selection.selectedIds;
-          setCarts((prev) => prev.filter((c) => !ids.has(c.id)));
+          void deleteRecords(remoteCarts, [...ids], () => setCarts((prev) => prev.filter((c) => !ids.has(c.id)))).then(reportFailure);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -489,7 +491,7 @@ export const AbandonedCartsPage: React.FC = () => {
         onConfirm={() => {
           if (!deleting) return;
           const id = deleting.id;
-          setCarts((prev) => prev.filter((c) => c.id !== id));
+          void deleteRecords(remoteCarts, [id], () => setCarts((prev) => prev.filter((c) => c.id !== id))).then(reportFailure);
           if (selection.isSelected(id)) selection.toggle(id);
           setDeleting(null);
         }}

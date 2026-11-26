@@ -1,7 +1,7 @@
 import type { FieldErrors } from "@/components/common/form";
 import { useEffect, useRef, useState } from 'react';
 import { generateProductCode } from '@/lib/products-data';
-import { productsStore } from '@/lib/products-store';
+import { productsStore, saveProduct } from '@/lib/products-store';
 import { ensureCategory } from '@/lib/categories-store';
 import { useRows } from '@/hooks/use-rows';
 import {
@@ -81,7 +81,7 @@ export function useProductForm(editId?: string) {
   // A typed new category wins over the picked one.
   const finalCategory = customCategory.trim() || category;
 
-  const save = (): FieldErrors => {
+  const save = async (): Promise<{ errors: FieldErrors; failed?: string }> => {
     const values: ProductFormValues = {
       name,
       code,
@@ -103,12 +103,10 @@ export function useProductForm(editId?: string) {
       published,
     };
     const errors = validateProduct(values);
-    if (Object.keys(errors).length) return errors;
+    if (Object.keys(errors).length) return { errors };
     const product = buildProduct(editId ?? `p_${Date.now()}`, values);
-    ensureCategory(finalCategory);
-    if (editId) productsStore.update(editId, product);
-    else productsStore.add(product);
-    return {};
+    const failed = (await ensureCategory(finalCategory)) ?? (await saveProduct(editId, product));
+    return { errors: {}, failed };
   };
 
   return {

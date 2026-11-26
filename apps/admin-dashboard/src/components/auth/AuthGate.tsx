@@ -5,7 +5,7 @@ import { SignInPage } from '@/components/auth/SignInPage';
 import { SignUpPage } from '@/components/auth/SignUpPage';
 import { errorMessage, isApiMode } from '@/lib/api/client';
 import { restoreSession, useSession } from '@/lib/api/session';
-import { loadOrders } from '@/lib/api/orders-api';
+import { loadAllData } from '@/lib/api/sync';
 import { startLiveStream } from '@/lib/api/live';
 import { notify } from '@/lib/notify';
 
@@ -27,12 +27,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isApiMode || !signedIn) return;
     let stop = () => {};
-    loadOrders()
+    loadAllData()
       .then(() => {
         setReady(true);
         stop = startLiveStream();
       })
-      .catch((e) => notify.error('تعذّر تحميل الطلبات', { description: errorMessage(e) }));
+      .catch((e) => notify.error('تعذّر تحميل بيانات المتجر', { description: errorMessage(e) }));
     return () => {
       stop();
       setReady(false);

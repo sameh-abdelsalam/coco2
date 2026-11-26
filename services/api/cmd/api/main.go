@@ -13,6 +13,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"koko/services/api/internal/auth"
+	"koko/services/api/internal/carts"
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/collections"
 	"koko/services/api/internal/config"
@@ -29,6 +30,7 @@ import (
 	"koko/services/api/internal/platform/logger"
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/returns"
+	"koko/services/api/internal/settings"
 	"koko/services/api/internal/whatsapp"
 	"koko/services/api/migrations"
 )
@@ -84,6 +86,8 @@ func main() {
 	collectionsHandler := collections.NewHandler(collections.NewPGStore(pool, ordersStore))
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
 	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
+	cartsHandler := carts.NewHandler(carts.NewStore(pool))
+	settingsHandler := settings.NewHandler(settings.NewStore(pool))
 	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
 	// Live dashboard stream: every server LISTENs to the changes all servers commit.
 	hub := events.NewHub()
@@ -133,13 +137,16 @@ func main() {
 				collectionsHandler.Routes(r)
 				returnsHandler.Routes(r)
 				damagedHandler.Routes(r)
+				cartsHandler.Routes(r)
+				settingsHandler.Routes(r)
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
 					r.Put("/pin", authHandler.SetOwnerPIN)
-					whatsappHandler.Routes(r) // linking the store's number is the owner's
+					settingsHandler.SaveRoute(r) // the store's rules are the owner's
+					whatsappHandler.Routes(r)    // linking the store's number is the owner's
 				})
 			})
 		})

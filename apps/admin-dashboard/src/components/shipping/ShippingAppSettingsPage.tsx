@@ -13,6 +13,7 @@ import { Field, FieldError, FormActions, scrollToFirstError, type FieldErrors, R
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
+import { saveAppSettings } from '@/lib/api/integrations-api';
 const isMobile = isEgyptMobile;
 
 /** Settings of one installed shipping method, opened from its card in the shipping store. */
@@ -39,7 +40,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
   const set = (patch: Partial<IntegrationSettings>) => setS((prev) => ({ ...prev, ...patch }));
   const couriers = s.couriers ?? [];
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const list: FieldErrors = {};
     if (isOwn && enabled) {
       const filled = couriers.filter((c) => c.name.trim() || c.phone.trim());
@@ -63,18 +64,11 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
       scrollToFirstError();
       return;
     }
-    if (s.isDefault) {
-      integrationsStore.set((prev) =>
-        prev.map((x) => (x.kind === 'shipping' && x.id !== app.id && x.settings.isDefault ? { ...x, settings: { ...x.settings, isDefault: false } } : x)),
-      );
-    }
-    integrationsStore.update(app.id, {
-      enabled,
-      settings: {
-        ...s,
-        couriers: isOwn ? couriers.filter((c) => c.name.trim() || c.phone.trim()).map((c) => ({ name: c.name.trim(), phone: c.phone.trim() })) : s.couriers,
-      },
+    const error = await saveAppSettings(app, enabled, {
+      ...s,
+      couriers: isOwn ? couriers.filter((c) => c.name.trim() || c.phone.trim()).map((c) => ({ name: c.name.trim(), phone: c.phone.trim() })) : s.couriers,
     });
+    if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error });
     notify.success(`تم حفظ إعدادات ${app.name}`);
     navigate('/shipping');
   };

@@ -5,6 +5,7 @@ import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
 import { settingsStore, type StoreSettings as Settings } from '@/lib/settings-store';
+import { saveSettings } from '@/lib/api/settings-api';
 import { TrackingSettings } from '@/components/settings/TrackingSettings';
 import { ConfirmationSettings } from '@/components/settings/ConfirmationSettings';
 import { StoreSettings } from '@/components/settings/StoreSettings';
@@ -50,7 +51,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   const active = SETTINGS_TABS.find((t) => t.id === tab) ?? SETTINGS_TABS[0];
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
-  const save = () => {
+  const save = async () => {
     const e: FieldErrors = {};
     if (!draft.store.name.trim()) (e.storeName ??= 'اكتب اسم المتجر.');
     if (!isMobile(draft.store.phone)) (e.phone ??= PHONE_ERROR);
@@ -69,7 +70,8 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
       scrollToFirstError();
       return;
     }
-    settingsStore.update('default', draft);
+    const failed = await saveSettings(draft);
+    if (failed) return void notify.error('تعذّر حفظ الإعدادات', { description: failed });
     notify.success('تم حفظ الإعدادات');
     setNote('تم حفظ الإعدادات.');
     setTimeout(() => setNote(''), 2500);

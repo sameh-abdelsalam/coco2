@@ -4,7 +4,9 @@ import { CheckCircle2, Download, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { ConfirmDialog } from '@/components/data-table';
 import { useCollection } from '@/lib/collection';
-import { defaultSettingsOf, integrationsStore, type Integration, type IntegrationKind } from '@/lib/integrations-store';
+import { integrationsStore, type Integration, type IntegrationKind } from '@/lib/integrations-store';
+import { installApp, uninstallApp } from '@/lib/api/integrations-api';
+import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 
 /** Texts that differ between the payments and shipping stores. */
@@ -63,9 +65,11 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
       if (p >= 1) {
         window.clearInterval(timer.current!);
         timer.current = null;
-        integrationsStore.update(app.id, { installed: true });
-        notify.success(`تم تثبيت ${app.name}`, { description: 'اضبط إعداداتها من زر الإعدادات.' });
-        window.setTimeout(() => setProgress(null), 300);
+        void installApp(app).then((error) => {
+          window.setTimeout(() => setProgress(null), 300);
+          if (error) return reportFailure(error);
+          notify.success(`تم تثبيت ${app.name}`, { description: 'اضبط إعداداتها من زر الإعدادات.' });
+        });
       }
     }, 60);
   };
@@ -193,7 +197,7 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
         doneMessage="تم إلغاء التثبيت"
         onConfirm={() => {
           if (uninstalling) {
-            integrationsStore.update(uninstalling.id, { installed: false, enabled: true, settings: defaultSettingsOf(uninstalling.id) });
+            void uninstallApp(uninstalling).then(reportFailure);
           }
           setUninstalling(null);
         }}

@@ -15,8 +15,9 @@ import {
   type ReturnType as CaseType,
   type ShippingPayer,
 } from '@/lib/returns-store';
-import { registerReturnCase, returnedQuantities } from '@/lib/return-registration';
-import { refundCustomer } from '@/lib/order-flow/engine';
+import { returnedQuantities } from '@/lib/return-registration';
+import { saveReturnCaseRemote } from '@/lib/api/returns-api';
+import { refundCustomer } from '@/lib/order-flow/steps';
 import { refundChannels } from '@/lib/order-flow/payment-options';
 import type { FullOrder } from '@/types';
 import { moneySummary } from '@/lib/order-flow/ledger';
@@ -148,7 +149,7 @@ export function useReturnWizard(request: ReturnWizardRequest) {
   const back = () => goTo(Math.max(0, stepIndex - 1));
 
   /** Saves the case; `actor` comes from the PIN gate when the refund is paid now. */
-  const save = (actor = currentActor()) => {
+  const save = async (actor = currentActor()) => {
     for (let k = 0; k < steps.length; k++) if (!check(steps[k].id)) return setStepIndex(k);
     const c: ReturnCase = {
       ...existing,
@@ -173,8 +174,9 @@ export function useReturnWizard(request: ReturnWizardRequest) {
       date: existing?.date ?? new Date().toISOString().slice(0, 10),
     };
     const replacements = chosen.map((l) => ({ name: l.newName, variant: l.newVariant.trim() || undefined, quantity: l.quantity, unitPrice: l.newPrice }));
-    const newOrder = registerReturnCase(c, !existing, replacements, actor);
-    const refundError = refundChosen && c.orderId ? refundCustomer(c.orderId, { channel: refund.channel || refundChannels()[0], to: refund.to || order?.customerPhone || '', reference: refund.reference }, actor) : undefined;
+    const { newOrder, error } = await saveReturnCaseRemote(c, !existing, replacements, actor);
+    if (error) return void notify.error('تعذّر حفظ الحالة', { description: error });
+    const refundError = refundChosen && c.orderId ? await refundCustomer(c.orderId, { channel: refund.channel || refundChannels()[0], to: refund.to || order?.customerPhone || '', reference: refund.reference }, actor) : undefined;
     setSaved({ caseId: c.id, newOrder, refundError });
     if (refundError) notify.warning('سُجّلت الحالة، ولم يُسجَّل رد المبلغ', { description: refundError });
     else notify.success(existing ? 'تم حفظ تعديلات الحالة' : newOrder ? `تم تسجيل الاستبدال وإنشاء الطلب ${newOrder.orderNumber}` : 'تم تسجيل الحالة', { description: c.orderNumber });

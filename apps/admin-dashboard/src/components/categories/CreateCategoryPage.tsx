@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ImagePlus, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
-import { categoriesStore, renameCategory, slugify } from '@/lib/categories-store';
+import { addCategory, categoriesStore, renameCategory, slugify } from '@/lib/categories-store';
 import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, inputCls } from '@/components/common/form';
 import { IMAGE_ACCEPT, MAX_IMAGE_MB, isAcceptedImage } from '@/lib/images';
 import { notify } from '@/lib/notify';
@@ -27,7 +27,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
     );
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const list: FieldErrors = {};
     const trimmed = name.trim();
     if (!trimmed) (list.name ??= 'اكتب اسم الفئة.');
@@ -44,8 +44,8 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
       image,
       status: published ? ('published' as const) : ('hidden' as const),
     };
-    if (editId) renameCategory(editId, data);
-    else categoriesStore.add({ id: `c_${Date.now()}`, ...data });
+    const error = editId ? await renameCategory(editId, data) : await addCategory(data);
+    if (error) return void notify.error('تعذّر حفظ الفئة', { description: error });
     notify.success(editId ? 'تم حفظ تعديلات الفئة' : 'تمت إضافة الفئة', { description: trimmed });
     navigate('/categories');
   };

@@ -1,4 +1,5 @@
 import { createCollection } from '@/lib/collection'
+import { deleteRecords, saveRecord } from '@/lib/api/records'
 import { SAMPLE_CUSTOMERS } from '@/lib/orders-data'
 import { normalizePhone } from '@/lib/order-catalog'
 import type { FullOrder } from '@/types'
@@ -54,3 +55,17 @@ export const findKnownCustomer = (phone: string) => {
   const p = normalizePhone(phone)
   return p.length >= 11 ? customersStore.getAll().find((c) => normalizePhone(c.phone) === p) : undefined
 }
+
+/** Customers on the API (`/admin/customers`). */
+export const remoteCustomers = { store: customersStore, path: '/customers' }
+
+type CustomerInput = Omit<Customer, 'id' | 'deliveredOrders' | 'refusedOrders' | 'returnedOrders' | 'openOrders'>
+
+/** Saves a new customer or changes one; returns the error message, or undefined when saved. */
+export const saveCustomer = (existingId: string | undefined, data: CustomerInput) =>
+  saveRecord(remoteCustomers, existingId, data, () => {
+    if (existingId) customersStore.update(existingId, data)
+    else customersStore.add({ id: `cu_${Date.now()}`, deliveredOrders: 0, refusedOrders: 0, openOrders: 0, ...data })
+  })
+
+export const deleteCustomers = (ids: string[]) => deleteRecords(remoteCustomers, ids, () => customersStore.remove(ids))

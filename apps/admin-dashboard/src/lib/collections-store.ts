@@ -74,3 +74,6 @@ const INITIAL: CollectionItem[] = fromOrders()
 
 /** COD collections for this session. Replace with API data when the backend is connected. */
 export const collectionsStore = createCollection<CollectionItem>(INITIAL)
+
+/** Collections on the API (`/admin/collections`); lines are written by the order steps on the server. */
+export const remoteCollections = { store: collectionsStore, path: '/collections' }

@@ -5,7 +5,7 @@ import type { DateRange } from 'react-day-picker';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating-range-calendar';
-import { discountsStore, generateDiscountCode, type DiscountType } from '@/lib/discounts-store';
+import { discountsStore, generateDiscountCode, saveDiscount, type DiscountType } from '@/lib/discounts-store';
 import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, UnitInput, inputCls } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
@@ -34,7 +34,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
     );
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const list: FieldErrors = {};
     const c = code.trim();
     const v = Number(value);
@@ -58,8 +58,8 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
       startsAt: toIso(period?.from),
       endsAt: toIso(period?.to ?? period?.from),
     };
-    if (existing) discountsStore.update(existing.id, data);
-    else discountsStore.add({ id: `d_${Date.now()}`, used: 0, ...data });
+    const error = await saveDiscount(existing?.id, data);
+    if (error) return void notify.error('تعذّر حفظ كود الخصم', { description: error });
     notify.success(existing ? 'تم حفظ كود الخصم' : 'تمت إضافة كود الخصم', { description: data.code });
     navigate('/discounts');
   };

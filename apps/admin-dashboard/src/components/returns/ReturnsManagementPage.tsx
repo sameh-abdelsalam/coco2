@@ -38,6 +38,9 @@ import { ReturnWizardModal, type ReturnWizardRequest } from './wizard/ReturnWiza
 import { InspectReturnDialog, type InspectRequest } from './InspectReturnDialog';
 import { CaseMoneyDialog, type CaseMoneyRequest } from './CaseMoneyDialog';
 import { notify } from '@/lib/notify';
+import { deleteReturnCase, setReturnStatus, settleReturnCase } from '@/lib/api/returns-api';
+import { reportFailure } from '@/lib/api/records';
+import { currentActor } from '@/components/common/PinGate';
 
 const PAGE_SIZE = 10;
 /** Amounts are shown without a sign; the label says who owes whom. */
@@ -314,8 +317,10 @@ export const ReturnsManagementPage: React.FC = () => {
                                       سجّل أن العميل دفع
                                     </button>
                                     <button type="button" onClick={() => {
-                                        returnsStore.update(c.id, { moneyStatus: 'carried_forward' });
-                                        notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
+                                        void settleReturnCase(c, 'carry_forward', undefined, currentActor()).then((error) => {
+                                          if (error) return reportFailure(error);
+                                          notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
+                                        });
                                       }} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#C5CED9] text-[#17212F] font-bold cursor-pointer">
                                       أضفه على طلبه القادم
                                     </button>
@@ -341,8 +346,10 @@ export const ReturnsManagementPage: React.FC = () => {
                                   const to = id as ReturnStatus;
                                   if (!c.received && (to === 'received' || to === 'closed')) setInspect({ c, status: to });
                                   else {
-                                    returnsStore.update(c.id, { status: to });
-                                    notify.success(statusOf(to).label, { description: c.orderNumber });
+                                    void setReturnStatus(c, to).then((error) => {
+                                      if (error) return reportFailure(error);
+                                      notify.success(statusOf(to).label, { description: c.orderNumber });
+                                    });
                                   }
                                 }}
                               />
@@ -392,7 +399,7 @@ export const ReturnsManagementPage: React.FC = () => {
         confirmLabel="حذف الحالة"
         onConfirm={() => {
           if (!deleting) return;
-          returnsStore.remove([deleting.id]);
+          void deleteReturnCase(deleting).then(reportFailure);
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}
@@ -409,7 +416,7 @@ export const ReturnsManagementPage: React.FC = () => {
         confirmLabel="تنازل عن المبلغ"
         doneMessage="تم التنازل عن المبلغ"
         onConfirm={() => {
-          if (waiving) returnsStore.update(waiving.id, { moneyStatus: 'waived' });
+          if (waiving) void settleReturnCase(waiving, 'waive', undefined, currentActor()).then(reportFailure);
           setWaiving(null);
         }}
         onCancel={() => setWaiving(null)}

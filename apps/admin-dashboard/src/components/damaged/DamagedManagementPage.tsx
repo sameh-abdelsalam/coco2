@@ -19,7 +19,8 @@ import {
 } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, FiltersCard, Stat, StatusTabs, TablePagination, rowClass } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { DAMAGE_SOURCES, DAMAGE_STATUSES, damageLoss, damagedStore, type DamageStatus, type DamagedItem } from '@/lib/damaged-store';
+import { DAMAGE_SOURCES, DAMAGE_STATUSES, damageLoss, damagedStore, deleteDamaged, setDamageStatus, type DamageStatus, type DamagedItem } from '@/lib/damaged-store';
+import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
 import { notify } from '@/lib/notify';
 
@@ -32,7 +33,7 @@ type Panel = 'loss' | 'status';
 
 export const DamagedManagementPage: React.FC = () => {
   const navigate = useNavigate();
-  const [items, setItems] = useCollection(damagedStore);
+  const [items] = useCollection(damagedStore);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('all');
@@ -204,8 +205,10 @@ export const DamagedManagementPage: React.FC = () => {
                             )}
                             {expanded?.panel === 'status' && (
                               <StatusChanger inline title="ماذا حدث للقطع التالفة؟" options={DAMAGE_STATUSES} value={d.status} onChange={(id) => {
-                                damagedStore.update(d.id, { status: id as DamageStatus });
-                                notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
+                                void setDamageStatus(d.id, id as DamageStatus).then((error) => {
+                                  if (error) return reportFailure(error);
+                                  notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
+                                });
                               }} />
                             )}
                           </div>
@@ -239,7 +242,7 @@ export const DamagedManagementPage: React.FC = () => {
         confirmLabel={`حذف ${selection.count} سجل`}
         onConfirm={() => {
           const ids = selection.selectedIds;
-          setItems((prev) => prev.filter((d) => !ids.has(d.id)));
+          void deleteDamaged([...ids]).then(reportFailure);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -253,7 +256,7 @@ export const DamagedManagementPage: React.FC = () => {
         confirmLabel="حذف السجل"
         onConfirm={() => {
           if (!deleting) return;
-          damagedStore.remove([deleting.id]);
+          void deleteDamaged([deleting.id]).then(reportFailure);
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}

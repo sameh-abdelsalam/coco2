@@ -20,6 +20,7 @@ import { usePresence } from '@/hooks/use-presence';
 import { useCollection } from '@/lib/collection';
 import { categoriesStore, deleteCategories, type Category, type CategoryStatus } from '@/lib/categories-store';
 import { productsStore } from '@/lib/products-store';
+import { reportFailure } from '@/lib/api/records';
 import { STOCK_TEXT_COLOR, productPriceRange, productStock, stockStatusOf, type Product } from '@/lib/products-data';
 import { CURRENCY } from '@/lib/money';
 
@@ -330,7 +331,7 @@ export const CategoriesManagementPage: React.FC = () => {
         }
         confirmLabel={`حذف ${selection.count} فئة`}
         onConfirm={() => {
-          deleteCategories([...selection.selectedIds]);
+          void deleteCategories([...selection.selectedIds]).then(reportFailure);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -349,7 +350,7 @@ export const CategoriesManagementPage: React.FC = () => {
         confirmLabel="حذف الفئة"
         onConfirm={() => {
           if (!deleting) return;
-          deleteCategories([deleting.id]);
+          void deleteCategories([deleting.id]).then(reportFailure);
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}

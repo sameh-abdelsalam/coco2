@@ -1,5 +1,6 @@
 import { api, errorMessage, isApiMode } from '@/lib/api/client';
 import { putOrder } from '@/lib/api/orders-api';
+import { refreshSideData } from '@/lib/api/sync';
 import * as local from '@/lib/order-flow/engine';
 import type { Actor } from '@/lib/order-flow/engine';
 import { resendLostOrder as localResend } from '@/lib/return-registration';
@@ -19,6 +20,8 @@ async function remote(id: string, action: string, body: object, actor: Actor): P
   try {
     const res = await api<{ data: FullOrder }>('POST', `/admin/orders/${id}/actions/${action}`, body, { pin: actor.pin });
     putOrder(res.data);
+    // The step may also have moved stock, the customer record, collections or return cases.
+    refreshSideData();
     return undefined;
   } catch (e) {
     return errorMessage(e);
@@ -77,6 +80,8 @@ export async function resendLostOrder(id: string, actor: Actor): Promise<Result>
   try {
     const res = await api<{ data: FullOrder }>('POST', `/admin/orders/${id}/resend`, {});
     putOrder(res.data);
+    // The step may also have moved stock, the customer record, collections or return cases.
+    refreshSideData();
     return undefined;
   } catch (e) {
     return errorMessage(e);

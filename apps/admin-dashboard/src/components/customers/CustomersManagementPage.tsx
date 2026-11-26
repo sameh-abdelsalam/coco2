@@ -23,7 +23,8 @@ import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
 import { renderRateCircle, getDeliveryAdvice } from '@/components/common/delivery-rate';
 import { useCollection } from '@/lib/collection';
-import { customersStore, deliveryRateOf, ordersOfCustomer, type Customer } from '@/lib/customers-store';
+import { customersStore, deleteCustomers, deliveryRateOf, ordersOfCustomer, type Customer } from '@/lib/customers-store';
+import { reportFailure } from '@/lib/api/records';
 import { ordersStore } from '@/lib/orders-store';
 import { normalizePhone } from '@/lib/order-catalog';
 import type { FullOrder } from '@/types';
@@ -52,7 +53,7 @@ const waLink = (phone: string) => {
 
 export const CustomersManagementPage: React.FC = () => {
   const navigate = useNavigate();
-  const [customers, setCustomers] = useCollection(customersStore);
+  const [customers] = useCollection(customersStore);
   const [orders] = useCollection(ordersStore);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -440,7 +441,7 @@ export const CustomersManagementPage: React.FC = () => {
         confirmLabel={`حذف ${selection.count} عميل`}
         onConfirm={() => {
           const ids = selection.selectedIds;
-          setCustomers((prev) => prev.filter((c) => !ids.has(c.id)));
+          void deleteCustomers([...ids]).then(reportFailure);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -456,7 +457,7 @@ export const CustomersManagementPage: React.FC = () => {
         onConfirm={() => {
           if (!deleting) return;
           const id = deleting.id;
-          setCustomers((prev) => prev.filter((c) => c.id !== id));
+          void deleteCustomers([id]).then(reportFailure);
           if (selection.isSelected(id)) selection.toggle(id);
           setDeleting(null);
         }}

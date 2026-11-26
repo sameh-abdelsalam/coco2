@@ -7,7 +7,7 @@ import { Field } from '@/components/common/form';
 import { VariantTag } from '@/components/data-table';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { currentActor } from '@/components/common/PinGate';
-import { receiveReturnCase } from '@/lib/return-registration';
+import { inspectReturnCase } from '@/lib/api/returns-api';
 import { CONDITION_LABELS, type ItemCondition, type ReturnCase, type ReturnStatus } from '@/lib/returns-store';
 import { notify } from '@/lib/notify';
 
@@ -25,8 +25,9 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
   const conditions: ItemCondition[] = c.type === 'refusal' ? ['good', 'damaged'] : ['good', 'damaged', 'customer_damaged'];
   const customerDamage = items.some((i) => i.condition === 'customer_damaged');
 
-  const save = () => {
-    receiveReturnCase(c.id, items, surcharge, currentActor(), request.status);
+  const save = async () => {
+    const error = await inspectReturnCase(c, items, surcharge, currentActor(), request.status);
+    if (error) return void notify.error('تعذّر تسجيل وصول القطع', { description: error });
     const good = items.filter((i) => i.condition === 'good').reduce((s, i) => s + i.quantity, 0);
     const bad = items.reduce((s, i) => s + i.quantity, 0) - good;
     notify.success('تم استلام القطع المرتجعة', { description: `${c.orderNumber}: ${good} للمخزون${bad ? `، و${bad} للتوالف` : ''}` });
