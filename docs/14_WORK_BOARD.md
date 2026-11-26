@@ -19,6 +19,7 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
+| Claude Code | WhatsApp messages: formatted templates, automatic replies, poll to answer | `services/koko-done/*`, `services/api/internal/orders/confirmation.go`, `internal/orders/settings.go`, `internal/whatsapp/*`, new migration `0014`, `settings/ConfirmationSettings.tsx`, `settings/whatsapp/*`, `lib/order-flow/confirmation.ts`, `lib/settings-store.ts` | 2026-11-26 | Plan: "WhatsApp messages plan" below |
 | Claude Code | WhatsApp link screen on the dashboard | `src/lib/api/whatsapp-api.ts`, `settings/whatsapp/WhatsAppQrDialog.tsx`, Settings > تأكيد الطلبات (live QR, status, unlink), live status instead of `WHATSAPP_CONNECTED`; release `76d46b7` | tsc and build; on the server koko-done, api and worker active and a QR is issued (throwaway store, removed) |
 
 ## Free to take (next phases, in order)
@@ -54,6 +55,24 @@ Steps:
 3. [x] Replace `WHATSAPP_CONNECTED` everywhere with the live status (abandoned carts too).
 4. [x] Checks (tsc, build), deployed as `76d46b7`, docs. Left: the owner links a real number (needs their phone).
 Not in this task: abandoned cart recovery messages from the server (no store front writes carts yet).
+
+## WhatsApp messages plan (2026-11-26, owner approved the preview, update after each step)
+
+Owner decisions: the four messages as previewed (formatted request with items, shipping, total, payment and
+address; reply after confirm "تم تأكيد طلبك...", after change "وصلنا طلب التعديل... سنتواصل معك قريبًا لتعديل
+الطلب", after cancel "تم إلغاء طلبك... بناءً على طلبك"), each an editable template in Settings > تأكيد الطلبات with
+placeholders {name} {order} {items} {shipping} {total} {payment} {address} {store}. Answering: a WhatsApp poll with
+three options (تأكيد الطلب، تعديل الطلب، إلغاء الطلب) right after the message; typing 1, 2 or 3 keeps working.
+Real buttons need the official Cloud API (later, owner's choice).
+
+Steps:
+1. [ ] API: templates and defaults (`confirmationText` with the new placeholders; replyConfirmed, replyChange,
+   replyCancelled in settings `confirmation`); after a reply, enqueue the matching answer in the same transaction.
+2. [ ] Outbox poll: migration `0014` adds `poll` (JSON question and options) to `whatsapp_outbox`; the worker passes it.
+3. [ ] Koko Done: send a poll after the text (`BuildPollCreation`), decrypt poll votes (`DecryptPollVote`) and
+   publish them as a reply "1"/"2"/"3"; deploy with `bash deploy/deploy-koko-done.sh`.
+4. [ ] Dashboard: template editors with a live WhatsApp-style preview; same defaults in sample mode.
+5. [ ] Tests (reply text, poll mapping), checks, deploy API and Koko Done, docs.
 
 ## Done
 
