@@ -177,7 +177,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
       <ConfirmDialog
         open={!!unlinking}
         title="إلغاء ربط تطبيق المصادقة"
-        description={`سيُلغى ربط تطبيق «${unlinking?.name ?? ''}». إذا لم يبق مدير مربوط، تعود الإجراءات المحمية إلى الرقم السري لصاحب المتجر.`}
+        description={`سيُلغى ربط تطبيق «${unlinking?.name ?? ''}». إذا لم يبق مدير مربوط، تبقى الإجراءات المحمية لمالك المتجر وحده.`}
         confirmLabel="إلغاء الربط"
         destructive
         doneMessage={false}

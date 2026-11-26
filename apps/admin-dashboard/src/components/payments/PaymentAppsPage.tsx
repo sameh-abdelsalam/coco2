@@ -1,3 +1,4 @@
+import { KokoPayDevicesCard } from '@/components/payments/KokoPayDevicesCard';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, Download, Settings2, Trash2 } from 'lucide-react';
@@ -208,8 +209,9 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
   );
 };
 
-/** Payment methods store. */
+/** Payment methods store, with the Koko Pay devices that confirm transfers under it. */
 export const PaymentAppsPage: React.FC = () => (
+  <div className="space-y-3">
   <AppStorePage
     kind="payment"
     copy={{
@@ -221,6 +223,8 @@ export const PaymentAppsPage: React.FC = () => (
       stoppedLabel: 'موقوفة',
     }}
   />
+  <KokoPayDevicesCard />
+  </div>
 );
 
 /** Shipping methods store: own couriers, a private company, or a linked shipping company. */

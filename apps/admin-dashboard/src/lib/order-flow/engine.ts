@@ -47,7 +47,7 @@ function guard(id: string, action: OrderActionId): { order?: FullOrder; error?: 
 /** Writes the change, then an approval line when an employee used the owner's PIN. */
 function commit(o: FullOrder, patch: Partial<FullOrder>, kind: OrderEvent['kind'], text: string, actor: Actor) {
   changeOrder(o.id, patch, { kind, text: `${text}${actor.reason ? ` - السبب: ${actor.reason}` : ''} (${actor.name})` })
-  if (actor.approvedBy) changeOrder(o.id, {}, { kind: 'approval', text: `وافق ${actor.approvedBy} على الإجراء بالرقم السري` })
+  if (actor.approvedBy) changeOrder(o.id, {}, { kind: 'approval', text: `وافق ${actor.approvedBy} على الإجراء بكود تطبيق المصادقة` })
 }
 
 /** The open cash-on-delivery line of an order in the collections page. */

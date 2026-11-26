@@ -53,32 +53,26 @@ export const setUnauthorizedHandler = (fn: () => void) => {
 };
 
 interface RequestOptions {
-  /** The approval an employee typed for a protected step: the owner's PIN, or a manager's code once a manager is linked. */
+  /** The authenticator code a team member typed for a protected step. */
   pin?: string;
   signal?: AbortSignal;
 }
 
 /**
- * Approval of protected actions (services/api internal/managerauth). With no linked manager the
- * owner's PIN approves (X-Owner-Pin); once a manager links an authenticator app, a 6-digit code
- * from it does (X-Manager-Code). The server says which: a refused request answers `pin_required`
- * or `manager_code_required`, and `api` asks through the one approval window (ApprovalPrompt),
- * then sends the request again.
+ * Approval of protected actions (services/api internal/managerauth): a 6-digit code from a
+ * manager's authenticator app (X-Manager-Code). A refused request answers `manager_code_required`,
+ * and `api` asks through the one approval window (ApprovalPrompt), then sends the request again.
+ * With no app linked the server answers `approval_needed` and only the owner may act (no PIN).
  */
-export type ApprovalKind = 'pin' | 'code';
+export type ApprovalKind = 'code';
 export interface ApprovalRequest {
   kind: ApprovalKind;
-  /** The server's message after a wrong or used code or PIN, shown under the field. */
+  /** The server's message after a wrong or used code, shown under the field. */
   error?: string;
 }
 type Approval = { kind: ApprovalKind; value: string };
 
-let approvalKind: ApprovalKind = 'pin';
-/** What approves protected actions now, as last told by the server. */
-export const currentApprovalKind = () => approvalKind;
-export const setApprovalKind = (k: ApprovalKind) => {
-  approvalKind = k;
-};
+const approvalKind: ApprovalKind = 'code';
 
 let approver: ((r: ApprovalRequest) => Promise<string | null>) | null = null;
 /** Set by ApprovalPrompt: asks for a PIN or code and resolves with it, or null when cancelled. */
@@ -104,8 +98,8 @@ export async function withSharedApproval<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-const APPROVAL_NEEDED: Record<string, ApprovalKind> = { pin_required: 'pin', manager_code_required: 'code' };
-const APPROVAL_WRONG: Record<string, ApprovalKind> = { pin_wrong: 'pin', manager_code_wrong: 'code', manager_code_reused: 'code' };
+const APPROVAL_NEEDED: Record<string, ApprovalKind> = { manager_code_required: 'code' };
+const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code', manager_code_reused: 'code' };
 
 async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
@@ -115,7 +109,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   // A fresh key on every try: the server keeps refused answers under a key, so a retry with the
   // approval must not reuse the first one.
   if (method !== 'GET') headers['Idempotency-Key'] = crypto.randomUUID();
-  if (approval) headers[approval.kind === 'code' ? 'X-Manager-Code' : 'X-Owner-Pin'] = approval.value;
+  if (approval) headers['X-Manager-Code'] = approval.value;
 
   let res: Response;
   try {
@@ -126,7 +120,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
     const code = String(data?.code ?? 'error');
-    // Only an ended session signs out; a wrong PIN also answers 401.
+    // Only an ended session signs out.
     if (res.status === 401 && code === 'unauthorized' && path !== '/auth/login') onUnauthorized();
     const message = typeof data?.error === 'string' ? data.error : 'حدث خطأ غير متوقع. حاول مرة أخرى.';
     throw new ApiError(res.status, code, message, data?.fields ?? {});
@@ -137,7 +131,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
 /**
  * Sends one request. Every write carries a fresh Idempotency-Key, so a retried request (a dropped
  * connection) never runs twice on the server. A protected action asks for approval when the
- * server needs it, and asks again after a wrong PIN or code until it is right or cancelled.
+ * server needs it, and asks again after a wrong code until it is right or cancelled.
  */
 export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, opts: RequestOptions = {}): Promise<T> {
   let approval: Approval | null | undefined = opts.pin ? { kind: approvalKind, value: opts.pin } : batchApproval;
@@ -152,7 +146,6 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
       const wrong = approval ? APPROVAL_WRONG[e.code] : undefined;
       const kind = needed ?? wrong;
       if (!kind) throw e;
-      approvalKind = kind;
       if (batchApproval) batchApproval = null;
       const value = await approver({ kind, error: wrong ? e.message : undefined });
       if (!value) throw new ApiError(e.status, 'approval_cancelled', 'أُلغي الإجراء لأنه لم تتم الموافقة عليه.');

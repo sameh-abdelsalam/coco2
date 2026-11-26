@@ -10,11 +10,6 @@ type Pending = ApprovalRequest & { resolve: (value: string | null) => void };
 
 /** Field label and hint for each way of approving. */
 export const APPROVAL_COPY = {
-  pin: {
-    title: 'موافقة صاحب المتجر',
-    label: 'الرقم السري لصاحب المتجر',
-    hint: 'هذا الإجراء يحتاج إلى الرقم السري لصاحب المتجر.',
-  },
   code: {
     title: 'موافقة المدير',
     label: 'كود الموافقة',
@@ -23,8 +18,8 @@ export const APPROVAL_COPY = {
 } as const;
 
 /**
- * The one window that asks for approval when the server refuses a protected action: the owner's
- * PIN, or a manager's 6-digit code once a manager is linked. Mounted once in the app shell; the
+ * The one window that asks for approval when the server refuses a protected action: a manager's
+ * 6-digit authenticator code. Mounted once in the app shell; the
  * API client (`api`) opens it and sends the request again with what was typed.
  */
 export function ApprovalPrompt() {
@@ -59,8 +54,7 @@ export function ApprovalPrompt() {
 
   const submit = () => {
     const v = value.trim();
-    if (req.kind === 'code' && v.length !== 6) return setError('الكود 6 أرقام.');
-    if (req.kind === 'pin' && v.length < 4) return setError('اكتب الرقم السري.');
+    if (v.length !== 6) return setError('الكود 6 أرقام.');
     finish(v);
   };
 
@@ -87,7 +81,7 @@ export function ApprovalPrompt() {
                   setValue(e.target.value.replace(/\D/g, '').slice(0, 6));
                   setError('');
                 }}
-                type={req.kind === 'pin' ? 'password' : 'text'}
+                type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 dir="ltr"

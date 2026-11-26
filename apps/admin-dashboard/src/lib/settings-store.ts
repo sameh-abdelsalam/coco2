@@ -139,9 +139,8 @@ export interface OrderFlowSettings {
 /** Until accounts exist, the dashboard is used by the owner or by an employee (chosen in settings). */
 export type AccountRole = 'owner' | 'employee'
 
+/** Sample data only: who uses the dashboard (on the API the signed-in account decides). */
 export interface SecuritySettings {
-  /** 4 to 6 digits. Empty means no PIN is set yet, so employees cannot do protected actions. */
-  ownerPin: string
   currentRole: AccountRole
   /** Name written in the activity log for the current account. */
   currentName: string
@@ -186,7 +185,7 @@ export const settingsStore = createCollection<StoreSettings>([
     },
     confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, autoCancelHours: 0, transferReminderAuto: true, transferReminderMinutes: 5 },
     orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0 },
-    security: { ownerPin: '', currentRole: 'owner', currentName: 'صاحب المتجر' },
+    security: { currentRole: 'owner', currentName: 'صاحب المتجر' },
   },
 ])
 

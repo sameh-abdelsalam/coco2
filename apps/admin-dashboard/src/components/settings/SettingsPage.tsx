@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListChecks, Megaphone, MessageSquareCheck, Palette, ShieldCheck, Store, Users, type LucideIcon } from 'lucide-react';
+import { ListChecks, Megaphone, MessageSquareCheck, Palette, ShieldCheck, Store, type LucideIcon } from 'lucide-react';
 import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
@@ -11,8 +11,7 @@ import { ConfirmationSettings } from '@/components/settings/ConfirmationSettings
 import { StoreSettings } from '@/components/settings/StoreSettings';
 import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
 import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
-import { ManagerApprovalSettings } from '@/components/settings/manager-auth/ManagerApprovalSettings';
-import { TeamSettings } from '@/components/settings/team/TeamSettings';
+import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
 
 const TRACKING_NAMES = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' } as const;
@@ -31,9 +30,8 @@ export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; 
   { id: 'style', label: 'ستايل المتجر', hint: 'تصميم متجرك مجانًا مع أي باقة', icon: Palette },
   { id: 'tracking', label: 'تتبع الإعلانات', hint: <TrackingPlatformIcons />, icon: Megaphone },
   { id: 'confirmation', label: 'تأكيد الطلبات', hint: 'ربط واتساب ورسائل التأكيد وقواعده', icon: MessageSquareCheck },
-  { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي والرقم السري', icon: ListChecks },
-  { id: 'manager-approval', label: 'موافقة المدير', hint: 'تطبيق المصادقة وسجل الموافقات', icon: ShieldCheck },
-  { id: 'team', label: 'الفريق والأجهزة', hint: 'الموظفون وهواتف koko Pay', icon: Users },
+  { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي', icon: ListChecks },
+  { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
 ];
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
@@ -51,6 +49,10 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   const saved = list[0];
   const [draft, setDraft] = useState<Settings>(() => structuredClone(saved));
   const [note, setNote] = useState('');
+  // The authenticator tab opens with its content at once (no second entrance after loading).
+  useEffect(() => {
+    void prefetchApprovalStatus();
+  }, []);
   const [errors, setErrors] = useState<FieldErrors>({});
   const active = SETTINGS_TABS.find((t) => t.id === tab) ?? SETTINGS_TABS[0];
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
@@ -65,7 +67,6 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
     if (draft.orderFlow.depositEnabled && draft.orderFlow.depositRule !== 'shipping' && !(draft.orderFlow.depositValue > 0)) (e.depositValue ??= 'اكتب قيمة الدفع الجزئي.');
     if (draft.orderFlow.depositRule === 'percent' && draft.orderFlow.depositValue >= 100) (e.depositValue ??= 'النسبة أقل من 100%.');
     if (draft.confirmation.transferReminderAuto && (draft.confirmation.transferReminderMinutes < 1 || draft.confirmation.transferReminderMinutes >= draft.orderFlow.transferTimeoutMinutes)) (e.transferReminderMinutes ??= `اختر مدة من دقيقة إلى أقل من مهلة التحويل (${draft.orderFlow.transferTimeoutMinutes} دقيقة).`);
-    if (draft.security.ownerPin && draft.security.ownerPin.length < 4) (e.ownerPin ??= 'الرقم السري من 4 إلى 6 أرقام.');
     (['meta', 'tiktok', 'google', 'snapchat'] as const).forEach((k) => {
       if (draft.tracking[k].enabled && !draft.tracking[k].id) (e['tracking-' + k] ??= `اكتب معرّف البكسل لمنصة ${TRACKING_NAMES[k]} أو أوقف تتبعها.`);
     });
@@ -131,9 +132,8 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
 
         {/* Saves itself through its own routes; the page's save button does not apply. */}
         {active.id === 'manager-approval' && <ManagerApprovalSettings />}
-        {active.id === 'team' && <TeamSettings />}
 
-        {active.id !== 'style' && active.id !== 'manager-approval' && active.id !== 'team' && (
+        {active.id !== 'style' && active.id !== 'manager-approval' && (
         <div className="flex items-center justify-end gap-3">
           {note && <span className="motion-enter text-xs font-bold text-[#007E33]">{note}</span>}
           <button

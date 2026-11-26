@@ -8,6 +8,8 @@ export interface SessionUser {
   name: string;
   email: string;
   role: 'owner' | 'employee';
+  /** What this team member may do (auth.Permissions on the API); the owner has every key. */
+  permissions?: string[];
 }
 
 /** signedOut: show the sign-in screen; checking: a saved token is being verified; signedIn: ready. */
@@ -44,7 +46,20 @@ setUnauthorizedHandler(signOut);
 export async function signIn(email: string, password: string) {
   const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/login', { email: email.trim(), password });
   tokenStore.set(res.token);
-  setState({ status: 'signedIn', user: res.user });
+  const me = await api<{ permissions?: string[] }>('GET', '/auth/me').catch(() => ({ permissions: [] as string[] }));
+  setState({ status: 'signedIn', user: { ...res.user, permissions: me.permissions ?? [] } });
+}
+
+/**
+ * Whether the signed-in member may do something (team permissions, owner 2026-11-26). The owner may
+ * do everything; sample data has no accounts, so everything is allowed. The API checks every
+ * request too: hiding a page or button is only for clarity.
+ */
+export function can(permission: string): boolean {
+  if (!isApiMode) return true;
+  const u = currentUser();
+  if (!u) return false;
+  return u.role === 'owner' || (u.permissions ?? []).includes(permission);
 }
 
 /** What a new store owner types on the sign-up page. */
@@ -70,8 +85,8 @@ export async function verifySignup(email: string, code: string) {
 export async function restoreSession() {
   if (state.status !== 'checking') return;
   try {
-    const res = await api<{ user: SessionUser }>('GET', '/auth/me');
-    setState({ status: 'signedIn', user: res.user });
+    const res = await api<{ user: SessionUser; permissions?: string[] }>('GET', '/auth/me');
+    setState({ status: 'signedIn', user: { ...res.user, permissions: res.permissions ?? [] } });
   } catch {
     signOut();
   }

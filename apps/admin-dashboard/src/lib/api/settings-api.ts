@@ -35,8 +35,6 @@ export async function saveSettings(draft: StoreSettings): Promise<string | undef
     const { store, style, tracking, confirmation, orderFlow } = draft;
     const res = await api<{ data: Partial<Sections> }>('PUT', '/admin/settings', { store, style, tracking, confirmation, orderFlow });
     // A new owner PIN is saved hashed on the server through its own route.
-    const pin = draft.security.ownerPin.trim();
-    if (pin && pin !== settingsStore.get('default')?.security.ownerPin) await api('PUT', '/admin/pin', { pin });
     merge(res.data);
     // The PIN and role stay local fields of the page.
     settingsStore.update('default', (s) => ({ ...s, security: draft.security }));

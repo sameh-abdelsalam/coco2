@@ -1,4 +1,4 @@
-import { api, setApprovalKind } from '@/lib/api/client';
+import { api } from '@/lib/api/client';
 
 /**
  * Manager approval with an authenticator app (services/api internal/managerauth, contract in
@@ -17,17 +17,16 @@ export interface ManagerLink {
 }
 
 export interface ManagerAuthStatus {
-  /** A manager is linked: protected actions need a code, not the PIN. */
+  /** A manager is linked: a team member's protected actions need a code from it. */
   enabled: boolean;
   /** Only for managers (the owner). */
   me?: LinkStatus;
   managers?: ManagerLink[];
 }
 
-/** Reads the state and tells the API client whether protected actions take a code or the PIN. */
+/** Reads whether a manager linked an authenticator app (protected actions then take its code). */
 export async function loadManagerAuthStatus(): Promise<ManagerAuthStatus> {
   const s = await api<ManagerAuthStatus>('GET', '/admin/manager-auth/status');
-  setApprovalKind(s.enabled ? 'code' : 'pin');
   return s;
 }
 

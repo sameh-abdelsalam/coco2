@@ -13,8 +13,11 @@ import {
   PackageX,
   HandCoins,
   Settings,
+  UsersRound,
 } from "lucide-react"
 
+import { can, currentUser as sessionUser, useSession } from "@/lib/api/session"
+import { isApiMode } from "@/lib/api/client"
 import { NavMain, type NavSection } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
 import { PlatformBrand } from "@/components/platform-brand"
@@ -69,6 +72,7 @@ const navSections: NavSection[] = [
   {
     label: "الإعدادات",
     items: [
+      { id: "team", title: "إدارة الفريق", url: "/team", icon: UsersRound },
       { id: "settings", title: "الإعدادات", url: "/settings", icon: Settings },
     ],
   },
@@ -79,7 +83,37 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   onNavigateTab?: (tab: string) => void;
 }
 
+/**
+ * Pages a team member sees: only those they have a permission for (owner, 2026-11-26). The team
+ * page is the owner's. The API refuses the rest anyway; hiding them keeps the menu clear.
+ */
+const PAGE_PERMISSIONS: Record<string, string[] | "owner"> = {
+  orders: ["orders.view"],
+  "abandoned-carts": ["carts.view"],
+  returns: ["returns.view", "returns.manage"],
+  damaged: ["returns.view", "returns.manage"],
+  products: ["catalog.view", "catalog.manage"],
+  categories: ["catalog.view", "catalog.manage"],
+  customers: ["customers.view", "customers.manage"],
+  discounts: ["discounts.manage"],
+  payments: ["settings.manage"],
+  shipping: ["settings.manage"],
+  collections: ["money.collections"],
+  team: "owner",
+}
+
+const allowed = (id: string) => {
+  const need = PAGE_PERMISSIONS[id]
+  if (!need) return true
+  if (need === "owner") return !isApiMode || sessionUser()?.role === "owner"
+  return need.some((p) => can(p))
+}
+
 export function AppSidebar({ activeId = "home", onNavigateTab, ...props }: AppSidebarProps) {
+  useSession() // the menu follows the signed-in member's permissions
+  const sections = navSections
+    .map((s) => ({ ...s, items: s.items.filter((i) => allowed(i.id)) }))
+    .filter((s) => s.items.length > 0)
   const handleSelect = (id: string) => {
     onNavigateTab?.(id)
   }
@@ -90,7 +124,7 @@ export function AppSidebar({ activeId = "home", onNavigateTab, ...props }: AppSi
         <PlatformBrand />
       </SidebarHeader>
       <SidebarContent className="bg-white px-2 py-2 group-data-[collapsible=icon]:px-0">
-        <NavMain sections={navSections} activeId={activeId} onSelect={handleSelect} />
+        <NavMain sections={sections} activeId={activeId} onSelect={handleSelect} />
       </SidebarContent>
       <SidebarFooter className="border-t border-slate-100 p-3 bg-white group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
         <NavUser user={currentUser} />

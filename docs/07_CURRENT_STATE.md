@@ -49,6 +49,7 @@ the merchant applies a filter.
 | Returns (refusals, returns, exchanges) | `/returns` | floating window (no route) | floating window (no route) | Done, in memory |
 | Damaged goods | `/damaged` | `/damaged/new` | `/damaged/<id>/edit` | Done, in memory |
 | Collections (COD money) | `/collections` | - | - | Done, in memory |
+| Team (إدارة الفريق) | `/team` | `/team/new` | `/team/<id>/edit` | Done, on the API only (owner only) |
 | Settings | `/settings/<tab>` (store, style, tracking, confirmation) | - | - | Done, in memory |
 | Tracking | placeholder card (now covered by the settings tab) | - | - | Not built |
 
@@ -122,6 +123,10 @@ The sale price column shows the price of one piece with the price before discoun
 ## 8. Payments and shipping (`src/components/payments/`, `src/components/shipping/`)
 
 Payment methods work like an app store (`PaymentAppsPage.tsx`): each method is a card with its icon tile, name and summary, split into installed and available. Installing plays a download-then-install progress bar on the card; once installed the card shows its status (active or stopped), a settings button and an uninstall button (with confirmation, which clears its settings).
+
+Under the payment apps, "أجهزة Koko Pay" (`KokoPayDevicesCard.tsx`, 2026-11-26, moved here from the old settings tab "الفريق والأجهزة") lists the phones running the Koko Pay app with their DV- numbers, last contact and online state, and stops a phone after a confirmation.
+
+Team (2026-11-26, `src/components/team/`, sidebar item "إدارة الفريق" under الإعدادات, owner only; the old Settings tab `TeamSettings.tsx` is removed, backup in `backups/2026-11-26-team-settings/`): `TeamManagementPage` lists the members (EM- numbers, permissions, last activity) and the team's performance in a period (orders created, confirmed, cancelled, shipped, delivered, transfers confirmed); `TeamMemberPage` adds or edits a member (login details, a ready role in one tap, each permission switch with a line explaining it, stop or restart, new password). The sidebar hides pages the signed-in member has no permission for (`PAGE_PERMISSIONS` in `app-sidebar.tsx`); the API refuses them anyway.
 
 Methods: cash on delivery (installed by default), Vodafone Cash, InstaPay. Vodafone Cash and InstaPay show their official logos from `public/icons/payments/`. Settings page (`PaymentAppSettingsPage.tsx`, route `/payments/<app-id>`):
 - Vodafone Cash and InstaPay: list of wallet numbers or InstaPay addresses (add and remove; Vodafone Cash numbers must be 11 digits starting with 01), optional prepaid discount in percent, and the "visible to your customers" switch. At least one number is needed to keep the method visible.
