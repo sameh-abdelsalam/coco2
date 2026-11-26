@@ -30,11 +30,10 @@ Rules:
 
 - Start here: `plans/handoffs/HANDOFF_koko-live_2026-11-26.md`.
 - Branch `local/backend`, pushed; PR #7 open into `main`, not merged.
-- Production runs release `2baa508`: all pages on the API, sign-up by email code, manager approval by
-  authenticator codes in the backend. Deploy with `bash deploy/deploy-api.sh`.
-- Open: the manager approval dashboard screens (side session above, uncommitted at the time of writing).
-  Until they ship, employees cannot delete customers, products, categories, discounts, returns, damaged
-  goods or carts in production (owners are not affected).
+- Production runs release `7ea31d9`: all pages on the API, sign-up by email code, manager approval by
+  authenticator codes with its dashboard screens. Deploy with `bash deploy/deploy-api.sh`.
+- Next: try the manager approval screens in a browser (QR link, code window on an employee delete, audit
+  log), then the items under "Free to take".
 - Run locally: `bash tools/testdb.sh start`, launch `koko-api` and `admin-dashboard-api`, open localhost:5190,
   test account in `.tools/dev-account.txt`.
 
@@ -42,7 +41,7 @@ Rules:
 
 | Who | Task | Result | Checked by |
 | --- | --- | --- | --- |
-| Claude Code (side session) | Manager approval dashboard screens | One approval window from the API client (PIN or manager code, retries, batch deletes ask once), order PIN window asks for the code when linked, Settings > موافقة المدير (QR link, managers, audit log); migration `0013` (one code per batch) | `tsc`, `npm run build`, Go build, vet and all tests on local PostgreSQL; not on the server yet |
+| Claude Code (side session) | Manager approval dashboard screens | One approval window from the API client (PIN or manager code, retries, batch deletes ask once), order PIN window asks for the code when linked, Settings > موافقة المدير (QR link, managers, audit log); migration `0013` (one code per batch) | `tsc`, `npm run build`, Go build, vet and all tests on local PostgreSQL; live in release `7ea31d9` |
 | Claude Code (side session) | Manager approval by authenticator codes (TOTP), backend and contract | `internal/managerauth` (gate, store, routes, tests), `auth/approval.go`, `CheckOwnerPIN` and order `stepActor` read the approval, migration `0012_manager_auth`, `pquerna/otp` added; docs 04 (section 2.1), 07, progress log | `gofmt`, build, vet, all tests on local PostgreSQL; wired in `main.go` and checked live on a local API |
 | Claude Code | O0 CI and the 38-order parity fixture | Merged on GitHub (#4, #5) | CI green |
 | Claude Code | O1 orders saved and served | Merged on GitHub (#6). Details in `BACKEND_PROGRESS_LOG.md` | CI green on real PostgreSQL |
