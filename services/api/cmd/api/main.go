@@ -27,6 +27,7 @@ import (
 	"koko/services/api/internal/managerauth"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/paydevices"
+	"koko/services/api/internal/paypage"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
@@ -83,6 +84,8 @@ func main() {
 	ordersStore := orders.NewStore(pool)
 	integrationsStore := integrations.NewPGStore(pool)
 	ordersStore.SetCarrierBilling(integrationsStore) // shipping prices and carrier accounts (O5)
+	ordersStore.SetPayURL(cfg.PayURL)
+	payPage := paypage.NewHandler(ordersStore, limiter)
 	ordersHandler := orders.NewHandler(ordersStore, authHandler)
 	integrationsHandler := integrations.NewHandler(integrationsStore)
 	collectionsHandler := collections.NewHandler(collections.NewPGStore(pool, ordersStore))
@@ -125,7 +128,10 @@ func main() {
 		httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
+	payPage.PageRoute(r) // the customer's payment page, no login
+
 	r.Route("/api/v1", func(r chi.Router) {
+		payPage.Routes(r)
 		// New stores sign up with a code sent to the owner's email (the old open register route is gone).
 		r.Post("/auth/signup/start", authHandler.SignupStart)
 		r.Post("/auth/signup/verify", authHandler.SignupVerify)

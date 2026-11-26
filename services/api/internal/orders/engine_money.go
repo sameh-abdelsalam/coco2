@@ -62,7 +62,11 @@ func stepRemindTransfer(s *step, _ ActionInput) error {
 	t.Deadline = s.now.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339)
 	o.Transfer = &t
 	if s.rules.WhatsAppReady && hasWhatsApp(*o) {
-		if err := s.enqueue("transfer_reminder", transferReminderText(*o, MoneySummary(*o).PrepaidMissing.Format())); err != nil {
+		link, err := payLink(s.ctx, s.tx, s.tid, o.ID)
+		if err != nil {
+			return err
+		}
+		if err := s.enqueue("transfer_reminder", transferReminderText(*o, MoneySummary(*o).PrepaidMissing.Format(), link)); err != nil {
 			return err
 		}
 	}

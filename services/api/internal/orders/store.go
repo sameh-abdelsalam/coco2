@@ -252,6 +252,10 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 			return OrderView{}, err
 		}
 	}
+	// An order that waits for a transfer: the customer gets the payment page on WhatsApp.
+	if err := sendPaymentLink(st); err != nil {
+		return OrderView{}, err
+	}
 	return s.finishStep(st)
 }
 

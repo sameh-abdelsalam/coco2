@@ -302,7 +302,11 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if now.Sub(startedAt) < time.Duration(cs.TransferReminderMins)*time.Minute {
 			continue
 		}
-		if err := st.enqueue("transfer_reminder", transferReminderText(st.order, missing.Format())); err != nil {
+		link, err := payLink(ctx, tx, tid, st.order.ID)
+		if err != nil {
+			return err
+		}
+		if err := st.enqueue("transfer_reminder", transferReminderText(st.order, missing.Format(), link)); err != nil {
 			return err
 		}
 		t.RemindedAt = now.UTC().Format(time.RFC3339)
@@ -315,8 +319,12 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	return nil
 }
 
-func transferReminderText(o FullOrder, missing string) string {
-	return fmt.Sprintf("مرحبًا %s، طلبك رقم %s ينتظر تحويل %s. أرسل رقم العملية بعد التحويل ليُؤكَّد الطلب.", o.CustomerName, o.OrderNumber, missing)
+func transferReminderText(o FullOrder, missing, link string) string {
+	text := fmt.Sprintf("مرحبًا %s، طلبك رقم %s ينتظر تحويل %s. أرسل رقم العملية بعد التحويل ليُؤكَّد الطلب.", o.CustomerName, o.OrderNumber, missing)
+	if link != "" {
+		text += "\nصفحة الدفع: " + link
+	}
+	return text
 }
 
 // MarkSendFailed records that Koko Done could not deliver the confirmation message.
