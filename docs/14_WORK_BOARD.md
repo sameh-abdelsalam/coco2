@@ -19,6 +19,7 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
+| Claude Code | WhatsApp linking on the dashboard (owner: "اربط موضوع الواتساب بشكل كامل") | `src/lib/api/whatsapp-api.ts` (new), `src/components/settings/ConfirmationSettings.tsx`, `src/components/settings/whatsapp/*` (new), `src/lib/abandoned-carts-store.ts` (WHATSAPP_CONNECTED), `AbandonedCartsPage.tsx` | 2026-11-26 | Plan and progress: "WhatsApp plan" below |
 
 ## Free to take (next phases, in order)
 
@@ -36,6 +37,23 @@ Rules:
   log), then the items under "Free to take".
 - Run locally: `bash tools/testdb.sh start`, launch `koko-api` and `admin-dashboard-api`, open localhost:5190,
   test account in `.tools/dev-account.txt`.
+
+## WhatsApp plan (2026-11-26, Claude Code, update after each step)
+
+Found: the backend already links, reads status and unlinks (`/admin/whatsapp/link` POST/DELETE, `/admin/whatsapp/status`,
+owner only; Koko Done on the server answers `{qr}` or `{linked:true}`, the QR text lasts about 50 s and
+POST link again returns the current one; status is `{linked, connected, phone, queued}`). koko-worker already
+sends confirmations through the outbox and reads replies, sent/failed and connection events from the
+Redis stream `koko:whatsapp:events`. Missing: the dashboard link screen is only a mock (`WHATSAPP_CONNECTED`
+is a constant `false`, the QR dialog shows a placeholder).
+
+Steps:
+1. [ ] `src/lib/api/whatsapp-api.ts`: status store (`useWhatsApp`), `startLink`, `unlink`; sample mode stays not linked.
+2. [ ] Settings > تأكيد الطلبات: real status (linked, phone, queued), QR dialog drawn with `qrcode`, polling every
+   3 s until linked, then a notification; unlink button with confirmation.
+3. [ ] Replace `WHATSAPP_CONNECTED` everywhere with the live status (abandoned carts too).
+4. [ ] Checks (tsc, build), deploy, link a real number with the owner, docs.
+Not in this task: abandoned cart recovery messages from the server (no store front writes carts yet).
 
 ## Done
 
