@@ -1,21 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Instagram, Facebook, Phone } from 'lucide-react';
-import { getLiveStoreSettings, fetchLiveStoreSettings } from '../services/settingsService';
+import { getLiveStoreSettings, whatsappLink } from '../services/settingsService';
 
 export const Footer: React.FC = () => {
-  const [storeSettings, setStoreSettings] = useState(getLiveStoreSettings());
+  const storeSettings = getLiveStoreSettings();
+  const brand = storeSettings.brandName;
+  const links: Record<string, string> = {
+    ...storeSettings.social,
+    whatsapp: storeSettings.whatsapp ? whatsappLink(storeSettings.whatsapp) : '',
+  };
 
-  useEffect(() => {
-    const handleSettings = (e: any) => {
-      if (e.detail) setStoreSettings(e.detail);
-    };
-    window.addEventListener('egy_settings_updated', handleSettings);
-    fetchLiveStoreSettings().then((s) => {
-      if (s) setStoreSettings(s);
-    });
-    return () => window.removeEventListener('egy_settings_updated', handleSettings);
-  }, []);
-
+  // Only the accounts the merchant filled in Settings are shown.
   const socialIcons = [
     {
       id: 'instagram',
@@ -45,7 +40,7 @@ export const Footer: React.FC = () => {
       label: 'WhatsApp Support',
       icon: <Phone className="w-3.5 h-3.5" />,
     },
-  ];
+  ].filter((item) => links[item.id]);
 
   return (
     <footer id="footer" className="relative z-10 w-full pt-4 sm:pt-6 pb-3 border-t border-white/[0.08]">
@@ -57,21 +52,23 @@ export const Footer: React.FC = () => {
           {/* Brand Col */}
           <div className="lg:col-span-4 flex flex-col justify-start">
             <div className="flex items-center gap-2">
-              <img src="/images/logo.png" alt="BigBoyz RC" className="w-7 h-7 object-contain rounded-md" />
-              <span className="text-white font-bold text-base md:text-lg tracking-tight">
-                {storeSettings.brandName || 'BigBoyz RC'}
-              </span>
+              <img src={storeSettings.logo || '/images/logo.png'} alt={brand} className="w-7 h-7 object-contain rounded-md" />
+              <span className="text-white font-bold text-base md:text-lg tracking-tight">{brand}</span>
             </div>
-            <p className="text-neutral-400 text-xs sm:text-[13px] leading-relaxed max-w-[280px] mt-2 sm:mt-3">
-              المتجر المتخصص في توفير أحدث سيارات التحكم عن بعد اللاسلكية، سيارات الدريفت والرالي والشاحنات بمواصفات عالمية
-            </p>
+            {storeSettings.brandTagline && (
+              <p className="text-neutral-400 text-xs sm:text-[13px] leading-relaxed max-w-[280px] mt-2 sm:mt-3">
+                {storeSettings.brandTagline}
+              </p>
+            )}
 
             {/* Social Icons */}
             <div className="flex items-center gap-3 mt-4 text-neutral-400">
               {socialIcons.map((item) => (
                 <a
                   key={item.id}
-                  href={`#${item.id}`}
+                  href={links[item.id]}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label={item.label}
                   className="w-7 h-7 rounded-full bg-white/[0.04] hover:bg-[#d8f946] hover:text-black border border-white/[0.05] hover:border-[#d8f946] flex items-center justify-center text-neutral-300 transition-all cursor-pointer shadow-xs"
                 >
@@ -104,6 +101,7 @@ export const Footer: React.FC = () => {
               </h4>
               <ul className="space-y-1.5 sm:space-y-2 text-xs text-neutral-400">
                 <li><a href="#contact" className="hover:text-[#d8f946] transition-colors">تواصل معنا</a></li>
+                <li><a href="/track" className="hover:text-[#d8f946] transition-colors">متابعة طلبك</a></li>
                 <li><a href="#contact" className="hover:text-[#d8f946] transition-colors">طرق الدفع والتوصيل</a></li>
                 <li><a href="#contact" className="hover:text-[#d8f946] transition-colors">المعاينة والتجربة</a></li>
               </ul>
@@ -112,7 +110,7 @@ export const Footer: React.FC = () => {
             {/* Identity Column */}
             <div>
               <h4 className="text-white font-semibold text-xs sm:text-[13px] tracking-wide mb-2.5 sm:mb-3">
-                هوية BigBoyz RC
+                هوية {brand}
               </h4>
               <ul className="space-y-1.5 sm:space-y-2 text-xs text-neutral-400">
                 <li><a href="#about" className="hover:text-[#d8f946] transition-colors">سيارات لاسلكية بريميوم</a></li>
@@ -126,8 +124,8 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Copyright */}
         <div className="pt-3 border-t border-white/[0.06] text-neutral-500 text-[11px] sm:text-xs flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>جميع الحقوق محفوظة © BigBoyz RC 2026</p>
-          <span className="text-[#d8f946] text-[11px] font-medium">صُنع بكل فخر وإتقان 🇪🇬</span>
+          <p>جميع الحقوق محفوظة © {brand} {new Date().getFullYear()}</p>
+          <span className="text-[#d8f946] text-[11px] font-medium">صُنع بكل فخر وإتقان</span>
         </div>
 
       </div>

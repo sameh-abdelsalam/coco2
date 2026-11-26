@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { getLiveWebsiteCategories, WebsiteCategory } from '../services/categoryService';
+import { getLiveWebsiteCategories } from '../services/categoryService';
+import { getLiveStoreSettings } from '../services/settingsService';
 
 interface TrendingSectionProps {
   onSeeAll?: () => void;
@@ -9,13 +10,8 @@ interface TrendingSectionProps {
 
 const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, onSelectProduct }) => {
   const [selectedTag, setSelectedTag] = useState('الكل');
-  const [categories, setCategories] = useState<WebsiteCategory[]>(() => getLiveWebsiteCategories());
-
-  useEffect(() => {
-    const handleStorage = () => setCategories(getLiveWebsiteCategories());
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, []);
+  const categories = getLiveWebsiteCategories();
+  const brandName = getLiveStoreSettings().brandName;
 
   const filteredCategories = useMemo(() => {
     return selectedTag === 'الكل' 
@@ -42,7 +38,7 @@ const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, on
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/[0.08] mb-8">
           <div>
             <span className="text-[#d8f946] text-xs font-semibold tracking-wider">
-              التشكيلات • EGY Order
+              التشكيلات{brandName ? ` • ${brandName}` : ''}
             </span>
             <h2 className="text-[28px] sm:text-[36px] lg:text-[40px] font-bold text-white tracking-tight mt-1.5">
               الفئات والأقسام
@@ -67,7 +63,7 @@ const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, on
               >
                 {/* Category Image */}
                 <img
-                  src={cat.image}
+                  src={cat.image || undefined}
                   alt={cat.name}
                   loading={idx < 4 ? "eager" : "lazy"}
                   decoding="async"

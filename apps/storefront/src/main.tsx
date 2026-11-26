@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { StoreLoader } from './components/StoreLoader.tsx';
 import './index.css';
 
 /**
@@ -12,7 +13,9 @@ import './index.css';
 const rootEl = document.getElementById('root')!;
 const AppTree = (
   <ErrorBoundary>
-    <App />
+    <StoreLoader>
+      <App />
+    </StoreLoader>
   </ErrorBoundary>
 );
 

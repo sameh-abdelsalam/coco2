@@ -1,38 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { ArrowUpRight, Layers } from 'lucide-react';
-import { getLiveWebsiteCategories, WebsiteCategory } from '../services/categoryService';
-
-export interface CategoryData {
-  id: string;
-  name: string;
-  tag: string;
-  itemsCount: string;
-  image: string;
-  description: string;
-}
-
-export function getAllCategoriesData(): CategoryData[] {
-  return getLiveWebsiteCategories();
-}
+import { getLiveWebsiteCategories } from '../services/categoryService';
+import { forceScrollToTop } from '../utils/useSmoothScroll';
 
 interface CategoriesPageProps {
   onBack: () => void;
   onSelectCategory: (categoryId: string) => void;
 }
 
-import { forceScrollToTop } from '../utils/useSmoothScroll';
-
 export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onBack, onSelectCategory }) => {
-  const [categories, setCategories] = useState<CategoryData[]>(() => getLiveWebsiteCategories());
+  const categories = getLiveWebsiteCategories();
 
-  // Instant scroll to top on mount and update live categories
   useEffect(() => {
     forceScrollToTop();
-    const handleStorageUpdate = () => {
-      setCategories(getLiveWebsiteCategories());
-    };
-    window.addEventListener('storage', handleStorageUpdate);
-    return () => window.removeEventListener('storage', handleStorageUpdate);
   }, []);
 
   return (
@@ -71,7 +51,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onBack, onSelect
             {/* Ambient Image Banner */}
             <div className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-[#101012] mb-4">
               <img
-                src={cat.image}
+                src={cat.image || undefined}
                 alt={cat.name}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"

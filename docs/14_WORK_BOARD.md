@@ -21,6 +21,8 @@ Rules:
 | --- | --- | --- | --- | --- |
 | (none) | | | | |
 
+Done (2026-11-26, Claude Code side session): storefront S3, `apps/storefront` rewired to the storefront API (not committed, not deployed). Checked with `npx tsc --noEmit`, `npm run build` and a full order in the browser on the local API. Docs: `07_CURRENT_STATE.md`, `BACKEND_PROGRESS_LOG.md`, the S3 status in the storefront plan.
+
 ## Free to take (next phases, in order)
 
 - Stores on the central API: `plans/handoffs/PLAN_storefront_2026-11-26.md`, phases S0 to S8 in its order (waits for the owner's go and decisions).

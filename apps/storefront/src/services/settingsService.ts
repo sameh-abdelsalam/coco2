@@ -1,34 +1,41 @@
+// The store's own details from Settings in the koko dashboard (GET /storefront/config).
+
+import { storeConfig } from '../koko/store-data';
+
 export interface WebsiteStoreSettings {
-  id: string;
   brandName: string;
-  merchantWalletName: string;
-  merchantWalletPhone: string;
   brandTagline: string;
+  logo: string;
+  announcement: string;
   brandPhone: string;
+  whatsapp: string;
+  email: string;
   brandAddress: string;
+  social: Record<string, string>;
   shippingPolicy: string;
   returnPolicy: string;
 }
 
-const RECORD_ID = 'main_settings_01';
-
-export const DEFAULT_WEBSITE_SETTINGS: WebsiteStoreSettings = {
-  id: RECORD_ID,
-  brandName: 'BigBoyz RC',
-  merchantWalletName: 'فودافون كاش',
-  merchantWalletPhone: '01012345678',
-  brandTagline: 'عالم سيارات الريموت كونترول والدريفت والرالي في مصر',
-  brandPhone: '01012345678',
-  brandAddress: 'القاهرة - مصر',
-  shippingPolicy: 'توصيل سريع لجميع المحافظات خلال 24 - 48 ساعة مع ميزة معاينة وتجربة الشحنة قبل الدفع للمندوب',
-  returnPolicy: 'إمكانية الاستبدال والاسترجاع خلال 14 يوماً من تاريخ الاستلام بشرط أن تكون السيارة بحالتها الأصلية دون استخدام وفي عبوتها',
-};
-
-export async function fetchLiveStoreSettings(): Promise<WebsiteStoreSettings> {
-  return DEFAULT_WEBSITE_SETTINGS;
-}
-
 export function getLiveStoreSettings(): WebsiteStoreSettings {
-  return DEFAULT_WEBSITE_SETTINGS;
+  const s = storeConfig()?.store;
+  return {
+    brandName: s?.name || '',
+    brandTagline: s?.bio || '',
+    logo: s?.logo || '',
+    announcement: s?.announcement || '',
+    brandPhone: s?.phone || '',
+    whatsapp: s?.whatsapp || '',
+    email: s?.email || '',
+    brandAddress: s?.address || '',
+    social: s?.social || {},
+    shippingPolicy: s?.shippingPolicy || '',
+    returnPolicy: s?.returnPolicy || '',
+  };
 }
 
+/** wa.me link for an Egyptian number written as 01xxxxxxxxx (or already with 20). */
+export function whatsappLink(phone: string, text?: string): string {
+  const digits = phone.replace(/\D/g, '');
+  const intl = digits.startsWith('20') ? digits : `2${digits}`;
+  return `https://wa.me/${intl}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+}

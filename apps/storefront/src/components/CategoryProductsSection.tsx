@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { ShoppingBag, Eye, ArrowLeft, Layers } from 'lucide-react';
-import { getLiveWebsiteCategories, WebsiteCategory } from '../services/categoryService';
-import { getLiveWebsiteProducts, WebsiteProduct } from '../services/productService';
-import { addProductToCart } from '../services/cartService';
-import { useToast } from '../context/ToastContext';
+import { getLiveWebsiteCategories, productsOfCategory } from '../services/categoryService';
+import { getLiveStoreSettings } from '../services/settingsService';
+import { useQuickAdd } from './useQuickAdd';
 
 interface CategoryProductsSectionProps {
   onSelectCategory: (categoryId: string) => void;
@@ -14,38 +13,14 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
   onSelectCategory,
   onSelectProduct,
 }) => {
-  const { showToast } = useToast();
-  const [categories, setCategories] = useState<WebsiteCategory[]>(() => getLiveWebsiteCategories());
-  const [products, setProducts] = useState<WebsiteProduct[]>(() => getLiveWebsiteProducts());
+  const quickAdd = useQuickAdd(onSelectProduct);
+  const brandName = getLiveStoreSettings().brandName;
+  const categories = getLiveWebsiteCategories();
 
-  useEffect(() => {
-    const handleStorage = () => {
-      setCategories(getLiveWebsiteCategories());
-      setProducts(getLiveWebsiteProducts());
-    };
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, []);
-
-  // Filter categories and match their published products dynamically
-  const categoriesWithProducts = useMemo(() => {
-    return categories.map((cat) => {
-      const matchingProducts = products.filter((p) => {
-        const catIds = Array.isArray((p as any).categoryIds) ? (p as any).categoryIds : [];
-        const rawCatIds = Array.isArray((p as any).rawSystemProduct?.categoryIds) ? (p as any).rawSystemProduct.categoryIds : [];
-        const allCatIds = [...catIds, ...rawCatIds];
-        return (
-          allCatIds.includes(cat.id) ||
-          allCatIds.includes(cat.slug) ||
-          (p.category && (p.category === cat.name || cat.name.includes(p.category) || p.category.includes(cat.name)))
-        );
-      });
-      return {
-        category: cat,
-        products: matchingProducts,
-      };
-    });
-  }, [categories, products]);
+  const categoriesWithProducts = useMemo(
+    () => categories.map((category) => ({ category, products: productsOfCategory(category) })),
+    [categories]
+  );
 
   if (categories.length === 0) {
     return null;
@@ -76,7 +51,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
               <div>
                 <span className="text-[#d8f946] text-xs font-semibold tracking-wider flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" />
-                  <span>تشكيلة • {category.tag || 'EGY Order'}</span>
+                  <span>تشكيلة{brandName ? ` • ${brandName}` : ''}</span>
                 </span>
                 <h2 className="text-[26px] sm:text-[34px] lg:text-[38px] font-extrabold text-white tracking-tight mt-1">
                   {category.name}
@@ -111,7 +86,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                     {/* Image Container */}
                     <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#101012]">
                       <img
-                        src={product.images[0]}
+                        src={product.images[0] || undefined}
                         alt={product.title}
                         loading={catIdx < 2 || pIdx < 2 ? "eager" : "lazy"}
                         decoding="async"
@@ -165,17 +140,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            const res = addProductToCart(
-                              product,
-                              product.sizes?.[0] || '',
-                              product.colors?.[0]?.name || '',
-                              1
-                            );
-                            if (res.success) {
-                              showToast('تم إضافة المنتج للسلة بنجاح', 'success');
-                            } else {
-                              showToast(res.message || 'عفواً، المنتج غير متوفر بالمخزن', 'warning');
-                            }
+                            quickAdd(product);
                           }}
                           className="flex-1 inline-flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-xl bg-[#d8f946] hover:bg-[#c2e438] text-black text-[10px] sm:text-xs font-bold transition-colors cursor-pointer shadow-xs shrink-0"
                           title="إضافة للسلة"

@@ -15,13 +15,12 @@ import { ArtistSection } from './components/ArtistSection';
 import { Partners } from './components/Partners';
 import { Newsletter } from './components/Newsletter';
 import { Footer } from './components/Footer';
-import { WalletModal } from './components/WalletModal';
 import { FontShowcase } from './components/FontShowcase';
-import { ProductDetailsPage } from './components/ProductDetailsPage';
-import { CartPage } from './components/CartPage';
+import { ProductDetailsPage } from './components/product/ProductDetailsPage';
+import { CartPage } from './components/cart/CartPage';
 import { CategoriesPage } from './components/CategoriesPage';
 import { CategoryProductsPage } from './components/CategoryProductsPage';
-import { OrderSuccessPage } from './components/OrderSuccessPage';
+import { OrderPage } from './components/order/OrderPage';
 import { NotFoundPage } from './components/NotFoundPage';
 import { ToastProvider } from './context/ToastContext';
 import { WebsiteToast } from './components/WebsiteToast';
@@ -35,8 +34,6 @@ export default function App() {
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
-  const [walletModalOpen, setWalletModalOpen] = useState(false);
-  const [connectedAccount, setConnectedAccount] = useState<string | null>(null);
 
   // Activate buttery-smooth scroll on desktop — zero effect on mobile/touch
   useDesktopSmoothScroll();
@@ -126,6 +123,9 @@ export default function App() {
       } else {
         setViewMode('not_found');
       }
+    } else if (path === '/track') {
+      setCurrentOrderId('');
+      setViewMode('order_success');
     } else if (path.startsWith('/order-success/')) {
       const orderId = decodeURIComponent(path.replace('/order-success/', ''));
       if (orderId) {
@@ -179,14 +179,6 @@ export default function App() {
   const navigateToProductDetails = (prodId: string) => navigateTo(`/product/${encodeURIComponent(prodId)}`);
   const navigateToOrderSuccess = (orderNumber: string) => navigateTo(`/order-success/${encodeURIComponent(orderNumber)}`, { replace: true });
 
-  const handleConnect = (account: string) => {
-    setConnectedAccount(account);
-  };
-
-  const handleDisconnect = () => {
-    setConnectedAccount(null);
-  };
-
   if (viewMode === 'font_showcase') {
     return <FontShowcase onBack={navigateToHome} />;
   }
@@ -204,7 +196,7 @@ export default function App() {
           onOpenWallet={navigateToCart}
           onOpenCart={navigateToCart}
           onOpenCategories={navigateToCategories}
-          connectedAccount={connectedAccount}
+          connectedAccount={null}
           onNavigateHome={navigateToHome}
         />
 
@@ -214,12 +206,14 @@ export default function App() {
             <CartPage 
               onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)}
               onContinueShopping={navigateToCategories}
+              onSelectProduct={navigateToProductDetails}
             />
           ) : viewMode === 'checkout' ? (
             <CartPage 
               initialStep={2}
               onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)}
               onContinueShopping={navigateToCategories}
+              onSelectProduct={navigateToProductDetails}
             />
           ) : viewMode === 'categories' ? (
             <CategoriesPage
@@ -230,7 +224,7 @@ export default function App() {
             <CategoryProductsPage
               categoryId={selectedCategoryId || ''}
               onSelectProduct={(id) => navigateToProductDetails(id)}
-              onBack={navigateToCategories}
+              onBackToCategories={navigateToCategories}
             />
           ) : viewMode === 'product_details' ? (
             <ProductDetailsPage
@@ -240,13 +234,14 @@ export default function App() {
               onSelectProduct={(id) => navigateToProductDetails(id)}
             />
           ) : viewMode === 'order_success' ? (
-            <OrderSuccessPage
-              orderIdOrNumber={currentOrderId || ''}
+            <OrderPage
+              key={currentOrderId || 'track'}
+              orderNumber={currentOrderId || ''}
               onNavigateHome={navigateToHome}
               onNavigateProducts={navigateToCategories}
             />
           ) : viewMode === 'not_found' ? (
-            <NotFoundPage onBackToHome={navigateToHome} />
+            <NotFoundPage onGoHome={navigateToHome} />
           ) : (
             /* Standard Home Page View */
             <>
@@ -299,14 +294,6 @@ export default function App() {
             </div>
           </section>
         </main>
-
-        <WalletModal
-          isOpen={walletModalOpen}
-          onClose={() => setWalletModalOpen(false)}
-          connectedAccount={connectedAccount}
-          onConnect={handleConnect}
-          onDisconnect={handleDisconnect}
-        />
       </div>
     </ToastProvider>
   );

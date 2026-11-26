@@ -115,6 +115,11 @@ the whole order flow work for every store without any extra work on the store's 
   checkouts.
 
 ### S3. koko's own store (the starter store)
+- Status (2026-11-26): done locally, not deployed. The store reads and orders only through the
+  S2 routes (`src/koko/`, `src/services/`, `src/components/cart|product|order/`); PocketBase and
+  Gemini removed, type check clean, tried end to end on the local API. Still open: serving it
+  under `kokoorders.online/<slug>` and HTML titles for search engines, the store style settings,
+  and turning the fixed BigBoyz home sections into data (with S3b).
 - The store is `apps/storefront` (owner, 2026-11-26): the owner's existing store, copied from
   `D:/EGY-ORDER/website` (React 19, Vite, Tailwind 4; the BigBoyz RC store). It is koko's main
   store design, served at `kokoorders.online/<slug>` and on custom domains.

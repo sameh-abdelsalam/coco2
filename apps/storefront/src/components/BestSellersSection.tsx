@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Heart, ShoppingBag, Eye, ArrowRight, ChevronRight, ChevronLeft } from 'lucide-react';
-import { getLiveWebsiteProducts, getLiveWebsiteProductById, WebsiteProduct } from '../services/productService';
-import { addProductToCart } from '../services/cartService';
-import { useToast } from '../context/ToastContext';
+import { getLiveWebsiteProducts, getLiveWebsiteProductById } from '../services/productService';
+import { getLiveStoreSettings } from '../services/settingsService';
+import { useQuickAdd } from './useQuickAdd';
 
 interface ProductItem {
   id: string;
@@ -26,17 +26,11 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
   onExploreMore,
   onSelectProduct,
 }) => {
-  const { showToast } = useToast();
-  const [timeframe, setTimeframe] = useState<'24h' | '7d' | 'all'>('7d');
+  const quickAdd = useQuickAdd(onSelectProduct);
+  const brandName = getLiveStoreSettings().brandName;
   const [likedItems, setLikedItems] = useState<{ [id: string]: boolean }>({});
   const carouselRef = useRef<HTMLDivElement>(null);
-  const [liveProducts, setLiveProducts] = useState<WebsiteProduct[]>(() => getLiveWebsiteProducts());
-
-  useEffect(() => {
-    const handleStorage = () => setLiveProducts(getLiveWebsiteProducts());
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, []);
+  const liveProducts = getLiveWebsiteProducts();
 
   const bestSellersList: ProductItem[] = useMemo(() => {
     return liveProducts.map((p, idx) => ({
@@ -47,7 +41,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
       priceEgp: p.price,
       oldPrice: p.oldPrice,
       discount: p.discount,
-      image: p.images[0] || '/images/product_1.jpg',
+      image: p.images[0] || '',
     }));
   }, [liveProducts]);
 
@@ -133,7 +127,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/[0.08] mb-8">
           <div>
             <span className="text-[#d8f946] text-xs font-semibold tracking-wider">
-              الأعلى طلباً • BigBoyz RC
+              الأعلى طلباً{brandName ? ` • ${brandName}` : ''}
             </span>
             <h2 className="text-[28px] sm:text-[36px] lg:text-[40px] font-bold text-white tracking-tight mt-1.5">
               السيارات الأكثر مبيعاً
@@ -187,7 +181,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
                   {/* Image Container */}
                   <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#101012]">
                     <img
-                      src={product.image}
+                      src={product.image || undefined}
                       alt={product.title}
                       loading={idx < 8 ? "eager" : "lazy"}
                       decoding="async"
@@ -260,14 +254,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
                         onClick={(e) => {
                           e.stopPropagation();
                           const fullProduct = getLiveWebsiteProductById(product.id);
-                          if (fullProduct) {
-                            const res = addProductToCart(fullProduct, fullProduct.sizes?.[0] || '', fullProduct.colors?.[0]?.name || '', 1);
-                            if (res.success) {
-                              showToast('تم إضافة المنتج للسلة بنجاح', 'success');
-                            } else {
-                              showToast(res.message || 'عفواً، المنتج غير متوفر بالمخزن', 'warning');
-                            }
-                          }
+                          if (fullProduct) quickAdd(fullProduct);
                         }}
                         className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-[#d8f946] hover:bg-[#c2e438] text-black text-[11px] font-bold transition-colors cursor-pointer shadow-xs"
                         title="إضافة منتج للسلة"

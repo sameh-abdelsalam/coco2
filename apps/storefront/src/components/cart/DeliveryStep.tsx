@@ -1,0 +1,132 @@
+import React from 'react';
+import { ArrowLeft, ArrowRight, Phone, User } from 'lucide-react';
+import { SearchSelect } from './SearchSelect';
+import type { Checkout } from './use-checkout';
+
+const inputCls =
+  'w-full py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]';
+
+const FieldError: React.FC<{ message?: string }> = ({ message }) =>
+  message ? <p className="text-[11px] text-red-400 mt-1">{message}</p> : null;
+
+/** Step 2: who receives the order and where. */
+export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
+  const { form, fieldErrors: errors } = checkout;
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        checkout.goToPayment();
+      }}
+      noValidate
+      className="flex flex-col gap-5"
+    >
+      <div className="flex items-center justify-between pb-3 border-b border-white/5">
+        <h2 className="text-base sm:text-lg font-bold text-white">بيانات التوصيل والشحن</h2>
+        <span className="text-xs text-neutral-400">حقول التوصيل المطلوبة</span>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="text-xs font-semibold text-neutral-300 block mb-1.5">
+            الاسم بالكامل <span className="text-red-400">*</span>
+          </label>
+          <div className="relative">
+            <User className="w-4 h-4 text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={form.fullName}
+              onChange={(e) => form.setFullName(e.target.value)}
+              placeholder="اسمك الثلاثي"
+              className={`${inputCls} pr-10 pl-3`}
+            />
+          </div>
+          <FieldError message={errors.name} />
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-neutral-300 block mb-1.5">
+            رقم الهاتف (الواتساب لتأكيد الشحن) <span className="text-red-400">*</span>
+          </label>
+          <div className="relative">
+            <Phone className="w-4 h-4 text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="tel"
+              value={form.phone}
+              onChange={(e) => form.setPhone(e.target.value)}
+              placeholder="01xxxxxxxxx"
+              className={`${inputCls} pr-10 pl-3`}
+            />
+          </div>
+          <FieldError message={errors.phone} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="text-xs font-semibold text-neutral-300 block mb-1.5">
+            المحافظة <span className="text-red-400">*</span>
+          </label>
+          <SearchSelect
+            value={checkout.governorate}
+            options={checkout.governorates}
+            placeholder="اكتب اسم المحافظة..."
+            emptyText="لا توجد محافظة بهذا الاسم في قائمة الشحن المسجلة"
+            onSelect={checkout.setGovernorate}
+          />
+          <FieldError message={errors.governorate || checkout.cart?.problems.governorate} />
+        </div>
+
+        {checkout.governorateAreas.length > 0 && (
+          <div>
+            <label className="text-xs font-semibold text-neutral-300 block mb-1.5">
+              المنطقة <span className="text-red-400">*</span>
+            </label>
+            <SearchSelect
+              value={checkout.area}
+              options={checkout.governorateAreas}
+              placeholder="اكتب اسم المنطقة..."
+              emptyText="لا توجد منطقة بهذا الاسم"
+              onSelect={checkout.setArea}
+            />
+            <FieldError message={errors.area} />
+          </div>
+        )}
+
+        <div className={checkout.governorateAreas.length > 0 ? 'sm:col-span-2' : ''}>
+          <label className="text-xs font-semibold text-neutral-300 block mb-1.5">
+            العنوان بالتفصيل (المنطقة، الشارع، رقم المبنى) <span className="text-red-400">*</span>
+          </label>
+          <input
+            type="text"
+            value={form.address}
+            onChange={(e) => form.setAddress(e.target.value)}
+            placeholder="مثال: مدينة نصر - شارع الطيران - عمارة 15"
+            className={`${inputCls} px-3`}
+          />
+          <FieldError message={errors.address} />
+        </div>
+      </div>
+
+      <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => checkout.setStep(1)}
+          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-300 text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>الرجوع لمراجعة السلة</span>
+        </button>
+
+        <button
+          type="submit"
+          className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#d8f946] hover:bg-[#c2e438] text-black font-extrabold text-xs sm:text-sm transition-all shadow-lg cursor-pointer flex items-center justify-center gap-2"
+        >
+          <span>متابعة إلى طريقة الدفع</span>
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+      </div>
+    </form>
+  );
+};

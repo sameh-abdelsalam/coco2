@@ -1,0 +1,195 @@
+// Shapes returned by the koko storefront API (/api/v1/storefront/*, docs/04_API_CONTRACTS.md 4.1).
+// Amounts are in Egyptian pounds.
+
+export type Availability = 'in_stock' | 'low_stock' | 'sold_out';
+
+export interface ApiStoreInfo {
+  name: string;
+  slug: string;
+  active: boolean;
+  bio?: string;
+  announcement?: string;
+  logo?: string;
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  address?: string;
+  social?: Record<string, string>;
+  shippingPolicy?: string;
+  returnPolicy?: string;
+}
+
+export interface ApiPaymentMethod {
+  id: string;
+  name: string;
+  payOnDelivery: boolean;
+  accounts?: string[];
+  prepaidDiscount?: number;
+  extraFee?: number;
+  maxOrderValue?: number;
+}
+
+export interface ApiAreaQuote {
+  name: string;
+  price: number;
+}
+
+export interface ApiGovernorateQuote {
+  name: string;
+  price: number;
+  areas?: ApiAreaQuote[];
+}
+
+export interface ApiStoreConfig {
+  store: ApiStoreInfo;
+  style: unknown;
+  payments: ApiPaymentMethod[];
+  shipping: {
+    method?: string;
+    freeShippingFrom?: number;
+    codFee?: number;
+    governorates: ApiGovernorateQuote[];
+  };
+  deposit: { enabled: boolean; rule: string; value?: number; percent?: number };
+  currency: string;
+}
+
+export interface ApiCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  image?: string;
+}
+
+export interface ApiVariant {
+  id: string;
+  name: string;
+  price: number;
+  compareAtPrice?: number;
+  image?: string;
+  availability: Availability;
+}
+
+export interface ApiStorePage {
+  subtitle?: string;
+  shortDescription?: string;
+  keywords?: string[];
+  features?: { icon: string; title: string; text: string }[];
+  reasons?: string[];
+  faq?: { question: string; answer: string }[];
+  shippingPolicy?: string;
+  returnPolicy?: string;
+}
+
+export interface ApiProduct {
+  id: string;
+  number: string;
+  name: string;
+  category: string;
+  description?: string;
+  image?: string;
+  images: string[];
+  hasVariants: boolean;
+  variants: ApiVariant[];
+  priceFrom: number;
+  available: boolean;
+  storePage?: ApiStorePage;
+}
+
+export interface ApiProductPage {
+  data: ApiProduct[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+/** What the store sends to change a cart; missing fields are kept by the server. */
+export interface CartPatch {
+  items?: { productId: string; variantId?: string; quantity: number }[];
+  governorate?: string;
+  area?: string;
+  payment?: string;
+  plan?: PaymentPlan;
+  coupon?: string;
+  customerName?: string;
+  customerPhone?: string;
+}
+
+/** cod: everything on delivery; wallet: full transfer; deposit: part now, the rest on delivery. */
+export type PaymentPlan = 'cod' | 'wallet' | 'deposit';
+
+export interface CartLine {
+  productId: string;
+  variantId: string;
+  name: string;
+  variantName?: string;
+  image?: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  availability: Availability;
+}
+
+export interface CartTotals {
+  products: number;
+  codeDiscount: number;
+  prepaidDiscount: number;
+  shipping: number;
+  freeShipping: boolean;
+  codFee: number;
+  extraFee: number;
+  total: number;
+  payNow: number;
+  payOnDelivery: number;
+}
+
+export interface Cart {
+  id: string;
+  items: CartLine[];
+  governorate: string;
+  area: string;
+  payment: string;
+  plan: string;
+  coupon: string;
+  totals: CartTotals;
+  /** Field key (products, coupon, governorate, payment, plan) to an Arabic message. */
+  problems: Record<string, string>;
+  orderNumber?: string;
+}
+
+export interface CheckoutInput {
+  customerName: string;
+  customerPhone: string;
+  customerAltPhone?: string;
+  governorate: string;
+  area?: string;
+  address: string;
+  notes?: string;
+  payment: string;
+  plan: PaymentPlan;
+}
+
+export interface OrderResult {
+  orderNumber: string;
+  total: number;
+  payNow: number;
+  payOnDelivery: number;
+  payment: string;
+  accounts?: string[];
+  transferBy?: string;
+  next: 'confirmation' | 'transfer';
+}
+
+export interface TrackedOrder {
+  orderNumber: string;
+  date: string;
+  status: string;
+  statusLabel: string;
+  items: { name: string; variant?: string; quantity: number; unitPrice: number; image?: string }[];
+  total: number;
+  payment: string;
+  trackingNumber?: string;
+  awaitingTransfer: boolean;
+  payNow?: number;
+}

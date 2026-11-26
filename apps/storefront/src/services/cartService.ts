@@ -1,191 +1,101 @@
-import { WebsiteProduct, getVariantForSelection, isVariantAvailable } from './productService';
+// The cart lives on the koko server (storefront_carts), so the merchant sees abandoned carts and
+// the server prices everything. The browser keeps only the cart id.
 
-export interface CartItem {
-  product: WebsiteProduct;
-  quantity: number;
-  selectedSize: string;
-  selectedColorName: string;
-  variantId?: string;
-  variantCode?: string;
-  barcode?: string;
-  sku?: string;
-  unitCostPrice?: number;
-  unitPrice?: number;
-  unitComparePrice?: number;
-  variantImage?: string;
-  selectedOptions?: Record<string, string>;
-}
+import { useSyncExternalStore } from 'react';
+import { koko, KokoError } from '../koko/client';
+import type { Cart, CartPatch, CheckoutInput, OrderResult } from '../koko/types';
 
-export interface CartOperationResult {
-  items: CartItem[];
-  success: boolean;
-  message?: string;
-}
+const CART_ID_KEY = 'koko_cart_id';
 
-const STORAGE_KEY_CART = 'egy_order_cart_v1';
+let cart: Cart | null = null;
+const listeners = new Set<() => void>();
 
-export function getStoredCartItems(): CartItem[] {
+function setCart(next: Cart | null) {
+  cart = next;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_CART);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.filter((item) => item && item.product && item.product.id);
-      }
-    }
-  } catch (e) {}
-  return [];
+    if (next) localStorage.setItem(CART_ID_KEY, next.id);
+    else localStorage.removeItem(CART_ID_KEY);
+  } catch {
+    // Private mode: the cart still works for this visit.
+  }
+  listeners.forEach((l) => l());
 }
 
-export function saveCartItems(items: CartItem[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY_CART, JSON.stringify(items));
-    window.dispatchEvent(new CustomEvent('egy_cart_updated', { detail: items }));
-  } catch (e) {}
-}
+export const getCart = () => cart;
 
-export function addProductToCart(
-  product: WebsiteProduct,
-  selectedSize: string,
-  selectedColorName: string,
-  quantity: number = 1,
-  customOptions?: Record<string, string>
-): CartOperationResult {
-  const current = getStoredCartItems();
-  const rawSys = product.rawSystemProduct || product;
-  const variant = getVariantForSelection(rawSys, selectedSize, selectedColorName, customOptions);
-  
-  const existingIdx = current.findIndex(
-    (item) =>
-      item.product.id === product.id &&
-      item.selectedSize === selectedSize &&
-      item.selectedColorName === selectedColorName &&
-      (variant?.id ? item.variantId === variant.id : true)
+export function useCart(): Cart | null {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    getCart
   );
-
-  const currentQtyInCart = existingIdx >= 0 ? current[existingIdx].quantity : 0;
-  const totalRequestedQty = currentQtyInCart + quantity;
-
-  const avail = isVariantAvailable(variant, rawSys);
-
-  if (!avail.isAvailable) {
-    return {
-      items: current,
-      success: false,
-      message: avail.stock <= 0
-        ? 'عفواً، هذا المتغير غير متوفر حالياً بالمخزن'
-        : `عفواً، الكمية المتاحة بالمخزن ${avail.stock} قطعة فقط`
-    };
-  }
-
-  const maxAllowed = avail.stock > 0 ? avail.stock : 9999;
-  const targetQty = Math.min(maxAllowed, totalRequestedQty);
-
-  if (targetQty <= currentQtyInCart || targetQty <= 0) {
-    return {
-      items: current,
-      success: false,
-      message: avail.stock <= 0
-        ? 'عفواً، هذا المنتج غير متوفر حالياً بالمخزن'
-        : `عفواً، وصلت للحد الأقصى المتاح بالمخزن (${avail.stock} قطعة)`
-    };
-  }
-
-  const effectiveVariantId = variant?.id || variant?.code || `VAR-${product.id}`;
-  const effectiveVariantCode = variant?.code || variant?.id || 'EGY-ORDER-VAR-000001';
-  const effectiveBarcode = variant?.barcode || 'EGY-ORDER-BAR-000001';
-  const effectiveSku = variant?.sku || product.sku || 'PRD-SKU';
-  const effectiveCostPrice = variant?.costPrice !== undefined ? variant.costPrice : (product.rawSystemProduct?.costPrice || 0);
-  const effectivePrice = variant?.price !== undefined ? variant.price : product.price;
-  const effectiveComparePrice = variant?.compareAtPrice !== undefined ? variant.compareAtPrice : product.originalPrice;
-  const effectiveImage = variant?.image || product.images?.[0] || product.thumbnail;
-
-  let updated: CartItem[];
-  if (existingIdx >= 0) {
-    updated = [...current];
-    updated[existingIdx].quantity = targetQty;
-    updated[existingIdx].product = product;
-    updated[existingIdx].variantId = effectiveVariantId;
-    updated[existingIdx].variantCode = effectiveVariantCode;
-    updated[existingIdx].barcode = effectiveBarcode;
-    updated[existingIdx].sku = effectiveSku;
-    updated[existingIdx].unitCostPrice = effectiveCostPrice;
-    updated[existingIdx].unitPrice = effectivePrice;
-    updated[existingIdx].unitComparePrice = effectiveComparePrice;
-    updated[existingIdx].variantImage = effectiveImage;
-  } else {
-    updated = [
-      ...current,
-      {
-        product,
-        quantity: targetQty,
-        selectedSize: selectedSize || (product.sizes?.[0] || 'افتراضي'),
-        selectedColorName: selectedColorName || (product.colors?.[0]?.name || 'افتراضي'),
-        variantId: effectiveVariantId,
-        variantCode: effectiveVariantCode,
-        barcode: effectiveBarcode,
-        sku: effectiveSku,
-        unitCostPrice: effectiveCostPrice,
-        unitPrice: effectivePrice,
-        unitComparePrice: effectiveComparePrice,
-        variantImage: effectiveImage,
-        selectedOptions: variant?.options || customOptions || { المقاس: selectedSize, اللون: selectedColorName },
-      },
-    ];
-  }
-
-  saveCartItems(updated);
-  return { items: updated, success: true };
 }
 
-export function updateCartItemQuantity(index: number, delta: number): CartOperationResult {
-  const current = getStoredCartItems();
-  if (!current[index]) return { items: current, success: false };
-
-  const item = current[index];
-  const rawSys = item.product.rawSystemProduct || item.product;
-  const variant = getVariantForSelection(rawSys, item.selectedSize, item.selectedColorName);
-  
-  const requestedQty = item.quantity + delta;
-
-  if (requestedQty <= 0) {
-    const updated = current.filter((_, i) => i !== index);
-    saveCartItems(updated);
-    return { items: updated, success: true };
+/** Reopens the visitor's cart at start-up; a cart that is gone or already ordered is forgotten. */
+export async function restoreCart(): Promise<void> {
+  let id: string | null = null;
+  try {
+    id = localStorage.getItem(CART_ID_KEY);
+  } catch {
+    return;
   }
-
-  const avail = isVariantAvailable(variant, requestedQty, rawSys);
-
-  if (delta > 0 && !avail.isAvailable && avail.manageInventory !== false && !avail.allowBackorder) {
-    return {
-      items: current,
-      success: false,
-      message: `عفواً، الكمية المتاحة بالمخزن ${avail.stock} قطعة فقط`
-    };
+  if (!id) return;
+  try {
+    const c = await koko.get<Cart>(`/carts/${id}`);
+    setCart(c.orderNumber ? null : c);
+  } catch (err) {
+    if (err instanceof KokoError && err.status === 404) setCart(null);
   }
-
-  const maxAllowed = (!avail.manageInventory || avail.allowBackorder) ? 9999 : avail.stock;
-  const finalQty = Math.min(maxAllowed, requestedQty);
-
-  if (finalQty <= 0) {
-    const updated = current.filter((_, i) => i !== index);
-    saveCartItems(updated);
-    return { items: updated, success: true };
-  }
-
-  const updated = [...current];
-  updated[index].quantity = finalQty;
-  saveCartItems(updated);
-  return { items: updated, success: true };
 }
 
-export function removeCartItem(index: number): CartItem[] {
-  const current = getStoredCartItems();
-  const updated = current.filter((_, i) => i !== index);
-  saveCartItems(updated);
-  return updated;
+/** Sends a change; makes the cart first when there is none, or a new one when it was ordered. */
+export async function patchCart(patch: CartPatch): Promise<Cart> {
+  if (cart) {
+    try {
+      const c = await koko.patch<Cart>(`/carts/${cart.id}`, patch);
+      setCart(c);
+      return c;
+    } catch (err) {
+      if (!(err instanceof KokoError) || (err.status !== 404 && err.code !== 'cart_ordered')) throw err;
+      setCart(null);
+    }
+  }
+  const c = await koko.post<Cart>('/carts', patch);
+  setCart(c);
+  return c;
 }
 
-export function clearCart(): void {
-  saveCartItems([]);
+const lines = () => (cart?.items || []).map((l) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity }));
+
+const MAX_QUANTITY = 99;
+
+/** Adds pieces of one variant; returns the Arabic problem when the server reports one. */
+export async function addToCart(productId: string, variantId: string, quantity: number): Promise<string | null> {
+  const items = lines();
+  const existing = items.find((i) => i.productId === productId && i.variantId === variantId);
+  if (existing) existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + quantity);
+  else items.push({ productId, variantId, quantity: Math.min(MAX_QUANTITY, quantity) });
+  const c = await patchCart({ items });
+  return c.problems.products || null;
 }
+
+export async function setLineQuantity(index: number, quantity: number): Promise<Cart> {
+  const items = lines();
+  if (!items[index]) return cart!;
+  items[index].quantity = Math.max(0, Math.min(MAX_QUANTITY, quantity));
+  return patchCart({ items });
+}
+
+export const removeLine = (index: number) => setLineQuantity(index, 0);
+
+export async function checkoutCart(input: CheckoutInput): Promise<OrderResult> {
+  if (!cart) throw new KokoError(422, 'validation_failed', 'السلة فارغة.', { products: 'السلة فارغة.' });
+  return koko.post<OrderResult>(`/carts/${cart.id}/checkout`, input);
+}
+
+/** After an order the cart is done; the next visit starts a new one. */
+export const forgetCart = () => setCart(null);
+
+export const cartCount = (c: Cart | null) => (c?.items || []).reduce((n, l) => n + l.quantity, 0);

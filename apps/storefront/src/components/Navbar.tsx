@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X, ShoppingBag, Home, Flame, LayoutGrid, Info, PhoneCall } from 'lucide-react';
-import { getLiveStoreSettings, fetchLiveStoreSettings } from '../services/settingsService';
+import { getLiveStoreSettings } from '../services/settingsService';
 
 interface NavbarProps {
   onOpenWallet: () => void;
@@ -21,18 +21,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('hero');
-  const [storeSettings, setStoreSettings] = useState(getLiveStoreSettings());
-
-  useEffect(() => {
-    const handleSettings = (e: any) => {
-      if (e.detail) setStoreSettings(e.detail);
-    };
-    window.addEventListener('egy_settings_updated', handleSettings);
-    fetchLiveStoreSettings().then((s) => {
-      if (s) setStoreSettings(s);
-    });
-    return () => window.removeEventListener('egy_settings_updated', handleSettings);
-  }, []);
+  const storeSettings = getLiveStoreSettings();
 
   // ScrollSpy — accurate section detection using getBoundingClientRect + scrollY
   useEffect(() => {
@@ -201,8 +190,8 @@ const NavbarComponent: React.FC<NavbarProps> = ({
               }}
               className="text-white font-extrabold text-xl md:text-[24px] tracking-tight hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer"
             >
-              <img src="/images/logo.png" alt="BigBoyz RC Logo" className="w-9 h-9 object-contain rounded-md" />
-              <span>{storeSettings.brandName || 'BigBoyz RC'}</span>
+              <img src={storeSettings.logo || '/images/logo.png'} alt={storeSettings.brandName} className="w-9 h-9 object-contain rounded-md" />
+              <span>{storeSettings.brandName}</span>
             </a>
           </div>
 

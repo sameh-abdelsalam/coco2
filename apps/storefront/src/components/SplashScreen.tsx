@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Sparkles, Loader2 } from 'lucide-react';
 import { getLiveStoreSettings } from '../services/settingsService';
 
 interface SplashScreenProps {
@@ -8,7 +7,8 @@ interface SplashScreenProps {
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ isVisible }) => {
   const [shouldRender, setShouldRender] = useState(isVisible);
-  const [storeSettings] = useState(() => getLiveStoreSettings());
+  // Empty while the store is still loading: only the dots show.
+  const storeSettings = getLiveStoreSettings();
 
   useEffect(() => {
     if (isVisible) {
@@ -37,12 +37,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isVisible }) => {
       <div className="relative z-10 flex flex-col items-center gap-2.5 text-center">
         {/* Animated Brand Title */}
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
-          {storeSettings.brandName || 'إيچي أوردر'}
+          {storeSettings.brandName}
         </h1>
 
         {/* Animated Subtitle / Tagline */}
         <p className="text-xs sm:text-sm text-neutral-400 font-medium max-w-sm animate-in fade-in slide-in-from-bottom-2 duration-700 ease-out fill-mode-backwards delay-100">
-          {storeSettings.brandTagline || 'أزياء وستريت وير بخامات قطن مصري 100%'}
+          {storeSettings.brandTagline}
         </p>
 
         {/* Animated Bouncing Lime Dots Loader */}
