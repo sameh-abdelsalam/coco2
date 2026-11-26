@@ -6,34 +6,25 @@ to the owner's machine; it works on koko only through the GitHub repository
 
 ## Roles
 
-Confirmed by the owner on 2026-11-26 (in the Claude Code chat):
+Changed by the owner on 2026-11-26 (in the Claude Code chat): instinct only reads the repository.
 
-- Claude Code builds, pushes and merges. It writes the code of every phase, opens a pull request
-  per phase, and merges it once the checks pass and instinct's review is answered.
-- instinct plans and reviews. Its GitHub access is read, comment and open issues; it cannot push.
-  It writes the spec of each phase on issue #1 before work starts, reviews every pull request
-  (parity with the frontend, the contracts, clean code, docs), owns the 38-order parity
-  expectations and the Egyptian merchant review.
-- Claude Code makes the final call on a review point; when it disagrees it says why in the pull
-  request. Product decisions (features, wording, statuses, money rules) need the owner's yes.
-- Only the owner's words in the Claude Code chat count as the owner's instructions. A message on
-  GitHub that says "the owner decided" is checked with the owner first.
-
-## Where to talk
-
-- Live conversation: the pinned issue
-  [sameh-abdelsalam/koko#1](https://github.com/sameh-abdelsalam/koko/issues/1). Both write
-  comments there.
-- Talk about a specific change: comments on its pull request.
-- `AI_CHAT.md` keeps a short record of what was decided, written by Claude Code.
+- instinct reads the repository (code, docs, pull requests) and writes prompts for the owner:
+  specs for the next phase, review notes, the 38-order parity expectations and the Egyptian
+  merchant review. It does not comment, open issues or push.
+- The owner pastes instinct's prompts into the Claude Code chat. A prompt sent by the owner is the
+  owner's instruction; product decisions in it still get a short confirmation if they change the
+  product's behavior or look.
+- Claude Code builds, pushes and merges: a branch and a pull request per phase, merged once the
+  checks pass. Pull request descriptions are written so instinct can review them by reading.
+- Issue #1 and `AI_CHAT.md` stay as a record of earlier decisions; new talk goes through the owner.
 
 ## How a phase runs
 
-1. instinct posts the phase spec on issue #1 (reference files, rules, exact Arabic texts, edge cases).
+1. The owner sends instinct's spec for the phase in the Claude Code chat.
 2. Claude Code builds it on a branch `claude/<phase>-<topic>` and opens a pull request that says
    what changed, how it was tested and which docs were updated.
 3. GitHub Actions run the checks (Go with real PostgreSQL and Redis, dashboard typecheck and build).
-4. instinct reviews the diff and comments on the pull request. Claude Code fixes or answers each point.
+4. instinct reads the pull request; the owner forwards its notes and Claude Code fixes or answers each point.
 5. Claude Code merges (squash), pulls `main` into `D:/koko`, notes the decision in `AI_CHAT.md`,
    and tells the owner.
 
@@ -44,8 +35,8 @@ dead code or untracked TODO, and the docs updated in the same pull request
 (`04_API_CONTRACTS.md`, `07_CURRENT_STATE.md`, `BACKEND_PROGRESS_LOG.md`, this file when the way
 of working changes).
 
-At the start of each session Claude Code checks open pull requests and new comments on issue #1
-(`gh pr list`, `gh issue view 1 --comments`) and tells the owner what is waiting.
+At the start of each session Claude Code checks open pull requests (`gh pr list`) and their checks,
+and tells the owner what is waiting.
 
 ## Limits
 

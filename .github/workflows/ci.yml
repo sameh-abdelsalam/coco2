@@ -1,0 +1,83 @@
+# Checks every pull request and every push to main.
+# Go runs against real PostgreSQL and Redis; the dashboard must typecheck and build.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: Go API (PostgreSQL + Redis)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: koko
+          POSTGRES_PASSWORD: koko
+          POSTGRES_DB: koko_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U koko -d koko_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:8
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://koko:koko@localhost:5432/koko_test?sslmode=disable
+      TEST_REDIS_URL: redis://localhost:6379/0
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+
+  koko-done:
+    name: Go Koko Done
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/koko-done
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/koko-done/go.mod
+          cache-dependency-path: services/koko-done/go.sum
+      - run: go build ./...
+      - run: go vet ./...
+
+  dashboard:
+    name: Dashboard typecheck and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/admin-dashboard/package-lock.json
+      # npm ci rejects this lockfile on Linux (optional WebAssembly packages missing), so install
+      # from package.json and the lockfile together.
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit -p tsconfig.app.json
+      - run: npm run build
