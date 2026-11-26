@@ -52,8 +52,12 @@ the whole order flow work for every store without any extra work on the store's 
 
 ## Phases
 
-### S0. Safety before real customers (required before S2 goes live)
-- Off-server database backups every night with a tested restore (written steps, one real restore).
+### S0. Safety before real customers (moved to the end by the owner, 2026-11-26)
+- Owner's order: done last, after the other phases, but still before a real store takes real
+  orders (remind the owner before going live, `CLAUDE.md`).
+- Off-server database backups every night to Cloudflare R2 (owner's choice, 2026-11-26; the owner
+  creates the account, the bucket and an API token, saved only in `.access/r2.env`), with a
+  tested restore (written steps, one real restore).
 - Basic monitoring with alerts: API down, slow answers, disk, memory, failed worker jobs.
 - Rate limits per store key and per address on public routes (nginx already limits per address).
 
@@ -166,7 +170,8 @@ the whole order flow work for every store without any extra work on the store's 
 
 ## Order and dependencies
 
-S0 and S1 first (S0 must be finished before any real store goes live). S2 needs S1. S3 needs S2.
+S1 first. S0 is done last (owner, 2026-11-26) but must be finished before any real store goes
+live. S2 needs S1. S3 needs S2.
 S4 and S5 need S2 and can run side by side. S6 needs S2 to S5 to be stable. S7 can start after S3.
 S8 is last.
 
