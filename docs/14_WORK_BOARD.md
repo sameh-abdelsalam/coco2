@@ -31,7 +31,8 @@ Rules:
 
 ## State at end of session (2026-11-26, owner switching accounts)
 
-- Start here: `plans/handoffs/HANDOFF_koko-live_2026-11-26.md`.
+- Start here (latest, 2026-11-26 evening): `plans/handoffs/HANDOFF_storefront-s3-rewire_2026-11-26.md` — storefront S1, S1b, S2 live (release `5bd65d6`); next is S3, rewiring `apps/storefront` to the storefront API.
+- Earlier: `plans/handoffs/HANDOFF_koko-live_2026-11-26.md`.
 - Branch `local/backend`, pushed; PR #7 open into `main`, not merged.
 - Production runs release `b643818` (WhatsApp link screen, formatted messages with answers and a poll): all pages on the API, sign-up by email code, manager approval by
   authenticator codes with its dashboard screens. Deploy with `bash deploy/deploy-api.sh`.
