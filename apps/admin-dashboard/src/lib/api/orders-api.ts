@@ -1,4 +1,4 @@
-import { api } from '@/lib/api/client';
+import { api, withSharedApproval } from '@/lib/api/client';
 import { ordersStore } from '@/lib/orders-store';
 import type { FullOrder } from '@/types';
 
@@ -94,8 +94,13 @@ export async function updateOrder(o: FullOrder): Promise<FullOrder> {
   return res.data;
 }
 
-/** Deletes orders on the server (an employee's request carries the owner's PIN), then from the store. */
+/**
+ * Deletes orders on the server, then from the store. An employee's requests carry the approval
+ * (the owner's PIN, or a manager's code once one is linked), one for the whole batch.
+ */
 export async function deleteOrders(ids: string[], pin?: string) {
-  for (const id of ids) await api('DELETE', `/admin/orders/${id}`, undefined, { pin });
+  await withSharedApproval(async () => {
+    for (const id of ids) await api('DELETE', `/admin/orders/${id}`, undefined, { pin });
+  });
   ordersStore.remove(ids);
 }

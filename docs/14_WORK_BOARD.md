@@ -19,7 +19,6 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code (side session) | Manager approval dashboard screens (link with QR, code window, audit log) | `apps/admin-dashboard/src/lib/api/client.ts`, `src/lib/api/records.ts`, `src/lib/api/orders-api.ts`, `src/lib/api/manager-auth-api.ts` (new), `src/components/common/PinGate.tsx`, `src/components/common/ApprovalPrompt.tsx` (new), `src/components/settings/SettingsPage.tsx`, `src/components/settings/manager-auth/*` (new), `src/App.tsx`, `package.json`; backend `internal/managerauth/*`, migration `0013` | 2026-11-26 | |
 
 ## Free to take (next phases, in order)
 
@@ -43,6 +42,7 @@ Rules:
 
 | Who | Task | Result | Checked by |
 | --- | --- | --- | --- |
+| Claude Code (side session) | Manager approval dashboard screens | One approval window from the API client (PIN or manager code, retries, batch deletes ask once), order PIN window asks for the code when linked, Settings > موافقة المدير (QR link, managers, audit log); migration `0013` (one code per batch) | `tsc`, `npm run build`, Go build, vet and all tests on local PostgreSQL; not on the server yet |
 | Claude Code (side session) | Manager approval by authenticator codes (TOTP), backend and contract | `internal/managerauth` (gate, store, routes, tests), `auth/approval.go`, `CheckOwnerPIN` and order `stepActor` read the approval, migration `0012_manager_auth`, `pquerna/otp` added; docs 04 (section 2.1), 07, progress log | `gofmt`, build, vet, all tests on local PostgreSQL; wired in `main.go` and checked live on a local API |
 | Claude Code | O0 CI and the 38-order parity fixture | Merged on GitHub (#4, #5) | CI green |
 | Claude Code | O1 orders saved and served | Merged on GitHub (#6). Details in `BACKEND_PROGRESS_LOG.md` | CI green on real PostgreSQL |

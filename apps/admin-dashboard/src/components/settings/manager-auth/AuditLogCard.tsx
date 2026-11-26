@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useState } from 'react';
+import { format } from 'date-fns';
+import { RefreshCw } from 'lucide-react';
+import { SettingsCard } from '@/components/settings/SettingsCard';
+import { TablePagination } from '@/components/common/ModulePage';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { errorMessage } from '@/lib/api/client';
+import { loadAudit, REASON_LABELS, RESULT_LABELS, type AuditEntry, type AuditPage } from '@/lib/api/manager-auth-api';
+import { notify } from '@/lib/notify';
+
+const PAGE_SIZE = 10;
+
+const RESULT_TONE: Record<AuditEntry['result'], string> = {
+  accepted: 'text-[#007E33]',
+  rejected: 'text-rose-600',
+  locked: 'text-amber-600',
+};
+
+/** The owner's log of every approval attempt: who asked, for what, the result and the manager. */
+export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<AuditPage | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async (p: number) => {
+    setLoading(true);
+    try {
+      setData(await loadAudit(p, PAGE_SIZE));
+    } catch (e) {
+      notify.error('تعذّر تحميل سجل الموافقات', { description: errorMessage(e) });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(page);
+  }, [load, page, refreshKey]);
+
+  const rows = data?.data ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return (
+    <SettingsCard
+      n={2}
+      title="سجل الموافقات"
+      hint="سطر لكل طلب موافقة: الموظف والإجراء والنتيجة والمدير الذي وافق. لا يُحفظ الكود نفسه."
+      aside={
+        <button
+          type="button"
+          onClick={() => void load(page)}
+          disabled={loading}
+          aria-label="تحديث السجل"
+          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#C5CED9] bg-white text-[#526174] hover:bg-[#F1F4F7] cursor-pointer"
+        >
+          {loading ? <DotsSpinner /> : <RefreshCw className="w-4 h-4" />}
+        </button>
+      }
+    >
+      <div className="bg-white border border-[#C5CED9] shadow-xs overflow-hidden rounded-[5px]">
+        <table className="table-auto w-full text-xs text-center">
+          <thead className="bg-[#F1F4F7] border-b border-[#C5CED9] text-[#526174]">
+            <tr>
+              <th className="px-2 py-2.5 font-bold">الوقت</th>
+              <th className="px-2 py-2.5 font-bold">الموظف</th>
+              <th className="px-2 py-2.5 font-bold">الإجراء</th>
+              <th className="px-2 py-2.5 font-bold">رقم السجل</th>
+              <th className="px-2 py-2.5 font-bold">النتيجة</th>
+              <th className="px-2 py-2.5 font-bold">المدير</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#C5CED9] text-[#17212F]">
+            {rows.map((e) => (
+              <tr key={e.id} className="motion-row">
+                <td className="px-2 py-2.5 whitespace-nowrap" dir="ltr">{format(new Date(e.createdAt), 'yyyy/MM/dd HH:mm')}</td>
+                <td className="px-2 py-2.5">{e.actorName || '-'}</td>
+                <td className="px-2 py-2.5">{e.actionLabel || e.action}</td>
+                <td className="px-2 py-2.5 font-mono text-[11px] text-[#526174] break-all" dir="ltr">{e.entityId ? e.entityId.slice(0, 8) : '-'}</td>
+                <td className="px-2 py-2.5">
+                  <span className={`font-bold ${RESULT_TONE[e.result]}`}>{RESULT_LABELS[e.result]}</span>
+                  {REASON_LABELS[e.reason] && <span className="block text-[11px] text-[#68778A]">{REASON_LABELS[e.reason]}</span>}
+                </td>
+                <td className="px-2 py-2.5">{e.managerName || '-'}</td>
+              </tr>
+            ))}
+            {!rows.length && (
+              <tr>
+                <td colSpan={6} className="px-2 py-6 text-[#68778A]">
+                  {loading ? 'جارٍ التحميل.' : 'لا توجد طلبات موافقة بعد.'}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        <TablePagination page={page} totalPages={totalPages} onPage={setPage} shown={rows.length} total={total} noun="طلب موافقة" />
+      </div>
+    </SettingsCard>
+  );
+}

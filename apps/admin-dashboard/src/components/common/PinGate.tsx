@@ -6,7 +6,9 @@ import { settingsStore } from '@/lib/settings-store';
 import { Field, inputCls } from '@/components/common/form';
 import type { Actor } from '@/lib/order-flow/engine';
 import { notify } from '@/lib/notify';
-import { isApiMode } from '@/lib/api/client';
+import { currentApprovalKind, isApiMode } from '@/lib/api/client';
+import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
+import { APPROVAL_COPY } from '@/components/common/ApprovalPrompt';
 import { currentUser } from '@/lib/api/session';
 
 const MAX_TRIES = 5;
@@ -27,6 +29,8 @@ type Pending = { title: string; run: (actor: Actor) => void };
 /**
  * Protected actions (refunds, reopening a closed order, deleting an order) run directly for the
  * owner; an employee must enter the owner's PIN and a reason. Five wrong PINs lock it for 15 minutes.
+ * On the API, once a manager has linked an authenticator app, the employee enters the manager's
+ * 6-digit code instead of the PIN (the server checks and locks either).
  * `guard(needsPin, title, run)` runs `run` with the actor, after approval when needed.
  */
 export function usePinGate() {
@@ -35,6 +39,8 @@ export function usePinGate() {
   const guard = (needsPin: boolean | undefined, title: string, run: (actor: Actor) => void) => {
     const role = isApiMode ? currentUser()?.role : settingsStore.get('default')!.security.currentRole;
     if (!needsPin || role === 'owner') return run(currentActor());
+    // Ask the server first whether this store approves with the PIN or a manager's code.
+    if (isApiMode) return void loadManagerAuthStatus().catch(() => {}).finally(() => setPending({ title, run }));
     setPending({ title, run });
   };
 
@@ -50,6 +56,8 @@ function PinDialog({ pending, onClose }: { pending: Pending | null; onClose: () 
   if (!presence.mounted) return null;
   const closing = presence.state === 'closed';
   const ownerPin = settingsStore.get('default')!.security.ownerPin;
+  const byCode = isApiMode && currentApprovalKind() === 'code';
+  const copy = APPROVAL_COPY[byCode ? 'code' : 'pin'];
 
   const close = () => {
     setPin('');
@@ -62,7 +70,8 @@ function PinDialog({ pending, onClose }: { pending: Pending | null; onClose: () 
     const e: typeof errors = {};
     // On the API the server checks the PIN and locks it after wrong tries; here only that it was typed.
     if (isApiMode) {
-      if (!pin.trim()) e.pin = 'اكتب الرقم السري.';
+      if (byCode && pin.trim().length !== 6) e.pin = 'الكود 6 أرقام.';
+      else if (!pin.trim()) e.pin = 'اكتب الرقم السري.';
     } else if (Date.now() < lockedUntil) e.pin = `أُقفل الإدخال بعد ${MAX_TRIES} محاولات خاطئة. حاول بعد ${Math.ceil((lockedUntil - Date.now()) / 60000)} دقيقة.`;
     else if (!ownerPin) e.pin = 'لم يحدد صاحب المتجر رقمًا سريًا بعد. يحدده من الإعدادات، ثم الطلبات والدفع.';
     else if (pin !== ownerPin) {
@@ -89,12 +98,12 @@ function PinDialog({ pending, onClose }: { pending: Pending | null; onClose: () 
         <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-sm w-full overflow-hidden">
           <header className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#00A844]" />
-            <h3 className="text-sm font-bold text-[#17212F]">موافقة صاحب المتجر</h3>
+            <h3 className="text-sm font-bold text-[#17212F]">{copy.title}</h3>
           </header>
           <div className="p-4 space-y-3">
-            <p className="text-xs text-[#526174]">«{presence.value.title}» يحتاج إلى الرقم السري لصاحب المتجر.</p>
-            <Field label="الرقم السري" error={errors.pin}>
-              <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} type="password" inputMode="numeric" autoFocus className={inputCls} />
+            <p className="text-xs text-[#526174] leading-relaxed">«{presence.value.title}»: {copy.hint}</p>
+            <Field label={copy.label} error={errors.pin}>
+              <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} type={byCode ? 'text' : 'password'} inputMode="numeric" autoComplete="one-time-code" dir="ltr" autoFocus className={inputCls} />
             </Field>
             <Field label="السبب" error={errors.reason}>
               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: العميل اتصل وطلب إعادة الطلب" className={inputCls} />

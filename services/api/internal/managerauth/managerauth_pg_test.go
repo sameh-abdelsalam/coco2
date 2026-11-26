@@ -81,8 +81,12 @@ func (f *fixture) link(t *testing.T, tid uuid.UUID, m auth.User) string {
 
 func (f *fixture) approve(t *testing.T, tid uuid.UUID, code string) Decision {
 	t.Helper()
-	d, err := f.store.Approve(context.Background(), tid, Person{UserID: f.employee.ID, Name: f.employee.Name},
-		Request{Action: ActionOrderDelete, EntityID: "order-1", Code: code})
+	return f.approveAs(t, tid, Person{UserID: f.employee.ID, Name: f.employee.Name}, ActionOrderDelete, code)
+}
+
+func (f *fixture) approveAs(t *testing.T, tid uuid.UUID, by Person, action Action, code string) Decision {
+	t.Helper()
+	d, err := f.store.Approve(context.Background(), tid, by, Request{Action: action, EntityID: "order-1", Code: code})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,8 +148,18 @@ func TestApproveCodes(t *testing.T) {
 	if d := f.approve(t, f.tid, code); !d.Accepted() || d.Manager.UserID != f.owner.ID {
 		t.Fatalf("right code: %+v", d)
 	}
-	if d := f.approve(t, f.tid, code); d.Reason != ReasonReused {
-		t.Fatalf("same code twice: %+v", d)
+	// The same employee may use it again for the same kind of action (a batch of deletes) ...
+	if d := f.approve(t, f.tid, code); !d.Accepted() {
+		t.Fatalf("same code, same employee and action: %+v", d)
+	}
+	// ... but not for another action, and no other employee may use it.
+	emp := Person{UserID: f.employee.ID, Name: f.employee.Name}
+	if d := f.approveAs(t, f.tid, emp, ActionProductDelete, code); d.Reason != ReasonReused {
+		t.Fatalf("same code for another action: %+v", d)
+	}
+	other := Person{UserID: uuid.New(), Name: "موظف آخر"}
+	if d := f.approveAs(t, f.tid, other, ActionOrderDelete, code); d.Reason != ReasonReused {
+		t.Fatalf("same code by another employee: %+v", d)
 	}
 	f.tick(30 * time.Second)
 	if d := f.approve(t, f.tid, codeAt(t, secret, f.now.Add(-90*time.Second))); d.Reason != ReasonWrong {
@@ -243,7 +257,7 @@ func TestAuditLog(t *testing.T) {
 	f.tick(time.Second)
 	f.approve(t, f.tid, code)
 	f.tick(time.Second)
-	f.approve(t, f.tid, code) // reused
+	f.approveAs(t, f.tid, Person{UserID: f.employee.ID, Name: f.employee.Name}, ActionProductDelete, code) // reused
 
 	page, err := f.store.Audit(context.Background(), f.tid, 1, 0)
 	if err != nil {

@@ -86,12 +86,19 @@ type manager struct {
 	Person
 	secretEnc   []byte
 	lastStep    int64
+	lastActor   *uuid.UUID // who used the code of lastStep, and for which action
+	lastAction  string
 	failed      int
 	lockedUntil *time.Time
 }
 
 func (m manager) locked(now time.Time) bool {
 	return m.lockedUntil != nil && now.Before(*m.lockedUntil)
+}
+
+// sameApproval reports whether the code of lastStep was used by this employee for this action.
+func (m manager) sameApproval(by Person, action Action) bool {
+	return m.lastActor != nil && *m.lastActor == by.UserID && by.UserID != uuid.Nil && m.lastAction == string(action)
 }
 
 // StartSetup gives the manager a new secret (pending until confirmed). The secret and URI are
@@ -109,7 +116,7 @@ func (s *Store) StartSetup(ctx context.Context, tid uuid.UUID, me Person) (secre
 		tag, err := tx.Exec(ctx, `INSERT INTO manager_totp (tenant_id, user_id, secret_enc, status, created_at)
 			VALUES ($1, $2, $3, 'pending', $4)
 			ON CONFLICT (tenant_id, user_id) DO UPDATE SET secret_enc = EXCLUDED.secret_enc,
-				last_step = 0, failed_attempts = 0, locked_until = NULL, created_at = EXCLUDED.created_at
+				last_step = 0, last_actor_id = NULL, last_action = '', failed_attempts = 0, locked_until = NULL, created_at = EXCLUDED.created_at
 			WHERE manager_totp.tenant_id = $1 AND manager_totp.status = 'pending'`, tid, me.UserID, enc, s.now())
 		if err != nil {
 			return err
@@ -145,7 +152,7 @@ func (s *Store) ConfirmSetup(ctx context.Context, tid uuid.UUID, me Person, code
 		}
 		m.Person = me
 		now := s.now()
-		d, err = s.check(ctx, tx, tid, []manager{m}, code, now)
+		d, err = s.check(ctx, tx, tid, []manager{m}, me, ActionManagerEnable, code, now)
 		if err != nil {
 			return err
 		}
@@ -184,7 +191,7 @@ func (s *Store) Reset(ctx context.Context, tid uuid.UUID, owner Person, target u
 func (s *Store) Approve(ctx context.Context, tid uuid.UUID, actor Person, req Request) (Decision, error) {
 	var d Decision
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT m.user_id, u.name, m.secret_enc, m.last_step, m.failed_attempts, m.locked_until
+		rows, err := tx.Query(ctx, `SELECT m.user_id, u.name, m.secret_enc, m.last_step, m.last_actor_id, m.last_action, m.failed_attempts, m.locked_until
 			FROM manager_totp m JOIN users u ON u.id = m.user_id AND u.tenant_id = m.tenant_id
 			WHERE m.tenant_id = $1 AND m.status = 'active' AND u.active
 			ORDER BY m.activated_at, m.user_id FOR UPDATE OF m`, tid)
@@ -193,7 +200,7 @@ func (s *Store) Approve(ctx context.Context, tid uuid.UUID, actor Person, req Re
 		}
 		ms, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (manager, error) {
 			var m manager
-			err := row.Scan(&m.UserID, &m.Name, &m.secretEnc, &m.lastStep, &m.failed, &m.lockedUntil)
+			err := row.Scan(&m.UserID, &m.Name, &m.secretEnc, &m.lastStep, &m.lastActor, &m.lastAction, &m.failed, &m.lockedUntil)
 			return m, err
 		})
 		if err != nil {
@@ -206,7 +213,7 @@ func (s *Store) Approve(ctx context.Context, tid uuid.UUID, actor Person, req Re
 		now := s.now()
 		if req.Code == "" {
 			d = Decision{Result: ResultRejected, Reason: ReasonMissing}
-		} else if d, err = s.check(ctx, tx, tid, ms, req.Code, now); err != nil {
+		} else if d, err = s.check(ctx, tx, tid, ms, actor, req.Action, req.Code, now); err != nil {
 			return err
 		}
 		return s.audit(ctx, tx, tid, actor, req, d, now)
@@ -215,9 +222,10 @@ func (s *Store) Approve(ctx context.Context, tid uuid.UUID, actor Person, req Re
 }
 
 // check matches code against the managers' secrets. A matching code from a locked manager is
-// refused; a used code (same or older time step) is refused without counting; a wrong code counts
+// refused; a used code is refused without counting, except that the employee it approved may use it
+// again for the same kind of action while it is valid (a batch of deletes needs one code); a wrong code counts
 // against every manager not locked yet, and the 5th locks that manager for 10 minutes.
-func (s *Store) check(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ms []manager, code string, now time.Time) (Decision, error) {
+func (s *Store) check(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ms []manager, by Person, action Action, code string, now time.Time) (Decision, error) {
 	for _, m := range ms {
 		secret, err := s.seal.open(tid, m.UserID, m.secretEnc)
 		if err != nil {
@@ -230,11 +238,14 @@ func (s *Store) check(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ms []manage
 		switch {
 		case m.locked(now):
 			return Decision{Result: ResultLocked, Reason: ReasonLocked, Manager: m.Person, LockedUntil: *m.lockedUntil}, nil
+		case step == m.lastStep && m.sameApproval(by, action):
+			return Decision{Result: ResultAccepted, Reason: ReasonOK, Manager: m.Person}, nil
 		case step <= m.lastStep:
 			return Decision{Result: ResultRejected, Reason: ReasonReused, Manager: m.Person}, nil
 		}
-		if _, err := tx.Exec(ctx, `UPDATE manager_totp SET last_step = $3, failed_attempts = 0, locked_until = NULL
-			WHERE tenant_id = $1 AND user_id = $2`, tid, m.UserID, step); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE manager_totp SET last_step = $3, last_actor_id = $4, last_action = $5,
+				failed_attempts = 0, locked_until = NULL
+			WHERE tenant_id = $1 AND user_id = $2`, tid, m.UserID, step, nullID(by.UserID), string(action)); err != nil {
 			return Decision{}, err
 		}
 		return Decision{Result: ResultAccepted, Reason: ReasonOK, Manager: m.Person}, nil

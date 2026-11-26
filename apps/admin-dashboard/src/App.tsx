@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
@@ -10,6 +10,9 @@ import { useActivePage } from '@/hooks/use-active-page';
 import { PAGE_METADATA } from '@/lib/page-metadata';
 import { useTransferWatcher } from '@/lib/order-flow/transfers';
 import { Toaster } from '@/components/ui/toaster';
+import { ApprovalPrompt } from '@/components/common/ApprovalPrompt';
+import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
+import { isApiMode } from '@/lib/api/client';
 
 /**
  * App shell: sidebar on the right, sticky header, and the current page below it.
@@ -23,6 +26,10 @@ export function App() {
   const [homeSubTab, setHomeSubTab] = useState<HomeSubTab>('overview');
   // Wallet transfers are matched and timed out while the dashboard is open.
   useTransferWatcher();
+  // Whether protected actions take the owner's PIN or a manager's code (the PIN window's label).
+  useEffect(() => {
+    if (isApiMode) loadManagerAuthStatus().catch(() => {});
+  }, []);
 
   const handleNavigate = (pageId: string) => navigate(pageId === 'home' ? '/' : `/${pageId}`);
   const currentMeta = PAGE_METADATA[activePage] || PAGE_METADATA.home;
@@ -41,6 +48,8 @@ export function App() {
       </SidebarInset>
       {/* Every notification of the dashboard (saves, errors, deletes, automatic events), bottom left. */}
       <Toaster />
+      {/* Asks for the owner's PIN or a manager's code whenever the server needs approval. */}
+      <ApprovalPrompt />
     </SidebarProvider>
   );
 }

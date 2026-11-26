@@ -68,8 +68,9 @@ linked, the PIN alone is no longer enough.
 | 422 | `manager_code_reused` | تم استخدام هذا الكود من قبل. انتظر ظهور الكود التالي في التطبيق. |
 | 403 | `manager_code_locked` | تم إيقاف موافقة المدير مؤقتًا بعد 5 محاولات خاطئة. حاول مرة أخرى بعد 10 دقائق. |
 
-Rules: each code approves one action (a manager's code cannot be used twice; a reused code does not count
-as a wrong try). 5 wrong codes lock each manager of the store for 10 minutes (counted per store and per
+Rules: a code approves one kind of action for one employee while it is valid (up to about 90 seconds),
+so a batch of deletes needs one code; the same code for another action or another employee is refused as
+used (`manager_code_reused`, not counted as a wrong try; migration `0013`). 5 wrong codes lock each manager of the store for 10 minutes (counted per store and per
 manager; a wrong code counts against every linked manager not locked yet); a right code from a locked
 manager is refused. Because idempotency keeps 4xx answers, the dashboard sends a new `Idempotency-Key`
 when it retries with a code.
@@ -95,6 +96,14 @@ when it retries with a code.
   code. PIN fallback approvals are not written here.
 
 Order steps approved by a code log the approving manager's name in the order's activity line.
+
+**Dashboard (implemented 2026-11-26):** `src/lib/api/client.ts` answers `pin_required` and
+`manager_code_required` by opening the one approval window (`ApprovalPrompt`) and sending the request
+again with `X-Owner-Pin` or `X-Manager-Code` and a fresh `Idempotency-Key`; after `pin_wrong`,
+`manager_code_wrong` or `manager_code_reused` it asks again with the server's message under the field.
+`withSharedApproval` sends one approval with every request of a batch delete. The order PIN window asks for
+the code once `GET /status` says `enabled`. Settings > موافقة المدير: linking with a QR code, the linked
+managers with unlink, and the audit log (10 a page).
 
 ---
 

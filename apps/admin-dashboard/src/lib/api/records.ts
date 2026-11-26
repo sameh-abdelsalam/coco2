@@ -1,4 +1,4 @@
-import { api, errorMessage, isApiMode } from '@/lib/api/client';
+import { api, errorMessage, isApiMode, withSharedApproval } from '@/lib/api/client';
 import type { Collection } from '@/lib/collection';
 import { notify } from '@/lib/notify';
 
@@ -58,7 +58,10 @@ export function saveRecord<T extends { id: string }>(r: RemoteResource<T>, exist
   });
 }
 
-/** Deletes records one by one (the server has one delete per record), then from the store. */
+/**
+ * Deletes records one by one (the server has one delete per record), then from the store. An
+ * employee is asked once for the approval (owner's PIN or manager's code) for the whole batch.
+ */
 export function deleteRecords<T extends { id: string }>(r: RemoteResource<T>, ids: string[], local: () => void): Promise<Result> {
   if (!isApiMode) {
     local();
@@ -66,7 +69,9 @@ export function deleteRecords<T extends { id: string }>(r: RemoteResource<T>, id
   }
   return attempt(async () => {
     try {
-      for (const id of ids) await api('DELETE', `/admin${r.path}/${id}`);
+      await withSharedApproval(async () => {
+        for (const id of ids) await api('DELETE', `/admin${r.path}/${id}`);
+      });
     } finally {
       // Whatever was deleted before a failure is gone on the server too.
       await loadRecords(r);

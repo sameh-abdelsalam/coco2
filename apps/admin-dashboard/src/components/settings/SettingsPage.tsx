@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListChecks, Megaphone, MessageSquareCheck, Palette, Store, type LucideIcon } from 'lucide-react';
+import { ListChecks, Megaphone, MessageSquareCheck, Palette, ShieldCheck, Store, type LucideIcon } from 'lucide-react';
 import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
@@ -11,6 +11,7 @@ import { ConfirmationSettings } from '@/components/settings/ConfirmationSettings
 import { StoreSettings } from '@/components/settings/StoreSettings';
 import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
 import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
+import { ManagerApprovalSettings } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
 
 const TRACKING_NAMES = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' } as const;
@@ -30,6 +31,7 @@ export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; 
   { id: 'tracking', label: 'تتبع الإعلانات', hint: <TrackingPlatformIcons />, icon: Megaphone },
   { id: 'confirmation', label: 'تأكيد الطلبات', hint: 'ربط واتساب ورسائل التأكيد وقواعده', icon: MessageSquareCheck },
   { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي والرقم السري', icon: ListChecks },
+  { id: 'manager-approval', label: 'موافقة المدير', hint: 'تطبيق المصادقة وسجل الموافقات', icon: ShieldCheck },
 ];
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
@@ -125,7 +127,10 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
           <ConfirmationSettings c={draft.confirmation} set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))} storeName={draft.store.name} errors={errors} />
         )}
 
-        {active.id !== 'style' && (
+        {/* Saves itself through its own routes; the page's save button does not apply. */}
+        {active.id === 'manager-approval' && <ManagerApprovalSettings />}
+
+        {active.id !== 'style' && active.id !== 'manager-approval' && (
         <div className="flex items-center justify-end gap-3">
           {note && <span className="motion-enter text-xs font-bold text-[#007E33]">{note}</span>}
           <button
