@@ -23,7 +23,11 @@ echo "Building API and worker ($SHA)"
 echo "Building dashboard"
 # Font files are kept out of git, so they come from this checkout.
 cp -r apps/admin-dashboard/public/fonts/. "$SRC/apps/admin-dashboard/public/fonts/"
-(cd "$SRC/apps/admin-dashboard" && npm ci --silent && VITE_API_URL=/api/v1 npm run build --silent)
+# Given through a file: Git Bash would turn an environment value starting with / into a Windows path.
+printf "VITE_API_URL=/api/v1
+" > "$SRC/apps/admin-dashboard/.env.production.local"
+(cd "$SRC/apps/admin-dashboard" && npm ci --silent && npm run build --silent)
+grep -rq "Program Files" "$SRC/apps/admin-dashboard/dist" && { echo "Build has a Windows path in it, stopping"; exit 1; }
 tar -C "$SRC/apps/admin-dashboard/dist" -czf .build/dashboard.tgz .
 
 echo "Uploading"
