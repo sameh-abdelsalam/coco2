@@ -17,6 +17,7 @@ import (
 	"koko/services/api/internal/collections"
 	"koko/services/api/internal/config"
 	"koko/services/api/internal/customers"
+	"koko/services/api/internal/damaged"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/integrations"
@@ -25,6 +26,7 @@ import (
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
 	"koko/services/api/internal/platform/ratelimit"
+	"koko/services/api/internal/returns"
 	"koko/services/api/migrations"
 )
 
@@ -76,6 +78,8 @@ func main() {
 	ordersHandler := orders.NewHandler(ordersStore, authHandler)
 	integrationsHandler := integrations.NewHandler(integrationsStore)
 	collectionsHandler := collections.NewHandler(collections.NewPGStore(pool, ordersStore))
+	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
+	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
 
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
@@ -112,6 +116,8 @@ func main() {
 				ordersHandler.Routes(r)
 				integrationsHandler.Routes(r)
 				collectionsHandler.Routes(r)
+				returnsHandler.Routes(r)
+				damagedHandler.Routes(r)
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))

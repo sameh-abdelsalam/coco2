@@ -38,6 +38,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/orders/bulk/status", h.BulkStatus)
 	r.Post("/orders/bulk/ship", h.BulkShip)
 	r.Post("/orders/{id}/transfer-reference", h.TransferReference)
+	r.Post("/orders/{id}/resend", h.Resend)
 	r.Get("/transfers/incoming", h.ListIncoming)
 	r.Post("/transfers/incoming", h.AddIncoming)
 }
@@ -252,4 +253,15 @@ func (h *Handler) ListIncoming(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+}
+
+// Resend creates the new order for a lost or damaged shipment (POST /orders/{id}/resend).
+func (h *Handler) Resend(w http.ResponseWriter, r *http.Request) {
+	actor, _ := h.stepActor(w, r, false)
+	v, err := h.store.ResendLost(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), actor)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{"data": v, "message": "أُنشئ طلب إعادة الإرسال"})
 }

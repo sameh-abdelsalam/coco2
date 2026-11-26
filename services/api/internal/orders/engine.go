@@ -171,6 +171,12 @@ func (s *Store) beginStep(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id stri
 // finishStep saves the order, its new money and activity lines, and adds the payment-status line
 // when the money moved it (as changeOrder does), then returns the saved order.
 func (s *Store) finishStep(st *step) (OrderView, error) {
+	// A step may change what the rules read (a refund closes return cases), so read it again.
+	rc, err := s.ruleContext(st.ctx, st.tx, st.tid)
+	if err != nil {
+		return OrderView{}, err
+	}
+	st.rules = rc
 	o, d := derive(st.order, st.rules)
 	if o.PaymentStatusLabel != st.before.PaymentStatusLabel {
 		st.note("payment", fmt.Sprintf("تغيّرت حالة الدفع إلى «%s»", o.PaymentStatusLabel))

@@ -143,6 +143,19 @@ func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (OrderView, e
 	return v, err
 }
 
+// GetInTx reads one order inside the caller's transaction (locked for the rest of it).
+func (s *Store) GetInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string) (OrderView, error) {
+	o, err := loadOrder(ctx, tx, tid, id, true)
+	if err != nil {
+		return OrderView{}, err
+	}
+	rc, err := s.ruleContext(ctx, tx, tid)
+	if err != nil {
+		return OrderView{}, err
+	}
+	return viewOf(o, rc), nil
+}
+
 // Create validates and saves a new order: the order, its products, the first money line (a
 // transfer that already arrived), the discount use and the creation line of its activity log.
 func (s *Store) Create(ctx context.Context, tid uuid.UUID, req CreateRequest, actor string) (OrderView, error) {
@@ -203,6 +216,9 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	if o.PreviousDue > 0 {
 		line := OrderEvent{Kind: "money", Text: fmt.Sprintf("أُضيف %s مستحق على العميل من مرتجع سابق", o.PreviousDue.Format())}
 		if err := appendHistory(ctx, tx, tid, o.ID, []OrderEvent{line}, now); err != nil {
+			return OrderView{}, err
+		}
+		if err := markCarriedCases(ctx, tx, tid, customers.NormalizePhone(o.CustomerPhone), o.OrderNumber); err != nil {
 			return OrderView{}, err
 		}
 	}

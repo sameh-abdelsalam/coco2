@@ -44,6 +44,17 @@
 - `POST /api/v1/admin/transfers/incoming` (implemented) — A "money received" message from the merchant's phone: `channel`, `amount` (pounds), `reference`, `from`, `receivedAt`. Saved once per wallet and number; matching runs at once. Orders match only with the same number and the exact amount still missing; anything else never matches by itself.
 - `GET /api/v1/admin/transfers/incoming` (implemented) — The phone's messages, newest first, with `orderId` once used.
 - Worker (`koko-worker`, every 15 seconds, one store at a time under an advisory lock): matches waiting transfers and fails transfers whose waiting time (`orderFlow.transferTimeoutMinutes`) passed ("لم يصل التحويل خلال N دقيقة"). Automatic WhatsApp reminders and confirmation timers join in O4.
+- `POST /api/v1/admin/orders/{id}/resend` (implemented 2026-11-26) — A lost or damaged shipment sent again: new order with the same pieces, what the customer paid as credit, confirmed with stock held when available; both orders get link lines; the lost record keeps `resendOrderId`.
+
+### 3.x Return cases and damaged goods (implemented 2026-11-26, O6)
+
+- `GET /api/v1/admin/returns` — all cases, newest first (`ReturnCase` with `items`, `moneyStatus`, `received`, `exchangeOrderId`, `exchangeOrderNumber`, `carriedToOrder`).
+- `POST /api/v1/admin/returns` — The return window's save: `{"case": ReturnCase, "replacements": [{"name","variant","quantity","unitPrice"}]}`. Checks: type allowed for the order's status (dashboard's `caseTypeBlocked` messages), at least one piece, no piece returned twice ("قميص: المتبقي في الطلب 1 فقط."), customer share not above the shipping cost, replacements for an exchange. In one transaction: the case, the customer's returned counter, the trip charged to the carrier account, the case line and the new status on the order (`delivery_refused`, `partial_return`, `full_return`, `exchanged`), the replacement order for an exchange (credit = returned pieces' value, confirmed with stock held when possible) and its link lines, and receiving when the pieces are already here.
+- `GET /api/v1/admin/returns/{id}`, `PUT /api/v1/admin/returns/{id}` (edit; identity and links stay), `DELETE /api/v1/admin/returns/{id}`.
+- `POST /api/v1/admin/returns/{id}/receive` — Inspection: `items` with final `condition`, `surcharge` (kept only when a piece is `customer_damaged`), `status` (`received` or `closed`). Good pieces back to stock, damaged ones to damaged goods, a refused order stops holding stock, money status follows the new balance unless already settled.
+- `POST /api/v1/admin/returns/{id}/settle` — For `collect_pending` cases: `mode` `collect` (`channel`, `reference`; written on the order's ledger as `charge`), `carry_forward` (added to the customer's next order) or `waive`. Refunds are the order step `refund` (owner's PIN), which marks the order's `refund_pending` cases `refunded`.
+- `GET /api/v1/admin/returns/carried?phone=` — Amounts a customer owes from earlier cases; a new order with `previousDue` links them (`carriedToOrder`).
+- `GET/POST /api/v1/admin/damaged`, `PUT /api/v1/admin/damaged/{id}`, `PUT /api/v1/admin/damaged/{id}/status` (`{"status"}`, message "حالة التالف: ..."), `DELETE /api/v1/admin/damaged/{id}`.
 
 ### 3.2 Catalog (Categories & Products)
 - `GET/POST /api/v1/admin/categories`, `PUT/DELETE /api/v1/admin/categories/{id}`, `POST /api/v1/admin/categories/bulk-delete`
