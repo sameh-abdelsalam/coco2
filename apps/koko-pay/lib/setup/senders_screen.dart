@@ -47,6 +47,7 @@ class SendersScreen extends StatefulWidget {
 class _SendersScreenState extends State<SendersScreen> {
   late final Set<String> _chosen = {...widget.setup.senders};
   List<SmsSender>? _senders;
+  List<NotificationApp> _apps = const [];
 
   @override
   void initState() {
@@ -54,11 +55,16 @@ class _SendersScreenState extends State<SendersScreen> {
     Device.smsSenders().then((s) {
       if (mounted) setState(() => _senders = s);
     });
+    // Apps that posted notifications (names only); a chosen one is kept by its name, like a sender.
+    notificationApps().then((a) {
+      if (mounted) setState(() => _apps = a);
+    });
   }
 
   Future<void> _save() async {
     final nav = Navigator.of(context);
     await widget.setup.chooseSenders(_chosen.toList());
+    await chooseNotificationApps([for (final a in _apps) if (_chosen.contains(a.label)) a.package]);
     if (!mounted) return;
     showKokoSheet<void>(context, const KokoSheet(tone: SheetTone.success, title: 'تم حفظ جهات الرسائل', message: 'تُقرأ رسائل هذه الجهات فقط.'));
     await Future<void>.delayed(const Duration(milliseconds: 1100));
@@ -89,6 +95,12 @@ class _SendersScreenState extends State<SendersScreen> {
                       const EmptyCard(icon: LucideIcons.inbox, title: 'لا توجد رسائل', message: 'لم يُعثر على رسائل في صندوق الوارد بهذا الهاتف.')
                     else
                       for (final s in senders) _SenderTile(sender: s, chosen: _chosen.contains(s.address), onTap: () => setState(() => _chosen.contains(s.address) ? _chosen.remove(s.address) : _chosen.add(s.address))),
+                    const SizedBox(height: 10),
+                    const ScreenHeading(title: 'تطبيقات الإشعارات', description: 'لإشعارات انستا باي وتطبيقات البنوك. يظهر التطبيق هنا بعد أن يصل منه إشعار، مع صلاحية قراءة إشعارات التطبيقات.'),
+                    if (_apps.isEmpty)
+                      const EmptyCard(icon: LucideIcons.bellRing, title: 'لا توجد تطبيقات بعد', message: 'امنح صلاحية قراءة إشعارات التطبيقات، ثم انتظر إشعارًا من التطبيق وعُد هنا.')
+                    else
+                      for (final a in _apps) _AppTile(app: a, chosen: _chosen.contains(a.label), onTap: () => setState(() => _chosen.contains(a.label) ? _chosen.remove(a.label) : _chosen.add(a.label))),
                   ]),
                 ),
         ),
@@ -143,6 +155,40 @@ class _SenderTile extends StatelessWidget {
                 Text(sender.lastBody, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.5)),
                 const SizedBox(height: 6),
                 Text('${tatweel('عدد الرسائل')}: ${sender.count}', style: const TextStyle(fontSize: 12, color: KokoColors.muted)),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+/// One app that posted notifications: its name (no message text is kept for apps not chosen).
+class _AppTile extends StatelessWidget {
+  const _AppTile({required this.app, required this.chosen, required this.onTap});
+  final NotificationApp app;
+  final bool chosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: chosen ? KokoColors.brandLight : KokoColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(KokoRadius.surface - 6),
+            side: BorderSide(color: chosen ? KokoColors.brand : KokoColors.border, width: chosen ? 1.5 : 1),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(KokoRadius.surface - 6)),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                Icon(chosen ? LucideIcons.squareCheck : LucideIcons.square, size: 22, color: chosen ? KokoColors.brand : KokoColors.muted),
+                const SizedBox(width: 10),
+                const Icon(LucideIcons.appWindow, size: 20, color: KokoColors.text2),
+                const SizedBox(width: 8),
+                Expanded(child: Text(app.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
               ]),
             ),
           ),

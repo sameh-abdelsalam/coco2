@@ -93,8 +93,10 @@ Owner decisions (2026-11-26, in chat):
   sent when the connection returns or on the next minute. Unread wording goes to «مطلوب تحديد
   النصوص» in the Transfers tab, which opens the marking screen on that message; the reader then
   reads the waiting ones again. The permanent notification shows the last transfer or what waits.
-  Marking: `lib/templates/mark_screen.dart`. Left: notifications from apps (InstaPay, banks) are
-  allowed but not read yet; choosing which apps to read comes with that.
+  Marking: `lib/templates/mark_screen.dart`. App notifications (2026-11-26): `ReceiptNotificationService.kt`
+  reads only the apps chosen in the senders screen («تطبيقات الإشعارات»; other apps: name only, never text),
+  skips the SMS app, and queues title and text like an SMS from that app; the first one goes to
+  «مطلوب تحديد النصوص» to be marked.
 - P3: device link on the API (one device per wallet number, revocable from the dashboard) and the
   route that receives a read receipt; duplicates refused by transaction number.
 - P4: reading SMS and notifications on Android (background service, battery optimisation check,
