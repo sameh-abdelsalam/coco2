@@ -156,6 +156,17 @@ location /api/ {
     proxy_read_timeout 60s;
 }
 location = /healthz { proxy_pass http://koko_api; }
+# The customer's payment page (internal/paypage), served by the API.
+location /pay/ {
+    limit_req zone=koko_api burst=30 nodelay;
+    proxy_pass http://koko_api;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
 EOF
 cat > /etc/nginx/snippets/koko-headers.conf <<'EOF'
 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
