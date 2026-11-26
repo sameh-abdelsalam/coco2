@@ -9,6 +9,7 @@ import { settingsStore } from '@/lib/settings-store'
 import { moneySummary, newEntry } from '@/lib/order-flow/ledger'
 import { getIntegrationName } from '@/lib/order-flow/payment-options'
 import { notify } from '@/lib/notify'
+import { isApiMode } from '@/lib/api/client'
 
 /**
  * A "money received" message read from the merchant's phone by the store's phone app
@@ -91,6 +92,8 @@ export function autoRemindTransfers(now = Date.now()) {
 /** Runs the transfer matching, the transfer waiting time and the confirmation reply time while the dashboard is open (mounted once in the app shell). */
 export function useTransferWatcher() {
   useEffect(() => {
+    // On the API, koko-worker does this on the server for every store.
+    if (isApiMode) return;
     const tick = () => {
       autoMatchTransfers()
       autoRemindTransfers()

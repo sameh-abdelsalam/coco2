@@ -1,0 +1,101 @@
+import { api } from '@/lib/api/client';
+import { ordersStore } from '@/lib/orders-store';
+import type { FullOrder } from '@/types';
+
+/**
+ * Orders on the API. The server answers each order with its derived fields already computed
+ * (statusView, paymentStatus, labels), the same ones `withDerived` gives, so the answer goes into
+ * `ordersStore` as is and every page keeps reading the store.
+ */
+
+interface OrdersPage {
+  orders: FullOrder[];
+  total: number;
+}
+
+const PAGE = 200;
+
+/** Loads all of the store's orders into `ordersStore`, newest first. */
+export async function loadOrders() {
+  const all: FullOrder[] = [];
+  for (let page = 1; ; page++) {
+    const res = await api<OrdersPage>('GET', `/admin/orders?limit=${PAGE}&page=${page}`);
+    all.push(...res.orders);
+    if (all.length >= res.total || res.orders.length < PAGE) break;
+  }
+  ordersStore.set(all);
+}
+
+/** Puts the server's copy of one order into the store (added at the top when new). */
+export function putOrder(o: FullOrder) {
+  if (ordersStore.get(o.id)) ordersStore.update(o.id, () => o);
+  else ordersStore.add(o);
+}
+
+/** Reads one order again (after a live event) and puts it in the store; a deleted one is removed. */
+export async function refreshOrder(id: string) {
+  try {
+    const res = await api<{ data: FullOrder }>('GET', `/admin/orders/${id}`);
+    putOrder(res.data);
+  } catch {
+    ordersStore.remove([id]);
+  }
+}
+
+/** Saves a new order from the create page (the server numbers it and starts its confirmation). */
+export async function createOrder(o: FullOrder, startConfirmed: boolean): Promise<FullOrder> {
+  const res = await api<{ data: FullOrder }>('POST', '/admin/orders', {
+    source: o.source,
+    sourceLabel: o.sourceLabel,
+    sourceColor: o.sourceColor,
+    customerName: o.customerName,
+    customerPhone: o.customerPhone,
+    customerAltPhone: o.customerAltPhone,
+    customerGovernorate: o.customerGovernorate,
+    customerArea: o.customerArea,
+    customerAddress: o.customerAddress,
+    customerHasWhatsApp: o.customerHasWhatsApp,
+    items: o.items,
+    notes: o.notes,
+    total: o.total,
+    shippingFee: o.shippingFee,
+    previousDue: o.previousDue,
+    discountCode: o.discountCode,
+    carrier: o.carrier,
+    carrierLabel: o.carrierLabel,
+    paymentPlan: o.paymentPlan,
+    paymentChannel: o.paymentChannel,
+    depositAmount: o.depositAmount,
+    transfer: o.transfer && { channel: o.transfer.channel, arrived: o.transfer.state === 'matched', reference: o.transfer.reference },
+    startConfirmed,
+  });
+  putOrder(res.data);
+  return res.data;
+}
+
+/** Saves the edit page: details and products (the server swaps held stock and recomputes the total). */
+export async function updateOrder(o: FullOrder): Promise<FullOrder> {
+  const res = await api<{ data: FullOrder }>('PUT', `/admin/orders/${o.id}`, {
+    customerName: o.customerName,
+    customerPhone: o.customerPhone,
+    customerAltPhone: o.customerAltPhone,
+    customerGovernorate: o.customerGovernorate,
+    customerArea: o.customerArea,
+    customerAddress: o.customerAddress,
+    customerHasWhatsApp: o.customerHasWhatsApp,
+    items: o.items,
+    notes: o.notes,
+    shippingFee: o.shippingFee,
+    source: o.source,
+    sourceLabel: o.sourceLabel,
+    sourceColor: o.sourceColor,
+  });
+  putOrder(res.data);
+  return res.data;
+}
+
+/** Deletes orders on the server (an employee's request carries the owner's PIN), then from the store. */
+export async function deleteOrders(ids: string[], pin?: string) {
+  for (const id of ids) await api('DELETE', `/admin/orders/${id}`, undefined, { pin });
+  ordersStore.remove(ids);
+}

@@ -29,6 +29,8 @@ import { countDiscountUse } from '@/lib/discounts-store';
 import { carriedForPhone, customerBalance, returnsStore } from '@/lib/returns-store';
 import { normalizePhone } from '@/lib/order-catalog';
 import { notify } from '@/lib/notify';
+import { ApiError, errorMessage, isApiMode } from '@/lib/api/client';
+import { createOrder, updateOrder } from '@/lib/api/orders-api';
 
 /** Amounts are shown rounded to whole pounds. */
 const money = (n: number) => formatMoney(Math.round(n));
@@ -192,6 +194,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       carrierLabel: existing?.carrierLabel ?? '',
       ...pay.build(),
     });
+    if (isApiMode) return void saveOnApi(order);
     if (existing) {
       if (existing.stockHeld && itemsChanged) {
         releaseStock(existing.items ?? []);
@@ -212,6 +215,20 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
     if (!pay.startConfirmed || confirmOrder(order.id, { allowShortage: true, channel: 'phone' }, currentActor())) startConfirmation(order.id);
     notify.success('تم إنشاء الطلب', { description: `${order.orderNumber} - ${order.customerName}` });
     navigate(`/orders/${order.id}`);
+  };
+
+  /** On the API the server checks the order again, numbers it, holds stock and starts its confirmation. */
+  const saveOnApi = async (order: FullOrder) => {
+    try {
+      const saved = existing ? await updateOrder(order) : await createOrder(order, pay.startConfirmed);
+      notify.success(existing ? 'تم حفظ تعديلات الطلب' : 'تم إنشاء الطلب', { description: existing ? saved.orderNumber : `${saved.orderNumber} - ${saved.customerName}` });
+      navigate(`/orders/${saved.id}`);
+    } catch (e) {
+      if (e instanceof ApiError && Object.keys(e.fields).length) {
+        setErrors(e.fields);
+        scrollToFirstError();
+      } else notify.error('تعذّر حفظ الطلب', { description: errorMessage(e) });
+    }
   };
 
   if (editId && !existing) {

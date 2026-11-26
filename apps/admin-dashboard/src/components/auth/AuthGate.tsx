@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { Toaster } from '@/components/ui/toaster';
+import { SignInPage } from '@/components/auth/SignInPage';
+import { errorMessage, isApiMode } from '@/lib/api/client';
+import { restoreSession, useSession } from '@/lib/api/session';
+import { loadOrders } from '@/lib/api/orders-api';
+import { startLiveStream } from '@/lib/api/live';
+import { notify } from '@/lib/notify';
+
+/**
+ * On the API, the dashboard opens only for a signed-in user: it checks a saved session, shows the
+ * sign-in screen otherwise, then loads the store's data and opens the live stream. Without the API
+ * (sample data) it shows the dashboard directly.
+ */
+export function AuthGate({ children }: { children: React.ReactNode }) {
+  const session = useSession();
+  const [ready, setReady] = useState(false);
+  const signedIn = session.status === 'signedIn';
+
+  useEffect(() => {
+    if (isApiMode) void restoreSession();
+  }, []);
+
+  useEffect(() => {
+    if (!isApiMode || !signedIn) return;
+    let stop = () => {};
+    loadOrders()
+      .then(() => {
+        setReady(true);
+        stop = startLiveStream();
+      })
+      .catch((e) => notify.error('تعذّر تحميل الطلبات', { description: errorMessage(e) }));
+    return () => {
+      stop();
+      setReady(false);
+    };
+  }, [signedIn]);
+
+  if (!isApiMode) return <>{children}</>;
+  if (session.status === 'signedOut')
+    return (
+      <>
+        <SignInPage />
+        <Toaster />
+      </>
+    );
+  if (!signedIn || !ready)
+    return (
+      <div className="min-h-svh bg-[#E9EDF2] flex items-center justify-center">
+        <DotsSpinner className="text-[#00A844]" />
+        <Toaster />
+      </div>
+    );
+  return <>{children}</>;
+}

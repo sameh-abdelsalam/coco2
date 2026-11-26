@@ -6,6 +6,8 @@ import { settingsStore } from '@/lib/settings-store';
 import { Field, inputCls } from '@/components/common/form';
 import type { Actor } from '@/lib/order-flow/engine';
 import { notify } from '@/lib/notify';
+import { isApiMode } from '@/lib/api/client';
+import { currentUser } from '@/lib/api/session';
 
 const MAX_TRIES = 5;
 const LOCK_MINUTES = 15;
@@ -14,6 +16,8 @@ let lockedUntil = 0;
 
 /** The account using the dashboard now (until real accounts exist it is chosen in settings). */
 export const currentActor = (): Actor => {
+  const user = currentUser();
+  if (isApiMode && user) return { name: user.name };
   const s = settingsStore.get('default')!.security;
   return { name: s.currentName || (s.currentRole === 'owner' ? 'صاحب المتجر' : 'موظف') };
 };
@@ -29,8 +33,8 @@ export function usePinGate() {
   const [pending, setPending] = useState<Pending | null>(null);
 
   const guard = (needsPin: boolean | undefined, title: string, run: (actor: Actor) => void) => {
-    const s = settingsStore.get('default')!.security;
-    if (!needsPin || s.currentRole === 'owner') return run(currentActor());
+    const role = isApiMode ? currentUser()?.role : settingsStore.get('default')!.security.currentRole;
+    if (!needsPin || role === 'owner') return run(currentActor());
     setPending({ title, run });
   };
 
@@ -56,7 +60,10 @@ function PinDialog({ pending, onClose }: { pending: Pending | null; onClose: () 
 
   const submit = () => {
     const e: typeof errors = {};
-    if (Date.now() < lockedUntil) e.pin = `أُقفل الإدخال بعد ${MAX_TRIES} محاولات خاطئة. حاول بعد ${Math.ceil((lockedUntil - Date.now()) / 60000)} دقيقة.`;
+    // On the API the server checks the PIN and locks it after wrong tries; here only that it was typed.
+    if (isApiMode) {
+      if (!pin.trim()) e.pin = 'اكتب الرقم السري.';
+    } else if (Date.now() < lockedUntil) e.pin = `أُقفل الإدخال بعد ${MAX_TRIES} محاولات خاطئة. حاول بعد ${Math.ceil((lockedUntil - Date.now()) / 60000)} دقيقة.`;
     else if (!ownerPin) e.pin = 'لم يحدد صاحب المتجر رقمًا سريًا بعد. يحدده من الإعدادات، ثم الطلبات والدفع.';
     else if (pin !== ownerPin) {
       wrongTries += 1;
@@ -71,7 +78,7 @@ function PinDialog({ pending, onClose }: { pending: Pending | null; onClose: () 
     setErrors(e);
     if (Object.keys(e).length) return;
     wrongTries = 0;
-    const actor = { ...currentActor(), approvedBy: 'صاحب المتجر', reason: reason.trim() };
+    const actor = { ...currentActor(), approvedBy: 'صاحب المتجر', reason: reason.trim(), pin: isApiMode ? pin.trim() : undefined };
     presence.value.run(actor);
     close();
   };

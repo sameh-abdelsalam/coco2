@@ -30,6 +30,8 @@ export interface Actor {
   name: string
   approvedBy?: string
   reason?: string
+  /** On the API, the owner's PIN an employee typed; the server checks it. */
+  pin?: string
 }
 
 const flow = () => settingsStore.get('default')!.orderFlow

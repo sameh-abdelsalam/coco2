@@ -6,7 +6,7 @@ import { FieldError } from '@/components/common/form';
 import { StatusChanger, type ActionResult } from '@/components/data-table';
 import { currentActor } from '@/components/common/PinGate';
 import { checkAction } from '@/lib/order-flow/rules';
-import { handToCourier } from '@/lib/order-flow/engine';
+import { handToCourier } from '@/lib/order-flow/steps';
 import { formatMoney } from '@/lib/money';
 import { moneySummary } from '@/lib/order-flow/ledger';
 import type { FullOrder } from '@/types';
@@ -27,7 +27,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
   const ready = orders.filter((o) => !checkAction(o, 'ship'));
   const toCollect = ready.reduce((s, o) => s + moneySummary(o).dueOnDelivery, 0);
 
-  const save = () => {
+  const save = async () => {
     const picked = options.find((o) => o.id === carrier);
     if (!picked) return setError('اختر شركة الشحن أو المندوب.');
     const actor = currentActor();
@@ -38,7 +38,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         result.failed.push({ id: o.id, label: o.orderNumber, reason: `الطلب «${o.deliveryStatusLabel}»، والشحن يكون للطلبات «قيد التجهيز».` });
         continue;
       }
-      const reason = handToCourier(o.id, { carrier: picked.id, carrierLabel: picked.label, trackingNumber: '' }, actor);
+      const reason = await handToCourier(o.id, { carrier: picked.id, carrierLabel: picked.label, trackingNumber: '' }, actor);
       if (reason) result.failed.push({ id: o.id, label: o.orderNumber, reason });
       else result.succeeded.push({ id: o.id, label: o.orderNumber });
     }

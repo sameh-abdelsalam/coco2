@@ -7,8 +7,7 @@ import { FieldError } from '@/components/common/form';
 import type { ActionResult } from '@/components/data-table';
 import { currentActor } from '@/components/common/PinGate';
 import { availableActions, ruleOf, type OrderActionId } from '@/lib/order-flow/rules';
-import * as engine from '@/lib/order-flow/engine';
-import { sendConfirmation } from '@/lib/order-flow/confirmation';
+import * as engine from '@/lib/order-flow/steps';
 import { moneySummary } from '@/lib/order-flow/ledger';
 import type { FullOrder } from '@/types';
 import { CANCEL_REASONS, ReasonField } from './delivery-forms';
@@ -34,14 +33,13 @@ function skipReason(o: FullOrder, id: OrderActionId): string | undefined {
   return found.blocked;
 }
 
-function run(o: FullOrder, id: OrderActionId, reason: string): string | undefined {
+function run(o: FullOrder, id: OrderActionId, reason: string): Promise<string | undefined> {
   const actor = currentActor();
   switch (id) {
     case 'confirm':
       return engine.confirmOrder(o.id, { allowShortage: false }, actor);
     case 'send_confirmation':
-      sendConfirmation(o.id);
-      return undefined;
+      return engine.sendConfirmation(o.id, actor);
     case 'remind_transfer':
       return engine.remindTransfer(o.id, actor);
     case 'process':
@@ -51,7 +49,7 @@ function run(o: FullOrder, id: OrderActionId, reason: string): string | undefine
     case 'cancel':
       return engine.cancelOrder(o.id, { reason }, actor);
     default:
-      return 'هذه الخطوة لا تكون لعدة طلبات معًا.';
+      return Promise.resolve('هذه الخطوة لا تكون لعدة طلبات معًا.');
   }
 }
 
@@ -68,13 +66,13 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
   const [error, setError] = useState<string>();
   const picked = BULK_STEPS.find((s) => s.id === step);
 
-  const save = () => {
+  const save = async () => {
     if (!picked) return setError('اختر الخطوة التي تريد تطبيقها.');
     if (picked.id === 'cancel' && !reason.trim()) return setError('اختر سبب الإلغاء.');
     const result: ActionResult = { title: picked.label, succeeded: [], failed: [] };
     // Each order goes through the engine on its own and is checked again right before it changes.
     for (const o of orders) {
-      const why = skipReason(o, picked.id) ?? run(o, picked.id, reason.trim());
+      const why = skipReason(o, picked.id) ?? (await run(o, picked.id, reason.trim()));
       if (why) result.failed.push({ id: o.id, label: o.orderNumber, reason: why });
       else result.succeeded.push({ id: o.id, label: o.orderNumber });
     }

@@ -9,7 +9,8 @@ export type ActionOutcome = FieldErrors | string | undefined;
 export interface ActionFormProps {
   order: FullOrder;
   errors: FieldErrors;
-  runRef: { current: ((actor: Actor) => ActionOutcome) | null };
+  /** The form's save; it may wait for the server (on the API every step does). */
+  runRef: { current: ((actor: Actor) => ActionOutcome | Promise<ActionOutcome>) | null };
 }
 
 /** Field errors of a form, or undefined when there are none. */

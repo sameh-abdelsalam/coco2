@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { AlertCircle, Download, Plus, Printer, ListChecks, Trash2, Truck } from 'lucide-react';
@@ -36,6 +36,8 @@ import { OrderDetailsRow, type OrderPanel } from './OrderDetailsRow';
 import { BulkShipDialog } from './actions/BulkShipDialog';
 import { BulkStatusDialog } from './actions/BulkStatusDialog';
 import { notify } from '@/lib/notify';
+import { errorMessage, isApiMode } from '@/lib/api/client';
+import { deleteOrders } from '@/lib/api/orders-api';
 
 /** Column headers with their horizontal padding (icon-only columns are tighter). */
 const TABLE_HEADERS = [
@@ -97,17 +99,30 @@ export const OrdersManagementPage: React.FC = () => {
 
 
 
+  // The owner's PIN typed for a delete; on the API it goes with the request.
+  const deletePin = useRef<string | undefined>(undefined);
+
+  /** On the API the server deletes (and releases held stock); a refusal keeps the orders. */
+  const removeOrders = async (ids: string[]) => {
+    if (!isApiMode) return setOrders((prev) => prev.filter((o) => !ids.includes(o.id)));
+    try {
+      await deleteOrders(ids, deletePin.current);
+    } catch (e) {
+      notify.error('تعذّر حذف الطلب', { description: errorMessage(e) });
+    }
+  };
+
   const handleDeleteOne = () => {
     if (!deletingOrder) return;
     const id = deletingOrder.id;
-    setOrders((prev) => prev.filter((o) => o.id !== id));
+    void removeOrders([id]);
     if (selection.isSelected(id)) selection.toggle(id);
     setDeletingOrder(null);
   };
 
   const handleDeleteSelected = () => {
     const ids = selection.selectedIds;
-    setOrders((prev) => prev.filter((o) => !ids.has(o.id)));
+    void removeOrders([...ids]);
     selection.clear();
     setConfirmDeleteOpen(false);
   };
@@ -145,7 +160,7 @@ export const OrdersManagementPage: React.FC = () => {
       icon: Download,
       onRun: () => exportToCsv(selection.selectedRows, ORDER_CSV_COLUMNS, `orders-selected-${stamp()}`),
     },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => pin.guard(true, 'حذف الطلبات', () => setConfirmDeleteOpen(true)) },
+    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => pin.guard(true, 'حذف الطلبات', (actor) => { deletePin.current = actor.pin; setConfirmDeleteOpen(true); }) },
   ];
 
   const filterActions: TableAction[] = [
@@ -217,7 +232,7 @@ export const OrdersManagementPage: React.FC = () => {
                       onCopyNumber={() => copy(order.orderNumber, order.id)}
                       onEdit={() => navigate(`/orders/${order.id}/edit`)}
                       onPreview={() => navigate(`/orders/${order.id}`)}
-                      onDelete={() => pin.guard(true, 'حذف الطلب', () => setDeletingOrder(order))}
+                      onDelete={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setDeletingOrder(order); })}
                     />
                     {accordion.open?.id === order.id && (
                       <OrderDetailsRow
