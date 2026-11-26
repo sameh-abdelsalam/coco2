@@ -46,3 +46,9 @@
   - الواتساب ومفيش مرتجعات مفتوحة في سياق القواعد، لحد O4 وO6.
   - بدء الطلب متأكد بالتليفون بييجي في O2.
 
+
+## O5: الشحن والمحاسبة مع شركات الشحن والتحصيل (2026-11-26)
+- **ما تم:**
+  - حزمة جديدة `services/api/internal/integrations/` (`types.go`, `pgstore.go`, `handler.go`, `integrations_test.go`): تطبيق `orders.CarrierBilling` (`Quote` و`Charge` بنفس نصوص `chargeCarrierAccount`)، أسعار المحافظات والمناطق، تسعير الشحن المجاني ورسوم الدفع عند الاستلام، شروط الدفع، ومسارات `/api/v1/admin/integrations*` و`/api/v1/admin/shipping/quote`.
+  - تحديث `services/api/internal/collections/` (`collections.go`, `pgstore.go`, `handler.go`, `collections_test.go`): تحويل المبالغ إلى `money.Piasters`، وتوريد التحصيلات عبر `orders.Store.RecordRemittance` داخل معاملة `db.WithTenantTx` واحدة، وتسوية العجز (`received` أو `fees`)، ومسارات `/api/v1/admin/collections*`.
+- **التحقق:** `gofmt -l .`، `go build ./...`، `go vet ./...`، و`go test -count=1 -p 1 ./...` (الاختبارات المعتمدة على PostgreSQL تتخطى محليًا لعدم وجود `TEST_DATABASE_URL`).

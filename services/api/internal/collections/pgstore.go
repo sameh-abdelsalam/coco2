@@ -1,0 +1,119 @@
+package collections
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/money"
+)
+
+var ErrNotFound = errors.New("سجل التحصيل غير موجود.")
+
+type OrderRemitter interface {
+	RecordRemittance(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, amount, fee money.Piasters, reference string, actor orders.Actor) error
+}
+
+type PGStore struct {
+	pool   *pgxpool.Pool
+	orders OrderRemitter
+}
+
+func NewPGStore(pool *pgxpool.Pool, orders OrderRemitter) *PGStore {
+	return &PGStore{pool: pool, orders: orders}
+}
+
+func (s *PGStore) List(ctx context.Context, tid uuid.UUID, status string) ([]CollectionItem, error) {
+	var out []CollectionItem
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		q := `SELECT id::text, COALESCE(order_id::text, ''), order_number, customer_name, holder, holder_type,
+		      amount_piasters, fees_piasters, status, collected_at, remitted_at, remittance_ref, short_amount_piasters
+		      FROM collections WHERE tenant_id = $1`
+		args := []any{tid}
+		if status != "" && status != "all" {
+			q += ` AND status = $2`
+			args = append(args, status)
+		}
+		q += ` ORDER BY created_at DESC`
+		rows, err := tx.Query(ctx, q, args...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var c CollectionItem
+			if err := rows.Scan(&c.ID, &c.OrderID, &c.OrderNumber, &c.CustomerName, &c.Holder, &c.HolderType,
+				&c.Amount, &c.Fees, &c.Status, &c.CollectedAt, &c.RemittedAt, &c.RemittanceRef, &c.ShortAmount); err != nil {
+				return err
+			}
+			out = append(out, c)
+		}
+		return rows.Err()
+	})
+	return out, err
+}
+
+func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrived, fees money.Piasters, ref string, actor orders.Actor) error {
+	today := time.Now().UTC().Format("2006-01-02")
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		for _, id := range ids {
+			var c CollectionItem
+			err := tx.QueryRow(ctx,
+				`SELECT id::text, COALESCE(order_id::text, ''), amount_piasters, fees_piasters, status
+				 FROM collections WHERE tenant_id = $1 AND id::text = $2 FOR UPDATE`,
+				tid, id,
+			).Scan(&c.ID, &c.OrderID, &c.Amount, &c.Fees, &c.Status)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			if err != nil {
+				return err
+			}
+			RecordRemittance(&c, arrived, fees, ref, today)
+			if _, err := tx.Exec(ctx,
+				`UPDATE collections SET fees_piasters = $1, status = $2, remitted_at = $3, remittance_ref = $4, short_amount_piasters = $5
+				 WHERE tenant_id = $6 AND id::text = $7`,
+				c.Fees, c.Status, c.RemittedAt, c.RemittanceRef, c.ShortAmount, tid, id,
+			); err != nil {
+				return err
+			}
+			if c.OrderID != "" && s.orders != nil {
+				if err := s.orders.RecordRemittance(ctx, tx, tid, c.OrderID, arrived+fees, fees, ref, actor); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
+func (s *PGStore) ResolveShort(ctx context.Context, tid uuid.UUID, id, mode string) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var short money.Piasters
+		var fees money.Piasters
+		err := tx.QueryRow(ctx,
+			`SELECT short_amount_piasters, fees_piasters FROM collections WHERE tenant_id = $1 AND id::text = $2 AND status = 'short' FOR UPDATE`,
+			tid, id,
+		).Scan(&short, &fees)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if mode == "fees" {
+			fees += short
+		}
+		_, err = tx.Exec(ctx,
+			`UPDATE collections SET status = 'remitted', fees_piasters = $1, short_amount_piasters = 0 WHERE tenant_id = $2 AND id::text = $3`,
+			fees, tid, id,
+		)
+		return err
+	})
+}

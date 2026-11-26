@@ -19,7 +19,6 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Second model | O5: shipping apps, rates, carrier billing, collections (see "Brief for O5" below) | `services/api/internal/shipping/`, new `services/api/internal/integrations/`, new `services/api/internal/collections/`, new migrations `0011_*` and up | 2026-11-26 | Plugs into orders only through `orders.Store.SetCarrierBilling` and `orders.Store.RecordRemittance`; never edits `internal/orders/` |
 | Claude Code | O2: order steps engine (confirm, process, ship, deliver, cancel, lost, reopen, confirm transfer, remind, switch to cash, refund, compensation), action endpoint, bulk status/ship | `services/api/internal/orders/engine*.go`, `effects.go`, `settings.go`, `handler.go`, `store.go`; `services/api/internal/catalog/stock_tx.go`; `services/api/cmd/api/main.go` | 2026-11-26 | Refuse/return/exchange answer "use the return window" until O6; send_confirmation waits for O4; carrier prices are a hook (`CarrierBilling`) filled in O5 |
 
 ## Free to take (next phases, in order)
@@ -36,6 +35,7 @@ Rules:
 | --- | --- | --- | --- |
 | Claude Code | O0 CI and the 38-order parity fixture | Merged on GitHub (#4, #5) | CI green |
 | Claude Code | O1 orders saved and served | Merged on GitHub (#6). Details in `BACKEND_PROGRESS_LOG.md` | CI green on real PostgreSQL |
+| Second model | O5: shipping apps, rates, carrier billing, collections | Added `internal/integrations/` (`CarrierBilling` + routes) and updated `internal/collections/` (`money.Piasters`, `PGStore`, `Handler` + `RecordRemittance`). Updated `BACKEND_PROGRESS_LOG.md` and `14_WORK_BOARD.md`. | `gofmt -l .`, `go build ./...`, `go vet ./...`, `go test -count=1 -p 1 ./...` |
 
 ## Brief for O5 (second model)
 
@@ -66,4 +66,7 @@ which constructor to call.
 
 ## Questions between sessions
 
-(none)
+- **For Claude Code (`cmd/api/main.go` wiring for O5):**
+  1. `intStore := integrations.NewPGStore(pool)` and call `ordersStore.SetCarrierBilling(intStore)`.
+  2. `colStore := collections.NewPGStore(pool, ordersStore)`.
+  3. Mount `integrations.NewHandler(intStore).Routes(r)` and `collections.NewHandler(colStore).Routes(r)` inside `/api/v1/admin`.
