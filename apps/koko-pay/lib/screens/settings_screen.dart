@@ -9,8 +9,8 @@ import '../setup/permissions_screen.dart';
 import '../setup/senders_screen.dart';
 import '../setup/setup_store.dart';
 import '../setup/sim_flow.dart';
+import '../templates/mark_screen.dart';
 import '../widgets/list_row.dart';
-import 'home_screen.dart';
 
 /// Settings: the signed-in account, the reading settings (next phases) and signing out. Every
 /// choice and confirmation opens the bottom sheet.
@@ -46,7 +46,7 @@ class SettingsScreen extends StatelessWidget {
         child: Column(children: [
           ListRow(icon: LucideIcons.smartphone, title: 'شريحة المحفظة', subtitle: setup.simDone ? null : 'لم تُختر بعد', value: setup.sim == null ? null : simLabel(setup.sim!), onTap: () => pickWalletSim(context, session, setup)),
           ListRow(icon: LucideIcons.inbox, title: 'جهات الرسائل', subtitle: setup.sendersDone ? null : 'لم تُختر بعد', value: setup.sendersDone ? setup.senders.join('، ') : null, onTap: () => openSendersScreen(context, setup)),
-          ListRow(icon: LucideIcons.textSelect, title: 'قوالب الرسائل', subtitle: 'لا توجد قوالب بعد', onTap: () => showSoonSheet(context, 'قوالب الرسائل')),
+          ListRow(icon: LucideIcons.textSelect, title: 'قوالب الرسائل', subtitle: setup.templatesDone ? 'قوالب محفوظة: ${setup.templates.length}' : 'لا توجد قوالب بعد', onTap: () => openMarkScreen(context, setup)),
           ListRow(icon: LucideIcons.shieldCheck, title: 'الصلاحيات', subtitle: session.perms.allGranted ? 'كل الصلاحيات مفعّلة' : 'صلاحيات ناقصة: ${session.perms.missing}', onTap: () => openPermissionsScreen(context, session.perms)),
         ]),
       ),

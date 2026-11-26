@@ -67,12 +67,30 @@ class Session extends ChangeNotifier {
         } on ApiError catch (e) {
           if (e.code == 'device_revoked' || e.code == 'unauthorized') await _clear();
         }
-        if (merchant != null) _startService();
+        if (merchant != null) {
+          await _upgradeToDeviceKey();
+          _startService();
+        }
       }
     } finally {
       restoring = false;
       notifyListeners();
     }
+  }
+
+  /// A phone signed in before the API had phone keys switches to its own key on the next start.
+  Future<void> _upgradeToDeviceKey() async {
+    if (!(api.authorization ?? '').startsWith('Bearer ')) return;
+    try {
+      await _registerPhone();
+      await _storage.write(key: _authKey, value: api.authorization);
+    } catch (_) {}
+  }
+
+  Future<void> _registerPhone() async {
+    final name = await _ch.invokeMethod<String>('deviceName') ?? 'هاتف';
+    final reg = await api.post('/admin/pay-devices', {'name': name});
+    api.authorization = 'Device ${reg['key']}';
   }
 
   Merchant? _pending;
@@ -85,9 +103,7 @@ class Session extends ChangeNotifier {
     api.authorization = 'Bearer ${res['token']}';
     _pending = await _me();
     try {
-      final name = await _ch.invokeMethod<String>('deviceName') ?? 'هاتف';
-      final reg = await api.post('/admin/pay-devices', {'name': name});
-      api.authorization = 'Device ${reg['key']}';
+      await _registerPhone();
     } on ApiError catch (e) {
       // An API without phone keys yet keeps the sign-in token; anything else stops the sign-in.
       if (e.code != 'not_found' && e.code != 'internal_error') rethrow;

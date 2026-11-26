@@ -1,8 +1,8 @@
-/// A receipt template: how to find the amount and the transaction number in a wallet's messages
-/// (owner, 2026-11-26). The merchant taps the amount and the number on one real receipt; the words
-/// right before and after each are kept as anchors, so the same wording read later gives both values
-/// even when the name, the date or the balance in the message change. When the company changes its
-/// wording the anchors no longer match and the message waits for the merchant to mark it again.
+// A receipt template: how to find the amount and the transaction number in a wallet's messages
+// (owner, 2026-11-26). The merchant taps the amount and the number on one real receipt; the words
+// right before and after each are kept as anchors, so the same wording read later gives both values
+// even when the name, the date or the balance in the message change. When the company changes its
+// wording the anchors no longer match and the message waits for the merchant to mark it again.
 
 /// Arabic-Indic and Persian digits as Latin digits, so every number reads the same.
 String latinDigits(String s) {
