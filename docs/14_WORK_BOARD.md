@@ -71,7 +71,7 @@ Steps:
 2. [x] Outbox poll: migration `0014` adds `poll` (JSON question and options) to `whatsapp_outbox`; the worker passes it.
 3. [x] Koko Done: send a poll after the text (`BuildPollCreation`), decrypt poll votes (`DecryptPollVote`) and
    publish them as a reply "1"/"2"/"3"; deploy with `bash deploy/deploy-koko-done.sh`.
-4. [ ] Dashboard: template editors with a live WhatsApp-style preview; same defaults in sample mode.
+4. [x] Dashboard: template editors with a live WhatsApp-style preview; same defaults in sample mode.
 5. [ ] Tests (reply text, poll mapping), checks, deploy API and Koko Done, docs.
 
 ## Done

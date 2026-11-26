@@ -12,6 +12,7 @@ import { refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/l
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
+import { MessageTemplates } from './whatsapp/MessageTemplates';
 import type { StoreSettings } from '@/lib/settings-store';
 import { FieldError, inputCls, type FieldErrors } from '@/components/common/form';
 import { SettingsCard } from './SettingsCard';
@@ -236,19 +237,7 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
             <p className="text-xs text-[#526174]">اختر في الخطوة 1 هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
           )}
         </Box>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#526174]">نص رسالة التأكيد (اختياري)</span>
-          <textarea
-            value={c.message}
-            onChange={(e) => set({ message: e.target.value })}
-            rows={3}
-            placeholder={`مرحبًا {name}، شكرًا لطلبك من ${storeName}. طلبك رقم {order} بقيمة {total}. أرسل 1 لتأكيده.`}
-            className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')}
-          />
-          <span className="text-[11px] text-[#68778A]">
-            اتركه فارغًا لاستخدام النص الجاهز. يمكنك استخدام: <span dir="ltr" className="font-mono">{'{name} {store} {order} {total}'}</span>
-          </span>
-        </label>
+        <MessageTemplates c={c} set={set} storeName={storeName} />
       </SettingsCard>
 
       {/* Step 3: how it works */}

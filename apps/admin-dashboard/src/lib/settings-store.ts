@@ -96,7 +96,12 @@ export interface StoreSettings {
     whatsappEnabled: boolean
     /** Send the message automatically with every new order (off = send by hand from the order page). */
     autoSend: boolean
+    /** The confirmation request template (empty = the default in order-flow/messages.ts). */
     message: string
+    /** Answers after the customer's reply (empty = the defaults in order-flow/messages.ts). */
+    replyConfirmed?: string
+    replyChange?: string
+    replyCancelled?: string
     /** Hours to wait for a reply before marking the order as needing action. */
     replyHours: number
     /** Cancel unconfirmed orders automatically after this many hours (0 = never). */
