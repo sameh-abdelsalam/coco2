@@ -21,7 +21,6 @@ import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating
 import { useCollection } from '@/lib/collection';
 import {
   CART_STATUSES,
-  WHATSAPP_CONNECTED,
   abandonedCartsStore,
   remoteCarts,
   cartValue,
@@ -31,6 +30,7 @@ import {
   type RecoverySettings,
 } from '@/lib/abandoned-carts-store';
 import { deleteRecords, reportFailure } from '@/lib/api/records';
+import { useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
 import { discountStateOf, discountValueLabel, discountsStore } from '@/lib/discounts-store';
 import { formatMoney as money } from '@/lib/money';
 import { notify } from '@/lib/notify';
@@ -72,6 +72,7 @@ export const AbandonedCartsPage: React.FC = () => {
   const [carts, setCarts] = useCollection(abandonedCartsStore);
   const [discounts] = useCollection(discountsStore);
   const [settingsList] = useCollection(recoverySettingsStore);
+  const whatsappConnected = whatsappReady(useWhatsApp());
   const saved = settingsList[0];
 
   const [period, setPeriod] = useState<PeriodId>('all');
@@ -359,7 +360,7 @@ export const AbandonedCartsPage: React.FC = () => {
           </div>
         </header>
 
-        {!WHATSAPP_CONNECTED && (
+        {!whatsappConnected && (
           <div role="note" className="flex items-start gap-2 p-3 rounded-container bg-amber-50 border border-amber-300 text-xs text-amber-900">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>واتساب غير مربوط بعد، لذلك المفاتيح متوقفة. اربط رقم واتساب المتجر ثم عد إلى هنا لتشغيل الرسائل.</span>
@@ -369,7 +370,7 @@ export const AbandonedCartsPage: React.FC = () => {
         <Switch
           checked={draft.enabled}
           onChange={(v) => setDraft((d) => ({ ...d, enabled: v }))}
-          disabled={!WHATSAPP_CONNECTED}
+          disabled={!whatsappConnected}
           label="تشغيل الرسائل"
           description="تُرسل الرسالتان تلقائيًا لكل سلة متروكة بحسب التوقيت المحدد."
           className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
@@ -420,7 +421,7 @@ export const AbandonedCartsPage: React.FC = () => {
                   <Switch
                     checked={draft.sendCoupon}
                     onChange={(v) => setDraft((d) => ({ ...d, sendCoupon: v, couponId: v ? d.couponId ?? activeCoupons[0]?.id : d.couponId }))}
-                    disabled={!WHATSAPP_CONNECTED}
+                    disabled={!whatsappConnected}
                     label="إرسال كود خصم مع الرسالة الثانية"
                     description="عند تشغيله تختار كودًا من أكواد الخصم، وتُعدَّل الرسالة تلقائيًا لتخبر العميل بالخصم وقيمته."
                     className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"

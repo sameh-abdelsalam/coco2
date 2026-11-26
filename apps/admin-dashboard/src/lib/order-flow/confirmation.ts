@@ -1,7 +1,7 @@
 import { ordersStore } from '@/lib/orders-store'
 import { changeOrder } from '@/lib/order-history'
 import { settingsStore } from '@/lib/settings-store'
-import { WHATSAPP_CONNECTED } from '@/lib/abandoned-carts-store'
+import { isWhatsAppReady } from '@/lib/api/whatsapp-api'
 import { formatMoney } from '@/lib/money'
 import { moneySummary } from '@/lib/order-flow/ledger'
 import { cancelOrder, confirmOrder } from '@/lib/order-flow/engine'
@@ -36,7 +36,7 @@ const rules = () => settingsStore.get('default')!.confirmation
 const SYSTEM = { name: 'النظام' }
 
 /** WhatsApp messages can be sent for this order now. */
-export const canUseWhatsApp = (o: FullOrder) => WHATSAPP_CONNECTED && rules().whatsappEnabled && o.customerHasWhatsApp !== false
+export const canUseWhatsApp = (o: FullOrder) => isWhatsAppReady() && rules().whatsappEnabled && o.customerHasWhatsApp !== false
 
 const set = (o: FullOrder, state: ConfirmationState, text: string, extra: Partial<NonNullable<FullOrder['confirmation']>> = {}) =>
   changeOrder(o.id, { confirmation: { channel: o.confirmation?.channel ?? 'manual', ...o.confirmation, ...extra, state } }, { kind: 'message', text })

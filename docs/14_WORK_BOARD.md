@@ -51,7 +51,7 @@ Steps:
 1. [x] `src/lib/api/whatsapp-api.ts`: status store (`useWhatsApp`), `startLink`, `unlink`; sample mode stays not linked.
 2. [x] Settings > تأكيد الطلبات: real status (linked, phone, queued), QR dialog drawn with `qrcode`, polling every
    3 s until linked, then a notification; unlink button with confirmation.
-3. [ ] Replace `WHATSAPP_CONNECTED` everywhere with the live status (abandoned carts too).
+3. [x] Replace `WHATSAPP_CONNECTED` everywhere with the live status (abandoned carts too).
 4. [ ] Checks (tsc, build), deploy, link a real number with the owner, docs.
 Not in this task: abandoned cart recovery messages from the server (no store front writes carts yet).
 

@@ -93,8 +93,5 @@ export const recoverySettingsStore = createCollection<RecoverySettings>([
   },
 ])
 
-/** No WhatsApp number is connected yet; the recovery switches stay off until one is. */
-export const WHATSAPP_CONNECTED = false
-
 /** Abandoned carts on the API (`/admin/carts`); the store front writes them. */
 export const remoteCarts = { store: abandonedCartsStore, path: '/carts' }
