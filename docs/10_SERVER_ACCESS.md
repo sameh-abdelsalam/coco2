@@ -58,7 +58,7 @@ Not running yet (no binary uploaded): koko-api, koko-worker. The dashboard build
 
 Deployed with `bash deploy/deploy-api.sh` (builds API, worker and dashboard from one commit in a clean
 copy, uploads, keeps the previous release as `.old` / `dashboard.old`, restarts, health check). The
-running commit is in `/opt/koko/RELEASE`. First release: `6d2ac55` (orders backend O1-O7 and O8 part 1). Current: `2baa508` (all pages on the API, sign-up by email code, manager approval by authenticator codes wired: employees need a linked manager's code, or the owner PIN when none is linked, for deletes, refunds, reopening and PIN changes). The dashboard has no screen yet to link the authenticator app or type a manager code.
+running commit is in `/opt/koko/RELEASE`. First release: `6d2ac55` (orders backend O1-O7 and O8 part 1). Current: `7ea31d9` (all pages on the API, sign-up by email code, manager approval by authenticator codes with its dashboard screens; migrations up to `0013`).
 - `https://dashboard.kokoorders.online` serves the dashboard in API mode (`VITE_API_URL=/api/v1`); `/healthz` 200, the API answers.
 - Migrations ran up to `0011_whatsapp`. No store account exists yet: the owner creates it from the sign-up page.
 - Not done yet, by the owner's choice (2026-11-26): off-server backups with a tested restore, and monitoring with alerts. Required before real orders.

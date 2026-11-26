@@ -8,9 +8,9 @@ Reply to the owner in Arabic.
 
 - Branch `local/backend`, pushed to GitHub, pull request #7 open into `main` (not merged; GitHub shows
   no CI checks on it). Last commit at the time of writing: `97196d5`.
-- Production server runs release `2baa508` (the running commit is in `/opt/koko/RELEASE`):
+- Production server runs release `7ea31d9` (the running commit is in `/opt/koko/RELEASE`):
   - Dashboard: https://dashboard.kokoorders.online (API mode, `VITE_API_URL=/api/v1`).
-  - API behind nginx at `/api/v1`, health at `/healthz`. Migrations ran up to `0012_manager_auth`.
+  - API behind nginx at `/api/v1`, health at `/healthz`. Migrations ran up to `0013_manager_auth_batch`.
   - `koko-api`, `koko-worker` and `koko-done` run as systemd services.
 - Deploy: `bash deploy/deploy-api.sh [commit]` from `D:/koko` in Git Bash. It builds the API, worker
   and dashboard from one commit in a clean copy (uncommitted work is never shipped; font files are
@@ -35,19 +35,12 @@ Reply to the owner in Arabic.
    After every order step or live event the other lists are read again (`src/lib/api/sync.ts`).
    Sample-data mode (no `VITE_API_URL`) is unchanged.
 5. Manager approval by authenticator codes (built by a side session): `internal/managerauth`,
-   migration `0012`, wired in `cmd/api/main.go` and live in `2baa508`.
+   migrations `0012` and `0013`, wired in `cmd/api/main.go`, and the dashboard screens (shared
+   approval window `ApprovalPrompt`, Settings > موافقة المدير with QR linking and audit log). Live in `7ea31d9`.
 
 ## Open work, in order
 
-1. **Manager approval dashboard screens: in progress in the side session** "Manager approval with
-   Google Authenticator codes" (it claimed its files on the work board). Its uncommitted files at
-   the time of writing: `src/components/common/ApprovalPrompt.tsx`, `src/lib/api/manager-auth-api.ts`,
-   changes to `PinGate.tsx`, `client.ts`, `records.ts`, `orders-api.ts`, `App.tsx`, `package.json`,
-   `internal/managerauth/store.go` and its test, and migration `0013_manager_auth_batch`. Do not
-   edit those files until it commits. When it does: run the checks, deploy, push.
-   Known gap in production until then: employees cannot delete customers, products, categories,
-   discount codes, returns, damaged goods or carts (they get "هذه الخطوة تحتاج الرقم السري
-   للمالك." with no PIN window). Owners are not affected.
+1. Manager approval dashboard screens: done by the side session (commit `7ea31d9`) and live. Not tried in a browser yet: check linking with a QR code, the code window for an employee delete, and the audit log in Settings > موافقة المدير.
 2. Order page: the carrier picked before shipping and the "label printed" log line are still local
    only.
 3. Cart recovery message settings (`recoverySettingsStore`) are still local only (lost on refresh).
@@ -63,7 +56,7 @@ Reply to the owner in Arabic.
   (start the database with `bash tools/testdb.sh start`; if tests fail with connection errors, stop and
   start it again).
 - In `apps/admin-dashboard`: `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`.
-- Last full run on 2026-11-26 (commit `2baa508`): all Go packages pass, tsc and build pass.
+- Last full run on 2026-11-26 (commit `7ea31d9`): all Go packages pass, tsc and build pass.
 
 ## Notes
 
