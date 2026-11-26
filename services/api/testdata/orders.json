@@ -1,0 +1,4712 @@
+{
+  "generatedAt": "2026-11-26T00:04:26.344Z",
+  "source": "apps/admin-dashboard/scripts/export-order-fixtures.mjs",
+  "money": "Amounts are Egyptian pounds as the dashboard holds them; Go compares them as piasters.",
+  "settings": {
+    "id": "default",
+    "store": {
+      "active": true,
+      "name": "متجر النور للأزياء",
+      "link": "kokoorders.online/shop-jinhyt",
+      "bio": "",
+      "announcementEnabled": false,
+      "announcement": "",
+      "shippingPolicy": "",
+      "returnPolicy": "",
+      "phone": "",
+      "whatsapp": "",
+      "email": "",
+      "address": "",
+      "social": {
+        "facebook": "",
+        "instagram": "",
+        "tiktok": ""
+      },
+      "customDomain": ""
+    },
+    "style": {
+      "font": "thmanyah-serif",
+      "corners": "round",
+      "buttonStyle": "filled"
+    },
+    "tracking": {
+      "meta": {
+        "enabled": false,
+        "id": "",
+        "serverEvents": true
+      },
+      "tiktok": {
+        "enabled": false,
+        "id": "",
+        "serverEvents": true
+      },
+      "google": {
+        "enabled": false,
+        "id": "",
+        "serverEvents": true
+      },
+      "snapchat": {
+        "enabled": false,
+        "id": "",
+        "serverEvents": true
+      },
+      "googleOffline": {
+        "enabled": false,
+        "developerToken": "",
+        "oauthClientId": "",
+        "oauthClientSecret": "",
+        "refreshToken": "",
+        "confirmedAction": "",
+        "deliveredAction": ""
+      },
+      "purchaseAt": "ordered",
+      "serverSide": false,
+      "confirmedOrders": true,
+      "onlinePaidOrders": true,
+      "spend": {},
+      "domainVerified": false,
+      "eventsPrioritized": false
+    },
+    "confirmation": {
+      "whatsappEnabled": false,
+      "autoSend": true,
+      "message": "",
+      "replyHours": 6,
+      "autoCancelHours": 0,
+      "transferReminderAuto": true,
+      "transferReminderMinutes": 5
+    },
+    "orderFlow": {
+      "transferTimeoutMinutes": 10,
+      "returnWindowDays": 14,
+      "depositEnabled": true,
+      "depositRule": "shipping",
+      "depositValue": 0
+    },
+    "security": {
+      "ownerPin": "",
+      "currentRole": "owner",
+      "currentName": "صاحب المتجر"
+    }
+  },
+  "returnCases": [
+    {
+      "id": "rt1",
+      "type": "refusal",
+      "orderId": "ord_31",
+      "orderNumber": "#ORD-10431",
+      "customerName": "منة الله سمير",
+      "customerPhone": "01556667788",
+      "governorate": "الدقهلية",
+      "items": [
+        {
+          "name": "حذاء جلد كاجوال",
+          "variant": "بني / 42",
+          "quantity": 1,
+          "unitPrice": 330,
+          "condition": "good"
+        }
+      ],
+      "faultBy": "customer",
+      "reason": "العميل لم يرد على المندوب ثم رفض الطلب",
+      "shippingCost": 45,
+      "customerShare": 45,
+      "paidByCustomer": 0,
+      "status": "in_transit",
+      "moneyStatus": "collect_pending",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "rt2",
+      "type": "refusal",
+      "orderId": "ord_32",
+      "orderNumber": "#ORD-10432",
+      "customerName": "هبة مصطفى",
+      "customerPhone": "01145678901",
+      "governorate": "الغربية",
+      "items": [
+        {
+          "name": "عباية كريب سادة",
+          "variant": "أسود / 54",
+          "quantity": 1,
+          "unitPrice": 890,
+          "condition": "good"
+        }
+      ],
+      "faultBy": "customer",
+      "reason": "غيّرت رأيها عند الاستلام",
+      "shippingCost": 45,
+      "customerShare": 45,
+      "paidByCustomer": 100,
+      "status": "received",
+      "received": true,
+      "moneyStatus": "refund_pending",
+      "date": "2026-11-24",
+      "notes": "خُصم الشحن من الدفع الجزئي، ويُرد الباقي."
+    },
+    {
+      "id": "rt3",
+      "type": "return",
+      "orderId": "ord_33",
+      "orderNumber": "#ORD-10433",
+      "customerName": "محمد عبد الرحمن",
+      "customerPhone": "01001234567",
+      "governorate": "القاهرة",
+      "items": [
+        {
+          "name": "قميص قطن أكسفورد",
+          "variant": "أبيض / L",
+          "quantity": 1,
+          "unitPrice": 280,
+          "condition": "good"
+        }
+      ],
+      "faultBy": "customer",
+      "reason": "المقاس غير مناسب",
+      "shippingCost": 36,
+      "customerShare": 18,
+      "paidByCustomer": 280,
+      "status": "awaiting",
+      "moneyStatus": "refund_pending",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "rt4",
+      "type": "return",
+      "orderId": "ord_34",
+      "orderNumber": "#ORD-10434",
+      "customerName": "نورهان طارق",
+      "customerPhone": "01098765432",
+      "governorate": "القليوبية",
+      "items": [
+        {
+          "name": "عطر فرنسي رجالي",
+          "variant": "50 مل",
+          "quantity": 1,
+          "unitPrice": 320,
+          "condition": "damaged"
+        }
+      ],
+      "faultBy": "store",
+      "reason": "الزجاجة وصلت مكسورة",
+      "shippingCost": 39,
+      "customerShare": 0,
+      "paidByCustomer": 320,
+      "status": "closed",
+      "received": true,
+      "moneyStatus": "refunded",
+      "date": "2026-11-20"
+    },
+    {
+      "id": "rt5",
+      "type": "exchange",
+      "orderId": "ord_35",
+      "orderNumber": "#ORD-10435",
+      "customerName": "ياسمين فؤاد",
+      "customerPhone": "01067891234",
+      "governorate": "الجيزة",
+      "items": [
+        {
+          "name": "طقم كتان كاجوال",
+          "variant": "بيج / M",
+          "quantity": 1,
+          "unitPrice": 520,
+          "condition": "good"
+        }
+      ],
+      "faultBy": "customer",
+      "reason": "تريد اللون الأبيض مقاس L",
+      "shippingCost": 85,
+      "customerShare": 40,
+      "paidByCustomer": 0,
+      "status": "received",
+      "received": true,
+      "moneyStatus": "none",
+      "date": "2026-11-25",
+      "exchangeOrderId": "ord_36",
+      "exchangeOrderNumber": "#ORD-10436"
+    },
+    {
+      "id": "rt6",
+      "type": "refusal",
+      "orderNumber": "#ORD-10380",
+      "customerName": "شيماء نبيل",
+      "customerPhone": "01011100099",
+      "governorate": "المنوفية",
+      "items": [
+        {
+          "name": "حقيبة ظهر ذكية",
+          "variant": "أسود",
+          "quantity": 1,
+          "unitPrice": 310,
+          "condition": "good"
+        }
+      ],
+      "faultBy": "customer",
+      "reason": "طلب قديم قبل ربط الطلبات",
+      "shippingCost": 45,
+      "customerShare": 45,
+      "paidByCustomer": 0,
+      "status": "closed",
+      "received": true,
+      "moneyStatus": "collected",
+      "date": "2026-11-06"
+    }
+  ],
+  "orders": [
+    {
+      "input": {
+        "id": "ord_1",
+        "orderNumber": "#ORD-10401",
+        "date": "٢٦‏/١١‏/٢٠٢٦، ١:٤٦ ص",
+        "channel": "store",
+        "source": "tiktok",
+        "sourceLabel": "TikTok Ads",
+        "sourceColor": "bg-stone-100 text-stone-900 border-stone-300",
+        "customerName": "يوسف إبراهيم",
+        "customerPhone": "01287654321",
+        "customerCity": "الشرقية",
+        "customerGovernorate": "الشرقية",
+        "customerAddress": "الزقازيق، حي القومية، شارع طلبة عويضة",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 0,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "حقيبة ظهر ذكية",
+            "variant": "رمادي",
+            "quantity": 1,
+            "unitPrice": 310
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "حقيبة ظهر ذكية",
+        "total": 395,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "manual",
+          "channel": "manual"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": []
+      },
+      "expected": {
+        "statusView": "new",
+        "deliveryStatusLabel": "جديد",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 395,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "بانتظار تأكيدك",
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_2",
+        "orderNumber": "#ORD-10402",
+        "date": "٢٦‏/١١‏/٢٠٢٦، ١:٠٤ ص",
+        "channel": "store",
+        "source": "whatsapp",
+        "sourceLabel": "واتساب",
+        "sourceColor": "bg-emerald-50 text-emerald-700 border-emerald-200",
+        "customerName": "سارة أحمد",
+        "customerPhone": "01112223344",
+        "customerAltPhone": "01001112233",
+        "customerCity": "الجيزة",
+        "customerGovernorate": "الجيزة",
+        "customerAddress": "الدقي، شارع التحرير، عمارة 8، شقة 12",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 11,
+        "customerRefusedOrders": 1,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 92,
+        "items": [
+          {
+            "name": "عباية كريب سادة",
+            "variant": "أسود / 54",
+            "quantity": 1,
+            "unitPrice": 890
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "عباية كريب سادة",
+        "total": 960,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "waiting_reply",
+          "channel": "whatsapp",
+          "sentAt": "2026-11-25T23:04:25.656Z"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T23:34:25.656Z",
+            "kind": "message",
+            "text": "أُرسلت رسالة التأكيد عبر واتساب، ومهلة الرد 6 ساعة"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "new",
+        "deliveryStatusLabel": "جديد",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 960,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_3",
+        "orderNumber": "#ORD-10403",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ٥:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "هبة مصطفى",
+        "customerPhone": "01145678901",
+        "customerCity": "الغربية",
+        "customerGovernorate": "الغربية",
+        "customerAddress": "طنطا، شارع البحر، أمام بنك مصر",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 7,
+        "customerRefusedOrders": 3,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 70,
+        "items": [
+          {
+            "name": "قميص قطن أكسفورد",
+            "variant": "أبيض / L",
+            "quantity": 2,
+            "unitPrice": 280
+          }
+        ],
+        "itemsCount": 2,
+        "itemsSummary": "قميص قطن أكسفورد",
+        "total": 645,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "no_reply",
+          "channel": "whatsapp",
+          "sentAt": "2026-11-25T15:04:25.657Z"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T18:04:25.657Z",
+            "kind": "message",
+            "text": "أُرسلت رسالة التأكيد عبر واتساب"
+          },
+          {
+            "at": "2026-11-25T21:04:25.657Z",
+            "kind": "message",
+            "text": "لم يرد العميل خلال 6 ساعة"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "confirmation_failed",
+        "deliveryStatusLabel": "فشل التأكيد التلقائي",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 645,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "لم يرد العميل",
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_4",
+        "orderNumber": "#ORD-10404",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ١١:٠٤ م",
+        "channel": "store",
+        "source": "google",
+        "sourceLabel": "Google Ads",
+        "sourceColor": "bg-amber-50 text-amber-800 border-amber-200",
+        "customerName": "نورهان طارق",
+        "customerPhone": "01098765432",
+        "customerCity": "القليوبية",
+        "customerGovernorate": "القليوبية",
+        "customerAddress": "بنها، شارع فريد ندا، عمارة الصفا، الدور الخامس",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 15,
+        "customerRefusedOrders": 1,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 94,
+        "items": [
+          {
+            "name": "طقم كتان كاجوال",
+            "variant": "بيج / M",
+            "quantity": 1,
+            "unitPrice": 520
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "طقم كتان كاجوال",
+        "total": 595,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 65,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "change_requested",
+          "channel": "whatsapp",
+          "sentAt": "2026-11-25T21:04:25.657Z",
+          "customerNote": "عايز المقاس L بدل M"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T22:34:25.657Z",
+            "kind": "message",
+            "text": "طلب العميل تعديلًا عبر واتساب: عايز المقاس L بدل M"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "new",
+        "deliveryStatusLabel": "جديد",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 595,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "العميل طلب تعديلًا",
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_5",
+        "orderNumber": "#ORD-10405",
+        "date": "٢٦‏/١١‏/٢٠٢٦، ١٢:٠٤ ص",
+        "channel": "store",
+        "source": "snapchat",
+        "sourceLabel": "Snapchat Ads",
+        "sourceColor": "bg-yellow-50 text-yellow-800 border-yellow-200",
+        "customerName": "شيماء نبيل",
+        "customerPhone": "01011100099",
+        "customerCity": "المنوفية",
+        "customerGovernorate": "المنوفية",
+        "customerAddress": "شبين الكوم، شارع جمال عبد الناصر",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 5,
+        "customerRefusedOrders": 5,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 50,
+        "items": [
+          {
+            "name": "نظارة شمسية بولارايزد",
+            "variant": "بني",
+            "quantity": 1,
+            "unitPrice": 690
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "نظارة شمسية بولارايزد",
+        "total": 775,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "declined",
+          "channel": "whatsapp",
+          "sentAt": "2026-11-25T22:04:25.657Z"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T23:04:25.657Z",
+            "kind": "message",
+            "text": "طلب العميل إلغاء الطلب عبر واتساب"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "new",
+        "deliveryStatusLabel": "جديد",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 775,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "العميل طلب الإلغاء",
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_6",
+        "orderNumber": "#ORD-10406",
+        "date": "٢٦‏/١١‏/٢٠٢٦، ١٢:٣٤ ص",
+        "channel": "manual",
+        "source": "direct",
+        "sourceLabel": "بدون إعلان",
+        "sourceColor": "bg-[#E5F5EB] text-[#007E33] border-[#00A844]/30",
+        "customerName": "كريم محمود",
+        "customerPhone": "01223334455",
+        "customerCity": "الإسكندرية",
+        "customerGovernorate": "الإسكندرية",
+        "customerAddress": "سموحة، شارع فوزي معاذ، برج 3، شقة 9",
+        "customerHasWhatsApp": false,
+        "customerDeliveredOrders": 6,
+        "customerRefusedOrders": 2,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 75,
+        "items": [
+          {
+            "name": "محفظة جلد طبيعي",
+            "variant": "قياسي",
+            "quantity": 1,
+            "unitPrice": 240
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "محفظة جلد طبيعي",
+        "total": 320,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 70,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "send_failed",
+          "channel": "whatsapp"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T23:19:25.657Z",
+            "kind": "message",
+            "text": "تعذّر إرسال رسالة التأكيد: الرقم ليس عليه واتساب"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "new",
+        "deliveryStatusLabel": "جديد",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 320,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "تعذّر الإرسال عبر واتساب",
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_7",
+        "orderNumber": "#ORD-10407",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ١٠:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "رنا عادل",
+        "customerPhone": "01033344455",
+        "customerCity": "القاهرة",
+        "customerGovernorate": "القاهرة",
+        "customerAddress": "التجمع الخامس، الحي الأول، فيلا 102",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 12,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "فستان مخمل مطرز",
+            "variant": "كحلي / M",
+            "quantity": 1,
+            "unitPrice": 2250
+          },
+          {
+            "name": "ساعة يد أوتوماتيك",
+            "variant": "ذهبي",
+            "quantity": 1,
+            "unitPrice": 390
+          }
+        ],
+        "itemsCount": 2,
+        "itemsSummary": "فستان مخمل مطرز + ساعة يد أوتوماتيك",
+        "total": 2710,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "call_needed",
+          "channel": "whatsapp",
+          "sentAt": "2026-11-25T20:04:25.657Z"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T22:04:25.657Z",
+            "kind": "message",
+            "text": "أكد العميل عبر واتساب، والطلب يحتاج اتصالًا هاتفيًا أيضًا لأن قيمته كبيرة"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "new",
+        "deliveryStatusLabel": "جديد",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 2710,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "يحتاج اتصالًا هاتفيًا",
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_8",
+        "orderNumber": "#ORD-10408",
+        "date": "٢٦‏/١١‏/٢٠٢٦، ٢:٠١ ص",
+        "channel": "store",
+        "source": "direct",
+        "sourceLabel": "بدون إعلان",
+        "sourceColor": "bg-[#E5F5EB] text-[#007E33] border-[#00A844]/30",
+        "customerName": "ياسمين فؤاد",
+        "customerPhone": "01067891234",
+        "customerCity": "الجيزة",
+        "customerGovernorate": "الجيزة",
+        "customerAddress": "الشيخ زايد، الحي الثامن، فيلا 17",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 19,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "ساعة يد أوتوماتيك",
+            "variant": "فضي",
+            "quantity": 1,
+            "unitPrice": 360
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "ساعة يد أوتوماتيك",
+        "total": 420,
+        "currency": "ج.م",
+        "paymentMethod": "online",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "wallet",
+        "transfer": {
+          "state": "awaiting",
+          "amount": 420,
+          "channel": "vodafone_cash",
+          "deadline": "2026-11-26T00:12:25.657Z"
+        },
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "manual",
+          "channel": "manual"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": []
+      },
+      "expected": {
+        "statusView": "new",
+        "deliveryStatusLabel": "جديد",
+        "paymentStatus": "awaiting_transfer",
+        "paymentStatusLabel": "في انتظار التحويل من المتجر",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "wallet",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 420,
+          "prepaidMissing": 420,
+          "dueOnDelivery": 420,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": true,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": "لم يصل التحويل بعد (المطلوب 420 ج.م)",
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "confirm_transfer",
+            "label": "تأكيد التحويل يدويًا",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "remind_transfer",
+            "label": "تذكير العميل بالتحويل",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "switch_cod",
+            "label": "تحويله إلى دفع عند الاستلام",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_9",
+        "orderNumber": "#ORD-10409",
+        "date": "٢٦‏/١١‏/٢٠٢٦، ١:٥٢ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "دينا ماهر",
+        "customerPhone": "01188899900",
+        "customerCity": "الإسماعيلية",
+        "customerGovernorate": "الإسماعيلية",
+        "customerAddress": "الإسماعيلية، حي الشيخ زايد، شارع الثلاثيني",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 9,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "عطر فرنسي رجالي",
+            "variant": "50 مل",
+            "quantity": 1,
+            "unitPrice": 320
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "عطر فرنسي رجالي",
+        "total": 400,
+        "currency": "ج.م",
+        "paymentMethod": "online",
+        "paymentChannel": "انستا باي",
+        "paymentPlan": "wallet",
+        "transfer": {
+          "state": "checking",
+          "amount": 400,
+          "channel": "instapay",
+          "deadline": "2026-11-26T00:12:25.658Z",
+          "reference": "IP-90210"
+        },
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 80,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "manual",
+          "channel": "manual"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T23:52:25.658Z",
+            "kind": "money",
+            "text": "كتب العميل رقم العملية IP-90210، وجارٍ التحقق"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "new",
+        "deliveryStatusLabel": "جديد",
+        "paymentStatus": "awaiting_confirmation",
+        "paymentStatusLabel": "جارٍ التحقق من تحويل المتجر",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "wallet",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 400,
+          "prepaidMissing": 400,
+          "dueOnDelivery": 400,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": true,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": "لم يصل التحويل بعد (المطلوب 400 ج.م)",
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "confirm_transfer",
+            "label": "تأكيد التحويل يدويًا",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "switch_cod",
+            "label": "تحويله إلى دفع عند الاستلام",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_10",
+        "orderNumber": "#ORD-10410",
+        "date": "٢٦‏/١١‏/٢٠٢٦، ١٢:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "منة الله سمير",
+        "customerPhone": "01556667788",
+        "customerCity": "الدقهلية",
+        "customerGovernorate": "الدقهلية",
+        "customerAddress": "المنصورة، شارع الجمهورية، بجوار مسجد النصر",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 3,
+        "customerRefusedOrders": 4,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 43,
+        "items": [
+          {
+            "name": "حذاء جلد كاجوال",
+            "variant": "أسود / 43",
+            "quantity": 1,
+            "unitPrice": 350
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "حذاء جلد كاجوال",
+        "total": 435,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "deposit",
+        "depositAmount": 75,
+        "transfer": {
+          "state": "failed",
+          "amount": 435,
+          "channel": "vodafone_cash",
+          "deadline": "2026-11-26T00:12:25.658Z",
+          "failReason": "لم يصل التحويل خلال 10 دقيقة"
+        },
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "manual",
+          "channel": "manual"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T23:04:25.658Z",
+            "kind": "money",
+            "text": "فشل الدفع: لم يصل التحويل خلال 10 دقيقة"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "payment_failed",
+        "deliveryStatusLabel": "فشل الدفع الإلكتروني من المتجر",
+        "paymentStatus": "payment_issue",
+        "paymentStatusLabel": "فشل الدفع من المتجر",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "deposit",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 75,
+          "prepaidMissing": 75,
+          "dueOnDelivery": 435,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "فشل الدفع من المتجر",
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": "لم يصل التحويل بعد (المطلوب 75 ج.م)",
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "confirm_transfer",
+            "label": "تأكيد التحويل يدويًا",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "remind_transfer",
+            "label": "تذكير العميل بالتحويل",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "switch_cod",
+            "label": "تحويله إلى دفع عند الاستلام",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_11",
+        "orderNumber": "#ORD-10411",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ٩:٠٤ م",
+        "channel": "store",
+        "source": "tiktok",
+        "sourceLabel": "TikTok Ads",
+        "sourceColor": "bg-stone-100 text-stone-900 border-stone-300",
+        "customerName": "إسلام رجب",
+        "customerPhone": "01277788899",
+        "customerCity": "سوهاج",
+        "customerGovernorate": "سوهاج",
+        "customerAddress": "سوهاج، شارع أحمد عرابي، بجوار المحكمة",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 0,
+        "customerRefusedOrders": 1,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 0,
+        "items": [
+          {
+            "name": "طقم أطفال قطن",
+            "variant": "أزرق / 6 سنوات",
+            "quantity": 2,
+            "unitPrice": 260
+          }
+        ],
+        "itemsCount": 2,
+        "itemsSummary": "طقم أطفال قطن",
+        "total": 620,
+        "currency": "ج.م",
+        "paymentMethod": "online",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "wallet",
+        "transfer": {
+          "state": "failed",
+          "amount": 620,
+          "channel": "vodafone_cash",
+          "deadline": "2026-11-26T00:12:25.658Z",
+          "failReason": "رقم العملية لا يطابق أي تحويل",
+          "reference": "VF-00000"
+        },
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 100,
+        "deliveryStatus": "new",
+        "deliveryStatusLabel": "",
+        "confirmation": {
+          "state": "manual",
+          "channel": "manual"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T21:34:25.658Z",
+            "kind": "money",
+            "text": "فشل الدفع: رقم العملية لا يطابق أي تحويل"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "payment_failed",
+        "deliveryStatusLabel": "فشل الدفع الإلكتروني من المتجر",
+        "paymentStatus": "payment_issue",
+        "paymentStatusLabel": "فشل الدفع من المتجر",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "wallet",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 620,
+          "prepaidMissing": 620,
+          "dueOnDelivery": 620,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "فشل الدفع من المتجر",
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "confirm",
+            "label": "تأكيد الطلب",
+            "group": "delivery",
+            "blocked": "لم يصل التحويل بعد (المطلوب 620 ج.م)",
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "confirm_transfer",
+            "label": "تأكيد التحويل يدويًا",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "remind_transfer",
+            "label": "تذكير العميل بالتحويل",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "switch_cod",
+            "label": "تحويله إلى دفع عند الاستلام",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_12",
+        "orderNumber": "#ORD-10412",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ٨:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "محمد عبد الرحمن",
+        "customerPhone": "01001234567",
+        "customerCity": "القاهرة",
+        "customerGovernorate": "القاهرة",
+        "customerAddress": "مدينة نصر، شارع عباس العقاد، عمارة 15، الدور الثالث",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 24,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "طقم كتان كاجوال",
+            "variant": "بيج / L",
+            "quantity": 1,
+            "unitPrice": 520
+          },
+          {
+            "name": "حذاء جلد كاجوال",
+            "variant": "بني / 42",
+            "quantity": 1,
+            "unitPrice": 330
+          }
+        ],
+        "itemsCount": 2,
+        "itemsSummary": "طقم كتان كاجوال + حذاء جلد كاجوال",
+        "total": 920,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "confirmed",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "notes": "الاتصال قبل التوصيل بساعة، وتغليف الطقم كهدية.",
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "attribution": {
+          "source": "facebook",
+          "medium": "paid_social",
+          "campaign": "summer-linen",
+          "content": "video-1"
+        },
+        "history": [
+          {
+            "at": "2026-11-25T21:04:25.658Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "confirmed_manual",
+        "deliveryStatusLabel": "تم التأكيد يدويًا",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 920,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "process",
+            "label": "بدء التجهيز",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_13",
+        "orderNumber": "#ORD-10413",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ٦:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "منة الله سمير",
+        "customerPhone": "01556667788",
+        "customerCity": "الدقهلية",
+        "customerGovernorate": "الدقهلية",
+        "customerAddress": "المنصورة، شارع الجمهورية، بجوار مسجد النصر",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 3,
+        "customerRefusedOrders": 4,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 43,
+        "items": [
+          {
+            "name": "عباية كريب سادة",
+            "variant": "رمادي / 54",
+            "quantity": 1,
+            "unitPrice": 920
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "عباية كريب سادة",
+        "total": 1005,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "deposit",
+        "depositAmount": 150,
+        "transfer": {
+          "state": "matched",
+          "amount": 1005,
+          "channel": "vodafone_cash",
+          "deadline": "2026-11-26T00:12:25.658Z",
+          "reference": "VF-55120"
+        },
+        "ledger": [
+          {
+            "id": "mn_s1",
+            "at": "2026-11-25T16:34:25.658Z",
+            "kind": "transfer",
+            "amount": 150,
+            "channel": "vodafone_cash",
+            "reference": "VF-55120",
+            "by": "auto"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "confirmed",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T18:44:25.658Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T21:24:25.658Z",
+            "kind": "money",
+            "text": "تأكد التحويل تلقائيًا: 150 ج.م عبر فودافون كاش، رقم العملية VF-55120"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "confirmed_manual",
+        "deliveryStatusLabel": "تم التأكيد يدويًا",
+        "paymentStatus": "partially_paid",
+        "paymentStatusLabel": "مدفوع جزئيًا",
+        "paidAmount": 150,
+        "moneySummary": {
+          "plan": "deposit",
+          "transferred": 150,
+          "collected": 0,
+          "refunded": 0,
+          "net": 150,
+          "prepaidRequired": 150,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 855,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "process",
+            "label": "بدء التجهيز",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_14",
+        "orderNumber": "#ORD-10414",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ٤:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "أحمد علي",
+        "customerPhone": "01023520699",
+        "customerCity": "القاهرة",
+        "customerGovernorate": "القاهرة",
+        "customerAddress": "المعادي، شارع 9، عمارة 22، شقة 4",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 31,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "نظارة شمسية بولارايزد",
+            "variant": "أسود",
+            "quantity": 1,
+            "unitPrice": 690
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "نظارة شمسية بولارايزد",
+        "total": 750,
+        "currency": "ج.م",
+        "paymentMethod": "online",
+        "paymentChannel": "انستا باي",
+        "paymentPlan": "wallet",
+        "transfer": {
+          "state": "matched",
+          "amount": 750,
+          "channel": "instapay",
+          "deadline": "2026-11-26T00:12:25.659Z",
+          "reference": "IP-44821"
+        },
+        "ledger": [
+          {
+            "id": "mn_s2",
+            "at": "2026-11-25T14:16:25.658Z",
+            "kind": "transfer",
+            "amount": 750,
+            "channel": "instapay",
+            "reference": "IP-44821",
+            "by": "auto"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "processing",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "auto",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "trusted"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T17:24:25.658Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T20:44:25.659Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "processing",
+        "deliveryStatusLabel": "قيد التجهيز",
+        "paymentStatus": "paid",
+        "paymentStatusLabel": "مدفوع بالكامل",
+        "paidAmount": 750,
+        "moneySummary": {
+          "plan": "wallet",
+          "transferred": 750,
+          "collected": 0,
+          "refunded": 0,
+          "net": 750,
+          "prepaidRequired": 750,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "ship",
+            "label": "تسليم لشركة الشحن",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_15",
+        "orderNumber": "#ORD-10415",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ٢:٠٤ م",
+        "channel": "manual",
+        "source": "whatsapp",
+        "sourceLabel": "واتساب",
+        "sourceColor": "bg-emerald-50 text-emerald-700 border-emerald-200",
+        "customerName": "ياسمين فؤاد",
+        "customerPhone": "01067891234",
+        "customerCity": "الجيزة",
+        "customerGovernorate": "الجيزة",
+        "customerAddress": "الشيخ زايد، الحي الثامن، فيلا 17",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 19,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "حقيبة ظهر ذكية",
+            "variant": "أسود",
+            "quantity": 2,
+            "unitPrice": 310
+          }
+        ],
+        "itemsCount": 2,
+        "itemsSummary": "حقيبة ظهر ذكية",
+        "total": 660,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 40,
+        "deliveryStatus": "processing",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "courier:محمود علي",
+        "carrierLabel": "محمود علي",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T16:04:25.659Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T20:04:25.659Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "processing",
+        "deliveryStatusLabel": "قيد التجهيز",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 660,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "ship",
+            "label": "تسليم لشركة الشحن",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_16",
+        "orderNumber": "#ORD-10416",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ١٢:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "رنا عادل",
+        "customerPhone": "01033344455",
+        "customerCity": "القاهرة",
+        "customerGovernorate": "القاهرة",
+        "customerAddress": "التجمع الخامس، الحي الأول، فيلا 102",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 12,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "فستان مخمل مطرز",
+            "variant": "أسود / M",
+            "quantity": 1,
+            "unitPrice": 2150
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "فستان مخمل مطرز",
+        "total": 2220,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "shipped",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490016",
+        "history": [
+          {
+            "at": "2026-11-25T04:34:25.659Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T11:04:25.659Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-25T17:34:25.659Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "shipped",
+        "deliveryStatusLabel": "تم الشحن",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 2220,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "deliver",
+            "label": "تم التوصيل",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "refuse",
+            "label": "تم الرفض",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "lost",
+            "label": "الشحنة مفقودة أو تالفة",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_17",
+        "orderNumber": "#ORD-10417",
+        "date": "٢٤‏/١١‏/٢٠٢٦، ٨:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "آية حسين",
+        "customerPhone": "01599988877",
+        "customerCity": "بورسعيد",
+        "customerGovernorate": "بورسعيد",
+        "customerAddress": "بورسعيد، حي الشرق، شارع 23 يوليو",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 8,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "عباية كريب سادة",
+            "variant": "أسود / 56",
+            "quantity": 1,
+            "unitPrice": 890
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "عباية كريب سادة",
+        "total": 970,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "deposit",
+        "depositAmount": 80,
+        "transfer": {
+          "state": "matched",
+          "amount": 970,
+          "channel": "vodafone_cash",
+          "deadline": "2026-11-26T00:12:25.659Z",
+          "reference": "VF-33019"
+        },
+        "ledger": [
+          {
+            "id": "mn_s3",
+            "at": "2026-11-24T19:04:25.659Z",
+            "kind": "transfer",
+            "amount": 80,
+            "channel": "vodafone_cash",
+            "reference": "VF-33019",
+            "by": "auto"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 80,
+        "deliveryStatus": "shipped",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "aramex",
+        "carrierLabel": "أرامكس",
+        "trackingNumber": "AX-8490017",
+        "history": [
+          {
+            "at": "2026-11-25T01:34:25.659Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T09:04:25.659Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-25T16:34:25.659Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى أرامكس"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "shipped",
+        "deliveryStatusLabel": "تم الشحن",
+        "paymentStatus": "partially_paid",
+        "paymentStatusLabel": "مدفوع جزئيًا",
+        "paidAmount": 80,
+        "moneySummary": {
+          "plan": "deposit",
+          "transferred": 80,
+          "collected": 0,
+          "refunded": 0,
+          "net": 80,
+          "prepaidRequired": 80,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 890,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "deliver",
+            "label": "تم التوصيل",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "refuse",
+            "label": "تم الرفض",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "lost",
+            "label": "الشحنة مفقودة أو تالفة",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_18",
+        "orderNumber": "#ORD-10418",
+        "date": "٢٤‏/١١‏/٢٠٢٦، ١٠:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "مصطفى حسن",
+        "customerPhone": "01511122233",
+        "customerCity": "المنيا",
+        "customerGovernorate": "المنيا",
+        "customerAddress": "المنيا، شارع الكورنيش، عمارة النيل",
+        "customerHasWhatsApp": false,
+        "customerDeliveredOrders": 1,
+        "customerRefusedOrders": 2,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 33,
+        "items": [
+          {
+            "name": "قميص قطن أكسفورد",
+            "variant": "وردي / XL",
+            "quantity": 1,
+            "unitPrice": 290
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "قميص قطن أكسفورد",
+        "total": 380,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 90,
+        "deliveryStatus": "shipped",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "auto",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "whatsapp",
+          "sentAt": "2026-11-24T04:04:25.659Z"
+        },
+        "stockHeld": true,
+        "carrier": "private_company",
+        "carrierLabel": "شركة شحن خاصة",
+        "trackingNumber": "TRK-8490018",
+        "history": [
+          {
+            "at": "2026-11-24T16:04:25.659Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T00:04:25.659Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-25T08:04:25.659Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى شركة شحن خاصة"
+          },
+          {
+            "at": "2026-11-25T16:04:25.659Z",
+            "kind": "message",
+            "text": "أكد العميل الطلب عبر واتساب (رد بالرقم 1)"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "shipped",
+        "deliveryStatusLabel": "تم الشحن",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 380,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "deliver",
+            "label": "تم التوصيل",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "refuse",
+            "label": "تم الرفض",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "lost",
+            "label": "الشحنة مفقودة أو تالفة",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_19",
+        "orderNumber": "#ORD-10419",
+        "date": "٢٣‏/١١‏/٢٠٢٦، ٤:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "شيماء نبيل",
+        "customerPhone": "01011100099",
+        "customerCity": "المنوفية",
+        "customerGovernorate": "المنوفية",
+        "customerAddress": "شبين الكوم، شارع جمال عبد الناصر",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 5,
+        "customerRefusedOrders": 5,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 50,
+        "items": [
+          {
+            "name": "ساعة يد أوتوماتيك",
+            "variant": "ذهبي",
+            "quantity": 1,
+            "unitPrice": 390
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "ساعة يد أوتوماتيك",
+        "total": 475,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "shipped",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490019",
+        "history": [
+          {
+            "at": "2026-11-23T19:34:25.659Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-24T13:04:25.659Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-25T06:34:25.659Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "shipped",
+        "deliveryStatusLabel": "تم الشحن",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 475,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "deliver",
+            "label": "تم التوصيل",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "refuse",
+            "label": "تم الرفض",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "lost",
+            "label": "الشحنة مفقودة أو تالفة",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_20",
+        "orderNumber": "#ORD-10420",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ٦:٠٤ ص",
+        "channel": "store",
+        "source": "tiktok",
+        "sourceLabel": "TikTok Ads",
+        "sourceColor": "bg-stone-100 text-stone-900 border-stone-300",
+        "customerName": "سارة أحمد",
+        "customerPhone": "01112223344",
+        "customerAltPhone": "01001112233",
+        "customerCity": "الجيزة",
+        "customerGovernorate": "الجيزة",
+        "customerAddress": "الدقي، شارع التحرير، عمارة 8، شقة 12",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 11,
+        "customerRefusedOrders": 1,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 92,
+        "items": [
+          {
+            "name": "طقم أطفال قطن",
+            "variant": "أزرق / 4 سنوات",
+            "quantity": 1,
+            "unitPrice": 260
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "طقم أطفال قطن",
+        "total": 330,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "confirmed",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "auto",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "whatsapp",
+          "sentAt": "2026-11-25T03:04:25.659Z"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T10:44:25.660Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T17:24:25.660Z",
+            "kind": "message",
+            "text": "أكد العميل الطلب عبر واتساب (رد بالرقم 1)"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "confirmed_auto",
+        "deliveryStatusLabel": "تم التأكيد تلقائيًا",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 330,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "process",
+            "label": "بدء التجهيز",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_21",
+        "orderNumber": "#ORD-10421",
+        "date": "٢٤‏/١١‏/٢٠٢٦، ١٢:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "محمود جمال",
+        "customerPhone": "01122233311",
+        "customerCity": "البحيرة",
+        "customerGovernorate": "البحيرة",
+        "customerAddress": "دمنهور، شارع عبد السلام الشاذلي",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 4,
+        "customerRefusedOrders": 1,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 80,
+        "items": [
+          {
+            "name": "حذاء جلد كاجوال",
+            "variant": "أسود / 44",
+            "quantity": 1,
+            "unitPrice": 350
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "حذاء جلد كاجوال",
+        "total": 435,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "confirmed",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "auto",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "trusted"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-24T14:44:25.660Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T07:24:25.660Z",
+            "kind": "delivery",
+            "text": "تأكيد تلقائي: نسبة استلام العميل عالية"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "confirmed_auto",
+        "deliveryStatusLabel": "تم التأكيد تلقائيًا",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 435,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "process",
+            "label": "بدء التجهيز",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "cancel",
+            "label": "إلغاء الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_22",
+        "orderNumber": "#ORD-10422",
+        "date": "٢٣‏/١١‏/٢٠٢٦، ٢:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "نورهان طارق",
+        "customerPhone": "01098765432",
+        "customerCity": "القليوبية",
+        "customerGovernorate": "القليوبية",
+        "customerAddress": "بنها، شارع فريد ندا، عمارة الصفا، الدور الخامس",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 15,
+        "customerRefusedOrders": 1,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 94,
+        "items": [
+          {
+            "name": "محفظة جلد طبيعي",
+            "variant": "قياسي",
+            "quantity": 2,
+            "unitPrice": 240
+          }
+        ],
+        "itemsCount": 2,
+        "itemsSummary": "محفظة جلد طبيعي",
+        "total": 555,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 65,
+        "deliveryStatus": "cancelled_before_ship",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "auto",
+        "cancelledBy": "auto",
+        "confirmation": {
+          "state": "declined",
+          "channel": "whatsapp",
+          "sentAt": "2026-11-22T23:04:25.660Z"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-24T12:04:25.660Z",
+            "kind": "delivery",
+            "text": "أُلغي الطلب قبل الشحن: طلب العميل الإلغاء عبر واتساب (العميل عبر واتساب)"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "cancelled_auto",
+        "deliveryStatusLabel": "إلغاء تلقائي قبل الشحن",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 555,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_23",
+        "orderNumber": "#ORD-10423",
+        "date": "٢٤‏/١١‏/٢٠٢٦، ١٢:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "محمد عبد الرحمن",
+        "customerPhone": "01001234567",
+        "customerCity": "القاهرة",
+        "customerGovernorate": "القاهرة",
+        "customerAddress": "مدينة نصر، شارع عباس العقاد، عمارة 15، الدور الثالث",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 24,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "ساعة يد أوتوماتيك",
+            "variant": "فضي",
+            "quantity": 1,
+            "unitPrice": 360
+          },
+          {
+            "name": "محفظة جلد طبيعي",
+            "variant": "قياسي",
+            "quantity": 1,
+            "unitPrice": 240
+          }
+        ],
+        "itemsCount": 2,
+        "itemsSummary": "ساعة يد أوتوماتيك + محفظة جلد طبيعي",
+        "total": 670,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [
+          {
+            "id": "mn_s4",
+            "at": "2026-11-25T04:04:25.660Z",
+            "kind": "cod_collected",
+            "amount": 670,
+            "channel": "بوسطة",
+            "by": "صاحب المتجر"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "delivered",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490023",
+        "history": [
+          {
+            "at": "2026-11-24T08:04:25.660Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-24T18:04:25.660Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-25T04:04:25.660Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-25T14:04:25.660Z",
+            "kind": "delivery",
+            "text": "تم التوصيل"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "delivered",
+        "deliveryStatusLabel": "تم التوصيل",
+        "paymentStatus": "collected_by_courier",
+        "paymentStatusLabel": "تم التحصيل عبر المندوب",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 670,
+          "refunded": 0,
+          "net": 670,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 670,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "return",
+            "label": "تسجيل مرتجع",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "exchange",
+            "label": "تسجيل استبدال",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_24",
+        "orderNumber": "#ORD-10424",
+        "date": "٢٠‏/١١‏/٢٠٢٦، ٦:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "ياسمين فؤاد",
+        "customerPhone": "01067891234",
+        "customerCity": "الجيزة",
+        "customerGovernorate": "الجيزة",
+        "customerAddress": "الشيخ زايد، الحي الثامن، فيلا 17",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 19,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "طقم كتان كاجوال",
+            "variant": "أبيض / L",
+            "quantity": 1,
+            "unitPrice": 540
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "طقم كتان كاجوال",
+        "total": 610,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [
+          {
+            "id": "mn_s5",
+            "at": "2026-11-21T00:04:25.660Z",
+            "kind": "cod_collected",
+            "amount": 610,
+            "channel": "بوسطة",
+            "by": "صاحب المتجر"
+          },
+          {
+            "id": "mn_s6",
+            "at": "2026-11-24T18:04:25.660Z",
+            "kind": "remittance",
+            "amount": 610,
+            "fee": 45,
+            "reference": "BST-55821",
+            "by": "صاحب المتجر"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "delivered",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490024",
+        "history": [
+          {
+            "at": "2026-11-21T08:04:25.660Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-22T12:04:25.660Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-23T16:04:25.660Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-24T20:04:25.660Z",
+            "kind": "delivery",
+            "text": "تم التوصيل"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "delivered",
+        "deliveryStatusLabel": "تم التوصيل",
+        "paymentStatus": "paid",
+        "paymentStatusLabel": "مدفوع بالكامل",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 610,
+          "refunded": 0,
+          "net": 610,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 0,
+          "remittedNet": 565,
+          "remittanceFees": 45,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "return",
+            "label": "تسجيل مرتجع",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "exchange",
+            "label": "تسجيل استبدال",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_25",
+        "orderNumber": "#ORD-10425",
+        "date": "١٩‏/١١‏/٢٠٢٦، ١٠:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "أحمد علي",
+        "customerPhone": "01023520699",
+        "customerCity": "القاهرة",
+        "customerGovernorate": "القاهرة",
+        "customerAddress": "المعادي، شارع 9، عمارة 22، شقة 4",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 31,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "عطر فرنسي رجالي",
+            "variant": "50 مل",
+            "quantity": 2,
+            "unitPrice": 320
+          }
+        ],
+        "itemsCount": 2,
+        "itemsSummary": "عطر فرنسي رجالي",
+        "total": 700,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [
+          {
+            "id": "mn_s7",
+            "at": "2026-11-20T14:04:25.660Z",
+            "kind": "cod_collected",
+            "amount": 700,
+            "channel": "أرامكس",
+            "by": "صاحب المتجر"
+          },
+          {
+            "id": "mn_s8",
+            "at": "2026-11-24T08:04:25.660Z",
+            "kind": "remittance",
+            "amount": 600,
+            "fee": 50,
+            "reference": "AX-REM-7731",
+            "by": "صاحب المتجر"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "delivered",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "aramex",
+        "carrierLabel": "أرامكس",
+        "trackingNumber": "AX-8490025",
+        "history": [
+          {
+            "at": "2026-11-20T16:04:25.660Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-22T00:04:25.660Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-23T08:04:25.660Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى أرامكس"
+          },
+          {
+            "at": "2026-11-24T16:04:25.660Z",
+            "kind": "delivery",
+            "text": "تم التوصيل"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "delivered",
+        "deliveryStatusLabel": "تم التوصيل",
+        "paymentStatus": "collected_by_courier",
+        "paymentStatusLabel": "تم التحصيل عبر المندوب",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 700,
+          "refunded": 0,
+          "net": 700,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 100,
+          "remittedNet": 550,
+          "remittanceFees": 50,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "return",
+            "label": "تسجيل مرتجع",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "exchange",
+            "label": "تسجيل استبدال",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_26",
+        "orderNumber": "#ORD-10426",
+        "date": "٢٢‏/١١‏/٢٠٢٦، ٨:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "آية حسين",
+        "customerPhone": "01599988877",
+        "customerCity": "بورسعيد",
+        "customerGovernorate": "بورسعيد",
+        "customerAddress": "بورسعيد، حي الشرق، شارع 23 يوليو",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 8,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "شنطة يد حريمي",
+            "variant": "بيج",
+            "quantity": 1,
+            "unitPrice": 750
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "شنطة يد حريمي",
+        "total": 830,
+        "currency": "ج.م",
+        "paymentMethod": "online",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "wallet",
+        "transfer": {
+          "state": "matched",
+          "amount": 830,
+          "channel": "vodafone_cash",
+          "deadline": "2026-11-26T00:12:25.661Z",
+          "reference": "VF-21007"
+        },
+        "ledger": [
+          {
+            "id": "mn_s9",
+            "at": "2026-11-22T07:04:25.660Z",
+            "kind": "transfer",
+            "amount": 830,
+            "channel": "vodafone_cash",
+            "reference": "VF-21007",
+            "by": "auto"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 80,
+        "deliveryStatus": "delivered",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490026",
+        "history": [
+          {
+            "at": "2026-11-23T00:04:25.660Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-23T18:04:25.660Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-24T12:04:25.660Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-25T06:04:25.660Z",
+            "kind": "delivery",
+            "text": "تم التوصيل"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "delivered",
+        "deliveryStatusLabel": "تم التوصيل",
+        "paymentStatus": "paid",
+        "paymentStatusLabel": "مدفوع بالكامل",
+        "paidAmount": 830,
+        "moneySummary": {
+          "plan": "wallet",
+          "transferred": 830,
+          "collected": 0,
+          "refunded": 0,
+          "net": 830,
+          "prepaidRequired": 830,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "return",
+            "label": "تسجيل مرتجع",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "exchange",
+            "label": "تسجيل استبدال",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_27",
+        "orderNumber": "#ORD-10427",
+        "date": "٢٤‏/١١‏/٢٠٢٦، ٨:٠٤ م",
+        "channel": "manual",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "دينا ماهر",
+        "customerPhone": "01188899900",
+        "customerCity": "الإسماعيلية",
+        "customerGovernorate": "الإسماعيلية",
+        "customerAddress": "الإسماعيلية، حي الشيخ زايد، شارع الثلاثيني",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 9,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "طقم أطفال قطن",
+            "variant": "أزرق / 6 سنوات",
+            "quantity": 3,
+            "unitPrice": 260
+          }
+        ],
+        "itemsCount": 3,
+        "itemsSummary": "طقم أطفال قطن",
+        "total": 840,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [
+          {
+            "id": "mn_s10",
+            "at": "2026-11-24T23:04:25.661Z",
+            "kind": "cod_collected",
+            "amount": 780,
+            "channel": "أحمد سعيد",
+            "by": "صاحب المتجر",
+            "note": "خصم اتفقت عليه مع العميل"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "delivered",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "courier:أحمد سعيد",
+        "carrierLabel": "أحمد سعيد",
+        "trackingNumber": "TRK-8490027",
+        "history": [
+          {
+            "at": "2026-11-24T23:04:25.661Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T04:04:25.661Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-25T09:04:25.661Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى أحمد سعيد"
+          },
+          {
+            "at": "2026-11-25T14:04:25.661Z",
+            "kind": "delivery",
+            "text": "تم التوصيل"
+          },
+          {
+            "at": "2026-11-25T19:04:25.661Z",
+            "kind": "delivery",
+            "text": "تم التوصيل وحصّل المندوب أقل من المطلوب (خصم اتفقت عليه مع العميل)"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "delivered",
+        "deliveryStatusLabel": "تم التوصيل",
+        "paymentStatus": "partially_paid",
+        "paymentStatusLabel": "مدفوع جزئيًا",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 780,
+          "refunded": 0,
+          "net": 780,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 60,
+          "heldByCarrier": 780,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "return",
+            "label": "تسجيل مرتجع",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "exchange",
+            "label": "تسجيل استبدال",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_28",
+        "orderNumber": "#ORD-10428",
+        "date": "٢٤‏/١١‏/٢٠٢٦، ٨:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "عمر خالد",
+        "customerPhone": "01234567890",
+        "customerCity": "أسيوط",
+        "customerGovernorate": "أسيوط",
+        "customerAddress": "أسيوط الجديدة، المجاورة الثانية، عمارة 40",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 2,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "قميص قطن أكسفورد",
+            "variant": "أزرق / M",
+            "quantity": 1,
+            "unitPrice": 280
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "قميص قطن أكسفورد",
+        "total": 385,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 95,
+        "deliveryStatus": "cancelled_before_ship",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "cancelledBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T09:04:25.661Z",
+            "kind": "delivery",
+            "text": "أُلغي الطلب قبل الشحن: طلب مكرر"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "cancelled_manual",
+        "deliveryStatusLabel": "إلغاء يدوي قبل الشحن",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 385,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_29",
+        "orderNumber": "#ORD-10429",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ١٢:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "إسلام رجب",
+        "customerPhone": "01277788899",
+        "customerCity": "سوهاج",
+        "customerGovernorate": "سوهاج",
+        "customerAddress": "سوهاج، شارع أحمد عرابي، بجوار المحكمة",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 0,
+        "customerRefusedOrders": 1,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 0,
+        "items": [
+          {
+            "name": "نظارة شمسية بولارايزد",
+            "variant": "أسود",
+            "quantity": 1,
+            "unitPrice": 690
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "نظارة شمسية بولارايزد",
+        "total": 790,
+        "currency": "ج.م",
+        "paymentMethod": "online",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "wallet",
+        "transfer": {
+          "state": "matched",
+          "amount": 790,
+          "channel": "vodafone_cash",
+          "deadline": "2026-11-26T00:12:25.661Z",
+          "reference": "VF-61200"
+        },
+        "ledger": [
+          {
+            "id": "mn_s11",
+            "at": "2026-11-24T23:04:25.661Z",
+            "kind": "transfer",
+            "amount": 790,
+            "channel": "vodafone_cash",
+            "reference": "VF-61200",
+            "by": "auto"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 100,
+        "deliveryStatus": "cancelled_before_ship",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "cancelledBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-25T11:04:25.661Z",
+            "kind": "delivery",
+            "text": "أُلغي الطلب قبل الشحن: العميل ألغى. مستحق للعميل المبلغ كاملًا"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "cancelled_manual",
+        "deliveryStatusLabel": "إلغاء يدوي قبل الشحن",
+        "paymentStatus": "paid",
+        "paymentStatusLabel": "مدفوع بالكامل",
+        "paidAmount": 790,
+        "moneySummary": {
+          "plan": "wallet",
+          "transferred": 790,
+          "collected": 0,
+          "refunded": 0,
+          "net": 790,
+          "prepaidRequired": 790,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "مبلغ مستحق للعميل",
+        "waitsForTransfer": false,
+        "refundDue": 790,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          },
+          {
+            "id": "refund",
+            "label": "رد المبلغ للعميل",
+            "group": "money",
+            "blocked": null,
+            "needsPin": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_30",
+        "orderNumber": "#ORD-10430",
+        "date": "٢١‏/١١‏/٢٠٢٦، ١٠:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "طارق سليمان",
+        "customerPhone": "01200011122",
+        "customerCity": "أسوان",
+        "customerGovernorate": "أسوان",
+        "customerAddress": "أسوان، شارع السوق، عمارة الواحة",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 1,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "حقيبة ظهر ذكية",
+            "variant": "رمادي",
+            "quantity": 1,
+            "unitPrice": 310
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "حقيبة ظهر ذكية",
+        "total": 420,
+        "currency": "ج.م",
+        "paymentMethod": "online",
+        "paymentChannel": "انستا باي",
+        "paymentPlan": "wallet",
+        "transfer": {
+          "state": "matched",
+          "amount": 420,
+          "channel": "instapay",
+          "deadline": "2026-11-26T00:12:25.661Z",
+          "reference": "IP-11843"
+        },
+        "ledger": [
+          {
+            "id": "mn_s12",
+            "at": "2026-11-21T21:04:25.661Z",
+            "kind": "transfer",
+            "amount": 420,
+            "channel": "instapay",
+            "reference": "IP-11843",
+            "by": "auto"
+          },
+          {
+            "id": "mn_s13",
+            "at": "2026-11-23T12:04:25.661Z",
+            "kind": "refund",
+            "amount": 420,
+            "channel": "انستا باي",
+            "reference": "IP-RF-0921",
+            "by": "صاحب المتجر"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 110,
+        "deliveryStatus": "cancelled_before_ship",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "cancelledBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "-",
+        "history": [
+          {
+            "at": "2026-11-23T05:24:25.661Z",
+            "kind": "delivery",
+            "text": "أُلغي الطلب قبل الشحن: المنتج غير متوفر"
+          },
+          {
+            "at": "2026-11-24T14:44:25.661Z",
+            "kind": "money",
+            "text": "رُدّ المبلغ للعميل عبر انستا باي، رقم العملية IP-RF-0921"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "cancelled_manual",
+        "deliveryStatusLabel": "إلغاء يدوي قبل الشحن",
+        "paymentStatus": "refunded",
+        "paymentStatusLabel": "تم استرداد المبلغ للعميل",
+        "paidAmount": 420,
+        "moneySummary": {
+          "plan": "wallet",
+          "transferred": 420,
+          "collected": 0,
+          "refunded": 420,
+          "net": 0,
+          "prepaidRequired": 420,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_31",
+        "orderNumber": "#ORD-10431",
+        "date": "٢٢‏/١١‏/٢٠٢٦، ٦:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "منة الله سمير",
+        "customerPhone": "01556667788",
+        "customerCity": "الدقهلية",
+        "customerGovernorate": "الدقهلية",
+        "customerAddress": "المنصورة، شارع الجمهورية، بجوار مسجد النصر",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 3,
+        "customerRefusedOrders": 4,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 43,
+        "items": [
+          {
+            "name": "حذاء جلد كاجوال",
+            "variant": "بني / 42",
+            "quantity": 1,
+            "unitPrice": 330
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "حذاء جلد كاجوال",
+        "total": 415,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "delivery_refused",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490031",
+        "history": [
+          {
+            "at": "2026-11-23T08:04:25.661Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-24T00:04:25.661Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-24T16:04:25.661Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-25T08:04:25.661Z",
+            "kind": "return",
+            "text": "سُجّلت حالة رفض استلام (1 حذاء جلد كاجوال)"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "delivery_refused",
+        "deliveryStatusLabel": "تم الرفض",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 415,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_32",
+        "orderNumber": "#ORD-10432",
+        "date": "٢٣‏/١١‏/٢٠٢٦، ٢:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "هبة مصطفى",
+        "customerPhone": "01145678901",
+        "customerCity": "الغربية",
+        "customerGovernorate": "الغربية",
+        "customerAddress": "طنطا، شارع البحر، أمام بنك مصر",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 7,
+        "customerRefusedOrders": 3,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 70,
+        "items": [
+          {
+            "name": "عباية كريب سادة",
+            "variant": "أسود / 54",
+            "quantity": 1,
+            "unitPrice": 890
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "عباية كريب سادة",
+        "total": 975,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "deposit",
+        "depositAmount": 100,
+        "transfer": {
+          "state": "matched",
+          "amount": 975,
+          "channel": "vodafone_cash",
+          "deadline": "2026-11-26T00:12:25.661Z",
+          "reference": "VF-70011"
+        },
+        "ledger": [
+          {
+            "id": "mn_s14",
+            "at": "2026-11-23T13:04:25.661Z",
+            "kind": "transfer",
+            "amount": 100,
+            "channel": "vodafone_cash",
+            "reference": "VF-70011",
+            "by": "auto"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "delivery_refused",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490032",
+        "history": [
+          {
+            "at": "2026-11-24T00:04:25.661Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-24T12:04:25.661Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-25T00:04:25.661Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-25T12:04:25.661Z",
+            "kind": "return",
+            "text": "سُجّلت حالة رفض استلام، ودفع العميل دفعًا جزئيًا 100 ج.م"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "delivery_refused",
+        "deliveryStatusLabel": "تم الرفض",
+        "paymentStatus": "partially_paid",
+        "paymentStatusLabel": "مدفوع جزئيًا",
+        "paidAmount": 100,
+        "moneySummary": {
+          "plan": "deposit",
+          "transferred": 100,
+          "collected": 0,
+          "refunded": 0,
+          "net": 100,
+          "prepaidRequired": 100,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 875,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "مبلغ مستحق للعميل",
+        "waitsForTransfer": false,
+        "refundDue": 55,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          },
+          {
+            "id": "refund",
+            "label": "رد المبلغ للعميل",
+            "group": "money",
+            "blocked": null,
+            "needsPin": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_33",
+        "orderNumber": "#ORD-10433",
+        "date": "١٧‏/١١‏/٢٠٢٦، ٦:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "محمد عبد الرحمن",
+        "customerPhone": "01001234567",
+        "customerCity": "القاهرة",
+        "customerGovernorate": "القاهرة",
+        "customerAddress": "مدينة نصر، شارع عباس العقاد، عمارة 15، الدور الثالث",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 24,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "قميص قطن أكسفورد",
+            "variant": "أبيض / L",
+            "quantity": 2,
+            "unitPrice": 280
+          },
+          {
+            "name": "محفظة جلد طبيعي",
+            "variant": "قياسي",
+            "quantity": 1,
+            "unitPrice": 240
+          }
+        ],
+        "itemsCount": 3,
+        "itemsSummary": "قميص قطن أكسفورد + محفظة جلد طبيعي",
+        "total": 870,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [
+          {
+            "id": "mn_s15",
+            "at": "2026-11-18T12:04:25.661Z",
+            "kind": "cod_collected",
+            "amount": 870,
+            "channel": "بوسطة",
+            "by": "صاحب المتجر"
+          },
+          {
+            "id": "mn_s16",
+            "at": "2026-11-19T18:04:25.661Z",
+            "kind": "remittance",
+            "amount": 870,
+            "fee": 50,
+            "reference": "BST-60112",
+            "by": "صاحب المتجر"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "partial_return",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490033",
+        "history": [
+          {
+            "at": "2026-11-19T01:24:25.661Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-20T10:44:25.661Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-21T20:04:25.661Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-23T05:24:25.662Z",
+            "kind": "delivery",
+            "text": "تم التوصيل"
+          },
+          {
+            "at": "2026-11-24T14:44:25.662Z",
+            "kind": "return",
+            "text": "سُجّلت حالة مرتجع (1 قميص قطن أكسفورد)"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "partial_return",
+        "deliveryStatusLabel": "مرتجع جزئي",
+        "paymentStatus": "paid",
+        "paymentStatusLabel": "مدفوع بالكامل",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 870,
+          "refunded": 0,
+          "net": 870,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 0,
+          "remittedNet": 820,
+          "remittanceFees": 50,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "مبلغ مستحق للعميل",
+        "waitsForTransfer": false,
+        "refundDue": 262,
+        "actions": [
+          {
+            "id": "return",
+            "label": "تسجيل مرتجع",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "exchange",
+            "label": "تسجيل استبدال",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "refund",
+            "label": "رد المبلغ للعميل",
+            "group": "money",
+            "blocked": null,
+            "needsPin": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_34",
+        "orderNumber": "#ORD-10434",
+        "date": "١٦‏/١١‏/٢٠٢٦، ١٠:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "نورهان طارق",
+        "customerPhone": "01098765432",
+        "customerCity": "القليوبية",
+        "customerGovernorate": "القليوبية",
+        "customerAddress": "بنها، شارع فريد ندا، عمارة الصفا، الدور الخامس",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 15,
+        "customerRefusedOrders": 1,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 94,
+        "items": [
+          {
+            "name": "عطر فرنسي رجالي",
+            "variant": "50 مل",
+            "quantity": 1,
+            "unitPrice": 320
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "عطر فرنسي رجالي",
+        "total": 385,
+        "currency": "ج.م",
+        "paymentMethod": "online",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "wallet",
+        "transfer": {
+          "state": "matched",
+          "amount": 385,
+          "channel": "vodafone_cash",
+          "deadline": "2026-11-26T00:12:25.662Z",
+          "reference": "VF-80810"
+        },
+        "ledger": [
+          {
+            "id": "mn_s17",
+            "at": "2026-11-16T21:04:25.662Z",
+            "kind": "transfer",
+            "amount": 385,
+            "channel": "vodafone_cash",
+            "reference": "VF-80810",
+            "by": "auto"
+          },
+          {
+            "id": "mn_s18",
+            "at": "2026-11-21T20:04:25.662Z",
+            "kind": "refund",
+            "amount": 320,
+            "channel": "فودافون كاش",
+            "reference": "VF-RF-3310",
+            "by": "صاحب المتجر"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 65,
+        "deliveryStatus": "full_return",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490034",
+        "history": [
+          {
+            "at": "2026-11-18T08:44:25.662Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-19T21:24:25.662Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-21T10:04:25.662Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-22T22:44:25.662Z",
+            "kind": "delivery",
+            "text": "تم التوصيل"
+          },
+          {
+            "at": "2026-11-24T11:24:25.662Z",
+            "kind": "return",
+            "text": "سُجّلت حالة مرتجع (1 عطر فرنسي رجالي) - الزجاجة وصلت مكسورة"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "full_return",
+        "deliveryStatusLabel": "مرتجع كامل",
+        "paymentStatus": "refunded",
+        "paymentStatusLabel": "تم استرداد المبلغ للعميل",
+        "paidAmount": 385,
+        "moneySummary": {
+          "plan": "wallet",
+          "transferred": 385,
+          "collected": 0,
+          "refunded": 320,
+          "net": 65,
+          "prepaidRequired": 385,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_35",
+        "orderNumber": "#ORD-10435",
+        "date": "١٨‏/١١‏/٢٠٢٦، ٢:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "ياسمين فؤاد",
+        "customerPhone": "01067891234",
+        "customerCity": "الجيزة",
+        "customerGovernorate": "الجيزة",
+        "customerAddress": "الشيخ زايد، الحي الثامن، فيلا 17",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 19,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "طقم كتان كاجوال",
+            "variant": "بيج / M",
+            "quantity": 1,
+            "unitPrice": 520
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "طقم كتان كاجوال",
+        "total": 590,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [
+          {
+            "id": "mn_s19",
+            "at": "2026-11-19T08:04:25.662Z",
+            "kind": "cod_collected",
+            "amount": 590,
+            "channel": "بوسطة",
+            "by": "صاحب المتجر"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "exchanged",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": false,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490035",
+        "history": [
+          {
+            "at": "2026-11-19T13:47:17.090Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-20T15:30:08.519Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-21T17:12:59.947Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-22T18:55:51.376Z",
+            "kind": "delivery",
+            "text": "تم التوصيل"
+          },
+          {
+            "at": "2026-11-23T20:38:42.804Z",
+            "kind": "exchange",
+            "text": "سُجّلت حالة استبدال (1 طقم كتان كاجوال)"
+          },
+          {
+            "at": "2026-11-24T22:21:34.233Z",
+            "kind": "exchange",
+            "text": "أُنشئ طلب الاستبدال #ORD-10436"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "exchanged",
+        "deliveryStatusLabel": "تم الاستبدال",
+        "paymentStatus": "collected_by_courier",
+        "paymentStatusLabel": "تم التحصيل عبر المندوب",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 590,
+          "refunded": 0,
+          "net": 590,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 0,
+          "heldByCarrier": 590,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_36",
+        "orderNumber": "#ORD-10436",
+        "date": "٢٥‏/١١‏/٢٠٢٦، ٦:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "ياسمين فؤاد",
+        "customerPhone": "01067891234",
+        "customerCity": "الجيزة",
+        "customerGovernorate": "الجيزة",
+        "customerAddress": "الشيخ زايد، الحي الثامن، فيلا 17",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 19,
+        "customerRefusedOrders": 0,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 100,
+        "items": [
+          {
+            "name": "طقم كتان كاجوال",
+            "variant": "أبيض / L",
+            "quantity": 1,
+            "unitPrice": 540
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "طقم كتان كاجوال",
+        "total": 610,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "فودافون كاش",
+        "paymentPlan": "deposit",
+        "depositAmount": 520,
+        "ledger": [
+          {
+            "id": "mn_s20",
+            "at": "2026-11-25T23:04:25.662Z",
+            "kind": "credit",
+            "amount": 520,
+            "note": "قيمة القطع المرتجعة من الطلب #ORD-10435"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 60,
+        "deliveryStatus": "shipped",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "notes": "طلب استبدال للطلب #ORD-10435",
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490036",
+        "history": [
+          {
+            "at": "2026-11-25T08:04:25.662Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-25T12:04:25.662Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-25T16:04:25.662Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-25T20:04:25.662Z",
+            "kind": "exchange",
+            "text": "طلب استبدال للطلب #ORD-10435، وحُجزت القطع البديلة"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "shipped",
+        "deliveryStatusLabel": "تم الشحن",
+        "paymentStatus": "partially_paid",
+        "paymentStatusLabel": "مدفوع جزئيًا",
+        "paidAmount": 520,
+        "moneySummary": {
+          "plan": "deposit",
+          "transferred": 520,
+          "collected": 0,
+          "refunded": 0,
+          "net": 520,
+          "prepaidRequired": 520,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 90,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "deliver",
+            "label": "تم التوصيل",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "refuse",
+            "label": "تم الرفض",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "lost",
+            "label": "الشحنة مفقودة أو تالفة",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_37",
+        "orderNumber": "#ORD-10437",
+        "date": "٢١‏/١١‏/٢٠٢٦، ٢:٠٤ ص",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "كريم محمود",
+        "customerPhone": "01223334455",
+        "customerCity": "الإسكندرية",
+        "customerGovernorate": "الإسكندرية",
+        "customerAddress": "سموحة، شارع فوزي معاذ، برج 3، شقة 9",
+        "customerHasWhatsApp": false,
+        "customerDeliveredOrders": 6,
+        "customerRefusedOrders": 2,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 75,
+        "items": [
+          {
+            "name": "نظارة شمسية بولارايزد",
+            "variant": "أسود",
+            "quantity": 2,
+            "unitPrice": 690
+          }
+        ],
+        "itemsCount": 2,
+        "itemsSummary": "نظارة شمسية بولارايزد",
+        "total": 1450,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 70,
+        "deliveryStatus": "lost",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "aramex",
+        "carrierLabel": "أرامكس",
+        "trackingNumber": "AX-8490037",
+        "history": [
+          {
+            "at": "2026-11-22T00:04:25.662Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-23T00:04:25.662Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-24T00:04:25.662Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى أرامكس"
+          },
+          {
+            "at": "2026-11-25T00:04:25.662Z",
+            "kind": "delivery",
+            "text": "سُجّلت الشحنة مفقودة أو تالفة لدى أرامكس: رقم الشكوى AX-C-4410"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "lost",
+        "deliveryStatusLabel": "شحنة مفقودة أو تالفة",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 1450,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 0,
+          "charges": 0
+        },
+        "needsActionReason": "بانتظار تعويض الشحنة",
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          },
+          {
+            "id": "compensation",
+            "label": "تسجيل تعويض شركة الشحن",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": "ord_38",
+        "orderNumber": "#ORD-10438",
+        "date": "١٣‏/١١‏/٢٠٢٦، ٢:٠٤ م",
+        "channel": "store",
+        "source": "meta",
+        "sourceLabel": "Meta Ads",
+        "sourceColor": "bg-blue-50 text-blue-700 border-blue-200",
+        "customerName": "محمود جمال",
+        "customerPhone": "01122233311",
+        "customerCity": "البحيرة",
+        "customerGovernorate": "البحيرة",
+        "customerAddress": "دمنهور، شارع عبد السلام الشاذلي",
+        "customerHasWhatsApp": true,
+        "customerDeliveredOrders": 4,
+        "customerRefusedOrders": 1,
+        "customerOpenOrders": 0,
+        "deliverySuccessRate": 80,
+        "items": [
+          {
+            "name": "ساعة يد أوتوماتيك",
+            "variant": "ذهبي",
+            "quantity": 1,
+            "unitPrice": 390
+          }
+        ],
+        "itemsCount": 1,
+        "itemsSummary": "ساعة يد أوتوماتيك",
+        "total": 475,
+        "currency": "ج.م",
+        "paymentMethod": "cod",
+        "paymentChannel": "كاش",
+        "paymentPlan": "cod",
+        "ledger": [
+          {
+            "id": "mn_s21",
+            "at": "2026-11-25T19:04:25.662Z",
+            "kind": "compensation",
+            "amount": 390,
+            "reference": "BST-COMP-118",
+            "by": "صاحب المتجر"
+          }
+        ],
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "",
+        "shippingFee": 75,
+        "deliveryStatus": "lost",
+        "deliveryStatusLabel": "",
+        "confirmedBy": "manual",
+        "confirmation": {
+          "state": "confirmed",
+          "channel": "phone"
+        },
+        "stockHeld": true,
+        "carrier": "bosta",
+        "carrierLabel": "بوسطة",
+        "trackingNumber": "BST-8490038",
+        "history": [
+          {
+            "at": "2026-11-15T14:04:25.662Z",
+            "kind": "delivery",
+            "text": "تم تأكيد الطلب وحجز القطع من المخزون"
+          },
+          {
+            "at": "2026-11-17T16:04:25.662Z",
+            "kind": "delivery",
+            "text": "بدأ تجهيز الطلب"
+          },
+          {
+            "at": "2026-11-19T18:04:25.662Z",
+            "kind": "delivery",
+            "text": "سُلّم الطلب إلى بوسطة"
+          },
+          {
+            "at": "2026-11-21T20:04:25.662Z",
+            "kind": "delivery",
+            "text": "سُجّلت الشحنة مفقودة لدى بوسطة"
+          },
+          {
+            "at": "2026-11-23T22:04:25.662Z",
+            "kind": "money",
+            "text": "وصل تعويض 390 ج.م من بوسطة"
+          }
+        ]
+      },
+      "expected": {
+        "statusView": "lost",
+        "deliveryStatusLabel": "شحنة مفقودة أو تالفة",
+        "paymentStatus": "unpaid",
+        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paidAmount": 0,
+        "moneySummary": {
+          "plan": "cod",
+          "transferred": 0,
+          "collected": 0,
+          "refunded": 0,
+          "net": 0,
+          "prepaidRequired": 0,
+          "prepaidMissing": 0,
+          "dueOnDelivery": 475,
+          "heldByCarrier": 0,
+          "remittedNet": 0,
+          "remittanceFees": 0,
+          "compensation": 390,
+          "charges": 0
+        },
+        "needsActionReason": null,
+        "waitsForTransfer": false,
+        "refundDue": 0,
+        "actions": [
+          {
+            "id": "reopen",
+            "label": "إعادة فتح الطلب",
+            "group": "delivery",
+            "blocked": null,
+            "needsPin": true
+          },
+          {
+            "id": "compensation",
+            "label": "تسجيل تعويض شركة الشحن",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
+          }
+        ]
+      }
+    }
+  ]
+}
