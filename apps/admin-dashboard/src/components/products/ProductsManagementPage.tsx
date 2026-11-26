@@ -1,3 +1,5 @@
+import { RecordNo } from '@/components/data-table/record-no';
+import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, Download, Eye, Layers, Package, Pencil, Plus, Tag, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -88,7 +90,8 @@ export const ProductsManagementPage: React.FC = () => {
   const categories = useCategories();
 
   // Filters
-  const [searchQuery, setSearchQuery] = useState('');
+  // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [stockFilter, setStockFilter] = useState<'all' | StockStatus>('all');
   const [activeTab, setActiveTab] = useState<'all' | StockStatus>('all');
@@ -125,6 +128,7 @@ export const ProductsManagementPage: React.FC = () => {
       if (categoryFilter !== 'all' && p.category !== categoryFilter) return false;
       if (q) {
         const hit =
+          numberMatches(p.number, q) ||
           p.name.toLowerCase().includes(q) ||
           p.code.toLowerCase().includes(q) ||
           p.variants.some((x) => x.sku.toLowerCase().includes(q) || x.name.toLowerCase().includes(q));
@@ -279,7 +283,7 @@ export const ProductsManagementPage: React.FC = () => {
                       <td className="py-2 px-1.5 align-middle">
                         <ProductThumb src={p.image} alt={p.name} />
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{p.name}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{p.name}<RecordNo number={p.number} /></td>
                       <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#526174] whitespace-nowrap">{p.code}</td>
                       <td className="py-3 px-1.5 align-middle text-[#17212F]">{p.category}</td>
                       <td className="py-3 px-1.5 align-middle whitespace-nowrap"><PriceCell p={p} /></td>

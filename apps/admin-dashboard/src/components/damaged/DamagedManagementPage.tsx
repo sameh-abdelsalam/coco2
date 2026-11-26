@@ -1,3 +1,5 @@
+import { RecordNo, OrderLink } from '@/components/data-table/record-no';
+import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, Layers, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -35,7 +37,8 @@ export const DamagedManagementPage: React.FC = () => {
   const navigate = useNavigate();
   const [items] = useCollection(damagedStore);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [sourceFilter, setSourceFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('all');
   const { open: expanded, isOpen, toggle } = useRowAccordion<Panel>();
@@ -59,7 +62,7 @@ export const DamagedManagementPage: React.FC = () => {
     return items.filter((d) => {
       if (activeTab !== 'all' && d.status !== activeTab) return false;
       if (sourceFilter !== 'all' && d.source !== sourceFilter) return false;
-      if (q && !d.productName.toLowerCase().includes(q) && !(d.orderNumber ?? '').toLowerCase().includes(q)) return false;
+      if (q && !numberMatches(d.number, q) && !d.productName.toLowerCase().includes(q) && !(d.orderNumber ?? '').toLowerCase().includes(q)) return false;
       return true;
     });
   }, [items, activeTab, sourceFilter, searchQuery]);
@@ -159,6 +162,7 @@ export const DamagedManagementPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-1.5 align-middle">
                         <span className="block font-bold text-[#17212F]">{d.productName}</span>
+                        <RecordNo number={d.number} />
                         {d.variant && <span className="block text-[10px] text-[#526174] mt-0.5">{d.variant}</span>}
                       </td>
                       <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{d.quantity}</td>
@@ -169,7 +173,7 @@ export const DamagedManagementPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-1.5 align-middle text-[#17212F]">
                         {sourceLabel(d.source)}
-                        {d.orderNumber && <span className="block font-mono text-[10px] text-[#526174] mt-0.5">{d.orderNumber}</span>}
+                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block text-[10px] mt-0.5" />}
                       </td>
                       <td className="py-3 px-1 align-middle">
                         <AccordionCell open={isOpen(d.id, 'status')} onClick={() => toggle(d.id, 'status')} title="تغيير الحالة">

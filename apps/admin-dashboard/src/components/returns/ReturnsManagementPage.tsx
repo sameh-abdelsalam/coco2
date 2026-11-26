@@ -1,3 +1,5 @@
+import { OrderLink } from '@/components/data-table/record-no';
+import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, Eye, Pencil, Plus, Scale, Trash2, Undo2, Wallet } from 'lucide-react';
@@ -66,7 +68,8 @@ export const ReturnsManagementPage: React.FC = () => {
   const [moneyRequest, setMoneyRequest] = useState<CaseMoneyRequest | null>(null);
   const [waiving, setWaiving] = useState<ReturnCase | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [typeFilter, setTypeFilter] = useState('all');
   const [moneyFilter, setMoneyFilter] = useState('all');
   const [faultFilter, setFaultFilter] = useState('all');
@@ -98,7 +101,7 @@ export const ReturnsManagementPage: React.FC = () => {
       if (typeFilter !== 'all' && c.type !== typeFilter) return false;
       if (moneyFilter !== 'all' && c.moneyStatus !== moneyFilter) return false;
       if (faultFilter !== 'all' && c.faultBy !== faultFilter) return false;
-      if (q && !c.orderNumber.toLowerCase().includes(q) && !c.customerName.toLowerCase().includes(q) && !c.customerPhone.includes(q)) return false;
+      if (q && !numberMatches(c.number, q) && !c.orderNumber.toLowerCase().includes(q) && !c.customerName.toLowerCase().includes(q) && !c.customerPhone.includes(q)) return false;
       return true;
     });
   }, [cases, activeTab, typeFilter, moneyFilter, faultFilter, searchQuery]);
@@ -217,7 +220,7 @@ export const ReturnsManagementPage: React.FC = () => {
                         <SelectionCheckbox state={selection.isSelected(c.id)} onChange={() => selection.toggle(c.id)} label={`تحديد ${c.orderNumber}`} />
                       </td>
                       <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#17212F] whitespace-nowrap">
-                        {c.orderNumber}
+                        <OrderLink orderNumber={c.orderNumber} />
                         {c.number && <div className="font-normal text-[10px] text-[#68778A]">{c.number}</div>}
                       </td>
                       <td className="py-3 px-1.5 align-middle">

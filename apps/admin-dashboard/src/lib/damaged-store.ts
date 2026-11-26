@@ -23,6 +23,8 @@ export const DAMAGE_STATUSES: { id: DamageStatus; label: string; color: string; 
 
 export interface DamagedItem {
   id: string
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   productName: string
   variant?: string
   quantity: number

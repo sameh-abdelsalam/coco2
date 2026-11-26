@@ -12,6 +12,8 @@ export const CART_STATUSES: { id: CartStatus; label: string; color: string; soli
 
 export interface AbandonedCart {
   id: string
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   customerName: string
   phone: string
   items: OrderItem[]

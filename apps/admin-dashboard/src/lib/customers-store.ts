@@ -6,6 +6,8 @@ import type { FullOrder } from '@/types'
 
 export interface Customer {
   id: string
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   name: string
   phone: string
   altPhone?: string

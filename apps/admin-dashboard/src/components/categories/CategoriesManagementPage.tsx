@@ -1,3 +1,5 @@
+import { RecordNo } from '@/components/data-table/record-no';
+import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Download, Eye, FolderTree, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -52,7 +54,8 @@ export const CategoriesManagementPage: React.FC = () => {
   const [categories] = useCollection(categoriesStore);
   const [products] = useCollection(productsStore);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [statusFilter, setStatusFilter] = useState<'all' | CategoryStatus>('all');
   const [activeTab, setActiveTab] = useState<'all' | CategoryStatus>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -81,7 +84,7 @@ export const CategoriesManagementPage: React.FC = () => {
     return categories.filter((c) => {
       if (activeTab !== 'all' && c.status !== activeTab) return false;
       if (statusFilter !== 'all' && c.status !== statusFilter) return false;
-      if (q && !c.name.toLowerCase().includes(q) && !c.slug.toLowerCase().includes(q)) return false;
+      if (q && !numberMatches(c.number, q) && !c.name.toLowerCase().includes(q) && !c.slug.toLowerCase().includes(q)) return false;
       return true;
     });
   }, [categories, activeTab, statusFilter, searchQuery]);
@@ -205,7 +208,7 @@ export const CategoriesManagementPage: React.FC = () => {
                       <td className="py-2 px-1.5 align-middle">
                         <Thumb src={c.image} alt={c.name} />
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.name}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.name}<RecordNo number={c.number} /></td>
                       <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#526174] whitespace-nowrap" dir="ltr">
                         /{c.slug}
                       </td>

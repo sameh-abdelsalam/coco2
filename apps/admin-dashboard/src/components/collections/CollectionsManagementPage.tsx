@@ -1,3 +1,5 @@
+import { RecordNo, OrderLink } from '@/components/data-table/record-no';
+import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { RemitDialog } from './RemitDialog';
 import { CarrierAccountsCard } from './CarrierAccountsCard';
@@ -44,7 +46,8 @@ export const CollectionsManagementPage: React.FC = () => {
   const navigate = useNavigate();
   const [items] = useCollection(collectionsStore);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [holderFilter, setHolderFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('all');
@@ -76,7 +79,7 @@ export const CollectionsManagementPage: React.FC = () => {
       if (activeTab !== 'all' && c.status !== activeTab) return false;
       if (holderFilter !== 'all' && c.holder !== holderFilter) return false;
       if (typeFilter !== 'all' && c.holderType !== typeFilter) return false;
-      if (q && !c.orderNumber.toLowerCase().includes(q) && !c.customerName.toLowerCase().includes(q)) return false;
+      if (q && !numberMatches(c.remittanceNumber, q) && !c.orderNumber.toLowerCase().includes(q) && !c.customerName.toLowerCase().includes(q)) return false;
       return true;
     });
   }, [items, activeTab, holderFilter, typeFilter, searchQuery]);
@@ -220,7 +223,7 @@ export const CollectionsManagementPage: React.FC = () => {
                       <td className="py-3 px-1 align-middle">
                         <SelectionCheckbox state={selection.isSelected(c.id)} onChange={() => selection.toggle(c.id)} label={`تحديد ${c.orderNumber}`} />
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#17212F] whitespace-nowrap">{c.orderNumber}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#17212F] whitespace-nowrap"><OrderLink orderNumber={c.orderNumber} />{c.remittanceNumber && <RecordNo number={c.remittanceNumber} />}</td>
                       <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.customerName}</td>
                       <td className="py-3 px-1.5 align-middle">
                         <span className="block font-bold text-[#17212F]">{c.holder}</span>

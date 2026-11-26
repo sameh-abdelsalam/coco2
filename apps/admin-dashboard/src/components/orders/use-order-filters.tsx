@@ -1,3 +1,4 @@
+import { urlSearch } from '@/lib/record-numbers';
 import { useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { Calendar as CalendarIcon, CreditCard, UserCheck, Users, Wallet } from 'lucide-react';
@@ -32,7 +33,7 @@ export function useOrderFilters() {
   const [paymentMethod, setPaymentMethod] = useState('all');
   const [assignee, setAssignee] = useState('all');
   const [customerStatus, setCustomerStatus] = useState('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(urlSearch);
 
   const reset = () => {
     setStatusId('all');

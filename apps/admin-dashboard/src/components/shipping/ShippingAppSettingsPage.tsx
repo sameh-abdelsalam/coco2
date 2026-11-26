@@ -82,6 +82,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-[#17212F]">{app.name}</h2>
+              {app.number && <span data-no-tatweel dir="ltr" className="font-mono text-[11px] text-[#68778A]">{app.number}</span>}
               <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-[#F1F4F7] text-[#526174]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>

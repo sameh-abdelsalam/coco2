@@ -1,3 +1,5 @@
+import { RecordNo } from '@/components/data-table/record-no';
+import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, Copy, Download, Pencil, Percent, Plus, RotateCcw, Trash2 } from 'lucide-react';
@@ -44,7 +46,8 @@ export const DiscountsManagementPage: React.FC = () => {
   const navigate = useNavigate();
   const [discounts] = useCollection(discountsStore);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [typeFilter, setTypeFilter] = useState<'all' | DiscountType>('all');
   const [activeTab, setActiveTab] = useState<'all' | DiscountState>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export const DiscountsManagementPage: React.FC = () => {
     return discounts.filter((d) => {
       if (activeTab !== 'all' && discountStateOf(d) !== activeTab) return false;
       if (typeFilter !== 'all' && d.type !== typeFilter) return false;
-      if (q && !d.code.includes(q)) return false;
+      if (q && !numberMatches(d.number, q) && !d.code.includes(q)) return false;
       return true;
     });
   }, [discounts, activeTab, typeFilter, searchQuery]);
@@ -204,6 +207,7 @@ export const DiscountsManagementPage: React.FC = () => {
                       <td className="py-3 px-1.5 align-middle whitespace-nowrap">
                         <span className="inline-flex items-center gap-1">
                           <span className="font-bold font-mono text-[#17212F]" dir="ltr">{d.code}</span>
+                          <RecordNo number={d.number} />
                           <button
                             type="button"
                             onClick={() => copyCode(d)}

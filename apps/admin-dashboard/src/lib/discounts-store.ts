@@ -5,6 +5,8 @@ export type DiscountType = 'percent' | 'fixed'
 
 export interface Discount {
   id: string
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   /** What the customer types at checkout: English letters and digits, no spaces. */
   code: string
   type: DiscountType

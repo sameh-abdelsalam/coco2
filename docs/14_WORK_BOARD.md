@@ -19,11 +19,7 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code | WhatsApp messages: formatted templates, automatic answers, poll | `orders/messages.go`, answers queued in the reply's transaction, outbox `poll` (migration `0014`), Koko Done `poll.go` (sends the poll, vote becomes reply 1/2/3), dashboard `order-flow/messages.ts` and `settings/whatsapp/MessageTemplates.tsx`; release `b643818` | Go tests on local PostgreSQL (all packages), Koko Done tests, tsc and build; on the server all services active, migration 0014, no errors |
-| Claude Code | WhatsApp link screen on the dashboard | `src/lib/api/whatsapp-api.ts`, `settings/whatsapp/WhatsAppQrDialog.tsx`, Settings > تأكيد الطلبات (live QR, status, unlink), live status instead of `WHATSAPP_CONNECTED`; release `76d46b7` | tsc and build; on the server koko-done, api and worker active and a QR is issued (throwaway store, removed) |
-
-| Claude Code | WhatsApp poll answers (owner, 2026-11-26) | Numbers removed from the request (`messages.go`, `messages.ts`), first vote only and poll deleted after it, numbers line if the poll fails (`koko-done/poll.go`, `sender.go`), reopen restarts confirmation (`stepReopen`, `reopenOrder`), status `awaiting_confirmation` «قيد التأكيد التلقائي» (`status.go`, `order-statuses.ts`, fixture), worker logs unmatched replies | Koko Done tests, tsc and build pass; API tests on local PostgreSQL deployed as `f750da8` (owner yes) |
-| Claude Code | koko Pay app P1: sign-in, home, transfers, settings (Flutter) | `apps/koko-pay/`, plan `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md` | 2026-11-26 | P1 done: `flutter analyze` clean, widget tests pass (Flutter at `C:/src/flutter`); not run on a phone yet |
+| (none) | | | | |
 
 ## Free to take (next phases, in order)
 
@@ -81,6 +77,10 @@ Steps:
 
 | Who | Task | Result | Checked by |
 | --- | --- | --- | --- |
+| Claude Code | Unified numbering for every record | OR/CU/RF/RT/EX/DM/CL/TR/SH/PR/CA/DC/AC/EM/DV (migrations 0018, 0020, 0021, trigger `assign_number`), numbers in tables, links to records, header search by number | All API tests on local PostgreSQL, tsc and build; live in the release of 2026-11-26 |
+| Claude Code | Customer payment page | Short links (0019), `internal/paypage`, nginx `/pay/`, formatted payment and reminder messages | API tests; live |
+| Claude Code | koko Pay app (Flutter) | `apps/koko-pay`: sign-in, phone key (0015), always-on service, SMS and app notifications, templates with sender number, several SIMs, matching by customer phone (0016) | flutter analyze and tests, API tests; live |
+| Claude Code | WhatsApp poll answers and customers saved with orders | `messages.go`, `koko-done/poll.go`, `saveOrderCustomer` | Tests; live |
 | Claude Code (side session) | Manager approval dashboard screens | One approval window from the API client (PIN or manager code, retries, batch deletes ask once), order PIN window asks for the code when linked, Settings > موافقة المدير (QR link, managers, audit log); migration `0013` (one code per batch) | `tsc`, `npm run build`, Go build, vet and all tests on local PostgreSQL; live in release `7ea31d9` |
 | Claude Code (side session) | Manager approval by authenticator codes (TOTP), backend and contract | `internal/managerauth` (gate, store, routes, tests), `auth/approval.go`, `CheckOwnerPIN` and order `stepActor` read the approval, migration `0012_manager_auth`, `pquerna/otp` added; docs 04 (section 2.1), 07, progress log | `gofmt`, build, vet, all tests on local PostgreSQL; wired in `main.go` and checked live on a local API |
 | Claude Code | O0 CI and the 38-order parity fixture | Merged on GitHub (#4, #5) | CI green |

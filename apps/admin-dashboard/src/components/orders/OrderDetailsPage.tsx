@@ -1,3 +1,5 @@
+import { openPage } from '@/lib/notify';
+import { customerOfPhone } from '@/lib/record-numbers';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Check, Copy, Pencil, Printer, Trash2 } from 'lucide-react';
@@ -160,6 +162,19 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 </div>
               ))}
             </dl>
+            {/* The customer's file, by their number (unified numbering). */}
+            {(() => {
+              const c = customerOfPhone(order.customerPhone);
+              return c ? (
+                <button
+                  type="button"
+                  onClick={() => openPage(`/customers?q=${c.number ?? c.phone}`)}
+                  className="motion-micro mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#007E33] underline underline-offset-2 cursor-pointer"
+                >
+                  فتح ملف العميل <span data-no-tatweel dir="ltr" className="font-mono">{c.number}</span>
+                </button>
+              ) : null;
+            })()}
           </Step>
 
           <Step title="سجل العميل" hint="كيف استلم العميل طلباته السابقة.">

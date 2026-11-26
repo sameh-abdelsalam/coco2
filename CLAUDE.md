@@ -122,6 +122,12 @@ All motion tokens and utilities live in the "MOTION SYSTEM" section of `src/inde
 - Delivery statuses are `DeliveryStatusId` in `src/types/index.ts`, labelled and colored in `src/components/orders/order-statuses.ts`. `deliveryStatus` (the id) is the one source; `deliveryStatusLabel` is derived. The tabs "needs action" and "waiting for transfer" and every counter are computed from the orders, never typed by hand.
 - The full order lifecycle agreed with the owner (statuses, payment, refusal, return, exchange and loss windows, carrier pricing and billing) is `docs/11_ORDER_LIFECYCLE.md`. The shown status is `orderStatusView` (`order-statuses.ts`): confirmed and cancelled split by `confirmedBy` / `cancelledBy` (manual or auto). There is no postponed and no failed-delivery status. The deposit is always called الدفع الجزئي in the UI.
 
+### Numbering (one system for every record)
+
+- Agreed with the owner (2026-11-26): every record has a number made of two letters, a dash and a running number per store, never "#": OR orders (OR-10401), CU customers, RF refusal / RT return / EX exchange cases, DM damaged goods, CL remittances, TR transfers read by koko Pay, SH shipping companies, PR products, CA categories, DC discount codes, AC abandoned carts, EM employees, DV koko Pay phones. Small lists start at 101, others at 1001.
+- The API gives every number (database trigger `assign_number` and `op_counters`, migrations `0020` and `0021`; CL and TR through `internal/numbers`); the dashboard never makes one. A new kind of record gets its own two letters here first.
+- Every number shown opens its record: `OrderLink` and `RecordNo` (`src/components/data-table/record-no.tsx`), list pages read `?q=<number>` (`urlSearch`), and the header search opens any number (`src/lib/record-numbers.ts`).
+
 ### Order flow (no room for error)
 
 - Every status change and every amount goes through the engine in `src/lib/order-flow/`: `rules.ts` (which action is allowed in which status, what blocks it, which needs the owner's PIN, why an order needs action), `engine.ts` (the only code that moves an order; keeps the money ledger, the stock, the collections page and the customer record in step), `ledger.ts` (money summary and payment status), `stock.ts`, `confirmation.ts` (WhatsApp, phone and trusted-customer confirmation), `transfers.ts` (wallet transfers matched by transaction number and exact amount, and their waiting time), `payment-options.ts` (installed payment and shipping apps, prices, fees, deposits).

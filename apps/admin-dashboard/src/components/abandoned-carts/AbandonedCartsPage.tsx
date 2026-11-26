@@ -1,3 +1,5 @@
+import { RecordNo } from '@/components/data-table/record-no';
+import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, CalendarDays, ChevronDown, Download, MessageSquareText, ShoppingCart, Trash2 } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
@@ -77,7 +79,8 @@ export const AbandonedCartsPage: React.FC = () => {
 
   const [period, setPeriod] = useState<PeriodId>('all');
   const [customRange, setCustomRange] = useState<DateRange | undefined>();
-  const [searchQuery, setSearchQuery] = useState('');
+  // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [activeTab, setActiveTab] = useState<'all' | CartStatus>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<AbandonedCart | null>(null);
@@ -129,7 +132,7 @@ export const AbandonedCartsPage: React.FC = () => {
     const q = searchQuery.trim().toLowerCase();
     return periodCarts.filter((c) => {
       if (activeTab !== 'all' && c.status !== activeTab) return false;
-      if (q && !c.customerName.toLowerCase().includes(q) && !c.phone.includes(q.replace(/\D/g, '') || '\u0000')) return false;
+      if (q && !numberMatches(c.number, q) && !c.customerName.toLowerCase().includes(q) && !c.phone.includes(q.replace(/\D/g, '') || '\u0000')) return false;
       return true;
     });
   }, [periodCarts, activeTab, searchQuery]);
@@ -266,7 +269,7 @@ export const AbandonedCartsPage: React.FC = () => {
                       <td className="py-3 px-1 align-middle">
                         <SelectionCheckbox state={selection.isSelected(c.id)} onChange={() => selection.toggle(c.id)} label={`تحديد سلة ${c.customerName}`} />
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.customerName}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.customerName}<RecordNo number={c.number} /></td>
                       <td className="py-3 px-1.5 align-middle font-mono text-[#526174] whitespace-nowrap" dir="ltr">
                         {c.phone}
                       </td>

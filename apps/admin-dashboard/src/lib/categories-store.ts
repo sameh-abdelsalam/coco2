@@ -7,6 +7,8 @@ export type CategoryStatus = 'published' | 'hidden'
 
 export interface Category {
   id: string
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   name: string
   /** Code used in the store link, for example men-clothing. */
   slug: string

@@ -1,3 +1,5 @@
+import { RecordNo } from '@/components/data-table/record-no';
+import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Download, Eye, MapPin, Pencil, Phone, PhoneForwarded, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
@@ -57,7 +59,8 @@ export const CustomersManagementPage: React.FC = () => {
   const [customers] = useCollection(customersStore);
   const [orders] = useCollection(ordersStore);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [governorateFilter, setGovernorateFilter] = useState('all');
   const [activeTab, setActiveTab] = useState<'all' | Tier>('all');
   const { open: expanded, isOpen, toggle } = useRowAccordion<Panel>();
@@ -100,6 +103,7 @@ export const CustomersManagementPage: React.FC = () => {
       if (governorateFilter !== 'all' && c.governorate !== governorateFilter) return false;
       if (q) {
         const hit =
+          numberMatches(c.number, q) ||
           c.name.toLowerCase().includes(q) ||
           c.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '\u0000') ||
           (c.altPhone ?? '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '\u0000') ||
@@ -237,7 +241,7 @@ export const CustomersManagementPage: React.FC = () => {
                       <td className="py-3 px-1 text-center align-middle">
                         <SelectionCheckbox state={selection.isSelected(c.id)} onChange={() => selection.toggle(c.id)} label={`تحديد ${c.name}`} />
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.name}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.name}<RecordNo number={c.number} /></td>
 
                       {/* Contact: call and WhatsApp icons, details in the accordion */}
                       <td className="py-3 px-1 align-middle whitespace-nowrap">
