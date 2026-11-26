@@ -26,6 +26,7 @@ import { ToastProvider } from './context/ToastContext';
 import { WebsiteToast } from './components/WebsiteToast';
 import { SplashScreen } from './components/SplashScreen';
 import { useDesktopSmoothScroll, forceScrollToTop } from './utils/useSmoothScroll';
+import { appPath, routePath } from './koko/paths';
 
 type ViewMode = 'home' | 'cart' | 'checkout' | 'categories' | 'category_products' | 'product_details' | 'order_success' | 'font_showcase' | 'not_found';
 
@@ -83,7 +84,7 @@ export default function App() {
   // Synchronize state from HTML5 History API URL Path (Pathname)
   const parseUrlRoute = () => {
     let hash = window.location.hash;
-    let path = window.location.pathname.replace(/\/$/, '') || '/';
+    let path = routePath();
 
     // Handle legacy hash URLs gracefully by converting to clean pathnames
     if (hash) {
@@ -93,7 +94,7 @@ export default function App() {
       else if (hash.startsWith('#category-')) path = '/category/' + hash.replace('#category-', '');
       else if (hash.startsWith('#product-')) path = '/product/' + hash.replace('#product-', '');
       else if (hash === '#fonts') path = '/fonts';
-      window.history.replaceState(null, '', path);
+      window.history.replaceState(null, '', appPath(path));
     }
 
     if (path === '/' || path === '') {
@@ -164,9 +165,9 @@ export default function App() {
   // Navigation helpers using HTML5 History API
   const navigateTo = (path: string, options?: { replace?: boolean }) => {
     if (options?.replace) {
-      window.history.replaceState(null, '', path);
+      window.history.replaceState(null, '', appPath(path));
     } else {
-      window.history.pushState(null, '', path);
+      window.history.pushState(null, '', appPath(path));
     }
     parseUrlRoute();
   };

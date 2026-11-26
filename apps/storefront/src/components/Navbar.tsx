@@ -1,3 +1,4 @@
+import { appPath, asset, routePath } from '../koko/paths';
 import React, { useState, useEffect } from 'react';
 import { Menu, X, ShoppingBag, Home, Flame, LayoutGrid, Info, PhoneCall } from 'lucide-react';
 import { getLiveStoreSettings } from '../services/settingsService';
@@ -104,7 +105,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({
     e.preventDefault();
     setMobileMenuOpen(false);
     
-    const isHome = window.location.pathname === '/' || window.location.pathname === '';
+    const isHome = routePath() === '/';
     
     if (!isHome && onNavigateHome) {
       onNavigateHome();
@@ -178,19 +179,19 @@ const NavbarComponent: React.FC<NavbarProps> = ({
           {/* Brand Logo - Customized Dynamic Store Name */}
           <div className="flex items-center">
             <a 
-              href="/" 
+              href={appPath('/')}
               id="brand-logo"
               onClick={(e) => {
                 e.preventDefault();
                 setMobileMenuOpen(false);
-                if (window.location.pathname === '/' || window.location.pathname === '') {
+                if (routePath() === '/') {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
                 onNavigateHome?.();
               }}
               className="text-white font-extrabold text-xl md:text-[24px] tracking-tight hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer"
             >
-              <img src={storeSettings.logo || '/images/logo.png'} alt={storeSettings.brandName} className="w-9 h-9 object-contain rounded-md" />
+              <img src={storeSettings.logo || asset('/images/logo.png')} alt={storeSettings.brandName} className="w-9 h-9 object-contain rounded-md" />
               <span>{storeSettings.brandName}</span>
             </a>
           </div>

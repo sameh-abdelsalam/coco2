@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { ArrowLeft, CreditCard, MapPin, ShoppingBag } from 'lucide-react';
+import { appPath } from '../../koko/paths';
 import { forceScrollToTop } from '../../utils/useSmoothScroll';
 import { CartItemsStep } from './CartItemsStep';
 import { DeliveryStep } from './DeliveryStep';
@@ -29,7 +30,7 @@ export const CartPage: React.FC<CartPageProps> = ({
 
   const handleNavHome = () => {
     if (onContinueShopping) onContinueShopping();
-    else window.location.href = '/';
+    else window.location.href = appPath('/');
   };
 
   const pillCls = (n: Step) =>

@@ -1,3 +1,4 @@
+import { asset } from '../koko/paths';
 import React from 'react';
 
 interface StatsCardProps {
@@ -15,31 +16,31 @@ export const StatsCard: React.FC<StatsCardProps> = ({ className = '' }) => {
     {
       id: 'avatar-1',
       name: 'Elena Rostova',
-      image: '/images/574577017_122175993854461388_4896917555204571284_n.jpg',
+      image: asset('/images/574577017_122175993854461388_4896917555204571284_n.jpg'),
       border: 'border-[#facc15]',
     },
     {
       id: 'avatar-2',
       name: 'Maya Lin',
-      image: '/images/574577462_122175993824461388_8686605834491528472_n.jpg',
+      image: asset('/images/574577462_122175993824461388_8686605834491528472_n.jpg'),
       border: 'border-[#22d3ee]',
     },
     {
       id: 'avatar-3',
       name: 'Marcus Vance',
-      image: '/images/527879113_17964801899952595_5964286608704454038_n.jpg',
+      image: asset('/images/527879113_17964801899952595_5964286608704454038_n.jpg'),
       border: 'border-[#818cf8]',
     },
     {
       id: 'avatar-4',
       name: 'Sofia Chen',
-      image: '/images/522387787_17963236529952595_1550043071966160496_n.jpg',
+      image: asset('/images/522387787_17963236529952595_1550043071966160496_n.jpg'),
       border: 'border-[#f472b6]',
     },
     {
       id: 'avatar-5',
       name: 'Devon Lee',
-      image: '/images/520463185_17962437248952595_8312504322118179750_n.jpg',
+      image: asset('/images/520463185_17962437248952595_8312504322118179750_n.jpg'),
       border: 'border-[#ef4444]',
     },
   ];

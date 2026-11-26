@@ -71,3 +71,14 @@ The whole project (frontend, backend, deploy scripts, docs) is pushed to GitHub 
 assistants can read it. `.gitignore` keeps out `.access/`, env files, `node_modules`, builds,
 `.tools/`, the generated graph (except `GRAPH_REPORT.md`) and the font files. Talk between
 Claude Code and other assistants goes in `AI_CHAT.md` at the root.
+
+## Main store on kokoorders.online (2026-11-26, owner's yes)
+
+- nginx: `https://kokoorders.online/` now serves the main store build from `/var/www/koko/store`
+  (assets cached a year, `index.html` never cached); `/api/`, `/pay/` and `/healthz` are unchanged.
+  Backup of the previous site file: `/etc/nginx/sites-available/koko.bak-before-store`.
+- The store account `sam` has `kokoorders.online` in its allowed store addresses.
+- Deploy the store with `bash deploy/deploy-storefront.sh sam` (reads the store's public key from
+  the database, builds from a clean copy, keeps `store.old`). Not run yet: the `sam` account has no
+  public key until the owner opens Settings > ربط المتجر once. Until then the page answers 404.
+- Vodafone fonts are not uploaded (licence not confirmed); `WITH_FONTS=1` copies them.

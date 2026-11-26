@@ -1,3 +1,4 @@
+import { asset } from '../koko/paths';
 import React from 'react';
 
 interface NftCardItem {
@@ -20,42 +21,42 @@ interface HeroNftGalleryProps {
  */
 
 const MOBILE_ITEMS: NftCardItem[] = [
-  { id: 'm1', image: '/images/574577017_122175993854461388_4896917555204571284_n.jpg', title: 'Supra Apex Drift RC' },
-  { id: 'm2', image: '/images/522387787_17963236529952595_1550043071966160496_n.jpg', title: 'Rock Crawler 4x4 Beast' },
-  { id: 'm3', image: '/images/516232143_17961184094952595_7183067297816738076_n.jpg', title: 'BigBoyz Monster Titan' },
-  { id: 'm4', image: '/images/574577462_122175993824461388_8686605834491528472_n.jpg', title: 'GT Speed Demon Drift' },
+  { id: 'm1', image: asset('/images/574577017_122175993854461388_4896917555204571284_n.jpg'), title: 'Supra Apex Drift RC' },
+  { id: 'm2', image: asset('/images/522387787_17963236529952595_1550043071966160496_n.jpg'), title: 'Rock Crawler 4x4 Beast' },
+  { id: 'm3', image: asset('/images/516232143_17961184094952595_7183067297816738076_n.jpg'), title: 'BigBoyz Monster Titan' },
+  { id: 'm4', image: asset('/images/574577462_122175993824461388_8686605834491528472_n.jpg'), title: 'GT Speed Demon Drift' },
 ];
 
 const COL1: NftCardItem[] = [
-  { id: 'c1-1', image: '/images/574577017_122175993854461388_4896917555204571284_n.jpg', title: 'Supra Apex Drift RC' },
-  { id: 'c1-2', image: '/images/574577462_122175993824461388_8686605834491528472_n.jpg', title: 'GT Speed Demon Drift' },
-  { id: 'c1-3', image: '/images/527879113_17964801899952595_5964286608704454038_n.jpg', title: 'Nismo Pro Drift Turbo' },
-  { id: 'c1-4', image: '/images/522387787_17963236529952595_1550043071966160496_n.jpg', title: 'Rock Crawler 4x4 Beast' },
-  { id: 'c1-5', image: '/images/520463185_17962437248952595_8312504322118179750_n.jpg', title: 'Desert Storm Rally Pro' },
+  { id: 'c1-1', image: asset('/images/574577017_122175993854461388_4896917555204571284_n.jpg'), title: 'Supra Apex Drift RC' },
+  { id: 'c1-2', image: asset('/images/574577462_122175993824461388_8686605834491528472_n.jpg'), title: 'GT Speed Demon Drift' },
+  { id: 'c1-3', image: asset('/images/527879113_17964801899952595_5964286608704454038_n.jpg'), title: 'Nismo Pro Drift Turbo' },
+  { id: 'c1-4', image: asset('/images/522387787_17963236529952595_1550043071966160496_n.jpg'), title: 'Rock Crawler 4x4 Beast' },
+  { id: 'c1-5', image: asset('/images/520463185_17962437248952595_8312504322118179750_n.jpg'), title: 'Desert Storm Rally Pro' },
 ];
 
 const COL2: NftCardItem[] = [
-  { id: 'c2-1', image: '/images/515165763_17961184145952595_8500447883130795786_n.jpg', title: 'Wild Mud Buggy Extreme' },
-  { id: 'c2-2', image: '/images/516232143_17961184094952595_7183067297816738076_n.jpg', title: 'BigBoyz Monster Titan' },
-  { id: 'c2-3', image: '/images/491507343_17952670562952595_6303001782808274531_n.jpg', title: 'Grave Digger RC Monster' },
-  { id: 'c2-4', image: '/images/491441136_17952670526952595_7233438508814282228_n.jpg', title: 'Thunder Beast 4WD Truck' },
-  { id: 'c2-5', image: '/images/489415892_17951294966952595_4830051359173161620_n.jpg', title: 'Supra Apex Drift RC' },
+  { id: 'c2-1', image: asset('/images/515165763_17961184145952595_8500447883130795786_n.jpg'), title: 'Wild Mud Buggy Extreme' },
+  { id: 'c2-2', image: asset('/images/516232143_17961184094952595_7183067297816738076_n.jpg'), title: 'BigBoyz Monster Titan' },
+  { id: 'c2-3', image: asset('/images/491507343_17952670562952595_6303001782808274531_n.jpg'), title: 'Grave Digger RC Monster' },
+  { id: 'c2-4', image: asset('/images/491441136_17952670526952595_7233438508814282228_n.jpg'), title: 'Thunder Beast 4WD Truck' },
+  { id: 'c2-5', image: asset('/images/489415892_17951294966952595_4830051359173161620_n.jpg'), title: 'Supra Apex Drift RC' },
 ];
 
 const COL3: NftCardItem[] = [
-  { id: 'c3-1', image: '/images/522387787_17963236529952595_1550043071966160496_n.jpg', title: 'Rock Crawler 4x4 Beast' },
-  { id: 'c3-2', image: '/images/516232143_17961184094952595_7183067297816738076_n.jpg', title: 'BigBoyz Monster Titan' },
-  { id: 'c3-3', image: '/images/574577462_122175993824461388_8686605834491528472_n.jpg', title: 'GT Speed Demon Drift' },
-  { id: 'c3-4', image: '/images/520463185_17962437248952595_8312504322118179750_n.jpg', title: 'Desert Storm Rally Pro' },
-  { id: 'c3-5', image: '/images/491507343_17952670562952595_6303001782808274531_n.jpg', title: 'Grave Digger RC Monster' },
+  { id: 'c3-1', image: asset('/images/522387787_17963236529952595_1550043071966160496_n.jpg'), title: 'Rock Crawler 4x4 Beast' },
+  { id: 'c3-2', image: asset('/images/516232143_17961184094952595_7183067297816738076_n.jpg'), title: 'BigBoyz Monster Titan' },
+  { id: 'c3-3', image: asset('/images/574577462_122175993824461388_8686605834491528472_n.jpg'), title: 'GT Speed Demon Drift' },
+  { id: 'c3-4', image: asset('/images/520463185_17962437248952595_8312504322118179750_n.jpg'), title: 'Desert Storm Rally Pro' },
+  { id: 'c3-5', image: asset('/images/491507343_17952670562952595_6303001782808274531_n.jpg'), title: 'Grave Digger RC Monster' },
 ];
 
 const COL4: NftCardItem[] = [
-  { id: 'c4-1', image: '/images/491441136_17952670526952595_7233438508814282228_n.jpg', title: 'Thunder Beast 4WD Truck' },
-  { id: 'c4-2', image: '/images/527879113_17964801899952595_5964286608704454038_n.jpg', title: 'Nismo Pro Drift Turbo' },
-  { id: 'c4-3', image: '/images/515165763_17961184145952595_8500447883130795786_n.jpg', title: 'Wild Mud Buggy Extreme' },
-  { id: 'c4-4', image: '/images/574577017_122175993854461388_4896917555204571284_n.jpg', title: 'Supra Apex Drift RC' },
-  { id: 'c4-5', image: '/images/489415892_17951294966952595_4830051359173161620_n.jpg', title: 'Rock Crawler 4x4 Beast' },
+  { id: 'c4-1', image: asset('/images/491441136_17952670526952595_7233438508814282228_n.jpg'), title: 'Thunder Beast 4WD Truck' },
+  { id: 'c4-2', image: asset('/images/527879113_17964801899952595_5964286608704454038_n.jpg'), title: 'Nismo Pro Drift Turbo' },
+  { id: 'c4-3', image: asset('/images/515165763_17961184145952595_8500447883130795786_n.jpg'), title: 'Wild Mud Buggy Extreme' },
+  { id: 'c4-4', image: asset('/images/574577017_122175993854461388_4896917555204571284_n.jpg'), title: 'Supra Apex Drift RC' },
+  { id: 'c4-5', image: asset('/images/489415892_17951294966952595_4830051359173161620_n.jpg'), title: 'Rock Crawler 4x4 Beast' },
 ];
 
 const dup2 = (list: NftCardItem[]) => [...list, ...list];

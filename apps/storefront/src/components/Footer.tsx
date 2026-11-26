@@ -1,3 +1,4 @@
+import { appPath, asset } from '../koko/paths';
 import React from 'react';
 import { Instagram, Facebook, Phone } from 'lucide-react';
 import { getLiveStoreSettings, whatsappLink } from '../services/settingsService';
@@ -52,7 +53,7 @@ export const Footer: React.FC = () => {
           {/* Brand Col */}
           <div className="lg:col-span-4 flex flex-col justify-start">
             <div className="flex items-center gap-2">
-              <img src={storeSettings.logo || '/images/logo.png'} alt={brand} className="w-7 h-7 object-contain rounded-md" />
+              <img src={storeSettings.logo || asset('/images/logo.png')} alt={brand} className="w-7 h-7 object-contain rounded-md" />
               <span className="text-white font-bold text-base md:text-lg tracking-tight">{brand}</span>
             </div>
             {storeSettings.brandTagline && (
@@ -101,7 +102,7 @@ export const Footer: React.FC = () => {
               </h4>
               <ul className="space-y-1.5 sm:space-y-2 text-xs text-neutral-400">
                 <li><a href="#contact" className="hover:text-[#d8f946] transition-colors">تواصل معنا</a></li>
-                <li><a href="/track" className="hover:text-[#d8f946] transition-colors">متابعة طلبك</a></li>
+                <li><a href={appPath('/track')}className="hover:text-[#d8f946] transition-colors">متابعة طلبك</a></li>
                 <li><a href="#contact" className="hover:text-[#d8f946] transition-colors">طرق الدفع والتوصيل</a></li>
                 <li><a href="#contact" className="hover:text-[#d8f946] transition-colors">المعاينة والتجربة</a></li>
               </ul>

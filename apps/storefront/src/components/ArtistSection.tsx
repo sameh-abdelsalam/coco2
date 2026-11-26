@@ -1,3 +1,4 @@
+import { asset } from '../koko/paths';
 import React from 'react';
 import { ArrowLeft, CheckCircle2, Award, Sparkles } from 'lucide-react';
 
@@ -118,7 +119,7 @@ export const ArtistSection: React.FC = () => {
               {/* Layer 1 (Primary Image Box with Dashed Border) */}
               <div className="relative w-full h-full rounded-3xl overflow-hidden border-2 border-dashed border-[#d8f946] bg-[#101012] shadow-2xl shadow-black/80 group">
                 <img
-                  src="/images/489415892_17951294966952595_4830051359173161620_n.jpg"
+                  src={asset('/images/489415892_17951294966952595_4830051359173161620_n.jpg')}
                   alt="من نحن • BigBoyz RC"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain p-2 transition-transform duration-700 ease-out group-hover:scale-105"
