@@ -103,9 +103,19 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 }
 
 func (s *PGStore) FindUserByEmail(ctx context.Context, email string) (User, error) {
-	// Login lookup resolves tenant from email; query runs outside RLS or via security-definer/bypass.
+	// Login finds the tenant from the email, before any tenant is known. Row-level security is
+	// forced (migration 0008), so this one read turns on the login_lookup_users policy for its
+	// own transaction only.
 	var u User
-	err := s.pool.QueryRow(ctx,
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return User{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, "SELECT set_config('app.login_lookup', 'on', true)"); err != nil {
+		return User{}, err
+	}
+	err = tx.QueryRow(ctx,
 		`SELECT id, tenant_id, name, email, password_hash, role, active FROM users WHERE email = $1`,
 		email,
 	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active)

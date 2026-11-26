@@ -1,0 +1,259 @@
+package orders
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/url"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/money"
+	"koko/services/api/internal/platform/testdb"
+)
+
+// Tests against a real PostgreSQL (GitHub Actions). Skipped without TEST_DATABASE_URL.
+
+func newTenant(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
+	t.Helper()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(context.Background(), "متجر "+suffix, "store-"+suffix,
+		"المالك", "owner-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatalf("register tenant: %v", err)
+	}
+	return u.TenantID
+}
+
+// fixtureCases are the dashboard's sample return cases; the store reads them like it will read
+// the real table in O6, so refund rules match the dashboard.
+func fixtureCases(t *testing.T) []ReturnCaseMoney {
+	t.Helper()
+	var cases []ReturnCaseMoney
+	for _, raw := range loadParityFixture(t).ReturnCases {
+		var c ReturnCaseMoney
+		if err := json.Unmarshal(raw, &c); err != nil {
+			t.Fatalf("decode return case: %v", err)
+		}
+		cases = append(cases, c)
+	}
+	return cases
+}
+
+// seedFixture saves the 38 sample orders through the same write path the API uses. Order ids
+// change to database ids, so the sample return cases are pointed at the saved ids.
+func seedFixture(t *testing.T, s *Store, tid uuid.UUID) []FullOrder {
+	t.Helper()
+	f := loadParityFixture(t)
+	cases := fixtureCases(t)
+	s.returnCases = func(context.Context, pgx.Tx, uuid.UUID) ([]ReturnCaseMoney, error) { return cases, nil }
+	var saved []FullOrder
+	ctx := context.Background()
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		for _, fo := range f.Orders {
+			var o FullOrder
+			if err := json.Unmarshal(fo.Input, &o); err != nil {
+				return err
+			}
+			sampleID := o.ID
+			o, d := derive(o, RuleContext{ReturnCases: cases})
+			id, err := insertOrder(ctx, tx, tid, o, d)
+			if err != nil {
+				return err
+			}
+			o.ID = id
+			for i := range cases {
+				if cases[i].OrderID == sampleID {
+					cases[i].OrderID = id
+				}
+			}
+			if err := replaceItems(ctx, tx, tid, id, o.Items); err != nil {
+				return err
+			}
+			if err := appendLedger(ctx, tx, tid, id, o.Ledger, time.Now()); err != nil {
+				return err
+			}
+			if err := appendHistory(ctx, tx, tid, id, o.History, time.Now()); err != nil {
+				return err
+			}
+			saved = append(saved, o)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("seed fixture: %v", err)
+	}
+	return saved
+}
+
+func TestStoreRoundTripKeepsParity(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	saved := seedFixture(t, s, tid)
+	f := loadParityFixture(t)
+	ctx := context.Background()
+
+	for i, o := range saved {
+		v, err := s.Get(ctx, tid, o.ID)
+		if err != nil {
+			t.Fatalf("get %s: %v", o.OrderNumber, err)
+		}
+		e := f.Orders[i].Expected
+		if v.StatusView != e.StatusView || v.PaymentStatus != e.PaymentStatus || v.PaidAmount != money.FromEGP(e.PaidAmount) {
+			t.Errorf("%s after saving: status %s/%s paid %v, want %s/%s %v", o.OrderNumber,
+				v.StatusView, v.PaymentStatus, v.PaidAmount, e.StatusView, e.PaymentStatus, e.PaidAmount)
+		}
+		if len(v.Items) != len(o.Items) || len(v.Ledger) != len(o.Ledger) || len(v.History) != len(o.History) {
+			t.Errorf("%s lost child rows: items %d/%d ledger %d/%d history %d/%d", o.OrderNumber,
+				len(v.Items), len(o.Items), len(v.Ledger), len(o.Ledger), len(v.History), len(o.History))
+		}
+		if len(v.Actions) != len(e.Actions) {
+			t.Errorf("%s actions: got %d, want %d", o.OrderNumber, len(v.Actions), len(e.Actions))
+		}
+	}
+}
+
+func TestListTabsCountsAndPages(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	seedFixture(t, s, tid)
+	f := loadParityFixture(t)
+	ctx := context.Background()
+
+	want := TabCounts{"all": len(f.Orders)}
+	for _, fo := range f.Orders {
+		want[fo.Expected.StatusView]++
+		if fo.Expected.NeedsActionReason != nil {
+			want["needs_action"]++
+		}
+		if fo.Expected.WaitsForTransfer {
+			want["waiting_payment"]++
+		}
+	}
+	list := func(q string) Page {
+		t.Helper()
+		v, _ := url.ParseQuery(q)
+		p, err := s.List(ctx, tid, ParseListParams(v, time.Now(), s.loc))
+		if err != nil {
+			t.Fatalf("list %q: %v", q, err)
+		}
+		return p
+	}
+
+	first := list("")
+	for tab, n := range want {
+		if first.TabCounts[tab] != n {
+			t.Errorf("tab %s: got %d, want %d", tab, first.TabCounts[tab], n)
+		}
+	}
+	if first.Total != 38 || len(first.Orders) != defaultPageSize {
+		t.Errorf("first page: total %d, rows %d", first.Total, len(first.Orders))
+	}
+	if p := list("limit=25&page=2"); len(p.Orders) != 13 || p.Total != 38 {
+		t.Errorf("page 2 of 25: got %d rows of %d, want 13 of 38", len(p.Orders), p.Total)
+	}
+	for tab, n := range want {
+		if tab == "all" {
+			continue
+		}
+		if p := list("limit=200&tab=" + tab); p.Total != n {
+			t.Errorf("tab=%s lists %d, want %d", tab, p.Total, n)
+		}
+	}
+	if p := list("search=" + url.QueryEscape(f.Orders[0].Expected.StatusView)); p.Total != 0 {
+		t.Errorf("search for a status id should match nothing, got %d", p.Total)
+	}
+}
+
+func TestCreateNumbersAndValidates(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+
+	req := CreateRequest{
+		CustomerName: "منى أحمد", CustomerPhone: "01012345678", CustomerGovernorate: "القاهرة",
+		CustomerAddress: "شارع التحرير، الدقي", Items: []OrderItem{{Name: "حقيبة", Quantity: 2, UnitPrice: 20000}},
+		Total: 45000, ShippingFee: 5000, Carrier: "bosta", CarrierLabel: "بوسطة", PaymentPlan: "cod",
+	}
+	a, err := s.Create(ctx, tid, req, "المالك")
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	b, err := s.Create(ctx, tid, req, "المالك")
+	if err != nil {
+		t.Fatalf("create second: %v", err)
+	}
+	if a.OrderNumber != "#ORD-10401" || b.OrderNumber != "#ORD-10402" {
+		t.Errorf("numbers: %s, %s", a.OrderNumber, b.OrderNumber)
+	}
+	if a.StatusView != "new" || a.NeedsActionReason != "بانتظار تأكيدك" || a.MoneySummary.DueOnDelivery != 45000 {
+		t.Errorf("new order: %s %q due %v", a.StatusView, a.NeedsActionReason, a.MoneySummary.DueOnDelivery)
+	}
+	if len(a.History) != 1 || a.History[0].Kind != "created" {
+		t.Errorf("history: %+v", a.History)
+	}
+
+	bad := req
+	bad.CustomerPhone = "0123"
+	bad.Items = nil
+	_, err = s.Create(ctx, tid, bad, "المالك")
+	var ve *ValidationError
+	if !errors.As(err, &ve) || ve.Fields["phone"] == "" || ve.Fields["products"] == "" {
+		t.Fatalf("want phone and products errors, got %v", err)
+	}
+
+	wallet := req
+	wallet.PaymentPlan = "wallet"
+	wallet.Transfer = &struct {
+		Channel   string `json:"channel"`
+		Arrived   bool   `json:"arrived"`
+		Reference string `json:"reference"`
+	}{Channel: "vodafone_cash"}
+	w, err := s.Create(ctx, tid, wallet, "المالك")
+	if err != nil {
+		t.Fatalf("create wallet: %v", err)
+	}
+	if w.PaymentStatus != "awaiting_transfer" || w.Transfer == nil || w.Transfer.Amount != 45000 {
+		t.Errorf("wallet order: %s %+v", w.PaymentStatus, w.Transfer)
+	}
+}
+
+func TestUpdateAndDelete(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o, err := s.Create(ctx, tid, CreateRequest{
+		CustomerName: "سارة", CustomerPhone: "01112345678", CustomerGovernorate: "الجيزة", CustomerAddress: "الهرم",
+		Items: []OrderItem{{Name: "عباية", Quantity: 1, UnitPrice: 30000}}, Total: 35000, ShippingFee: 5000,
+		Carrier: "bosta", PaymentPlan: "cod",
+	}, "المالك")
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	u, err := s.Update(ctx, tid, o.ID, UpdateRequest{
+		CustomerName: "سارة علي", CustomerPhone: "01112345678", CustomerGovernorate: "الجيزة", CustomerAddress: "الهرم",
+		Items: []OrderItem{{Name: "عباية", Quantity: 2, UnitPrice: 30000}}, ShippingFee: 6000,
+	}, "المالك")
+	if err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	if u.Total != 66000 || u.CustomerName != "سارة علي" || u.ItemsCount != 2 || len(u.History) != 2 {
+		t.Errorf("after edit: total %v name %s count %d history %d", u.Total, u.CustomerName, u.ItemsCount, len(u.History))
+	}
+	if err := s.Delete(ctx, tid, o.ID); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if _, err := s.Get(ctx, tid, o.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("deleted order still found: %v", err)
+	}
+}

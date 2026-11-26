@@ -6,16 +6,17 @@ import (
 	"time"
 
 	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/money"
 )
 
 type IncomingTransfer struct {
-	ID         string  `json:"id"`
-	Channel    string  `json:"channel"`
-	Amount     float64 `json:"amount"`
-	Reference  string  `json:"reference"`
-	From       string  `json:"from"`
-	ReceivedAt string  `json:"receivedAt"`
-	OrderID    string  `json:"orderId,omitempty"`
+	ID         string         `json:"id"`
+	Channel    string         `json:"channel"`
+	Amount     money.Piasters `json:"amount"`
+	Reference  string         `json:"reference"`
+	From       string         `json:"from"`
+	ReceivedAt string         `json:"receivedAt"`
+	OrderID    string         `json:"orderId,omitempty"`
 }
 
 // SubmitTransferReference records the customer's transaction reference and moves state to checking.
@@ -58,11 +59,11 @@ func AutoMatchTransfers(ords []*orders.FullOrder, incoming []*IncomingTransfer, 
 		}
 		msg.OrderID = o.ID
 		o.Transfer.State = "matched"
-		o.Ledger = append(o.Ledger, orders.NewMoneyEntry("transfer", msg.Amount, msg.Channel, msg.Reference, "auto", "", 0))
+		o.Ledger = append(o.Ledger, orders.NewMoneyEntry(orders.MoneyEntry{Kind: "transfer", Amount: msg.Amount, Channel: msg.Channel, Reference: msg.Reference, By: "auto"}, now))
 		o.History = append(o.History, orders.OrderEvent{
 			At:   now.UTC().Format(time.RFC3339),
 			Kind: "money",
-			Text: fmt.Sprintf("تأكد التحويل تلقائيًا: %.0f ج.م عبر %s، رقم العملية %s", msg.Amount, msg.Channel, msg.Reference),
+			Text: fmt.Sprintf("تأكد التحويل تلقائيًا: %s عبر %s، رقم العملية %s", msg.Amount.Format(), msg.Channel, msg.Reference),
 		})
 		*o = orders.WithDerived(*o)
 		matchedOrderIDs = append(matchedOrderIDs, o.ID)

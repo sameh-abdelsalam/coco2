@@ -1,0 +1,245 @@
+package orders
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/customers"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/discounts"
+	"koko/services/api/internal/platform/money"
+)
+
+// ErrNotFound is returned when the order does not exist for this store.
+var ErrNotFound = errors.New("هذا الطلب غير موجود. ربما حُذف.")
+
+// ValidationError carries field messages for a 422 answer.
+type ValidationError struct{ Fields FieldErrors }
+
+func (e *ValidationError) Error() string { return "validation" }
+
+func mapErr(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
+}
+
+// Store saves and reads orders in PostgreSQL. Every call runs in one tenant transaction.
+type Store struct {
+	pool *pgxpool.Pool
+	now  func() time.Time
+	loc  *time.Location // the store's day boundaries for period filters
+	// returnCases reads the open return cases the refund rules need. Return cases move to the
+	// backend in phase O6, which sets this to read them; until then there are none.
+	returnCases func(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]ReturnCaseMoney, error)
+}
+
+// NewStore returns the orders store. Days are counted in Cairo time.
+func NewStore(pool *pgxpool.Pool) *Store {
+	loc, err := time.LoadLocation("Africa/Cairo")
+	if err != nil {
+		loc = time.FixedZone("EET", 2*60*60)
+	}
+	none := func(context.Context, pgx.Tx, uuid.UUID) ([]ReturnCaseMoney, error) { return nil, nil }
+	return &Store{pool: pool, now: time.Now, loc: loc, returnCases: none}
+}
+
+// ruleContext reads what the rules need from outside the order. WhatsApp linking arrives in
+// phase O4; until then WhatsApp counts as not linked.
+func (s *Store) ruleContext(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (RuleContext, error) {
+	cases, err := s.returnCases(ctx, tx, tid)
+	return RuleContext{ReturnCases: cases}, err
+}
+
+// Page is one page of the order list.
+type Page struct {
+	Orders    []OrderView `json:"orders"`
+	Total     int         `json:"total"`
+	Page      int         `json:"page"`
+	PageSize  int         `json:"pageSize"`
+	TabCounts TabCounts   `json:"tabCounts"`
+}
+
+// List returns one page of orders matching the filters, newest first, with the tab counters.
+func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, error) {
+	page := Page{Orders: []OrderView{}, Page: p.Page, PageSize: p.Limit, TabCounts: TabCounts{}}
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		where, args := p.whereClause()
+		args[0] = tid
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM orders WHERE `+where, args...).Scan(&page.Total); err != nil {
+			return err
+		}
+		args = append(args, p.Limit, (p.Page-1)*p.Limit)
+		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT %s FROM orders WHERE %s ORDER BY created_at DESC, id LIMIT $%d OFFSET $%d`,
+			orderColumns, where, len(args)-1, len(args)), args...)
+		if err != nil {
+			return err
+		}
+		var list []FullOrder
+		for rows.Next() {
+			o, err := scanOrder(rows)
+			if err != nil {
+				rows.Close()
+				return err
+			}
+			list = append(list, o)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if err := loadChildren(ctx, tx, list); err != nil {
+			return err
+		}
+		rc, err := s.ruleContext(ctx, tx, tid)
+		if err != nil {
+			return err
+		}
+		for _, o := range list {
+			page.Orders = append(page.Orders, viewOf(o, rc))
+		}
+		counts, err := tx.Query(ctx, tabCountsQuery, tid)
+		if err != nil {
+			return err
+		}
+		defer counts.Close()
+		for counts.Next() {
+			var tab string
+			var n int
+			if err := counts.Scan(&tab, &n); err != nil {
+				return err
+			}
+			page.TabCounts[tab] = n
+		}
+		return counts.Err()
+	})
+	return page, err
+}
+
+// Get returns one order with everything the dashboard shows for it.
+func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (OrderView, error) {
+	var v OrderView
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		o, err := loadOrder(ctx, tx, tid, id, false)
+		if err != nil {
+			return err
+		}
+		rc, err := s.ruleContext(ctx, tx, tid)
+		if err != nil {
+			return err
+		}
+		v = viewOf(o, rc)
+		return nil
+	})
+	return v, err
+}
+
+// Create validates and saves a new order: the order, its products, the first money line (a
+// transfer that already arrived), the discount use and the creation line of its activity log.
+func (s *Store) Create(ctx context.Context, tid uuid.UUID, req CreateRequest, actor string) (OrderView, error) {
+	if errs := req.Validate(); len(errs) > 0 {
+		return OrderView{}, &ValidationError{Fields: errs}
+	}
+	var v OrderView
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		now := s.now()
+		var codeDiscount money.Piasters
+		if req.DiscountCode != "" {
+			amount, blocked, err := discounts.UseInTx(ctx, tx, tid, req.DiscountCode, req.ProductsSubtotal(), now.In(s.loc).Format("2006-01-02"))
+			if err != nil {
+				return err
+			}
+			if blocked != "" {
+				return &ValidationError{Fields: FieldErrors{"coupon": blocked}}
+			}
+			codeDiscount = amount
+		}
+		timeout, err := transferTimeout(ctx, tx, tid)
+		if err != nil {
+			return err
+		}
+		o := req.newOrder(codeDiscount, now.Add(timeout).UTC().Format(time.RFC3339))
+		if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
+			return err
+		}
+		o.Date = now.In(s.loc).Format("2006/01/02 15:04")
+		if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
+			return err
+		}
+		rc, err := s.ruleContext(ctx, tx, tid)
+		if err != nil {
+			return err
+		}
+		o, d := derive(o, rc)
+		if o.ID, err = insertOrder(ctx, tx, tid, o, d); err != nil {
+			return err
+		}
+		if err := replaceItems(ctx, tx, tid, o.ID, o.Items); err != nil {
+			return err
+		}
+		if err := appendLedger(ctx, tx, tid, o.ID, o.Ledger, now); err != nil {
+			return err
+		}
+		created := []OrderEvent{{Kind: "created", Text: fmt.Sprintf("أُنشئ الطلب يدويًا (%s)", actor)}}
+		if o.PreviousDue > 0 {
+			created = append(created, OrderEvent{Kind: "money", Text: fmt.Sprintf("أُضيف %s مستحق على العميل من مرتجع سابق", o.PreviousDue.Format())})
+		}
+		if err := appendHistory(ctx, tx, tid, o.ID, created, now); err != nil {
+			return err
+		}
+		saved, err := loadOrder(ctx, tx, tid, o.ID, false)
+		if err != nil {
+			return err
+		}
+		v = viewOf(saved, rc)
+		return nil
+	})
+	return v, err
+}
+
+// transferTimeout is how long a wallet transfer may take (Settings > orders and payment).
+func transferTimeout(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (time.Duration, error) {
+	var minutes int
+	err := tx.QueryRow(ctx, `SELECT COALESCE((order_flow->>'transferTimeoutMinutes')::int, 10)
+		FROM store_settings WHERE tenant_id = $1`, tid).Scan(&minutes)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 10 * time.Minute, nil
+	}
+	return time.Duration(minutes) * time.Minute, err
+}
+
+// nextOrderNumber continues the store's numbering (#ORD-10401, #ORD-10402, ...). The tenant row
+// lock makes two orders created at the same moment get different numbers.
+func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, error) {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM tenants WHERE id = $1 FOR UPDATE`, tid); err != nil {
+		return "", err
+	}
+	var last int
+	err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(substring(order_number FROM '[0-9]+$')::int), 10400)
+		FROM orders WHERE tenant_id = $1`, tid).Scan(&last)
+	return fmt.Sprintf("#ORD-%d", last+1), err
+}
+
+// fillCustomerRecord copies the customer's history (by phone) onto the new order, as the
+// dashboard shows it in the customer accordion and uses for the delivery-rate rules.
+func fillCustomerRecord(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o *FullOrder) error {
+	var delivered, refused, open int
+	err := tx.QueryRow(ctx, `SELECT delivered_orders, refused_orders, open_orders FROM customers
+		WHERE tenant_id = $1 AND phone = $2`, tid, o.CustomerPhone).Scan(&delivered, &refused, &open)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	o.CustomerDeliveredOrders, o.CustomerRefusedOrders, o.CustomerOpenOrders = &delivered, &refused, &open
+	o.DeliverySuccessRate = customers.DeliveryRateOf(customers.Customer{DeliveredOrders: delivered, RefusedOrders: refused})
+	return nil
+}

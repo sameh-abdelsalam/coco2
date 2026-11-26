@@ -18,7 +18,9 @@ import (
 	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/discounts"
+	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/migrations"
@@ -66,6 +68,7 @@ func main() {
 	catalogHandler := catalog.NewHandler(catalog.NewPGStore(pool))
 	customersHandler := customers.NewHandler(customers.NewPGStore(pool))
 	discountsHandler := discounts.NewHandler(discounts.NewPGStore(pool))
+	ordersHandler := orders.NewHandler(orders.NewStore(pool), authHandler)
 
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
@@ -93,10 +96,13 @@ func main() {
 			r.Get("/auth/me", authHandler.Me)
 
 			r.Route("/admin", func(r chi.Router) {
+				// A write sent again with the same Idempotency-Key gets the first answer back.
+				r.Use(idempotency.Middleware(pool, auth.TenantID))
 				r.Post("/pin/verify", authHandler.VerifyOwnerPIN)
 				catalogHandler.Routes(r)
 				customersHandler.Routes(r)
 				discountsHandler.Routes(r)
+				ordersHandler.Routes(r)
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))

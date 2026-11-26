@@ -1,6 +1,12 @@
 package orders
 
-import "math"
+import (
+	"time"
+
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/platform/money"
+)
 
 var PaymentStatusLabels = map[string]string{
 	"unpaid":                "الدفع عند الاستلام",
@@ -13,43 +19,24 @@ var PaymentStatusLabels = map[string]string{
 	"refunded":              "تم استرداد المبلغ للعميل",
 }
 
-var DeliveryStatusLabels = map[string]string{
-	"new":                   "جديد",
-	"confirmed":             "تم التأكيد",
-	"processing":            "قيد التجهيز",
-	"shipped":               "تم الشحن",
-	"delivered":             "تم التوصيل",
-	"cancelled_before_ship": "ملغي قبل الشحن",
-	"delivery_refused":      "تم الرفض",
-	"partial_return":        "مرتجع جزئي",
-	"full_return":           "مرتجع كامل",
-	"exchanged":             "تم الاستبدال",
-	"lost":                  "شحنة مفقودة أو تالفة",
+// Labels of the money movements, same as MONEY_KIND_LABELS in the dashboard's ledger.ts.
+var MoneyKindLabels = map[string]string{
+	"transfer":      "تحويل من العميل",
+	"credit":        "رصيد من قطع مرتجعة",
+	"cod_collected": "حصّله المندوب",
+	"refund":        "رد للعميل",
+	"remittance":    "ورّدته شركة الشحن",
+	"compensation":  "تعويض من شركة الشحن",
+	"charge":        "مبلغ محصّل من العميل على مرتجع",
 }
 
-var StatusViewLabels = map[string]string{
-	"new":                 "جديد",
-	"confirmation_failed": "فشل التأكيد التلقائي",
-	"payment_failed":      "فشل الدفع الإلكتروني من المتجر",
-	"confirmed_manual":    "تم التأكيد يدويًا",
-	"confirmed_auto":      "تم التأكيد تلقائيًا",
-	"cancelled_manual":    "إلغاء يدوي قبل الشحن",
-	"cancelled_auto":      "إلغاء تلقائي قبل الشحن",
-	"processing":          "قيد التجهيز",
-	"shipped":             "تم الشحن",
-	"delivered":           "تم التوصيل",
-	"delivery_refused":    "تم الرفض",
-	"full_return":         "مرتجع كامل",
-	"partial_return":      "مرتجع جزئي",
-	"exchanged":           "تم الاستبدال",
-	"lost":                "شحنة مفقودة أو تالفة",
-}
-
+// MoneySummary computes every number the order screens need from the ledger only, same as
+// moneySummary in ledger.ts.
 func MoneySummary(o FullOrder) MoneySummaryResult {
-	var transferred, collected, refunded, remittedGross, remittanceFees, compensation, charges float64
+	var transferred, collected, refunded, remittedGross, remittanceFees, compensation, charges money.Piasters
 	for _, e := range o.Ledger {
 		switch e.Kind {
-		case "transfer", "credit":
+		case "transfer", "credit": // credit from returned pieces counts like money paid in advance
 			transferred += e.Amount
 		case "cod_collected":
 			collected += e.Amount
@@ -60,39 +47,28 @@ func MoneySummary(o FullOrder) MoneySummaryResult {
 			remittanceFees += e.Fee
 		case "compensation":
 			compensation += e.Amount
-		case "charge":
+		case "charge": // return-case shares: not part of the order price, so not in Net
 			charges += e.Amount
 		}
 	}
-
-	plan := o.PaymentPlan
-	if plan == "" {
-		if o.PaymentMethod == "online" {
-			plan = "wallet"
-		} else {
-			plan = "cod"
-		}
-	}
-
-	var prepaidRequired float64
+	plan := PaymentPlanOf(o)
+	var prepaidRequired money.Piasters
 	switch plan {
 	case "wallet":
 		prepaidRequired = o.Total
 	case "deposit":
-		prepaidRequired = math.Min(o.DepositAmount, o.Total)
+		prepaidRequired = min(o.DepositAmount, o.Total)
 	}
-
-	received := transferred + collected
 	return MoneySummaryResult{
 		Plan:            plan,
 		Transferred:     transferred,
 		Collected:       collected,
 		Refunded:        refunded,
-		Net:             received - refunded,
+		Net:             transferred + collected - refunded,
 		PrepaidRequired: prepaidRequired,
-		PrepaidMissing:  math.Max(prepaidRequired-transferred, 0),
-		DueOnDelivery:   math.Max(o.Total-transferred-collected, 0),
-		HeldByCarrier:   math.Max(collected-remittedGross, 0),
+		PrepaidMissing:  max(prepaidRequired-transferred, 0),
+		DueOnDelivery:   max(o.Total-transferred-collected, 0),
+		HeldByCarrier:   max(collected-remittedGross, 0),
 		RemittedNet:     remittedGross - remittanceFees,
 		RemittanceFees:  remittanceFees,
 		Compensation:    compensation,
@@ -100,6 +76,19 @@ func MoneySummary(o FullOrder) MoneySummaryResult {
 	}
 }
 
+// PaymentPlanOf is the order's payment plan, defaulting from the payment method.
+func PaymentPlanOf(o FullOrder) string {
+	if o.PaymentPlan != "" {
+		return o.PaymentPlan
+	}
+	if o.PaymentMethod == "online" {
+		return "wallet"
+	}
+	return "cod"
+}
+
+// DerivePaymentStatus is the payment status that matches the ledger and the transfer the order
+// waits for, same as derivePaymentStatus in ledger.ts.
 func DerivePaymentStatus(o FullOrder) string {
 	m := MoneySummary(o)
 	if m.Refunded > 0 {
@@ -127,38 +116,9 @@ func DerivePaymentStatus(o FullOrder) string {
 	return "unpaid"
 }
 
-func OrderStatusView(o FullOrder) string {
-	switch o.DeliveryStatus {
-	case "new":
-		if o.Transfer != nil && o.Transfer.State == "failed" {
-			return "payment_failed"
-		}
-		if o.Confirmation != nil && o.Confirmation.State == "no_reply" {
-			return "confirmation_failed"
-		}
-		return "new"
-	case "confirmed":
-		if o.ConfirmedBy == "auto" {
-			return "confirmed_auto"
-		}
-		return "confirmed_manual"
-	case "cancelled_before_ship":
-		if o.CancelledBy == "auto" {
-			return "cancelled_auto"
-		}
-		return "cancelled_manual"
-	default:
-		return o.DeliveryStatus
-	}
-}
-
-func WithDerived(o FullOrder) FullOrder {
-	ps := DerivePaymentStatus(o)
-	sv := OrderStatusView(o)
-	o.StatusView = sv
-	o.DeliveryStatusLabel = StatusViewLabels[sv]
-	o.PaymentStatus = ps
-	o.PaymentStatusLabel = PaymentStatusLabels[ps]
-	o.PaidAmount = MoneySummary(o).Transferred
-	return o
+// NewMoneyEntry is one ledger line with a fresh id and the current time, same as newEntry in ledger.ts.
+func NewMoneyEntry(e MoneyEntry, now time.Time) MoneyEntry {
+	e.ID = "mn_" + uuid.NewString()[:8]
+	e.At = now.UTC().Format(time.RFC3339Nano)
+	return e
 }

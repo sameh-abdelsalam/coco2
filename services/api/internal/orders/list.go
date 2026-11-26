@@ -1,0 +1,142 @@
+package orders
+
+import (
+	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Listing orders with the same tabs and filters as the dashboard's orders page
+// (orderMatchesTab and matchesOrderFilters in orders-list-config.ts).
+
+const (
+	defaultPageSize = 10 // ORDERS_PAGE_SIZE in the dashboard
+	maxPageSize     = 200
+)
+
+// ListParams are the list filters, read from the query string.
+type ListParams struct {
+	Tab            string // all | needs_action | waiting_payment | a shown status
+	Search         string
+	Period         string // today | yesterday | last_7_days | this_month | last_30_days | custom
+	From, To       time.Time
+	PaymentStatus  string
+	PaymentMethod  string // cod | online
+	CustomerStatus string // high_delivery | risky
+	Page, Limit    int
+}
+
+// ParseListParams reads the filters; unknown or empty values mean "all".
+func ParseListParams(q url.Values, now time.Time, loc *time.Location) ListParams {
+	p := ListParams{
+		Tab:            orAll(q.Get("tab")),
+		Search:         strings.TrimSpace(q.Get("search")),
+		Period:         q.Get("period"),
+		PaymentStatus:  orAll(q.Get("paymentStatus")),
+		PaymentMethod:  orAll(q.Get("paymentMethod")),
+		CustomerStatus: orAll(q.Get("customerStatus")),
+		Page:           atoiOr(q.Get("page"), 1),
+		Limit:          atoiOr(q.Get("limit"), defaultPageSize),
+	}
+	p.Page = max(p.Page, 1)
+	p.Limit = min(max(p.Limit, 1), maxPageSize)
+	p.From, p.To = periodRange(p.Period, q.Get("from"), q.Get("to"), now, loc)
+	return p
+}
+
+// periodRange returns the [from, to) window of a period, same presets as rangeForPeriod.
+// The zero times mean no limit.
+func periodRange(period, from, to string, now time.Time, loc *time.Location) (time.Time, time.Time) {
+	now = now.In(loc)
+	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	switch period {
+	case "today":
+		return day, day.AddDate(0, 0, 1)
+	case "yesterday":
+		return day.AddDate(0, 0, -1), day
+	case "last_7_days":
+		return day.AddDate(0, 0, -6), day.AddDate(0, 0, 1)
+	case "this_month":
+		first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc)
+		return first, first.AddDate(0, 1, 0)
+	case "last_30_days":
+		return day.AddDate(0, 0, -29), day.AddDate(0, 0, 1)
+	case "custom":
+		f, errF := time.ParseInLocation("2006-01-02", from, loc)
+		t, errT := time.ParseInLocation("2006-01-02", to, loc)
+		if errF == nil && errT == nil {
+			return f, t.AddDate(0, 0, 1)
+		}
+	}
+	return time.Time{}, time.Time{}
+}
+
+// whereClause builds the SQL filter of a list; $1 is always the tenant id.
+func (p ListParams) whereClause() (string, []any) {
+	conds := []string{"tenant_id = $1"}
+	args := []any{nil} // $1 is filled by the caller
+	add := func(cond string, v any) {
+		args = append(args, v)
+		conds = append(conds, fmt.Sprintf(cond, len(args)))
+	}
+	switch p.Tab {
+	case "all":
+	case "needs_action":
+		conds = append(conds, "needs_action_reason <> ''")
+	case "waiting_payment":
+		conds = append(conds, "waits_for_transfer")
+	default:
+		add("status_view = $%d", p.Tab)
+	}
+	if p.PaymentStatus != "all" {
+		add("payment_status = $%d", p.PaymentStatus)
+	}
+	if p.PaymentMethod == "cod" || p.PaymentMethod == "online" {
+		add("payment_method = $%d", p.PaymentMethod)
+	}
+	switch p.CustomerStatus {
+	case "high_delivery":
+		conds = append(conds, "delivery_success_rate >= 90")
+	case "risky":
+		conds = append(conds, "delivery_success_rate < 75")
+	}
+	if p.Search != "" {
+		args = append(args, "%"+escapeLike(strings.ToLower(p.Search))+"%")
+		n := len(args)
+		conds = append(conds, fmt.Sprintf(`(lower(order_number) LIKE $%[1]d OR lower(customer_name) LIKE $%[1]d
+			OR customer_phone LIKE $%[1]d OR lower(customer_city) LIKE $%[1]d OR lower(tracking_number) LIKE $%[1]d)`, n))
+	}
+	if !p.From.IsZero() {
+		add("created_at >= $%d", p.From)
+		add("created_at < $%d", p.To)
+	}
+	return strings.Join(conds, " AND "), args
+}
+
+// TabCounts are the counters on the status tabs, over all of the store's orders.
+type TabCounts map[string]int
+
+const tabCountsQuery = `SELECT 'all', COUNT(*) FROM orders WHERE tenant_id = $1
+	UNION ALL SELECT 'needs_action', COUNT(*) FROM orders WHERE tenant_id = $1 AND needs_action_reason <> ''
+	UNION ALL SELECT 'waiting_payment', COUNT(*) FROM orders WHERE tenant_id = $1 AND waits_for_transfer
+	UNION ALL SELECT status_view, COUNT(*) FROM orders WHERE tenant_id = $1 GROUP BY status_view`
+
+func orAll(s string) string {
+	if s == "" {
+		return "all"
+	}
+	return s
+}
+
+func atoiOr(s string, def int) int {
+	if n, err := strconv.Atoi(s); err == nil {
+		return n
+	}
+	return def
+}
+
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}

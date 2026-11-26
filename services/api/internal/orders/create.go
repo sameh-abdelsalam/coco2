@@ -1,0 +1,186 @@
+package orders
+
+import (
+	"strings"
+
+	"koko/services/api/internal/customers"
+	"koko/services/api/internal/platform/money"
+)
+
+// CreateRequest is a new order from the dashboard's create-order page.
+//
+// Until shipping rates and payment apps move to the backend (phase O5), the dashboard computes the
+// shipping fee, fees and total as it does today and sends them; the API checks the rest (customer,
+// products, payment plan, deposit, transfer, discount code) with the dashboard's messages.
+type CreateRequest struct {
+	Source      string `json:"source"`
+	SourceLabel string `json:"sourceLabel"`
+	SourceColor string `json:"sourceColor"`
+
+	CustomerName        string `json:"customerName"`
+	CustomerPhone       string `json:"customerPhone"`
+	CustomerAltPhone    string `json:"customerAltPhone"`
+	CustomerGovernorate string `json:"customerGovernorate"`
+	CustomerArea        string `json:"customerArea"`
+	CustomerAddress     string `json:"customerAddress"`
+	CustomerHasWhatsApp *bool  `json:"customerHasWhatsApp"`
+
+	Items []OrderItem `json:"items"`
+	Notes string      `json:"notes"`
+
+	Total        money.Piasters `json:"total"`
+	ShippingFee  money.Piasters `json:"shippingFee"`
+	PreviousDue  money.Piasters `json:"previousDue"`
+	DiscountCode string         `json:"discountCode"`
+
+	Carrier      string `json:"carrier"`
+	CarrierLabel string `json:"carrierLabel"`
+
+	PaymentPlan    string         `json:"paymentPlan"` // cod | wallet | deposit
+	PaymentChannel string         `json:"paymentChannel"`
+	DepositAmount  money.Piasters `json:"depositAmount"`
+	// Transfer is set for wallet and deposit plans: the wallet used, and whether the money has
+	// already arrived (then Reference is the transaction number).
+	Transfer *struct {
+		Channel   string `json:"channel"`
+		Arrived   bool   `json:"arrived"`
+		Reference string `json:"reference"`
+	} `json:"transfer"`
+}
+
+// FieldErrors maps a form field to its message, the same keys the create page uses.
+type FieldErrors map[string]string
+
+// ProductsSubtotal is the price of the products before discounts and fees.
+func (r CreateRequest) ProductsSubtotal() money.Piasters {
+	var s money.Piasters
+	for _, it := range r.Items {
+		s += it.UnitPrice * money.Piasters(it.Quantity)
+	}
+	return s
+}
+
+// Validate checks the request with the create page's messages (CreateOrderPage and
+// use-order-payment.ts). The discount code is checked against the database when saving.
+func (r CreateRequest) Validate() FieldErrors {
+	e := FieldErrors{}
+	if !customers.IsEgyptMobile(r.CustomerPhone) {
+		e["phone"] = customers.PhoneError
+	}
+	if r.CustomerAltPhone != "" && !customers.IsEgyptMobile(r.CustomerAltPhone) {
+		e["altPhone"] = customers.PhoneError
+	}
+	if strings.TrimSpace(r.CustomerName) == "" {
+		e["name"] = "اكتب اسم العميل."
+	}
+	if r.CustomerGovernorate == "" {
+		e["governorate"] = "اختر المحافظة."
+	}
+	if strings.TrimSpace(r.CustomerAddress) == "" {
+		e["address"] = "اكتب العنوان بالتفصيل."
+	}
+	if len(r.Items) == 0 {
+		e["products"] = "أضف منتجًا واحدًا على الأقل."
+	}
+	for _, it := range r.Items {
+		if strings.TrimSpace(it.Name) == "" || it.Quantity < 1 || it.UnitPrice < 0 {
+			e["products"] = "راجع المنتجات: الكمية واحد على الأقل والسعر صحيح."
+		}
+	}
+	if r.Carrier == "" {
+		e["carrier"] = "ثبّت طريقة شحن من إدارة الشحن أولًا، ثم اخترها هنا."
+	}
+	if r.Total < 0 || r.ShippingFee < 0 || r.PreviousDue < 0 {
+		e["total"] = "المبالغ لا تكون بالسالب."
+	}
+	switch r.PaymentPlan {
+	case "cod":
+	case "wallet", "deposit":
+		if r.Transfer == nil || r.Transfer.Channel == "" {
+			e["method"] = "اختر طريقة التحويل."
+		} else if r.Transfer.Arrived && strings.TrimSpace(r.Transfer.Reference) == "" {
+			e["reference"] = "اكتب رقم العملية كما يظهر في رسالة التحويل."
+		}
+		if r.PaymentPlan == "deposit" {
+			if r.DepositAmount <= 0 {
+				e["deposit"] = "اكتب مبلغ الدفع الجزئي."
+			} else if r.DepositAmount >= r.Total {
+				e["deposit"] = "الدفع الجزئي أقل من إجمالي الطلب. اختر «تحويل المبلغ كاملًا» إذا كان سيحوّل الكل."
+			}
+		}
+	default:
+		e["method"] = "اختر طريقة الدفع."
+	}
+	return e
+}
+
+// newOrder builds the order to save from a valid request (number, date and id come from the store).
+func (r CreateRequest) newOrder(codeDiscount money.Piasters, transferDeadline string) FullOrder {
+	itemsCount := 0
+	names := make([]string, 0, len(r.Items))
+	for _, it := range r.Items {
+		itemsCount += it.Quantity
+		names = append(names, it.Name)
+	}
+	plan := r.PaymentPlan
+	method := "cod"
+	if plan == "wallet" {
+		method = "online"
+	}
+	source, label, color := r.Source, r.SourceLabel, r.SourceColor
+	if source == "" {
+		source, label = "direct", "بدون إعلان"
+	}
+	o := FullOrder{
+		Channel:             "manual",
+		Source:              source,
+		SourceLabel:         label,
+		SourceColor:         color,
+		CustomerName:        strings.TrimSpace(r.CustomerName),
+		CustomerPhone:       strings.TrimSpace(r.CustomerPhone),
+		CustomerAltPhone:    strings.TrimSpace(r.CustomerAltPhone),
+		CustomerCity:        r.CustomerGovernorate,
+		CustomerGovernorate: r.CustomerGovernorate,
+		CustomerArea:        r.CustomerArea,
+		CustomerAddress:     strings.TrimSpace(r.CustomerAddress),
+		CustomerHasWhatsApp: r.CustomerHasWhatsApp,
+		DeliverySuccessRate: 100,
+		Items:               r.Items,
+		ItemsCount:          itemsCount,
+		ItemsSummary:        strings.Join(names, " + "),
+		Total:               r.Total,
+		Currency:            money.Currency,
+		PaymentMethod:       method,
+		PaymentPlan:         plan,
+		PaymentChannel:      r.PaymentChannel,
+		ShippingFee:         r.ShippingFee,
+		PreviousDue:         r.PreviousDue,
+		CodeDiscount:        codeDiscount,
+		DeliveryStatus:      "new",
+		Carrier:             r.Carrier,
+		CarrierLabel:        r.CarrierLabel,
+		TrackingNumber:      "-",
+		Notes:               strings.TrimSpace(r.Notes),
+		Confirmation:        &ConfirmationCheck{State: "manual", Channel: "manual"},
+	}
+	if codeDiscount > 0 {
+		o.DiscountCode = r.DiscountCode
+	}
+	if plan == "deposit" {
+		o.DepositAmount = min(r.DepositAmount, r.Total)
+	}
+	if plan != "cod" && r.Transfer != nil {
+		required := MoneySummary(o).PrepaidRequired
+		state := "awaiting"
+		if r.Transfer.Arrived {
+			state = "matched"
+		}
+		o.Transfer = &TransferCheck{State: state, Amount: required, Channel: r.Transfer.Channel, Deadline: transferDeadline,
+			Reference: strings.TrimSpace(r.Transfer.Reference)}
+		if r.Transfer.Arrived {
+			o.Ledger = []MoneyEntry{{Kind: "transfer", Amount: required, Channel: r.Transfer.Channel,
+				Reference: strings.TrimSpace(r.Transfer.Reference), By: "إدخال يدوي"}}
+		}
+	}
+	return o
+}

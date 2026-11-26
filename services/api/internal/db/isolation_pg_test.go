@@ -1,0 +1,96 @@
+package db_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/platform/testdb"
+)
+
+// Row-level security must be forced on every tenant table, so even the role that owns the
+// tables (the one the app connects with) cannot read another merchant's rows.
+func TestEveryTenantTableForcesRowSecurity(t *testing.T) {
+	pool := testdb.Open(t)
+	rows, err := pool.Query(context.Background(), `SELECT relname FROM pg_class
+		WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relrowsecurity AND NOT relforcerowsecurity`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		_ = rows.Scan(&name)
+		t.Errorf("table %s has row-level security but does not force it", name)
+	}
+}
+
+// One merchant never sees another's orders, even with no tenant filter in the query.
+// The test runs as a plain role (the CI database user is a superuser, which skips RLS).
+func TestTenantsCannotSeeEachOther(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	a, b := uuid.New(), uuid.New()
+	for _, tid := range []uuid.UUID{a, b} {
+		if _, err := pool.Exec(ctx, `INSERT INTO tenants (id, slug, name) VALUES ($1, $2, 'متجر')`, tid, "iso-"+tid.String()[:8]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	insert := func(tid uuid.UUID, number string) {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		_, _ = tx.Exec(ctx, `SELECT set_config('app.current_tenant_id', $1, true)`, tid.String())
+		if _, err := tx.Exec(ctx, `INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone)
+			VALUES ($1, $2, '', 'عميل', '01000000000')`, tid, number); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	insert(a, "#ISO-A")
+	insert(b, "#ISO-B")
+
+	if _, err := pool.Exec(ctx, `DO $$ BEGIN
+		IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'koko_rls_probe') THEN CREATE ROLE koko_rls_probe NOSUPERUSER; END IF;
+		END $$; GRANT SELECT ON orders TO koko_rls_probe`); err != nil {
+		t.Fatal(err)
+	}
+	seen := func(tid uuid.UUID) []string {
+		var out []string
+		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `SET LOCAL ROLE koko_rls_probe`); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `SELECT set_config('app.current_tenant_id', $1, true)`, tid.String()); err != nil {
+				return err
+			}
+			rows, err := tx.Query(ctx, `SELECT order_number FROM orders WHERE order_number LIKE '#ISO-%'`)
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var n string
+				_ = rows.Scan(&n)
+				out = append(out, n)
+			}
+			return rows.Err()
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if got := seen(a); len(got) != 1 || got[0] != "#ISO-A" {
+		t.Errorf("tenant A sees %v, want only #ISO-A", got)
+	}
+	if got := seen(b); len(got) != 1 || got[0] != "#ISO-B" {
+		t.Errorf("tenant B sees %v, want only #ISO-B", got)
+	}
+}

@@ -1,11 +1,13 @@
 package orders
 
+import "koko/services/api/internal/platform/money"
+
 type OrderItem struct {
-	Name      string  `json:"name"`
-	Variant   string  `json:"variant,omitempty"`
-	Quantity  int     `json:"quantity"`
-	UnitPrice float64 `json:"unitPrice"`
-	Image     string  `json:"image,omitempty"`
+	Name      string         `json:"name"`
+	Variant   string         `json:"variant,omitempty"`
+	Quantity  int            `json:"quantity"`
+	UnitPrice money.Piasters `json:"unitPrice"`
+	Image     string         `json:"image,omitempty"`
 }
 
 type OrderEvent struct {
@@ -15,25 +17,25 @@ type OrderEvent struct {
 }
 
 type MoneyEntry struct {
-	ID        string  `json:"id"`
-	At        string  `json:"at"`
-	Kind      string  `json:"kind"` // transfer | credit | cod_collected | refund | remittance | compensation | charge
-	Amount    float64 `json:"amount"`
-	Fee       float64 `json:"fee,omitempty"`
-	Channel   string  `json:"channel,omitempty"`
-	Reference string  `json:"reference,omitempty"`
-	By        string  `json:"by,omitempty"`
-	Note      string  `json:"note,omitempty"`
+	ID        string         `json:"id"`
+	At        string         `json:"at"`
+	Kind      string         `json:"kind"` // transfer | credit | cod_collected | refund | remittance | compensation | charge
+	Amount    money.Piasters `json:"amount"`
+	Fee       money.Piasters `json:"fee,omitempty"`
+	Channel   string         `json:"channel,omitempty"`
+	Reference string         `json:"reference,omitempty"`
+	By        string         `json:"by,omitempty"`
+	Note      string         `json:"note,omitempty"`
 }
 
 type TransferCheck struct {
-	State      string  `json:"state"` // awaiting | checking | matched | failed
-	Amount     float64 `json:"amount"`
-	Channel    string  `json:"channel"`
-	Deadline   string  `json:"deadline"`
-	Reference  string  `json:"reference,omitempty"`
-	FailReason string  `json:"failReason,omitempty"`
-	RemindedAt string  `json:"remindedAt,omitempty"`
+	State      string         `json:"state"` // awaiting | checking | matched | failed
+	Amount     money.Piasters `json:"amount"`
+	Channel    string         `json:"channel"`
+	Deadline   string         `json:"deadline"`
+	Reference  string         `json:"reference,omitempty"`
+	FailReason string         `json:"failReason,omitempty"`
+	RemindedAt string         `json:"remindedAt,omitempty"`
 }
 
 type ConfirmationCheck struct {
@@ -44,13 +46,13 @@ type ConfirmationCheck struct {
 }
 
 type LostRecord struct {
-	Kind          string   `json:"kind"`   // lost | damaged
-	Bearer        string   `json:"bearer"` // carrier | store | split
-	CarrierAmount *float64 `json:"carrierAmount,omitempty"`
-	GoodsCost     float64  `json:"goodsCost"`
-	ShippingCost  float64  `json:"shippingCost"`
-	Resolution    string   `json:"resolution,omitempty"` // resend | refund
-	ResendOrderID string   `json:"resendOrderId,omitempty"`
+	Kind          string          `json:"kind"`   // lost | damaged
+	Bearer        string          `json:"bearer"` // carrier | store | split
+	CarrierAmount *money.Piasters `json:"carrierAmount,omitempty"`
+	GoodsCost     money.Piasters  `json:"goodsCost"`
+	ShippingCost  money.Piasters  `json:"shippingCost"`
+	Resolution    string          `json:"resolution,omitempty"` // resend | refund
+	ResendOrderID string          `json:"resendOrderId,omitempty"`
 }
 
 type OrderAttribution struct {
@@ -85,7 +87,7 @@ type FullOrder struct {
 	DeliverySuccessRate     int                `json:"deliverySuccessRate"`
 	ItemsCount              int                `json:"itemsCount"`
 	ItemsSummary            string             `json:"itemsSummary"`
-	Total                   float64            `json:"total"`
+	Total                   money.Piasters     `json:"total"`
 	Currency                string             `json:"currency"`
 	PaymentMethod           string             `json:"paymentMethod"` // online | cod
 	PaymentStatus           string             `json:"paymentStatus"`
@@ -94,12 +96,12 @@ type FullOrder struct {
 	DeliveryStatusLabel     string             `json:"deliveryStatusLabel"`
 	StatusView              string             `json:"statusView,omitempty"`
 	PaymentPlan             string             `json:"paymentPlan,omitempty"` // cod | wallet | deposit
-	DepositAmount           float64            `json:"depositAmount,omitempty"`
+	DepositAmount           money.Piasters     `json:"depositAmount,omitempty"`
 	Transfer                *TransferCheck     `json:"transfer,omitempty"`
 	Ledger                  []MoneyEntry       `json:"ledger,omitempty"`
-	PreviousDue             float64            `json:"previousDue,omitempty"`
+	PreviousDue             money.Piasters     `json:"previousDue,omitempty"`
 	DiscountCode            string             `json:"discountCode,omitempty"`
-	CodeDiscount            float64            `json:"codeDiscount,omitempty"`
+	CodeDiscount            money.Piasters     `json:"codeDiscount,omitempty"`
 	ConfirmedBy             string             `json:"confirmedBy,omitempty"` // manual | auto
 	CancelledBy             string             `json:"cancelledBy,omitempty"` // manual | auto
 	Lost                    *LostRecord        `json:"lost,omitempty"`
@@ -107,8 +109,8 @@ type FullOrder struct {
 	StockHeld               bool               `json:"stockHeld,omitempty"`
 	Carrier                 string             `json:"carrier"`
 	PaymentChannel          string             `json:"paymentChannel,omitempty"`
-	PaidAmount              float64            `json:"paidAmount,omitempty"`
-	ShippingFee             float64            `json:"shippingFee,omitempty"`
+	PaidAmount              money.Piasters     `json:"paidAmount,omitempty"`
+	ShippingFee             money.Piasters     `json:"shippingFee,omitempty"`
 	CustomerHasWhatsApp     *bool              `json:"customerHasWhatsApp,omitempty"`
 	Notes                   string             `json:"notes,omitempty"`
 	CarrierLabel            string             `json:"carrierLabel"`
@@ -118,17 +120,17 @@ type FullOrder struct {
 }
 
 type MoneySummaryResult struct {
-	Plan            string  `json:"plan"`
-	Transferred     float64 `json:"transferred"`
-	Collected       float64 `json:"collected"`
-	Refunded        float64 `json:"refunded"`
-	Net             float64 `json:"net"`
-	PrepaidRequired float64 `json:"prepaidRequired"`
-	PrepaidMissing  float64 `json:"prepaidMissing"`
-	DueOnDelivery   float64 `json:"dueOnDelivery"`
-	HeldByCarrier   float64 `json:"heldByCarrier"`
-	RemittedNet     float64 `json:"remittedNet"`
-	RemittanceFees  float64 `json:"remittanceFees"`
-	Compensation    float64 `json:"compensation"`
-	Charges         float64 `json:"charges"`
+	Plan            string         `json:"plan"`
+	Transferred     money.Piasters `json:"transferred"`
+	Collected       money.Piasters `json:"collected"`
+	Refunded        money.Piasters `json:"refunded"`
+	Net             money.Piasters `json:"net"`
+	PrepaidRequired money.Piasters `json:"prepaidRequired"`
+	PrepaidMissing  money.Piasters `json:"prepaidMissing"`
+	DueOnDelivery   money.Piasters `json:"dueOnDelivery"`
+	HeldByCarrier   money.Piasters `json:"heldByCarrier"`
+	RemittedNet     money.Piasters `json:"remittedNet"`
+	RemittanceFees  money.Piasters `json:"remittanceFees"`
+	Compensation    money.Piasters `json:"compensation"`
+	Charges         money.Piasters `json:"charges"`
 }

@@ -1,7 +1,8 @@
 package orders
 
-import "fmt"
+import "koko/services/api/internal/platform/money"
 
+// ConfirmationLabels are the confirmation states, same as CONFIRMATION_LABELS in confirmation.ts.
 var ConfirmationLabels = map[string]string{
 	"manual":           "بانتظار تأكيدك",
 	"sending":          "جارٍ الإرسال عبر واتساب",
@@ -14,10 +15,12 @@ var ConfirmationLabels = map[string]string{
 	"confirmed":        "تم التأكيد",
 }
 
+// ConfirmationNeedsMerchant are the confirmation states where the merchant has to act.
 var ConfirmationNeedsMerchant = map[string]bool{
 	"manual": true, "no_reply": true, "change_requested": true, "declined": true, "send_failed": true, "call_needed": true,
 }
 
+// ActionDone is the notification after each step succeeds, same as ACTION_DONE in rules.ts.
 var ActionDone = map[string]string{
 	"confirm":           "تم تأكيد الطلب",
 	"send_confirmation": "أُرسلت رسالة التأكيد عبر واتساب",
@@ -37,98 +40,184 @@ var ActionDone = map[string]string{
 	"compensation":      "تم تسجيل تعويض شركة الشحن",
 }
 
+// FinalStatuses are the stored statuses that close an order (it can only be reopened).
+var FinalStatuses = []string{"cancelled_before_ship", "delivery_refused", "full_return", "exchanged", "lost"}
+
+// IsShipped reports whether the order has left the store, same as isShipped in rules.ts.
 func IsShipped(o FullOrder) bool {
 	switch o.DeliveryStatus {
 	case "shipped", "delivered", "delivery_refused", "partial_return", "full_return", "exchanged", "lost":
 		return true
-	default:
-		return false
 	}
+	return false
 }
 
-func IsFinalStatus(status string) bool {
-	switch status {
-	case "cancelled_before_ship", "delivery_refused", "full_return", "exchanged", "lost":
-		return true
-	default:
-		return false
-	}
+// ReturnCaseMoney is the part of a return case the order rules need.
+type ReturnCaseMoney struct {
+	OrderID        string         `json:"orderId"`
+	MoneyStatus    string         `json:"moneyStatus"`
+	PaidByCustomer money.Piasters `json:"paidByCustomer"`
+	CustomerShare  money.Piasters `json:"customerShare"`
+	Surcharge      money.Piasters `json:"surcharge,omitempty"`
 }
 
-func NeedsPin(action string) bool {
-	return action == "reopen" || action == "refund"
+// CustomerBalance is positive when the store owes the customer, same as customerBalance in
+// returns-store.ts.
+func (c ReturnCaseMoney) CustomerBalance() money.Piasters {
+	return c.PaidByCustomer - c.CustomerShare - c.Surcharge
 }
 
-type AvailableAction struct {
-	ID      string `json:"id"`
-	Blocked string `json:"blocked,omitempty"`
-	NeedsPin bool  `json:"needsPin,omitempty"`
+// RuleContext is what the rules need from outside the order.
+type RuleContext struct {
+	// WhatsAppReady is true when the store's WhatsApp is linked and confirmation by WhatsApp is on.
+	WhatsAppReady bool
+	// ReturnCases may hold any cases; only this order's are used.
+	ReturnCases []ReturnCaseMoney
 }
 
-func AvailableActions(o FullOrder, refundDue float64, canWA bool) []AvailableAction {
-	m := MoneySummary(o)
-	waiting := ""
-	if m.PrepaidMissing > 0 {
-		waiting = fmt.Sprintf("لم يصل التحويل بعد (المطلوب %.0f ج.م)", m.PrepaidMissing)
-	}
-	var out []AvailableAction
-	add := func(id, blocked string) {
-		out = append(out, AvailableAction{ID: id, Blocked: blocked, NeedsPin: NeedsPin(id)})
-	}
-
+// RefundDue is money the store still owes the customer: a cancelled paid order, a lost shipment
+// settled by refund, or open return cases. Same as refundDue in rules.ts.
+func RefundDue(o FullOrder, ctx RuleContext) money.Piasters {
+	net := max(MoneySummary(o).Net, 0)
 	switch o.DeliveryStatus {
-	case "new":
-		add("confirm", waiting)
-		if canWA && m.PrepaidMissing == 0 && (o.Confirmation == nil || o.Confirmation.State != "waiting_reply") {
-			add("send_confirmation", "")
+	case "cancelled_before_ship":
+		return net
+	case "lost":
+		if o.Lost != nil && o.Lost.Resolution == "refund" {
+			return net
 		}
-		add("cancel", "")
-	case "confirmed":
-		add("process", waiting)
-		add("cancel", "")
-	case "processing":
-		add("ship", waiting)
-		add("cancel", "")
-	case "shipped":
-		add("deliver", "")
-		add("refuse", "")
-		add("lost", "")
-	case "delivered", "partial_return":
-		add("return", "")
-		add("exchange", "")
+		return 0
 	}
-	if IsFinalStatus(o.DeliveryStatus) {
-		add("reopen", "")
+	var owed money.Piasters
+	for _, c := range ctx.ReturnCases {
+		if c.OrderID == o.ID && c.MoneyStatus == "refund_pending" {
+			owed += max(c.CustomerBalance(), 0)
+		}
 	}
+	return min(owed, net)
+}
 
-	if m.PrepaidMissing > 0 && o.Transfer != nil && o.DeliveryStatus != "cancelled_before_ship" {
-		add("confirm_transfer", "")
+// ActionRule describes one step the dashboard can offer for an order.
+type ActionRule struct {
+	ID       string
+	Label    string
+	Group    string // delivery | money
+	Tone     string // primary | normal | danger
+	From     []string
+	When     func(o FullOrder, ctx RuleContext) bool
+	Blocked  func(o FullOrder) string
+	NeedsPin bool
+}
+
+func waitingTransfer(o FullOrder) string {
+	if missing := MoneySummary(o).PrepaidMissing; missing > 0 {
+		return "لم يصل التحويل بعد (المطلوب " + missing.Format() + ")"
 	}
-	if m.PrepaidMissing > 0 && o.Transfer != nil && (o.Transfer.State == "failed" || o.Transfer.State == "awaiting") && (o.CustomerHasWhatsApp == nil || *o.CustomerHasWhatsApp) {
-		add("remind_transfer", "")
+	return ""
+}
+
+func hasWhatsApp(o FullOrder) bool { return o.CustomerHasWhatsApp == nil || *o.CustomerHasWhatsApp }
+
+// lostNotStore matches the dashboard's `o.lost?.bearer !== 'store'` (true when there is no record).
+func lostNotStore(o FullOrder) bool { return o.Lost == nil || o.Lost.Bearer != "store" }
+
+// ActionRules are the steps in the order the dashboard shows them, same as ACTION_RULES in rules.ts.
+var ActionRules = []ActionRule{
+	{ID: "confirm", Label: "تأكيد الطلب", Group: "delivery", Tone: "primary", From: []string{"new"}, Blocked: waitingTransfer},
+	{ID: "send_confirmation", Label: "إرسال رسالة التأكيد عبر واتساب", Group: "delivery", Tone: "normal", From: []string{"new"},
+		When: func(o FullOrder, ctx RuleContext) bool {
+			return ctx.WhatsAppReady && hasWhatsApp(o) && MoneySummary(o).PrepaidMissing == 0 &&
+				(o.Confirmation == nil || o.Confirmation.State != "waiting_reply")
+		}},
+	{ID: "process", Label: "بدء التجهيز", Group: "delivery", Tone: "primary", From: []string{"confirmed"}, Blocked: waitingTransfer},
+	{ID: "ship", Label: "تسليم لشركة الشحن", Group: "delivery", Tone: "primary", From: []string{"processing"}, Blocked: waitingTransfer},
+	{ID: "deliver", Label: "تم التوصيل", Group: "delivery", Tone: "primary", From: []string{"shipped"}},
+	{ID: "cancel", Label: "إلغاء الطلب", Group: "delivery", Tone: "danger", From: []string{"new", "confirmed", "processing"}},
+	{ID: "refuse", Label: "تم الرفض", Group: "delivery", Tone: "danger", From: []string{"shipped"}},
+	{ID: "return", Label: "تسجيل مرتجع", Group: "delivery", Tone: "normal", From: []string{"delivered", "partial_return"}},
+	{ID: "exchange", Label: "تسجيل استبدال", Group: "delivery", Tone: "normal", From: []string{"delivered", "partial_return"}},
+	{ID: "lost", Label: "الشحنة مفقودة أو تالفة", Group: "delivery", Tone: "danger", From: []string{"shipped"}},
+	{ID: "reopen", Label: "إعادة فتح الطلب", Group: "delivery", Tone: "normal", From: FinalStatuses, NeedsPin: true},
+	{ID: "confirm_transfer", Label: "تأكيد التحويل يدويًا", Group: "money", Tone: "primary",
+		When: func(o FullOrder, _ RuleContext) bool {
+			return MoneySummary(o).PrepaidMissing > 0 && o.Transfer != nil && o.DeliveryStatus != "cancelled_before_ship"
+		}},
+	{ID: "remind_transfer", Label: "تذكير العميل بالتحويل", Group: "money", Tone: "normal",
+		When: func(o FullOrder, _ RuleContext) bool {
+			return MoneySummary(o).PrepaidMissing > 0 && o.Transfer != nil &&
+				(o.Transfer.State == "failed" || o.Transfer.State == "awaiting") && hasWhatsApp(o)
+		}},
+	{ID: "switch_cod", Label: "تحويله إلى دفع عند الاستلام", Group: "money", Tone: "normal",
+		When: func(o FullOrder, _ RuleContext) bool {
+			return MoneySummary(o).PrepaidMissing > 0 && o.Transfer != nil && !IsShipped(o) && o.DeliveryStatus != "cancelled_before_ship"
+		}},
+	{ID: "refund", Label: "رد المبلغ للعميل", Group: "money", Tone: "primary", NeedsPin: true,
+		When: func(o FullOrder, ctx RuleContext) bool { return RefundDue(o, ctx) > 0 }},
+	{ID: "compensation", Label: "تسجيل تعويض شركة الشحن", Group: "money", Tone: "normal",
+		When: func(o FullOrder, _ RuleContext) bool { return o.DeliveryStatus == "lost" && lostNotStore(o) }},
+}
+
+// RuleOf returns the rule of an action; ok is false when there is no such action.
+func RuleOf(id string) (rule ActionRule, ok bool) {
+	for _, r := range ActionRules {
+		if r.ID == id {
+			return r, true
+		}
 	}
-	if m.PrepaidMissing > 0 && o.Transfer != nil && !IsShipped(o) && o.DeliveryStatus != "cancelled_before_ship" {
-		add("switch_cod", "")
-	}
-	if refundDue > 0 {
-		add("refund", "")
-	}
-	if o.DeliveryStatus == "lost" && o.Lost != nil && o.Lost.Bearer != "store" {
-		add("compensation", "")
+	return ActionRule{}, false
+}
+
+// AvailableAction is one step offered for an order now, with why it is blocked (if it is).
+type AvailableAction struct {
+	ID       string  `json:"id"`
+	Label    string  `json:"label"`
+	Group    string  `json:"group"`
+	Tone     string  `json:"tone"`
+	Blocked  *string `json:"blocked"`
+	NeedsPin bool    `json:"needsPin"`
+}
+
+// AvailableActions lists the steps offered for an order now, in display order, same as
+// availableActions in rules.ts.
+func AvailableActions(o FullOrder, ctx RuleContext) []AvailableAction {
+	var out []AvailableAction
+	for _, r := range ActionRules {
+		if r.From != nil && !contains(r.From, o.DeliveryStatus) {
+			continue
+		}
+		if r.When != nil && !r.When(o, ctx) {
+			continue
+		}
+		a := AvailableAction{ID: r.ID, Label: r.Label, Group: r.Group, Tone: r.Tone, NeedsPin: r.NeedsPin}
+		if r.Blocked != nil {
+			if why := r.Blocked(o); why != "" {
+				a.Blocked = &why
+			}
+		}
+		out = append(out, a)
 	}
 	return out
 }
 
-func CheckAction(o FullOrder, action string, refundDue float64, canWA bool) string {
-	for _, a := range AvailableActions(o, refundDue, canWA) {
-		if a.ID == action {
-			return a.Blocked
+// ErrActionNotAvailable is shown when a step is not offered in the order's current status.
+const ErrActionNotAvailable = "هذا الإجراء غير متاح في حالة الطلب الحالية."
+
+// CheckAction checks one step again right before it runs; it returns the error to show, or "".
+func CheckAction(o FullOrder, id string, ctx RuleContext) string {
+	for _, a := range AvailableActions(o, ctx) {
+		if a.ID == id {
+			if a.Blocked != nil {
+				return *a.Blocked
+			}
+			return ""
 		}
 	}
-	return "هذا الإجراء غير متاح في حالة الطلب الحالية."
+	return ErrActionNotAvailable
 }
 
-func NeedsActionReason(o FullOrder, refundDue float64) string {
+// NeedsActionReason is why an order waits for the merchant, or "". It drives the "needs action"
+// tab and the sidebar counter; same as needsActionReason in rules.ts. The order must be derived.
+func NeedsActionReason(o FullOrder, ctx RuleContext) string {
 	if o.PaymentStatus == "payment_issue" {
 		return "فشل الدفع من المتجر"
 	}
@@ -141,11 +230,26 @@ func NeedsActionReason(o FullOrder, refundDue float64) string {
 			return ConfirmationLabels[c]
 		}
 	}
-	if refundDue > 0 {
+	if RefundDue(o, ctx) > 0 {
 		return "مبلغ مستحق للعميل"
 	}
-	if o.DeliveryStatus == "lost" && o.Lost != nil && o.Lost.Bearer != "store" && MoneySummary(o).Compensation == 0 {
+	if o.DeliveryStatus == "lost" && lostNotStore(o) && MoneySummary(o).Compensation == 0 {
 		return "بانتظار تعويض الشحنة"
 	}
 	return ""
+}
+
+// WaitsForTransfer reports whether the order waits for the customer's wallet transfer.
+// The order must be derived.
+func WaitsForTransfer(o FullOrder) bool {
+	return o.PaymentStatus == "awaiting_transfer" || o.PaymentStatus == "awaiting_confirmation"
+}
+
+func contains(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
 }

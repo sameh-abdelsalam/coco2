@@ -263,22 +263,46 @@ func (h *Handler) SetOwnerPIN(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) VerifyOwnerPIN(w http.ResponseWriter, r *http.Request) {
-	c, _ := ClaimsFromContext(r.Context())
-	tid, _ := uuid.Parse(c.TenantID)
 	var req pinReq
 	if err := httpx.DecodeJSON(r, &req, 8<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	hash, err := h.store.GetOwnerPinHash(r.Context(), tid)
-	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
+	c, _ := ClaimsFromContext(r.Context())
+	if err := h.verifyPIN(r, c, req.PIN); err != nil {
+		WritePINError(w, err)
 		return
 	}
-	err = h.pinGate.Verify(r.Context(), c.TenantID, c.UserID, hash, req.PIN)
+	httpx.JSON(w, http.StatusOK, map[string]any{"verified": true})
+}
+
+func (h *Handler) verifyPIN(r *http.Request, c Claims, pin string) error {
+	tid, _ := uuid.Parse(c.TenantID)
+	hash, err := h.store.GetOwnerPinHash(r.Context(), tid)
+	if err != nil {
+		return err
+	}
+	return h.pinGate.Verify(r.Context(), c.TenantID, c.UserID, hash, pin)
+}
+
+// CheckOwnerPIN guards steps that need the owner's approval (refund, reopen, delete): the owner
+// passes; an employee must give the owner's PIN, with the same lock after wrong tries.
+func (h *Handler) CheckOwnerPIN(r *http.Request, pin string) error {
+	c, _ := ClaimsFromContext(r.Context())
+	if c.Role == "owner" {
+		return nil
+	}
+	if pin == "" {
+		return ErrPINRequired
+	}
+	return h.verifyPIN(r, c, pin)
+}
+
+// WritePINError answers a failed PIN check with the right status and message.
+func WritePINError(w http.ResponseWriter, err error) {
 	switch {
-	case err == nil:
-		httpx.JSON(w, http.StatusOK, map[string]any{"verified": true})
+	case errors.Is(err, ErrPINRequired):
+		httpx.Error(w, http.StatusForbidden, "pin_required", err.Error(), map[string]string{"pin": err.Error()})
 	case errors.Is(err, ErrPINNotSet):
 		httpx.Error(w, http.StatusConflict, "pin_not_set", err.Error(), nil)
 	case errors.Is(err, ErrPINLocked):

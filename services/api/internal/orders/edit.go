@@ -1,0 +1,157 @@
+package orders
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/money"
+)
+
+// UpdateRequest edits an order's details from the edit page (CreateOrderPage with editId).
+// Statuses, money lines, payment plan and carrier are not changed here; they move only through
+// order steps. The total is recomputed the way the edit page does it.
+type UpdateRequest struct {
+	CustomerName        string         `json:"customerName"`
+	CustomerPhone       string         `json:"customerPhone"`
+	CustomerAltPhone    string         `json:"customerAltPhone"`
+	CustomerGovernorate string         `json:"customerGovernorate"`
+	CustomerArea        string         `json:"customerArea"`
+	CustomerAddress     string         `json:"customerAddress"`
+	CustomerHasWhatsApp *bool          `json:"customerHasWhatsApp"`
+	Items               []OrderItem    `json:"items"`
+	Notes               string         `json:"notes"`
+	ShippingFee         money.Piasters `json:"shippingFee"`
+	// Source fields apply only to manual orders; a store order keeps its ad source.
+	Source      string `json:"source"`
+	SourceLabel string `json:"sourceLabel"`
+	SourceColor string `json:"sourceColor"`
+}
+
+func (r UpdateRequest) validate() FieldErrors {
+	c := CreateRequest{CustomerName: r.CustomerName, CustomerPhone: r.CustomerPhone, CustomerAltPhone: r.CustomerAltPhone,
+		CustomerGovernorate: r.CustomerGovernorate, CustomerAddress: r.CustomerAddress, Items: r.Items,
+		Carrier: "kept", PaymentPlan: "cod", ShippingFee: r.ShippingFee}
+	return c.Validate()
+}
+
+func stockItems(items []OrderItem) []catalog.StockItem {
+	out := make([]catalog.StockItem, len(items))
+	for i, it := range items {
+		out[i] = catalog.StockItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity}
+	}
+	return out
+}
+
+func sameItems(a, b []OrderItem) bool {
+	ja, _ := json.Marshal(a)
+	jb, _ := json.Marshal(b)
+	return string(ja) == string(jb)
+}
+
+// Update saves the edit: details, products (not after shipping; held stock is swapped) and the total.
+func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req UpdateRequest, actor string) (OrderView, error) {
+	errs := req.validate()
+	var v OrderView
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		o, err := loadOrder(ctx, tx, tid, id, true)
+		if err != nil {
+			return err
+		}
+		itemsChanged := !sameItems(o.Items, req.Items)
+		if itemsChanged && IsShipped(o) {
+			errs["products"] = "خرج الطلب للشحن، فلا يمكن تغيير منتجاته. سجّل مرتجعًا أو استبدالًا بدلًا من ذلك."
+		}
+		if itemsChanged && o.StockHeld && errs["products"] == "" {
+			// The old pieces go back first, so the new ones are checked against the full stock.
+			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items)); err != nil {
+				return err
+			}
+			short, err := catalog.ShortagesInTx(ctx, tx, tid, stockItems(req.Items))
+			if err != nil {
+				return err
+			}
+			if len(short) > 0 {
+				errs["products"] = "المخزون لا يكفي: " + strings.Join(short, "، ")
+			} else if err := catalog.HoldInTx(ctx, tx, tid, stockItems(req.Items)); err != nil {
+				return err
+			}
+		}
+		if len(errs) > 0 {
+			return &ValidationError{Fields: errs} // rolls back the stock swap too
+		}
+
+		o.CustomerName = strings.TrimSpace(req.CustomerName)
+		o.CustomerPhone = strings.TrimSpace(req.CustomerPhone)
+		o.CustomerAltPhone = strings.TrimSpace(req.CustomerAltPhone)
+		o.CustomerCity, o.CustomerGovernorate = req.CustomerGovernorate, req.CustomerGovernorate
+		o.CustomerArea = req.CustomerArea
+		o.CustomerAddress = strings.TrimSpace(req.CustomerAddress)
+		o.CustomerHasWhatsApp = req.CustomerHasWhatsApp
+		o.Notes = strings.TrimSpace(req.Notes)
+		o.ShippingFee = req.ShippingFee
+		if o.Channel != "store" && req.Source != "" {
+			o.Source, o.SourceLabel, o.SourceColor = req.Source, req.SourceLabel, req.SourceColor
+		}
+		o.Items = req.Items
+		o.ItemsCount, o.ItemsSummary = 0, ""
+		names := make([]string, 0, len(req.Items))
+		var products money.Piasters
+		for _, it := range req.Items {
+			o.ItemsCount += it.Quantity
+			names = append(names, it.Name)
+			products += it.UnitPrice * money.Piasters(it.Quantity)
+		}
+		o.ItemsSummary = strings.Join(names, " + ")
+		// Same as the edit page: the saved code discount stays, no new fees, the earlier due stays.
+		o.Total = max(products-o.CodeDiscount+o.ShippingFee, 0) + o.PreviousDue
+
+		rc, err := s.ruleContext(ctx, tx, tid)
+		if err != nil {
+			return err
+		}
+		o, d := derive(o, rc)
+		if err := updateOrder(ctx, tx, tid, o, d); err != nil {
+			return err
+		}
+		if itemsChanged {
+			if err := replaceItems(ctx, tx, tid, o.ID, o.Items); err != nil {
+				return err
+			}
+		}
+		now := s.now()
+		if err := appendHistory(ctx, tx, tid, o.ID, []OrderEvent{{Kind: "edit", Text: fmt.Sprintf("تم تعديل بيانات الطلب (%s)", actor)}}, now); err != nil {
+			return err
+		}
+		saved, err := loadOrder(ctx, tx, tid, o.ID, false)
+		if err != nil {
+			return err
+		}
+		v = viewOf(saved, rc)
+		return nil
+	})
+	return v, err
+}
+
+// Delete removes an order; pieces it holds go back to the stock. The caller checks the owner's PIN.
+func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		o, err := loadOrder(ctx, tx, tid, id, true)
+		if err != nil {
+			return err
+		}
+		if o.StockHeld {
+			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items)); err != nil {
+				return err
+			}
+		}
+		_, err = tx.Exec(ctx, `DELETE FROM orders WHERE tenant_id = $1 AND id::text = $2`, tid, id)
+		return err
+	})
+}

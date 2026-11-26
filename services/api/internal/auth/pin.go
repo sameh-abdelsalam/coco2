@@ -18,6 +18,8 @@ var (
 	ErrPINNotSet = errors.New("لم يُعيَّن الرقم السري للمالك بعد.")
 	ErrPINLocked = errors.New("تم إيقاف المحاولة مؤقتًا بعد 5 محاولات خاطئة. حاول مرة أخرى بعد 15 دقيقة.")
 	ErrPINWrong  = errors.New("الرقم السري غير صحيح.")
+	// ErrPINRequired: an employee asked for a step that needs the owner's approval without a PIN.
+	ErrPINRequired = errors.New("هذه الخطوة تحتاج الرقم السري للمالك.")
 )
 
 // PinLockStore tracks failed owner PIN attempts and lockout expiry.
