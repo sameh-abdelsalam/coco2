@@ -19,7 +19,7 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code | WhatsApp linking on the dashboard (owner: "اربط موضوع الواتساب بشكل كامل") | `src/lib/api/whatsapp-api.ts` (new), `src/components/settings/ConfirmationSettings.tsx`, `src/components/settings/whatsapp/*` (new), `src/lib/abandoned-carts-store.ts` (WHATSAPP_CONNECTED), `AbandonedCartsPage.tsx` | 2026-11-26 | Plan and progress: "WhatsApp plan" below |
+| Claude Code | WhatsApp link screen on the dashboard | `src/lib/api/whatsapp-api.ts`, `settings/whatsapp/WhatsAppQrDialog.tsx`, Settings > تأكيد الطلبات (live QR, status, unlink), live status instead of `WHATSAPP_CONNECTED`; release `76d46b7` | tsc and build; on the server koko-done, api and worker active and a QR is issued (throwaway store, removed) |
 
 ## Free to take (next phases, in order)
 
@@ -31,7 +31,7 @@ Rules:
 
 - Start here: `plans/handoffs/HANDOFF_koko-live_2026-11-26.md`.
 - Branch `local/backend`, pushed; PR #7 open into `main`, not merged.
-- Production runs release `7ea31d9`: all pages on the API, sign-up by email code, manager approval by
+- Production runs release `76d46b7` (adds the WhatsApp link screen): all pages on the API, sign-up by email code, manager approval by
   authenticator codes with its dashboard screens. Deploy with `bash deploy/deploy-api.sh`.
 - Next: try the manager approval screens in a browser (QR link, code window on an employee delete, audit
   log), then the items under "Free to take".
@@ -52,7 +52,7 @@ Steps:
 2. [x] Settings > تأكيد الطلبات: real status (linked, phone, queued), QR dialog drawn with `qrcode`, polling every
    3 s until linked, then a notification; unlink button with confirmation.
 3. [x] Replace `WHATSAPP_CONNECTED` everywhere with the live status (abandoned carts too).
-4. [ ] Checks (tsc, build), deploy, link a real number with the owner, docs.
+4. [x] Checks (tsc, build), deployed as `76d46b7`, docs. Left: the owner links a real number (needs their phone).
 Not in this task: abandoned cart recovery messages from the server (no store front writes carts yet).
 
 ## Done

@@ -8,7 +8,7 @@ Reply to the owner in Arabic.
 
 - Branch `local/backend`, pushed to GitHub, pull request #7 open into `main` (not merged; GitHub shows
   no CI checks on it). Last commit at the time of writing: `97196d5`.
-- Production server runs release `7ea31d9` (the running commit is in `/opt/koko/RELEASE`):
+- Production server runs release `76d46b7` (the running commit is in `/opt/koko/RELEASE`):
   - Dashboard: https://dashboard.kokoorders.online (API mode, `VITE_API_URL=/api/v1`).
   - API behind nginx at `/api/v1`, health at `/healthz`. Migrations ran up to `0013_manager_auth_batch`.
   - `koko-api`, `koko-worker` and `koko-done` run as systemd services.
@@ -39,6 +39,11 @@ Reply to the owner in Arabic.
    approval window `ApprovalPrompt`, Settings > موافقة المدير with QR linking and audit log). Live in `7ea31d9`.
 
 ## Open work, in order
+
+0. WhatsApp: the link screen is live (Settings > تأكيد الطلبات: live QR from Koko Done, status with the
+   number and queued messages, unlink). Next: the owner scans with a real number, then send a test order and
+   check the confirmation message and the customer reply "1". Cart recovery messages are not sent by the
+   server yet (no store front writes carts).
 
 1. Manager approval dashboard screens: done by the side session (commit `7ea31d9`) and live. Not tried in a browser yet: check linking with a QR code, the code window for an employee delete, and the audit log in Settings > موافقة المدير.
 2. Order page: the carrier picked before shipping and the "label printed" log line are still local
