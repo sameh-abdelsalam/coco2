@@ -46,6 +46,12 @@
 - Worker (`koko-worker`, every 15 seconds, one store at a time under an advisory lock): matches waiting transfers and fails transfers whose waiting time (`orderFlow.transferTimeoutMinutes`) passed ("لم يصل التحويل خلال N دقيقة"). Also (O4): automatic WhatsApp transfer reminders once per order after `transferReminderMinutes`, no reply after `replyHours` ("فشل التأكيد التلقائي: لم يرد العميل خلال N ساعة"), and the optional auto cancel after `autoCancelHours`.
 - `POST /api/v1/admin/orders/{id}/resend` (implemented 2026-11-26) — A lost or damaged shipment sent again: new order with the same pieces, what the customer paid as credit, confirmed with stock held when available; both orders get link lines; the lost record keeps `resendOrderId`.
 
+### 3.z Live stream (implemented 2026-11-26, O7)
+
+- `GET /api/v1/events` (Bearer JWT) — Server-Sent Events for the signed-in store. Each line `data: {"event", "timestamp", "data"}` with events `order.created`, `order.updated`, `order.deleted`; `data` = `orderId`, `orderNumber`, `customerName`, `statusView`, `deliveryStatusLabel`, `paymentStatus`, `needsActionReason`, `text` (the newest activity line, for the notification). A `: ping` comment every 25 seconds keeps proxies open; `X-Accel-Buffering: no` for nginx.
+- Events are sent with PostgreSQL `NOTIFY koko_events` inside the change's transaction, so only committed changes are streamed, and every API server LISTENs, so a dashboard on any server sees changes made on any other (or by koko-worker: matched transfers, WhatsApp replies, timers).
+- The dashboard must read it with `fetch` and a stream reader: `EventSource` cannot send the Authorization header. On reconnect it reloads the visible list (events missed while offline are not replayed).
+
 ### 3.y WhatsApp confirmation (implemented 2026-11-26, O4)
 
 - `send_confirmation` is an order step: writes the confirmation message to the outbox (`whatsapp_outbox`) and sets `waiting_reply` with `sentAt`; when WhatsApp is not linked or the customer has no WhatsApp it sets `send_failed`. New orders send it by themselves when the number is linked, `whatsappEnabled` and `autoSend` are on (trusted customers are still confirmed at once).

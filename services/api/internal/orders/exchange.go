@@ -105,6 +105,9 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	if err := s.AddOrderNote(ctx, tx, tid, o.ID, "exchange", createdLine+stockText); err != nil {
 		return FullOrder{}, err
 	}
+	if err := announce(ctx, tx, tid, "order.created", o, d, createdLine+stockText); err != nil {
+		return FullOrder{}, err
+	}
 	return o, nil
 }
 

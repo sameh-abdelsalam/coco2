@@ -236,6 +236,7 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	if err != nil {
 		return OrderView{}, err
 	}
+	st.created = true
 	confirmed := false
 	if req.StartConfirmed && CheckAction(WithDerived(st.order), "confirm", st.rules) == "" {
 		if err := stepConfirm(st, ActionInput{AllowShortage: true, Channel: "phone"}); err != nil {

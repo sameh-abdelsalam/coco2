@@ -73,6 +73,7 @@ type step struct {
 	before   FullOrder
 	ledger   []MoneyEntry // new money lines
 	events   []OrderEvent // new activity lines
+	created  bool         // the order is new: the live event is order.created
 }
 
 func (s *step) today() string { return s.now.UTC().Format("2006-01-02") }
@@ -189,6 +190,16 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 		return OrderView{}, err
 	}
 	if err := appendHistory(st.ctx, st.tx, st.tid, o.ID, st.events, st.now); err != nil {
+		return OrderView{}, err
+	}
+	event, text := "order.updated", ""
+	if st.created {
+		event = "order.created"
+	}
+	if n := len(st.events); n > 0 {
+		text = st.events[n-1].Text
+	}
+	if err := announce(st.ctx, st.tx, st.tid, event, o, d, text); err != nil {
 		return OrderView{}, err
 	}
 	saved, err := loadOrder(st.ctx, st.tx, st.tid, o.ID, false)

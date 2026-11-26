@@ -20,6 +20,7 @@ import (
 	"koko/services/api/internal/damaged"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/discounts"
+	"koko/services/api/internal/events"
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/httpx"
@@ -82,6 +83,9 @@ func main() {
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
 	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
 	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
+	// Live dashboard stream: every server LISTENs to the changes all servers commit.
+	hub := events.NewHub()
+	go hub.Listen(ctx, pool, log)
 
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
@@ -107,6 +111,8 @@ func main() {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireAuth(cfg.AppSecret))
 			r.Get("/auth/me", authHandler.Me)
+			// The dashboard reads this stream with fetch (EventSource cannot send the Authorization header).
+			r.Get("/events", func(w http.ResponseWriter, r *http.Request) { hub.ServeSSE(auth.TenantID(r).String(), w, r) })
 
 			r.Route("/admin", func(r chi.Router) {
 				// A write sent again with the same Idempotency-Key gets the first answer back.

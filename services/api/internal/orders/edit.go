@@ -126,7 +126,11 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			}
 		}
 		now := s.now()
-		if err := appendHistory(ctx, tx, tid, o.ID, []OrderEvent{{Kind: "edit", Text: fmt.Sprintf("تم تعديل بيانات الطلب (%s)", actor)}}, now); err != nil {
+		line := OrderEvent{Kind: "edit", Text: fmt.Sprintf("تم تعديل بيانات الطلب (%s)", actor)}
+		if err := appendHistory(ctx, tx, tid, o.ID, []OrderEvent{line}, now); err != nil {
+			return err
+		}
+		if err := announce(ctx, tx, tid, "order.updated", o, d, line.Text); err != nil {
 			return err
 		}
 		saved, err := loadOrder(ctx, tx, tid, o.ID, false)
@@ -151,7 +155,9 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, `DELETE FROM orders WHERE tenant_id = $1 AND id::text = $2`, tid, id)
-		return err
+		if _, err = tx.Exec(ctx, `DELETE FROM orders WHERE tenant_id = $1 AND id::text = $2`, tid, id); err != nil {
+			return err
+		}
+		return announce(ctx, tx, tid, "order.deleted", o, derivedRow{}, "")
 	})
 }
