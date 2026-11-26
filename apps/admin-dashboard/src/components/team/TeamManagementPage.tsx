@@ -19,16 +19,25 @@ import { numberMatches, urlSearch } from '@/lib/record-numbers';
  */
 export function TeamManagementPage() {
   const navigate = useNavigate();
-  const [members, setMembers] = useState<TeamMember[] | null>(null);
+  // Members and the default performance load together and appear at once (one swap, no second
+  // jump); the last result is kept so opening the page again shows it at once while it refreshes.
+  const [data, setData] = useState<{ members: TeamMember[]; performance: MemberPerformance[] } | null>(lastLoaded);
   const [searchQuery, setSearchQuery] = useState(urlSearch);
+  const members = data?.members ?? null;
 
   const reload = useCallback(async () => {
-    try {
-      setMembers(await loadMembers());
-    } catch (e) {
-      notify.error('تعذّر تحميل أعضاء الفريق', { description: errorMessage(e) });
-      setMembers([]);
-    }
+    const [members, performance] = await Promise.all([
+      loadMembers().catch((e) => {
+        notify.error('تعذّر تحميل أعضاء الفريق', { description: errorMessage(e) });
+        return [] as TeamMember[];
+      }),
+      loadPerformance(...periodRange(DEFAULT_PERIOD)).catch((e) => {
+        notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) });
+        return [] as MemberPerformance[];
+      }),
+    ]);
+    lastLoaded = { members, performance };
+    setData(lastLoaded);
   }, []);
 
   useEffect(() => {
@@ -57,12 +66,14 @@ export function TeamManagementPage() {
         primaryAction={{ label: 'إضافة عضو', icon: UserPlus, onClick: () => navigate('/team/new') }}
       />
 
+      {members === null ? (
+        <div className="flex justify-center py-16">
+          <DotsSpinner />
+        </div>
+      ) : (
+      <>
       <div className="bg-white border border-[#C5CED9] shadow-xs overflow-hidden rounded-[5px]">
-        {members === null ? (
-          <div className="flex justify-center py-8">
-            <DotsSpinner />
-          </div>
-        ) : (
+        {(
           <table className="table-auto w-full text-xs">
             <thead className="bg-[#F1F4F7] border-b border-[#C5CED9] text-[#526174]">
               <tr>
@@ -114,45 +125,52 @@ export function TeamManagementPage() {
         )}
       </div>
 
-      <PerformanceCard />
+      <PerformanceCard initial={data!.performance} />
+      </>
+      )}
     </div>
   );
 }
+
+/** The page's last loaded data, shown at once when the page opens again. */
+let lastLoaded: { members: TeamMember[]; performance: MemberPerformance[] } | null = null;
 
 const PERIODS = [
   { id: '1', label: 'اليوم' },
   { id: '7', label: 'آخر 7 أيام' },
   { id: '30', label: 'آخر 30 يومًا' },
 ];
+const DEFAULT_PERIOD = '7';
 
 const dayText = (d: Date) => d.toISOString().slice(0, 10);
+const periodRange = (days: string): [string, string] => [dayText(new Date(Date.now() - (Number(days) - 1) * 86400000)), dayText(new Date())];
 
-/** What each member did in the chosen period (counted from now on: older actions are not attributed). */
-function PerformanceCard() {
-  const [days, setDays] = useState('7');
-  const [rows, setRows] = useState<MemberPerformance[] | null>(null);
+/**
+ * What each member did in the chosen period (counted from now on: older actions are not attributed).
+ * Starts with the default period loaded by the page; changing the period keeps the table in place
+ * and swaps its numbers when they arrive, so the card never collapses.
+ */
+function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
+  const [days, setDays] = useState(DEFAULT_PERIOD);
+  const [rows, setRows] = useState<MemberPerformance[]>(initial);
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const to = new Date();
-    const from = new Date(Date.now() - (Number(days) - 1) * 86400000);
-    setRows(null);
-    loadPerformance(dayText(from), dayText(to))
+  useEffect(() => setRows(initial), [initial]);
+
+  const choose = (next: string) => {
+    setDays(next);
+    setLoading(true);
+    loadPerformance(...periodRange(next))
       .then(setRows)
-      .catch((e) => {
-        notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) });
-        setRows([]);
-      });
-  }, [days]);
+      .catch((e) => notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) }))
+      .finally(() => setLoading(false));
+  };
 
   return (
     <SettingsCard title="أداء الفريق" hint="ما أنجزه كل عضو في الفترة المختارة. تُحسب العمليات منذ تفعيل إدارة الفريق.">
-      <Chips label="الفترة" options={PERIODS} value={days} onChange={setDays} />
-      {rows === null ? (
-        <div className="flex justify-center py-6">
-          <DotsSpinner />
-        </div>
-      ) : (
-        <div className="bg-white border border-[#C5CED9] overflow-hidden rounded-[5px]">
+      <Chips label="الفترة" options={PERIODS} value={days} onChange={choose} />
+      {(
+        <div className={cn('motion-micro bg-white border border-[#C5CED9] overflow-hidden rounded-[5px]', loading && 'opacity-60')}>
           <table className="table-auto w-full text-xs">
             <thead className="bg-[#F1F4F7] border-b border-[#C5CED9] text-[#526174]">
               <tr>
