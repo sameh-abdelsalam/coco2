@@ -10,9 +10,12 @@ import 'device.dart';
 /// The wallet numbers the store set in its installed payment apps (Vodafone Cash, Etisalat Cash,
 /// Orange Money... `accounts` in the app's settings), from GET /admin/integrations.
 class WalletNumber {
-  const WalletNumber({required this.number, required this.app});
+  const WalletNumber({required this.number, required this.app, this.appId = ''});
   final String number;
   final String app;
+
+  /// The payment app's id on the API (vodafone_cash, instapay...), sent with each receipt.
+  final String appId;
 }
 
 Future<List<WalletNumber>> fetchWalletNumbers(ApiClient api) async {
@@ -24,7 +27,7 @@ Future<List<WalletNumber>> fetchWalletNumbers(ApiClient api) async {
     if (i['kind'] != 'payment' || i['installed'] != true) continue;
     for (final acc in ((i['settings'] as Map?)?['accounts'] as List? ?? const [])) {
       final n = localPhone('$acc');
-      if (RegExp(r'^01[0125][0-9]{8}$').hasMatch(n)) out.add(WalletNumber(number: n, app: '${i['name'] ?? ''}'));
+      if (RegExp(r'^01[0125][0-9]{8}$').hasMatch(n)) out.add(WalletNumber(number: n, app: '${i['name'] ?? ''}', appId: '${i['id'] ?? ''}'));
     }
   }
   return out;
@@ -60,6 +63,7 @@ class SetupStore extends ChangeNotifier {
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
+    await p.reload(); // the background reader and the screens run apart
     final s = p.getString(_simKey);
     sim = s == null ? null : ChosenSim.fromJson(jsonDecode(s) as Map);
     senders = p.getStringList(_sendersKey) ?? const [];
@@ -93,20 +97,22 @@ class SetupStore extends ChangeNotifier {
 }
 
 class ChosenSim {
-  const ChosenSim({required this.subId, required this.slot, required this.carrier, required this.number, required this.app});
+  const ChosenSim({required this.subId, required this.slot, required this.carrier, required this.number, required this.app, this.appId = ''});
   final int subId;
   final int slot;
   final String carrier;
   final String number;
   final String app;
+  final String appId;
 
-  Map<String, Object> toJson() => {'subId': subId, 'slot': slot, 'carrier': carrier, 'number': number, 'app': app};
+  Map<String, Object> toJson() => {'subId': subId, 'slot': slot, 'carrier': carrier, 'number': number, 'app': app, 'appId': appId};
   factory ChosenSim.fromJson(Map m) => ChosenSim(
         subId: (m['subId'] as num).toInt(),
         slot: (m['slot'] as num).toInt(),
         carrier: '${m['carrier']}',
         number: '${m['number']}',
         app: '${m['app'] ?? ''}',
+        appId: '${m['appId'] ?? ''}',
       );
 }
 

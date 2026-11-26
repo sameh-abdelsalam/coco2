@@ -25,6 +25,10 @@ import androidx.core.content.ContextCompat
  */
 class KokoService : Service() {
     private var callback: ConnectivityManager.NetworkCallback? = null
+    private var engine: io.flutter.embedding.engine.FlutterEngine? = null
+    private var bg: io.flutter.plugin.common.MethodChannel? = null
+    private var online = false
+    private var line = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -48,11 +52,45 @@ class KokoService : Service() {
                 update(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
         }
         cm.registerDefaultNetworkCallback(callback!!)
+        instance = this
+        startReader()
+    }
+
+    /**
+     * The background reader: the app's Dart code (backgroundMain in lib/reader/background.dart) in
+     * its own engine, alive while the service runs. It takes the queued messages, reads them with the
+     * templates and sends them to the API, and sets the notification's last line.
+     */
+    private fun startReader() {
+        val loader = io.flutter.FlutterInjector.instance().flutterLoader()
+        loader.startInitialization(applicationContext)
+        loader.ensureInitializationComplete(applicationContext, null)
+        val e = io.flutter.embedding.engine.FlutterEngine(applicationContext)
+        bg = io.flutter.plugin.common.MethodChannel(e.dartExecutor.binaryMessenger, "koko/bg").apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "takeInbox" -> result.success(Inbox.take(applicationContext))
+                    "status" -> { line = call.argument<String>("line") ?: ""; update(online); result.success(null) }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+        e.dartExecutor.executeDartEntrypoint(
+            io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint(loader.findAppBundlePath(), "backgroundMain"),
+        )
+        engine = e
+    }
+
+    private fun drainNow() {
+        bg?.invokeMethod("drain", null)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        instance = null
+        engine?.destroy()
+        engine = null
         callback?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         super.onDestroy()
     }
@@ -64,6 +102,9 @@ class KokoService : Service() {
     }
 
     private fun update(online: Boolean) {
+        val cameBack = online && !this.online
+        this.online = online
+        if (cameBack) drainNow() // send what waited offline
         getSystemService(NotificationManager::class.java).notify(ID, build(online))
     }
 
@@ -76,7 +117,7 @@ class KokoService : Service() {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(if (online) "koko Pay يعمل" else "koko Pay: لا يوجد اتصال بالإنترنت")
             .setContentText(
-                if (online) "يتابع رسائل المحفظة ويؤكد التحويلات تلقائيًا."
+                if (online) line.ifEmpty { "يتابع رسائل المحفظة ويؤكد التحويلات تلقائيًا." }
                 else "تُحفظ رسائل التحويلات على الهاتف وتُرسل عند عودة الاتصال.",
             )
             .setColor(0xFF00A844.toInt())
@@ -103,6 +144,14 @@ class KokoService : Service() {
         fun stop(context: Context) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, false).apply()
             context.stopService(Intent(context, KokoService::class.java))
+        }
+
+        private var instance: KokoService? = null
+
+        /** Wakes the reader for new messages, starting the service when it is not running. */
+        fun drain(context: Context) {
+            val s = instance
+            if (s != null) s.drainNow() else if (wanted(context)) ContextCompat.startForegroundService(context, Intent(context, KokoService::class.java))
         }
 
         fun wanted(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ON, false)

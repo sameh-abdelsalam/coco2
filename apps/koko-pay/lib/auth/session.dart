@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../api/api_client.dart';
+import '../reader/receipts.dart';
 import '../setup/permissions.dart';
 import '../setup/setup_store.dart';
 
@@ -141,6 +142,7 @@ class Session extends ChangeNotifier {
   void _startService() => _ch.invokeMethod<void>('startService').catchError((_) {});
 
   Future<void> _clear() async {
+    await ReceiptLog.clear();
     _ch.invokeMethod<void>('stopService').catchError((_) {});
     await setup.clear();
     merchant = null;

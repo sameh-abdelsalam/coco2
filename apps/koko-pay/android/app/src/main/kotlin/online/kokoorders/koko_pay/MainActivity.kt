@@ -26,6 +26,7 @@ class MainActivity : FlutterActivity() {
                     "smsFrom" -> result.success(smsFrom(call.argument<List<String>>("senders") ?: emptyList(), call.argument<Int>("limit") ?: 30))
                     "notificationAccess" -> result.success(notificationAccess())
                     "startService" -> { KokoService.start(this); result.success(null) }
+                    "kick" -> { KokoService.drain(this); result.success(null) }
                     "stopService" -> { KokoService.stop(this); result.success(null) }
                     "deviceName" -> result.success("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
                     "openNotificationAccess" -> { startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); result.success(null) }

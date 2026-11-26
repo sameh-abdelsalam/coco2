@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../reader/receipts.dart';
 import '../setup/device.dart';
 import '../setup/senders_screen.dart';
 import '../setup/setup_store.dart';
@@ -17,7 +18,8 @@ import 'receipt_template.dart';
 /// Marking the amount and the transaction number on a real receipt (owner, 2026-11-26): the merchant
 /// picks a recent message from the chosen senders, taps the amount, then the number, sees what the
 /// template reads from the sender's other messages, and saves it.
-Future<void> openMarkScreen(BuildContext context, SetupStore setup) async {
+/// [preset] opens straight on a message that waits for marking («مطلوب تحديد النصوص»).
+Future<void> openMarkScreen(BuildContext context, SetupStore setup, {Unread? preset}) async {
   if (!setup.sendersDone) {
     final go = await showKokoSheet<bool>(
       context,
@@ -35,12 +37,13 @@ Future<void> openMarkScreen(BuildContext context, SetupStore setup) async {
   }
   final nav = Navigator.of(context);
   if (!await Permission.sms.request().isGranted) return;
-  await nav.push(KokoRoute<void>(MarkScreen(setup: setup)));
+  await nav.push(KokoRoute<void>(MarkScreen(setup: setup, preset: preset)));
 }
 
 class MarkScreen extends StatefulWidget {
-  const MarkScreen({super.key, required this.setup});
+  const MarkScreen({super.key, required this.setup, this.preset});
   final SetupStore setup;
+  final Unread? preset;
 
   @override
   State<MarkScreen> createState() => _MarkScreenState();
@@ -55,6 +58,8 @@ class _MarkScreenState extends State<MarkScreen> {
   @override
   void initState() {
     super.initState();
+    final p = widget.preset;
+    if (p != null) _chosen = SmsMessage(address: p.sender, body: p.body, date: p.receivedAt);
     smsFrom(widget.setup.senders, limit: 40).then((m) {
       if (mounted) setState(() => _messages = m);
     });

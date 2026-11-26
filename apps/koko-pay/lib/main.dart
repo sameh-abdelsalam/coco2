@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'auth/session.dart';
 import 'onboarding/intro_screen.dart';
+import 'reader/background.dart';
 import 'setup/permissions_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
@@ -129,7 +130,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [HomeScreen(session: widget.session), const TransfersScreen(), SettingsScreen(session: widget.session)];
+    final pages = [HomeScreen(session: widget.session), TransfersScreen(setup: widget.session.setup), SettingsScreen(session: widget.session)];
     return Scaffold(
       extendBody: true,
       // The white header reaches under the status bar; it keeps its own top padding.
@@ -148,3 +149,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 }
+
+/// The background reader's entry point, run by KokoService.kt in its own engine.
+@pragma('vm:entry-point')
+void backgroundMain() => runBackgroundReader();

@@ -96,7 +96,7 @@ Future<void> pickWalletSim(BuildContext context, Session session, SetupStore set
   }
   if (wallet == null || !context.mounted) return;
 
-  await setup.chooseSim(ChosenSim(subId: sim.subId, slot: sim.slot, carrier: sim.carrier, number: wallet.number, app: wallet.app));
+  await setup.chooseSim(ChosenSim(subId: sim.subId, slot: sim.slot, carrier: sim.carrier, number: wallet.number, app: wallet.app, appId: wallet.appId));
   if (!context.mounted) return;
   showKokoSheet<void>(context, const KokoSheet(tone: SheetTone.success, title: 'تم اختيار شريحة المحفظة', message: 'تُقرأ رسائل التحويلات التي تصل على هذه الشريحة.'));
   await Future<void>.delayed(const Duration(milliseconds: 1200));

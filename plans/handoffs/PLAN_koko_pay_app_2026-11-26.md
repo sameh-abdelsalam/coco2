@@ -84,6 +84,17 @@ Owner decisions (2026-11-26, in chat):
   after a reboot (`BootReceiver`), stops on sign-out. In the app an amber strip shows while offline
   (`offline_banner.dart`). Permissions page (`setup/permissions_screen.dart`) after sign-in and from
   the home card. Status and navigation bars are see-through (edge to edge, dark icons).
+- Reading (2026-11-26, live on the phone; phone keys deployed in `48d8ebf`): `SmsReceiver.kt` queues
+  every new SMS on the phone (`Inbox`), `KokoService` runs the Dart reader in its own engine
+  (`backgroundMain` in `main.dart`, `lib/reader/background.dart`): it keeps only the chosen senders,
+  reads with the templates (`lib/templates/`), and sends to the existing
+  `POST /admin/transfers/incoming` (amount in pounds, channel from the sender or the wallet SIM's
+  payment app), which matches by number and exact amount. Without internet a receipt waits and is
+  sent when the connection returns or on the next minute. Unread wording goes to «مطلوب تحديد
+  النصوص» in the Transfers tab, which opens the marking screen on that message; the reader then
+  reads the waiting ones again. The permanent notification shows the last transfer or what waits.
+  Marking: `lib/templates/mark_screen.dart`. Left: notifications from apps (InstaPay, banks) are
+  allowed but not read yet; choosing which apps to read comes with that.
 - P3: device link on the API (one device per wallet number, revocable from the dashboard) and the
   route that receives a read receipt; duplicates refused by transaction number.
 - P4: reading SMS and notifications on Android (background service, battery optimisation check,

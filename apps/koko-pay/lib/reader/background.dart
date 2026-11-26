@@ -1,0 +1,150 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../api/api_client.dart';
+import '../setup/setup_store.dart';
+import '../templates/receipt_template.dart';
+import 'receipts.dart';
+
+/// The background reader (owner, 2026-11-26): runs inside the always-on service (KokoService.kt)
+/// even when the app is closed. New SMS wait in a queue on the phone; the reader keeps only the
+/// chosen senders (anything else is dropped unread), reads each with the templates, and sends what
+/// it read to the API (POST /admin/transfers/incoming, which matches it with the waiting order by
+/// transaction number and exact amount). Without internet a receipt waits and is sent when the
+/// connection returns or on the next minute. A message no template reads goes to «مطلوب تحديد النصوص».
+
+const _bg = MethodChannel('koko/bg');
+
+/// Started by backgroundMain in main.dart (Android looks for the entry point there).
+void runBackgroundReader() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final reader = Reader();
+  _bg.setMethodCallHandler((call) async {
+    if (call.method == 'drain') await reader.run();
+  });
+  reader.run();
+  Timer.periodic(const Duration(minutes: 1), (_) => reader.run());
+}
+
+class Reader {
+  bool _busy = false;
+  bool _again = false;
+
+  /// One pass: take the queue, read it, send what waits. Calls during a pass run once after it.
+  Future<void> run() async {
+    if (_busy) {
+      _again = true;
+      return;
+    }
+    _busy = true;
+    try {
+      do {
+        _again = false;
+        await _pass();
+      } while (_again);
+    } catch (_) {
+      // A failed pass is tried again on the next wake or minute; the queue is kept in the log.
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _pass() async {
+    final setup = SetupStore();
+    await setup.load();
+    final log = await ReceiptLog.load();
+    final inbox = await _bg.invokeListMethod<Map>('takeInbox') ?? const [];
+    final known = {for (final r in log.receipts) r.key};
+
+    for (final m in inbox) {
+      final sender = '${m['address'] ?? ''}';
+      if (!setup.senders.contains(sender)) continue; // not a chosen sender: never kept or sent
+      final body = '${m['body'] ?? ''}';
+      final at = DateTime.fromMillisecondsSinceEpoch((m['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch);
+      final read = readWith(setup.templates, sender, body);
+      if (read == null) {
+        log.unread.add(Unread(sender: sender, body: body, receivedAt: at));
+        continue;
+      }
+      final r = Receipt(
+        sender: sender,
+        channel: channelOf(sender, fallback: setup.sim?.appId ?? 'vodafone_cash'),
+        amount: read.amount,
+        reference: read.reference,
+        receivedAt: at,
+        state: ReceiptState.waiting,
+      );
+      if (known.add(r.key)) log.receipts.add(r); // the same receipt twice (SMS and notification) counts once
+    }
+
+    // Messages waiting for marking that a new template now reads.
+    final still = <Unread>[];
+    for (final u in log.unread) {
+      final read = readWith(setup.templates, u.sender, u.body);
+      if (read == null) {
+        still.add(u);
+        continue;
+      }
+      final r = Receipt(
+        sender: u.sender,
+        channel: channelOf(u.sender, fallback: setup.sim?.appId ?? 'vodafone_cash'),
+        amount: read.amount,
+        reference: read.reference,
+        receivedAt: u.receivedAt,
+        state: ReceiptState.waiting,
+      );
+      if (known.add(r.key)) log.receipts.add(r);
+    }
+    log.unread = still;
+
+    await _send(log);
+    await log.save();
+    await _status(log);
+  }
+
+  Future<void> _send(ReceiptLog log) async {
+    final auth = await const FlutterSecureStorage().read(key: 'koko_auth');
+    if (auth == null) return;
+    final api = ApiClient()..authorization = auth;
+    for (var i = 0; i < log.receipts.length; i++) {
+      final r = log.receipts[i];
+      if (r.state != ReceiptState.waiting) continue;
+      try {
+        final res = await api.post('/admin/transfers/incoming', {
+          'channel': r.channel,
+          'amount': r.amount,
+          'reference': r.reference,
+          'from': r.sender,
+          'receivedAt': r.receivedAt.toUtc().toIso8601String(),
+        });
+        final orderId = (res['data'] as Map?)?['orderId'] as String?;
+        log.receipts[i] = r.copyWith(state: orderId == null ? ReceiptState.sent : ReceiptState.matched, orderId: orderId);
+      } on ApiError catch (e) {
+        if (e.code == 'network') return; // no internet: everything left waits
+        if (e.code == 'validation_failed' || e.code == 'bad_request') log.receipts[i] = r.copyWith(state: ReceiptState.failed);
+      }
+    }
+  }
+
+  /// The permanent notification's line: the last receipt, or what waits.
+  Future<void> _status(ReceiptLog log) async {
+    final waiting = log.receipts.where((r) => r.state == ReceiptState.waiting).length;
+    String line = '';
+    if (log.unread.isNotEmpty) {
+      line = 'رسائل تحتاج تحديد المبلغ ورقم العملية: ${log.unread.length}';
+    } else if (waiting > 0) {
+      line = 'تحويلات تنتظر الإرسال: $waiting';
+    } else if (log.receipts.isNotEmpty) {
+      final r = log.receipts.first;
+      line = 'آخر تحويل: ${formatAmount(r.amount)} ج.م${r.state == ReceiptState.matched ? '، تم التأكيد' : ''}';
+    }
+    try {
+      await _bg.invokeMethod<void>('status', {'line': line});
+    } on MissingPluginException {
+      // not inside the service
+    }
+  }
+}
