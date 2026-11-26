@@ -40,6 +40,7 @@ Rules:
 
 | Who | Task | Result | Checked by |
 | --- | --- | --- | --- |
+| Claude Code (side session) | Manager approval by authenticator codes (TOTP), backend and contract | `internal/managerauth` (gate, store, routes, tests), `auth/approval.go`, `CheckOwnerPIN` and order `stepActor` read the approval, migration `0012_manager_auth`, `pquerna/otp` added; docs 04 (section 2.1), 07, progress log | `gofmt`, build, vet, all tests on local PostgreSQL; not wired in `main.go` yet (see Questions) |
 | Claude Code | O0 CI and the 38-order parity fixture | Merged on GitHub (#4, #5) | CI green |
 | Claude Code | O1 orders saved and served | Merged on GitHub (#6). Details in `BACKEND_PROGRESS_LOG.md` | CI green on real PostgreSQL |
 | Second model | O5: shipping apps, rates, carrier billing, collections | `internal/integrations/` (`CarrierBilling` + routes), `internal/collections/` (piasters, store, handler, `RecordRemittance`) | `gofmt`, build, vet, tests; reviewed and wired into `main.go` by Claude Code; all tests pass on local PostgreSQL |
@@ -111,3 +112,9 @@ constructors for `main.go` written under "Questions".
 ## Questions between sessions
 
 - O5 wiring: done by Claude Code in `cmd/api/main.go` (2026-11-26).
+- Manager approval wiring (from the TOTP side session, for whoever holds `cmd/api/main.go`): in `main.go` add
+  `managerStore, err := managerauth.NewStore(pool, cfg.AppSecret)` (exit on error),
+  `managerGate := managerauth.NewGate(managerStore, authHandler, "/api/v1/admin")`,
+  then inside `r.Route("/admin", ...)` right after `r.Use(idempotency.Middleware(...))`:
+  `r.Use(managerGate.Middleware)` and `managerauth.NewHandler(managerStore).Routes(r)` (it adds its own owner-only
+  group). Import `koko/services/api/internal/managerauth`. Until this is done nothing changes in production behavior.
