@@ -16,10 +16,14 @@ func TestDefaultMessages(t *testing.T) {
 		CustomerGovernorate: "القاهرة", CustomerArea: "مدينة نصر",
 	}
 	req := confirmationText(flowSettings{StoreName: "متجر النور"}, o)
-	for _, want := range []string{"مرحبًا *أحمد علي*", "*متجر النور*", "*طلب رقم #ORD-10452*", "- قميص كتان (أبيض / L) × 1", "- حذاء جلد × 2", "الدفع عند الاستلام", "العنوان: القاهرة، مدينة نصر", "*1*  تأكيد الطلب"} {
+	for _, want := range []string{"مرحبًا *أحمد علي*", "*متجر النور*", "*طلب رقم #ORD-10452*", "- قميص كتان (أبيض / L) × 1", "- حذاء جلد × 2", "الدفع عند الاستلام", "العنوان: القاهرة، مدينة نصر"} {
 		if !strings.Contains(req, want) {
 			t.Errorf("request misses %q:\n%s", want, req)
 		}
+	}
+	// The answers are the poll sent after the text, not numbers in the message (typing 1/2/3 still works).
+	if strings.Contains(req, "*1*") || !strings.HasSuffix(req, "العنوان: القاهرة، مدينة نصر") {
+		t.Errorf("request still lists the numbers:\n%s", req)
 	}
 	if got := replyAnswer(flowSettings{StoreName: "متجر النور"}, o, ReplyChange); got != "وصلنا طلب التعديل على طلبك *#ORD-10452*\nسنتواصل معك قريبًا لتعديل الطلب." {
 		t.Errorf("change answer: %q", got)

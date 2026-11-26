@@ -253,7 +253,7 @@ export function ReopenForm({ order, errors, runRef }: ActionFormProps) {
   runRef.current = (actor) => (actor.reason || reason.trim() ? engine.reopenOrder(order.id, { ...actor, reason: actor.reason || reason.trim() }) : { reason: 'اكتب السبب.' });
   return (
     <div className="space-y-3 text-xs">
-      <p className="text-[#526174]">يعود الطلب إلى «جديد» لتؤكده من جديد. تُسجَّل الإعادة في سجل الطلب.</p>
+      <p className="text-[#526174]">يعود الطلب إلى «جديد» ويبدأ تأكيده من جديد، فتُرسل رسالة التأكيد عبر واتساب إذا كان الإرسال التلقائي مفعّلًا. تُسجَّل الإعادة في سجل الطلب.</p>
       <Field label="السبب" error={errors.reason}>
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: العميل اتصل وطلب الطلب مرة أخرى" className={inputCls} />
       </Field>
@@ -266,7 +266,7 @@ export function SendConfirmationForm({ order, errors, runRef }: ActionFormProps)
   runRef.current = (actor) => engine.sendConfirmation(order.id, actor);
   return (
     <div className="space-y-2 text-xs">
-      <p className="text-[#526174]">تُرسل للعميل رسالة واتساب فيها تفاصيل الطلب وأزرار: تأكيد، أو تعديل، أو إلغاء. ويتأكد الطلب تلقائيًا عندما يضغط العميل تأكيد.</p>
+      <p className="text-[#526174]">تُرسل للعميل رسالة واتساب فيها تفاصيل الطلب، ثم تصويت باختيار واحد: تأكيد، أو تعديل، أو إلغاء. ويتأكد الطلب تلقائيًا عندما يختار العميل تأكيد.</p>
       <FieldError message={errors.form} />
     </div>
   );

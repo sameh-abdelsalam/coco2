@@ -405,8 +405,8 @@
         ]
       },
       "expected": {
-        "statusView": "new",
-        "deliveryStatusLabel": "جديد",
+        "statusView": "awaiting_confirmation",
+        "deliveryStatusLabel": "قيد التأكيد التلقائي",
         "paymentStatus": "unpaid",
         "paymentStatusLabel": "الدفع عند الاستلام",
         "paidAmount": 0,

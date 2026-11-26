@@ -22,6 +22,8 @@ Rules:
 | Claude Code | WhatsApp messages: formatted templates, automatic answers, poll | `orders/messages.go`, answers queued in the reply's transaction, outbox `poll` (migration `0014`), Koko Done `poll.go` (sends the poll, vote becomes reply 1/2/3), dashboard `order-flow/messages.ts` and `settings/whatsapp/MessageTemplates.tsx`; release `b643818` | Go tests on local PostgreSQL (all packages), Koko Done tests, tsc and build; on the server all services active, migration 0014, no errors |
 | Claude Code | WhatsApp link screen on the dashboard | `src/lib/api/whatsapp-api.ts`, `settings/whatsapp/WhatsAppQrDialog.tsx`, Settings > تأكيد الطلبات (live QR, status, unlink), live status instead of `WHATSAPP_CONNECTED`; release `76d46b7` | tsc and build; on the server koko-done, api and worker active and a QR is issued (throwaway store, removed) |
 
+| Claude Code | WhatsApp poll answers (owner, 2026-11-26) | Numbers removed from the request (`messages.go`, `messages.ts`), first vote only and poll deleted after it, numbers line if the poll fails (`koko-done/poll.go`, `sender.go`), reopen restarts confirmation (`stepReopen`, `reopenOrder`), status `awaiting_confirmation` «قيد التأكيد التلقائي» (`status.go`, `order-statuses.ts`, fixture), worker logs unmatched replies | Koko Done tests, tsc and build pass; API tests on local PostgreSQL running; not deployed (needs the owner's yes) |
+
 ## Free to take (next phases, in order)
 
 - Order page on the API: the carrier picked before shipping and the "label printed" log line.

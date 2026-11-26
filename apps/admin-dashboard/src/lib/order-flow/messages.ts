@@ -13,7 +13,7 @@ export type MessageKey = 'message' | 'replyConfirmed' | 'replyChange' | 'replyCa
 
 export const DEFAULT_MESSAGES: Record<MessageKey, string> = {
   message:
-    'مرحبًا *{name}*\nشكرًا لطلبك من *{store}*\n\n*طلب رقم {order}*\n{items}\nالشحن: {shipping}\n*الإجمالي: {total}*\n{payment}\nالعنوان: {address}\n\n*للرد اكتب رقمًا واحدًا:*\n*1*  تأكيد الطلب\n*2*  تعديل الطلب\n*3*  إلغاء الطلب',
+    'مرحبًا *{name}*\nشكرًا لطلبك من *{store}*\n\n*طلب رقم {order}*\n{items}\nالشحن: {shipping}\n*الإجمالي: {total}*\n{payment}\nالعنوان: {address}',
   replyConfirmed: 'تم تأكيد طلبك *{order}*\nنجهزه الآن، ونرسل لك رقم الشحنة عند خروجه.\nشكرًا لثقتك في *{store}*',
   replyChange: 'وصلنا طلب التعديل على طلبك *{order}*\nسنتواصل معك قريبًا لتعديل الطلب.',
   replyCancelled: 'تم إلغاء طلبك *{order}* بناءً على طلبك.\nيسعدنا خدمتك في أي وقت.',

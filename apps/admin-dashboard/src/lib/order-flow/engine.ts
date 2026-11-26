@@ -225,12 +225,18 @@ export function markLost(id: string, input: { note: string } & Omit<LostRecord, 
   )
 }
 
-/** A closed order goes back to "new" (owner approval for employees). Stock is not touched until it is confirmed again. */
+/**
+ * A closed order goes back to "new" (owner approval for employees) and its confirmation starts over
+ * like a new order's: the old answer and send time are dropped (or the reply time would already be
+ * over), then the WhatsApp message goes out again when auto send is on. Stock is not touched until
+ * it is confirmed again.
+ */
 export function reopenOrder(id: string, actor: Actor): Result {
   const { order, error } = guard(id, 'reopen')
   if (!order) return error
   if (!actor.reason?.trim()) return 'اكتب سبب إعادة فتح الطلب.'
-  commit(order, { deliveryStatus: 'new', confirmedBy: undefined, cancelledBy: undefined }, 'delivery', 'أُعيد فتح الطلب', actor)
+  commit(order, { deliveryStatus: 'new', confirmedBy: undefined, cancelledBy: undefined, confirmation: undefined }, 'delivery', 'أُعيد فتح الطلب', actor)
+  startConfirmation(id)
 }
 
 /**

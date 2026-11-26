@@ -271,7 +271,10 @@ func stepLost(s *step, in ActionInput) error {
 	return nil
 }
 
-// stepReopen sends a closed order back to "new". Stock is not touched until it is confirmed again.
+// stepReopen sends a closed order back to "new" and starts its confirmation over like a new order's:
+// the old answer and send time are dropped (or the reply time would already be over and the sweep
+// would cancel it again), then the WhatsApp message goes out when auto send is on. Stock is not
+// touched until it is confirmed again. Same as reopenOrder in engine.ts.
 func stepReopen(s *step, in ActionInput) error {
 	if s.actor.Reason == "" {
 		s.actor.Reason = strings.TrimSpace(in.Reason)
@@ -280,6 +283,7 @@ func stepReopen(s *step, in ActionInput) error {
 		return refuse("اكتب سبب إعادة فتح الطلب.")
 	}
 	s.order.DeliveryStatus, s.order.ConfirmedBy, s.order.CancelledBy = "new", "", ""
+	s.order.Confirmation = nil
 	s.log("delivery", "أُعيد فتح الطلب")
-	return nil
+	return startConfirmation(s)
 }

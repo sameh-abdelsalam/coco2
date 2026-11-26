@@ -139,6 +139,45 @@ func TestAutoCancelUnconfirmed(t *testing.T) {
 	}
 }
 
+// A cancelled order that is reopened starts its confirmation over: the message goes out again, it
+// shows "قيد التأكيد التلقائي", the old send time no longer cancels it, and the customer's answer works.
+func TestReopenStartsConfirmationAgain(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قلم", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 24}`)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "قلم", 1)
+	if o.StatusView != "awaiting_confirmation" || o.DeliveryStatusLabel != "قيد التأكيد التلقائي" {
+		t.Fatalf("after send: %s %q", o.StatusView, o.DeliveryStatusLabel)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "cancel", ActionInput{Reason: "تجربة"}, Actor{Name: "sam"}); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(25 * time.Hour)
+	s.now = func() time.Time { return later }
+	re, err := s.RunAction(ctx, tid, o.ID, "reopen", ActionInput{Reason: "العميل طلبه مرة أخرى"}, Actor{Name: "sam"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if re.StatusView != "awaiting_confirmation" || re.Confirmation.State != "waiting_reply" || outboxCount(t, s, tid, "confirmation") != 2 {
+		t.Fatalf("after reopen: %s %+v outbox %d", re.StatusView, re.Confirmation, outboxCount(t, s, tid, "confirmation"))
+	}
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Get(ctx, tid, o.ID); got.DeliveryStatus != "new" {
+		t.Fatalf("reopened order cancelled again by the old send time: %s", got.StatusView)
+	}
+	if ok, err := s.CustomerReply(ctx, tid, "201012345678", ReplyConfirm, ""); err != nil || !ok {
+		t.Fatalf("vote after reopen: %v %v", ok, err)
+	}
+	if got, _ := s.Get(ctx, tid, o.ID); got.StatusView != "confirmed_auto" {
+		t.Fatalf("after the vote: %s", got.StatusView)
+	}
+}
+
 func TestNotLinkedWaitsForMerchant(t *testing.T) {
 	pool := testdb.Open(t)
 	s := NewStore(pool)

@@ -27,20 +27,23 @@ type pollSpec struct {
 // on a poll sent before a restart, whose options are no longer in memory.
 var defaultPollOptions = []string{"تأكيد الطلب", "تعديل الطلب", "إلغاء الطلب"}
 
-// pollMemory remembers the options of the polls sent, by message id, for a few days.
+// pollMemory remembers the polls sent, by message id, for a few days: their options, the chat they
+// went to (to delete them after the vote) and whether they were answered.
 type pollMemory struct {
 	mu    sync.Mutex
 	polls map[string]sentPoll
 }
 
 type sentPoll struct {
-	options []string
-	at      time.Time
+	options  []string
+	chat     types.JID
+	answered bool
+	at       time.Time
 }
 
 const pollMemoryTTL = 7 * 24 * time.Hour
 
-func (p *pollMemory) remember(id string, options []string) {
+func (p *pollMemory) remember(id string, options []string, chat types.JID) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.polls == nil {
@@ -52,7 +55,24 @@ func (p *pollMemory) remember(id string, options []string) {
 			delete(p.polls, k)
 		}
 	}
-	p.polls[id] = sentPoll{options: options, at: now}
+	p.polls[id] = sentPoll{options: options, chat: chat, at: now}
+}
+
+// answer marks the poll answered. It returns false when it already was (a second vote, or a
+// changed vote that arrived before the poll was deleted), so only the first vote counts.
+func (p *pollMemory) answer(id string) (chat types.JID, first bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	sp, ok := p.polls[id]
+	if !ok {
+		return types.EmptyJID, true // sent before a restart: the API still ignores a second answer
+	}
+	if sp.answered {
+		return sp.chat, false
+	}
+	sp.answered = true
+	p.polls[id] = sp
+	return sp.chat, true
 }
 
 func (p *pollMemory) optionsOf(id string) []string {
@@ -77,7 +97,10 @@ func choiceOf(options []string, selected [][]byte) int {
 	return 0
 }
 
-// onPollVote turns a customer's vote on our poll into the reply "1", "2" or "3".
+// onPollVote turns a customer's first vote on our poll into the reply "1", "2" or "3", then deletes
+// the poll for everyone. WhatsApp has no way to close a poll on a normal account, so deleting it is
+// what stops the customer from voting again or changing the answer; the API's answer message
+// ("تم تأكيد طلبك ...") follows in the chat.
 func (m *manager) onPollVote(s *session, e *events.Message) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -93,11 +116,21 @@ func (m *manager) onPollVote(s *session, e *events.Message) {
 		return
 	}
 	info := e.Info
+	chat, first := m.polls.answer(pollID)
+	if !first {
+		return
+	}
 	m.pub.publish(Event{
 		Type: "message", Tenant: s.tenant, Phone: m.phoneOf(s, info), Text: strconv.Itoa(choice),
 		MsgID: info.ID, ReplyTo: pollID,
 	})
 	_ = s.client.MarkRead(ctx, []types.MessageID{info.ID}, time.Now(), info.Chat, info.Sender)
+	if chat.IsEmpty() {
+		chat = info.Chat
+	}
+	if _, err := s.client.SendMessage(ctx, chat, s.client.BuildRevoke(chat, types.EmptyJID, pollID)); err != nil {
+		log.Printf("tenant %s: answered poll not deleted: %v", s.tenant, err)
+	}
 }
 
 // keepPollSecret saves the poll's key under the customer's phone and hidden (LID) addresses and

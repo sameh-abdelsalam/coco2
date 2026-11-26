@@ -14,7 +14,7 @@ import (
 // (src/lib/order-flow/messages.ts), which shows the preview.
 
 const (
-	defaultRequestTemplate   = "مرحبًا *{name}*\nشكرًا لطلبك من *{store}*\n\n*طلب رقم {order}*\n{items}\nالشحن: {shipping}\n*الإجمالي: {total}*\n{payment}\nالعنوان: {address}\n\n*للرد اكتب رقمًا واحدًا:*\n*1*  تأكيد الطلب\n*2*  تعديل الطلب\n*3*  إلغاء الطلب"
+	defaultRequestTemplate   = "مرحبًا *{name}*\nشكرًا لطلبك من *{store}*\n\n*طلب رقم {order}*\n{items}\nالشحن: {shipping}\n*الإجمالي: {total}*\n{payment}\nالعنوان: {address}"
 	defaultConfirmedTemplate = "تم تأكيد طلبك *{order}*\nنجهزه الآن، ونرسل لك رقم الشحنة عند خروجه.\nشكرًا لثقتك في *{store}*"
 	defaultChangeTemplate    = "وصلنا طلب التعديل على طلبك *{order}*\nسنتواصل معك قريبًا لتعديل الطلب."
 	defaultCancelledTemplate = "تم إلغاء طلبك *{order}* بناءً على طلبك.\nيسعدنا خدمتك في أي وقت."

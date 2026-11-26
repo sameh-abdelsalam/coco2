@@ -165,6 +165,7 @@ export type StatusActor = 'manual' | 'auto';
  */
 export type OrderStatusViewId =
   | 'new'
+  | 'awaiting_confirmation'
   | 'confirmation_failed'
   | 'payment_failed'
   | 'confirmed_manual'

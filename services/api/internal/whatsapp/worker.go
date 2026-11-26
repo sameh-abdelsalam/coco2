@@ -211,7 +211,11 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 		if !ok {
 			return nil
 		}
-		_, err := w.orders.CustomerReply(ctx, tid, e.Phone, reply, "")
+		applied, err := w.orders.CustomerReply(ctx, tid, e.Phone, reply, "")
+		if err == nil && !applied {
+			// No new order of this customer waits for an answer (already answered, cancelled or deleted).
+			w.log.Info("whatsapp reply matched no waiting order", "tenant", tid, "reply", string(reply))
+		}
 		return err
 	case "sent", "failed":
 		status := e.Type
