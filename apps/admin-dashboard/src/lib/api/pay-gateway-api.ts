@@ -11,6 +11,8 @@ import { api, isApiMode } from '@/lib/api/client';
 
 export interface PayDevice {
   id: string;
+  /** DV-101 in the unified numbering. */
+  number?: string;
   name: string;
   userName: string;
   lastSeenAt: string | null;
