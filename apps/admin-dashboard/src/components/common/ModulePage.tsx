@@ -256,7 +256,8 @@ export const AccordionCell: React.FC<{
     aria-expanded={open}
     aria-controls={controls}
     title={title}
-    className={cn('motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer', className)}
+    // A status keeps its widest width (StableBadge) but sits right next to the chevron (owner, 2026-11-26).
+    className={cn('motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer [&_.stable-label]:justify-self-end [&_.stable-label]:text-end', className)}
   >
     {children}
     <ChevronDown className={cn('w-3.5 h-3.5 text-[#526174] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#00A844]')} />

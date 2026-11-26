@@ -320,11 +320,18 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 }
 
 func transferReminderText(o FullOrder, missing, link string) string {
-	text := fmt.Sprintf("مرحبًا %s، طلبك رقم %s ينتظر تحويل %s. أرسل رقم العملية بعد التحويل ليُؤكَّد الطلب.", o.CustomerName, o.OrderNumber, missing)
-	if link != "" {
-		text += "\nصفحة الدفع: " + link
+	var b strings.Builder
+	fmt.Fprintf(&b, "تذكير بطلبك رقم *%s*\n", o.OrderNumber)
+	fmt.Fprintf(&b, "لم يصل تحويل *%s* بعد.\n", missing)
+	if d := deadlineText(o); d != "" {
+		fmt.Fprintf(&b, "*آخر موعد للتحويل:* %s\n", d)
 	}
-	return text
+	if link != "" {
+		fmt.Fprintf(&b, "\nلإتمام الدفع افتح الرابط:\n%s", shortLink(link))
+	} else {
+		b.WriteString("\nبعد التحويل أرسل رقم العملية ليتأكد الطلب.")
+	}
+	return b.String()
 }
 
 // MarkSendFailed records that Koko Done could not deliver the confirmation message.

@@ -21,7 +21,7 @@ const MESSAGES: { key: MessageKey; title: string; hint: string; reply?: string }
 /** An order to fill the preview with: the newest one, or a sample when the store has none. */
 const SAMPLE: FullOrder = {
   id: 'preview',
-  orderNumber: '#ORD-10452',
+  orderNumber: 'OR-10452',
   customerName: 'أحمد علي',
   customerPhone: '01012345678',
   customerGovernorate: 'القاهرة',

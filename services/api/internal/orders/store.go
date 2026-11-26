@@ -270,7 +270,7 @@ func transferTimeout(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (time.Durati
 	return time.Duration(minutes) * time.Minute, err
 }
 
-// nextOrderNumber continues the store's numbering (#ORD-10401, #ORD-10402, ...). The tenant row
+// nextOrderNumber continues the store's numbering (OR-10401, OR-10402, ...; see numbering in docs). The tenant row
 // lock makes two orders created at the same moment get different numbers.
 func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, error) {
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM tenants WHERE id = $1 FOR UPDATE`, tid); err != nil {
@@ -279,7 +279,7 @@ func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, err
 	var last int
 	err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(substring(order_number FROM '[0-9]+$')::int), 10400)
 		FROM orders WHERE tenant_id = $1`, tid).Scan(&last)
-	return fmt.Sprintf("#ORD-%d", last+1), err
+	return fmt.Sprintf("OR-%d", last+1), err
 }
 
 // fillCustomerRecord copies the customer's history (by phone) onto the new order, as the

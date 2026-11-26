@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -35,16 +36,40 @@ func (s *Store) SetPayURL(base string) {
 // ErrPayLinkNotFound is returned for a link that does not exist (wrong, or its order was deleted).
 var ErrPayLinkNotFound = errors.New("pay link not found")
 
-func newPayToken(tid uuid.UUID) (string, error) {
-	r := make([]byte, 18)
-	if _, err := rand.Read(r); err != nil {
-		return "", err
+// payCodeAlphabet has no characters that read alike (0/O, 1/I/L), so a code is easy to read aloud.
+const payCodeAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+
+// newPayCode draws an 8-character code (31^8, about 850 billion), registered in pay_codes so the
+// page can find its store; a clash with an existing code draws again.
+func newPayCode(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, error) {
+	for try := 0; try < 8; try++ {
+		b := make([]byte, 8)
+		if _, err := rand.Read(b); err != nil {
+			return "", err
+		}
+		code := make([]byte, 8)
+		for i, v := range b {
+			code[i] = payCodeAlphabet[int(v)%len(payCodeAlphabet)]
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO pay_codes (code, tenant_id) VALUES ($1, $2) ON CONFLICT (code) DO NOTHING`, string(code), tid)
+		if err != nil {
+			return "", err
+		}
+		if tag.RowsAffected() == 1 {
+			return string(code), nil
+		}
 	}
-	return base64.RawURLEncoding.EncodeToString(tid[:]) + base64.RawURLEncoding.EncodeToString(r), nil
+	return "", errors.New("no free payment code")
 }
 
-// tenantOfToken reads the store id at the start of a token (22 characters).
-func tenantOfToken(token string) (uuid.UUID, bool) {
+// tenantOfToken finds the store of a link: a short code through pay_codes, an older long token
+// from the store id at its start (22 characters).
+func (s *Store) tenantOfToken(ctx context.Context, token string) (uuid.UUID, bool) {
+	if len(token) == 8 {
+		var tid uuid.UUID
+		err := s.pool.QueryRow(ctx, `SELECT tenant_id FROM pay_codes WHERE code = $1`, strings.ToUpper(token)).Scan(&tid)
+		return tid, err == nil
+	}
 	if len(token) < 30 {
 		return uuid.Nil, false
 	}
@@ -64,7 +89,7 @@ func payLink(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (str
 	var token string
 	err := tx.QueryRow(ctx, `SELECT token FROM pay_links WHERE tenant_id = $1 AND order_id::text = $2`, tid, orderID).Scan(&token)
 	if errors.Is(err, pgx.ErrNoRows) {
-		if token, err = newPayToken(tid); err != nil {
+		if token, err = newPayCode(ctx, tx, tid); err != nil {
 			return "", err
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO pay_links (tenant_id, order_id, token) VALUES ($1, $2::uuid, $3)`, tid, orderID, token)
@@ -76,8 +101,48 @@ func payLink(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (str
 }
 
 // paymentLinkText is the WhatsApp message with the payment page, sent when the order is made.
-func paymentLinkText(o FullOrder, missing, link string) string {
-	return fmt.Sprintf("مرحبًا %s، تم تسجيل طلبك رقم %s.\nلإتمام الطلب حوّل %s، وتجد أرقام التحويل وتكتب رقم العملية من هنا:\n%s", o.CustomerName, o.OrderNumber, missing, link)
+// Formatted like the other messages (owner, 2026-11-26): bold headings, one fact per line.
+func paymentLinkText(o FullOrder, storeName, missing, deadline, link string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "مرحبًا *%s*\n", o.CustomerName)
+	if storeName != "" {
+		fmt.Fprintf(&b, "تم تسجيل طلبك رقم *%s* من *%s*\n\n", o.OrderNumber, storeName)
+	} else {
+		fmt.Fprintf(&b, "تم تسجيل طلبك رقم *%s*\n\n", o.OrderNumber)
+	}
+	fmt.Fprintf(&b, "*المبلغ المطلوب تحويله:* %s\n", missing)
+	if deadline != "" {
+		fmt.Fprintf(&b, "*آخر موعد للتحويل:* %s\n", deadline)
+	}
+	fmt.Fprintf(&b, "\nلإتمام الدفع افتح الرابط:\n%s", shortLink(link))
+	return b.String()
+}
+
+// shortLink drops "https://" so WhatsApp shows the link short (it still opens it).
+func shortLink(link string) string { return strings.TrimPrefix(link, "https://") }
+
+// deadlineText writes a transfer deadline in Cairo time, like "3:45 م".
+func deadlineText(o FullOrder) string {
+	if o.Transfer == nil {
+		return ""
+	}
+	d, err := time.Parse(time.RFC3339, o.Transfer.Deadline)
+	if err != nil {
+		return ""
+	}
+	loc, err := time.LoadLocation("Africa/Cairo")
+	if err != nil {
+		loc = time.FixedZone("EET", 2*60*60)
+	}
+	d = d.In(loc)
+	h, part := d.Hour(), "ص"
+	if h >= 12 {
+		part = "م"
+	}
+	if h = h % 12; h == 0 {
+		h = 12
+	}
+	return fmt.Sprintf("%d:%02d %s", h, d.Minute(), part)
 }
 
 // sendPaymentLink sends the payment page on WhatsApp to a new order that waits for a transfer.
@@ -90,7 +155,7 @@ func sendPaymentLink(s *step) error {
 	if err != nil || link == "" {
 		return err
 	}
-	if err := s.enqueue("payment_link", paymentLinkText(o, MoneySummary(o).PrepaidMissing.Format(), link)); err != nil {
+	if err := s.enqueue("payment_link", paymentLinkText(o, s.settings.StoreName, MoneySummary(o).PrepaidMissing.Format(), deadlineText(o), link)); err != nil {
 		return err
 	}
 	s.note("message", "أُرسل للعميل رابط صفحة الدفع عبر واتساب")
@@ -124,7 +189,8 @@ func (s *Store) payOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, token st
 
 // PayInfoByToken reads the payment page of a link.
 func (s *Store) PayInfoByToken(ctx context.Context, token string) (PayInfo, error) {
-	tid, ok := tenantOfToken(token)
+	token = normalizeToken(token)
+	tid, ok := s.tenantOfToken(ctx, token)
 	if !ok {
 		return PayInfo{}, ErrPayLinkNotFound
 	}
@@ -169,7 +235,8 @@ func (s *Store) PayInfoByToken(ctx context.Context, token string) (PayInfo, erro
 
 // SubmitPayReference records the transaction number the customer wrote on the page, then matches.
 func (s *Store) SubmitPayReference(ctx context.Context, token, reference string) error {
-	tid, ok := tenantOfToken(token)
+	token = normalizeToken(token)
+	tid, ok := s.tenantOfToken(ctx, token)
 	if !ok {
 		return ErrPayLinkNotFound
 	}
@@ -184,4 +251,21 @@ func (s *Store) SubmitPayReference(ctx context.Context, token, reference string)
 	}
 	_, err = s.SubmitTransferReference(ctx, tid, id, reference)
 	return err
+}
+
+// normalizeToken accepts a short code typed in small letters.
+func normalizeToken(token string) string {
+	if len(token) == 8 {
+		return strings.ToUpper(token)
+	}
+	return token
+}
+
+// newPayToken makes the long token used before short codes (links sent then keep opening).
+func newPayToken(tid uuid.UUID) (string, error) {
+	r := make([]byte, 18)
+	if _, err := rand.Read(r); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(tid[:]) + base64.RawURLEncoding.EncodeToString(r), nil
 }

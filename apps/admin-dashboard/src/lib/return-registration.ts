@@ -33,7 +33,7 @@ export function buildExchangeOrder(original: FullOrder, items: ReplacementItem[]
   const short = stockShortages(items)
   return withDerived({
     id: `ord_${now.getTime()}`,
-    orderNumber: `#ORD-${String(now.getTime()).slice(-5)}`,
+    orderNumber: `OR-${String(now.getTime()).slice(-5)}`,
     date: now.toLocaleString('ar-EG'),
     source: original.source,
     channel: original.channel,

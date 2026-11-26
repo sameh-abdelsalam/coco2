@@ -166,7 +166,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       // Editing keeps the order's identity, statuses, money ledger, carrier and history.
       ...existing,
       id: existing?.id ?? `ord_${now.getTime()}`,
-      orderNumber: existing?.orderNumber ?? `#ORD-${String(now.getTime()).slice(-5)}`,
+      orderNumber: existing?.orderNumber ?? `OR-${String(now.getTime()).slice(-5)}`,
       date: existing?.date ?? now.toLocaleString('ar-EG'),
       channel: existing?.channel ?? 'manual',
       ...(existing?.channel === 'store' ? { source: existing.source, sourceLabel: existing.sourceLabel, sourceColor: existing.sourceColor } : sourceFields(adSource)),

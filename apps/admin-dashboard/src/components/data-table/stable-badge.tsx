@@ -10,7 +10,7 @@ export function StableBadge({ label, labels, colorClass }: { label: string; labe
       {labels.map((l) => (
         <span key={l} aria-hidden="true" className="invisible [grid-area:1/1] whitespace-normal">{l}</span>
       ))}
-      <span className="[grid-area:1/1] whitespace-normal self-center">{label}</span>
+      <span className="stable-label [grid-area:1/1] whitespace-normal self-center">{label}</span>
     </span>
   );
 }

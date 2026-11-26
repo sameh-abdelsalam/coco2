@@ -192,7 +192,7 @@ func TestCreateNumbersAndValidates(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create second: %v", err)
 	}
-	if a.OrderNumber != "#ORD-10401" || b.OrderNumber != "#ORD-10402" {
+	if a.OrderNumber != "OR-10401" || b.OrderNumber != "OR-10402" {
 		t.Errorf("numbers: %s, %s", a.OrderNumber, b.OrderNumber)
 	}
 	if a.StatusView != "new" || a.NeedsActionReason != "بانتظار تأكيدك" || a.MoneySummary.DueOnDelivery != 45000 {

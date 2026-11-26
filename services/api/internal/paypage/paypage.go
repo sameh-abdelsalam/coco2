@@ -25,7 +25,9 @@ type Handler struct {
 	limiter ratelimit.Limiter
 }
 
-func NewHandler(o *orders.Store, l ratelimit.Limiter) *Handler { return &Handler{orders: o, limiter: l} }
+func NewHandler(o *orders.Store, l ratelimit.Limiter) *Handler {
+	return &Handler{orders: o, limiter: l}
+}
 
 // PageRoute serves the page at /pay/{token} (outside /api/v1).
 func (h *Handler) PageRoute(r chi.Router) { r.Get("/pay/{token}", h.page) }

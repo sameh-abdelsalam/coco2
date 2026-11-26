@@ -33,11 +33,17 @@ func TestPaymentPage(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	if len(token) != 8 || strings.ContainsAny(token, "01OIL") {
+		t.Fatalf("short code: %q", token)
+	}
+	if _, err := s.PayInfoByToken(ctx, strings.ToLower(token)); err != nil {
+		t.Fatalf("small letters: %v", err)
+	}
 	info, err := s.PayInfoByToken(ctx, token)
 	if err != nil || info.OrderNumber != o.OrderNumber || info.Amount != 38000 || info.State != "awaiting" {
 		t.Fatalf("page before paying: %+v %v", info, err)
 	}
-	if _, err := s.PayInfoByToken(ctx, token[:len(token)-2]+"zz"); !errors.Is(err, ErrPayLinkNotFound) {
+	if _, err := s.PayInfoByToken(ctx, "ZZZZZZZZ"); !errors.Is(err, ErrPayLinkNotFound) {
 		t.Fatalf("a wrong link opened a page: %v", err)
 	}
 	if err := s.SubmitPayReference(ctx, token, "IP-555"); err != nil {
@@ -56,12 +62,13 @@ func TestPaymentPage(t *testing.T) {
 
 func TestPayTokenCarriesTheStore(t *testing.T) {
 	pool := testdb.Open(t)
+	s := NewStore(pool)
 	tid := newTenant(t, pool)
 	tok, err := newPayToken(tid)
 	if err != nil || len(tok) < 40 || strings.ContainsAny(tok, "+/=") {
 		t.Fatalf("token %q %v", tok, err)
 	}
-	if got, ok := tenantOfToken(tok); !ok || got != tid {
+	if got, ok := s.tenantOfToken(context.Background(), tok); !ok || got != tid {
 		t.Fatalf("store from token: %v %v", got, ok)
 	}
 }

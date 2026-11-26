@@ -194,9 +194,9 @@ const minutesAgo = (m: number) => new Date(Date.now() - m * 60000).toISOString()
 
 /** Recent events sent from the platform's server (sample until the backend exists). */
 export const RECENT_TRACKING_EVENTS: TrackingEvent[] = [
-  { id: 'ev1', platform: 'meta', event: 'Purchase', orderNumber: '#ORD-10423', at: minutesAgo(12), ok: true },
-  { id: 'ev2', platform: 'tiktok', event: 'CompletePayment', orderNumber: '#ORD-10423', at: minutesAgo(12), ok: true },
-  { id: 'ev3', platform: 'meta', event: 'Purchase', orderNumber: '#ORD-10424', at: minutesAgo(95), ok: false, error: 'رمز الوصول (Access Token) منتهي الصلاحية. أنشئ رمزًا جديدًا من مدير الأحداث في ميتا والصقه هنا.' },
-  { id: 'ev4', platform: 'google', event: 'purchase', orderNumber: '#ORD-10426', at: minutesAgo(180), ok: true },
-  { id: 'ev5', platform: 'snapchat', event: 'PURCHASE', orderNumber: '#ORD-10414', at: minutesAgo(300), ok: false, error: 'معرّف البكسل غير صحيح. انسخه من مدير الإعلانات في سناب شات.' },
+  { id: 'ev1', platform: 'meta', event: 'Purchase', orderNumber: 'OR-10423', at: minutesAgo(12), ok: true },
+  { id: 'ev2', platform: 'tiktok', event: 'CompletePayment', orderNumber: 'OR-10423', at: minutesAgo(12), ok: true },
+  { id: 'ev3', platform: 'meta', event: 'Purchase', orderNumber: 'OR-10424', at: minutesAgo(95), ok: false, error: 'رمز الوصول (Access Token) منتهي الصلاحية. أنشئ رمزًا جديدًا من مدير الأحداث في ميتا والصقه هنا.' },
+  { id: 'ev4', platform: 'google', event: 'purchase', orderNumber: 'OR-10426', at: minutesAgo(180), ok: true },
+  { id: 'ev5', platform: 'snapchat', event: 'PURCHASE', orderNumber: 'OR-10414', at: minutesAgo(300), ok: false, error: 'معرّف البكسل غير صحيح. انسخه من مدير الإعلانات في سناب شات.' },
 ]
