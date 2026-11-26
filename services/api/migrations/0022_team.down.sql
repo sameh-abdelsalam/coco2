@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS team_activity;
+ALTER TABLE users DROP COLUMN IF EXISTS permissions;

@@ -34,6 +34,7 @@ import (
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/returns"
 	"koko/services/api/internal/settings"
+	"koko/services/api/internal/team"
 	"koko/services/api/internal/whatsapp"
 	"koko/services/api/migrations"
 )
@@ -74,9 +75,8 @@ func main() {
 	}
 
 	authStore := auth.NewPGStore(pool)
-	pinGate := auth.NewPINGate(auth.NewRedisPinLockStore(rdb))
 	limiter := ratelimit.NewRedisLimiter(rdb)
-	authHandler := auth.NewHandler(authStore, pinGate, limiter, cfg.AppSecret, cfg.JWTTTL)
+	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
 	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), cfg.PublicURL)
 	catalogHandler := catalog.NewHandler(catalog.NewPGStore(pool))
 	customersHandler := customers.NewHandler(customers.NewPGStore(pool))
@@ -86,7 +86,7 @@ func main() {
 	ordersStore.SetCarrierBilling(integrationsStore) // shipping prices and carrier accounts (O5)
 	ordersStore.SetPayURL(cfg.PayURL)
 	payPage := paypage.NewHandler(ordersStore, limiter)
-	ordersHandler := orders.NewHandler(ordersStore, authHandler)
+	ordersHandler := orders.NewHandler(ordersStore)
 	integrationsHandler := integrations.NewHandler(integrationsStore)
 	collectionsHandler := collections.NewHandler(collections.NewPGStore(pool, ordersStore))
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
@@ -94,17 +94,18 @@ func main() {
 	cartsHandler := carts.NewHandler(carts.NewStore(pool))
 	settingsHandler := settings.NewHandler(settings.NewStore(pool))
 	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
-	// Manager approval: an employee's sensitive action needs a code from a linked manager's
-	// authenticator app; a store with no linked manager keeps the owner's PIN.
+	// Authenticator approval: a team member's sensitive action needs a code from a linked manager's
+	// authenticator app; with none linked only the owner may do it (no PIN since 2026-11-26).
 	managerStore, err := managerauth.NewStore(pool, cfg.AppSecret)
 	if err != nil {
 		log.Error("manager approval setup failed", "error", err)
 		os.Exit(1)
 	}
-	managerGate := managerauth.NewGate(managerStore, authHandler, "/api/v1/admin")
+	managerGate := managerauth.NewGate(managerStore, "/api/v1/admin")
 	managerHandler := managerauth.NewHandler(managerStore)
 	payDevices := paydevices.NewStore(pool)
 	payDevicesHandler := paydevices.NewHandler(payDevices)
+	teamHandler := team.NewHandler(pool)
 	// Live dashboard stream: every server LISTENs to the changes all servers commit.
 	hub := events.NewHub()
 	go hub.Listen(ctx, pool, log)
@@ -150,7 +151,8 @@ func main() {
 				r.Use(idempotency.Middleware(pool, auth.TenantID))
 				// Every protected action (managerauth.Protected) stops here until it is approved.
 				r.Use(managerGate.Middleware)
-				r.Post("/pin/verify", authHandler.VerifyOwnerPIN)
+				// What each team member may do (auth.Permissions); the owner may do everything.
+				r.Use(auth.RequirePermissions(authStore))
 				managerHandler.Routes(r) // has its own owner-only group
 				catalogHandler.Routes(r)
 				customersHandler.Routes(r)
@@ -168,9 +170,9 @@ func main() {
 					r.Use(auth.RequireRole("owner"))
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
-					r.Put("/pin", authHandler.SetOwnerPIN)
 					settingsHandler.SaveRoute(r) // the store's rules are the owner's
 					whatsappHandler.Routes(r)    // linking the store's number is the owner's
+					teamHandler.Routes(r)        // team members, permissions and performance
 				})
 			})
 		})

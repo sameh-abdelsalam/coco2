@@ -122,7 +122,7 @@ func TestSetupStoresSecretEncryptedOnce(t *testing.T) {
 	if len(list) != 1 || list[0].Status != "active" {
 		t.Fatalf("managers = %+v", list)
 	}
-	// The owner unlinks: the store falls back to the PIN, and the owner can link again.
+	// The owner unlinks: only the owner may do protected actions again, and the owner can link again.
 	if err := f.store.Reset(ctx, f.tid, p, f.owner.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -297,28 +297,12 @@ func TestAuditLog(t *testing.T) {
 	}
 }
 
-// fakePIN stands in for the owner PIN check (auth.Handler.CheckOwnerPIN).
-type fakePIN struct{}
-
-func (fakePIN) CheckOwnerPIN(r *http.Request, pin string) error {
-	c, _ := auth.ClaimsFromContext(r.Context())
-	switch {
-	case c.Role == "owner":
-		return nil
-	case pin == "":
-		return auth.ErrPINRequired
-	case pin != "1234":
-		return auth.ErrPINWrong
-	}
-	return nil
-}
-
 // router mounts the gate in front of a stub for every protected route.
 func (f *fixture) router() http.Handler {
 	r := chi.NewRouter()
 	r.Route("/api/v1/admin", func(r chi.Router) {
 		r.Use(auth.RequireAuth(appSecret))
-		r.Use(NewGate(f.store, fakePIN{}, "/api/v1/admin").Middleware)
+		r.Use(NewGate(f.store, "/api/v1/admin").Middleware)
 		ok := func(w http.ResponseWriter, r *http.Request) {
 			a, _ := auth.ApprovalFrom(r.Context())
 			_ = json.NewEncoder(w).Encode(a)
@@ -370,10 +354,6 @@ func TestEveryProtectedActionNeedsACode(t *testing.T) {
 		if status != http.StatusForbidden || !strings.Contains(body, "manager_code_required") {
 			t.Errorf("%s %s without a code: %d %s", c[0], c[1], status, body)
 		}
-		status, body = f.call(t, h, f.employee, c[0], c[1], map[string]string{PINHeader: "1234"})
-		if status != http.StatusForbidden {
-			t.Errorf("%s %s with only the PIN while codes are on: %d %s", c[0], c[1], status, body)
-		}
 		status, body = f.call(t, h, f.employee, c[0], c[1], map[string]string{CodeHeader: codeAt(t, secret, f.now)})
 		if status != http.StatusOK || !strings.Contains(body, f.owner.Name) || !strings.Contains(body, `"totp"`) {
 			t.Errorf("%s %s with a code: %d %s", c[0], c[1], status, body)
@@ -390,13 +370,6 @@ func TestEveryProtectedActionNeedsACode(t *testing.T) {
 	}
 	if status, _ := f.call(t, h, f.owner, "DELETE", "/api/v1/admin/orders/o1", nil); status != http.StatusOK {
 		t.Errorf("owner's delete asked for a code: %d", status)
-	}
-	// Security settings need a code even from the owner once a manager is linked.
-	if status, _ := f.call(t, h, f.owner, "PUT", "/api/v1/admin/pin", nil); status != http.StatusForbidden {
-		t.Errorf("owner changed security settings without a code: %d", status)
-	}
-	if status, _ := f.call(t, h, f.owner, "PUT", "/api/v1/admin/pin", map[string]string{CodeHeader: codeAt(t, secret, f.now)}); status != http.StatusOK {
-		t.Errorf("owner with a code: %d", status)
 	}
 }
 
@@ -418,33 +391,16 @@ func TestLockedAnswer(t *testing.T) {
 	}
 }
 
-// A store with no linked manager keeps the owner's PIN for every protected action.
-func TestFallbackToOwnerPIN(t *testing.T) {
+// With no authenticator linked, only the owner may do a protected action (no PIN since 2026-11-26).
+func TestNoAuthenticatorOnlyOwner(t *testing.T) {
 	f := newFixture(t)
 	h := f.router()
 	for _, c := range protectedCalls() {
-		if status, body := f.call(t, h, f.employee, c[0], c[1], nil); status != http.StatusForbidden || !strings.Contains(body, "pin_required") {
-			t.Errorf("%s %s without the PIN: %d %s", c[0], c[1], status, body)
+		if status, body := f.call(t, h, f.employee, c[0], c[1], nil); status != http.StatusForbidden || !strings.Contains(body, "approval_needed") {
+			t.Errorf("%s %s by a team member: %d %s", c[0], c[1], status, body)
 		}
-		if status, body := f.call(t, h, f.employee, c[0], c[1], map[string]string{PINHeader: "1234"}); status != http.StatusOK || !strings.Contains(body, `"pin"`) {
-			t.Errorf("%s %s with the PIN: %d %s", c[0], c[1], status, body)
+		if status, body := f.call(t, h, f.owner, c[0], c[1], nil); status != http.StatusOK {
+			t.Errorf("%s %s by the owner: %d %s", c[0], c[1], status, body)
 		}
-	}
-	page, _ := f.store.Audit(context.Background(), f.tid, 1, 0)
-	if page.Total != 0 {
-		t.Errorf("PIN fallback wrote %d audit lines", page.Total)
-	}
-}
-
-// After the gate approves, the handlers' own PIN check (order steps and delete) passes.
-func TestApprovalSatisfiesOwnerPINCheck(t *testing.T) {
-	h := auth.NewHandler(nil, nil, nil, appSecret, time.Hour)
-	r := httptest.NewRequest("DELETE", "/", nil)
-	if err := h.CheckOwnerPIN(r, ""); !errors.Is(err, auth.ErrPINRequired) {
-		t.Fatalf("no approval: %v", err)
-	}
-	r = r.WithContext(auth.WithApproval(r.Context(), auth.Approval{ManagerName: "م", Method: "totp"}))
-	if err := h.CheckOwnerPIN(r, ""); err != nil {
-		t.Fatalf("approved request: %v", err)
 	}
 }

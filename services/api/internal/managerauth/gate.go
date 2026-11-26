@@ -11,12 +11,8 @@ import (
 	"koko/services/api/internal/platform/httpx"
 )
 
-// Headers the dashboard sends with a protected request: the manager's code, or the owner's PIN
-// when the store has no linked manager (the same header the order steps already use).
-const (
-	CodeHeader = "X-Manager-Code"
-	PINHeader  = "X-Owner-Pin"
-)
+// CodeHeader carries the manager's authenticator code with a protected request.
+const CodeHeader = "X-Manager-Code"
 
 // Messages for a refused approval (documented in docs/04_API_CONTRACTS.md).
 const (
@@ -30,25 +26,19 @@ const (
 // Today the owner is the only manager role.
 func IsManagerRole(role string) bool { return role == "owner" }
 
-// PINChecker is the owner PIN check (auth.Handler.CheckOwnerPIN), used when no manager is linked.
-type PINChecker interface {
-	CheckOwnerPIN(r *http.Request, pin string) error
-}
-
 // Gate stops every protected request (Protected) from an employee until it carries a valid
 // manager code, and records each attempt. Mount it with Use on the /api/v1/admin router, after
 // authentication and the idempotency middleware.
 type Gate struct {
 	store  *Store
-	pins   PINChecker
 	prefix string
 	mux    *chi.Mux
 	routes map[string]Route
 }
 
 // NewGate returns the gate; prefix is the path the admin routes are mounted under ("/api/v1/admin").
-func NewGate(store *Store, pins PINChecker, prefix string) *Gate {
-	g := &Gate{store: store, pins: pins, prefix: strings.TrimSuffix(prefix, "/"), mux: chi.NewRouter(), routes: map[string]Route{}}
+func NewGate(store *Store, prefix string) *Gate {
+	g := &Gate{store: store, prefix: strings.TrimSuffix(prefix, "/"), mux: chi.NewRouter(), routes: map[string]Route{}}
 	noop := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
 	for _, p := range Protected {
 		g.mux.Method(p.Method, p.Pattern, noop)
@@ -100,12 +90,12 @@ func (g *Gate) Middleware(next http.Handler) http.Handler {
 			return
 		}
 		if d.Fallback {
-			// No linked manager: the owner's PIN, exactly as before this feature.
-			if err := g.pins.CheckOwnerPIN(r, r.Header.Get(PINHeader)); err != nil {
-				auth.WritePINError(w, err)
+			// No authenticator linked yet: only the owner may do it (the owner PIN is gone, owner 2026-11-26).
+			if c.Role == "owner" {
+				next.ServeHTTP(w, r.WithContext(auth.WithApproval(r.Context(), auth.Approval{ManagerName: c.Name, Method: "owner"})))
 				return
 			}
-			next.ServeHTTP(w, r.WithContext(auth.WithApproval(r.Context(), auth.Approval{ManagerName: "المالك", Method: "pin"})))
+			auth.WriteApprovalNeeded(w)
 			return
 		}
 		if !d.Accepted() {

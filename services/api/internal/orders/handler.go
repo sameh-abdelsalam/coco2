@@ -10,22 +10,13 @@ import (
 	"koko/services/api/internal/platform/httpx"
 )
 
-// PINChecker guards steps that need the owner's approval (auth.Handler.CheckOwnerPIN).
-type PINChecker interface {
-	CheckOwnerPIN(r *http.Request, pin string) error
-}
-
 // Handler serves the orders admin API (docs/04_API_CONTRACTS.md, section 3.1).
 type Handler struct {
 	store *Store
-	pins  PINChecker
 }
 
 // NewHandler returns the orders handler.
-func NewHandler(store *Store, pins PINChecker) *Handler { return &Handler{store: store, pins: pins} }
-
-// PINHeader carries the owner's PIN when an employee does a step that needs it.
-const PINHeader = "X-Owner-Pin"
+func NewHandler(store *Store) *Handler { return &Handler{store: store} }
 
 // Routes mounts the order endpoints under /api/v1/admin.
 func (h *Handler) Routes(r chi.Router) {
@@ -93,6 +84,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	h.record(r, "create", v.ID)
 	httpx.JSON(w, http.StatusCreated, map[string]any{"data": v, "message": "تم إنشاء الطلب"})
 }
 
@@ -111,8 +103,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	if err := h.pins.CheckOwnerPIN(r, r.Header.Get(PINHeader)); err != nil {
-		auth.WritePINError(w, err)
+	if !approvedOrOwner(w, r) {
 		return
 	}
 	if err := h.store.Delete(r.Context(), auth.TenantID(r), chi.URLParam(r, "id")); err != nil {
@@ -122,20 +113,19 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم حذف الطلب"})
 }
 
-// stepActor is who runs a step; when an employee runs a step that needs the owner's PIN, the
-// activity log records the owner's approval.
+// stepActor is who runs a step; when a team member runs a step that needs approval, the activity
+// log records the manager whose authenticator code approved it (managerauth gate).
 func (h *Handler) stepActor(w http.ResponseWriter, r *http.Request, needsPin bool) (Actor, bool) {
 	c, _ := auth.ClaimsFromContext(r.Context())
 	a := Actor{Name: c.Name}
 	if !needsPin {
 		return a, true
 	}
-	if err := h.pins.CheckOwnerPIN(r, r.Header.Get(PINHeader)); err != nil {
-		auth.WritePINError(w, err)
+	if !approvedOrOwner(w, r) {
 		return a, false
 	}
 	if c.Role != "owner" {
-		a.ApprovedBy = "المالك"
+		a.ApprovedBy = "المدير"
 		if ap, ok := auth.ApprovalFrom(r.Context()); ok && ap.ManagerName != "" {
 			a.ApprovedBy = ap.ManagerName // the manager whose code approved the step
 		}
@@ -161,6 +151,7 @@ func (h *Handler) Action(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	h.record(r, action, v.ID)
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": v, "message": ActionDone[action]})
 }
 
@@ -191,12 +182,17 @@ func (h *Handler) BulkStatus(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if !auth.Can(r.Context(), auth.StepPermission(req.Action)) {
+		auth.WriteNoPermission(w, auth.StepPermission(req.Action))
+		return
+	}
 	actor, _ := h.stepActor(w, r, false)
 	res, err := h.store.RunBulk(r.Context(), auth.TenantID(r), req.OrderIDs, req.Action, req.Payload, actor)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
+	h.record(r, req.Action, succeededIDs(res)...)
 	httpx.JSON(w, http.StatusOK, res)
 }
 
@@ -212,6 +208,7 @@ func (h *Handler) BulkShip(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	h.record(r, "ship", succeededIDs(res)...)
 	httpx.JSON(w, http.StatusOK, res)
 }
 

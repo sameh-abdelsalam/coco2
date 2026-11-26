@@ -42,96 +42,15 @@ func TestJWT(t *testing.T) {
 	}
 }
 
-func TestValidatePIN(t *testing.T) {
-	cases := []struct {
-		pin  string
-		want bool
-	}{
-		{"1234", true},
-		{"123456", true},
-		{"123", false},
-		{"1234567", false},
-		{"12ab", false},
-		{"", false},
-	}
-	for _, tc := range cases {
-		if got := ValidatePIN(tc.pin); got != tc.want {
-			t.Errorf("ValidatePIN(%q) = %v, want %v", tc.pin, got, tc.want)
-		}
-	}
-}
-
-type memLockStore struct {
-	counts map[string]int
-}
-
-func newMemLockStore() *memLockStore { return &memLockStore{counts: map[string]int{}} }
-
-func (m *memLockStore) IsLocked(_ context.Context, key string) (bool, error) {
-	return m.counts[key] >= PINMaxAttempts, nil
-}
-
-func (m *memLockStore) RecordFailure(_ context.Context, key string, maxAttempts int, _ time.Duration) (bool, int, error) {
-	m.counts[key]++
-	n := m.counts[key]
-	if n >= maxAttempts {
-		return true, 0, nil
-	}
-	return false, maxAttempts - n, nil
-}
-
-func (m *memLockStore) Reset(_ context.Context, key string) error {
-	delete(m.counts, key)
-	return nil
-}
-
-func TestPINGateLockout(t *testing.T) {
-	ctx := context.Background()
-	gate := NewPINGate(newMemLockStore())
-	hash, err := HashSecret("2468")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := gate.Verify(ctx, "t1", "u1", "", "2468"); err != ErrPINNotSet {
-		t.Fatalf("expected ErrPINNotSet, got %v", err)
-	}
-
-	// 4 wrong attempts -> ErrPINWrong
-	for i := 1; i <= 4; i++ {
-		if err := gate.Verify(ctx, "t1", "u1", hash, "0000"); err != ErrPINWrong {
-			t.Fatalf("attempt %d: expected ErrPINWrong, got %v", i, err)
-		}
-	}
-	// Correct attempt resets counter
-	if err := gate.Verify(ctx, "t1", "u1", hash, "2468"); err != nil {
-		t.Fatalf("expected success after reset, got %v", err)
-	}
-
-	// 5 wrong attempts -> ErrPINLocked
-	for i := 1; i <= 4; i++ {
-		_ = gate.Verify(ctx, "t1", "u1", hash, "0000")
-	}
-	if err := gate.Verify(ctx, "t1", "u1", hash, "0000"); err != ErrPINLocked {
-		t.Fatalf("5th attempt: expected ErrPINLocked, got %v", err)
-	}
-	// Even right PIN is blocked while locked
-	if err := gate.Verify(ctx, "t1", "u1", hash, "2468"); err != ErrPINLocked {
-		t.Fatalf("while locked: expected ErrPINLocked, got %v", err)
-	}
-}
-
 type memAuthStore struct {
-	users   map[string]User
-	slugs   map[string]uuid.UUID
-	pinHash map[uuid.UUID]string
+	users map[string]User
+	slugs map[string]uuid.UUID
 }
 
 func newMemAuthStore() *memAuthStore {
 	return &memAuthStore{
-		users:   map[string]User{},
-		slugs:   map[string]uuid.UUID{},
-		pinHash: map[uuid.UUID]string{},
+		users: map[string]User{},
+		slugs: map[string]uuid.UUID{},
 	}
 }
 
@@ -190,20 +109,10 @@ func (s *memAuthStore) ListEmployees(_ context.Context, tenantID uuid.UUID) ([]U
 	return out, nil
 }
 
-func (s *memAuthStore) GetOwnerPinHash(_ context.Context, tenantID uuid.UUID) (string, error) {
-	return s.pinHash[tenantID], nil
-}
-
-func (s *memAuthStore) SetOwnerPinHash(_ context.Context, tenantID uuid.UUID, pinHash string) error {
-	s.pinHash[tenantID] = pinHash
-	return nil
-}
-
 func TestAuthHandlersAndRBAC(t *testing.T) {
 	store := newMemAuthStore()
-	gate := NewPINGate(newMemLockStore())
 	secret := "0123456789abcdef0123456789abcdef"
-	h := NewHandler(store, gate, nil, secret, time.Hour)
+	h := NewHandler(store, nil, secret, time.Hour)
 	outbox := &memSender{}
 	h.EnableSignup(newMemSignupStore(), outbox, "https://example.test")
 
@@ -214,11 +123,9 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	r.Group(func(r chi.Router) {
 		r.Use(RequireAuth(secret))
 		r.Get("/api/v1/auth/me", h.Me)
-		r.Post("/api/v1/admin/pin/verify", h.VerifyOwnerPIN)
 		r.Group(func(r chi.Router) {
 			r.Use(RequireRole("owner"))
 			r.Post("/api/v1/admin/employees", h.CreateEmployee)
-			r.Put("/api/v1/admin/pin", h.SetOwnerPIN)
 		})
 	})
 
@@ -265,10 +172,7 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	_ = json.Unmarshal(res.Body.Bytes(), &regResp)
 	ownerToken := regResp.Token
 
-	// 2. Owner sets PIN and creates employee
-	if res := doReq("PUT", "/api/v1/admin/pin", ownerToken, map[string]string{"pin": "4321"}); res.Code != http.StatusOK {
-		t.Fatalf("set pin = %d", res.Code)
-	}
+	// 2. Owner creates a team member
 	if res := doReq("POST", "/api/v1/admin/employees", ownerToken, map[string]string{
 		"name": "سارة", "email": "emp@alnoor.com", "password": "secret1234",
 	}); res.Code != http.StatusCreated {
@@ -291,11 +195,6 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 		"name": "x", "email": "x@alnoor.com", "password": "secret1234",
 	}); res.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 for employee, got %d", res.Code)
-	}
-
-	// 5. Employee verifies owner PIN
-	if res := doReq("POST", "/api/v1/admin/pin/verify", empToken, map[string]string{"pin": "4321"}); res.Code != http.StatusOK {
-		t.Fatalf("pin verify = %d", res.Code)
 	}
 }
 
@@ -339,7 +238,7 @@ func (m *memSender) lastCode(t *testing.T) string {
 }
 
 func TestSignupWrongCodeLimit(t *testing.T) {
-	h := NewHandler(newMemAuthStore(), NewPINGate(newMemLockStore()), nil, "0123456789abcdef0123456789abcdef", time.Hour)
+	h := NewHandler(newMemAuthStore(), nil, "0123456789abcdef0123456789abcdef", time.Hour)
 	outbox := &memSender{}
 	h.EnableSignup(newMemSignupStore(), outbox, "")
 	post := func(fn http.HandlerFunc, body any) int {

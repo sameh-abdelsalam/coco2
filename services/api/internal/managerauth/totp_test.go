@@ -119,7 +119,7 @@ func TestProtectedStepsMatchOrderRules(t *testing.T) {
 }
 
 func TestGateMatchesProtectedRoutes(t *testing.T) {
-	g := NewGate(nil, nil, "/api/v1/admin")
+	g := NewGate(nil, "/api/v1/admin")
 	cases := []struct {
 		method, path string
 		action       Action
@@ -132,7 +132,6 @@ func TestGateMatchesProtectedRoutes(t *testing.T) {
 		{"GET", "/api/v1/admin/orders/o1", "", ""},
 		{"DELETE", "/api/v1/admin/products/p9", ActionProductDelete, "p9"},
 		{"POST", "/api/v1/admin/categories/bulk-delete", ActionCategoryDelete, ""},
-		{"PUT", "/api/v1/admin/pin", ActionSecuritySettings, ""},
 		{"DELETE", "/other/products/p9", "", ""},
 	}
 	for _, tc := range cases {

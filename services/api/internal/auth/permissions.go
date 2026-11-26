@@ -1,0 +1,231 @@
+package auth
+
+import (
+	"context"
+	"net/http"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/platform/httpx"
+)
+
+// Team permissions (owner, 2026-11-26): the store owner can do everything; each team member does
+// only what the owner allowed. Every admin route needs one permission (or one of several), checked
+// here for every request, so a hidden button is never the only protection. Deletes, refunds and
+// reopening a closed order also need the authenticator code (managerauth).
+
+// Permission is one thing a team member may do. The list is the one source: the dashboard reads it
+// from GET /admin/team/permissions to draw the switches.
+type Permission struct {
+	Key   string `json:"key"`
+	Group string `json:"group"`
+	Label string `json:"label"`
+	Hint  string `json:"hint"`
+}
+
+var Permissions = []Permission{
+	{"orders.view", "الطلبات", "عرض الطلبات", "يرى قائمة الطلبات وتفاصيل كل طلب وسجله."},
+	{"orders.edit", "الطلبات", "إنشاء الطلبات وتعديلها", "يضيف طلبًا جديدًا ويعدّل بيانات الطلب قبل شحنه."},
+	{"orders.confirm", "الطلبات", "تأكيد الطلبات وإلغاؤها", "يؤكد الطلب أو يلغيه، ويرسل رسالة التأكيد عبر واتساب."},
+	{"orders.fulfil", "الطلبات", "التجهيز والشحن والتسليم", "ينقل الطلب إلى التجهيز ثم الشحن والتسليم، ويسجل الرفض والفقد."},
+	{"money.transfers", "المبالغ", "تأكيد التحويلات يدويًا", "يؤكد تحويلًا وصل دون Koko Pay، ويذكّر العميل بالدفع."},
+	{"money.collections", "المبالغ", "التحصيل والتوريد", "يسجل ما ورّدته شركات الشحن والمناديب."},
+	{"returns.view", "المرتجعات والتالف", "عرض المرتجعات والتالف", "يرى حالات الرفض والمرتجع والاستبدال والبضاعة التالفة."},
+	{"returns.manage", "المرتجعات والتالف", "تسجيل المرتجعات واستلامها", "يسجل الحالات ويستلم القطع المرتجعة ويسجل التالف."},
+	{"catalog.view", "المنتجات", "عرض المنتجات والأقسام", "يرى المنتجات والأقسام والمخزون."},
+	{"catalog.manage", "المنتجات", "إضافة المنتجات وتعديلها", "يضيف المنتجات والأقسام ويعدلها ويغير المخزون."},
+	{"customers.view", "العملاء", "عرض العملاء", "يرى ملفات العملاء وطلباتهم."},
+	{"customers.manage", "العملاء", "إضافة العملاء وتعديلهم", "يضيف عميلًا ويعدّل بياناته."},
+	{"discounts.manage", "التسويق", "أكواد الخصم", "يرى أكواد الخصم ويضيفها ويعدلها."},
+	{"carts.view", "التسويق", "السلات المتروكة", "يرى السلات المتروكة ويحذفها."},
+	{"settings.manage", "الإعدادات", "الإعدادات وطرق الدفع والشحن", "يغيّر إعدادات المتجر ويثبّت طرق الدفع والشحن ويضبطها."},
+}
+
+// DefaultMemberPermissions is what a new team member starts with (the owner changes it).
+var DefaultMemberPermissions = []string{"orders.view", "orders.edit", "orders.confirm", "orders.fulfil", "catalog.view", "customers.view"}
+
+// ValidPermissions keeps only known keys, once each.
+func ValidPermissions(keys []string) []string {
+	out := []string{}
+	for _, p := range Permissions {
+		if slices.Contains(keys, p.Key) {
+			out = append(out, p.Key)
+		}
+	}
+	return out
+}
+
+// rule says which permission a route needs; any of Any is enough. An empty Any means every
+// signed-in member may use it.
+type rule struct {
+	method string
+	path   *regexp.Regexp
+	any    []string
+}
+
+func ruleOf(method, pattern string, any ...string) rule {
+	return rule{method, regexp.MustCompile("^/api/v1/admin" + pattern + "$"), any}
+}
+
+const idSeg = `/[^/]+`
+
+// rules: the first match wins. Reading what the create-order page needs (products, customers,
+// discount codes) is allowed with orders.edit too. Routes not listed are open to every member;
+// owner-only routes are guarded where they are registered.
+var rules = []rule{
+	ruleOf("GET", "/orders", "orders.view"),
+	ruleOf("GET", "/orders"+idSeg, "orders.view"),
+	ruleOf("POST", "/orders", "orders.edit"),
+	ruleOf("PUT", "/orders"+idSeg, "orders.edit"),
+	ruleOf("DELETE", "/orders"+idSeg, "orders.edit"),
+	ruleOf("POST", "/orders"+idSeg+"/resend", "orders.edit"),
+	ruleOf("POST", "/orders/bulk/ship", "orders.fulfil"),
+	ruleOf("POST", "/orders/bulk/status", "orders.confirm", "orders.fulfil"), // the step is checked in the handler (StepPermission)
+	ruleOf("POST", "/orders"+idSeg+"/transfer-reference", "money.transfers"),
+	ruleOf("GET", "/transfers/incoming", "orders.view", "money.transfers"),
+	ruleOf("POST", "/transfers/incoming", "money.transfers"),
+	ruleOf("GET", "/categories", "catalog.view", "catalog.manage", "orders.edit"),
+	ruleOf("GET", "/products", "catalog.view", "catalog.manage", "orders.edit"),
+	ruleOf("GET", "/products"+idSeg, "catalog.view", "catalog.manage", "orders.edit"),
+	ruleOf("POST", "/(categories|products)(/.*)?", "catalog.manage"),
+	ruleOf("PUT", "/(categories|products)(/.*)?", "catalog.manage"),
+	ruleOf("DELETE", "/(categories|products)(/.*)?", "catalog.manage"),
+	ruleOf("GET", "/customers(/.*)?", "customers.view", "customers.manage", "orders.view"),
+	ruleOf("POST", "/customers(/.*)?", "customers.manage"),
+	ruleOf("PUT", "/customers(/.*)?", "customers.manage"),
+	ruleOf("DELETE", "/customers(/.*)?", "customers.manage"),
+	ruleOf("GET", "/discounts(/.*)?", "discounts.manage", "orders.edit"),
+	ruleOf("POST", "/discounts(/.*)?", "discounts.manage"),
+	ruleOf("PUT", "/discounts(/.*)?", "discounts.manage"),
+	ruleOf("DELETE", "/discounts(/.*)?", "discounts.manage"),
+	ruleOf("POST", "/integrations(/.*)?", "settings.manage"),
+	ruleOf("PUT", "/integrations(/.*)?", "settings.manage"),
+	ruleOf("GET", "/collections(/.*)?", "money.collections"),
+	ruleOf("POST", "/collections(/.*)?", "money.collections"),
+	ruleOf("GET", "/(returns|damaged)(/.*)?", "returns.view", "returns.manage"),
+	ruleOf("POST", "/(returns|damaged)(/.*)?", "returns.manage"),
+	ruleOf("PUT", "/(returns|damaged)(/.*)?", "returns.manage"),
+	ruleOf("DELETE", "/(returns|damaged)(/.*)?", "returns.manage"),
+	ruleOf("GET", "/carts(/.*)?", "carts.view"),
+	ruleOf("POST", "/carts(/.*)?", "carts.view"),
+	ruleOf("DELETE", "/carts(/.*)?", "carts.view"),
+}
+
+// StepPermission is the permission an order step needs (POST /orders/{id}/actions/{action} and
+// the bulk status change).
+func StepPermission(action string) string {
+	switch action {
+	case "confirm", "cancel", "send_confirmation", "reopen":
+		return "orders.confirm"
+	case "confirm_transfer", "remind_transfer", "switch_cod", "refund", "compensation":
+		return "money.transfers"
+	default: // process, ship, deliver, refuse, return, exchange, lost
+		return "orders.fulfil"
+	}
+}
+
+var stepPath = regexp.MustCompile(`^/api/v1/admin/orders/[^/]+/actions/([^/]+)$`)
+
+// RequiredPermissions is what a request needs (nil: any signed-in member).
+func RequiredPermissions(method, path string) []string {
+	if method == http.MethodPost {
+		if m := stepPath.FindStringSubmatch(path); m != nil {
+			return []string{StepPermission(m[1])}
+		}
+	}
+	for _, ru := range rules {
+		if ru.method == method && ru.path.MatchString(path) {
+			return ru.any
+		}
+	}
+	return nil
+}
+
+type permsKey struct{}
+
+// PermissionStore reads a member's permissions (PGStore implements it).
+type PermissionStore interface {
+	PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]string, error)
+}
+
+// RequirePermissions loads the member's permissions into the request and refuses a route the
+// member may not use. The owner may do everything.
+func RequirePermissions(store PermissionStore) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			c, _ := ClaimsFromContext(req.Context())
+			if c.Role == "owner" {
+				next.ServeHTTP(w, req)
+				return
+			}
+			uid, _ := uuid.Parse(c.UserID)
+			perms, err := store.PermissionsOf(req.Context(), TenantID(req), uid)
+			if err != nil {
+				httpx.Internal(w)
+				return
+			}
+			ctx := context.WithValue(req.Context(), permsKey{}, perms)
+			// A Koko Pay phone always sends what it read, whoever registered it.
+			if c.DeviceID != "" && req.Method == http.MethodPost && strings.HasSuffix(req.URL.Path, "/transfers/incoming") {
+				next.ServeHTTP(w, req.WithContext(ctx))
+				return
+			}
+			if need := RequiredPermissions(req.Method, strings.TrimSuffix(req.URL.Path, "/")); len(need) > 0 && !slices.ContainsFunc(need, func(p string) bool { return slices.Contains(perms, p) }) {
+				WriteNoPermission(w, need[0])
+				return
+			}
+			next.ServeHTTP(w, req.WithContext(ctx))
+		})
+	}
+}
+
+// Can says whether the signed-in member has a permission (always true for the owner).
+func Can(ctx context.Context, perm string) bool {
+	if c, _ := ClaimsFromContext(ctx); c.Role == "owner" {
+		return true
+	}
+	perms, _ := ctx.Value(permsKey{}).([]string)
+	return slices.Contains(perms, perm)
+}
+
+// WriteNoPermission answers 403 with the permission's name, so the member knows what to ask for.
+func WriteNoPermission(w http.ResponseWriter, perm string) {
+	label := perm
+	for _, p := range Permissions {
+		if p.Key == perm {
+			label = p.Label
+		}
+	}
+	httpx.Error(w, http.StatusForbidden, "no_permission", "ليست لديك صلاحية «"+label+"». اطلبها من مالك المتجر.", map[string]string{"permission": perm})
+}
+
+// WriteApprovalNeeded answers a protected step a team member tried without a manager's code.
+func WriteApprovalNeeded(w http.ResponseWriter) {
+	httpx.Error(w, http.StatusForbidden, "approval_needed",
+		"هذه العملية تحتاج كود تطبيق المصادقة من المدير. إذا لم يُربط تطبيق المصادقة بعد، اطلب من مالك المتجر ربطه من الإعدادات > تطبيق المصادقة.", nil)
+}
+
+// Role is a ready set of permissions the owner picks with one tap (then changes any switch).
+// It is only a starting point: a member stores permissions, never a role.
+type Role struct {
+	Key         string   `json:"key"`
+	Label       string   `json:"label"`
+	Hint        string   `json:"hint"`
+	Permissions []string `json:"permissions"`
+}
+
+var Roles = []Role{
+	{"support", "خدمة العملاء", "يستقبل الطلبات ويؤكدها ويتابع العملاء.",
+		[]string{"orders.view", "orders.edit", "orders.confirm", "customers.view", "customers.manage", "catalog.view", "carts.view"}},
+	{"warehouse", "المخزن والشحن", "يجهز الطلبات ويشحنها ويستلم المرتجعات ويدير المخزون.",
+		[]string{"orders.view", "orders.fulfil", "returns.view", "returns.manage", "catalog.view", "catalog.manage"}},
+	{"accounting", "المحاسبة", "يتابع التحويلات والتحصيل والتوريد.",
+		[]string{"orders.view", "money.transfers", "money.collections", "returns.view", "customers.view"}},
+	{"supervisor", "مشرف", "كل ما في المتجر عدا الإعدادات.",
+		[]string{"orders.view", "orders.edit", "orders.confirm", "orders.fulfil", "money.transfers", "money.collections",
+			"returns.view", "returns.manage", "catalog.view", "catalog.manage", "customers.view", "customers.manage",
+			"discounts.manage", "carts.view"}},
+}

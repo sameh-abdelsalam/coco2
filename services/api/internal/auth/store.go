@@ -41,8 +41,6 @@ type Store interface {
 	FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) (User, error)
 	CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, email, passwordHash string) (User, error)
 	ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User, error)
-	GetOwnerPinHash(ctx context.Context, tenantID uuid.UUID) (string, error)
-	SetOwnerPinHash(ctx context.Context, tenantID uuid.UUID, pinHash string) error
 }
 
 // PGStore implements Store on PostgreSQL with tenant RLS.
@@ -190,27 +188,6 @@ func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User
 	return out, err
 }
 
-func (s *PGStore) GetOwnerPinHash(ctx context.Context, tenantID uuid.UUID) (string, error) {
-	var hash string
-	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT owner_pin_hash FROM store_settings WHERE tenant_id = $1`, tenantID).Scan(&hash)
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	return hash, err
-}
-
-func (s *PGStore) SetOwnerPinHash(ctx context.Context, tenantID uuid.UUID, pinHash string) error {
-	return db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx,
-			`UPDATE store_settings SET owner_pin_hash = $1, updated_at = NOW() WHERE tenant_id = $2`,
-			pinHash, tenantID,
-		)
-		return err
-	})
-}
-
 func isUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
@@ -218,4 +195,16 @@ func isUniqueViolation(err error) bool {
 
 func NormalizeSlug(s string) string {
 	return strings.ToLower(strings.TrimSpace(s))
+}
+
+// PermissionsOf reads a team member's permissions (RequirePermissions).
+func (s *PGStore) PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]string, error) {
+	var perms []string
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT permissions FROM users WHERE tenant_id = $1 AND id = $2 AND active`, tid, uid).Scan(&perms)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return []string{}, nil
+	}
+	return perms, err
 }

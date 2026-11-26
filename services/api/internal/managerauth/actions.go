@@ -96,5 +96,4 @@ var Protected = []Route{
 	{Method: "DELETE", Pattern: "/carts/{id}", Action: ActionCartDelete},
 	{Method: "POST", Pattern: "/carts/bulk-delete", Action: ActionCartDelete},
 	{Method: "DELETE", Pattern: "/whatsapp/link", Action: ActionWhatsAppUnlink},
-	{Method: "PUT", Pattern: "/pin", Action: ActionSecuritySettings, EvenOwner: true},
 }
