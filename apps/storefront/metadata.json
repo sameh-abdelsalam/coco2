@@ -1,0 +1,6 @@
+{
+  "name": "EGY Order",
+  "description": "EGY Order - استكشف الفن الرقمي واقتنِ أندر الـ NFTs",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

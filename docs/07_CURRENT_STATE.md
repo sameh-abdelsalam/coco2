@@ -235,7 +235,9 @@ All data lives in in-memory stores built on `src/lib/collection.ts` (`createColl
 
 ### Planned work (moved from the old roadmap file)
 
-Stores on the central API (plan written 2026-11-26, not started): `plans/handoffs/PLAN_storefront_2026-11-26.md`. Phases S0 (backups, alerts, limits) to S8 (WooCommerce and Shopify plugins): store keys, the public storefront routes, koko's own store on the same routes, abandoned carts and ad events through the API, developer guide, `koko.js`, webhooks and custom domains. Five owner decisions are listed at its end.
+Stores on the central API (plan written 2026-11-26, not started): `plans/handoffs/PLAN_storefront_2026-11-26.md`. Phases S0 (backups, alerts, limits) to S8 (WooCommerce and Shopify plugins): store keys, the public storefront routes, koko's own store on the same routes, abandoned carts and ad events through the API, developer guide, `koko.js`, webhooks and custom domains. Owner decisions are recorded at its end (the store is the owner's own store; merchants set the abandoned-cart wait and messages; every ad platform used in Egypt; sign-in stays by email, sign-in by mobile is postponed).
+
+Storefront app (`apps/storefront`, copied 2026-11-26 from the owner's store `D:/EGY-ORDER/website`, without `node_modules`, `dist` and `.env`): React 19, Vite, Tailwind 4, the BigBoyz RC store. It builds (`npm run build`), but still talks to its old PocketBase server and has 22 type errors from the original; both go away when S3 rewires `src/services/` to the koko storefront API. Not deployed. Its Vodafone fonts are kept out of git (licensed).
 
 Frontend:
 - Global header search that searches orders, customers and products.

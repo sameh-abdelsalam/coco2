@@ -92,11 +92,21 @@ the whole order flow work for every store without any extra work on the store's 
   checkouts.
 
 ### S3. koko's own store (the starter store)
-- New app `apps/storefront` (Next.js, server-rendered for speed and search engines), one fixed
-  theme as agreed in ADR-003, served at `kokoorders.online/<slug>` and on custom domains.
+- The store is `apps/storefront` (owner, 2026-11-26): the owner's existing store, copied from
+  `D:/EGY-ORDER/website` (React 19, Vite, Tailwind 4; the BigBoyz RC store). It is koko's main
+  store design, served at `kokoorders.online/<slug>` and on custom domains.
+- As copied it talks to PocketBase on another server (`src/services/pocketbase.ts`, a fixed
+  address) and carries an unused Gemini dependency. S3 replaces every file in `src/services/`
+  with calls to the S2 public routes, removes PocketBase and Gemini, and turns the BigBoyz RC
+  texts and images into the store's own data from `GET /storefront/config` and the catalog.
+  22 type errors from the original remain (`npx tsc --noEmit`) and go away with that rewrite.
+- It is a single-page app: for search engines, the server answers each product and category link
+  with its title, description and image in the HTML (or the app moves to server rendering later).
 - Pages: home, category, product, cart, checkout, order done (with transfer steps when needed),
-  track my order, policies. Arabic, right to left, fast on weak mobile networks.
+  track my order, policies. Arabic, right to left, fast on weak networks.
 - Uses only the public routes of S2 through the S6 SDK (or a thin client until S6 exists).
+- Its Vodafone font files are kept out of git (licensed); the owner confirms the license before
+  the store goes live with them.
 - The dashboard's store settings (name, logo, announcement, policies, store on/off, style font,
   corners and buttons) change the store live.
 - Deploy: a new service behind nginx; the deploy script builds it with the API and dashboard.
@@ -132,8 +142,8 @@ the whole order flow work for every store without any extra work on the store's 
   S5, and offers ready helpers (add to cart, checkout). A small npm package for JavaScript stores.
 - Webhooks out (secret key stores): order created, status changed, payment confirmed, stock
   changed; signed with the secret, retried by the worker, with a delivery log in the dashboard.
-- Customer accounts for stores that want them: sign-in by phone with a code on WhatsApp, past
-  orders, saved addresses.
+- Customer accounts for stores that want them (postponed, owner decision 5): past orders and
+  saved addresses; how the customer signs in is decided when this starts.
 
 ### S7. Custom domains
 - The merchant adds a domain in Settings (the CNAME card already exists); the server checks it,
@@ -150,19 +160,20 @@ S0 and S1 first (S0 must be finished before any real store goes live). S2 needs 
 S4 and S5 need S2 and can run side by side. S6 needs S2 to S5 to be stable. S7 can start after S3.
 S8 is last.
 
-## Decisions for the owner
+## Owner decisions (2026-11-26)
 
-1. The starter store's technology: Next.js (recommended: fast pages and search engines) or a
-   lighter static build.
-2. Whether external stores pay or have limits (number of orders, requests) per plan.
-3. Abandoned cart wait time default (suggested: 30 minutes) and whether one or two recovery
-   messages are sent.
-4. Which ad platforms are sent from the server first (suggested: Meta, then TikTok).
-5. Whether customer accounts (S6) are needed at launch or later.
+1. The store: the owner's existing store in `apps/storefront` (see S3), not a new Next.js app.
+2. Open: whether external stores pay or have limits (number of orders, requests) per plan.
+3. Abandoned carts: the merchant sets the wait time and the recovery messages in the dashboard
+   (S4 settings), nothing fixed by koko.
+4. Ads: every platform Egyptian merchants use, all in S5: Meta (Facebook and Instagram), TikTok,
+   Google (Ads and Analytics) and Snapchat.
+5. Sign-in (changed by the owner the same day): sign-in by mobile number is postponed. Sign-in
+   stays by email as it is today, and customer accounts on the stores stay in S6 (later).
 
 ## Not in this plan
 
 - Hand-made store designs per merchant (the koko team builds them on top of this same API).
 - Payment gateways for cards (the current payment methods are cash on delivery and wallet
   transfers).
-- Anything copied from other platforms' themes; koko's store has its own design.
+- Anything copied from other platforms' themes; koko's store is the owner's own store design.
