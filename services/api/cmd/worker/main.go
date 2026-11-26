@@ -11,6 +11,7 @@ import (
 
 	"koko/services/api/internal/config"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/logger"
 )
 
@@ -44,17 +45,19 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Background job loops (transfers, confirmations, WhatsApp stream) are wired in Phases 5-6.
-	ticker := time.NewTicker(30 * time.Second)
+	// Timed order jobs: transfer matching and waiting times (O3); WhatsApp jobs join in O4.
+	ordersStore := orders.NewStore(pool)
+	ticker := time.NewTicker(orders.SweepEvery)
 	defer ticker.Stop()
-
 	for {
 		select {
 		case <-ctx.Done():
 			log.Info("shutting down koko-worker")
 			return
 		case <-ticker.C:
-			log.Debug("worker heartbeat")
+			if err := ordersStore.Sweep(ctx); err != nil && ctx.Err() == nil {
+				log.Error("order sweep failed", "error", err)
+			}
 		}
 	}
 }

@@ -1,0 +1,100 @@
+package orders
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/platform/testdb"
+)
+
+func newWalletOrder(t *testing.T, s *Store, tid uuid.UUID, total int64) OrderView {
+	t.Helper()
+	req := CreateRequest{
+		CustomerName: "دينا", CustomerPhone: "01098765432", CustomerGovernorate: "القاهرة", CustomerAddress: "مدينة نصر",
+		Items: []OrderItem{{Name: "حذاء", Quantity: 1, UnitPrice: 0}}, Carrier: "bosta", PaymentPlan: "wallet",
+	}
+	req.Items[0].UnitPrice = moneyOf(total)
+	req.Total = moneyOf(total)
+	req.Transfer = &struct {
+		Channel   string `json:"channel"`
+		Arrived   bool   `json:"arrived"`
+		Reference string `json:"reference"`
+	}{Channel: "instapay"}
+	v, err := s.Create(context.Background(), tid, req, "المالك")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func TestTransferMatchesOnlyExactNumberAndAmount(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o := newWalletOrder(t, s, tid, 38000)
+
+	// Same number, different amount: never matches by itself (sample order 9 in the dashboard).
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 30000, Reference: "IP-90210"}); err != nil {
+		t.Fatal(err)
+	}
+	o, err := s.SubmitTransferReference(ctx, tid, o.ID, "IP-90210")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Transfer.State != "checking" || o.PaymentStatus != "awaiting_confirmation" {
+		t.Fatalf("wrong amount must stay checking: %s %s", o.Transfer.State, o.PaymentStatus)
+	}
+
+	// The exact amount under another number arrives later; the right message is matched by the worker sweep.
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 38000, Reference: "IP-90211"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "IP-90211"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.Transfer.State != "matched" || got.PaymentStatus != "paid" || got.NeedsActionReason != "بانتظار تأكيدك" {
+		t.Fatalf("after match: %s %s %q", got.Transfer.State, got.PaymentStatus, got.NeedsActionReason)
+	}
+	list, _ := s.ListIncomingTransfers(ctx, tid)
+	used := 0
+	for _, m := range list {
+		if m.OrderID != nil {
+			used++
+		}
+	}
+	if used != 1 {
+		t.Fatalf("one message should be used, got %d", used)
+	}
+}
+
+func TestTransferFailsAfterWaitingTime(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	o := newWalletOrder(t, s, tid, 50000)
+
+	s.now = func() time.Time { return time.Now().Add(11 * time.Minute) } // default waiting time is 10 minutes
+	if err := s.Sweep(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(context.Background(), tid, o.ID)
+	if got.StatusView != "payment_failed" || got.PaymentStatus != "payment_issue" || got.NeedsActionReason != "فشل الدفع من المتجر" {
+		t.Fatalf("after waiting time: %s %s %q", got.StatusView, got.PaymentStatus, got.NeedsActionReason)
+	}
+	if got.Transfer.FailReason != "لم يصل التحويل خلال 10 دقيقة" {
+		t.Fatalf("fail reason: %q", got.Transfer.FailReason)
+	}
+	// Remind gives a new waiting time and the order waits again.
+	got = run(t, s, tid, o.ID, "remind_transfer", ActionInput{})
+	if got.Transfer.State != "awaiting" || got.PaymentStatus != "awaiting_transfer" {
+		t.Fatalf("after remind: %s %s", got.Transfer.State, got.PaymentStatus)
+	}
+}

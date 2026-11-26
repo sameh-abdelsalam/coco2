@@ -37,6 +37,9 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/orders/{id}/actions/{action}", h.Action)
 	r.Post("/orders/bulk/status", h.BulkStatus)
 	r.Post("/orders/bulk/ship", h.BulkShip)
+	r.Post("/orders/{id}/transfer-reference", h.TransferReference)
+	r.Get("/transfers/incoming", h.ListIncoming)
+	r.Post("/transfers/incoming", h.AddIncoming)
 }
 
 func actorName(r *http.Request) string {
@@ -206,4 +209,47 @@ func (h *Handler) BulkShip(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, res)
+}
+
+// TransferReference records the transaction number the customer gave (until the storefront exists,
+// the merchant types it from the customer's message).
+func (h *Handler) TransferReference(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Reference string `json:"reference"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 8<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	v, err := h.store.SubmitTransferReference(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req.Reference)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": v})
+}
+
+// AddIncoming saves a "money received" message from the merchant's phone and matches orders.
+func (h *Handler) AddIncoming(w http.ResponseWriter, r *http.Request) {
+	var in IncomingTransfer
+	if err := httpx.DecodeJSON(r, &in, 8<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	saved, err := h.store.AddIncomingTransfer(r.Context(), auth.TenantID(r), in)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{"data": saved})
+}
+
+// ListIncoming returns the phone's transfer messages, newest first.
+func (h *Handler) ListIncoming(w http.ResponseWriter, r *http.Request) {
+	list, err := h.store.ListIncomingTransfers(r.Context(), auth.TenantID(r))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
 }

@@ -19,8 +19,7 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Second model | O6: returns, exchanges, damaged goods (see "Brief for O6") | `services/api/internal/returns/`, `services/api/internal/damaged/`, new migrations `0013_*` and up | 2026-11-26 | Uses the `orders` entry points in `internal/orders/external.go` only |
-| Claude Code | O3: wallet transfers matched automatically + worker jobs (expiry, reminders) | `services/api/internal/payments/`, `services/api/cmd/worker/`, `services/api/internal/orders/` (all of it), `services/api/cmd/api/main.go`, migrations `0010`-`0012` | 2026-11-26 | |
+| Claude Code | O6: returns, exchanges, damaged goods (see "Brief for O6"; the second model ran out of its limit) | `services/api/internal/returns/`, `services/api/internal/damaged/`, new migrations `0013_*` and up | 2026-11-26 | Uses the `orders` entry points in `internal/orders/external.go` only |
 
 ## Free to take (next phases, in order)
 
@@ -35,6 +34,7 @@ Rules:
 | Claude Code | O0 CI and the 38-order parity fixture | Merged on GitHub (#4, #5) | CI green |
 | Claude Code | O1 orders saved and served | Merged on GitHub (#6). Details in `BACKEND_PROGRESS_LOG.md` | CI green on real PostgreSQL |
 | Second model | O5: shipping apps, rates, carrier billing, collections | `internal/integrations/` (`CarrierBilling` + routes), `internal/collections/` (piasters, store, handler, `RecordRemittance`) | `gofmt`, build, vet, tests; reviewed and wired into `main.go` by Claude Code; all tests pass on local PostgreSQL |
+| Claude Code | O3: wallet transfers | `internal/orders/transfers.go`, `sweep.go`, worker sweep every 15 s, transfer routes; old `internal/payments` removed | Matching and expiry tests on local PostgreSQL |
 | Claude Code | O2: order steps engine, action endpoint, bulk status and ship | `internal/orders/engine*.go`, `effects.go`, `settings.go`, `bulk.go`, `external.go`; create runs the confirmation start; stock with row locks | 38/38 parity + lifecycle, stock, wallet, refund and bulk tests on local PostgreSQL |
 
 ## Local test database (both sessions)

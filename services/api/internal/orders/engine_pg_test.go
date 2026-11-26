@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/money"
 	"koko/services/api/internal/platform/testdb"
 )
 
@@ -228,3 +229,6 @@ func TestBulkSkipsWithReasons(t *testing.T) {
 		t.Fatalf("only orders being prepared can ship: %+v %v", res, err)
 	}
 }
+
+// moneyOf turns piasters written in tests into the money type.
+func moneyOf(p int64) money.Piasters { return money.Piasters(p) }
