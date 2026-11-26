@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { MAX_IMAGE_MB, isAcceptedImage } from '@/lib/images';
+import { errorMessage } from '@/lib/api/client';
+import { uploadImage } from '@/lib/api/uploads-api';
+import { notify } from '@/lib/notify';
+
+/**
+ * Uploads picked images right away and returns their saved addresses, for every image picker
+ * (product images, variant images, category image). Files outside the limits in `lib/images.ts`
+ * are skipped with a notification; `uploading` is the number of images still on the way.
+ */
+export function useImageUpload() {
+  const [uploading, setUploading] = useState(0);
+
+  const upload = async (files: File[]): Promise<string[]> => {
+    const accepted = files.filter(isAcceptedImage);
+    const skipped = files.length - accepted.length;
+    if (skipped) notify.warning(`تم تجاهل ${skipped} ملف`, { description: `الصيغة غير مدعومة أو الحجم أكبر من ${MAX_IMAGE_MB} ميجابايت.` });
+    setUploading((n) => n + accepted.length);
+    const urls: string[] = [];
+    for (const file of accepted) {
+      try {
+        urls.push(await uploadImage(file));
+      } catch (e) {
+        notify.error('تعذّر رفع الصورة', { description: `${file.name}: ${errorMessage(e)}` });
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+    return urls;
+  };
+
+  return { upload, uploading };
+}

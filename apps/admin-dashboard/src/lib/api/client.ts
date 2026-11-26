@@ -105,7 +105,9 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   const headers: Record<string, string> = { Accept: 'application/json' };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // Files go as multipart form data; the browser sets that content type with its boundary.
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   // A fresh key on every try: the server keeps refused answers under a key, so a retry with the
   // approval must not reuse the first one.
   if (method !== 'GET') headers['Idempotency-Key'] = crypto.randomUUID();
@@ -113,7 +115,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal });
+    res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body), signal });
   } catch {
     throw new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
   }

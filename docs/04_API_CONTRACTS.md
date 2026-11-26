@@ -201,6 +201,11 @@ Owner-only admin routes:
 - `DELETE /api/v1/admin/store-connection/secret-keys/{id}` → `204`; the key stops at once.
 - `PUT /api/v1/admin/store-connection/origins` `{origins: ["https://www.mystore.com/shop", "localhost:3000"]}` (20 at most) → `{origins: ["mystore.com", "localhost:3000"]}`; a wrong entry gives `422` with `fields.origins`.
 
+### 4.0b Image uploads (implemented 2026-11-26, storefront plan S1b)
+
+- `POST /api/v1/admin/uploads/images` (permission `catalog.manage` or `settings.manage`), multipart form with two files: `large` (at most 2000 px a side) and `small` (at most 640 px), each a WebP or JPEG image of 3 MB at most, checked from its content. The dashboard makes them in the browser (1600 px and 480 px, WebP, JPEG on white where the browser cannot make WebP). → `201 {"url": ".../<tenant>/<yyyy>/<mm>/<id>-l.webp", "thumbUrl": ".../<id>-s.webp"}`. Files are stored in Cloudflare R2 with `Cache-Control: public, max-age=31536000, immutable`; the record keeps `url`, and the small size is the same address ending in `-s`.
+- Errors: `422 validation_failed` with `fields.image` (not a real image, too big in pixels, missing size), `413 too_large`, `502 storage_failed`, `503 uploads_off` (R2 settings missing on the server).
+
 ### 4.1 Planned storefront routes (not built yet)
 
 - `GET /api/v1/storefront/config` — Store info, style, active payment & shipping methods, governorates/areas.

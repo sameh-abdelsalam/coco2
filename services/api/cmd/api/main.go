@@ -31,11 +31,13 @@ import (
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
+	"koko/services/api/internal/platform/objectstore"
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/returns"
 	"koko/services/api/internal/settings"
 	"koko/services/api/internal/storekeys"
 	"koko/services/api/internal/team"
+	"koko/services/api/internal/uploads"
 	"koko/services/api/internal/whatsapp"
 	"koko/services/api/migrations"
 )
@@ -110,6 +112,17 @@ func main() {
 	// Any store, in any language, reaches koko with its key (storefront plan S1).
 	storeKeys := storekeys.NewStore(pool)
 	storeKeysHandler := storekeys.NewHandler(storeKeys)
+	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
+	var imageStore uploads.Putter
+	if cfg.Images.Ready() {
+		client, err := objectstore.New(cfg.Images.Endpoint, cfg.Images.Bucket, cfg.Images.AccessKey, cfg.Images.SecretKey)
+		if err != nil {
+			log.Error("image storage setup failed", "error", err)
+			os.Exit(1)
+		}
+		imageStore = client
+	}
+	uploadsHandler := uploads.NewHandler(imageStore, cfg.Images.PublicURL)
 	// Live dashboard stream: every server LISTENs to the changes all servers commit.
 	hub := events.NewHub()
 	go hub.Listen(ctx, pool, log)
@@ -176,6 +189,7 @@ func main() {
 				cartsHandler.Routes(r)
 				settingsHandler.Routes(r)
 				payDevicesHandler.Routes(r) // koko Pay phones: register, list, revoke (owner)
+				uploadsHandler.Routes(r)    // product and category images (catalog.manage)
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))

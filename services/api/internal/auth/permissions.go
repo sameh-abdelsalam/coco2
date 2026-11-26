@@ -93,6 +93,7 @@ var rules = []rule{
 	ruleOf("POST", "/(categories|products)(/.*)?", "catalog.manage"),
 	ruleOf("PUT", "/(categories|products)(/.*)?", "catalog.manage"),
 	ruleOf("DELETE", "/(categories|products)(/.*)?", "catalog.manage"),
+	ruleOf("POST", "/uploads/images", "catalog.manage", "settings.manage"), // product, category and logo images
 	ruleOf("GET", "/customers(/.*)?", "customers.view", "customers.manage", "orders.view"),
 	ruleOf("POST", "/customers(/.*)?", "customers.manage"),
 	ruleOf("PUT", "/customers(/.*)?", "customers.manage"),

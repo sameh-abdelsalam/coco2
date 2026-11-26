@@ -1,0 +1,48 @@
+import { api, isApiMode } from '@/lib/api/client';
+
+/**
+ * Product and category images (services/api internal/uploads, storefront plan S1b). The browser
+ * makes two sizes before sending (large for product pages, small for lists), as WebP, or JPEG on
+ * a white background where the browser cannot make WebP; the server checks and stores them in
+ * Cloudflare R2 and returns their addresses. With sample data there is no server, so the picked
+ * file stays a local preview as before.
+ */
+
+const LARGE_SIDE = 1600;
+const SMALL_SIDE = 480;
+
+async function resized(bitmap: ImageBitmap, maxSide: number): Promise<Blob> {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas');
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const encode = (type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
+  const webp = await encode('image/webp');
+  if (webp && webp.type === 'image/webp') return webp;
+  // JPEG has no transparency: paint white behind the image first.
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const jpeg = await encode('image/jpeg');
+  if (!jpeg) throw new Error('encode');
+  return jpeg;
+}
+
+/** Uploads one picked image and returns the address to save on the product or category. */
+export async function uploadImage(file: File): Promise<string> {
+  if (!isApiMode) return URL.createObjectURL(file);
+  const bitmap = await createImageBitmap(file);
+  try {
+    const [large, small] = await Promise.all([resized(bitmap, LARGE_SIDE), resized(bitmap, SMALL_SIDE)]);
+    const form = new FormData();
+    form.append('large', large, 'large');
+    form.append('small', small, 'small');
+    const res = await api<{ url: string; thumbUrl: string }>('POST', '/admin/uploads/images', form);
+    return res.url;
+  } finally {
+    bitmap.close();
+  }
+}

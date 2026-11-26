@@ -75,7 +75,11 @@ the whole order flow work for every store without any extra work on the store's 
 - Dashboard: Settings > ربط المتجر: show and copy the public key, create or rotate the secret key,
   allowed domains, and a "test connection" button.
 
-### S1b. Product and category images in object storage (found 2026-11-26)
+### S1b. Product and category images in object storage (found 2026-11-26; done 2026-11-26)
+- As built: the browser makes the sizes (1600 px and 480 px, WebP, JPEG fallback) and the API
+  only checks and stores them (no image processing on the servers); the store logo uses it too.
+  Still to do: a custom image domain (for example images.kokoorders.online) instead of the
+  r2.dev address before stores go live, and deleting files of removed products (later).
 - Today the dashboard keeps a picked image as a temporary browser link (`URL.createObjectURL`,
   a `blob:` address), so the saved image is lost on reload and never reaches another device or a
   store. Stores cannot show products without this.
