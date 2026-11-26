@@ -26,6 +26,76 @@
 - `GET /api/v1/auth/me` — Current user and tenant summary.
 - `POST /api/v1/admin/pin/verify` — `{ "pin": "1234" }` -> Verifies owner PIN for employee-protected actions (`refund`, `reopen`, order delete). Returns short-lived approval token or `429` when locked for 15 minutes after 5 wrong tries.
 
+### 2.1 Manager approval by authenticator codes (implemented 2026-11-26, local, `internal/managerauth`)
+
+Each manager (today: a user with role `owner`) links an authenticator app (Google Authenticator or any
+RFC 6238 app: 20-byte random secret, 6 digits, 30 seconds, SHA-1, one time step of drift either way).
+Once any manager is linked, an employee's protected action runs only with a valid code from any active
+manager. The secret is encrypted at rest (AES-256-GCM, key derived from `APP_SECRET`, bound to the store
+and manager) and is returned only once, by the setup route.
+
+**Protected actions** (one list: `Protected` in `internal/managerauth/actions.go`; the order steps are the
+ones with `NeedsPin`, checked by a test):
+
+| Action id | Endpoint |
+| --- | --- |
+| `order.delete` | `DELETE /admin/orders/{id}` |
+| `order.reopen`, `order.refund` | `POST /admin/orders/{id}/actions/reopen`, `.../actions/refund` |
+| `customer.delete` | `DELETE /admin/customers/{id}` |
+| `product.delete` | `DELETE /admin/products/{id}` |
+| `category.delete` | `DELETE /admin/categories/{id}`, `POST /admin/categories/bulk-delete` |
+| `discount.delete` | `DELETE /admin/discounts/{id}` |
+| `return.delete` | `DELETE /admin/returns/{id}` |
+| `damaged.delete` | `DELETE /admin/damaged/{id}` |
+| `cart.delete` | `DELETE /admin/carts/{id}`, `POST /admin/carts/bulk-delete` |
+| `whatsapp.unlink` | `DELETE /admin/whatsapp/link` (owner-only route) |
+| `settings.security` | `PUT /admin/pin` (owner-only route; needs a code even from the owner once a manager is linked) |
+
+**Sending the code:** the protected request itself carries `X-Manager-Code: 123456` (preferred: the
+check and the audit line are one transaction, then the action runs). The owner needs no code, except for
+`settings.security`. The role check of owner-only routes still applies after approval.
+
+**Fallback:** a store with no active manager keeps the owner's PIN for every protected action
+(`X-Owner-Pin`, the PIN errors above), now also for the deletes that had no PIN before. Once a manager is
+linked, the PIN alone is no longer enough.
+
+**Refusals** (`fields.managerCode` carries the same message):
+
+| Status | `code` | Message |
+| --- | --- | --- |
+| 403 | `manager_code_required` | هذا الإجراء يحتاج موافقة المدير. أدخل الكود الظاهر في تطبيق المصادقة لدى المدير. |
+| 422 | `manager_code_wrong` | كود الموافقة غير صحيح أو انتهت صلاحيته. |
+| 422 | `manager_code_reused` | تم استخدام هذا الكود من قبل. انتظر ظهور الكود التالي في التطبيق. |
+| 403 | `manager_code_locked` | تم إيقاف موافقة المدير مؤقتًا بعد 5 محاولات خاطئة. حاول مرة أخرى بعد 10 دقائق. |
+
+Rules: each code approves one action (a manager's code cannot be used twice; a reused code does not count
+as a wrong try). 5 wrong codes lock each manager of the store for 10 minutes (counted per store and per
+manager; a wrong code counts against every linked manager not locked yet); a right code from a locked
+manager is refused. Because idempotency keeps 4xx answers, the dashboard sends a new `Idempotency-Key`
+when it retries with a code.
+
+**Routes** (under `/api/v1/admin/manager-auth`):
+- `GET /status` (any user) — `{"enabled": bool}`; managers also get `"me": "none" | "pending" | "active"` and
+  `"managers": [{"userId", "name", "status", "locked", "createdAt", "activatedAt"}]`. `enabled` tells the
+  dashboard to ask for a code (true) or the PIN (false).
+- `POST /setup` (owner) — starts or restarts a pending link: `{"otpauthUri", "secret", "issuer", "digits", "period"}`,
+  `Cache-Control: no-store`. The only time the secret leaves the server. `409 already_linked` when active.
+- `POST /setup/confirm` (owner) — `{"code"}` activates the link: `{"status": "active", "message": "تم ربط تطبيق المصادقة"}`;
+  wrong code `422 manager_code_wrong` (same lock); `409 no_pending_setup`, `409 already_linked`.
+- `DELETE /managers/{userId}` (owner) — unlinks a manager (to relink, or a lost phone); written to the audit
+  log: `{"message": "تم إلغاء ربط تطبيق المصادقة"}`, `404 not_linked`.
+- `POST /verify` (any user) — `{"code", "action", "entityId"}` checks a code for one protected action and uses
+  it up: `{"verified": true, "approvedBy": "<manager name>"}`; refusals above; `400 unknown_action`;
+  `409 manager_auth_off` when no manager is linked.
+- `GET /audit?page=1&pageSize=10` (owner) — newest first, default 10, at most 200:
+  `{"data": [{"id", "actorUserId", "actorName", "action", "actionLabel", "entityType", "entityId", "result"
+  ("accepted" | "rejected" | "locked"), "reason" ("ok" | "missing_code" | "wrong_code" | "reused_code" | "locked"),
+  "managerUserId", "managerName", "createdAt"}], "total", "page", "pageSize"}`. One line per code attempt,
+  plus the owner's link (`manager_auth.enable`) and unlink (`manager_auth.reset`). Never the secret or the
+  code. PIN fallback approvals are not written here.
+
+Order steps approved by a code log the approving manager's name in the order's activity line.
+
 ---
 
 ## 3. Merchant Admin API (`/api/v1/admin/*`)

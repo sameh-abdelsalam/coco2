@@ -136,6 +136,9 @@ func (h *Handler) stepActor(w http.ResponseWriter, r *http.Request, needsPin boo
 	}
 	if c.Role != "owner" {
 		a.ApprovedBy = "المالك"
+		if ap, ok := auth.ApprovalFrom(r.Context()); ok && ap.ManagerName != "" {
+			a.ApprovedBy = ap.ManagerName // the manager whose code approved the step
+		}
 	}
 	return a, true
 }

@@ -229,6 +229,11 @@ func (h *Handler) CheckOwnerPIN(r *http.Request, pin string) error {
 	if c.Role == "owner" {
 		return nil
 	}
+	// Already approved by the manager approval gate (internal/managerauth): a manager's code, or
+	// this same PIN check when the store has no linked manager.
+	if _, ok := ApprovalFrom(r.Context()); ok {
+		return nil
+	}
 	if pin == "" {
 		return ErrPINRequired
 	}
