@@ -87,7 +87,8 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
 
   return (
     <div className="min-h-svh bg-[#E9EDF2] flex items-center justify-center px-4 py-6 font-['flat-jooza']">
-      <form onSubmit={step === 'details' ? submitDetails : submitCode} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C5CED9] rounded-surface shadow-xs p-6 space-y-4">
+      {/* Wide window (owner, 2026-11-26): store and account details side by side on larger screens. */}
+      <form onSubmit={step === 'details' ? submitDetails : submitCode} noValidate className="motion-enter w-full max-w-3xl bg-white border border-[#C5CED9] rounded-surface shadow-xs p-6 space-y-5">
         <div className="text-center space-y-1">
           <h1 data-tatweel="3" className="text-xl font-extrabold">
             <span className="text-[#00A844]">كوكو</span> <span className="text-[#17212F]">أوردرز</span>
@@ -97,27 +98,37 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
 
         {step === 'details' ? (
           <>
-            <Field label="اسم المتجر" error={errors.storeName}>
-              <input value={details.storeName} onChange={set('storeName')} autoComplete="organization" className={inputCls} />
-            </Field>
-            <Field label="رابط المتجر" hint="أحرف إنجليزية وأرقام وشرطات، مثل my-store" error={errors.storeSlug}>
-              <input value={details.storeSlug} onChange={set('storeSlug')} dir="ltr" autoCapitalize="none" className={inputCls} />
-            </Field>
-            <Field label="اسمك" error={errors.name}>
-              <input value={details.name} onChange={set('name')} autoComplete="name" className={inputCls} />
-            </Field>
-            <Field label="البريد الإلكتروني" error={errors.email}>
-              <input type="email" dir="ltr" value={details.email} onChange={set('email')} autoComplete="email" className={inputCls} />
-            </Field>
-            <Field label="كلمة المرور" hint="8 أحرف على الأقل" error={errors.password}>
-              <input type="password" dir="ltr" value={details.password} onChange={set('password')} autoComplete="new-password" className={inputCls} />
-            </Field>
-            <button type="submit" disabled={busy} className={primaryBtn}>
-              {busy ? <DotsSpinner /> : 'إرسال كود التأكيد'}
-            </button>
+            <div className="grid gap-5 md:grid-cols-2 md:gap-6">
+              <section className="space-y-4">
+                <h2 className="text-sm font-extrabold text-[#17212F] border-b border-[#00A844]/30 pb-2">بيانات المتجر</h2>
+                <Field label="اسم المتجر" error={errors.storeName}>
+                  <input value={details.storeName} onChange={set('storeName')} autoComplete="organization" className={inputCls} />
+                </Field>
+                <Field label="رابط المتجر" hint="أحرف إنجليزية وأرقام وشرطات، مثل my-store" error={errors.storeSlug}>
+                  <input value={details.storeSlug} onChange={set('storeSlug')} dir="ltr" autoCapitalize="none" className={inputCls} />
+                </Field>
+              </section>
+              <section className="space-y-4">
+                <h2 className="text-sm font-extrabold text-[#17212F] border-b border-[#00A844]/30 pb-2">بيانات حسابك</h2>
+                <Field label="اسمك" error={errors.name}>
+                  <input value={details.name} onChange={set('name')} autoComplete="name" className={inputCls} />
+                </Field>
+                <Field label="البريد الإلكتروني" error={errors.email}>
+                  <input type="email" dir="ltr" value={details.email} onChange={set('email')} autoComplete="email" className={inputCls} />
+                </Field>
+                <Field label="كلمة المرور" hint="8 أحرف على الأقل" error={errors.password}>
+                  <input type="password" dir="ltr" value={details.password} onChange={set('password')} autoComplete="new-password" className={inputCls} />
+                </Field>
+              </section>
+            </div>
+            <div className="max-w-sm mx-auto">
+              <button type="submit" disabled={busy} className={primaryBtn}>
+                {busy ? <DotsSpinner /> : 'إرسال كود التأكيد'}
+              </button>
+            </div>
           </>
         ) : (
-          <>
+          <div className="max-w-sm mx-auto space-y-4">
             <p className="text-xs text-[#526174] text-center">
               أُرسل كود من 6 أرقام إلى <span dir="ltr" data-no-tatweel className="font-bold text-[#17212F]">{details.email.trim()}</span>، وهو صالح لمدة 10 دقائق.
             </p>
@@ -143,7 +154,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
                 تعديل البيانات
               </button>
             </div>
-          </>
+          </div>
         )}
 
         <p className="text-center text-xs text-[#526174]">

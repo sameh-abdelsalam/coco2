@@ -53,6 +53,8 @@ the merchant applies a filter.
 | Settings | `/settings/<tab>` (store, style, tracking, confirmation) | - | - | Done, in memory |
 | Tracking | placeholder card (now covered by the settings tab) | - | - | Not built |
 
+Accounts on the API (`src/components/auth/`): the sidebar user card shows the signed-in member's name and its logout button ends the session (`signOut`, with a notification) and opens the sign-in screen; with sample data the button is hidden. The sign-up page (`SignUpPage.tsx`) is a wide window: store details and account details side by side on larger screens (stacked on phones), the code step centered in a narrow column.
+
 Routing: `src/hooks/use-active-page.ts` turns the URL into a page id, `src/lib/page-metadata.ts` holds
 `PAGE_METADATA` (titles and back buttons) and `BUILT_PAGES` (routes that have a real screen), and
 `src/components/layout/PageContent.tsx` renders the page. `src/App.tsx` is only the shell (sidebar,

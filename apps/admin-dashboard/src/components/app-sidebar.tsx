@@ -16,7 +16,8 @@ import {
   UsersRound,
 } from "lucide-react"
 
-import { can, currentUser as sessionUser, useSession } from "@/lib/api/session"
+import { can, currentUser as sessionUser, signOut, useSession } from "@/lib/api/session"
+import { notify } from "@/lib/notify"
 import { isApiMode } from "@/lib/api/client"
 import { NavMain, type NavSection } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -29,7 +30,14 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar"
 
-const currentUser = { name: "طارق عبد الرحمن" }
+/** Shown with sample data, where there are no accounts. */
+const SAMPLE_USER = { name: "طارق عبد الرحمن" }
+
+/** Ends the session; the sign-in screen opens in its place (AuthGate). */
+const logout = () => {
+  signOut()
+  notify.success("تم تسجيل الخروج")
+}
 
 const navSections: NavSection[] = [
   {
@@ -127,7 +135,7 @@ export function AppSidebar({ activeId = "home", onNavigateTab, ...props }: AppSi
         <NavMain sections={sections} activeId={activeId} onSelect={handleSelect} />
       </SidebarContent>
       <SidebarFooter className="border-t border-slate-100 p-3 bg-white group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
-        <NavUser user={currentUser} />
+        <NavUser user={isApiMode ? (sessionUser() ?? SAMPLE_USER) : SAMPLE_USER} onLogout={isApiMode ? logout : undefined} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

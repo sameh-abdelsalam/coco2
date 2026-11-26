@@ -19,15 +19,18 @@ export function NavUser({ user, onLogout }: { user: { name: string }; onLogout?:
         <span className="min-w-0 flex-1 truncate text-right text-xs font-bold text-[#17212F] group-data-[collapsible=icon]:hidden" title={user.name}>
           {name}
         </span>
-        <button
-          type="button"
-          onClick={onLogout}
-          title="تسجيل الخروج"
-          aria-label="تسجيل الخروج"
-          className="motion-micro motion-press flex h-8 w-8 shrink-0 items-center justify-center rounded-icon text-[#68778A] hover:bg-rose-50 hover:text-rose-600 group-data-[collapsible=icon]:hidden"
-        >
-          <LogOut className="size-4" />
-        </button>
+        {/* Only with real accounts (API); sample data has nobody to sign out. */}
+        {onLogout && (
+          <button
+            type="button"
+            onClick={onLogout}
+            title="تسجيل الخروج"
+            aria-label="تسجيل الخروج"
+            className="motion-micro motion-press flex h-8 w-8 shrink-0 items-center justify-center rounded-icon text-[#68778A] hover:bg-rose-50 hover:text-rose-600 group-data-[collapsible=icon]:hidden"
+          >
+            <LogOut className="size-4" />
+          </button>
+        )}
       </SidebarMenuItem>
     </SidebarMenu>
   )
