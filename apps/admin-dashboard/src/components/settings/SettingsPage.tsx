@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListChecks, Megaphone, MessageSquareCheck, Palette, ShieldCheck, Store, type LucideIcon } from 'lucide-react';
+import { ListChecks, Megaphone, MessageSquareCheck, Palette, PlugZap, ShieldCheck, Store, type LucideIcon } from 'lucide-react';
 import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
@@ -12,6 +12,7 @@ import { StoreSettings } from '@/components/settings/StoreSettings';
 import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
 import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
+import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
 import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
 
 const TRACKING_NAMES = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' } as const;
@@ -32,6 +33,7 @@ export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; 
   { id: 'confirmation', label: 'تأكيد الطلبات', hint: 'ربط واتساب ورسائل التأكيد وقواعده', icon: MessageSquareCheck },
   { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي', icon: ListChecks },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
+  { id: 'store-connection', label: 'ربط المتجر', hint: 'مفاتيح ربط أي متجر بالمنصة وعناوينه', icon: PlugZap },
 ];
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
@@ -132,8 +134,9 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
 
         {/* Saves itself through its own routes; the page's save button does not apply. */}
         {active.id === 'manager-approval' && <ManagerApprovalSettings />}
+        {active.id === 'store-connection' && <StoreConnectionSettings />}
 
-        {active.id !== 'style' && active.id !== 'manager-approval' && (
+        {active.id !== 'style' && active.id !== 'manager-approval' && active.id !== 'store-connection' && (
         <div className="flex items-center justify-end gap-3">
           {note && <span className="motion-enter text-xs font-bold text-[#007E33]">{note}</span>}
           <button

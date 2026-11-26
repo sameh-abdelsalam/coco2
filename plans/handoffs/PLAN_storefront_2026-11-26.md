@@ -67,12 +67,25 @@ the whole order flow work for every store without any extra work on the store's 
   details and receive webhooks). Keys are stored hashed; the secret is shown once; keys can be
   rotated and revoked. New record letters for the numbering system if a number is shown (agree with
   the owner first, `CLAUDE.md` Numbering).
-- Recognition, in this order: `X-Store-Key` header, then the request host (custom domain or
-  `kokoorders.online/<slug>`). A middleware puts the tenant on the request, like the admin auth does.
+- Recognition by the `X-Store-Key` header; a middleware puts the tenant on the request, like the
+  admin auth does. (Done 2026-11-26. Recognition by the request host moved to S7, when domains
+  point to koko; until then koko's own store sends its public key too.)
 - Allowed origins per store (CORS): the store's domains only, so a key copied to another site is
   refused by browsers.
 - Dashboard: Settings > ربط المتجر: show and copy the public key, create or rotate the secret key,
   allowed domains, and a "test connection" button.
+
+### S1b. Product and category images in object storage (found 2026-11-26)
+- Today the dashboard keeps a picked image as a temporary browser link (`URL.createObjectURL`,
+  a `blob:` address), so the saved image is lost on reload and never reaches another device or a
+  store. Stores cannot show products without this.
+- Upload route (`POST /admin/uploads`, JPG, PNG or WebP within `src/lib/images.ts` limits): the
+  API checks the file, makes web sizes (WebP), and stores them in Cloudflare R2 (owner's account,
+  a public bucket separate from `koko-backups`), under `<tenant>/<id>-<size>.webp`.
+- Images are served from a koko image address on a CDN (R2 public bucket or a Cloudflare custom
+  domain), cached for a year; the database keeps only the address.
+- Dashboard: `ImagePicker`, `ProductImagesStep` and the category image upload first and save the
+  returned address (upload progress with `DotsSpinner`, errors under the field).
 
 ### S2. Core storefront routes (the "door")
 - `GET /storefront/config`: name, logo, announcement, contact and social links, style, active
@@ -170,7 +183,7 @@ the whole order flow work for every store without any extra work on the store's 
 
 ## Order and dependencies
 
-S1 first. S0 is done last (owner, 2026-11-26) but must be finished before any real store goes
+S1 first, then S1b (images) before S2. S0 is done last (owner, 2026-11-26) but must be finished before any real store goes
 live. S2 needs S1. S3 needs S2.
 S4 and S5 need S2 and can run side by side. S6 needs S2 to S5 to be stable. S7 can start after S3.
 S8 is last.

@@ -185,6 +185,24 @@ managers with unlink, and the audit log (10 a page).
 
 ## 4. Storefront API (`/api/v1/storefront/*`)
 
+### 4.0 Store keys and connection (implemented 2026-11-26, storefront plan S1)
+
+Every storefront request carries `X-Store-Key`:
+- Public key `pk_live_...`: safe in a browser. A request with an `Origin` header passes only when the origin's host (with or without `www.`) is in the store's allowed addresses; the answer then carries `Access-Control-Allow-Origin`. Without `Origin` (a server or curl) it passes.
+- Secret key `sk_live_...`: a store's own server only; refused with `403 secret_key_in_browser` when an `Origin` header is present.
+- Preflight `OPTIONS` (no key) is answered `204` for any origin with the allowed methods and headers (`Content-Type, X-Store-Key, Idempotency-Key`); the real request is checked as above.
+- Errors: `401 store_key_missing`, `401 store_key_invalid` (wrong or stopped key), `403 origin_not_allowed`, `429 rate_limited` with `Retry-After` (1200 requests a minute per store).
+- `GET /api/v1/storefront/ping` → `{"store": {"name", "slug"}, "keyKind": "public" | "secret"}`: lets a store, or the dashboard's test button, check its key.
+
+Owner-only admin routes:
+- `GET /api/v1/admin/store-connection` → `{publicKey, secretKeys[], origins[]}` (the public key is made on the first call). A key: `{id, kind, name, display, createdAt, lastUsedAt}`.
+- `POST /api/v1/admin/store-connection/public-key/rotate` → `{publicKey}`; the old public key stops at once.
+- `POST /api/v1/admin/store-connection/secret-keys` `{name}` (60 characters at most) → `201 {key, secret}`; `secret` is the whole key, returned only this once.
+- `DELETE /api/v1/admin/store-connection/secret-keys/{id}` → `204`; the key stops at once.
+- `PUT /api/v1/admin/store-connection/origins` `{origins: ["https://www.mystore.com/shop", "localhost:3000"]}` (20 at most) → `{origins: ["mystore.com", "localhost:3000"]}`; a wrong entry gives `422` with `fields.origins`.
+
+### 4.1 Planned storefront routes (not built yet)
+
 - `GET /api/v1/storefront/config` — Store info, style, active payment & shipping methods, governorates/areas.
 - `GET /api/v1/storefront/products` & `GET /api/v1/storefront/products/{id}` — Published catalog.
 - `POST /api/v1/storefront/discounts/validate` — Validates coupon code against subtotal.

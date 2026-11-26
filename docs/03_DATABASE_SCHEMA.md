@@ -96,6 +96,10 @@ erDiagram
 - **`recovery_settings`**: `tenant_id UUID PK`, `enabled BOOLEAN NOT NULL DEFAULT false`, `first_delay_minutes INT NOT NULL DEFAULT 30`, `first_text TEXT NOT NULL DEFAULT ''`, `second_delay_minutes INT NOT NULL DEFAULT 1440`, `second_text TEXT NOT NULL DEFAULT ''`, `send_coupon BOOLEAN NOT NULL DEFAULT false`, `coupon_id UUID REFERENCES discounts(id)`.
 - **`tracking_events`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `platform TEXT NOT NULL CHECK (platform IN ('meta', 'tiktok', 'google', 'snapchat'))`, `event TEXT NOT NULL`, `order_number TEXT`, `at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `ok BOOLEAN NOT NULL`, `error TEXT`.
 
+### 3.8 Store connection (migration `0023_store_keys`, storefront plan S1)
+- **`store_keys`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `kind TEXT CHECK (kind IN ('public', 'secret'))`, `name TEXT`, `display TEXT NOT NULL` (the whole public key; the start of a secret key), `secret_hash BYTEA NOT NULL` (SHA-256 of the whole key), `created_at`, `last_used_at` (written at most once a minute), `revoked_at`. One live public key per store (partial unique index). Keys are `pk_live_` / `sk_live_` + tenant id without dashes + `_` + 32 random bytes.
+- **`store_origins`**: `tenant_id`, `host CITEXT` (`mystore.com` or `localhost:3000`, stored without `www.`), `created_at`; primary key `(tenant_id, host)`. Both tables force row-level security.
+
 ---
 
 ## 4. Redis 8 Key Architecture

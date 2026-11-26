@@ -34,6 +34,7 @@ import (
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/returns"
 	"koko/services/api/internal/settings"
+	"koko/services/api/internal/storekeys"
 	"koko/services/api/internal/team"
 	"koko/services/api/internal/whatsapp"
 	"koko/services/api/migrations"
@@ -106,6 +107,9 @@ func main() {
 	payDevices := paydevices.NewStore(pool)
 	payDevicesHandler := paydevices.NewHandler(payDevices)
 	teamHandler := team.NewHandler(pool)
+	// Any store, in any language, reaches koko with its key (storefront plan S1).
+	storeKeys := storekeys.NewStore(pool)
+	storeKeysHandler := storekeys.NewHandler(storeKeys)
 	// Live dashboard stream: every server LISTENs to the changes all servers commit.
 	hub := events.NewHub()
 	go hub.Listen(ctx, pool, log)
@@ -139,6 +143,13 @@ func main() {
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
 
+		// The stores' door: recognized by X-Store-Key, browsers only from the store's addresses.
+		r.Route("/storefront", func(r chi.Router) {
+			r.Use(storekeys.CORS)
+			r.Use(storekeys.RequireStore(storeKeys, limiter))
+			storeKeysHandler.StorefrontRoutes(r)
+		})
+
 		r.Group(func(r chi.Router) {
 			// A koko Pay phone signs requests with its device key instead of the 24-hour token.
 			r.Use(auth.RequireAuthWith(cfg.AppSecret, payDevices))
@@ -170,9 +181,10 @@ func main() {
 					r.Use(auth.RequireRole("owner"))
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
-					settingsHandler.SaveRoute(r) // the store's rules are the owner's
-					whatsappHandler.Routes(r)    // linking the store's number is the owner's
-					teamHandler.Routes(r)        // team members, permissions and performance
+					settingsHandler.SaveRoute(r)    // the store's rules are the owner's
+					whatsappHandler.Routes(r)       // linking the store's number is the owner's
+					teamHandler.Routes(r)           // team members, permissions and performance
+					storeKeysHandler.AdminRoutes(r) // store keys and allowed addresses open the store's data
 				})
 			})
 		})
