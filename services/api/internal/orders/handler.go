@@ -34,6 +34,9 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/orders/{id}", h.Get)
 	r.Put("/orders/{id}", h.Update)
 	r.Delete("/orders/{id}", h.Delete)
+	r.Post("/orders/{id}/actions/{action}", h.Action)
+	r.Post("/orders/bulk/status", h.BulkStatus)
+	r.Post("/orders/bulk/ship", h.BulkShip)
 }
 
 func actorName(r *http.Request) string {
@@ -43,7 +46,10 @@ func actorName(r *http.Request) string {
 
 func writeError(w http.ResponseWriter, err error) {
 	var ve *ValidationError
+	var se *StepError
 	switch {
+	case errors.As(err, &se):
+		httpx.Error(w, http.StatusUnprocessableEntity, "step_refused", se.Message, nil)
 	case errors.As(err, &ve):
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "راجع الحقول المطلوبة.", ve.Fields)
 	case errors.Is(err, ErrNotFound):
@@ -110,4 +116,94 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم حذف الطلب"})
+}
+
+// stepActor is who runs a step; when an employee runs a step that needs the owner's PIN, the
+// activity log records the owner's approval.
+func (h *Handler) stepActor(w http.ResponseWriter, r *http.Request, needsPin bool) (Actor, bool) {
+	c, _ := auth.ClaimsFromContext(r.Context())
+	a := Actor{Name: c.Name}
+	if !needsPin {
+		return a, true
+	}
+	if err := h.pins.CheckOwnerPIN(r, r.Header.Get(PINHeader)); err != nil {
+		auth.WritePINError(w, err)
+		return a, false
+	}
+	if c.Role != "owner" {
+		a.ApprovedBy = "المالك"
+	}
+	return a, true
+}
+
+// Action runs one step on an order (POST /orders/{id}/actions/{action}).
+func (h *Handler) Action(w http.ResponseWriter, r *http.Request) {
+	action := chi.URLParam(r, "action")
+	var in ActionInput
+	if err := httpx.DecodeJSON(r, &in, 64<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	rule, _ := RuleOf(action)
+	actor, ok := h.stepActor(w, r, rule.NeedsPin)
+	if !ok {
+		return
+	}
+	v, err := h.store.RunAction(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), action, in, actor)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": v, "message": ActionDone[action]})
+}
+
+type bulkRequest struct {
+	OrderIDs     []string    `json:"orderIds"`
+	Action       string      `json:"action"`
+	Payload      ActionInput `json:"payload"`
+	Carrier      string      `json:"carrier"`
+	CarrierLabel string      `json:"carrierLabel"`
+}
+
+func decodeBulk(w http.ResponseWriter, r *http.Request) (bulkRequest, bool) {
+	var req bulkRequest
+	if err := httpx.DecodeJSON(r, &req, 256<<10); err != nil || len(req.OrderIDs) == 0 {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "اختر الطلبات أولًا.", nil)
+		return req, false
+	}
+	if len(req.OrderIDs) > 500 {
+		httpx.Error(w, http.StatusBadRequest, "too_many", "اختر 500 طلب على الأكثر في المرة الواحدة.", nil)
+		return req, false
+	}
+	return req, true
+}
+
+// BulkStatus applies one simple step to many orders (POST /orders/bulk/status).
+func (h *Handler) BulkStatus(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeBulk(w, r)
+	if !ok {
+		return
+	}
+	actor, _ := h.stepActor(w, r, false)
+	res, err := h.store.RunBulk(r.Context(), auth.TenantID(r), req.OrderIDs, req.Action, req.Payload, actor)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, res)
+}
+
+// BulkShip hands many orders to one carrier (POST /orders/bulk/ship).
+func (h *Handler) BulkShip(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeBulk(w, r)
+	if !ok {
+		return
+	}
+	actor, _ := h.stepActor(w, r, false)
+	res, err := h.store.RunBulkShip(r.Context(), auth.TenantID(r), req.OrderIDs, req.Carrier, req.CarrierLabel, actor)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, res)
 }

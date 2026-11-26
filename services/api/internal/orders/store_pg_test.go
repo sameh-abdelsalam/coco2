@@ -198,7 +198,8 @@ func TestCreateNumbersAndValidates(t *testing.T) {
 	if a.StatusView != "new" || a.NeedsActionReason != "بانتظار تأكيدك" || a.MoneySummary.DueOnDelivery != 45000 {
 		t.Errorf("new order: %s %q due %v", a.StatusView, a.NeedsActionReason, a.MoneySummary.DueOnDelivery)
 	}
-	if len(a.History) != 1 || a.History[0].Kind != "created" {
+	// The creation line is drawn by the dashboard; the stored log starts with the confirmation state.
+	if len(a.History) != 1 || a.History[0].Text != "الطلب بانتظار تأكيدك بالهاتف" {
 		t.Errorf("history: %+v", a.History)
 	}
 
@@ -247,7 +248,7 @@ func TestUpdateAndDelete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
-	if u.Total != 66000 || u.CustomerName != "سارة علي" || u.ItemsCount != 2 || len(u.History) != 2 {
+	if u.Total != 66000 || u.CustomerName != "سارة علي" || u.ItemsCount != 2 || len(u.History) != 2 /* confirmation state + edit */ {
 		t.Errorf("after edit: total %v name %s count %d history %d", u.Total, u.CustomerName, u.ItemsCount, len(u.History))
 	}
 	if err := s.Delete(ctx, tid, o.ID); err != nil {

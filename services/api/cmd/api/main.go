@@ -14,10 +14,12 @@ import (
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/collections"
 	"koko/services/api/internal/config"
 	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/discounts"
+	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
@@ -68,7 +70,12 @@ func main() {
 	catalogHandler := catalog.NewHandler(catalog.NewPGStore(pool))
 	customersHandler := customers.NewHandler(customers.NewPGStore(pool))
 	discountsHandler := discounts.NewHandler(discounts.NewPGStore(pool))
-	ordersHandler := orders.NewHandler(orders.NewStore(pool), authHandler)
+	ordersStore := orders.NewStore(pool)
+	integrationsStore := integrations.NewPGStore(pool)
+	ordersStore.SetCarrierBilling(integrationsStore) // shipping prices and carrier accounts (O5)
+	ordersHandler := orders.NewHandler(ordersStore, authHandler)
+	integrationsHandler := integrations.NewHandler(integrationsStore)
+	collectionsHandler := collections.NewHandler(collections.NewPGStore(pool, ordersStore))
 
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
@@ -103,6 +110,8 @@ func main() {
 				customersHandler.Routes(r)
 				discountsHandler.Routes(r)
 				ordersHandler.Routes(r)
+				integrationsHandler.Routes(r)
+				collectionsHandler.Routes(r)
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))

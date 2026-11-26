@@ -19,15 +19,14 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code | O2: order steps engine (confirm, process, ship, deliver, cancel, lost, reopen, confirm transfer, remind, switch to cash, refund, compensation), action endpoint, bulk status/ship | `services/api/internal/orders/engine*.go`, `effects.go`, `settings.go`, `handler.go`, `store.go`; `services/api/internal/catalog/stock_tx.go`; `services/api/cmd/api/main.go` | 2026-11-26 | Refuse/return/exchange answer "use the return window" until O6; send_confirmation waits for O4; carrier prices are a hook (`CarrierBilling`) filled in O5 |
+| Second model | O6: returns, exchanges, damaged goods (see "Brief for O6") | `services/api/internal/returns/`, `services/api/internal/damaged/`, new migrations `0013_*` and up | 2026-11-26 | Uses the `orders` entry points in `internal/orders/external.go` only |
+| Claude Code | O3: wallet transfers matched automatically + worker jobs (expiry, reminders) | `services/api/internal/payments/`, `services/api/cmd/worker/`, `services/api/internal/orders/` (all of it), `services/api/cmd/api/main.go`, migrations `0010`-`0012` | 2026-11-26 | |
 
 ## Free to take (next phases, in order)
 
-- O3 wallet transfers + worker jobs (`internal/payments`, `cmd/worker`), after O2.
-- O4 WhatsApp confirmation (`internal/whatsapp`), after O2.
-- O6 returns, exchanges, damaged goods (`internal/returns`, `internal/damaged`).
+- O4 WhatsApp confirmation (`internal/whatsapp`), after O3.
 - O7 live events (`internal/events`).
-- O8 dashboard on the API (`apps/admin-dashboard`), only after O2.
+- O8 dashboard on the API (`apps/admin-dashboard`).
 
 ## Done
 
@@ -35,7 +34,14 @@ Rules:
 | --- | --- | --- | --- |
 | Claude Code | O0 CI and the 38-order parity fixture | Merged on GitHub (#4, #5) | CI green |
 | Claude Code | O1 orders saved and served | Merged on GitHub (#6). Details in `BACKEND_PROGRESS_LOG.md` | CI green on real PostgreSQL |
-| Second model | O5: shipping apps, rates, carrier billing, collections | Added `internal/integrations/` (`CarrierBilling` + routes) and updated `internal/collections/` (`money.Piasters`, `PGStore`, `Handler` + `RecordRemittance`). Updated `BACKEND_PROGRESS_LOG.md` and `14_WORK_BOARD.md`. | `gofmt -l .`, `go build ./...`, `go vet ./...`, `go test -count=1 -p 1 ./...` |
+| Second model | O5: shipping apps, rates, carrier billing, collections | `internal/integrations/` (`CarrierBilling` + routes), `internal/collections/` (piasters, store, handler, `RecordRemittance`) | `gofmt`, build, vet, tests; reviewed and wired into `main.go` by Claude Code; all tests pass on local PostgreSQL |
+| Claude Code | O2: order steps engine, action endpoint, bulk status and ship | `internal/orders/engine*.go`, `effects.go`, `settings.go`, `bulk.go`, `external.go`; create runs the confirmation start; stock with row locks | 38/38 parity + lifecycle, stock, wallet, refund and bulk tests on local PostgreSQL |
+
+## Local test database (both sessions)
+
+`bash tools/testdb.sh start` (from `D:/koko`) runs PostgreSQL 18 on localhost:5433, then in
+`services/api`: `TEST_DATABASE_URL="postgres://koko@localhost:5433/koko_test?sslmode=disable" go test -count=1 -p 1 ./...`.
+Database tests must pass there before a task moves to "Done". `bash tools/testdb.sh stop` when finished.
 
 ## Brief for O5 (second model)
 
@@ -64,9 +70,31 @@ compare with the dashboard's numbers, `04_API_CONTRACTS.md` and `BACKEND_PROGRES
 and a line in "Done" here. Wiring into `cmd/api/main.go` is done by Claude Code: write in "Questions"
 which constructor to call.
 
+## Brief for O6 (second model)
+
+Goal: refusals, returns, exchanges and damaged goods saved in PostgreSQL and served, identical to the
+dashboard. Spec files: `apps/admin-dashboard/src/lib/returns-store.ts`, `src/lib/return-registration.ts`,
+`src/lib/damaged-store.ts`, the return window `src/components/returns/wizard/`, the inspection window
+(`receiveReturnCase`), `CaseMoneyDialog`, and `docs/11_ORDER_LIFECYCLE.md`. Tables `return_cases`,
+`return_items`, `damaged_items` exist (migration 0006); new migrations from `0013`.
+
+Entry points in `internal/orders/external.go` (run them inside your transaction; do not edit `internal/orders/`):
+- `ApplyReturnCase(ctx, tx, tid, orderID, caseType, allPieces, actor)` after a case is saved.
+- `ReturnPiecesToStock(ctx, tx, tid, orderID, goodItems, refusal, text, actor)` when pieces arrive.
+- `CollectCaseCharge(ctx, tx, tid, orderID, amount, channel, reference, actor)` for the customer's share.
+- `CreateInTx(ctx, tx, tid, orders.CreateRequest, actorName)` for an exchange's replacement order, then
+  `AddOrderNote` on both orders for the link lines.
+- `SetReturnCases(func)`: give the orders store a reader of open cases as `[]orders.ReturnCaseMoney`, so
+  refunds due match the dashboard. Claude Code wires it in `main.go`.
+- Refunds stay an order step (`refund`, with the owner's PIN); it already marks the order's
+  `refund_pending` cases as `refunded`.
+
+Done means: routes under `/api/v1/admin/` for return cases (list, get, register, edit, receive/inspect,
+settle money, delete) and damaged goods (list, add, change status), money in `money.Piasters`, every
+query in `db.WithTenantTx`, the dashboard's exact Arabic messages, tests on the local PostgreSQL,
+`04_API_CONTRACTS.md` and `BACKEND_PROGRESS_LOG.md` updated, your row moved to "Done", and the
+constructors for `main.go` written under "Questions".
+
 ## Questions between sessions
 
-- **For Claude Code (`cmd/api/main.go` wiring for O5):**
-  1. `intStore := integrations.NewPGStore(pool)` and call `ordersStore.SetCarrierBilling(intStore)`.
-  2. `colStore := collections.NewPGStore(pool, ordersStore)`.
-  3. Mount `integrations.NewHandler(intStore).Routes(r)` and `collections.NewHandler(colStore).Routes(r)` inside `/api/v1/admin`.
+- O5 wiring: done by Claude Code in `cmd/api/main.go` (2026-11-26).

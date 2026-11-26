@@ -3,10 +3,12 @@ package orders
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/platform/money"
 )
 
@@ -32,4 +34,83 @@ func (s *Store) SetCarrierBilling(b CarrierBilling) { s.billing = b }
 // SetReturnCases plugs in the open return cases the refund rules read (phase O6).
 func (s *Store) SetReturnCases(f func(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]ReturnCaseMoney, error)) {
 	s.returnCases = f
+}
+
+// ApplyReturnCase moves the order to the status a saved refusal, return or exchange case gives it,
+// same as applyReturnCase in engine.ts. Stock does not move here: pieces go back on arrival.
+// caseType is refusal | return | exchange; allPieces says a return covers every piece.
+func (s *Store) ApplyReturnCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, caseType string, allPieces bool, actor Actor) error {
+	st, err := s.beginStep(ctx, tx, tid, orderID, actor)
+	if err != nil {
+		return err
+	}
+	status := "partial_return"
+	switch {
+	case caseType == "refusal":
+		status = "delivery_refused"
+		if err := recordCustomerOutcome(ctx, tx, tid, st.order.CustomerPhone, false); err != nil {
+			return err
+		}
+		if err := dropPendingCollection(ctx, tx, tid, orderID); err != nil {
+			return err
+		}
+	case caseType == "exchange":
+		status = "exchanged"
+	case allPieces:
+		status = "full_return"
+	}
+	st.order.DeliveryStatus = status
+	st.log("delivery", fmt.Sprintf("أصبح الطلب «%s»، والقطع تعود إلى المخزون عند وصولها", DeliveryStatusLabels[status]))
+	_, err = s.finishStep(st)
+	return err
+}
+
+// ReturnPiecesToStock puts a case's good pieces back in the stock when they arrive, same as
+// returnPiecesToStock in engine.ts; a refused order no longer holds its pieces.
+func (s *Store) ReturnPiecesToStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, good []OrderItem, refusal bool, text string, actor Actor) error {
+	if len(good) > 0 {
+		if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(good)); err != nil {
+			return err
+		}
+	}
+	if orderID == "" {
+		return nil
+	}
+	st, err := s.beginStep(ctx, tx, tid, orderID, actor)
+	if err != nil {
+		return err
+	}
+	if refusal {
+		st.order.StockHeld = false
+	}
+	st.log("stock", text)
+	_, err = s.finishStep(st)
+	return err
+}
+
+// CollectCaseCharge records money the customer paid on a return case (their shipping share or a
+// surcharge) on the order, same as collectCaseCharge in engine.ts.
+func (s *Store) CollectCaseCharge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, amount money.Piasters, channel, reference string, actor Actor) error {
+	if amount <= 0 {
+		return &StepError{Message: "لا يوجد مبلغ للتحصيل."}
+	}
+	st, err := s.beginStep(ctx, tx, tid, orderID, actor)
+	if err != nil {
+		return err
+	}
+	reference = strings.TrimSpace(reference)
+	st.addMoney(MoneyEntry{Kind: "charge", Amount: amount, Channel: channel, Reference: reference, By: actor.Name})
+	text := fmt.Sprintf("حُصّل %s من العميل على المرتجع عبر %s", amount.Format(), channel)
+	if reference != "" {
+		text += "، رقم العملية " + reference
+	}
+	st.log("money", text)
+	_, err = s.finishStep(st)
+	return err
+}
+
+// AddOrderNote writes one activity line on an order (for example the link between an exchange and
+// its replacement order, in both orders' logs).
+func (s *Store) AddOrderNote(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, kind, text string) error {
+	return appendHistory(ctx, tx, tid, orderID, []OrderEvent{{Kind: kind, Text: text}}, s.now())
 }
