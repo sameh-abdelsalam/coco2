@@ -1,0 +1,22 @@
+{
+ "slug": "elite-wallets",
+ "label": "ELITE WALLETS",
+ "url": "",
+ "theme_id": "4158e7de-f68b-4885-b57c-0d2269954f17",
+ "thumb": "https://files.easy-orders.net/1779366030528687175.png",
+ "category_ar": "أحذية وشنط",
+ "category_en": "Shoes & Bags",
+ "has_next_data": true,
+ "has_sections": true,
+ "theme_keys": [
+  "is_custom_theme",
+  "header_html",
+  "theme_style",
+  "theme_script",
+  "palette",
+  "theme_data",
+  "theme_config",
+  "is_description_in_details",
+  "is_breadcrumbs_in_details"
+ ]
+}

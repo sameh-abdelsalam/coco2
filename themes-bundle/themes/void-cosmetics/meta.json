@@ -1,0 +1,23 @@
+{
+ "slug": "void-cosmetics",
+ "label": "Void Cosmetics",
+ "url": "",
+ "theme_id": "54cb802a-ac67-421c-9f38-26537144a7ad",
+ "thumb": "https://files.easy-orders.net/1789663934773505273.png",
+ "category_ar": "",
+ "category_en": "",
+ "has_next_data": true,
+ "has_sections": true,
+ "theme_keys": [
+  "is_custom_theme",
+  "header_html",
+  "theme_style",
+  "theme_script",
+  "palette",
+  "theme_data",
+  "theme_config",
+  "is_description_in_details",
+  "is_breadcrumbs_in_details"
+ ],
+ "category_inferred": "مستحضرات تجميل"
+}

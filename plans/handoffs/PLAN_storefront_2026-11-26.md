@@ -111,6 +111,16 @@ the whole order flow work for every store without any extra work on the store's 
   corners and buttons) change the store live.
 - Deploy: a new service behind nginx; the deploy script builds it with the API and dashboard.
 
+### S3b. Themes (owner, 2026-11-26)
+- The 144 themes in `themes-bundle/` (bought with permission) become koko store themes. Each
+  theme is a design over the same storefront API: the theme reads the store, products and cart
+  from S2, so every theme gets orders, abandoned carts and ads with no extra work.
+- The store app gets a theme layer: colors, fonts, header and home sections come from the chosen
+  theme's settings (`themeSettings`, `homeSections` in each theme folder), saved per store.
+- Dashboard: Settings > ستايل المتجر lists the themes with their preview image; picking one
+  applies it to the store at once.
+- Start with a handful of themes to prove the layer, then add the rest in batches.
+
 ### S4. Abandoned carts and recovery
 - A cart becomes "abandoned" when it has a phone number and no order after a wait set by the
   merchant (worker job). It fills `abandoned_carts` with the items and value.
@@ -176,4 +186,4 @@ S8 is last.
 - Hand-made store designs per merchant (the koko team builds them on top of this same API).
 - Payment gateways for cards (the current payment methods are cash on delivery and wallet
   transfers).
-- Anything copied from other platforms' themes; koko's store is the owner's own store design.
+- Themes without permission; only the bought `themes-bundle/` themes and the owner's own store.

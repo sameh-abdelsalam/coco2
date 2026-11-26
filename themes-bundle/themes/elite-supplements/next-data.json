@@ -1,0 +1,306 @@
+{
+ "props": {
+  "pageProps": {
+   "appSettings": {
+    "id": "36f97eb2-6051-440a-8789-3f19c3c1523f",
+    "name": "elite-supplements",
+    "title": "Purity Fit",
+    "font": "Jost",
+    "primary_color": "#000000",
+    "secondary_color": "#000000",
+    "logo": "https://files.easy-orders.net/1779317001566590174.webp",
+    "icon": "https://files.easy-orders.net/1779317004304367198.webp",
+    "shipping_cost": 0,
+    "currency_symbol": "EGP",
+    "top_header_text": "",
+    "fb_pixel": "",
+    "tiktok_pixel": "",
+    "snap_pixel": "",
+    "ga": "",
+    "is_active": true,
+    "header_code": "",
+    "theme": "elite",
+    "lang": "en",
+    "meta_description": "",
+    "disable_auto_select_city": false,
+    "disable_auto_select_variant": false,
+    "max_order_items": 0,
+    "is_custom_theme": true,
+    "is_description_in_details": true,
+    "is_breadcrumbs_in_details": true
+   },
+   "currencyId": "1v4257d697z8499143jjz20288171djx07j98d95245z30jv32d1j0j6z6259x7x",
+   "hasError": false,
+   "themeSettings": {
+    "is_custom_theme": true,
+    "header_html": "\n\n<div class=\"ps-theme\" data-ps-animations=\"1\" data-ps-gf-families=\"Instrument Sans, Almarai, Manrope, Montserrat, Nunito, Playfair Display\" data-ps-gf-weights=\"400;500;600;700\" data-ps-ff-primary=\"Instrument Sans\" data-ps-ff-ui=\"Manrope\" data-ps-ff-alt=\"Nunito\" data-ps-ff-display=\"Playfair Display\" data-ps-ff-arabic=\"Almarai\">\n  \n    <div class=\"ps-announce\" data-ps-announce data-ann-type=\"slider\" role=\"region\" aria-label=\"Announcement\">\n      \n        <div class=\"ps-announce-inner ps-announce-slider\"><div class=\"ps-announce-slide ps-active\">This website is only a Demo site</div><div class=\"ps-announce-slide\">The products in this Website are not real</div></div>\n      \n    </div>\n  \n  <header id=\"eo-header\" class=\"ps-header\"><div class=\"ps-header-inner\">\n    <div class=\"ps-left-group\" data-anim=\"fadeInRight\" data-seq=\"1\">\n      <button id=\"eo-menu-btn\" class=\"ps-menu-btn\" type=\"button\" aria-label=\"Open menu\"><img src=\"https://files.easy-orders.net/1773672562651251535hamburger.svg\" alt=\"\" class=\"ps-menu-icon\" /></button>\n      <nav class=\"ps-desktop-nav\" aria-label=\"Main navigation\">\n        <div class=\"ps-desktop-nav-inner\">\n          \n            \n            \n            \n            \n              <a href=\"/collections/Protein\" class=\"ps-desktop-nav-link ps-nav-top-item\">Protein </a>\n            \n          \n            \n            \n            \n            \n              <a href=\"/collections/Creatine\" class=\"ps-desktop-nav-link ps-nav-top-item\">Creatine</a>\n            \n          \n            \n            \n            \n            \n              <a href=\"/collections/Fish-Oil-Omegas\" class=\"ps-desktop-nav-link ps-nav-top-item\">Fish Oil &amp; Omegas</a>\n            \n          \n            \n            \n            \n            \n              <a href=\"/collections/Women-Supplements\" class=\"ps-desktop-nav-link ps-nav-top-item\">Women&#39;s Supplements </a>\n            \n          \n            \n            \n            \n            \n              <a href=\"/pages/shipping-policy\" class=\"ps-desktop-nav-link ps-nav-top-item\">Shipping Policy</a>\n            \n          \n            \n            \n            \n            \n              <a href=\"/pages/refund-policy\" class=\"ps-desktop-nav-link ps-nav-top-item\">Return and Exchange Policy</a>\n            \n          \n          \n          <div class=\"ps-nav-dropdown ps-nav-dropdown--more ps-nav-top-item ps-nav-top-item--more\" hidden data-ps-nav-more>\n            <button type=\"button\" class=\"ps-desktop-nav-link ps-nav-dropdown-trigger ps-nav-dropdown-trigger--btn\" aria-expanded=\"false\" aria-haspopup=\"true\" id=\"ps-header-more-trigger\">\n              <span>More</span>\n              <span class=\"ps-nav-dropdown-trigger__chevron\" aria-hidden=\"true\"></span>\n            </button>\n            <div class=\"ps-nav-dropdown-panel ps-nav-dropdown-panel--more ps-nav-dropdown-panel--pages\" role=\"menu\" aria-labelledby=\"ps-header-more-trigger\">\n              <ul class=\"ps-pages-dropdown-list ps-more-dropdown-list\" data-ps-nav-more-list role=\"none\"></ul>\n            </div>\n          </div>\n        </div>\n      </nav>\n    </div>\n    <a href=\"/\" class=\"ps-logo\" style=\"--ps-logo-img-h: 46px;\" aria-label=\"Purity Fit\" data-anim=\"zoomIn\" data-seq=\"0\"><img src=\"https://files.easy-orders.net/1779316879042146511.webp\" alt=\"Purity Fit\" /></a>\n    <div class=\"ps-right-group\" data-anim=\"fadeInLeft\" data-seq=\"2\">\n      <a href=\"/search\" class=\"ps-icon-btn search-btn\" aria-label=\"Search\" data-eo=\"search-btn\"><img src=\"https://files.easy-orders.net/1773672173685851777search.svg\" alt=\"\" class=\"ps-icon-image\" /></a>\n      <button type=\"button\" id=\"header-lang-btn\" class=\"ps-icon-btn lang-btn\" aria-label=\"Change language\" onclick=\"this.dispatchEvent(new CustomEvent('lang-click',{bubbles:true}))\"><svg class=\"ps-icon-image ps-lang-icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\" /></svg></button>\n      \n      <button type=\"button\" class=\"ps-icon-btn cart-btn\" aria-label=\"Cart\" onclick=\"this.dispatchEvent(new CustomEvent('cart-click',{bubbles:true}))\"><img src=\"https://files.easy-orders.net/1773672173697877890card.svg\" alt=\"\" class=\"ps-icon-image\" /><span id=\"header-cart-count\" class=\"ps-cart-count\" hidden aria-hidden=\"true\">0</span></button>\n    </div>\n  </div></header>\n  <div class=\"ps-theme-layout-spacer\" aria-hidden=\"true\"></div>\n  <div id=\"eo-mobile-overlay\" class=\"ps-mobile-overlay\"></div>\n  <aside id=\"eo-mobile-menu\" class=\"ps-mobile-menu\" aria-label=\"Mobile menu\">\n    <div class=\"ps-mobile-top\">\n      <button id=\"eo-mobile-close\" class=\"ps-mobile-close\" type=\"button\" aria-label=\"Close menu\"><img src=\"https://files.easy-orders.net/1773672706842218072x.svg\" alt=\"\" class=\"ps-close-icon\" /></button>\n      <a href=\"/\" class=\"ps-logo ps-mobile-logo\" aria-label=\"Purity Fit\"><img src=\"https://files.easy-orders.net/1779316879042146511.webp\" alt=\"Purity Fit\" /></a>\n    </div>\n    <nav class=\"ps-mobile-nav\" aria-label=\"Mobile navigation\"><a href=\"/collections/Protein\" class=\"ps-mobile-link\"><span>Protein </span></a>      <a href=\"/collections/Creatine\" class=\"ps-mobile-link\"><span>Creatine</span></a>      <a href=\"/collections/Fish-Oil-Omegas\" class=\"ps-mobile-link\"><span>Fish Oil &amp; Omegas</span></a>      <a href=\"/collections/Women-Supplements\" class=\"ps-mobile-link\"><span>Women&#39;s Supplements </span></a>      <a href=\"/pages/shipping-policy\" class=\"ps-mobile-link\"><span>Shipping Policy</span></a>      <a href=\"/pages/refund-policy\" class=\"ps-mobile-link\"><span>Return and Exchange Policy</span></a>      \n      <a href=\"/search\" class=\"ps-mobile-link ps-mobile-link--iconrow\" data-eo=\"search-btn\"><span>Search</span><img class=\"ps-mobile-row-icon\" src=\"https://files.easy-orders.net/1778659565008229748prestig-header-mobile-icon-search.svg\" alt=\"\" width=\"20\" height=\"20\" aria-hidden=\"true\" /></a>\n      <a id=\"header-lang-mobile\" href=\"#\" class=\"ps-mobile-link ps-mobile-link--iconrow lang-btn\" onclick=\"this.dispatchEvent(new CustomEvent('lang-click',{bubbles:true}));return false;\"><span>Language</span><svg class=\"ps-mobile-row-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\" /></svg></a>\n    </nav>\n  </aside>\n</div>\n",
+    "theme_style": "https://files.easy-orders.net/1794826203210386892style.css",
+    "theme_script": "https://files.easy-orders.net/1794826200429022255script.js",
+    "palette": {
+     "ft_bg": "#0F4820",
+     "hd_bg": "",
+     "ann_bg": "",
+     "body_bg": "",
+     "ft_text": "#FFF",
+     "hd_text": "",
+     "ann_text": "",
+     "input_bg": "",
+     "body_text": "",
+     "buy_btn_bg": "",
+     "crt_btn_bg": "",
+     "input_text": "",
+     "buy_btn_text": "",
+     "crt_btn_text": "",
+     "input_border": "",
+     "buy_btn_border": "",
+     "crt_btn_border": "",
+     "checkout_form_bg": "",
+     "product_name_text": "",
+     "product_price_text": "",
+     "checkout_heading_text": "",
+     "product_sale_price_text": ""
+    },
+    "theme_data": {
+     "font_family_ui": "Manrope",
+     "font_family_alt": "Nunito",
+     "sale_badge_label": "Save",
+     "footer_contact_us": "Contact us",
+     "footer_powered_by": "Powered By",
+     "font_family_arabic": "Almarai",
+     "footer_email_label": "Email",
+     "footer_phone_label": "Phone",
+     "footer_quick_links": "Shop",
+     "header_logo_height": 46,
+     "reviews_count_word": "reviews",
+     "show_payment_icons": true,
+     "font_family_display": "Playfair Display",
+     "font_family_primary": "Instrument Sans",
+     "font_google_weights": "400;500;600;700",
+     "font_google_families": "Instrument Sans, Almarai, Manrope, Montserrat, Nunito, Playfair Display",
+     "footer_address_label": "Address",
+     "reviews_empty_message": "No reviews yet.",
+     "thanks_title_fallback": "Thank you!",
+     "reviews_anonymous_name": "Customer",
+     "categories_header_title": "Shop by Category",
+     "enable_theme_animations": true,
+     "footer_customer_support": "Pages",
+     "footer_subscribe_emails": "Subscribe to Our Newsletter",
+     "out_of_stock_card_label": "Out of stock",
+     "reviews_load_more_label": "Load more reviews",
+     "reviews_read_more_label": "...Read more",
+     "reviews_show_less_label": "Show less",
+     "footer_email_placeholder": "Enter your email address",
+     "reviews_heading_fallback": "All Reviews",
+     "thanks_subtitle_fallback": "Your order has been received.",
+     "categories_header_subtitle": "best seller collections",
+     "grid_products_header_title": "",
+     "list_products_header_title": "New Arrivals",
+     "reviews_avatar_placeholder": "?",
+     "reviews_share_cta_fallback": "Share your review",
+     "thanks_confirmation_prefix": "The order confirmation has been sent to",
+     "grid_products_header_subtitle": "",
+     "list_products_header_subtitle": "Best seller product",
+     "footer_subscribe_newsletter_btn": "Subscribe to Newsletter",
+     "featured_products_header_subtitle": "Shop",
+     "featured_products_banner_description": "Discover our handpicked products designed for everyday style and comfort."
+    },
+    "theme_config": {
+     "footer": {
+      "logo": "https://files.easy-orders.net/1779316895166259430.webp",
+      "pages": [
+       {
+        "id": "fd03626f-415f-41c9-bd9f-c64d57ecafc0"
+       },
+       {
+        "id": "f9d438fb-8309-4806-ba55-1ba55bba8710"
+       },
+       {
+        "id": "2681ee8e-4177-4323-b42e-9ca0212b75ee"
+       },
+       {
+        "id": "e8a73f72-0e0d-4252-aae4-84929d102678"
+       }
+      ],
+      "social": [
+       {
+        "url": "#",
+        "type": "facebook"
+       },
+       {
+        "url": "#",
+        "type": "instagram"
+       },
+       {
+        "url": "#",
+        "type": "twitter"
+       },
+       {
+        "url": "#",
+        "type": "linkedin"
+       },
+       {
+        "url": "#",
+        "type": "tiktok"
+       },
+       {
+        "url": "#",
+        "type": "youtube"
+       },
+       {
+        "url": "#",
+        "type": "snapchat"
+       },
+       {
+        "url": "#",
+        "type": "whatsapp"
+       }
+      ],
+      "categories": [
+       {
+        "id": "f5608764-297a-44d4-ba86-6e57290b5cbd"
+       },
+       {
+        "id": "74e7a7c4-64f4-4086-ab73-5d853a54cca0"
+       },
+       {
+        "id": "e38e9b18-b701-43fd-bf2d-462beb3abfd5"
+       },
+       {
+        "id": "60da0436-bc6e-4496-b8b2-e53a1fe9abf0"
+       }
+      ],
+      "payment_img": "",
+      "is_use_config": true
+     },
+     "header": {
+      "logo": "https://files.easy-orders.net/1779316879042146511.webp",
+      "links": [
+       {
+        "id": "f5608764-297a-44d4-ba86-6e57290b5cbd",
+        "type": "category"
+       },
+       {
+        "id": "74e7a7c4-64f4-4086-ab73-5d853a54cca0",
+        "type": "category"
+       },
+       {
+        "id": "e38e9b18-b701-43fd-bf2d-462beb3abfd5",
+        "type": "category"
+       },
+       {
+        "id": "60da0436-bc6e-4496-b8b2-e53a1fe9abf0",
+        "type": "category"
+       },
+       {
+        "id": "fd03626f-415f-41c9-bd9f-c64d57ecafc0",
+        "type": "page"
+       },
+       {
+        "id": "f9d438fb-8309-4806-ba55-1ba55bba8710",
+        "type": "page"
+       }
+      ],
+      "is_use_config": true
+     },
+     "palette": {
+      "ft_bg": "#0F4820",
+      "hd_bg": "",
+      "ann_bg": "",
+      "body_bg": "",
+      "ft_text": "#FFF",
+      "hd_text": "",
+      "ann_text": "",
+      "input_bg": "",
+      "body_text": "",
+      "buy_btn_bg": "",
+      "crt_btn_bg": "",
+      "input_text": "",
+      "buy_btn_text": "",
+      "crt_btn_text": "",
+      "input_border": "",
+      "buy_btn_border": "",
+      "crt_btn_border": "",
+      "checkout_form_bg": "",
+      "product_name_text": "",
+      "product_price_text": "",
+      "checkout_heading_text": "",
+      "product_sale_price_text": ""
+     },
+     "theme_data": {
+      "font_family_ui": "Manrope",
+      "font_family_alt": "Nunito",
+      "sale_badge_label": "Save",
+      "footer_contact_us": "Contact us",
+      "footer_powered_by": "Powered By",
+      "font_family_arabic": "Almarai",
+      "footer_email_label": "Email",
+      "footer_phone_label": "Phone",
+      "footer_quick_links": "Shop",
+      "header_logo_height": 46,
+      "reviews_count_word": "reviews",
+      "show_payment_icons": true,
+      "font_family_display": "Playfair Display",
+      "font_family_primary": "Instrument Sans",
+      "font_google_weights": "400;500;600;700",
+      "font_google_families": "Instrument Sans, Almarai, Manrope, Montserrat, Nunito, Playfair Display",
+      "footer_address_label": "Address",
+      "reviews_empty_message": "No reviews yet.",
+      "thanks_title_fallback": "Thank you!",
+      "reviews_anonymous_name": "Customer",
+      "categories_header_title": "Shop by Category",
+      "enable_theme_animations": true,
+      "footer_customer_support": "Pages",
+      "footer_subscribe_emails": "Subscribe to Our Newsletter",
+      "out_of_stock_card_label": "Out of stock",
+      "reviews_load_more_label": "Load more reviews",
+      "reviews_read_more_label": "...Read more",
+      "reviews_show_less_label": "Show less",
+      "footer_email_placeholder": "Enter your email address",
+      "reviews_heading_fallback": "All Reviews",
+      "thanks_subtitle_fallback": "Your order has been received.",
+      "categories_header_subtitle": "best seller collections",
+      "grid_products_header_title": "",
+      "list_products_header_title": "New Arrivals",
+      "reviews_avatar_placeholder": "?",
+      "reviews_share_cta_fallback": "Share your review",
+      "thanks_confirmation_prefix": "The order confirmation has been sent to",
+      "grid_products_header_subtitle": "",
+      "list_products_header_subtitle": "Best seller product",
+      "footer_subscribe_newsletter_btn": "Subscribe to Newsletter",
+      "featured_products_header_subtitle": "Shop",
+      "featured_products_banner_description": "Discover our handpicked products designed for everyday style and comfort."
+     },
+     "announcement_bar": {
+      "text": [
+       "This website is only a Demo site",
+       "The products in this Website are not real"
+      ],
+      "type": "slider",
+      "is_use_config": true
+     }
+    },
+    "is_description_in_details": true,
+    "is_breadcrumbs_in_details": true
+   },
+   "homeSections": {
+    "slider_template": "<section class=\"ps-slider ps-slider--under-nav ps-sr-scope\" data-autoplay=\"5000\"><div class=\"ps-slider-track\">{% for slide in slides %}<div class=\"ps-slider-slide{% if forloop.first %} ps-active{% endif %}\"><div class=\"ps-slider-slide-media\">{% if slide.url != blank %}<a href=\"{{ slide.url }}\" class=\"ps-slider-slide-link\"><picture>{% if slide.mobile_image != blank %}<source media=\"(max-width: 768px)\" srcset=\"{{ slide.mobile_image }}\" />{% endif %}<img src=\"{{ slide.image }}\" alt=\"{{ slide.alt }}\" loading=\"{% if forloop.first %}eager{% else %}lazy{% endif %}\" /></picture></a>{% else %}<div class=\"ps-slider-slide-link ps-slider-slide-link--static\"><picture>{% if slide.mobile_image != blank %}<source media=\"(max-width: 768px)\" srcset=\"{{ slide.mobile_image }}\" />{% endif %}<img src=\"{{ slide.image }}\" alt=\"{{ slide.alt }}\" loading=\"{% if forloop.first %}eager{% else %}lazy{% endif %}\" /></picture></div>{% endif %}</div></div>{% endfor %}</div>{% if slides.size > 1 %}<div class=\"ps-slider-indicators\">{% for slide in slides %}<button class=\"ps-slider-indicator{% if forloop.first %} ps-active{% endif %}\" type=\"button\" data-slide-index=\"{{ forloop.index0 }}\" aria-label=\"Go to slide {{ forloop.index }}\" data-anim=\"cycle\" data-cycle=\"{{ forloop.index0 }}\" data-seq=\"{{ forloop.index0 }}\"><span class=\"ps-slider-ind-num\">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span><span class=\"ps-slider-ind-line\"><span class=\"ps-slider-ind-progress\"></span></span></button>{% endfor %}</div>{% endif %}</section>\n",
+    "categories_template": "{% if categories and categories.size > 0 %}<div class=\"ab-categories-section ps-sr-scope\"><header class=\"ab-categories-header\"><p class=\"ab-categories-kicker\" data-anim=\"fadeInDown\" data-seq=\"0\">{{ theme_data.categories_header_subtitle | default: 'best seller collections' }}</p><h2 class=\"ab-categories-title\" data-anim=\"fadeInUp\" data-seq=\"1\">{{ theme_data.categories_header_title | default: 'Shop by Category' }}</h2></header><div class=\"ab-categories\"><div class=\"ab-categories-grid\">{% for category in categories %}<a class=\"ab-cat-tile\" href=\"/collections/{{ category.slug }}\" data-anim=\"cycle\" data-cycle=\"{{ forloop.index0 }}\" data-seq=\"{{ forloop.index0 | plus: 2 }}\"><span class=\"ab-cat-tile__media\"><img class=\"ab-cat-tile__img\" src=\"{{ category.thumb }}\" alt=\"\" loading=\"lazy\" /><span class=\"ab-cat-tile__dim\"></span></span><span class=\"ab-cat-tile__content\"><span class=\"ab-cat-tile__title\">{{ category.name }}</span></span></a>{% endfor %}</div></div></div>{% endif %}\n",
+    "list_template": "<section class=\"ps-plist ps-sr-scope\" data-ps-plist>{% if section_title %}<header class=\"ps-plist-header\"><h2 class=\"ps-plist-title\" data-anim=\"fadeInLeft\" data-seq=\"0\">{{ section_title }}</h2></header>{% endif %}<div class=\"ps-plist-viewport\" data-ps-plist-viewport><div class=\"ps-plist-track\" data-ps-plist-track>{% for product in products limit: 10 %}{% liquid\n  assign color_variation = product.variations | where: \"type\", \"color\" | first\n  assign image_variation = product.variations | where: \"type\", \"image\" | first\n  assign swatch_total = 0\n  if color_variation and color_variation.props\n    assign swatch_total = color_variation.props.size\n  elsif image_variation and image_variation.props\n    assign swatch_total = image_variation.props.size\n  endif\n  assign hover_image = \"\"\n  if product.gallery and product.gallery.size > 1\n    assign hover_image = product.gallery[1].thumbnail\n  elsif product.gallery and product.gallery.size > 0\n    if product.gallery[0].thumbnail != product.thumb\n      assign hover_image = product.gallery[0].thumbnail\n    endif\n  endif\n  if hover_image == \"\" and product.images and product.images.size > 1\n    assign hover_image = product.images[1]\n  elsif hover_image == \"\" and product.images and product.images.size > 0 and product.images[0] != product.thumb\n    assign hover_image = product.images[0]\n  endif\n  assign has_variations = false\n  if product.variations and product.variations.size > 0\n    assign has_variations = true\n  endif\n  assign qty = product.quantity | plus: 0\n  assign show_card_cta = false\n  assign use_quick_view = false\n  if has_variations\n    assign show_card_cta = true\n    assign use_quick_view = true\n  elsif product.disable_orders_for_no_stock\n    if qty >= 1\n      assign show_card_cta = true\n      assign use_quick_view = false\n    endif\n  else\n    assign show_card_cta = true\n    assign use_quick_view = false\n  endif\n%}<a href=\"/products/{{ product.slug }}\" class=\"ps-plist-card\" data-ps-plist-card data-anim=\"cycle\" data-cycle=\"{{ forloop.index0 }}\" data-seq=\"{{ forloop.index0 | plus: 1 }}\">{% if product.sale_price and product.sale_price < product.price %}{% assign discount = product.price | minus: product.sale_price | times: 100 | divided_by: product.price | floor %}<span class=\"ps-plist-badge ps-sale-badge\">{{ theme_data.sale_badge_label | strip | default: sale | default: \"Save\" }} -{{ discount }}%</span>{% endif %}{% if product.product_theme_data.custom_badge_title and product.product_theme_data.custom_badge_title != \"\" %}<span class=\"ps-plist-badge ps-product-custom-badge\">{{ product.product_theme_data.custom_badge_title }}</span>{% endif %}<div class=\"ps-plist-media\"><img class=\"ps-plist-img-primary\" src=\"{{ product.thumb }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />{% if hover_image != \"\" and hover_image != product.thumb %}<img class=\"ps-plist-img-hover\" src=\"{{ hover_image }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />{% endif %}{% if show_card_cta %}{% if use_quick_view %}<button type=\"button\" class=\"ps-plist-add ps-product-quick-add\" aria-label=\"Quick view\" onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"><img class=\"ps-product-plus-icon\" src=\"https://files.easy-orders.net/1778659565003721866prestig-product-card-icon-quick-add-plus.svg\" alt=\"\" width=\"14\" height=\"14\" loading=\"lazy\" aria-hidden=\"true\" /></button>{% else %}<button type=\"button\" class=\"ps-plist-add ps-product-quick-add\" aria-label=\"Add to cart\" onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"><img class=\"ps-product-plus-icon\" src=\"https://files.easy-orders.net/1778659565003721866prestig-product-card-icon-quick-add-plus.svg\" alt=\"\" width=\"14\" height=\"14\" loading=\"lazy\" aria-hidden=\"true\" /></button>{% endif %}{% elsif product.disable_orders_for_no_stock and has_variations == false and qty < 1 %}<span class=\"ps-plist-stock-badge\" role=\"status\">{{ theme_data.out_of_stock_card_label | strip | default: \"Out of stock\" }}</span>{% endif %}</div><div class=\"ps-plist-info\">{% if swatch_total > 0 %}<div class=\"ps-plist-swatches\">{% if color_variation and color_variation.props %}{% for prop in color_variation.props limit: 4 %}<span class=\"ps-plist-swatch\" style=\"background: {{ prop.value }}\" title=\"{{ prop.name }}\"></span>{% endfor %}{% elsif image_variation and image_variation.props %}{% for prop in image_variation.props limit: 4 %}<span class=\"ps-plist-swatch ps-plist-swatch-image\" title=\"{{ prop.name }}\"><img src=\"{{ prop.value }}\" alt=\"{{ prop.name }}\" loading=\"lazy\" /></span>{% endfor %}{% endif %}</div>{% endif %}<p class=\"ps-plist-name\">{{ product.name }}</p><div class=\"ps-plist-price-row\">{% if product.sale_price and product.sale_price < product.price %}<span class=\"ps-plist-price-current\">{{ product.sale_price }} {{ currency }}</span> <span class=\"ps-plist-price-old\">{{ product.price }} {{ currency }}</span>{% else %}<span class=\"ps-plist-price-current\">{{ product.price }} {{ currency }}</span>{% endif %}</div></div></a>{% endfor %}</div></div>{% if products and products.size > 1 %}<div class=\"ps-plist-footer\"><div class=\"ps-plist-progress\" aria-hidden=\"true\"><span class=\"ps-plist-progress-fill\" data-ps-plist-progress-fill></span></div><div class=\"ps-plist-arrows\"><button type=\"button\" class=\"ps-plist-arrow ps-plist-arrow-prev\" data-ps-plist-prev aria-label=\"Previous\"><img src=\"https://files.easy-orders.net/1778659566254837361prestig-ui-icon-chevron-left-24.svg\" alt=\"\" width=\"24\" height=\"24\" aria-hidden=\"true\" /></button><button type=\"button\" class=\"ps-plist-arrow ps-plist-arrow-next\" data-ps-plist-next aria-label=\"Next\"><img src=\"https://files.easy-orders.net/1778659566248894972prestig-ui-icon-chevron-right-24.svg\" alt=\"\" width=\"24\" height=\"24\" aria-hidden=\"true\" /></button></div></div>{% endif %}</section>\n",
+    "home_products_grid_template": "{% liquid\n  assign _pg_sub = theme_data.grid_products_header_subtitle | default: shop_label | strip\n  assign _pg_title = theme_data.grid_products_header_title | default: section_title | strip\n%}\n<section class=\"ps-pgrid-section ps-sr-scope\" data-ps-pgrid><div class=\"ps-pgrid-inner\">{% if _pg_sub != blank or _pg_title != blank %}<header class=\"ps-pgrid-header\">{% if _pg_sub != blank %}<p class=\"ps-pgrid-label\" data-anim=\"fadeInDown\" data-seq=\"0\">{{ _pg_sub }}</p>{% endif %}{% if _pg_title != blank %}<h2 class=\"ps-pgrid-title\" data-anim=\"slideInUp\" data-seq=\"1\">{{ _pg_title }}</h2>{% endif %}</header>{% endif %}<div class=\"ps-pgrid-main\"><div class=\"ps-pgrid-grid\">\n{% for product in products %}\n{% unless forloop.index > 8 %}\n{% liquid\n  assign color_variation = product.variations | where: \"type\", \"color\" | first\n  assign image_variation = product.variations | where: \"type\", \"image\" | first\n  assign swatch_total = 0\n  if color_variation and color_variation.props\n    assign swatch_total = color_variation.props.size\n  elsif image_variation and image_variation.props\n    assign swatch_total = image_variation.props.size\n  endif\n  assign hover_image = \"\"\n  if product.gallery and product.gallery.size > 1\n    assign hover_image = product.gallery[1].thumbnail\n  elsif product.gallery and product.gallery.size > 0\n    if product.gallery[0].thumbnail != product.thumb\n      assign hover_image = product.gallery[0].thumbnail\n    endif\n  endif\n  if hover_image == \"\" and product.images and product.images.size > 1\n    assign hover_image = product.images[1]\n  elsif hover_image == \"\" and product.images and product.images.size > 0 and product.images[0] != product.thumb\n    assign hover_image = product.images[0]\n  endif\n  assign has_variations = false\n  if product.variations and product.variations.size > 0\n    assign has_variations = true\n  endif\n  assign qty = product.quantity | plus: 0\n  assign show_card_cta = false\n  assign use_quick_view = false\n  if has_variations\n    assign show_card_cta = true\n    assign use_quick_view = true\n  elsif product.disable_orders_for_no_stock\n    if qty >= 1\n      assign show_card_cta = true\n      assign use_quick_view = false\n    endif\n  else\n    assign show_card_cta = true\n    assign use_quick_view = false\n  endif\n%}\n<a href=\"/products/{{ product.slug }}\" class=\"ps-pgrid-card\" data-anim=\"cycle\" data-cycle=\"{{ forloop.index0 }}\" data-seq=\"{{ forloop.index0 | plus: 2 }}\"><div class=\"ps-pgrid-media\">{% if product.sale_price and product.sale_price < product.price %}{% assign discount = product.price | minus: product.sale_price | times: 100 | divided_by: product.price | floor %}<span class=\"ps-pgrid-badge ps-sale-badge\">{{ theme_data.sale_badge_label | strip | default: sale | default: \"Save\" }} -{{ discount }}%</span>{% endif %}{% if product.product_theme_data.custom_badge_title and product.product_theme_data.custom_badge_title != \"\" %}<span class=\"ps-pgrid-badge ps-product-custom-badge\">{{ product.product_theme_data.custom_badge_title }}</span>{% endif %}<img class=\"ps-pgrid-img-primary\" src=\"{{ product.thumb }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />{% if hover_image != \"\" and hover_image != product.thumb %}<img class=\"ps-pgrid-img-hover\" src=\"{{ hover_image }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />{% endif %}{% if show_card_cta %}{% if use_quick_view %}<button type=\"button\" class=\"ps-pgrid-add ps-product-quick-add\" aria-label=\"Quick view\" onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"><img class=\"ps-product-plus-icon\" src=\"https://files.easy-orders.net/1778659565003721866prestig-product-card-icon-quick-add-plus.svg\" alt=\"\" width=\"14\" height=\"14\" loading=\"lazy\" aria-hidden=\"true\" /></button>{% else %}<button type=\"button\" class=\"ps-pgrid-add ps-product-quick-add\" aria-label=\"Add to cart\" onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"><img class=\"ps-product-plus-icon\" src=\"https://files.easy-orders.net/1778659565003721866prestig-product-card-icon-quick-add-plus.svg\" alt=\"\" width=\"14\" height=\"14\" loading=\"lazy\" aria-hidden=\"true\" /></button>{% endif %}{% elsif product.disable_orders_for_no_stock and has_variations == false and qty < 1 %}<span class=\"ps-pgrid-stock-badge\" role=\"status\">{{ theme_data.out_of_stock_card_label | strip | default: \"Out of stock\" }}</span>{% endif %}</div><div class=\"ps-pgrid-info\">{% if swatch_total > 0 %}<div class=\"ps-pgrid-swatches\">{% if color_variation and color_variation.props %}{% for prop in color_variation.props limit: 6 %}<span class=\"ps-pgrid-swatch\" style=\"background: {{ prop.value }}\" title=\"{{ prop.name }}\"></span>{% endfor %}{% elsif image_variation and image_variation.props %}{% for prop in image_variation.props limit: 6 %}<span class=\"ps-pgrid-swatch ps-pgrid-swatch-image\" title=\"{{ prop.name }}\"><img src=\"{{ prop.value }}\" alt=\"{{ prop.name }}\" loading=\"lazy\" /></span>{% endfor %}{% endif %}{% if swatch_total > 6 %}<span class=\"ps-hpgrid-swatch-more\">+{{ swatch_total | minus: 6 }}</span>{% endif %}</div>{% endif %}<span class=\"ps-pgrid-name\">{{ product.name }}</span><div class=\"ps-pgrid-price-row\">{% if product.sale_price and product.sale_price < product.price %}<span class=\"ps-pgrid-price-current\">{{ product.sale_price }} {{ currency }}</span><span class=\"ps-pgrid-price-old\">{{ product.price }} {{ currency }}</span>{% else %}<span class=\"ps-pgrid-price-current\">{{ product.price }} {{ currency }}</span>{% endif %}</div></div></a>\n{% endunless %}\n{% endfor %}\n</div>{% if category.slug %}<div class=\"ps-pgrid-footer\" data-anim=\"rotateIn\" data-seq=\"10\"><a href=\"/collections/{{ category.slug }}\" class=\"ps-pgrid-view-all gap-2\"><span>{{ shop_now }}</span><img src=\"https://files.easy-orders.net/1773832247629050805.webp\" alt=\"\" class=\"ps-viewall-arrow\" width=\"20\" height=\"20\" loading=\"lazy\" /></a></div>{% endif %}</div></div></section>\n",
+    "featured_template": "{% liquid\n  assign _sale_badge_label = theme_data.sale_badge_label | strip\n  if _sale_badge_label == blank\n    assign _sale_badge_label = sale | strip\n  endif\n  if _sale_badge_label == blank\n    assign _sale_badge_label = save_label | strip\n  endif\n  if _sale_badge_label == blank\n    assign _sale_badge_label = \"Save\"\n  endif\n  assign products_count = products | size\n%}\n{% if products_count >= 1 %}<section class=\"ps-featured ps-sr-scope\">{% if section_title %}<h2 class=\"ps-featured-section-heading\" data-anim=\"fadeInDown\" data-seq=\"0\">{{ section_title }}</h2>{% endif %}<div class=\"ps-featured-desktop\"><div class=\"ps-featured-grid\"><a href=\"{% if category and category.slug %}/collections/{{ category.slug }}{% else %}#{% endif %}\" class=\"ps-featured-banner ps-featured-banner--link ps-featured-hero\" data-anim=\"scaleIn\" data-seq=\"1\"><img class=\"ps-featured-banner-bg-img\" src=\"{% if category and category.thumb %}{{ category.thumb }}{% elsif products and products[0] and products[0].thumb %}{{ products[0].thumb }}{% endif %}\" alt=\"{% if category and category.name %}{{ category.name }}{% else %}{{ section_title }}{% endif %}\" loading=\"lazy\" /><span class=\"ps-featured-hero-overlay\" aria-hidden=\"true\"></span><div class=\"ps-featured-hero-content\">{% if category and category.name %}<p class=\"ps-featured-banner-title\">{{ category.name }}</p>{% endif %}</div>{% unless hide_view_all %}<span class=\"ps-featured-banner-cta\">{{ shop_now }}</span>{% endunless %}</a>{% for product in products limit: 7 %}{% liquid\n  assign color_variation = product.variations | where: \"type\", \"color\" | first\n  assign image_variation = product.variations | where: \"type\", \"image\" | first\n  assign swatch_total = 0\n  if color_variation and color_variation.props\n    assign swatch_total = color_variation.props.size\n  elsif image_variation and image_variation.props\n    assign swatch_total = image_variation.props.size\n  endif\n  assign hover_image = \"\"\n  if product.gallery and product.gallery.size > 1\n    assign hover_image = product.gallery[1].thumbnail\n  elsif product.gallery and product.gallery.size > 0\n    if product.gallery[0].thumbnail != product.thumb\n      assign hover_image = product.gallery[0].thumbnail\n    endif\n  endif\n  if hover_image == \"\" and product.images and product.images.size > 1\n    assign hover_image = product.images[1]\n  elsif hover_image == \"\" and product.images and product.images.size > 0 and product.images[0] != product.thumb\n    assign hover_image = product.images[0]\n  endif\n  assign list_price = product.price | plus: 0\n  assign deal_price = product.sale_price | plus: 0\n  assign has_variations = false\n  if product.variations and product.variations.size > 0\n    assign has_variations = true\n  endif\n  assign qty = product.quantity | plus: 0\n  assign show_card_cta = false\n  assign use_quick_view = false\n  if has_variations\n    assign show_card_cta = true\n    assign use_quick_view = true\n  elsif product.disable_orders_for_no_stock\n    if qty >= 1\n      assign show_card_cta = true\n      assign use_quick_view = false\n    endif\n  else\n    assign show_card_cta = true\n    assign use_quick_view = false\n  endif\n%}<a href=\"/products/{{ product.slug }}\" class=\"ps-pgrid-card\" data-anim=\"cycle\" data-cycle=\"{{ forloop.index0 }}\" data-seq=\"{{ forloop.index0 | plus: 2 }}\"><div class=\"ps-pgrid-media\">{% if deal_price > 0 and list_price > 0 and deal_price < list_price %}{% assign discount = list_price | minus: deal_price | times: 100 | divided_by: list_price | floor %}<span class=\"ps-pgrid-badge ps-sale-badge\">{{ _sale_badge_label }} {{ discount }}%</span>{% endif %}{% if product.product_theme_data.custom_badge_title and product.product_theme_data.custom_badge_title != \"\" %}<span class=\"ps-pgrid-badge ps-product-custom-badge\">{{ product.product_theme_data.custom_badge_title }}</span>{% endif %}<img class=\"ps-pgrid-img-primary\" src=\"{{ product.thumb }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />{% if hover_image != \"\" and hover_image != product.thumb %}<img class=\"ps-pgrid-img-hover\" src=\"{{ hover_image }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />{% endif %}{% if show_card_cta %}{% if use_quick_view %}<button type=\"button\" class=\"ps-pgrid-add ps-product-quick-add\" aria-label=\"Quick view\" onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"><img class=\"ps-product-plus-icon\" src=\"https://files.easy-orders.net/1778659565003721866prestig-product-card-icon-quick-add-plus.svg\" alt=\"\" width=\"14\" height=\"14\" loading=\"lazy\" aria-hidden=\"true\" /></button>{% else %}<button type=\"button\" class=\"ps-pgrid-add ps-product-quick-add\" aria-label=\"Add to cart\" onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"><img class=\"ps-product-plus-icon\" src=\"https://files.easy-orders.net/1778659565003721866prestig-product-card-icon-quick-add-plus.svg\" alt=\"\" width=\"14\" height=\"14\" loading=\"lazy\" aria-hidden=\"true\" /></button>{% endif %}{% elsif product.disable_orders_for_no_stock and has_variations == false and qty < 1 %}<span class=\"ps-pgrid-stock-badge\" role=\"status\">{{ theme_data.out_of_stock_card_label | strip | default: \"Out of stock\" }}</span>{% endif %}</div><div class=\"ps-pgrid-info\">{% if swatch_total > 0 %}<div class=\"ps-pgrid-swatches\">{% if color_variation and color_variation.props %}{% for prop in color_variation.props limit: 4 %}<span class=\"ps-pgrid-swatch\" style=\"background: {{ prop.value }}\" title=\"{{ prop.name }}\"></span>{% endfor %}{% elsif image_variation and image_variation.props %}{% for prop in image_variation.props limit: 4 %}<span class=\"ps-pgrid-swatch ps-pgrid-swatch-image\" title=\"{{ prop.name }}\"><img src=\"{{ prop.value }}\" alt=\"{{ prop.name }}\" loading=\"lazy\" /></span>{% endfor %}{% endif %}</div>{% endif %}<span class=\"ps-pgrid-name\">{{ product.name }}</span><div class=\"ps-pgrid-price-row\">{% if deal_price > 0 and list_price > 0 and deal_price < list_price %}<span class=\"ps-pgrid-price-current\">{{ deal_price }} {{ currency }}</span><span class=\"ps-pgrid-price-old\">{{ list_price }} {{ currency }}</span>{% else %}<span class=\"ps-pgrid-price-current\">{{ list_price }} {{ currency }}</span>{% endif %}</div></div></a>{% endfor %}</div></div></section>{% endif %}\n"
+   }
+  },
+  "__N_SSP": true
+ },
+ "page": "/",
+ "query": {},
+ "buildId": "v4.0.73",
+ "assetPrefix": "https://cdn.easy-orders.net",
+ "isFallback": false,
+ "dynamicIds": [
+  27649
+ ],
+ "gssp": true,
+ "appGip": true,
+ "scriptLoader": []
+}

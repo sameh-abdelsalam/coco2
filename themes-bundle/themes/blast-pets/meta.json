@@ -1,0 +1,22 @@
+{
+ "slug": "blast-pets",
+ "label": "Blast Pets",
+ "url": "",
+ "theme_id": "fa9f8ad7-3db2-4a9f-8083-7fefb225afae",
+ "thumb": "https://files.easy-orders.net/1780484419603343365.png",
+ "category_ar": "الحيوانات الأليفة",
+ "category_en": "Pet Supplies",
+ "has_next_data": true,
+ "has_sections": true,
+ "theme_keys": [
+  "is_custom_theme",
+  "header_html",
+  "theme_style",
+  "theme_script",
+  "palette",
+  "theme_data",
+  "theme_config",
+  "is_description_in_details",
+  "is_breadcrumbs_in_details"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "slug": "sharp-jewelry",
+ "label": "Sharp Jewelry",
+ "url": "",
+ "theme_id": "0370b9bd-180f-4707-8e2c-0b85b26d6cb9",
+ "thumb": "https://files.easy-orders.net/1782821390839375940.png",
+ "category_ar": "إكسسوارات ومجوهرات",
+ "category_en": "Accessories & Jewelry",
+ "has_next_data": true,
+ "has_sections": true,
+ "theme_keys": [
+  "is_custom_theme",
+  "header_html",
+  "theme_style",
+  "theme_script",
+  "palette",
+  "theme_data",
+  "theme_config",
+  "is_description_in_details",
+  "is_breadcrumbs_in_details"
+ ]
+}

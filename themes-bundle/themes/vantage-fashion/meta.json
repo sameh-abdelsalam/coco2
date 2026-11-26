@@ -1,0 +1,23 @@
+{
+ "slug": "vantage-fashion",
+ "label": "Vantage Fashion",
+ "url": "",
+ "theme_id": "7639fea1-0e1f-4375-8534-932af68543f1",
+ "thumb": "https://files.easy-orders.net/1790656750395790625.webp",
+ "category_ar": "",
+ "category_en": "",
+ "has_next_data": true,
+ "has_sections": true,
+ "theme_keys": [
+  "is_custom_theme",
+  "header_html",
+  "theme_style",
+  "theme_script",
+  "palette",
+  "theme_data",
+  "theme_config",
+  "is_description_in_details",
+  "is_breadcrumbs_in_details"
+ ],
+ "category_inferred": "ملابس وأزياء"
+}

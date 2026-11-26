@@ -1,0 +1,258 @@
+{
+ "props": {
+  "pageProps": {
+   "appSettings": {
+    "id": "c5b845a7-bf88-4108-89d5-dddb83b837e4",
+    "name": "phoenix-shoes",
+    "title": "Spire",
+    "font": "Jost",
+    "primary_color": "#000000",
+    "secondary_color": "#000000",
+    "logo": "https://files.easy-orders.net/1784127531096078196.png",
+    "icon": "https://files.easy-orders.net/1784127534144787143.png",
+    "shipping_cost": 0,
+    "currency_symbol": "EGP",
+    "top_header_text": "",
+    "fb_pixel": "",
+    "tiktok_pixel": "",
+    "snap_pixel": "",
+    "ga": "",
+    "is_active": true,
+    "header_code": "",
+    "theme": "phoenix",
+    "lang": "en",
+    "meta_description": "",
+    "disable_auto_select_city": false,
+    "disable_auto_select_variant": false,
+    "max_order_items": 0,
+    "is_custom_theme": true,
+    "is_description_in_details": true,
+    "is_breadcrumbs_in_details": false
+   },
+   "currencyId": "1v4257d697z8499143jjz20288171djx07j98d95245z30jv32d1j0j6z6259x7x",
+   "hasError": false,
+   "themeSettings": {
+    "is_custom_theme": true,
+    "header_html": "<style>\n  :root {\n    --ab-main-container-top-padding: 0px;\n    \n    \n    --ab-cat-card-aspect: 3 / 4;\n    \n    \n    --ab-pgrid-media-aspect: 4 / 5;\n    \n    \n    --ab-plist-media-aspect: 4 / 5;\n  }\n</style>\n\n\n<div\n  class=\"ab-theme\"\n  \n  style=\"\n    --ab-logo-height-desktop: 47px;\n    --ab-logo-height-mobile: 20px;\n    --ab-main-container-top-padding: 0px;\n    --ab-header-category-bg: #000;\n    --ab-header-category-text: #FFF;\n  \"\n>\n<div class=\"ab-header-stack\">\n\n\n\n\n\n\n<div class=\"ab-announce\" data-ann-type=\"slider\">\n  \n    <div class=\"ab-ann-slider-wrap\">\n      \n        <button type=\"button\" class=\"ab-ann-slider-btn ab-ann-slider-btn--prev\" aria-label=\"Previous announcement\">\n          <svg class=\"fill-current ab-ann-slider-icon ab-ann-slider-icon--prev\" fill=\"none\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M10.1464 7.52512C10.3417 7.32986 10.6583 7.32986 10.8536 7.52512L15.0962 11.7678C15.2915 11.963 15.2915 12.2796 15.0962 12.4749L10.8536 16.7175C10.6583 16.9128 10.3417 16.9128 10.1464 16.7175C9.95118 16.5222 9.95118 16.2057 10.1464 16.0104L14.0355 12.1213L10.1464 8.23223C9.95118 8.03697 9.95118 7.72039 10.1464 7.52512Z\" fill=\"currentColor\"></path></svg>\n        </button>\n      \n      <div class=\"ab-ann-slider\">\n        \n          <div class=\"ab-ann-slide ab-active\">WELCOME TO OUR STORE </div>\n        \n          <div class=\"ab-ann-slide\">FREE SHIPPING ABOVE 7500 EGP</div>\n        \n          <div class=\"ab-ann-slide\">STEP INTO YOUR POWER</div>\n        \n      </div>\n      \n        <button type=\"button\" class=\"ab-ann-slider-btn ab-ann-slider-btn--next\" aria-label=\"Next announcement\">\n          <svg class=\"fill-current ab-ann-slider-icon\" fill=\"none\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M10.1464 7.52512C10.3417 7.32986 10.6583 7.32986 10.8536 7.52512L15.0962 11.7678C15.2915 11.963 15.2915 12.2796 15.0962 12.4749L10.8536 16.7175C10.6583 16.9128 10.3417 16.9128 10.1464 16.7175C9.95118 16.5222 9.95118 16.2057 10.1464 16.0104L14.0355 12.1213L10.1464 8.23223C9.95118 8.03697 9.95118 7.72039 10.1464 7.52512Z\" fill=\"currentColor\"></path></svg>\n        </button>\n      \n    </div>\n  \n</div>\n\n\n<header id=\"eo-header\" class=\"ab-header\">\n  <div class=\"ab-header-inner\">\n    <div style=\"display:flex;align-items:center;\">\n      <button type=\"button\" id=\"eo-menu-btn\" class=\"ab-hamburger\" aria-label=\"Menu\">\n        <svg class=\"ab-hamburger-icon size-6\" fill=\"none\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\">\n          <line stroke=\"currentColor\" stroke-width=\"1.5\" x1=\"6.65\" y1=\"7.5\" x2=\"18.35\" y2=\"7.5\"></line>\n          <line stroke=\"currentColor\" stroke-width=\"1.5\" x1=\"6.65\" y1=\"12\" x2=\"18.35\" y2=\"12\"></line>\n          <line stroke=\"currentColor\" stroke-width=\"1.5\" x1=\"6.65\" y1=\"16.5\" x2=\"13.85\" y2=\"16.5\"></line>\n        </svg>\n      </button>\n      <a href=\"/\" class=\"ab-logo\">\n        \n          <img src=\"https://files.easy-orders.net/1784119930307954256.png\" alt=\"Spire\" />\n        \n      </a>\n    </div>\n\n    \n    \n      \n      \n    \n      \n      \n    \n      \n      \n    \n      \n      \n    \n      \n      \n    \n\n    \n    <nav class=\"ab-nav\">\n      \n        \n        \n        \n        \n        \n        \n        \n        \n        \n        \n          <a href=\"/collections/SHOES\" class=\"ab-nav-category-link ab-nav-item\" data-nav-collection=\"shoes\">SHOES</a>\n        \n        \n      \n        \n        \n        \n        \n        \n        \n        \n        \n        \n        \n          <a href=\"/collections/SNEAKERS\" class=\"ab-nav-category-link ab-nav-item\" data-nav-collection=\"sneakers\">SNEAKERS</a>\n        \n        \n      \n        \n        \n        \n        \n        \n        \n        \n        \n        \n        \n          <a href=\"/collections/CROCS\" class=\"ab-nav-category-link ab-nav-item\" data-nav-collection=\"crocs\">CROCS</a>\n        \n        \n      \n        \n        \n        \n        \n        \n        \n        \n        \n        \n        \n          <a href=\"/pages/shipping-policy\" class=\"ab-nav-category-link ab-nav-item\" data-nav-collection=\"/pages/shipping-policy\">Shipping Policy</a>\n        \n        \n      \n        \n        \n        \n        \n        \n        \n        \n        \n        \n        \n          <a href=\"/pages/refund-policy\" class=\"ab-nav-category-link ab-nav-item\" data-nav-collection=\"/pages/refund-policy\">Return and Exchange Policy</a>\n        \n        \n      \n      \n        <div class=\"ab-dropdown ab-nav-more\">\n          <button type=\"button\" class=\"ab-dropdown-trigger ab-nav-more-trigger\" aria-haspopup=\"true\">\n            <span class=\"ab-nav-more-label__en\">More</span>\n            <span class=\"ab-nav-more-label__ar\" lang=\"ar\">المزيد</span>\n            <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><polyline points=\"6 9 12 15 18 9\"/></svg>\n          </button>\n          <div class=\"ab-dropdown-panel ab-nav-more-panel\"><a href=\"/collections/SHOES\" data-nav-collection=\"shoes\">SHOES</a><a href=\"/collections/SNEAKERS\" data-nav-collection=\"sneakers\">SNEAKERS</a><a href=\"/collections/CROCS\" data-nav-collection=\"crocs\">CROCS</a><a href=\"/pages/shipping-policy\" data-nav-collection=\"/pages/shipping-policy\">Shipping Policy</a><a href=\"/pages/refund-policy\" data-nav-collection=\"/pages/refund-policy\">Return and Exchange Policy</a></div>\n        </div>\n      \n    </nav>\n\n    <div class=\"ab-right\">\n     <button type=\"button\" id=\"header-lang-btn\" class=\"ab-icon-btn lang-btn\" aria-label=\"Change Language\" hidden onclick=\"this.dispatchEvent(new CustomEvent('lang-click',{bubbles:true}))\"></button>\n\n      <a href=\"/search\" class=\"ab-icon-btn search-btn\" aria-label=\"Search\"></a>\n\n      \n\n      \n\n      <button type=\"button\" class=\"ab-icon-btn cart-btn\" aria-label=\"Cart\" onclick=\"this.dispatchEvent(new CustomEvent('cart-click',{bubbles:true}))\">\n        <span id=\"header-cart-count\" class=\"ab-cart-count\" data-count-kind=\"cart\" hidden>0</span>\n      </button>\n    </div>\n  </div>\n\n  \n  \n  \n    <div class=\"ab-header-category\">\n      <a href=\"/collections/SHOES\">SHOES</a>\n      \n    \n      \n      \n      \n      \n        <a href=\"/collections/SNEAKERS\">SNEAKERS</a>\n      \n    \n      \n      \n      \n      \n        <a href=\"/collections/CROCS\">CROCS</a>\n      \n    \n      \n      \n      \n      \n        <a href=\"/pages/shipping-policy\">Shipping Policy</a>\n      \n    \n      \n      \n      \n      \n        <a href=\"/pages/refund-policy\">Return and Exchange Policy</a>\n    </div>\n  \n</header>\n</div>\n<div class=\"ab-header-stack-spacer\" aria-hidden=\"true\"></div>\n\n<div id=\"eo-mobile-overlay\" class=\"ab-mobile-overlay\" hidden style=\"display:none\"></div>\n  <div id=\"eo-mobile-menu\" class=\"ab-mobile-menu\" hidden dir=\"ltr\" style=\"display:none\">\n    <div class=\"ab-mobile-menu-header\">\n      <button id=\"eo-mobile-close\" class=\"ab-mobile-close\" aria-label=\"Close menu\"></button>\n      <a href=\"/\" class=\"ab-logo\">\n        \n          <img src=\"https://files.easy-orders.net/1784119930307954256.png\" alt=\"Spire\" />\n        \n      </a>\n    </div>\n  <nav class=\"ab-mobile-nav\">\n    \n      \n      \n      \n      \n      \n      \n      \n      \n        <a href=\"/collections/SHOES\" data-nav-collection=\"shoes\">\n          <span>SHOES</span>\n        </a>\n      \n      \n    \n      \n      \n      \n      \n      \n      \n      \n      \n        <a href=\"/collections/SNEAKERS\" data-nav-collection=\"sneakers\">\n          <span>SNEAKERS</span>\n        </a>\n      \n      \n    \n      \n      \n      \n      \n      \n      \n      \n      \n        <a href=\"/collections/CROCS\" data-nav-collection=\"crocs\">\n          <span>CROCS</span>\n        </a>\n      \n      \n    \n      \n      \n      \n      \n      \n      \n      \n      \n        <a href=\"/pages/shipping-policy\" data-nav-collection=\"/pages/shipping-policy\">\n          <span>Shipping Policy</span>\n        </a>\n      \n      \n    \n      \n      \n      \n      \n      \n      \n      \n      \n        <a href=\"/pages/refund-policy\" data-nav-collection=\"/pages/refund-policy\">\n          <span>Return and Exchange Policy</span>\n        </a>\n      \n      \n    \n\n    \n    <button id=\"header-lang-mobile\" class=\"lang-btn\" hidden onclick=\"this.dispatchEvent(new CustomEvent('lang-click',{bubbles:true}));return false;\">\n      <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M10 8l4 4-4 4\"/></svg>\n    </button>\n  </nav>\n  <div class=\"ab-mobile-menu-footer\" data-mobile-footer-sync=\"1\">\n    \n\n    \n    \n    \n\n    \n      \n      \n    \n\n    \n    \n      \n    \n\n    \n      <div class=\"header-contact light\">\n        Need help? call us\n        <a class=\"link font-weight-bold\" href=\"tel:01012345678\" aria-label=\"Call us at 01012345678\" dir=\"ltr\">01012345678</a>\n      </div>\n    \n  </div>\n</div>\n\n</div>\n",
+    "theme_style": "https://files.easy-orders.net/1795612220619644258style.css",
+    "theme_script": "https://files.easy-orders.net/1795612224076471397script.js",
+    "palette": {
+     "ft_bg": "#000",
+     "hd_bg": "#000",
+     "ann_bg": "",
+     "body_bg": "#FFF",
+     "ft_text": "#FFF",
+     "hd_text": "#FFF",
+     "ann_text": "",
+     "input_bg": "",
+     "body_text": "#000",
+     "buy_btn_bg": "#000",
+     "crt_btn_bg": "",
+     "input_text": "",
+     "buy_btn_text": "",
+     "crt_btn_text": "#000",
+     "input_border": "",
+     "buy_btn_border": "#000",
+     "crt_btn_border": "#000",
+     "checkout_form_bg": "",
+     "product_name_text": "",
+     "product_price_text": "",
+     "checkout_heading_text": "",
+     "product_sale_price_text": ""
+    },
+    "theme_data": {
+     "show_sale_badge": true,
+     "show_payment_icons": true,
+     "sale_badge_bg_color": "#c94a4a",
+     "sale_badge_text_color": "#ffffff",
+     "hide_newsletter_mobile": false,
+     "card_background_product": "color",
+     "footer_newsletter_title": "",
+     "mobile_menu_show_contact": true,
+     "mobile_menu_contact_phone": "01012345678",
+     "pgrid_hero_cta_text_color": "#1f272b",
+     "main_container_padding_top": 0,
+     "pgrid_hero_cta_font_weight": "600",
+     "mobile_menu_contact_text_ar": "تحتاج مساعدة؟ اتصل بنا",
+     "mobile_menu_contact_text_en": "Need help? call us",
+     "featured_hero_cta_text_color": "#1f272b",
+     "card_background_product_color": "#f5f4f2",
+     "footer_newsletter_description": "",
+     "header_category_strip_bg_color": "#000",
+     "header_category_strip_text_color": "#FFF",
+     "featured_hero_subtitle_text_color": "#ffffff",
+     "featured_hero_cta_background_color": "#ffffff"
+    },
+    "theme_config": {
+     "footer": {
+      "logo": "https://files.easy-orders.net/1784119970394326280.png",
+      "pages": [
+       {
+        "id": "2ff4b7a0-874f-4d35-9b40-102cf6ffd7ee"
+       },
+       {
+        "id": "f177e2b2-3ad2-4075-a041-0434f16a50d0"
+       },
+       {
+        "id": "20881fc3-0ae7-4224-9cda-eef515bf9a66"
+       },
+       {
+        "id": "c0e757d9-ce95-4c2c-8de8-cf539dc41c0a"
+       }
+      ],
+      "social": [
+       {
+        "url": "#",
+        "type": "facebook"
+       },
+       {
+        "url": "#",
+        "type": "instagram"
+       },
+       {
+        "url": "#",
+        "type": "twitter"
+       },
+       {
+        "url": "#",
+        "type": "linkedin"
+       },
+       {
+        "url": "#",
+        "type": "tiktok"
+       },
+       {
+        "url": "#",
+        "type": "youtube"
+       },
+       {
+        "url": "#",
+        "type": "snapchat"
+       },
+       {
+        "url": "#",
+        "type": "whatsapp"
+       }
+      ],
+      "categories": [
+       {
+        "id": "d4d8c944-70fe-4c63-a946-213a77391087"
+       },
+       {
+        "id": "dd2827db-a494-4e1f-87ab-d12ec1c2ffbf"
+       },
+       {
+        "id": "8c35016f-8b6b-4f9f-b3ca-6fef63564f14"
+       }
+      ],
+      "payment_img": "https://files.easy-orders.net/1784046702031272483.webp",
+      "is_use_config": true
+     },
+     "header": {
+      "logo": "https://files.easy-orders.net/1784119930307954256.png",
+      "links": [
+       {
+        "id": "d4d8c944-70fe-4c63-a946-213a77391087",
+        "type": "category"
+       },
+       {
+        "id": "dd2827db-a494-4e1f-87ab-d12ec1c2ffbf",
+        "type": "category"
+       },
+       {
+        "id": "8c35016f-8b6b-4f9f-b3ca-6fef63564f14",
+        "type": "category"
+       },
+       {
+        "id": "2ff4b7a0-874f-4d35-9b40-102cf6ffd7ee",
+        "type": "page"
+       },
+       {
+        "id": "f177e2b2-3ad2-4075-a041-0434f16a50d0",
+        "type": "page"
+       }
+      ],
+      "is_use_config": true
+     },
+     "palette": {
+      "ft_bg": "#000",
+      "hd_bg": "#000",
+      "ann_bg": "",
+      "body_bg": "#FFF",
+      "ft_text": "#FFF",
+      "hd_text": "#FFF",
+      "ann_text": "",
+      "input_bg": "",
+      "body_text": "#000",
+      "buy_btn_bg": "#000",
+      "crt_btn_bg": "",
+      "input_text": "",
+      "buy_btn_text": "",
+      "crt_btn_text": "#000",
+      "input_border": "",
+      "buy_btn_border": "#000",
+      "crt_btn_border": "#000",
+      "checkout_form_bg": "",
+      "product_name_text": "",
+      "product_price_text": "",
+      "checkout_heading_text": "",
+      "product_sale_price_text": ""
+     },
+     "theme_data": {
+      "show_sale_badge": true,
+      "show_payment_icons": true,
+      "sale_badge_bg_color": "#c94a4a",
+      "sale_badge_text_color": "#ffffff",
+      "hide_newsletter_mobile": false,
+      "card_background_product": "color",
+      "footer_newsletter_title": "",
+      "mobile_menu_show_contact": true,
+      "mobile_menu_contact_phone": "01012345678",
+      "pgrid_hero_cta_text_color": "#1f272b",
+      "main_container_padding_top": 0,
+      "pgrid_hero_cta_font_weight": "600",
+      "mobile_menu_contact_text_ar": "تحتاج مساعدة؟ اتصل بنا",
+      "mobile_menu_contact_text_en": "Need help? call us",
+      "featured_hero_cta_text_color": "#1f272b",
+      "card_background_product_color": "#f5f4f2",
+      "footer_newsletter_description": "",
+      "header_category_strip_bg_color": "#000",
+      "header_category_strip_text_color": "#FFF",
+      "featured_hero_subtitle_text_color": "#ffffff",
+      "featured_hero_cta_background_color": "#ffffff"
+     },
+     "announcement_bar": {
+      "text": [
+       "WELCOME TO OUR STORE ",
+       "FREE SHIPPING ABOVE 7500 EGP",
+       "STEP INTO YOUR POWER"
+      ],
+      "type": "slider",
+      "is_use_config": true
+     }
+    },
+    "is_description_in_details": true,
+    "is_breadcrumbs_in_details": false
+   },
+   "homeSections": {
+    "slider_template": "  <section class=\"ab-slider\" data-autoplay=\"5000\">\r\n    <div class=\"ab-slider-track\">\r\n      {% for slide in slides %}\r\n        {% if slide.url != blank %}\r\n          <a\r\n            href=\"{{ slide.url }}\"\r\n            class=\"ab-slider-slide{% if forloop.first %} ab-active{% endif %}\"\r\n            aria-label=\"{{ slide.alt | default: \"Slide image\" }}\"\r\n          >\r\n            <picture>\r\n              {% if slide.mobile_image != blank %}\r\n                <source media=\"(max-width: 768px)\" srcset=\"{{ slide.mobile_image }}\" />\r\n                <source media=\"(min-width: 769px)\" srcset=\"{{ slide.image }}\" />\r\n              {% endif %}\r\n              <img src=\"{{ slide.image }}\" alt=\"{{ slide.alt | default: \"Slide image\" }}\" loading=\"{% if forloop.first %}eager{% else %}lazy{% endif %}\" />\r\n            </picture>\r\n          </a>\r\n        {% else %}\r\n          <div class=\"ab-slider-slide{% if forloop.first %} ab-active{% endif %}\" aria-label=\"{{ slide.alt | default: \"Slide image\" }}\">\r\n            <picture>\r\n              {% if slide.mobile_image != blank %}\r\n                <source media=\"(max-width: 768px)\" srcset=\"{{ slide.mobile_image }}\" />\r\n                <source media=\"(min-width: 769px)\" srcset=\"{{ slide.image }}\" />\r\n              {% endif %}\r\n              <img src=\"{{ slide.image }}\" alt=\"{{ slide.alt | default: \"Slide image\" }}\" loading=\"{% if forloop.first %}eager{% else %}lazy{% endif %}\" />\r\n            </picture>\r\n          </div>\r\n        {% endif %}\r\n      {% endfor %}\r\n    </div>\r\n\r\n    {% if slides.size > 1 %}\r\n      <div class=\"ab-slider-controls\">\r\n        <div class=\"ab-slider-progress\">\r\n          <span class=\"ab-slider-progress-bar\"></span>\r\n        </div>\r\n        <button class=\"ab-slider-pause\" aria-label=\"Pause slideshow\">\r\n          <svg class=\"ab-slider-icon-pause\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\"/><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\"/></svg>\r\n          <svg class=\"ab-slider-icon-play\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><polygon points=\"6,4 20,12 6,20\"/></svg>\r\n        </button>\r\n      </div>\r\n    {% endif %}\r\n  </section>\r\n",
+    "categories_template": "<div class=\"ab-categories\">\r\n  <div class=\"ab-categories-header\">\r\n   {% if section_title %}\r\n    <h2 class=\"ab-categories-title ab-reveal\">{{ section_title }}</h2>\r\n  {% endif %}  \r\n  </div>\r\n\r\n  {% assign cats_size = categories.size %}\r\n  <div\r\n    class=\"ab-categories-track ab-cat-slider {% if cats_size <= 5 %}ab-cat-track--grid{% else %}ab-cat-track--carousel{% endif %}\"\r\n    style=\"--cat-cols: {{ cats_size }};\"\r\n  >\r\n    {% for category in categories %}\r\n      <a href=\"/collections/{{ category.slug }}\" class=\"ab-cat-card ab-reveal\" style=\"animation-delay: {{ forloop.index | times: 0.04 }}s\">\r\n        <div class=\"ab-cat-media\">\r\n          <img src=\"{{ category.thumb }}\" alt=\"{{ category.name }}\" loading=\"lazy\" />\r\n        </div>\r\n        <div class=\"ab-cat-overlay\"></div>\r\n        <div class=\"ab-cat-content\">\r\n          <span class=\"ab-cat-label\">{{ category.name }}</span>\r\n          \r\n        </div>\r\n      </a>\r\n    {% endfor %}\r\n  </div>\r\n</div>\r\n",
+    "list_template": "<section\r\n  class=\"ab-plist\"\r\n  style=\"\r\n    --ab-sale-badge-bg: {{ theme_data.sale_badge_bg_color | default: '#c94a4a' }};\r\n    --ab-sale-badge-text: {{ theme_data.sale_badge_text_color | default: '#ffffff' }};\r\n    --ab-product-card-bg: {% if theme_data.card_background_product == 'transparent' %}transparent{% else %}{{ theme_data.card_background_product_color | default: '#f5f4f2' }}{% endif %};\r\n  \"\r\n>\r\n  <div class=\"ab-plist-header\">\r\n    {% if section_title %}\r\n      <h2 class=\"ab-plist-title ab-reveal\">{{ section_title }}</h2>\r\n    {% endif %}\r\n    <div class=\"ab-plist-actions\">\r\n      {% if category.slug %}\r\n        <a href=\"/collections/{{ category.slug }}\" class=\"ab-plist-viewall-btn\">{{ shop_now }}</a>\r\n      {% endif %}\r\n      <div class=\"ab-plist-arrows\">\r\n        <button class=\"ab-plist-arrow ab-plist-prev\" aria-label=\"Previous\">\r\n          <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><polyline points=\"15 18 9 12 15 6\"/></svg>\r\n        </button>\r\n        <button class=\"ab-plist-arrow ab-plist-next\" aria-label=\"Next\">\r\n          <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><polyline points=\"9 6 15 12 9 18\"/></svg>\r\n        </button>\r\n      </div>\r\n    </div>\r\n  </div>\r\n\r\n  <div class=\"ab-plist-track\">\r\n    {% for product in products %}\r\n      {% assign color_variation = product.variations | where: \"type\", \"color\" | first %}\r\n      {% assign image_variation = product.variations | where: \"type\", \"image\" | first %}\r\n      {% assign plist_custom_badge = '' %}\r\n      {% if product.product_theme_data %}\r\n        {% assign plist_custom_badge = product.product_theme_data.custom_badge_title | strip %}\r\n      {% endif %}\r\n      {% assign plist_has_sale = false %}\r\n      {% if product.sale_price and product.sale_price < product.price and theme_data.show_sale_badge != false %}\r\n        {% assign plist_has_sale = true %}\r\n      {% endif %}\r\n      {% assign plist_has_variants = false %}\r\n      {% if product.variations and product.variations.size > 0 %}\r\n        {% assign plist_has_variants = true %}\r\n      {% endif %}\r\n      {% assign plist_disable_no_stock_str = product.disable_orders_for_no_stock | append: '' | downcase | strip %}\r\n      {% assign plist_disable_no_stock = false %}\r\n      {% if plist_disable_no_stock_str == 'true' or plist_disable_no_stock_str == '1' %}\r\n        {% assign plist_disable_no_stock = true %}\r\n      {% endif %}\r\n      {% assign plist_stock_flag_raw = product.in_stock | default: product.available %}\r\n      {% assign plist_stock_flag_str = plist_stock_flag_raw | append: '' | downcase | strip %}\r\n      {% assign plist_is_out_of_stock = false %}\r\n      {% if plist_stock_flag_str == 'false' or plist_stock_flag_str == '0' %}\r\n        {% assign plist_is_out_of_stock = true %}\r\n      {% elsif plist_stock_flag_str == 'true' or plist_stock_flag_str == '1' %}\r\n        {% assign plist_is_out_of_stock = false %}\r\n      {% else %}\r\n        {% assign plist_stock_qty = product.quantity | default: product.stock | default: product.total_quantity | default: 0 | plus: 0 %}\r\n        {% if plist_stock_qty <= 0 %}\r\n          {% assign plist_is_out_of_stock = true %}\r\n        {% endif %}\r\n      {% endif %}\r\n      {% assign plist_hide_add_btn = false %}\r\n      {% if plist_disable_no_stock and plist_has_variants == false and plist_is_out_of_stock %}\r\n        {% assign plist_hide_add_btn = true %}\r\n      {% endif %}\r\n      {% assign plist_prop_count = 0 %}\r\n      {% assign plist_prop_in_stock = 0 %}\r\n      {% if product.variations %}\r\n        {% for variation in product.variations %}\r\n          {% if variation.props %}\r\n            {% for prop in variation.props %}\r\n              {% assign plist_prop_count = plist_prop_count | plus: 1 %}\r\n              {% assign ios_str = prop.is_out_of_stock | append: '' | downcase | strip %}\r\n              {% assign os_str = prop.out_of_stock | append: '' | downcase | strip %}\r\n              {% assign av_str = prop.available | append: '' | downcase | strip %}\r\n              {% assign is_str = prop.in_stock | append: '' | downcase | strip %}\r\n              {% assign d_str = prop.disabled | append: '' | downcase | strip %}\r\n              {% assign id_str = prop.is_disabled | append: '' | downcase | strip %}\r\n              {% assign is_prop_oos = false %}\r\n              {% if prop.is_out_of_stock == true or ios_str == 'true' or ios_str == '1' or prop.out_of_stock == true or os_str == 'true' or os_str == '1' or prop.disabled == true or d_str == 'true' or d_str == '1' or prop.is_disabled == true or id_str == 'true' or id_str == '1' or av_str == 'false' or av_str == '0' or is_str == 'false' or is_str == '0' %}\r\n                {% assign is_prop_oos = true %}\r\n              {% endif %}\r\n              {% unless is_prop_oos %}\r\n                {% assign plist_prop_in_stock = plist_prop_in_stock | plus: 1 %}\r\n              {% endunless %}\r\n            {% endfor %}\r\n          {% endif %}\r\n        {% endfor %}\r\n      {% endif %}\r\n      {% assign plist_all_variants_oos = false %}\r\n      {% if plist_has_variants and plist_prop_count > 0 and plist_prop_in_stock == 0 %}\r\n        {% assign plist_all_variants_oos = true %}\r\n        {% assign plist_is_out_of_stock = true %}\r\n        {% assign plist_hide_add_btn = true %}\r\n      {% endif %}\r\n\r\n      <a href=\"/products/{{ product.slug }}\" class=\"ab-plist-card ab-reveal{% if plist_all_variants_oos %} is-out-of-stock{% endif %}\" style=\"animation-delay: {{ forloop.index | times: 0.04 }}s\">\r\n        <div class=\"ab-plist-media{% if plist_all_variants_oos %} is-out-of-stock{% endif %}\">\r\n          {% if plist_has_sale or plist_custom_badge != '' or plist_all_variants_oos %}\r\n            <div class=\"ab-plist-badge-stack\">\r\n              {% if plist_has_sale %}\r\n                {% assign discount = product.price | minus: product.sale_price | times: 100 | divided_by: product.price | floor %}\r\n                <span class=\"ab-plist-badge ab-sale-badge\">-{{ discount }}%</span>\r\n              {% endif %}\r\n              {% if plist_custom_badge != '' %}\r\n                <span class=\"ab-plist-badge ab-product-custom-badge\">{{ plist_custom_badge }}</span>\r\n              {% endif %}\r\n              {% if plist_all_variants_oos %}\r\n                <span class=\"ab-plist-badge ab-out-of-stock-badge\" data-ar=\"نفد المخزون\" data-fr=\"Épuisé\" data-de=\"Ausverkauft\" data-it=\"Esaurito\" data-es=\"Agotado\">Out of stock</span>\r\n              {% endif %}\r\n            </div>\r\n          {% endif %}\r\n          \r\n          <img class=\"ab-plist-img-primary\" src=\"{{ product.thumb }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />\r\n          {% if product.images[0] %}\r\n            <img class=\"ab-plist-img-hover\" src=\"{{ product.images[0] }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />\r\n          {% endif %}\r\n          {% unless plist_hide_add_btn %}\r\n            <button\r\n              class=\"ab-plist-add-btn\"\r\n              type=\"button\"\r\n              aria-label=\"Add to cart\"\r\n              onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\r\n            ></button>\r\n          {% endunless %}\r\n        </div>\r\n\r\n        <div class=\"ab-plist-info\">\r\n          <p class=\"ab-plist-name\">{{ product.name }}</p>\r\n          \r\n          <div class=\"ab-plist-price-row\">\r\n            {% if product.sale_price and product.sale_price < product.price %}\r\n              <span class=\"ab-price-old\">{{ product.price }} <span class=\"ab-currency\">{{ currency }}</span></span>\r\n              <span class=\"ab-plist-price ab-price-sale\">{{ product.sale_price }} <span class=\"ab-currency\">{{ currency }}</span></span>\r\n            {% else %}\r\n              <span class=\"ab-plist-price\">{{ product.price }} <span class=\"ab-currency\">{{ currency }}</span></span>\r\n            {% endif %}\r\n          </div>\r\n\r\n          <div class=\"ab-plist-swatches\">\r\n            {% if color_variation and color_variation.props %}\r\n              {% for prop in color_variation.props limit: 4 %}\r\n                {% assign ios_str = prop.is_out_of_stock | append: '' | downcase | strip %}\r\n                {% assign os_str = prop.out_of_stock | append: '' | downcase | strip %}\r\n                {% assign av_str = prop.available | append: '' | downcase | strip %}\r\n                {% assign is_str = prop.in_stock | append: '' | downcase | strip %}\r\n                {% assign d_str = prop.disabled | append: '' | downcase | strip %}\r\n                {% assign id_str = prop.is_disabled | append: '' | downcase | strip %}\r\n                {% assign is_prop_oos = false %}\r\n                {% if prop.is_out_of_stock == true or ios_str == 'true' or ios_str == '1' or prop.out_of_stock == true or os_str == 'true' or os_str == '1' or prop.disabled == true or d_str == 'true' or d_str == '1' or prop.is_disabled == true or id_str == 'true' or id_str == '1' or av_str == 'false' or av_str == '0' or is_str == 'false' or is_str == '0' %}\r\n                  {% assign is_prop_oos = true %}\r\n                {% endif %}\r\n                <span class=\"ab-plist-swatch{% if is_prop_oos %} ab-out-of-stock{% endif %}\"{% if is_prop_oos %} aria-disabled=\"true\"{% endif %} style=\"background: {{ prop.value }}\" title=\"{{ prop.name }}\"></span>\r\n              {% endfor %}\r\n            {% elsif image_variation and image_variation.props %}\r\n              {% for prop in image_variation.props limit: 4 %}\r\n                {% assign ios_str = prop.is_out_of_stock | append: '' | downcase | strip %}\r\n                {% assign os_str = prop.out_of_stock | append: '' | downcase | strip %}\r\n                {% assign av_str = prop.available | append: '' | downcase | strip %}\r\n                {% assign is_str = prop.in_stock | append: '' | downcase | strip %}\r\n                {% assign d_str = prop.disabled | append: '' | downcase | strip %}\r\n                {% assign id_str = prop.is_disabled | append: '' | downcase | strip %}\r\n                {% assign is_prop_oos = false %}\r\n                {% if prop.is_out_of_stock == true or ios_str == 'true' or ios_str == '1' or prop.out_of_stock == true or os_str == 'true' or os_str == '1' or prop.disabled == true or d_str == 'true' or d_str == '1' or prop.is_disabled == true or id_str == 'true' or id_str == '1' or av_str == 'false' or av_str == '0' or is_str == 'false' or is_str == '0' %}\r\n                  {% assign is_prop_oos = true %}\r\n                {% endif %}\r\n                <span class=\"ab-plist-swatch ab-plist-swatch-image{% if is_prop_oos %} ab-out-of-stock{% endif %}\"{% if is_prop_oos %} aria-disabled=\"true\"{% endif %} title=\"{{ prop.name }}\">\r\n                  <img src=\"{{ prop.value }}\" alt=\"{{ prop.name }}\" loading=\"lazy\" />\r\n                </span>\r\n              {% endfor %}\r\n            {% endif %}\r\n          </div>\r\n        </div>\r\n      </a>\r\n    {% endfor %}\r\n  </div>\r\n</section>\r\n\r\n \r\n\r\n<style>\r\n.ab-plist-price-row {\r\n    display: flex !important;\r\n    align-items: baseline !important;\r\n    gap: 8px !important;\r\n }\r\n \r\n\r\n</style>",
+    "home_products_grid_template": "\r\n<section\r\n  class=\"ab-pgrid\"\r\n  style=\"\r\n    --ab-sale-badge-bg: {{ theme_data.sale_badge_bg_color | default: '#c94a4a' }};\r\n    --ab-sale-badge-text: {{ theme_data.sale_badge_text_color | default: '#ffffff' }};\r\n    --ab-product-card-bg: {% if theme_data.card_background_product == 'transparent' %}transparent{% else %}{{ theme_data.card_background_product_color | default: '#f5f4f2' }}{% endif %};\r\n    --ab-pgrid-hero-cta-color: {{ theme_data.pgrid_hero_cta_text_color | default: '#1f272b' }};\r\n    --ab-pgrid-hero-cta-weight: {{ theme_data.pgrid_hero_cta_font_weight | default: '600' }};\r\n  \"\r\n>\r\n  <div class=\"ab-pgrid-wrap\">\r\n    {% for product in products limit: 7 %}\r\n      {% assign color_variation = product.variations | where: \"type\", \"color\" | first %}\r\n      {% assign image_variation = product.variations | where: \"type\", \"image\" | first %}\r\n      {% assign swatch_total = 0 %}\r\n      {% assign pgrid_has_sale = false %}\r\n      {% if product.sale_price and product.sale_price < product.price and theme_data.show_sale_badge != false %}\r\n        {% assign pgrid_has_sale = true %}\r\n      {% endif %}\r\n      {% assign pgrid_custom_badge_value = pgrid_custom_badge | default: product.custom_badge_title | default: '' %}\r\n      {% if color_variation and color_variation.props %}\r\n        {% assign swatch_total = color_variation.props.size %}\r\n      {% elsif image_variation and image_variation.props %}\r\n        {% assign swatch_total = image_variation.props.size %}\r\n      {% endif %}\r\n\r\n      {% if forloop.index == 1 %}\r\n        <a\r\n          href=\"{% if category and category.slug %}/collections/{{ category.slug }}{% else %}#{% endif %}\"\r\n          class=\"ab-pgrid-hero ab-reveal\"\r\n          style=\"animation-delay: {{ forloop.index | times: 0.04 }}s\"\r\n        >\r\n          <img\r\n            src=\"{% if category and category.thumb %}{{ category.thumb }}{% elsif product.thumb %}{{ product.thumb }}{% endif %}\"\r\n            alt=\"{% if category and category.name %}{{ category.name }}{% else %}{{ section_title }}{% endif %}\"\r\n            loading=\"lazy\"\r\n          />\r\n          <span class=\"ab-pgrid-hero-overlay\"></span>\r\n          <div class=\"ab-pgrid-hero-content\">\r\n            {% if category and category.name %}\r\n              <p class=\"ab-pgrid-hero-cat\">{{ category.name }}</p>\r\n            {% endif %}\r\n            {% if section_title %}\r\n              <p class=\"ab-pgrid-hero-title\">{{ section_title }}</p>\r\n            {% endif %}\r\n          </div>\r\n          {% unless hide_view_all %}<span class=\"ab-pgrid-hero-cta\">{{ shop_now }}</span>{% endunless %}\r\n        </a>\r\n      {% endif %}\r\n\r\n      {% assign pgrid_custom_badge = '' %}\r\n      {% if product.product_theme_data %}\r\n        {% assign pgrid_custom_badge = product.product_theme_data.custom_badge_title | strip %}\r\n      {% endif %}\r\n      {% assign pgrid_has_sale = false %}\r\n      {% if product.sale_price and product.sale_price < product.price and theme_data.show_sale_badge != false %}\r\n        {% assign pgrid_has_sale = true %}\r\n      {% endif %}\r\n      {% assign pgrid_has_variants = false %}\r\n      {% if product.variations and product.variations.size > 0 %}\r\n        {% assign pgrid_has_variants = true %}\r\n      {% endif %}\r\n      {% assign pgrid_disable_no_stock_str = product.disable_orders_for_no_stock | append: '' | downcase | strip %}\r\n      {% assign pgrid_disable_no_stock = false %}\r\n      {% if pgrid_disable_no_stock_str == 'true' or pgrid_disable_no_stock_str == '1' %}\r\n        {% assign pgrid_disable_no_stock = true %}\r\n      {% endif %}\r\n      {% assign pgrid_stock_flag_raw = product.in_stock | default: product.available %}\r\n      {% assign pgrid_stock_flag_str = pgrid_stock_flag_raw | append: '' | downcase | strip %}\r\n      {% assign pgrid_is_out_of_stock = false %}\r\n      {% if pgrid_stock_flag_str == 'false' or pgrid_stock_flag_str == '0' %}\r\n        {% assign pgrid_is_out_of_stock = true %}\r\n      {% elsif pgrid_stock_flag_str == 'true' or pgrid_stock_flag_str == '1' %}\r\n        {% assign pgrid_is_out_of_stock = false %}\r\n      {% else %}\r\n        {% assign pgrid_stock_qty = product.quantity | default: product.stock | default: product.total_quantity | default: 0 | plus: 0 %}\r\n        {% if pgrid_stock_qty <= 0 %}\r\n          {% assign pgrid_is_out_of_stock = true %}\r\n        {% endif %}\r\n      {% endif %}\r\n      {% assign pgrid_hide_add_btn = false %}\r\n      {% if pgrid_disable_no_stock and pgrid_has_variants == false and pgrid_is_out_of_stock %}\r\n        {% assign pgrid_hide_add_btn = true %}\r\n      {% endif %}\r\n\r\n      <a href=\"/products/{{ product.slug }}\" class=\"ab-pgrid-card ab-reveal\" style=\"animation-delay: {{ forloop.index | times: 0.04 }}s\">\r\n        {% if pgrid_has_sale or pgrid_custom_badge != '' %}\r\n          <div class=\"ab-pgrid-badge-stack\">\r\n            {% if pgrid_has_sale %}\r\n              {% assign discount = product.price | minus: product.sale_price | times: 100 | divided_by: product.price | floor %}\r\n              <span class=\"ab-pgrid-badge ab-sale-badge\">-{{ discount }}%</span>\r\n            {% endif %}\r\n            {% if pgrid_custom_badge != '' %}\r\n              <span class=\"ab-pgrid-badge ab-product-custom-badge\">{{ pgrid_custom_badge }}</span>\r\n            {% endif %}\r\n          </div>\r\n        {% endif %}\r\n\r\n        <div class=\"ab-pgrid-media\">\r\n          <img class=\"ab-pgrid-img-primary\" src=\"{{ product.thumb }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />\r\n          {% if product.images[0] %}\r\n            <img class=\"ab-pgrid-img-hover\" src=\"{{ product.images[0] }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />\r\n          {% endif %}\r\n           \r\n          {% unless pgrid_hide_add_btn %}\r\n            <button\r\n              class=\"ab-pgrid-add-btn\"\r\n              type=\"button\"\r\n              aria-label=\"Add to cart\"\r\n              onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\r\n            ></button>\r\n          {% endunless %}\r\n        </div>\r\n\r\n        <div class=\"ab-pgrid-info\">\r\n          <p class=\"ab-pgrid-name\">{{ product.name }}</p>\r\n\r\n          <div class=\"ab-pgrid-price-row\">\r\n            {% if product.sale_price and product.sale_price < product.price %}\r\n              <span class=\"ab-price-old\">{{ product.price }} <span class=\"ab-currency\">{{ currency }}</span></span>\r\n              <span class=\"ab-pgrid-price ab-price-sale\">{{ product.sale_price }} <span class=\"ab-currency\">{{ currency }}</span></span>\r\n            {% else %}\r\n              <span class=\"ab-pgrid-price\">{{ product.price }} <span class=\"ab-currency\">{{ currency }}</span></span>\r\n            {% endif %}\r\n          </div>\r\n\r\n          <div class=\"ab-pgrid-swatches\">\r\n            {% if color_variation and color_variation.props %}\r\n              {% for prop in color_variation.props limit: 6 %}\r\n                <span class=\"ab-pgrid-swatch\" style=\"background: {{ prop.value }}\" title=\"{{ prop.name }}\"></span>\r\n              {% endfor %}\r\n            {% elsif image_variation and image_variation.props %}\r\n              {% for prop in image_variation.props limit: 6 %}\r\n                <span class=\"ab-pgrid-swatch ab-pgrid-swatch-image\" title=\"{{ prop.name }}\">\r\n                  <img src=\"{{ prop.value }}\" alt=\"{{ prop.name }}\" loading=\"lazy\" />\r\n                </span>\r\n              {% endfor %}\r\n            {% endif %}\r\n\r\n            {% if swatch_total > 6 %}\r\n              <span class=\"ab-pgrid-swatch-more\">+{{ swatch_total | minus: 6 }}</span>\r\n            {% endif %}\r\n          </div>\r\n        </div>\r\n      </a>\r\n    {% endfor %}\r\n  </div>\r\n</section>",
+    "featured_template": "<section\r\n  class=\"ab-featured-products\"\r\n  style=\"\r\n    --ab-sale-badge-bg: {{ theme_data.sale_badge_bg_color | default: '#c94a4a' }};\r\n    --ab-sale-badge-text: {{ theme_data.sale_badge_text_color | default: '#ffffff' }};\r\n    --ab-product-card-bg: {% if theme_data.card_background_product == 'transparent' %}transparent{% else %}{{ theme_data.card_background_product_color | default: '#f5f4f2' }}{% endif %};\r\n    --ab-featured-hero-subtitle-color: {{ theme_data.featured_hero_subtitle_text_color | default: '#ffffff' }};\r\n    --ab-featured-hero-cta-bg: {{ theme_data.featured_hero_cta_background_color | default: '#ffffff' }};\r\n    --ab-featured-hero-cta-text: {{ theme_data.featured_hero_cta_text_color | default: '#1f272b' }};\r\n  \"\r\n>\r\n  {% if section_title %}\r\n    <h2 class=\"ab-featured-section-title ab-reveal\">{{ section_title }}</h2>\r\n  {% endif %}\r\n  <div class=\"ab-featured-layout\">\r\n    <a\r\n      href=\"{% if category and category.slug %}/collections/{{ category.slug }}{% else %}#{% endif %}\"\r\n      class=\"ab-featured-hero ab-reveal\"\r\n    >\r\n      <img\r\n        src=\"{% if category and category.thumb %}{{ category.thumb }}{% elsif products and products[0] and products[0].thumb %}{{ products[0].thumb }}{% endif %}\"\r\n        alt=\"{% if category and category.name %}{{ category.name }}{% else %}{{ section_title }}{% endif %}\"\r\n        loading=\"lazy\"\r\n      />\r\n      <span class=\"ab-featured-hero-overlay\"></span>\r\n      <div class=\"ab-featured-hero-content\">\r\n        {% if category and category.name %}\r\n          <p class=\"ab-featured-hero-subtitle\">{{ category.name }}</p>\r\n        {% endif %}\r\n      </div>\r\n      {% unless hide_view_all %}<span class=\"ab-featured-hero-cta\">{{shop_now}}</span>{% endunless %}\r\n    </a>\r\n\r\n    <div class=\"ab-featured-grid\">\r\n      {% for product in products limit: 6 %}\r\n        {% assign color_variation = product.variations | where: \"type\", \"color\" | first %}\r\n        {% assign image_variation = product.variations | where: \"type\", \"image\" | first %}\r\n        {% assign swatch_total = 0 %}\r\n        {% if color_variation and color_variation.props %}\r\n          {% assign swatch_total = color_variation.props.size %}\r\n        {% elsif image_variation and image_variation.props %}\r\n          {% assign swatch_total = image_variation.props.size %}\r\n        {% endif %}\r\n\r\n        {% assign pgrid_custom_badge = '' %}\r\n        {% if product.product_theme_data %}\r\n          {% assign pgrid_custom_badge = product.product_theme_data.custom_badge_title | strip %}\r\n        {% endif %}\r\n        {% assign pgrid_has_sale = false %}\r\n        {% if product.sale_price and product.sale_price < product.price and theme_data.show_sale_badge != false %}\r\n          {% assign pgrid_has_sale = true %}\r\n        {% endif %}\r\n        {% assign pgrid_has_variants = false %}\r\n        {% if product.variations and product.variations.size > 0 %}\r\n          {% assign pgrid_has_variants = true %}\r\n        {% endif %}\r\n        {% assign pgrid_disable_no_stock_str = product.disable_orders_for_no_stock | append: '' | downcase | strip %}\r\n        {% assign pgrid_disable_no_stock = false %}\r\n        {% if pgrid_disable_no_stock_str == 'true' or pgrid_disable_no_stock_str == '1' %}\r\n          {% assign pgrid_disable_no_stock = true %}\r\n        {% endif %}\r\n        {% assign pgrid_stock_flag_raw = product.in_stock | default: product.available %}\r\n        {% assign pgrid_stock_flag_str = pgrid_stock_flag_raw | append: '' | downcase | strip %}\r\n        {% assign pgrid_is_out_of_stock = false %}\r\n        {% if pgrid_stock_flag_str == 'false' or pgrid_stock_flag_str == '0' %}\r\n          {% assign pgrid_is_out_of_stock = true %}\r\n        {% elsif pgrid_stock_flag_str == 'true' or pgrid_stock_flag_str == '1' %}\r\n          {% assign pgrid_is_out_of_stock = false %}\r\n        {% else %}\r\n          {% assign pgrid_stock_qty = product.quantity | default: product.stock | default: product.total_quantity | default: 0 | plus: 0 %}\r\n          {% if pgrid_stock_qty <= 0 %}\r\n            {% assign pgrid_is_out_of_stock = true %}\r\n          {% endif %}\r\n        {% endif %}\r\n        {% assign pgrid_hide_add_btn = false %}\r\n        {% if pgrid_disable_no_stock and pgrid_has_variants == false and pgrid_is_out_of_stock %}\r\n          {% assign pgrid_hide_add_btn = true %}\r\n        {% endif %}\r\n\r\n        <a href=\"/products/{{ product.slug }}\" class=\"ab-pgrid-card ab-featured-card ab-reveal ab-observed ab-visible\" style=\"animation-delay: {{ forloop.index | times: 0.05 }}s\">\r\n          {% if pgrid_has_sale or pgrid_custom_badge != '' %}\r\n            <div class=\"ab-pgrid-badge-stack\">\r\n              {% if pgrid_has_sale %}\r\n                {% assign discount = product.price | minus: product.sale_price | times: 100 | divided_by: product.price | floor %}\r\n                <span class=\"ab-pgrid-badge ab-sale-badge\">-{{ discount }}%</span>\r\n              {% endif %}\r\n              {% if pgrid_custom_badge != '' %}\r\n                <span class=\"ab-pgrid-badge ab-product-custom-badge\">{{ pgrid_custom_badge }}</span>\r\n              {% endif %}\r\n            </div>\r\n          {% endif %}\r\n\r\n          <div class=\"ab-featured-media\">\r\n            <img class=\"ab-featured-img-primary\" src=\"{{ product.thumb }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />\r\n            {% if product.images[0] %}\r\n              <img class=\"ab-featured-img-hover\" src=\"{{ product.images[0] }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />\r\n            {% endif %}\r\n          </div>\r\n\r\n          <div class=\"ab-featured-info\">\r\n            <p class=\"ab-featured-name\">{{ product.name }}</p>\r\n            <div class=\"ab-featured-price-row\">\r\n              {% if product.sale_price and product.sale_price < product.price %}\r\n                <span class=\"ab-price-old\">{{ product.price }} <span class=\"ab-currency\">{{ currency }}</span></span>\r\n                <span class=\"ab-featured-price ab-price-sale\">{{ product.sale_price }} <span class=\"ab-currency\">{{ currency }}</span></span>\r\n              {% else %}\r\n                <span class=\"ab-featured-price\">{{ product.price }} <span class=\"ab-currency\">{{ currency }}</span></span>\r\n              {% endif %}\r\n            </div>\r\n\r\n            <div class=\"ab-featured-bottom-row\">\r\n              <div class=\"ab-featured-swatches\">\r\n                {% if color_variation and color_variation.props %}\r\n                  {% for prop in color_variation.props limit: 4 %}\r\n                    <span class=\"ab-featured-swatch\" style=\"background: {{ prop.value }}\" title=\"{{ prop.name }}\"></span>\r\n                  {% endfor %}\r\n                {% elsif image_variation and image_variation.props %}\r\n                  {% for prop in image_variation.props limit: 4 %}\r\n                    <span class=\"ab-featured-swatch ab-featured-swatch-image\" title=\"{{ prop.name }}\">\r\n                      <img src=\"{{ prop.value }}\" alt=\"{{ prop.name }}\" loading=\"lazy\" />\r\n                    </span>\r\n                  {% endfor %}\r\n                {% endif %}\r\n\r\n                {% if swatch_total > 4 %}\r\n                  <span class=\"ab-featured-swatch-more\">+{{ swatch_total | minus: 4 }}</span>\r\n                {% endif %}\r\n              </div>\r\n\r\n              {% unless pgrid_hide_add_btn %}\r\n                <button\r\n                  class=\"ab-featured-add-btn\"\r\n                  type=\"button\"\r\n                  onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\r\n                >{{add}}</button>\r\n              {% endunless %}\r\n            </div>\r\n          </div>\r\n        </a>\r\n      {% endfor %}\r\n    </div>\r\n  </div>\r\n</section>"
+   }
+  },
+  "__N_SSP": true
+ },
+ "page": "/",
+ "query": {},
+ "buildId": "v4.0.73",
+ "assetPrefix": "https://cdn.easy-orders.net",
+ "isFallback": false,
+ "dynamicIds": [
+  27649
+ ],
+ "gssp": true,
+ "appGip": true,
+ "scriptLoader": []
+}

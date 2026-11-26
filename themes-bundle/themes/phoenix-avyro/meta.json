@@ -1,0 +1,22 @@
+{
+ "slug": "phoenix-avyro",
+ "label": "PHOENIX AVYRO",
+ "url": "",
+ "theme_id": "d541ebd1-38c6-4aa9-93aa-ba3ebf58b10c",
+ "thumb": "https://files.easy-orders.net/1779381171606105293.png",
+ "category_ar": "ملابس وأزياء",
+ "category_en": "Fashion & Clothing",
+ "has_next_data": true,
+ "has_sections": true,
+ "theme_keys": [
+  "is_custom_theme",
+  "header_html",
+  "theme_style",
+  "theme_script",
+  "palette",
+  "theme_data",
+  "theme_config",
+  "is_description_in_details",
+  "is_breadcrumbs_in_details"
+ ]
+}
