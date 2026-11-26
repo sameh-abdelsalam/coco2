@@ -27,6 +27,7 @@ import (
 	"koko/services/api/internal/platform/logger"
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/returns"
+	"koko/services/api/internal/whatsapp"
 	"koko/services/api/migrations"
 )
 
@@ -80,6 +81,7 @@ func main() {
 	collectionsHandler := collections.NewHandler(collections.NewPGStore(pool, ordersStore))
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
 	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
+	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
 
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
@@ -124,6 +126,7 @@ func main() {
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
 					r.Put("/pin", authHandler.SetOwnerPIN)
+					whatsappHandler.Routes(r) // linking the store's number is the owner's
 				})
 			})
 		})

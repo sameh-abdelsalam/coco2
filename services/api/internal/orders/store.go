@@ -53,11 +53,19 @@ func NewStore(pool *pgxpool.Pool) *Store {
 	return &Store{pool: pool, now: time.Now, loc: loc, returnCases: none, billing: noCarrierBilling{}}
 }
 
-// ruleContext reads what the rules need from outside the order. WhatsApp linking arrives in
-// phase O4; until then WhatsApp counts as not linked.
+// ruleContext reads what the rules need from outside the order: whether WhatsApp can be used
+// and the open return cases.
 func (s *Store) ruleContext(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (RuleContext, error) {
+	fs, err := loadFlowSettings(ctx, tx, tid)
+	if err != nil {
+		return RuleContext{}, err
+	}
+	ready, err := whatsappReady(ctx, tx, tid, fs)
+	if err != nil {
+		return RuleContext{}, err
+	}
 	cases, err := s.returnCases(ctx, tx, tid)
-	return RuleContext{ReturnCases: cases}, err
+	return RuleContext{WhatsAppReady: ready, ReturnCases: cases}, err
 }
 
 // Page is one page of the order list.

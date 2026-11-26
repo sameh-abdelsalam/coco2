@@ -101,21 +101,22 @@ func (s *step) note(kind, text string) {
 	s.events = append(s.events, OrderEvent{Kind: kind, Text: text})
 }
 
-// steps maps each action to its function. refuse/return/exchange are registered from the return
-// window (phase O6); send_confirmation runs through WhatsApp (phase O4).
+// steps maps each action to its function. Refuse, return and exchange are registered as return
+// cases (internal/returns), not as plain steps.
 var steps = map[string]func(*step, ActionInput) error{
-	"confirm":          stepConfirm,
-	"process":          stepProcess,
-	"ship":             stepShip,
-	"deliver":          stepDeliver,
-	"cancel":           stepCancel,
-	"lost":             stepLost,
-	"reopen":           stepReopen,
-	"confirm_transfer": stepConfirmTransfer,
-	"remind_transfer":  stepRemindTransfer,
-	"switch_cod":       stepSwitchCod,
-	"refund":           stepRefund,
-	"compensation":     stepCompensation,
+	"confirm":           stepConfirm,
+	"send_confirmation": stepSendConfirmation,
+	"process":           stepProcess,
+	"ship":              stepShip,
+	"deliver":           stepDeliver,
+	"cancel":            stepCancel,
+	"lost":              stepLost,
+	"reopen":            stepReopen,
+	"confirm_transfer":  stepConfirmTransfer,
+	"remind_transfer":   stepRemindTransfer,
+	"switch_cod":        stepSwitchCod,
+	"refund":            stepRefund,
+	"compensation":      stepCompensation,
 }
 
 // ErrReturnWindow answers steps that are registered in the return window, not as a plain step.

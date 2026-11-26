@@ -12,7 +12,8 @@ import (
 
 // Sweep runs the timed order jobs for every store, the work the dashboard's watcher did every 15
 // seconds while it was open: match waiting transfers with the phone's messages and fail the ones
-// past their waiting time. WhatsApp reminders and confirmation timers join it in phase O4.
+// past their waiting time, send automatic transfer reminders, and handle WhatsApp reply times and
+// the optional auto cancel.
 // Run by koko-worker. Each store is locked for the sweep, so several workers never do a store twice.
 func (s *Store) Sweep(ctx context.Context) error {
 	tenants, err := s.tenantIDs(ctx)
@@ -29,7 +30,13 @@ func (s *Store) Sweep(ctx context.Context) error {
 			if err := s.matchTransfers(ctx, tx, tid); err != nil {
 				return err
 			}
-			return s.expireTransfers(ctx, tx, tid, now)
+			if err := s.autoRemindTransfers(ctx, tx, tid, now); err != nil {
+				return err
+			}
+			if err := s.expireTransfers(ctx, tx, tid, now); err != nil {
+				return err
+			}
+			return s.expireConfirmations(ctx, tx, tid, now)
 		})
 		if err != nil {
 			return err

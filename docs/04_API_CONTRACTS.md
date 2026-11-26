@@ -43,8 +43,16 @@
 - `POST /api/v1/admin/orders/{id}/transfer-reference` (implemented 2026-11-26) — `{"reference": "IP-90210"}`: the transaction number the customer gave (the storefront will call the same logic). The transfer moves to `checking` and matching runs at once.
 - `POST /api/v1/admin/transfers/incoming` (implemented) — A "money received" message from the merchant's phone: `channel`, `amount` (pounds), `reference`, `from`, `receivedAt`. Saved once per wallet and number; matching runs at once. Orders match only with the same number and the exact amount still missing; anything else never matches by itself.
 - `GET /api/v1/admin/transfers/incoming` (implemented) — The phone's messages, newest first, with `orderId` once used.
-- Worker (`koko-worker`, every 15 seconds, one store at a time under an advisory lock): matches waiting transfers and fails transfers whose waiting time (`orderFlow.transferTimeoutMinutes`) passed ("لم يصل التحويل خلال N دقيقة"). Automatic WhatsApp reminders and confirmation timers join in O4.
+- Worker (`koko-worker`, every 15 seconds, one store at a time under an advisory lock): matches waiting transfers and fails transfers whose waiting time (`orderFlow.transferTimeoutMinutes`) passed ("لم يصل التحويل خلال N دقيقة"). Also (O4): automatic WhatsApp transfer reminders once per order after `transferReminderMinutes`, no reply after `replyHours` ("فشل التأكيد التلقائي: لم يرد العميل خلال N ساعة"), and the optional auto cancel after `autoCancelHours`.
 - `POST /api/v1/admin/orders/{id}/resend` (implemented 2026-11-26) — A lost or damaged shipment sent again: new order with the same pieces, what the customer paid as credit, confirmed with stock held when available; both orders get link lines; the lost record keeps `resendOrderId`.
+
+### 3.y WhatsApp confirmation (implemented 2026-11-26, O4)
+
+- `send_confirmation` is an order step: writes the confirmation message to the outbox (`whatsapp_outbox`) and sets `waiting_reply` with `sentAt`; when WhatsApp is not linked or the customer has no WhatsApp it sets `send_failed`. New orders send it by themselves when the number is linked, `whatsappEnabled` and `autoSend` are on (trusted customers are still confirmed at once).
+- The message is the merchant's template (`{name}`, `{order}`, `{total}`) or the default: "مرحبًا {name}، شكرًا لطلبك من <store>. طلبك رقم {order} بقيمة {total}. أرسل 1 لتأكيده، أو 2 لتعديله، أو 3 لإلغائه."
+- Customer replies (Koko Done `message` events): `1`/`١` confirm (call needed when the total reaches `callAbove`), `2`/`٢` change requested, `3`/`٣` cancel (automatic), `إيقاف`/`stop` stop messages. Applied to the customer's newest new order that waits for a reply.
+- `koko-worker` hands queued messages to Koko Done within the number's limit (old number: 200 a day; new number: 20 a day rising to 200 over its first week; every number 30 an hour) and reads the stream `koko:whatsapp:events` in consumer group `koko-worker` (link state into `whatsapp_links`, replies, `sent`/`failed` results; a failed confirmation sets `send_failed`).
+- `POST /api/v1/admin/whatsapp/link` (QR or `linked`), `GET /api/v1/admin/whatsapp/status`, `DELETE /api/v1/admin/whatsapp/link` — owner only, passed to Koko Done.
 
 ### 3.x Return cases and damaged goods (implemented 2026-11-26, O6)
 

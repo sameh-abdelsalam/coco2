@@ -52,8 +52,8 @@ func stepConfirmTransfer(s *step, in ActionInput) error {
 	return nil
 }
 
-// stepRemindTransfer sends the transfer reminder and starts a new waiting time. The WhatsApp
-// message itself is sent by phase O4; the reminder is recorded either way.
+// stepRemindTransfer sends the transfer reminder (by WhatsApp when it can be used) and starts a new
+// waiting time.
 func stepRemindTransfer(s *step, _ ActionInput) error {
 	o := &s.order
 	minutes := s.settings.TransferTimeoutMinutes
@@ -61,6 +61,11 @@ func stepRemindTransfer(s *step, _ ActionInput) error {
 	t.State, t.FailReason = "awaiting", ""
 	t.Deadline = s.now.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339)
 	o.Transfer = &t
+	if s.rules.WhatsAppReady && hasWhatsApp(*o) {
+		if err := s.enqueue("transfer_reminder", transferReminderText(*o, MoneySummary(*o).PrepaidMissing.Format())); err != nil {
+			return err
+		}
+	}
 	s.log("message", fmt.Sprintf("أُرسل تذكير بالتحويل للعميل، ومهلة جديدة %d دقيقة", minutes))
 	return nil
 }
@@ -126,8 +131,8 @@ func stepCompensation(s *step, in ActionInput) error {
 
 // startConfirmation starts confirming a new order (after it is created, or once its transfer is
 // confirmed), same as startConfirmation in confirmation.ts: a trusted customer under the call
-// amount is confirmed at once; otherwise the order waits for the merchant. Sending the WhatsApp
-// message (when linked and auto send is on) arrives with phase O4.
+// amount is confirmed at once; otherwise the WhatsApp message goes out (when linked and auto send is
+// on) or the order waits for the merchant.
 func startConfirmation(s *step) error {
 	o := &s.order
 	if o.DeliveryStatus != "new" || (o.Confirmation != nil && o.Confirmation.State == "confirmed") {
@@ -152,8 +157,12 @@ func startConfirmation(s *step) error {
 		}
 		// Not enough stock: the trusted confirmation does not happen; the merchant decides.
 	}
+	canWA := s.rules.WhatsAppReady && hasWhatsApp(*o)
+	if canWA && cs.AutoSend {
+		return stepSendConfirmation(s, ActionInput{})
+	}
 	text := "الطلب بانتظار تأكيدك بالهاتف"
-	if s.rules.WhatsAppReady && hasWhatsApp(*o) {
+	if canWA {
 		text = "الطلب بانتظار إرسال رسالة التأكيد من صفحة الطلب"
 	}
 	conf := ConfirmationCheck{}
