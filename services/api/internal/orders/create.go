@@ -35,6 +35,8 @@ type CreateRequest struct {
 
 	Carrier      string `json:"carrier"`
 	CarrierLabel string `json:"carrierLabel"`
+	// StartConfirmed: the merchant already confirmed with the customer by phone.
+	StartConfirmed bool `json:"startConfirmed"`
 
 	PaymentPlan    string         `json:"paymentPlan"` // cod | wallet | deposit
 	PaymentChannel string         `json:"paymentChannel"`
@@ -161,7 +163,6 @@ func (r CreateRequest) newOrder(codeDiscount money.Piasters, transferDeadline st
 		CarrierLabel:        r.CarrierLabel,
 		TrackingNumber:      "-",
 		Notes:               strings.TrimSpace(r.Notes),
-		Confirmation:        &ConfirmationCheck{State: "manual", Channel: "manual"},
 	}
 	if codeDiscount > 0 {
 		o.DiscountCode = r.DiscountCode

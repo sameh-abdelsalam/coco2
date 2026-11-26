@@ -39,6 +39,8 @@ type Store struct {
 	// returnCases reads the open return cases the refund rules need. Return cases move to the
 	// backend in phase O6, which sets this to read them; until then there are none.
 	returnCases func(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]ReturnCaseMoney, error)
+	// billing prices shipments and charges carrier accounts (phase O5 sets the real one).
+	billing CarrierBilling
 }
 
 // NewStore returns the orders store. Days are counted in Cairo time.
@@ -48,7 +50,7 @@ func NewStore(pool *pgxpool.Pool) *Store {
 		loc = time.FixedZone("EET", 2*60*60)
 	}
 	none := func(context.Context, pgx.Tx, uuid.UUID) ([]ReturnCaseMoney, error) { return nil, nil }
-	return &Store{pool: pool, now: time.Now, loc: loc, returnCases: none}
+	return &Store{pool: pool, now: time.Now, loc: loc, returnCases: none, billing: noCarrierBilling{}}
 }
 
 // ruleContext reads what the rules need from outside the order. WhatsApp linking arrives in
@@ -187,19 +189,33 @@ func (s *Store) Create(ctx context.Context, tid uuid.UUID, req CreateRequest, ac
 		if err := appendLedger(ctx, tx, tid, o.ID, o.Ledger, now); err != nil {
 			return err
 		}
-		created := []OrderEvent{{Kind: "created", Text: fmt.Sprintf("أُنشئ الطلب يدويًا (%s)", actor)}}
+		// The creation line itself is not stored: the dashboard draws it from the order's date and source.
 		if o.PreviousDue > 0 {
-			created = append(created, OrderEvent{Kind: "money", Text: fmt.Sprintf("أُضيف %s مستحق على العميل من مرتجع سابق", o.PreviousDue.Format())})
+			line := OrderEvent{Kind: "money", Text: fmt.Sprintf("أُضيف %s مستحق على العميل من مرتجع سابق", o.PreviousDue.Format())}
+			if err := appendHistory(ctx, tx, tid, o.ID, []OrderEvent{line}, now); err != nil {
+				return err
+			}
 		}
-		if err := appendHistory(ctx, tx, tid, o.ID, created, now); err != nil {
-			return err
-		}
-		saved, err := loadOrder(ctx, tx, tid, o.ID, false)
+		// Same as the create page: confirm by phone at once when asked (a missing transfer blocks
+		// it), otherwise start the confirmation rules.
+		st, err := s.beginStep(ctx, tx, tid, o.ID, Actor{Name: actor})
 		if err != nil {
 			return err
 		}
-		v = viewOf(saved, rc)
-		return nil
+		confirmed := false
+		if req.StartConfirmed && CheckAction(WithDerived(st.order), "confirm", st.rules) == "" {
+			if err := stepConfirm(st, ActionInput{AllowShortage: true, Channel: "phone"}); err != nil {
+				return err
+			}
+			confirmed = true
+		}
+		if !confirmed {
+			if err := startConfirmation(st); err != nil {
+				return err
+			}
+		}
+		v, err = s.finishStep(st)
+		return err
 	})
 	return v, err
 }
@@ -232,7 +248,7 @@ func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, err
 func fillCustomerRecord(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o *FullOrder) error {
 	var delivered, refused, open int
 	err := tx.QueryRow(ctx, `SELECT delivered_orders, refused_orders, open_orders FROM customers
-		WHERE tenant_id = $1 AND phone = $2`, tid, o.CustomerPhone).Scan(&delivered, &refused, &open)
+		WHERE tenant_id = $1 AND `+samePhone, tid, customers.NormalizePhone(o.CustomerPhone)).Scan(&delivered, &refused, &open)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
