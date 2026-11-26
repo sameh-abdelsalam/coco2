@@ -9,6 +9,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  // In development /api goes to the local Go API (tools/dev-api.sh), like nginx does on the server,
+  // so the dashboard calls the same address everywhere (VITE_API_URL=/api/v1).
+  server: {
+    proxy: { "/api": "http://127.0.0.1:8080" },
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
