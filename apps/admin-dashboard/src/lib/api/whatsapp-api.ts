@@ -1,0 +1,75 @@
+import { useSyncExternalStore } from 'react';
+import { api, errorMessage, isApiMode } from '@/lib/api/client';
+
+/**
+ * The store's WhatsApp number (Settings > تأكيد الطلبات). The API passes these to Koko Done, the
+ * WhatsApp service on the server: link returns a QR text to scan (it changes about every 20 s and
+ * lasts up to 50 s, so the screen asks again while it is open) or `linked` once the phone scanned
+ * it; status says whether the number is linked and connected now, its number and how many
+ * messages wait to be sent. Without the API (sample data) the number is never linked.
+ */
+
+export interface WhatsAppStatus {
+  linked: boolean;
+  connected: boolean;
+  phone?: string;
+  queued: number;
+}
+
+const NOT_LINKED: WhatsAppStatus = { linked: false, connected: false, queued: 0 };
+
+let status: WhatsAppStatus = NOT_LINKED;
+const listeners = new Set<() => void>();
+const setStatus = (next: WhatsAppStatus) => {
+  status = next;
+  listeners.forEach((l) => l());
+};
+
+/** The number's status; re-renders when it changes. */
+export const useWhatsApp = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => status,
+  );
+
+/** True when messages can be sent now (linked and connected). */
+export const whatsappReady = (s: WhatsAppStatus) => s.linked && s.connected;
+
+/** Reads the status again (on page open and while linking). A failed read keeps the last one. */
+export async function refreshWhatsApp(): Promise<WhatsAppStatus> {
+  if (!isApiMode) return status;
+  try {
+    const res = await api<{ data: Partial<WhatsAppStatus> }>('GET', '/admin/whatsapp/status');
+    setStatus({ ...NOT_LINKED, ...res.data });
+  } catch {
+    // Koko Done unreachable or not the owner: keep showing the last known status.
+  }
+  return status;
+}
+
+/** Starts (or continues) linking: a QR text to draw, or linked when the phone already scanned. */
+export async function startWhatsAppLink(): Promise<{ qr?: string; linked?: boolean; error?: string }> {
+  if (!isApiMode) return { error: 'ربط واتساب يعمل بعد تشغيل الخادم.' };
+  try {
+    const res = await api<{ data: { qr?: string; linked?: boolean } }>('POST', '/admin/whatsapp/link', {});
+    if (res.data.linked) await refreshWhatsApp();
+    return res.data;
+  } catch (e) {
+    return { error: errorMessage(e) };
+  }
+}
+
+/** Unlinks the number; returns the error message, or undefined when done. */
+export async function unlinkWhatsApp(): Promise<string | undefined> {
+  if (!isApiMode) return undefined;
+  try {
+    await api('DELETE', '/admin/whatsapp/link');
+    setStatus(NOT_LINKED);
+    return undefined;
+  } catch (e) {
+    return errorMessage(e);
+  }
+}

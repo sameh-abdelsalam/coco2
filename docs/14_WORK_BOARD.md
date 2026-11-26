@@ -48,7 +48,7 @@ Redis stream `koko:whatsapp:events`. Missing: the dashboard link screen is only 
 is a constant `false`, the QR dialog shows a placeholder).
 
 Steps:
-1. [ ] `src/lib/api/whatsapp-api.ts`: status store (`useWhatsApp`), `startLink`, `unlink`; sample mode stays not linked.
+1. [x] `src/lib/api/whatsapp-api.ts`: status store (`useWhatsApp`), `startLink`, `unlink`; sample mode stays not linked.
 2. [ ] Settings > تأكيد الطلبات: real status (linked, phone, queued), QR dialog drawn with `qrcode`, polling every
    3 s until linked, then a notification; unlink button with confirmation.
 3. [ ] Replace `WHATSAPP_CONNECTED` everywhere with the live status (abandoned carts too).
