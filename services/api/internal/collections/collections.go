@@ -15,7 +15,9 @@ type CollectionItem struct {
 	CollectedAt   string         `json:"collectedAt,omitempty"`
 	RemittedAt    string         `json:"remittedAt,omitempty"`
 	RemittanceRef string         `json:"remittanceRef,omitempty"`
-	ShortAmount   money.Piasters `json:"shortAmount,omitempty"`
+	// RemittanceNumber is the remittance's CL- number, the same for every order handed over together.
+	RemittanceNumber string         `json:"remittanceNumber,omitempty"`
+	ShortAmount      money.Piasters `json:"shortAmount,omitempty"`
 }
 
 func NetAmount(c CollectionItem) money.Piasters {

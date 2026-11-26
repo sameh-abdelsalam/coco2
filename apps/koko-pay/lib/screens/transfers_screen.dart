@@ -173,7 +173,13 @@ class _ReceiptCard extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${formatAmount(r.amount)} ج.م', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Row(children: [
+              Text('${formatAmount(r.amount)} ج.م', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              if (r.number.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Text(r.number, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: KokoColors.muted)),
+              ],
+            ]),
             Text('${tatweel('رقم العملية')} ${r.reference}', style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
             Text('${r.sender}  ${_time(r.receivedAt)}', style: const TextStyle(fontSize: 12, color: KokoColors.muted)),
           ]),

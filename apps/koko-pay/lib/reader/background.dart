@@ -133,8 +133,13 @@ class Reader {
           'senderPhone': r.phone,
           'receivedAt': r.receivedAt.toUtc().toIso8601String(),
         });
-        final orderId = (res['data'] as Map?)?['orderId'] as String?;
-        log.receipts[i] = r.copyWith(state: orderId == null ? ReceiptState.sent : ReceiptState.matched, orderId: orderId);
+        final data = res['data'] as Map?;
+        final orderId = data?['orderId'] as String?;
+        log.receipts[i] = r.copyWith(
+          state: orderId == null ? ReceiptState.sent : ReceiptState.matched,
+          orderId: orderId,
+          number: data?['number'] as String?,
+        );
       } on ApiError catch (e) {
         if (e.code == 'network') return; // no internet: everything left waits
         if (e.code == 'validation_failed' || e.code == 'bad_request') log.receipts[i] = r.copyWith(state: ReceiptState.failed);

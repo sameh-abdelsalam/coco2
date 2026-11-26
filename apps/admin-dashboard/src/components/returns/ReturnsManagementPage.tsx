@@ -115,6 +115,7 @@ export const ReturnsManagementPage: React.FC = () => {
   const owedByCustomers = filtered.filter((c) => c.moneyStatus === 'collect_pending').reduce((s, c) => s + Math.max(-customerBalance(c), 0), 0);
 
   const csv: CsvColumn<ReturnCase>[] = [
+    { header: 'رقم الحالة', value: (c) => c.number ?? '' },
     { header: 'رقم الطلب', value: (c) => c.orderNumber },
     { header: 'العميل', value: (c) => c.customerName },
     { header: 'النوع', value: (c) => typeLabel(c.type) },
@@ -215,7 +216,10 @@ export const ReturnsManagementPage: React.FC = () => {
                       <td className="py-3 px-1 align-middle">
                         <SelectionCheckbox state={selection.isSelected(c.id)} onChange={() => selection.toggle(c.id)} label={`تحديد ${c.orderNumber}`} />
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#17212F] whitespace-nowrap">{c.orderNumber}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#17212F] whitespace-nowrap">
+                        {c.orderNumber}
+                        {c.number && <div className="font-normal text-[10px] text-[#68778A]">{c.number}</div>}
+                      </td>
                       <td className="py-3 px-1.5 align-middle">
                         <span className="block font-bold text-[#17212F]">{c.customerName}</span>
                         <span className="block text-[10px] text-[#526174] mt-0.5">{dateLabel(c.date)}</span>

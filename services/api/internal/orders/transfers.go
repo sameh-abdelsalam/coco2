@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/numbers"
 	"koko/services/api/internal/platform/money"
 )
 
@@ -26,6 +27,8 @@ type IncomingTransfer struct {
 	Reference  string         `json:"reference"`
 	From       string         `json:"from"`
 	ReceivedAt time.Time      `json:"receivedAt"`
+	// Number is the TR- number of a transfer read by koko Pay (internal/numbers).
+	Number string `json:"number,omitempty"`
 	// SenderPhone is the number the receipt says the money came from (01...), when the template reads it.
 	SenderPhone string  `json:"senderPhone,omitempty"`
 	OrderID     *string `json:"orderId,omitempty"` // a message is used once only
@@ -43,10 +46,19 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 		in.ReceivedAt = s.now()
 	}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `INSERT INTO incoming_transfers (tenant_id, channel, amount_piasters, reference, sender, received_at, sender_phone)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (tenant_id, channel, reference) DO UPDATE
+		// The same receipt sent again (SMS and notification) keeps its number.
+		err := tx.QueryRow(ctx, `SELECT number FROM incoming_transfers WHERE tenant_id = $1 AND channel = $2 AND reference = $3`,
+			tid, in.Channel, in.Reference).Scan(&in.Number)
+		if errors.Is(err, pgx.ErrNoRows) {
+			in.Number, err = numbers.Next(ctx, tx, tid, numbers.Transfer)
+		}
+		if err != nil {
+			return err
+		}
+		err = tx.QueryRow(ctx, `INSERT INTO incoming_transfers (tenant_id, channel, amount_piasters, reference, sender, received_at, sender_phone, number)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (tenant_id, channel, reference) DO UPDATE
 			SET sender_phone = CASE WHEN incoming_transfers.sender_phone = '' THEN EXCLUDED.sender_phone ELSE incoming_transfers.sender_phone END
-			RETURNING id::text`, tid, in.Channel, in.Amount, in.Reference, in.From, in.ReceivedAt, in.SenderPhone).Scan(&in.ID)
+			RETURNING id::text`, tid, in.Channel, in.Amount, in.Reference, in.From, in.ReceivedAt, in.SenderPhone, in.Number).Scan(&in.ID)
 		if err != nil {
 			return err
 		}
@@ -63,7 +75,7 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 func (s *Store) ListIncomingTransfers(ctx context.Context, tid uuid.UUID) ([]IncomingTransfer, error) {
 	out := []IncomingTransfer{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, sender, received_at, order_id::text
+		rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, sender, received_at, order_id::text, number
 			FROM incoming_transfers WHERE tenant_id = $1 ORDER BY received_at DESC LIMIT 500`, tid)
 		if err != nil {
 			return err
@@ -71,7 +83,7 @@ func (s *Store) ListIncomingTransfers(ctx context.Context, tid uuid.UUID) ([]Inc
 		defer rows.Close()
 		for rows.Next() {
 			var t IncomingTransfer
-			if err := rows.Scan(&t.ID, &t.Channel, &t.Amount, &t.Reference, &t.From, &t.ReceivedAt, &t.OrderID); err != nil {
+			if err := rows.Scan(&t.ID, &t.Channel, &t.Amount, &t.Reference, &t.From, &t.ReceivedAt, &t.OrderID, &t.Number); err != nil {
 				return err
 			}
 			out = append(out, t)

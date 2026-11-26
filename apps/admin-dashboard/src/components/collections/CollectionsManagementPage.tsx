@@ -108,6 +108,7 @@ export const CollectionsManagementPage: React.FC = () => {
     { header: 'الحالة', value: (c) => statusOf(c.status).label },
     { header: 'تاريخ التحصيل', value: (c) => c.collectedAt ?? '' },
     { header: 'تاريخ التوريد', value: (c) => c.remittedAt ?? '' },
+    { header: 'رقم التوريد', value: (c) => c.remittanceNumber ?? '' },
     { header: 'مرجع التوريد', value: (c) => c.remittanceRef ?? '' },
   ];
   const stamp = () => new Date().toISOString().slice(0, 10);
@@ -257,6 +258,7 @@ export const CollectionsManagementPage: React.FC = () => {
                                   { label: 'رسوم الجهة', value: money(c.fees) },
                                   { label: 'الصافي لك', value: money(netAmount(c)) },
                                   { label: 'تاريخ التوريد', value: dateLabel(c.remittedAt) },
+                                  { label: 'رقم التوريد', value: c.remittanceNumber },
                                   { label: 'مرجع التوريد', value: c.remittanceRef },
                                 ]}
                               />

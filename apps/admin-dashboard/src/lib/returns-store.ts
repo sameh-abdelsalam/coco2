@@ -78,6 +78,8 @@ export interface ReturnCase {
   type: ReturnType
   orderId?: string
   orderNumber: string
+  /** The case number in the unified numbering (RT-1001), given by the API. */
+  number?: string
   customerName: string
   customerPhone: string
   governorate: string

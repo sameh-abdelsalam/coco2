@@ -35,6 +35,8 @@ export interface CollectionItem {
   remittedAt?: string
   /** Remittance reference (transfer number or receipt). */
   remittanceRef?: string
+  /** The remittance number in the unified numbering (CL-1001), the same for orders handed over together. */
+  remittanceNumber?: string
   /** Money missing from the remittance that the store claims from the carrier (status short). */
   shortAmount?: number
 }

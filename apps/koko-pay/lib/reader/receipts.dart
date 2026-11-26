@@ -31,7 +31,11 @@ class Receipt {
     required this.state,
     this.orderId,
     this.phone = '',
+    this.number = '',
   });
+
+  /// The transfer's number in the unified numbering (TR-1001), given by the API once sent.
+  final String number;
 
   /// The mobile the money came from (01...), when the template reads it.
   final String phone;
@@ -45,7 +49,7 @@ class Receipt {
 
   String get key => '$channel|$reference';
 
-  Receipt copyWith({ReceiptState? state, String? orderId}) => Receipt(
+  Receipt copyWith({ReceiptState? state, String? orderId, String? number}) => Receipt(
         sender: sender,
         channel: channel,
         amount: amount,
@@ -54,6 +58,7 @@ class Receipt {
         state: state ?? this.state,
         orderId: orderId ?? this.orderId,
         phone: phone,
+        number: number ?? this.number,
       );
 
   Map<String, Object?> toJson() => {
@@ -65,6 +70,7 @@ class Receipt {
         'state': state.name,
         'orderId': orderId,
         'phone': phone,
+        'number': number,
       };
 
   factory Receipt.fromJson(Map m) => Receipt(
@@ -76,6 +82,7 @@ class Receipt {
         state: ReceiptState.values.byName('${m['state']}'),
         orderId: m['orderId'] as String?,
         phone: '${m['phone'] ?? ''}',
+        number: '${m['number'] ?? ''}',
       );
 }
 

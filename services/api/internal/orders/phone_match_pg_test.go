@@ -29,6 +29,9 @@ func TestTransferMatchesByCustomerPhone(t *testing.T) {
 	if err != nil || in.OrderID == nil || *in.OrderID != o.ID {
 		t.Fatalf("customer's own number did not match: %v %v", in.OrderID, err)
 	}
+	if in.Number != "TR-1003" {
+		t.Fatalf("third transfer number: %q, want TR-1003", in.Number)
+	}
 	got, _ := s.Get(ctx, tid, o.ID)
 	if got.Transfer == nil || got.Transfer.State != "matched" || got.Transfer.Reference != "333333333333" || got.PaymentStatus == "awaiting_transfer" {
 		t.Fatalf("order after match: %+v %s", got.Transfer, got.PaymentStatus)

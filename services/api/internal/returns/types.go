@@ -21,7 +21,8 @@ type ReturnItem struct {
 // ReturnCase is a refusal, a return or an exchange.
 type ReturnCase struct {
 	ID                  string         `json:"id"`
-	Type                string         `json:"type"` // refusal | return | exchange
+	Number              string         `json:"number"` // RT-1001 (internal/numbers)
+	Type                string         `json:"type"`   // refusal | return | exchange
 	OrderID             string         `json:"orderId,omitempty"`
 	OrderNumber         string         `json:"orderNumber"`
 	CustomerName        string         `json:"customerName"`

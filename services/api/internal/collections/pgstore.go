@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/numbers"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/money"
 )
@@ -33,7 +34,7 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, status string) ([]Col
 	var out []CollectionItem
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		q := `SELECT id::text, COALESCE(order_id::text, ''), order_number, customer_name, holder, holder_type,
-		      amount_piasters, fees_piasters, status, collected_at, remitted_at, remittance_ref, short_amount_piasters
+		      amount_piasters, fees_piasters, status, collected_at, remitted_at, remittance_ref, short_amount_piasters, remittance_number
 		      FROM collections WHERE tenant_id = $1`
 		args := []any{tid}
 		if status != "" && status != "all" {
@@ -49,7 +50,7 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, status string) ([]Col
 		for rows.Next() {
 			var c CollectionItem
 			if err := rows.Scan(&c.ID, &c.OrderID, &c.OrderNumber, &c.CustomerName, &c.Holder, &c.HolderType,
-				&c.Amount, &c.Fees, &c.Status, &c.CollectedAt, &c.RemittedAt, &c.RemittanceRef, &c.ShortAmount); err != nil {
+				&c.Amount, &c.Fees, &c.Status, &c.CollectedAt, &c.RemittedAt, &c.RemittanceRef, &c.ShortAmount, &c.RemittanceNumber); err != nil {
 				return err
 			}
 			out = append(out, c)
@@ -62,6 +63,11 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, status string) ([]Col
 func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrived, fees money.Piasters, ref string, actor orders.Actor) error {
 	today := time.Now().UTC().Format("2006-01-02")
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		// One CL- number for everything handed over together.
+		number, err := numbers.Next(ctx, tx, tid, numbers.Remittance)
+		if err != nil {
+			return err
+		}
 		for _, id := range ids {
 			var c CollectionItem
 			err := tx.QueryRow(ctx,
@@ -77,9 +83,9 @@ func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrive
 			}
 			RecordRemittance(&c, arrived, fees, ref, today)
 			if _, err := tx.Exec(ctx,
-				`UPDATE collections SET fees_piasters = $1, status = $2, remitted_at = $3, remittance_ref = $4, short_amount_piasters = $5
+				`UPDATE collections SET fees_piasters = $1, status = $2, remitted_at = $3, remittance_ref = $4, short_amount_piasters = $5, remittance_number = $8
 				 WHERE tenant_id = $6 AND id::text = $7`,
-				c.Fees, c.Status, c.RemittedAt, c.RemittanceRef, c.ShortAmount, tid, id,
+				c.Fees, c.Status, c.RemittedAt, c.RemittanceRef, c.ShortAmount, tid, id, number,
 			); err != nil {
 				return err
 			}

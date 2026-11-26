@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"koko/services/api/internal/numbers"
 	"koko/services/api/internal/orders"
 )
 
@@ -18,14 +19,14 @@ var ErrNotFound = errors.New("هذه الحالة غير موجودة. ربما 
 const caseColumns = `id::text, type, COALESCE(order_id::text, ''), order_number, customer_name, customer_phone, governorate,
 	fault_by, reason, shipping_cost_piasters, customer_share_piasters, paid_by_customer_piasters, status, money_status,
 	case_date, notes, surcharge_piasters, return_tracking, carried_to_order, received,
-	COALESCE(exchange_order_id::text, ''), exchange_order_number`
+	COALESCE(exchange_order_id::text, ''), exchange_order_number, number`
 
 func scanCase(row pgx.Row) (ReturnCase, error) {
 	var c ReturnCase
 	err := row.Scan(&c.ID, &c.Type, &c.OrderID, &c.OrderNumber, &c.CustomerName, &c.CustomerPhone, &c.Governorate,
 		&c.FaultBy, &c.Reason, &c.ShippingCost, &c.CustomerShare, &c.PaidByCustomer, &c.Status, &c.MoneyStatus,
 		&c.Date, &c.Notes, &c.Surcharge, &c.ReturnTracking, &c.CarriedToOrder, &c.Received,
-		&c.ExchangeOrderID, &c.ExchangeOrderNumber)
+		&c.ExchangeOrderID, &c.ExchangeOrderNumber, &c.Number)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrNotFound
 	}
@@ -100,14 +101,18 @@ func nullUUID(s string) any {
 
 func insertCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase) (string, error) {
 	var id string
-	err := tx.QueryRow(ctx, `INSERT INTO return_cases (tenant_id, type, order_id, order_number, customer_name, customer_phone,
+	number, err := numbers.Next(ctx, tx, tid, numbers.ReturnCase)
+	if err != nil {
+		return "", err
+	}
+	err = tx.QueryRow(ctx, `INSERT INTO return_cases (number, tenant_id, type, order_id, order_number, customer_name, customer_phone,
 		governorate, fault_by, reason, shipping_cost_piasters, customer_share_piasters, paid_by_customer_piasters,
 		surcharge_piasters, status, money_status, case_date, notes, return_tracking, carried_to_order, received,
 		exchange_order_id, exchange_order_number)
-		VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21::uuid,$22) RETURNING id::text`,
+		VALUES ($23,$1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21::uuid,$22) RETURNING id::text`,
 		tid, c.Type, nullUUID(c.OrderID), c.OrderNumber, c.CustomerName, c.CustomerPhone, c.Governorate, c.FaultBy, c.Reason,
 		c.ShippingCost, c.CustomerShare, c.PaidByCustomer, c.Surcharge, c.Status, c.MoneyStatus, c.Date, c.Notes,
-		c.ReturnTracking, c.CarriedToOrder, c.Received, nullUUID(c.ExchangeOrderID), c.ExchangeOrderNumber).Scan(&id)
+		c.ReturnTracking, c.CarriedToOrder, c.Received, nullUUID(c.ExchangeOrderID), c.ExchangeOrderNumber, number).Scan(&id)
 	if err != nil {
 		return "", err
 	}
