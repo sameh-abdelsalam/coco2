@@ -24,6 +24,18 @@ Rules:
 
 - O8 part 2 (Claude Code next): returns, collections, damaged, customers, products, categories, discounts, integrations and settings on the API (needs a settings route in the backend), carrier assignment and label log on the order page.
 
+## State at end of session (2026-11-26)
+
+- Branch `local/backend`, all local, nothing pushed after GitHub PR #6. Backend O1-O7 done; O8 part 1 done.
+- Next, in order: O8 part 2 (returns, collections, damaged, customers, products, categories, discounts,
+  integrations on the API; a settings route in the backend; carrier pick and label log on the order page),
+  then push to GitHub, then the owner's deferred items (repo private, instinct read-only, auto deploy),
+  then O9 (deploy, off-server backups with tested restore, monitoring).
+- Run locally: `bash tools/testdb.sh start`, launch `koko-api` and `admin-dashboard-api`, open localhost:5190,
+  test account in `.tools/dev-account.txt`.
+- Full session detail: `plans/handoffs/HANDOFF_orders-backend-o0-o3_2026-11-26.md` (O4-O8 are in
+  `docs/BACKEND_PROGRESS_LOG.md` and `docs/07_CURRENT_STATE.md`).
+
 ## Done
 
 | Who | Task | Result | Checked by |
@@ -31,7 +43,7 @@ Rules:
 | Claude Code | O0 CI and the 38-order parity fixture | Merged on GitHub (#4, #5) | CI green |
 | Claude Code | O1 orders saved and served | Merged on GitHub (#6). Details in `BACKEND_PROGRESS_LOG.md` | CI green on real PostgreSQL |
 | Second model | O5: shipping apps, rates, carrier billing, collections | `internal/integrations/` (`CarrierBilling` + routes), `internal/collections/` (piasters, store, handler, `RecordRemittance`) | `gofmt`, build, vet, tests; reviewed and wired into `main.go` by Claude Code; all tests pass on local PostgreSQL |
-| Claude Code | O8 part 1: sign-in and orders on the API | `src/lib/api/*`, `src/components/auth/*`, `src/lib/order-flow/steps.ts`; action, bulk, create/edit and delete use the API in API mode; sample mode unchanged | `tsc` and `npm run build` pass; not yet run against a live API (needs local Redis) |
+| Claude Code | O8 part 1: sign-in and orders on the API | `src/lib/api/*`, `src/components/auth/*`, `src/lib/order-flow/steps.ts`; action, bulk, create/edit and delete use the API in API mode; sample mode unchanged | `tsc` and `npm run build` pass; run live on 2026-11-26 (sign-in, load, stream, confirm saved) |
 | Claude Code | O7: live stream | `internal/events` (NOTIFY in the change's transaction, LISTEN per server, heartbeat), `/api/v1/events`, order events from every write | Created order streamed, rolled-back change not streamed (local PostgreSQL) |
 | Claude Code | O4: WhatsApp confirmation | `internal/orders/confirmation.go`, `internal/whatsapp/worker.go`, link routes, migration 0011, worker wiring | Replies, call needed, reply time, auto cancel, not linked, limits and delivery tests on local PostgreSQL |
 | Claude Code | O6: returns, exchanges, damaged goods | `internal/returns`, `internal/damaged` rewritten; exchange and resend orders, carrier charge for return trips, carried amounts; migration 0010 | Refusal, return + refund, exchange, blocked refusal tests on local PostgreSQL |

@@ -307,6 +307,12 @@ Other packages touched: `platform/money` (`format.go`, `sql.go`), `platform/idem
 - Does not want permission popups; told how to allow commands in `.claude/settings.local.json` or
   "Always allow" (I must not change my own permission settings).
 
+## Update after this handoff (same day)
+
+Done since: O6 (`8327c26`), O4 (`1800b2c`), O7 (`493d3c0`), O8 part 1 (`b3401b9`), live local run and stream
+fix (`e766f0e`). Redis community build in `.tools/redis` (owner approved). Next is O8 part 2; see
+`docs/14_WORK_BOARD.md` "State at end of session".
+
 ## Where We're Going
 
 1. **O6 returns, exchanges, damaged goods** (Claude Code now): spec in `14_WORK_BOARD.md` "Brief for O6",
