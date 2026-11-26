@@ -26,6 +26,7 @@ import (
 	"koko/services/api/internal/mail"
 	"koko/services/api/internal/managerauth"
 	"koko/services/api/internal/orders"
+	"koko/services/api/internal/paydevices"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
@@ -99,6 +100,8 @@ func main() {
 	}
 	managerGate := managerauth.NewGate(managerStore, authHandler, "/api/v1/admin")
 	managerHandler := managerauth.NewHandler(managerStore)
+	payDevices := paydevices.NewStore(pool)
+	payDevicesHandler := paydevices.NewHandler(payDevices)
 	// Live dashboard stream: every server LISTENs to the changes all servers commit.
 	hub := events.NewHub()
 	go hub.Listen(ctx, pool, log)
@@ -130,7 +133,8 @@ func main() {
 		r.Post("/auth/logout", authHandler.Logout)
 
 		r.Group(func(r chi.Router) {
-			r.Use(auth.RequireAuth(cfg.AppSecret))
+			// A koko Pay phone signs requests with its device key instead of the 24-hour token.
+			r.Use(auth.RequireAuthWith(cfg.AppSecret, payDevices))
 			r.Get("/auth/me", authHandler.Me)
 			// The dashboard reads this stream with fetch (EventSource cannot send the Authorization header).
 			r.Get("/events", func(w http.ResponseWriter, r *http.Request) { hub.ServeSSE(auth.TenantID(r).String(), w, r) })
@@ -152,6 +156,7 @@ func main() {
 				damagedHandler.Routes(r)
 				cartsHandler.Routes(r)
 				settingsHandler.Routes(r)
+				payDevicesHandler.Routes(r) // koko Pay phones: register, list, revoke (owner)
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))

@@ -1,0 +1,135 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../api/api_client.dart';
+import '../setup/permissions.dart';
+import '../setup/setup_store.dart';
+
+/// The signed-in merchant: the same account as the dashboard (POST /auth/login, GET /auth/me).
+class Merchant {
+  const Merchant({required this.name, required this.email, required this.role});
+  final String name;
+  final String email;
+  final String role;
+
+  String get roleLabel => role == 'owner' ? 'مالك المتجر' : 'موظف';
+
+  Map<String, String> toJson() => {'name': name, 'email': email, 'role': role};
+  factory Merchant.fromJson(Map m) => Merchant(name: '${m['name'] ?? ''}', email: '${m['email'] ?? ''}', role: '${m['role'] ?? ''}');
+}
+
+/// The phone's session. After the dashboard sign-in the phone registers itself and keeps its own
+/// device key (POST /admin/pay-devices), which does not expire like the 24-hour sign-in token, so
+/// the app stays signed in for good; only the owner revoking the phone, or signing out, ends it.
+/// The key and the merchant are kept in the phone's secure storage, so the app opens offline too.
+/// Signed in, the always-on service (KokoService.kt) runs with its permanent notification.
+class Session extends ChangeNotifier {
+  Session({ApiClient? api, FlutterSecureStorage? storage})
+      : api = api ?? ApiClient(),
+        _storage = storage ?? const FlutterSecureStorage();
+
+  final ApiClient api;
+  final FlutterSecureStorage _storage;
+  static const _ch = MethodChannel('koko/device');
+  static const _authKey = 'koko_auth';
+  static const _merchantKey = 'koko_merchant';
+
+  /// The wallet SIM and SMS senders chosen on this phone.
+  final SetupStore setup = SetupStore();
+
+  /// The phone permissions automatic confirmation needs.
+  final PermissionsState perms = PermissionsState();
+
+  /// True right after a sign-in, so the app opens the permissions page once.
+  bool freshSignIn = false;
+
+  Merchant? merchant;
+  bool restoring = true;
+
+  bool get signedIn => merchant != null;
+
+  /// Opens the saved session at start. Without internet the saved merchant is used; only a key the
+  /// API refuses (revoked phone, removed user) signs out.
+  Future<void> restore() async {
+    try {
+      await setup.load();
+      final auth = await _storage.read(key: _authKey);
+      final saved = await _storage.read(key: _merchantKey);
+      if (auth != null) {
+        api.authorization = auth;
+        merchant = saved == null ? null : Merchant.fromJson(jsonDecode(saved) as Map);
+        try {
+          merchant = await _me();
+          await _storage.write(key: _merchantKey, value: jsonEncode(merchant!.toJson()));
+        } on ApiError catch (e) {
+          if (e.code == 'device_revoked' || e.code == 'unauthorized') await _clear();
+        }
+        if (merchant != null) _startService();
+      }
+    } finally {
+      restoring = false;
+      notifyListeners();
+    }
+  }
+
+  Merchant? _pending;
+
+  /// Signs in with the dashboard's email and password, then registers this phone. Throws
+  /// [ApiError] with the API's message. The app stays on the sign-in screen (to show the success
+  /// sheet) until [enter] is called.
+  Future<void> signIn(String email, String password) async {
+    final res = await api.post('/auth/login', {'email': email.trim(), 'password': password});
+    api.authorization = 'Bearer ${res['token']}';
+    _pending = await _me();
+    try {
+      final name = await _ch.invokeMethod<String>('deviceName') ?? 'هاتف';
+      final reg = await api.post('/admin/pay-devices', {'name': name});
+      api.authorization = 'Device ${reg['key']}';
+    } on ApiError catch (e) {
+      // An API without phone keys yet keeps the sign-in token; anything else stops the sign-in.
+      if (e.code != 'not_found' && e.code != 'internal_error') rethrow;
+    } on MissingPluginException {
+      // Not Android (tests, iPhone for now): keep the sign-in token.
+    }
+    await _storage.write(key: _authKey, value: api.authorization);
+    await _storage.write(key: _merchantKey, value: jsonEncode(_pending!.toJson()));
+  }
+
+  /// Opens the app for the merchant who just signed in.
+  void enter() {
+    if (_pending == null) return;
+    merchant = _pending;
+    freshSignIn = true;
+    _pending = null;
+    _startService();
+    notifyListeners();
+  }
+
+  /// Leaves at once; the server is told in the background (it was waiting up to 20 s for the
+  /// answer before, owner 2026-11-26).
+  Future<void> signOut() async {
+    api.post('/auth/logout', {}).ignore();
+    await _clear();
+    notifyListeners();
+  }
+
+  Future<Merchant> _me() async {
+    final me = await api.get('/auth/me');
+    final user = (me['user'] as Map?) ?? me;
+    return Merchant.fromJson(user);
+  }
+
+  void _startService() => _ch.invokeMethod<void>('startService').catchError((_) {});
+
+  Future<void> _clear() async {
+    _ch.invokeMethod<void>('stopService').catchError((_) {});
+    await setup.clear();
+    merchant = null;
+    api.authorization = null;
+    await _storage.delete(key: _authKey);
+    await _storage.delete(key: _merchantKey);
+  }
+}

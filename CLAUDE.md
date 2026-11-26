@@ -34,6 +34,7 @@ existing screens unless the user asks for it.
 
 - UI copy is simple, clear Modern Standard Arabic (not colloquial, not complicated).
 - Statuses, labels and messages use neutral formal Arabic, never the first person (no حصّلنا، رددنا، علينا، لنا، بيننا، إلينا): write تم التحصيل من العميل، تم رد المبلغ للعميل، مبلغ مستحق للعميل. Messages sent to the customer in the store's name are the only exception.
+- One exception (owner, 2026-11-26): the koko Pay app's intro screens (`apps/koko-pay/lib/onboarding/`) are short marketing lines in Egyptian colloquial.
 - Never use the word فلوس in the UI. Say المبلغ / المبالغ (for example: رد المبلغ للعميل، حالة المبالغ), and حساب الطلب for an order's money record.
 - WhatsApp is always shown with the official icon `SiWhatsapp` from `react-icons/si` (brand green `#25D366` on light backgrounds), never a generic chat icon.
 - Never use emoji anywhere: UI text, labels, code, comments, docs, or commit messages. Use lucide-react icons in the UI instead.

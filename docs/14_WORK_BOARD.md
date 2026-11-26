@@ -23,6 +23,7 @@ Rules:
 | Claude Code | WhatsApp link screen on the dashboard | `src/lib/api/whatsapp-api.ts`, `settings/whatsapp/WhatsAppQrDialog.tsx`, Settings > تأكيد الطلبات (live QR, status, unlink), live status instead of `WHATSAPP_CONNECTED`; release `76d46b7` | tsc and build; on the server koko-done, api and worker active and a QR is issued (throwaway store, removed) |
 
 | Claude Code | WhatsApp poll answers (owner, 2026-11-26) | Numbers removed from the request (`messages.go`, `messages.ts`), first vote only and poll deleted after it, numbers line if the poll fails (`koko-done/poll.go`, `sender.go`), reopen restarts confirmation (`stepReopen`, `reopenOrder`), status `awaiting_confirmation` «قيد التأكيد التلقائي» (`status.go`, `order-statuses.ts`, fixture), worker logs unmatched replies | Koko Done tests, tsc and build pass; API tests on local PostgreSQL deployed as `f750da8` (owner yes) |
+| Claude Code | koko Pay app P1: sign-in, home, transfers, settings (Flutter) | `apps/koko-pay/`, plan `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md` | 2026-11-26 | P1 done: `flutter analyze` clean, widget tests pass (Flutter at `C:/src/flutter`); not run on a phone yet |
 
 ## Free to take (next phases, in order)
 
