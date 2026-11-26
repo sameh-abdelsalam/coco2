@@ -22,6 +22,7 @@ type sendJob struct {
 	Phone string
 	Text  string
 	Ref   string
+	Poll  *pollSpec `json:"poll"` // optional: sent right after the text
 }
 
 // sender sends one store's messages one by one, like a person would:
@@ -31,6 +32,7 @@ type sender struct {
 	cfg  config
 	s    *session
 	pub  *publisher
+	poll func(id string, options []string) // remembers a sent poll's options
 	jobs chan sendJob
 	done chan struct{}
 	once sync.Once
@@ -117,6 +119,13 @@ func (snd *sender) send(j sendJob) (string, error) {
 	resp, err := cli.SendMessage(ctx, to, &waE2E.Message{Conversation: proto.String(j.Text)})
 	if err != nil {
 		return "", err
+	}
+	// The answers as a poll. If it fails the text already says to type 1, 2 or 3, so the send still counts.
+	if j.Poll != nil && j.Poll.Question != "" && len(j.Poll.Options) >= 2 {
+		time.Sleep(time.Second + time.Duration(rand.Int64N(int64(time.Second))))
+		if pr, err := cli.SendMessage(ctx, to, cli.BuildPollCreation(j.Poll.Question, j.Poll.Options, 1)); err == nil && snd.poll != nil {
+			snd.poll(pr.ID, j.Poll.Options)
+		}
 	}
 	return resp.ID, nil
 }

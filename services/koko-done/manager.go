@@ -33,6 +33,7 @@ type manager struct {
 	container *sqlstore.Container
 	table     *sessionTable
 	pub       *publisher
+	polls     pollMemory // options of the polls sent, to read the votes
 
 	mu       sync.RWMutex
 	sessions map[string]*session
@@ -73,6 +74,7 @@ func (m *manager) restoreAll(ctx context.Context) error {
 func (m *manager) newSession(tenant string, cli *whatsmeow.Client) *session {
 	s := &session{tenant: tenant, client: cli}
 	s.sender = newSender(m.cfg, s, m.pub)
+	s.sender.poll = m.polls.remember
 	cli.AddEventHandler(func(evt any) { m.onEvent(s, evt) })
 	m.mu.Lock()
 	m.sessions[tenant] = s
@@ -235,6 +237,10 @@ func (m *manager) onEvent(s *session, evt any) {
 func (m *manager) onMessage(s *session, e *events.Message) {
 	info := e.Info
 	if info.IsFromMe || info.IsGroup || info.Chat.Server == types.BroadcastServer {
+		return
+	}
+	if e.Message.GetPollUpdateMessage() != nil {
+		go m.onPollVote(s, e)
 		return
 	}
 	text := e.Message.GetConversation()
