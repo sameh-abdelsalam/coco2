@@ -35,6 +35,8 @@ type User struct {
 type Store interface {
 	RegisterTenantAndOwner(ctx context.Context, storeName, storeSlug, ownerName, email, passwordHash string) (User, error)
 	FindUserByEmail(ctx context.Context, email string) (User, error)
+	// SlugTaken reports whether a store already uses this link.
+	SlugTaken(ctx context.Context, slug string) (bool, error)
 	FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) (User, error)
 	CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, email, passwordHash string) (User, error)
 	ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User, error)
@@ -123,6 +125,12 @@ func (s *PGStore) FindUserByEmail(ctx context.Context, email string) (User, erro
 		return User{}, ErrNotFound
 	}
 	return u, err
+}
+
+func (s *PGStore) SlugTaken(ctx context.Context, slug string) (bool, error) {
+	var taken bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tenants WHERE slug = $1)`, slug).Scan(&taken)
+	return taken, err
 }
 
 func (s *PGStore) FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) (User, error) {

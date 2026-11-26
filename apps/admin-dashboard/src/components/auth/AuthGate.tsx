@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Toaster } from '@/components/ui/toaster';
 import { SignInPage } from '@/components/auth/SignInPage';
+import { SignUpPage } from '@/components/auth/SignUpPage';
 import { errorMessage, isApiMode } from '@/lib/api/client';
 import { restoreSession, useSession } from '@/lib/api/session';
 import { loadOrders } from '@/lib/api/orders-api';
@@ -16,6 +17,7 @@ import { notify } from '@/lib/notify';
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const session = useSession();
   const [ready, setReady] = useState(false);
+  const [signingUp, setSigningUp] = useState(false);
   const signedIn = session.status === 'signedIn';
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (session.status === 'signedOut')
     return (
       <>
-        <SignInPage />
+        {signingUp ? <SignUpPage onSignIn={() => setSigningUp(false)} /> : <SignInPage onSignUp={() => setSigningUp(true)} />}
         <Toaster />
       </>
     );

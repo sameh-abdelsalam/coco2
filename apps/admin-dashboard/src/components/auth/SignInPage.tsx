@@ -9,7 +9,7 @@ import { notify } from '@/lib/notify';
  * Sign-in screen, shown only when the dashboard runs on the API and nobody is signed in.
  * Built from the shared form pieces so it follows the dashboard's visual system.
  */
-export function SignInPage() {
+export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -56,6 +56,12 @@ export function SignInPage() {
         >
           {busy ? <DotsSpinner /> : 'تسجيل الدخول'}
         </button>
+        <p className="text-center text-xs text-[#526174]">
+          ليس لديك حساب؟{' '}
+          <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#007E33] hover:text-[#00A844] cursor-pointer">
+            أنشئ متجرك
+          </button>
+        </p>
       </form>
     </div>
   );

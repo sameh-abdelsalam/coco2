@@ -22,6 +22,7 @@ import (
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/events"
 	"koko/services/api/internal/integrations"
+	"koko/services/api/internal/mail"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
@@ -71,6 +72,7 @@ func main() {
 	pinGate := auth.NewPINGate(auth.NewRedisPinLockStore(rdb))
 	limiter := ratelimit.NewRedisLimiter(rdb)
 	authHandler := auth.NewHandler(authStore, pinGate, limiter, cfg.AppSecret, cfg.JWTTTL)
+	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), cfg.PublicURL)
 	catalogHandler := catalog.NewHandler(catalog.NewPGStore(pool))
 	customersHandler := customers.NewHandler(customers.NewPGStore(pool))
 	discountsHandler := discounts.NewHandler(discounts.NewPGStore(pool))
@@ -88,6 +90,9 @@ func main() {
 	go hub.Listen(ctx, pool, log)
 
 	r := chi.NewRouter()
+	// The API listens on 127.0.0.1 behind nginx, which sends the client address in X-Real-IP;
+	// the sign-in and sign-up limits count per client, not per proxy.
+	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
 	r.Use(httpx.RequestLogger(log))
 
@@ -104,7 +109,9 @@ func main() {
 	})
 
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Post("/auth/register", authHandler.Register)
+		// New stores sign up with a code sent to the owner's email (the old open register route is gone).
+		r.Post("/auth/signup/start", authHandler.SignupStart)
+		r.Post("/auth/signup/verify", authHandler.SignupVerify)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
 

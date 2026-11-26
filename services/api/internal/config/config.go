@@ -23,6 +23,8 @@ type Config struct {
 	WAAddr      string
 	WAToken     string
 	JWTTTL      time.Duration
+	// PublicURL is the dashboard's public address (fonts used by emails).
+	PublicURL string
 }
 
 // Load reads configuration from environment variables and validates required values.
@@ -40,6 +42,7 @@ func Load() (Config, error) {
 		WAAddr:      envOr("WA_ADDR", "127.0.0.1:8090"),
 		WAToken:     os.Getenv("WA_TOKEN"),
 		JWTTTL:      envDuration("JWT_TTL", 24*time.Hour),
+		PublicURL:   envOr("PUBLIC_URL", "https://dashboard.kokoorders.online"),
 	}
 
 	var errs []string

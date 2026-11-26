@@ -47,6 +47,25 @@ export async function signIn(email: string, password: string) {
   setState({ status: 'signedIn', user: res.user });
 }
 
+/** What a new store owner types on the sign-up page. */
+export interface SignupDetails {
+  storeName: string;
+  storeSlug: string;
+  name: string;
+  email: string;
+  password: string;
+}
+
+/** Checks the details and emails a 6-digit code (sending again replaces the old code). */
+export const startSignup = (d: SignupDetails) => api<{ message: string; expiresIn: number }>('POST', '/auth/signup/start', d);
+
+/** The right code creates the store and its owner and signs them in. */
+export async function verifySignup(email: string, code: string) {
+  const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/signup/verify', { email: email.trim(), code: code.trim() });
+  tokenStore.set(res.token);
+  setState({ status: 'signedIn', user: res.user });
+}
+
 /** On start, checks a saved token once; an expired one shows the sign-in screen. */
 export async function restoreSession() {
   if (state.status !== 'checking') return;

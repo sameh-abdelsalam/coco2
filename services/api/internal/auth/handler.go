@@ -22,6 +22,11 @@ type Handler struct {
 	limiter ratelimit.Limiter
 	secret  string
 	jwtTTL  time.Duration
+
+	// Sign-up by email code (EnableSignup); off until set.
+	signups   SignupStore
+	sender    CodeSender
+	assetsURL string
 }
 
 func NewHandler(store Store, pinGate *PINGate, limiter ratelimit.Limiter, secret string, jwtTTL time.Duration) *Handler {
@@ -40,74 +45,6 @@ type registerReq struct {
 	Name      string `json:"name"`
 	Email     string `json:"email"`
 	Password  string `json:"password"`
-}
-
-func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
-	var req registerReq
-	if err := httpx.DecodeJSON(r, &req, 64<<10); err != nil {
-		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
-		return
-	}
-	req.StoreName = strings.TrimSpace(req.StoreName)
-	req.StoreSlug = NormalizeSlug(req.StoreSlug)
-	req.Name = strings.TrimSpace(req.Name)
-	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
-
-	fields := map[string]string{}
-	if req.StoreName == "" {
-		fields["storeName"] = "اكتب اسم المتجر."
-	}
-	if !slugRe.MatchString(req.StoreSlug) {
-		fields["storeSlug"] = "رابط المتجر يجب أن يكون أحرفًا إنجليزية وأرقامًا وشرطات فقط."
-	}
-	if req.Name == "" {
-		fields["name"] = "اكتب اسم المالك."
-	}
-	if !strings.Contains(req.Email, "@") {
-		fields["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
-	}
-	if len(req.Password) < 8 {
-		fields["password"] = "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
-	}
-	if len(fields) > 0 {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "يرجى مراجعة البيانات المدخلة.", fields)
-		return
-	}
-
-	hash, err := HashSecret(req.Password)
-	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
-		return
-	}
-
-	u, err := h.store.RegisterTenantAndOwner(r.Context(), req.StoreName, req.StoreSlug, req.Name, req.Email, hash)
-	if err != nil {
-		switch {
-		case errors.Is(err, ErrEmailExists):
-			httpx.Error(w, http.StatusConflict, "email_exists", err.Error(), map[string]string{"email": err.Error()})
-		case errors.Is(err, ErrSlugExists):
-			httpx.Error(w, http.StatusConflict, "slug_exists", err.Error(), map[string]string{"storeSlug": err.Error()})
-		default:
-			httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
-		}
-		return
-	}
-
-	token, err := SignJWT(h.secret, Claims{
-		UserID:   u.ID.String(),
-		TenantID: u.TenantID.String(),
-		Role:     u.Role,
-		Name:     u.Name,
-	}, h.jwtTTL, time.Now())
-	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
-		return
-	}
-
-	httpx.JSON(w, http.StatusCreated, map[string]any{
-		"token": token,
-		"user":  u,
-	})
 }
 
 type loginReq struct {
