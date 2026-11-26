@@ -23,6 +23,8 @@ Rules:
 
 ## Free to take (next phases, in order)
 
+- Stores on the central API: `plans/handoffs/PLAN_storefront_2026-11-26.md`, phases S0 to S8 in its order (waits for the owner's go and decisions).
+
 - Order page on the API: the carrier picked before shipping and the "label printed" log line.
 - Cart recovery message settings on the API (`recoverySettingsStore`, lost on refresh today).
 - Off-server backups with a tested restore, and monitoring with alerts (owner deferred; remind before real orders).

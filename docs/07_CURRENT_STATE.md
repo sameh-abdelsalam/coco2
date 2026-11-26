@@ -235,6 +235,8 @@ All data lives in in-memory stores built on `src/lib/collection.ts` (`createColl
 
 ### Planned work (moved from the old roadmap file)
 
+Stores on the central API (plan written 2026-11-26, not started): `plans/handoffs/PLAN_storefront_2026-11-26.md`. Phases S0 (backups, alerts, limits) to S8 (WooCommerce and Shopify plugins): store keys, the public storefront routes, koko's own store on the same routes, abandoned carts and ad events through the API, developer guide, `koko.js`, webhooks and custom domains. Five owner decisions are listed at its end.
+
 Frontend:
 - Global header search that searches orders, customers and products.
 - Live order stream in the dashboard (new orders appear without reload, over SSE).
