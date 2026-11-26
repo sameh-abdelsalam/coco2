@@ -30,7 +30,11 @@ class Receipt {
     required this.receivedAt,
     required this.state,
     this.orderId,
+    this.phone = '',
   });
+
+  /// The mobile the money came from (01...), when the template reads it.
+  final String phone;
   final String sender;
   final String channel;
   final double amount;
@@ -49,6 +53,7 @@ class Receipt {
         receivedAt: receivedAt,
         state: state ?? this.state,
         orderId: orderId ?? this.orderId,
+        phone: phone,
       );
 
   Map<String, Object?> toJson() => {
@@ -59,6 +64,7 @@ class Receipt {
         'receivedAt': receivedAt.toIso8601String(),
         'state': state.name,
         'orderId': orderId,
+        'phone': phone,
       };
 
   factory Receipt.fromJson(Map m) => Receipt(
@@ -69,6 +75,7 @@ class Receipt {
         receivedAt: DateTime.parse('${m['receivedAt']}'),
         state: ReceiptState.values.byName('${m['state']}'),
         orderId: m['orderId'] as String?,
+        phone: '${m['phone'] ?? ''}',
       );
 }
 
@@ -129,5 +136,5 @@ String channelOf(String sender, {String fallback = 'vodafone_cash'}) {
   if (s.contains('etisalat') || s.contains('e&')) return 'etisalat_cash';
   if (s.contains('orange')) return 'orange_money';
   if (s.contains('vf') || s.contains('vodafone')) return 'vodafone_cash';
-  return fallback;
+  return fallback.isEmpty ? 'vodafone_cash' : fallback;
 }

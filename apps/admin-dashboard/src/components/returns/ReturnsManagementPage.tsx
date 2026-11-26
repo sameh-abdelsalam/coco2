@@ -60,7 +60,7 @@ type Panel = 'items' | 'shipping' | 'money' | 'status';
 
 export const ReturnsManagementPage: React.FC = () => {
   const navigate = useNavigate();
-  const [cases, setCases] = useCollection(returnsStore);
+  const [cases] = useCollection(returnsStore);
   const [wizard, setWizard] = useState<ReturnWizardRequest | null>(null);
   const [inspect, setInspect] = useState<InspectRequest | null>(null);
   const [moneyRequest, setMoneyRequest] = useState<CaseMoneyRequest | null>(null);
@@ -384,8 +384,9 @@ export const ReturnsManagementPage: React.FC = () => {
         description={<>سيتم حذف {selection.count} حالة من السجل نهائياً. لا تتأثر التوالف المسجلة منها. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} حالة`}
         onConfirm={() => {
-          const ids = selection.selectedIds;
-          setCases((prev) => prev.filter((c) => !ids.has(c.id)));
+          // Each case is deleted through the API like a single delete (it only left the screen before).
+          const chosen = cases.filter((c) => selection.selectedIds.has(c.id));
+          void Promise.all(chosen.map((c) => deleteReturnCase(c))).then((results) => reportFailure(results.find((r) => r)));
           selection.clear();
           setConfirmBulkDelete(false);
         }}

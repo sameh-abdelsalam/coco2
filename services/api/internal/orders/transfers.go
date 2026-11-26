@@ -26,7 +26,9 @@ type IncomingTransfer struct {
 	Reference  string         `json:"reference"`
 	From       string         `json:"from"`
 	ReceivedAt time.Time      `json:"receivedAt"`
-	OrderID    *string        `json:"orderId,omitempty"` // a message is used once only
+	// SenderPhone is the number the receipt says the money came from (01...), when the template reads it.
+	SenderPhone string  `json:"senderPhone,omitempty"`
+	OrderID     *string `json:"orderId,omitempty"` // a message is used once only
 }
 
 // AddIncomingTransfer saves a message from the phone and matches waiting orders at once. The same
@@ -36,17 +38,23 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 	if in.Channel == "" || in.Reference == "" || in.Amount <= 0 {
 		return in, &ValidationError{Fields: FieldErrors{"transfer": "رسالة التحويل ناقصة: الطريقة ورقم العملية والمبلغ."}}
 	}
+	in.SenderPhone = LocalPhone(in.SenderPhone)
 	if in.ReceivedAt.IsZero() {
 		in.ReceivedAt = s.now()
 	}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `INSERT INTO incoming_transfers (tenant_id, channel, amount_piasters, reference, sender, received_at)
-			VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (tenant_id, channel, reference) DO UPDATE SET channel = EXCLUDED.channel
-			RETURNING id::text`, tid, in.Channel, in.Amount, in.Reference, in.From, in.ReceivedAt).Scan(&in.ID)
+		err := tx.QueryRow(ctx, `INSERT INTO incoming_transfers (tenant_id, channel, amount_piasters, reference, sender, received_at, sender_phone)
+			VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (tenant_id, channel, reference) DO UPDATE
+			SET sender_phone = CASE WHEN incoming_transfers.sender_phone = '' THEN EXCLUDED.sender_phone ELSE incoming_transfers.sender_phone END
+			RETURNING id::text`, tid, in.Channel, in.Amount, in.Reference, in.From, in.ReceivedAt, in.SenderPhone).Scan(&in.ID)
 		if err != nil {
 			return err
 		}
-		return s.matchTransfers(ctx, tx, tid)
+		if err := s.matchTransfers(ctx, tx, tid); err != nil {
+			return err
+		}
+		// The phone shows at once whether this receipt paid an order.
+		return tx.QueryRow(ctx, `SELECT order_id::text FROM incoming_transfers WHERE tenant_id = $1 AND id::text = $2`, tid, in.ID).Scan(&in.OrderID)
 	})
 	return in, err
 }
@@ -109,11 +117,14 @@ func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orde
 	return v, err
 }
 
-// matchTransfers matches orders whose customer wrote a transaction number with unused phone
-// messages: same number and the exact amount still missing. Anything else never matches by itself.
+// matchTransfers matches waiting orders with unused phone messages, always on the exact amount
+// still missing, in two ways: the transaction number the customer wrote, or (owner, 2026-11-26)
+// the number the money came from being the customer's own mobile on the order. Anything else never
+// matches by itself.
 func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
-	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' = 'checking'
-		AND COALESCE(transfer->>'reference', '') <> '' ORDER BY created_at`, tid)
+	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1
+		AND transfer->>'state' IN ('awaiting', 'checking', 'failed') AND delivery_status <> 'cancelled_before_ship'
+		ORDER BY created_at`, tid)
 	if err != nil {
 		return err
 	}
@@ -124,11 +135,30 @@ func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) er
 		}
 		t := *st.order.Transfer
 		missing := MoneySummary(st.order).PrepaidMissing
-		var msgID, channel string
+		if missing <= 0 {
+			continue
+		}
+		var msgID, channel, reference string
 		var amount money.Piasters
-		err = tx.QueryRow(ctx, `SELECT id::text, channel, amount_piasters FROM incoming_transfers WHERE tenant_id = $1
-			AND order_id IS NULL AND reference = $2 AND amount_piasters = $3 ORDER BY received_at LIMIT 1 FOR UPDATE`,
-			tid, t.Reference, missing).Scan(&msgID, &channel, &amount)
+		how := ""
+		if t.State == "checking" && t.Reference != "" {
+			err = tx.QueryRow(ctx, `SELECT id::text, channel, amount_piasters, reference FROM incoming_transfers WHERE tenant_id = $1
+				AND order_id IS NULL AND reference = $2 AND amount_piasters = $3 ORDER BY received_at LIMIT 1 FOR UPDATE`,
+				tid, t.Reference, missing).Scan(&msgID, &channel, &amount, &reference)
+			how = "رقم العملية"
+		} else {
+			err = pgx.ErrNoRows
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			phone := LocalPhone(st.order.CustomerPhone)
+			if phone == "" {
+				continue
+			}
+			err = tx.QueryRow(ctx, `SELECT id::text, channel, amount_piasters, reference FROM incoming_transfers WHERE tenant_id = $1
+				AND order_id IS NULL AND sender_phone = $2 AND amount_piasters = $3 ORDER BY received_at LIMIT 1 FOR UPDATE`,
+				tid, phone, missing).Scan(&msgID, &channel, &amount, &reference)
+			how = "رقم العميل"
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}
@@ -138,10 +168,10 @@ func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) er
 		if _, err := tx.Exec(ctx, `UPDATE incoming_transfers SET order_id = $3::uuid WHERE tenant_id = $1 AND id::text = $2`, tid, msgID, id); err != nil {
 			return err
 		}
-		st.addMoney(MoneyEntry{Kind: "transfer", Amount: amount, Channel: channel, Reference: t.Reference, By: "auto"})
-		t.State = "matched"
+		st.addMoney(MoneyEntry{Kind: "transfer", Amount: amount, Channel: channel, Reference: reference, By: "auto"})
+		t.State, t.Reference, t.FailReason = "matched", reference, ""
 		st.order.Transfer = &t
-		st.note("money", fmt.Sprintf("تأكد التحويل تلقائيًا: %s عبر %s، رقم العملية %s", amount.Format(), integrationName(st, channel), t.Reference))
+		st.note("money", fmt.Sprintf("تأكد التحويل تلقائيًا بمطابقة %s: %s عبر %s، رقم العملية %s", how, amount.Format(), integrationName(st, channel), reference))
 		if err := startConfirmation(st); err != nil {
 			return err
 		}

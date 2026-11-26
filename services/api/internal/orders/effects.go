@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -72,7 +73,10 @@ func recordCustomerOutcome(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone 
 	}
 	_, err := tx.Exec(ctx, `UPDATE customers SET `+col+` = `+col+` + 1 WHERE tenant_id = $1 AND `+samePhone,
 		tid, customers.NormalizePhone(phone))
-	return err
+	if err != nil {
+		return err
+	}
+	return closeCustomerOrder(ctx, tx, tid, phone)
 }
 
 // addLostPieces records the pieces of a lost or damaged shipment on the damaged goods page.
@@ -107,3 +111,44 @@ func markCasesRefunded(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID st
 
 // samePhone matches a customer by phone digits ($2 holds the normalized number).
 const samePhone = `regexp_replace(phone, '[^0-9]', '', 'g') = $2`
+
+// saveOrderCustomer keeps the customers page in step with the orders (owner, 2026-11-26): a new
+// phone number becomes a customer with the order's details, and an existing customer gets one more
+// open order and any detail that was still empty. Called after fillCustomerRecord, so the order
+// shows the customer's history before this order.
+func saveOrderCustomer(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder) error {
+	phone := customers.NormalizePhone(o.CustomerPhone)
+	if phone == "" {
+		return nil
+	}
+	tag, err := tx.Exec(ctx, `UPDATE customers SET open_orders = open_orders + 1,
+		alt_phone = CASE WHEN alt_phone = '' THEN $3 ELSE alt_phone END,
+		governorate = CASE WHEN governorate = '' THEN $4 ELSE governorate END,
+		address = CASE WHEN address = '' THEN $5 ELSE address END
+		WHERE tenant_id = $1 AND `+samePhone, tid, phone, customers.NormalizePhone(o.CustomerAltPhone), o.CustomerGovernorate, orderAddress(o))
+	if err != nil || tag.RowsAffected() > 0 {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO customers (tenant_id, name, phone, alt_phone, has_whatsapp, governorate, address, open_orders)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 1)`,
+		tid, o.CustomerName, phone, customers.NormalizePhone(o.CustomerAltPhone), o.CustomerHasWhatsApp == nil || *o.CustomerHasWhatsApp,
+		o.CustomerGovernorate, orderAddress(o))
+	return err
+}
+
+// closeCustomerOrder takes one order off the customer's open orders (delivered, refused or cancelled).
+func closeCustomerOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) error {
+	_, err := tx.Exec(ctx, `UPDATE customers SET open_orders = GREATEST(open_orders - 1, 0) WHERE tenant_id = $1 AND `+samePhone,
+		tid, customers.NormalizePhone(phone))
+	return err
+}
+
+func orderAddress(o FullOrder) string {
+	parts := []string{}
+	for _, p := range []string{o.CustomerArea, o.CustomerAddress} {
+		if p = strings.TrimSpace(p); p != "" {
+			parts = append(parts, p)
+		}
+	}
+	return strings.Join(parts, "، ")
+}

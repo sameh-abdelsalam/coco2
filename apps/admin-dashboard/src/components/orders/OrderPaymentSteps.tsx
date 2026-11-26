@@ -5,11 +5,14 @@ import { OrderMoneyPanel } from './OrderMoneyPanel';
 import type { FullOrder } from '@/types';
 import type { OrderPayment } from './use-order-payment';
 import { discountValueLabel } from '@/lib/discounts-store';
+import { usePayGateway } from '@/lib/api/pay-gateway-api';
+import { Smartphone } from 'lucide-react';
 
 const money = (n: number) => formatMoney(Math.round(n));
 
 /** Steps 3 to 5 of the create-order page: payment, shipping, how the order starts, and the totals. */
 export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: OrderPayment; existing?: FullOrder; productsTotal: number; errors: FieldErrors }) {
+  const gateway = usePayGateway();
   return (
     <>
       <Step n={3} title="الدفع" hint={existing ? 'مبالغ الطلب تُسجَّل وتتغير من صفحة الطلب فقط.' : 'طرق الدفع التي ثبّتها في إدارة الدفع.'}>
@@ -36,21 +39,32 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
                     </div>
                   </Field>
                 )}
-                <Chips
-                  label={`هل وصل تحويل ${money(p.prepaidRequired)}؟`}
-                  options={[
-                    { id: 'no', label: `لم يصل بعد (مهلة ${p.flow.transferTimeoutMinutes} دقيقة)` },
-                    { id: 'yes', label: 'وصل، وسأكتب رقم العملية' },
-                  ]}
-                  value={p.arrived ? 'yes' : 'no'}
-                  onChange={(v) => p.setArrived(v === 'yes')}
-                />
-                {p.arrived && (
-                  <Field label="رقم العملية" error={errors.reference} className="max-w-xs">
-                    <input value={p.reference} onChange={(e) => p.setReference(e.target.value)} dir="ltr" className={inputCls} />
-                  </Field>
+                <PayGatewayNote />
+                {p.prepaidRequired > 0 ? (
+                  <>
+                    <Chips
+                      label={`هل وصل تحويل ${money(p.prepaidRequired)}؟`}
+                      options={[
+                        { id: 'no', label: gateway.connected ? 'لم يصل بعد، وسيُطابق تلقائيًا عند وصوله' : 'لم يصل بعد' },
+                        { id: 'yes', label: 'وصل، وسأكتب رقم العملية بنفسي' },
+                      ]}
+                      value={p.arrived ? 'yes' : 'no'}
+                      onChange={(v) => p.setArrived(v === 'yes')}
+                    />
+                    {p.arrived && (
+                      <Field label="رقم العملية" error={errors.reference} className="max-w-xs">
+                        <input value={p.reference} onChange={(e) => p.setReference(e.target.value)} dir="ltr" className={inputCls} />
+                      </Field>
+                    )}
+                    {!p.arrived && (
+                      <p className="text-[11px] text-[#68778A]">
+                        الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.flow.transferTimeoutMinutes} دقيقة، وتُغيَّر من الإعدادات &gt; الطلبات والدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع خطوات واضحة.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-[11px] text-[#68778A]">أضف المنتجات أولًا ليظهر المبلغ المطلوب تحويله.</p>
                 )}
-                {!p.arrived && <p className="text-[11px] text-[#68778A]">الطلب لا يُجهَّز قبل وصول التحويل. إذا لم يصل خلال المهلة يظهر «فشل الدفع» مع خطوات واضحة.</p>}
               </>
             )}
           </>
@@ -133,5 +147,27 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
         </dl>
       </Step>
     </>
+  );
+}
+
+/**
+ * Whether the koko Pay app is connected (owner, 2026-11-26), and what that means for this order:
+ * connected, the transfer is matched and the payment confirmed automatically; not connected, it is
+ * confirmed by hand when it arrives.
+ */
+function PayGatewayNote() {
+  const { connected } = usePayGateway();
+  return (
+    <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[#00A844]/40 bg-[#E5F5EB]' : 'border-amber-300 bg-amber-50')}>
+      <div className="flex items-center gap-2 font-bold text-[#17212F]">
+        <Smartphone size={15} className={connected ? 'text-[#00A844]' : 'text-amber-600'} />
+        {connected ? 'تطبيق koko Pay متصل' : 'تطبيق koko Pay غير متصل'}
+      </div>
+      <p className="text-[#526174]">
+        {connected
+          ? 'عند وصول التحويل يقرأ التطبيق رسالة الاستلام، ويطابقها النظام بالمبلغ ورقم العملية أو برقم العميل، فيتأكد الدفع تلقائيًا.'
+          : 'لن يتأكد التحويل تلقائيًا. افتح تطبيق koko Pay على هاتف المحفظة، أو أكّد التحويل يدويًا عند وصوله.'}
+      </p>
+    </div>
   );
 }

@@ -57,7 +57,7 @@ Future<void> pickWalletSim(BuildContext context, Session session, SetupStore set
                   icon: LucideIcons.smartphone,
                   title: 'شريحة ${s.slot}',
                   detail: [s.carrier, s.number].where((x) => x.isNotEmpty).join('  '),
-                  selected: setup.sim?.subId == s.subId,
+                  selected: setup.sims.any((x) => x.subId == s.subId),
                   onTap: () => Navigator.of(context).pop(s),
                 ),
             ]),
@@ -87,7 +87,7 @@ Future<void> pickWalletSim(BuildContext context, Session session, SetupStore set
               title: w.number,
               titleIsData: true,
               detail: w.app,
-              selected: setup.sim?.number == w.number,
+              selected: setup.sims.any((x) => x.number == w.number),
               onTap: () => Navigator.of(context).pop(w),
             ),
         ]),
@@ -174,4 +174,49 @@ class ChoiceTile extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// The wallet SIMs (owner, 2026-11-26: more than one can receive transfers). With none chosen it
+/// goes straight to choosing one; otherwise a sheet lists them, each removable, with a button to
+/// add another.
+Future<void> manageWalletSims(BuildContext context, Session session, SetupStore setup) async {
+  if (!setup.simDone) return pickWalletSim(context, session, setup);
+  final action = await showKokoSheet<Object>(
+    context,
+    KokoSheet(
+      tone: SheetTone.info,
+      icon: LucideIcons.smartphone,
+      title: 'شرائح المحفظة',
+      message: 'تُقرأ رسائل الاستلام التي تصل على أي شريحة منها. اضغط على شريحة لإزالتها.',
+      action: 'إضافة شريحة',
+      secondary: 'إغلاق',
+      body: Column(children: [
+        for (final s in setup.sims)
+          ChoiceTile(
+            icon: LucideIcons.smartphone,
+            title: simLabel(s),
+            titleIsData: true,
+            detail: s.carrier,
+            selected: true,
+            onTap: () => Navigator.of(context).pop(s),
+          ),
+      ]),
+    ),
+  );
+  if (!context.mounted) return;
+  if (action == true) return pickWalletSim(context, session, setup);
+  if (action is ChosenSim) {
+    final yes = await showKokoSheet<bool>(
+      context,
+      KokoSheet(
+        tone: SheetTone.error,
+        icon: LucideIcons.trash2,
+        title: 'إزالة الشريحة؟',
+        message: 'لن تُقرأ رسائل التحويلات التي تصل على ${simLabel(action)}.',
+        action: 'إزالة',
+        secondary: 'إلغاء',
+      ),
+    );
+    if (yes == true) await setup.removeSim(action);
+  }
 }

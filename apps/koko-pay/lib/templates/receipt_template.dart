@@ -69,26 +69,44 @@ class Anchor {
 
 /// What a template read from a message.
 class ReadReceipt {
-  const ReadReceipt(this.amount, this.reference);
+  const ReadReceipt(this.amount, this.reference, [this.phone = '']);
   final double amount;
   final String reference;
+
+  /// The mobile the money came from (01...), when the template marks it; "" otherwise.
+  final String phone;
+}
+
+final _phone = RegExp(r'(?:\+?20|0)?1[0125]\d{8}');
+
+/// The mobile number inside a token (+201012345678 or 01012345678 give 01012345678), or null.
+String? phoneOf(String token) {
+  final m = _phone.firstMatch(latinDigits(token));
+  if (m == null) return null;
+  final d = m[0]!.replaceAll('+', '');
+  return '0${d.substring(d.length - 10)}';
 }
 
 class ReceiptTemplate {
-  const ReceiptTemplate({required this.sender, required this.amount, required this.reference, required this.sample});
+  const ReceiptTemplate({required this.sender, required this.amount, required this.reference, required this.sample, this.phone});
   final String sender;
   final Anchor amount;
   final Anchor reference;
+
+  /// Where the sender's mobile is (optional): lets the API match by the customer's own number.
+  final Anchor? phone;
 
   /// The receipt it was made from, shown in Settings > message templates.
   final String sample;
 
   /// Builds a template from the tapped words; null when a tapped word holds no amount or number.
-  static ReceiptTemplate? fromTaps(String sender, String message, int amountAt, int refAt) {
+  static ReceiptTemplate? fromTaps(String sender, String message, int amountAt, int refAt, [int? phoneAt]) {
     final t = tokenize(message);
     if (amountAt == refAt || amountAt >= t.length || refAt >= t.length) return null;
     if (amountOf(t[amountAt]) == null || refOf(t[refAt]) == null) return null;
-    return ReceiptTemplate(sender: sender, amount: Anchor.at(t, amountAt), reference: Anchor.at(t, refAt), sample: message);
+    final p = phoneAt != null && phoneAt < t.length && phoneOf(t[phoneAt]) != null ? Anchor(before: Anchor.at(t, phoneAt).before, after: const []) // a name usually follows it
+        : null;
+    return ReceiptTemplate(sender: sender, amount: Anchor.at(t, amountAt), reference: Anchor.at(t, refAt), sample: message, phone: p);
   }
 
   /// Reads a message, or null when its wording does not fit this template.
@@ -96,19 +114,28 @@ class ReceiptTemplate {
     final t = tokenize(message);
     double? value;
     String? ref;
-    for (var i = 0; i < t.length && (value == null || ref == null); i++) {
+    String? from;
+    for (var i = 0; i < t.length; i++) {
       if (value == null && amount.fitsAt(t, i)) value = amountOf(t[i]);
       if (ref == null && reference.fitsAt(t, i)) ref = refOf(t[i]);
+      if (from == null && phone != null && phone!.fitsAt(t, i)) from = phoneOf(t[i]);
     }
-    return value == null || ref == null ? null : ReadReceipt(value, ref);
+    return value == null || ref == null ? null : ReadReceipt(value, ref, from ?? '');
   }
 
-  Map<String, Object> toJson() => {'sender': sender, 'amount': amount.toJson(), 'reference': reference.toJson(), 'sample': sample};
+  Map<String, Object> toJson() => {
+        'sender': sender,
+        'amount': amount.toJson(),
+        'reference': reference.toJson(),
+        'sample': sample,
+        if (phone != null) 'phone': phone!.toJson(),
+      };
   factory ReceiptTemplate.fromJson(Map m) => ReceiptTemplate(
         sender: '${m['sender']}',
         amount: Anchor.fromJson(m['amount'] as Map),
         reference: Anchor.fromJson(m['reference'] as Map),
         sample: '${m['sample'] ?? ''}',
+        phone: m['phone'] == null ? null : Anchor.fromJson(m['phone'] as Map),
       );
 }
 

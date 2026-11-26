@@ -26,6 +26,14 @@ void main() {
     expect(ReceiptTemplate.fromTaps('VF-Cash', a, ta.indexOf('مبلغ'), ta.indexOf('012345678901')), isNull);
   });
 
+  test('the sender number is read when it was marked', () {
+    final ta = tokenize(a);
+    final tpl = ReceiptTemplate.fromTaps('VF-Cash', a, ta.indexOf('450.00'), ta.indexOf('012345678901'), ta.indexOf('01012345678'))!;
+    expect(tpl.read(b)!.phone, '01198765432');
+    expect(ReceiptTemplate.fromJson(tpl.toJson()).read(b)!.phone, '01198765432');
+    expect(phoneOf('+201035036657.'), '01035036657');
+  });
+
   test('templates survive saving', () {
     final ta = tokenize(a);
     final tpl = ReceiptTemplate.fromTaps('VF-Cash', a, ta.indexOf('450.00'), ta.indexOf('012345678901'))!;
@@ -33,3 +41,4 @@ void main() {
     expect(back.read(b)!.amount, 1200.0);
   });
 }
+

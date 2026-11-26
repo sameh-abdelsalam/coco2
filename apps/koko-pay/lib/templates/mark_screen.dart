@@ -54,6 +54,7 @@ class _MarkScreenState extends State<MarkScreen> {
   SmsMessage? _chosen;
   int? _amountAt;
   int? _refAt;
+  int? _phoneAt; // optional: the number the money came from
 
   @override
   void initState() {
@@ -69,6 +70,7 @@ class _MarkScreenState extends State<MarkScreen> {
         _chosen = m;
         _amountAt = null;
         _refAt = null;
+        _phoneAt = null;
       });
 
   void _tap(int i, String token) {
@@ -76,11 +78,13 @@ class _MarkScreenState extends State<MarkScreen> {
       if (amountOf(token) != null) setState(() => _amountAt = i);
     } else if (_refAt == null && i != _amountAt) {
       if (refOf(token) != null) setState(() => _refAt = i);
+    } else if (_refAt != null && _phoneAt == null && i != _amountAt && i != _refAt) {
+      if (phoneOf(token) != null) setState(() => _phoneAt = i);
     }
   }
 
   ReceiptTemplate? get _template =>
-      _chosen == null || _amountAt == null || _refAt == null ? null : ReceiptTemplate.fromTaps(_chosen!.address, _chosen!.body, _amountAt!, _refAt!);
+      _chosen == null || _amountAt == null || _refAt == null ? null : ReceiptTemplate.fromTaps(_chosen!.address, _chosen!.body, _amountAt!, _refAt!, _phoneAt);
 
   Future<void> _save() async {
     final t = _template;
@@ -155,7 +159,7 @@ class _MarkScreenState extends State<MarkScreen> {
   Widget _marking() {
     final m = _chosen!;
     final tokens = tokenize(m.body);
-    final step = _amountAt == null ? 'اضغط على المبلغ في الرسالة' : (_refAt == null ? 'اضغط على رقم العملية' : 'راجع ما قُرئ ثم احفظ القالب');
+    final step = _amountAt == null ? 'اضغط على المبلغ في الرسالة' : (_refAt == null ? 'اضغط على رقم العملية' : (_phoneAt == null ? 'اضغط على رقم المحوِّل إن وُجد، أو احفظ القالب' : 'راجع ما قُرئ ثم احفظ القالب'));
     final t = _template;
     final others = (_messages ?? const <SmsMessage>[]).where((x) => x.address == m.address).toList();
     final read = t == null ? 0 : others.where((x) => t.read(x.body) != null).length;
@@ -172,6 +176,7 @@ class _MarkScreenState extends State<MarkScreen> {
               onPressed: () => setState(() {
                 _amountAt = null;
                 _refAt = null;
+                _phoneAt = null;
               }),
               child: const KText('إعادة'),
             ),
@@ -182,7 +187,7 @@ class _MarkScreenState extends State<MarkScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: KokoColors.surface, borderRadius: BorderRadius.circular(KokoRadius.surface - 6), border: Border.all(color: KokoColors.border)),
         child: Wrap(spacing: 6, runSpacing: 8, children: [
-          for (var i = 0; i < tokens.length; i++) _Word(token: tokens[i], kind: i == _amountAt ? _Kind.amount : (i == _refAt ? _Kind.ref : _Kind.none), onTap: () => _tap(i, tokens[i])),
+          for (var i = 0; i < tokens.length; i++) _Word(token: tokens[i], kind: i == _amountAt ? _Kind.amount : (i == _refAt ? _Kind.ref : (i == _phoneAt ? _Kind.phone : _Kind.none)), onTap: () => _tap(i, tokens[i])),
         ]),
       ),
       if (t != null) ...[
@@ -192,6 +197,10 @@ class _MarkScreenState extends State<MarkScreen> {
             _Read(label: 'المبلغ', value: '${t.read(m.body)?.amount.toStringAsFixed(2) ?? ''} ج.م'),
             const Divider(height: 20, color: KokoColors.border),
             _Read(label: 'رقم العملية', value: t.read(m.body)?.reference ?? ''),
+            if (t.phone != null) ...[
+              const Divider(height: 20, color: KokoColors.border),
+              _Read(label: 'رقم المحوِّل', value: t.read(m.body)?.phone ?? ''),
+            ],
             const Divider(height: 20, color: KokoColors.border),
             KText('قرأ القالب $read من ${others.length} رسائل من هذه الجهة.', style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
           ]),
@@ -201,7 +210,7 @@ class _MarkScreenState extends State<MarkScreen> {
   }
 }
 
-enum _Kind { none, amount, ref }
+enum _Kind { none, amount, ref, phone }
 
 /// One word of the receipt; words with a number can be tapped. User data, so no tatweel.
 class _Word extends StatelessWidget {
@@ -216,6 +225,7 @@ class _Word extends StatelessWidget {
     final (bg, fg, border) = switch (kind) {
       _Kind.amount => (KokoColors.brand, Colors.white, KokoColors.brand),
       _Kind.ref => (KokoColors.text, Colors.white, KokoColors.text),
+      _Kind.phone => (const Color(0xFF2563EB), Colors.white, const Color(0xFF2563EB)),
       _Kind.none => hasNumber ? (KokoColors.surface2, KokoColors.text, KokoColors.borderStrong) : (Colors.transparent, KokoColors.muted, Colors.transparent),
     };
     return GestureDetector(

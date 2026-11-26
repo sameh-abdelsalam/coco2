@@ -35,13 +35,18 @@ Future<List<WalletNumber>> fetchWalletNumbers(ApiClient api) async {
 
 /// The chosen wallet SIM and SMS senders, kept on this phone (the API keeps them from phase P3).
 class SetupStore extends ChangeNotifier {
-  static const _simKey = 'koko_wallet_sim';
+  static const _simKey = 'koko_wallet_sim'; // one SIM, before several were allowed
+  static const _simsKey = 'koko_wallet_sims';
   static const _sendersKey = 'koko_senders';
 
-  ChosenSim? sim;
+  /// The SIMs that receive wallet transfers (owner, 2026-11-26: more than one is allowed).
+  List<ChosenSim> sims = const [];
+
+  /// The first wallet SIM (its payment app is the default for senders that do not name one).
+  ChosenSim? get sim => sims.isEmpty ? null : sims.first;
   List<String> senders = const [];
 
-  bool get simDone => sim != null;
+  bool get simDone => sims.isNotEmpty;
   bool get sendersDone => senders.isNotEmpty;
   bool get templatesDone => templates.isNotEmpty;
 
@@ -64,17 +69,32 @@ class SetupStore extends ChangeNotifier {
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     await p.reload(); // the background reader and the screens run apart
-    final s = p.getString(_simKey);
-    sim = s == null ? null : ChosenSim.fromJson(jsonDecode(s) as Map);
+    final list = p.getString(_simsKey);
+    final old = p.getString(_simKey);
+    sims = list != null
+        ? List.unmodifiable((jsonDecode(list) as List).map((m) => ChosenSim.fromJson(m as Map)))
+        : (old == null ? const [] : [ChosenSim.fromJson(jsonDecode(old) as Map)]);
     senders = p.getStringList(_sendersKey) ?? const [];
     final tj = p.getString(_templatesKey);
     templates = tj == null ? const [] : List.unmodifiable((jsonDecode(tj) as List).map((m) => ReceiptTemplate.fromJson(m as Map)));
     notifyListeners();
   }
 
+  /// Adds a wallet SIM, or updates it when it was chosen before.
   Future<void> chooseSim(ChosenSim value) async {
-    sim = value;
-    await (await SharedPreferences.getInstance()).setString(_simKey, jsonEncode(value.toJson()));
+    sims = List.unmodifiable([...sims.where((s) => s.subId != value.subId), value]);
+    await _saveSims();
+  }
+
+  Future<void> removeSim(ChosenSim value) async {
+    sims = List.unmodifiable(sims.where((s) => s.subId != value.subId));
+    await _saveSims();
+  }
+
+  Future<void> _saveSims() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_simsKey, jsonEncode(sims.map((s) => s.toJson()).toList()));
+    await p.remove(_simKey);
     notifyListeners();
   }
 
@@ -87,10 +107,11 @@ class SetupStore extends ChangeNotifier {
   Future<void> clear() async {
     final p = await SharedPreferences.getInstance();
     await p.remove(_simKey);
+    await p.remove(_simsKey);
     await p.remove(_sendersKey);
     await p.remove(_templatesKey);
     templates = const [];
-    sim = null;
+    sims = const [];
     senders = const [];
     notifyListeners();
   }

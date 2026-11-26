@@ -33,7 +33,7 @@ class HomeScreen extends StatelessWidget {
           const KText('خطوات التفعيل', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           const ListRow(icon: LucideIcons.circleCheck, title: 'تسجيل الدخول', subtitle: 'الهاتف مرتبط بحساب المتجر', tag: 'تم'),
-          ListRow(icon: LucideIcons.smartphone, title: 'اختيار شريحة المحفظة', subtitle: setup.simDone ? null : 'الرقم المضاف في إعدادات الدفع', value: setup.sim == null ? null : simLabel(setup.sim!), tag: setup.simDone ? 'تم' : null, onTap: () => pickWalletSim(context, session, setup)),
+          ListRow(icon: LucideIcons.smartphone, title: 'اختيار شريحة المحفظة', subtitle: setup.simDone ? null : 'الرقم المضاف في إعدادات الدفع', value: setup.simDone ? setup.sims.map(simLabel).join('  |  ') : null, tag: setup.simDone ? 'تم' : null, onTap: () => manageWalletSims(context, session, setup)),
           ListRow(icon: LucideIcons.inbox, title: 'اختيار جهة الرسائل', subtitle: setup.sendersDone ? null : 'مثل فودافون كاش أو انستا باي', value: setup.sendersDone ? setup.senders.join('، ') : null, tag: setup.sendersDone ? 'تم' : null, onTap: () => openSendersScreen(context, setup)),
           ListRow(icon: LucideIcons.textSelect, title: 'تحديد المبلغ ورقم العملية', subtitle: setup.templatesDone ? null : 'من رسالة استلام حقيقية', value: setup.templatesDone ? 'قوالب محفوظة: ${setup.templates.length}' : null, tag: setup.templatesDone ? 'تم' : null, onTap: () => openMarkScreen(context, setup)),
         ]),

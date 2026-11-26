@@ -180,6 +180,9 @@ func stepCancel(s *step, in ActionInput) error {
 		return err
 	}
 	owed := MoneySummary(*o).Net
+	if err := closeCustomerOrder(s.ctx, s.tx, s.tid, o.CustomerPhone); err != nil {
+		return err
+	}
 	o.DeliveryStatus, o.StockHeld = "cancelled_before_ship", false
 	o.CancelledBy = "manual"
 	if in.By == "auto" {

@@ -206,6 +206,9 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
 		return OrderView{}, err
 	}
+	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
+		return OrderView{}, err
+	}
 	rc, err := s.ruleContext(ctx, tx, tid)
 	if err != nil {
 		return OrderView{}, err

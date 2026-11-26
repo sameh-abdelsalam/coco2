@@ -62,6 +62,10 @@ class Reader {
     for (final m in inbox) {
       final sender = '${m['address'] ?? ''}';
       if (!setup.senders.contains(sender)) continue; // not a chosen sender: never kept or sent
+      // An SMS that arrived on a SIM the merchant did not choose is not a wallet receipt.
+      final subId = (m['subId'] as num?)?.toInt() ?? -1;
+      final viaSim = setup.sims.where((s) => s.subId == subId).firstOrNull;
+      if (m['source'] == 'sms' && subId >= 0 && setup.sims.isNotEmpty && viaSim == null) continue;
       final body = '${m['body'] ?? ''}';
       final at = DateTime.fromMillisecondsSinceEpoch((m['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch);
       final read = readWith(setup.templates, sender, body);
@@ -71,11 +75,12 @@ class Reader {
       }
       final r = Receipt(
         sender: sender,
-        channel: channelOf(sender, fallback: setup.sim?.appId ?? 'vodafone_cash'),
+        channel: channelOf(sender, fallback: (viaSim ?? setup.sim)?.appId ?? 'vodafone_cash'),
         amount: read.amount,
         reference: read.reference,
         receivedAt: at,
         state: ReceiptState.waiting,
+        phone: read.phone,
       );
       if (known.add(r.key)) log.receipts.add(r); // the same receipt twice (SMS and notification) counts once
     }
@@ -95,6 +100,7 @@ class Reader {
         reference: read.reference,
         receivedAt: u.receivedAt,
         state: ReceiptState.waiting,
+        phone: read.phone,
       );
       if (known.add(r.key)) log.receipts.add(r);
     }
@@ -109,6 +115,12 @@ class Reader {
     final auth = await const FlutterSecureStorage().read(key: 'koko_auth');
     if (auth == null) return;
     final api = ApiClient()..authorization = auth;
+    // Checking in once a minute marks the phone as connected on the dashboard (last seen).
+    try {
+      await api.get('/auth/me');
+    } on ApiError {
+      // offline or refused: nothing to send now either
+    }
     for (var i = 0; i < log.receipts.length; i++) {
       final r = log.receipts[i];
       if (r.state != ReceiptState.waiting) continue;
@@ -118,6 +130,7 @@ class Reader {
           'amount': r.amount,
           'reference': r.reference,
           'from': r.sender,
+          'senderPhone': r.phone,
           'receivedAt': r.receivedAt.toUtc().toIso8601String(),
         });
         final orderId = (res['data'] as Map?)?['orderId'] as String?;
