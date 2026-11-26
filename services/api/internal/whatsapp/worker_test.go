@@ -2,6 +2,7 @@ package whatsapp
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"testing"
 	"time"
@@ -41,7 +42,7 @@ type fakeSender struct {
 	sent   []string
 }
 
-func (f *fakeSender) SendMessage(_ context.Context, tenant, phone, _, ref string) error {
+func (f *fakeSender) SendMessage(_ context.Context, tenant, phone, _, ref string, _ json.RawMessage) error {
 	if tenant == f.tenant {
 		f.sent = append(f.sent, phone+"|"+ref)
 	}

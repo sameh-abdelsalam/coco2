@@ -76,6 +76,18 @@ func TestWhatsAppConfirmationReplies(t *testing.T) {
 	if got.Confirmation.State != "change_requested" || got.NeedsActionReason != "العميل طلب تعديلًا" {
 		t.Fatalf("after reply 2: %s %q", got.Confirmation.State, got.NeedsActionReason)
 	}
+	// Each reply got its answer (confirmed, cancelled, change), and each request carried the poll.
+	if n := outboxCount(t, s, tid, "reply"); n != 3 {
+		t.Fatalf("reply answers queued: %d, want 3", n)
+	}
+	var withPoll int
+	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COUNT(*) FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'confirmation'
+			AND poll->'options'->>0 = 'تأكيد الطلب'`, tid).Scan(&withPoll)
+	})
+	if withPoll != 3 {
+		t.Fatalf("requests with the poll: %d, want 3", withPoll)
+	}
 	// No order waits for this customer any more.
 	if ok, _ := s.CustomerReply(ctx, tid, "201012345678", ReplyConfirm, ""); ok {
 		t.Fatal("a reply with no waiting order must do nothing")

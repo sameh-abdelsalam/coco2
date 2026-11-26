@@ -26,6 +26,8 @@ type flowSettings struct {
 	TransferReminderAuto   bool
 	TransferReminderMins   int
 	NumberAge              string // old | new: sets the daily sending limit
+	// Answers sent after the customer's reply; empty uses the defaults in messages.go.
+	ReplyConfirmed, ReplyChange, ReplyCancelled string
 }
 
 // rawConfirmation mirrors the confirmation JSON the dashboard saves (pounds for amounts).
@@ -40,6 +42,9 @@ type rawConfirmation struct {
 	TransferReminderAuto    *bool    `json:"transferReminderAuto"`
 	TransferReminderMinutes *int     `json:"transferReminderMinutes"`
 	NumberAge               string   `json:"numberAge"`
+	ReplyConfirmed          string   `json:"replyConfirmed"`
+	ReplyChange             string   `json:"replyChange"`
+	ReplyCancelled          string   `json:"replyCancelled"`
 }
 
 // defaultFlowSettings are the dashboard's defaults (settings-store.ts) for a store that saved none.
@@ -71,6 +76,7 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 		}
 	}
 	s.TrustedRate, s.Message, s.NumberAge = c.TrustedRate, c.Message, c.NumberAge
+	s.ReplyConfirmed, s.ReplyChange, s.ReplyCancelled = c.ReplyConfirmed, c.ReplyChange, c.ReplyCancelled
 	if c.CallAbove != nil && *c.CallAbove > 0 {
 		p := money.FromEGP(*c.CallAbove)
 		s.CallAbove = &p

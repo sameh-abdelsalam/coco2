@@ -24,12 +24,13 @@ func NewClient(baseURL, token string) *Client {
 	}
 }
 
-func (c *Client) SendMessage(ctx context.Context, tenant, phone, text, ref string) error {
-	body, _ := json.Marshal(map[string]string{
-		"phone": phone,
-		"text":  text,
-		"ref":   ref,
-	})
+// SendMessage hands one message to Koko Done; poll, when not empty, is sent right after the text.
+func (c *Client) SendMessage(ctx context.Context, tenant, phone, text, ref string, poll json.RawMessage) error {
+	msg := map[string]any{"phone": phone, "text": text, "ref": ref}
+	if len(poll) > 0 {
+		msg["poll"] = poll
+	}
+	body, _ := json.Marshal(msg)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, fmt.Sprintf("%s/v1/stores/%s/messages", c.baseURL, tenant), bytes.NewReader(body))
 	if err != nil {
 		return err

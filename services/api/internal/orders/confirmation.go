@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -49,19 +50,39 @@ func LocalPhone(intl string) string {
 	return d
 }
 
-// confirmationText fills the merchant's template, or the default one that lists the replies.
+// confirmationText fills the merchant's request template, or the default one (messages.go).
 func confirmationText(fs flowSettings, o FullOrder) string {
-	tpl := strings.TrimSpace(fs.Message)
-	if tpl == "" {
-		tpl = "مرحبًا {name}، شكرًا لطلبك من " + fs.StoreName + ". طلبك رقم {order} بقيمة {total}. أرسل 1 لتأكيده، أو 2 لتعديله، أو 3 لإلغائه."
+	return renderMessage(orDefault(fs.Message, defaultRequestTemplate), fs.StoreName, o)
+}
+
+// replyAnswer is the message sent after the customer's reply (confirmed, change, cancelled).
+func replyAnswer(fs flowSettings, o FullOrder, reply Reply) string {
+	switch reply {
+	case ReplyConfirm:
+		return renderMessage(orDefault(fs.ReplyConfirmed, defaultConfirmedTemplate), fs.StoreName, o)
+	case ReplyChange:
+		return renderMessage(orDefault(fs.ReplyChange, defaultChangeTemplate), fs.StoreName, o)
+	case ReplyCancel:
+		return renderMessage(orDefault(fs.ReplyCancelled, defaultCancelledTemplate), fs.StoreName, o)
 	}
-	return strings.NewReplacer("{name}", o.CustomerName, "{order}", o.OrderNumber, "{total}", o.Total.Format()).Replace(tpl)
+	return ""
 }
 
 // enqueue writes a WhatsApp message to the outbox, sent by koko-worker after this transaction commits.
-func (s *step) enqueue(kind, text string) error {
-	_, err := s.tx.Exec(s.ctx, `INSERT INTO whatsapp_outbox (tenant_id, order_id, kind, phone, text)
-		VALUES ($1, $2::uuid, $3, $4, $5)`, s.tid, s.order.ID, kind, IntlPhone(s.order.CustomerPhone), text)
+func (s *step) enqueue(kind, text string) error { return s.enqueueWithPoll(kind, text, nil) }
+
+// enqueueWithPoll also sends a poll right after the text (the confirmation request's answers).
+func (s *step) enqueueWithPoll(kind, text string, poll *Poll) error {
+	var pollJSON any
+	if poll != nil {
+		raw, err := json.Marshal(poll)
+		if err != nil {
+			return err
+		}
+		pollJSON = string(raw)
+	}
+	_, err := s.tx.Exec(s.ctx, `INSERT INTO whatsapp_outbox (tenant_id, order_id, kind, phone, text, poll)
+		VALUES ($1, $2::uuid, $3, $4, $5, $6::jsonb)`, s.tid, s.order.ID, kind, IntlPhone(s.order.CustomerPhone), text, pollJSON)
 	return err
 }
 
@@ -85,7 +106,7 @@ func stepSendConfirmation(s *step, _ ActionInput) error {
 		s.setConfirmation("send_failed", "تعذّر إرسال رسالة التأكيد: واتساب غير مربوط أو الرقم ليس عليه واتساب", func(c *ConfirmationCheck) { c.Channel = "whatsapp" })
 		return nil
 	}
-	if err := s.enqueue("confirmation", confirmationText(s.settings, s.order)); err != nil {
+	if err := s.enqueueWithPoll("confirmation", confirmationText(s.settings, s.order), &ReplyPoll); err != nil {
 		return err
 	}
 	sentAt := s.now.UTC().Format(time.RFC3339)
@@ -160,24 +181,45 @@ func applyReply(s *step, reply Reply, note string) error {
 			s.setConfirmation("call_needed", fmt.Sprintf("أكد العميل عبر واتساب، والطلب %s يحتاج اتصالًا هاتفيًا أيضًا", o.Total.Format()), nil)
 			return nil
 		}
-		return tryStep(s, func() error { return stepConfirm(s, ActionInput{Channel: "whatsapp"}) },
+		answered := false
+		err := tryStep(s, func() error {
+			if err := stepConfirm(s, ActionInput{Channel: "whatsapp"}); err != nil {
+				return err
+			}
+			answered = true
+			return nil
+		},
 			func(why string) {
 				s.setConfirmation("manual", "أكد العميل عبر واتساب، لكن "+why, nil)
 			})
+		if err != nil || !answered {
+			return err
+		}
+		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyConfirm))
 	case ReplyChange:
 		text := "طلب العميل تعديلًا عبر واتساب"
 		if note != "" {
 			text += ": " + note
 		}
 		s.setConfirmation("change_requested", text, func(c *ConfirmationCheck) { c.CustomerNote = note })
+		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyChange))
 	case ReplyCancel:
 		// The customer's own answer cancels the order automatically; if that fails the merchant decides.
-		return tryStep(s, func() error {
-			return stepCancel(s, ActionInput{Reason: "طلب العميل الإلغاء عبر واتساب", By: "auto"})
+		answered := false
+		err := tryStep(s, func() error {
+			if err := stepCancel(s, ActionInput{Reason: "طلب العميل الإلغاء عبر واتساب", By: "auto"}); err != nil {
+				return err
+			}
+			answered = true
+			return nil
 		},
 			func(why string) {
 				s.setConfirmation("declined", "طلب العميل إلغاء الطلب عبر واتساب، لكن "+why, nil)
 			})
+		if err != nil || !answered {
+			return err
+		}
+		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyCancel))
 	case ReplyStop:
 		s.setConfirmation("manual", "طلب العميل إيقاف الرسائل، فلن تُرسل له رسائل أخرى", nil)
 	}

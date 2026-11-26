@@ -28,7 +28,7 @@ const group = "koko-worker"
 
 // Sender hands a message to Koko Done (Client implements it).
 type Sender interface {
-	SendMessage(ctx context.Context, tenant, phone, text, ref string) error
+	SendMessage(ctx context.Context, tenant, phone, text, ref string, poll json.RawMessage) error
 }
 
 // Worker delivers the outbox and applies Koko Done's events.
@@ -88,7 +88,10 @@ func (w *Worker) Deliver(ctx context.Context) error {
 	return nil
 }
 
-type queued struct{ id, phone, text string }
+type queued struct {
+	id, phone, text string
+	poll            json.RawMessage // empty when the message has no poll
+}
 
 func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
@@ -116,7 +119,7 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		if room <= 0 {
 			return nil
 		}
-		rows, err := tx.Query(ctx, `SELECT id::text, phone, text FROM whatsapp_outbox WHERE tenant_id = $1 AND status = 'queued'
+		rows, err := tx.Query(ctx, `SELECT id::text, phone, text, poll FROM whatsapp_outbox WHERE tenant_id = $1 AND status = 'queued'
 			ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED`, tid, room)
 		if err != nil {
 			return err
@@ -124,7 +127,7 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		var batch []queued
 		for rows.Next() {
 			var q queued
-			if err := rows.Scan(&q.id, &q.phone, &q.text); err != nil {
+			if err := rows.Scan(&q.id, &q.phone, &q.text, &q.poll); err != nil {
 				rows.Close()
 				return err
 			}
@@ -133,7 +136,7 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		rows.Close()
 		for _, q := range batch {
 			// Koko Done queues and paces the sending itself; the outbox id comes back on the result event.
-			if err := w.sender.SendMessage(ctx, tid.String(), q.phone, q.text, q.id); err != nil {
+			if err := w.sender.SendMessage(ctx, tid.String(), q.phone, q.text, q.id, q.poll); err != nil {
 				_, _ = tx.Exec(ctx, `UPDATE whatsapp_outbox SET attempts = attempts + 1, error = $3 WHERE tenant_id = $1 AND id::text = $2`, tid, q.id, err.Error())
 				return nil // Koko Done unreachable: try again next tick
 			}
