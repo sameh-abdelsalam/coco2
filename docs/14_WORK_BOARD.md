@@ -19,7 +19,7 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code | WhatsApp messages: formatted templates, automatic replies, poll to answer | `services/koko-done/*`, `services/api/internal/orders/confirmation.go`, `internal/orders/settings.go`, `internal/whatsapp/*`, new migration `0014`, `settings/ConfirmationSettings.tsx`, `settings/whatsapp/*`, `lib/order-flow/confirmation.ts`, `lib/settings-store.ts` | 2026-11-26 | Plan: "WhatsApp messages plan" below |
+| Claude Code | WhatsApp messages: formatted templates, automatic answers, poll | `orders/messages.go`, answers queued in the reply's transaction, outbox `poll` (migration `0014`), Koko Done `poll.go` (sends the poll, vote becomes reply 1/2/3), dashboard `order-flow/messages.ts` and `settings/whatsapp/MessageTemplates.tsx`; release `b643818` | Go tests on local PostgreSQL (all packages), Koko Done tests, tsc and build; on the server all services active, migration 0014, no errors |
 | Claude Code | WhatsApp link screen on the dashboard | `src/lib/api/whatsapp-api.ts`, `settings/whatsapp/WhatsAppQrDialog.tsx`, Settings > تأكيد الطلبات (live QR, status, unlink), live status instead of `WHATSAPP_CONNECTED`; release `76d46b7` | tsc and build; on the server koko-done, api and worker active and a QR is issued (throwaway store, removed) |
 
 ## Free to take (next phases, in order)
@@ -32,7 +32,7 @@ Rules:
 
 - Start here: `plans/handoffs/HANDOFF_koko-live_2026-11-26.md`.
 - Branch `local/backend`, pushed; PR #7 open into `main`, not merged.
-- Production runs release `76d46b7` (adds the WhatsApp link screen): all pages on the API, sign-up by email code, manager approval by
+- Production runs release `b643818` (WhatsApp link screen, formatted messages with answers and a poll): all pages on the API, sign-up by email code, manager approval by
   authenticator codes with its dashboard screens. Deploy with `bash deploy/deploy-api.sh`.
 - Next: try the manager approval screens in a browser (QR link, code window on an employee delete, audit
   log), then the items under "Free to take".
@@ -72,7 +72,7 @@ Steps:
 3. [x] Koko Done: send a poll after the text (`BuildPollCreation`), decrypt poll votes (`DecryptPollVote`) and
    publish them as a reply "1"/"2"/"3"; deploy with `bash deploy/deploy-koko-done.sh`.
 4. [x] Dashboard: template editors with a live WhatsApp-style preview; same defaults in sample mode.
-5. [ ] Tests (reply text, poll mapping), checks, deploy API and Koko Done, docs.
+5. [x] Tests (message text, reply answers and poll in the outbox, vote mapping), all checks, Koko Done and release `b643818` deployed, docs. Left: try it with a real linked number.
 
 ## Done
 

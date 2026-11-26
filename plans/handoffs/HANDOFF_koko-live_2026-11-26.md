@@ -8,9 +8,9 @@ Reply to the owner in Arabic.
 
 - Branch `local/backend`, pushed to GitHub, pull request #7 open into `main` (not merged; GitHub shows
   no CI checks on it). Last commit at the time of writing: `97196d5`.
-- Production server runs release `76d46b7` (the running commit is in `/opt/koko/RELEASE`):
+- Production server runs release `b643818` (the running commit is in `/opt/koko/RELEASE`):
   - Dashboard: https://dashboard.kokoorders.online (API mode, `VITE_API_URL=/api/v1`).
-  - API behind nginx at `/api/v1`, health at `/healthz`. Migrations ran up to `0013_manager_auth_batch`.
+  - API behind nginx at `/api/v1`, health at `/healthz`. Migrations ran up to `0014_whatsapp_poll`.
   - `koko-api`, `koko-worker` and `koko-done` run as systemd services.
 - Deploy: `bash deploy/deploy-api.sh [commit]` from `D:/koko` in Git Bash. It builds the API, worker
   and dashboard from one commit in a clean copy (uncommitted work is never shipped; font files are
@@ -42,7 +42,9 @@ Reply to the owner in Arabic.
 
 0. WhatsApp: the link screen is live (Settings > تأكيد الطلبات: live QR from Koko Done, status with the
    number and queued messages, unlink). Next: the owner scans with a real number, then send a test order and
-   check the confirmation message and the customer reply "1". Cart recovery messages are not sent by the
+   check the confirmation message, the poll, and the answer after a vote or a typed 1/2/3. Messages are
+   templates (Settings > تأكيد الطلبات, defaults in `orders/messages.go` and `order-flow/messages.ts`, keep
+   both and Koko Done's `defaultPollOptions` in step). Real buttons need the official Cloud API (later). Cart recovery messages are not sent by the
    server yet (no store front writes carts).
 
 1. Manager approval dashboard screens: done by the side session (commit `7ea31d9`) and live. Not tried in a browser yet: check linking with a QR code, the code window for an employee delete, and the audit log in Settings > موافقة المدير.
