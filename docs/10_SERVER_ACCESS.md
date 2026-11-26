@@ -54,6 +54,17 @@ Running: nginx, PostgreSQL, Redis, koko-done, Postfix, OpenDKIM, fail2ban.
 Not running yet (no binary uploaded): koko-api, koko-worker. The dashboard build is not deployed
 (`/var/www/koko/dashboard` is empty); only `koko-done` is in `/opt/koko/bin`.
 
+## Live release (2026-11-26, owner's yes)
+
+Deployed with `bash deploy/deploy-api.sh` (builds API, worker and dashboard from one commit in a clean
+copy, uploads, keeps the previous release as `.old` / `dashboard.old`, restarts, health check). The
+running commit is in `/opt/koko/RELEASE`. First release: `6d2ac55` (orders backend O1-O7 and O8 part 1).
+- `https://dashboard.kokoorders.online` serves the dashboard in API mode (`VITE_API_URL=/api/v1`); `/healthz` 200, the API answers.
+- Migrations ran up to `0011_whatsapp`. No store account exists yet: the owner creates it through `POST /api/v1/auth/register`.
+- Not done yet, by the owner's choice (2026-11-26): off-server backups with a tested restore, and monitoring with alerts. Required before real orders.
+- Known gap: returns, collections, damaged, customers, products, categories, discounts, payment and shipping apps and settings still show sample data in this release (O8 part 2 is in progress).
+- `/api/v1/auth/register` is open to anyone; anyone can create a store account.
+
 ## GitHub copy
 
 The whole project (frontend, backend, deploy scripts, docs) is pushed to GitHub so other
