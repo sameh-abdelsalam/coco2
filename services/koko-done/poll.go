@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"log"
 	"strconv"
 	"sync"
 	"time"
@@ -82,7 +83,9 @@ func (m *manager) onPollVote(s *session, e *events.Message) {
 	defer cancel()
 	vote, err := s.client.DecryptPollVote(ctx, e)
 	if err != nil {
-		return // not one of our polls, or its key is gone
+		// Not one of our polls, or its key is unknown. Logged without the vote or the number.
+		log.Printf("tenant %s: poll vote not read: %v", s.tenant, err)
+		return
 	}
 	pollID := e.Message.GetPollUpdateMessage().GetPollCreationMessageKey().GetID()
 	choice := choiceOf(m.polls.optionsOf(pollID), vote.GetSelectedOptions())
@@ -95,4 +98,27 @@ func (m *manager) onPollVote(s *session, e *events.Message) {
 		MsgID: info.ID, ReplyTo: pollID,
 	})
 	_ = s.client.MarkRead(ctx, []types.MessageID{info.ID}, time.Now(), info.Chat, info.Sender)
+}
+
+// keepPollSecret saves the poll's key under the customer's phone and hidden (LID) addresses and
+// ours. WhatsApp may send the vote from the customer's LID while the poll went to their phone
+// number; whatsmeow saves the key only under the address it sent to, so without this the vote
+// cannot be read.
+func keepPollSecret(ctx context.Context, cli *whatsmeow.Client, to types.JID, id types.MessageID, secret []byte) {
+	if len(secret) == 0 {
+		return
+	}
+	chats := []types.JID{to.ToNonAD()}
+	if lid, err := cli.Store.LIDs.GetLIDForPN(ctx, to); err == nil && !lid.IsEmpty() {
+		chats = append(chats, lid.ToNonAD())
+	}
+	senders := []types.JID{cli.Store.GetJID().ToNonAD()}
+	if own := cli.Store.GetLID(); !own.IsEmpty() {
+		senders = append(senders, own.ToNonAD())
+	}
+	for _, chat := range chats {
+		for _, sender := range senders {
+			_ = cli.Store.MsgSecrets.PutMessageSecret(ctx, chat, sender, id, secret)
+		}
+	}
 }

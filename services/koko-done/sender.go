@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 	"math/rand/v2"
 	"sync"
 	"time"
@@ -123,8 +124,14 @@ func (snd *sender) send(j sendJob) (string, error) {
 	// The answers as a poll. If it fails the text already says to type 1, 2 or 3, so the send still counts.
 	if j.Poll != nil && j.Poll.Question != "" && len(j.Poll.Options) >= 2 {
 		time.Sleep(time.Second + time.Duration(rand.Int64N(int64(time.Second))))
-		if pr, err := cli.SendMessage(ctx, to, cli.BuildPollCreation(j.Poll.Question, j.Poll.Options, 1)); err == nil && snd.poll != nil {
-			snd.poll(pr.ID, j.Poll.Options)
+		poll := cli.BuildPollCreation(j.Poll.Question, j.Poll.Options, 1)
+		if pr, err := cli.SendMessage(ctx, to, poll); err == nil {
+			if snd.poll != nil {
+				snd.poll(pr.ID, j.Poll.Options)
+			}
+			keepPollSecret(ctx, cli, to, pr.ID, poll.GetMessageContextInfo().GetMessageSecret())
+		} else {
+			log.Printf("tenant %s: poll not sent: %v", snd.s.tenant, err)
 		}
 	}
 	return resp.ID, nil
