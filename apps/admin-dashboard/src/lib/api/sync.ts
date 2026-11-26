@@ -2,6 +2,7 @@ import { loadOrders, refreshOrder } from '@/lib/api/orders-api';
 import { loadRecords } from '@/lib/api/records';
 import { loadIntegrations } from '@/lib/api/integrations-api';
 import { loadSettings } from '@/lib/api/settings-api';
+import { refreshWhatsApp } from '@/lib/api/whatsapp-api';
 import { remoteCategories } from '@/lib/categories-store';
 import { remoteProducts } from '@/lib/products-store';
 import { remoteCustomers } from '@/lib/customers-store';
@@ -32,7 +33,7 @@ const sideData = () =>
 
 /** Everything the dashboard shows, loaded once after sign-in (and after the stream reconnects). */
 export async function loadAllData() {
-  await Promise.all([loadOrders(), loadSettings(), loadRecords(remoteCategories), sideData()]);
+  await Promise.all([loadOrders(), loadSettings(), loadRecords(remoteCategories), sideData(), refreshWhatsApp()]);
 }
 
 let timer: number | undefined;
