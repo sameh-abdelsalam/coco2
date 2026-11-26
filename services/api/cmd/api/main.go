@@ -24,6 +24,7 @@ import (
 	"koko/services/api/internal/events"
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/mail"
+	"koko/services/api/internal/managerauth"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
@@ -89,6 +90,15 @@ func main() {
 	cartsHandler := carts.NewHandler(carts.NewStore(pool))
 	settingsHandler := settings.NewHandler(settings.NewStore(pool))
 	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
+	// Manager approval: an employee's sensitive action needs a code from a linked manager's
+	// authenticator app; a store with no linked manager keeps the owner's PIN.
+	managerStore, err := managerauth.NewStore(pool, cfg.AppSecret)
+	if err != nil {
+		log.Error("manager approval setup failed", "error", err)
+		os.Exit(1)
+	}
+	managerGate := managerauth.NewGate(managerStore, authHandler, "/api/v1/admin")
+	managerHandler := managerauth.NewHandler(managerStore)
 	// Live dashboard stream: every server LISTENs to the changes all servers commit.
 	hub := events.NewHub()
 	go hub.Listen(ctx, pool, log)
@@ -128,7 +138,10 @@ func main() {
 			r.Route("/admin", func(r chi.Router) {
 				// A write sent again with the same Idempotency-Key gets the first answer back.
 				r.Use(idempotency.Middleware(pool, auth.TenantID))
+				// Every protected action (managerauth.Protected) stops here until it is approved.
+				r.Use(managerGate.Middleware)
 				r.Post("/pin/verify", authHandler.VerifyOwnerPIN)
+				managerHandler.Routes(r) // has its own owner-only group
 				catalogHandler.Routes(r)
 				customersHandler.Routes(r)
 				discountsHandler.Routes(r)
