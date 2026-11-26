@@ -19,22 +19,25 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
+| Claude Code (side session) | Manager approval dashboard screens (link with QR, code window, audit log) | `apps/admin-dashboard/src/lib/api/client.ts`, `src/lib/api/records.ts`, `src/lib/api/orders-api.ts`, `src/lib/api/manager-auth-api.ts` (new), `src/components/common/PinGate.tsx`, `src/components/common/ApprovalPrompt.tsx` (new), `src/components/settings/SettingsPage.tsx`, `src/components/settings/manager-auth/*` (new), `src/App.tsx`, `package.json`; backend `internal/managerauth/*`, migration `0013` | 2026-11-26 | |
 
 ## Free to take (next phases, in order)
 
-- O8 part 2 (Claude Code next): returns, collections, damaged, customers, products, categories, discounts, integrations and settings on the API (needs a settings route in the backend), carrier assignment and label log on the order page.
+- Order page on the API: the carrier picked before shipping and the "label printed" log line.
+- Cart recovery message settings on the API (`recoverySettingsStore`, lost on refresh today).
+- Off-server backups with a tested restore, and monitoring with alerts (owner deferred; remind before real orders).
 
-## State at end of session (2026-11-26)
+## State at end of session (2026-11-26, owner switching accounts)
 
-- Branch `local/backend`, all local, nothing pushed after GitHub PR #6. Backend O1-O7 done; O8 part 1 done.
-- Next, in order: O8 part 2 (returns, collections, damaged, customers, products, categories, discounts,
-  integrations on the API; a settings route in the backend; carrier pick and label log on the order page),
-  then push to GitHub, then the owner's deferred items (repo private, instinct read-only, auto deploy),
-  then O9 (deploy, off-server backups with tested restore, monitoring).
+- Start here: `plans/handoffs/HANDOFF_koko-live_2026-11-26.md`.
+- Branch `local/backend`, pushed; PR #7 open into `main`, not merged.
+- Production runs release `2baa508`: all pages on the API, sign-up by email code, manager approval by
+  authenticator codes in the backend. Deploy with `bash deploy/deploy-api.sh`.
+- Open: the manager approval dashboard screens (side session above, uncommitted at the time of writing).
+  Until they ship, employees cannot delete customers, products, categories, discounts, returns, damaged
+  goods or carts in production (owners are not affected).
 - Run locally: `bash tools/testdb.sh start`, launch `koko-api` and `admin-dashboard-api`, open localhost:5190,
   test account in `.tools/dev-account.txt`.
-- Full session detail: `plans/handoffs/HANDOFF_orders-backend-o0-o3_2026-11-26.md` (O4-O8 are in
-  `docs/BACKEND_PROGRESS_LOG.md` and `docs/07_CURRENT_STATE.md`).
 
 ## Done
 
