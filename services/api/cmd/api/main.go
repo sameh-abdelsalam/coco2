@@ -35,6 +35,7 @@ import (
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/returns"
 	"koko/services/api/internal/settings"
+	"koko/services/api/internal/storefront"
 	"koko/services/api/internal/storekeys"
 	"koko/services/api/internal/team"
 	"koko/services/api/internal/uploads"
@@ -81,9 +82,11 @@ func main() {
 	limiter := ratelimit.NewRedisLimiter(rdb)
 	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
 	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), cfg.PublicURL)
-	catalogHandler := catalog.NewHandler(catalog.NewPGStore(pool))
+	catalogStore := catalog.NewPGStore(pool)
+	catalogHandler := catalog.NewHandler(catalogStore)
 	customersHandler := customers.NewHandler(customers.NewPGStore(pool))
-	discountsHandler := discounts.NewHandler(discounts.NewPGStore(pool))
+	discountsStore := discounts.NewPGStore(pool)
+	discountsHandler := discounts.NewHandler(discountsStore)
 	ordersStore := orders.NewStore(pool)
 	integrationsStore := integrations.NewPGStore(pool)
 	ordersStore.SetCarrierBilling(integrationsStore) // shipping prices and carrier accounts (O5)
@@ -95,7 +98,8 @@ func main() {
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
 	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
 	cartsHandler := carts.NewHandler(carts.NewStore(pool))
-	settingsHandler := settings.NewHandler(settings.NewStore(pool))
+	settingsStore := settings.NewStore(pool)
+	settingsHandler := settings.NewHandler(settingsStore)
 	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
 	// Authenticator approval: a team member's sensitive action needs a code from a linked manager's
 	// authenticator app; with none linked only the owner may do it (no PIN since 2026-11-26).
@@ -112,6 +116,8 @@ func main() {
 	// Any store, in any language, reaches koko with its key (storefront plan S1).
 	storeKeys := storekeys.NewStore(pool)
 	storeKeysHandler := storekeys.NewHandler(storeKeys)
+	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
+	storefrontHandler := storefront.NewHandler(storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore), limiter)
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
 	var imageStore uploads.Putter
 	if cfg.Images.Ready() {
@@ -161,6 +167,7 @@ func main() {
 			r.Use(storekeys.CORS)
 			r.Use(storekeys.RequireStore(storeKeys, limiter))
 			storeKeysHandler.StorefrontRoutes(r)
+			storefrontHandler.Routes(r)
 		})
 
 		r.Group(func(r chi.Router) {

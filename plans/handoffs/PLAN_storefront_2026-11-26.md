@@ -91,7 +91,9 @@ the whole order flow work for every store without any extra work on the store's 
 - Dashboard: `ImagePicker`, `ProductImagesStep` and the category image upload first and save the
   returned address (upload progress with `DotsSpinner`, errors under the field).
 
-### S2. Core storefront routes (the "door")
+### S2. Core storefront routes (the "door") (done 2026-11-26, `internal/storefront`)
+- As built: as below, with the customer's ad source left for S5 (orders say "بدون إعلان" for now)
+  and customer accounts postponed (owner decision 5).
 - `GET /storefront/config`: name, logo, announcement, contact and social links, style, active
   payment methods (with wallet numbers and deposit rule), active shipping methods with prices per
   governorate and area, free-shipping threshold, policies.

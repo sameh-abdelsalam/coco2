@@ -1,0 +1,219 @@
+package storefront
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/platform/ratelimit"
+	"koko/services/api/internal/storekeys"
+)
+
+// Handler serves /api/v1/storefront/* behind storekeys.RequireStore.
+type Handler struct {
+	svc     *Service
+	limiter ratelimit.Limiter
+}
+
+func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
+	return &Handler{svc: svc, limiter: limiter}
+}
+
+func (h *Handler) Routes(r chi.Router) {
+	r.Get("/config", h.config)
+	r.Get("/categories", h.categories)
+	r.Get("/products", h.products)
+	r.Get("/products/{ref}", h.product)
+	r.Post("/carts", h.createCart)
+	r.Get("/carts/{id}", h.getCart)
+	r.Patch("/carts/{id}", h.updateCart)
+	r.With(h.limit("checkout", 20, time.Hour)).Post("/carts/{id}/checkout", h.checkout)
+	r.With(h.limit("track", 60, 10*time.Minute)).Get("/orders/{number}", h.trackOrder)
+	r.With(h.limit("track", 60, 10*time.Minute)).Post("/orders/{number}/transfer-reference", h.transferReference)
+}
+
+// limit counts per visitor address and store, on top of the store-wide limit, for the routes a
+// script could abuse (placing orders, guessing order numbers).
+func (h *Handler) limit(name string, n int, window time.Duration) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if h.limiter != nil {
+				key := "sf:" + name + ":" + storekeys.TenantID(r).String() + ":" + r.RemoteAddr
+				if ok, _, retry, err := h.limiter.Allow(r.Context(), key, n, window); err == nil && !ok {
+					w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
+					httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة، حاول بعد قليل.", nil)
+					return
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func writeError(w http.ResponseWriter, err error) {
+	var ce *CheckoutError
+	var ve *orders.ValidationError
+	var se *orders.StepError
+	switch {
+	case errors.As(err, &se):
+		httpx.Error(w, http.StatusUnprocessableEntity, "step_refused", se.Message, nil)
+	case errors.As(err, &ce):
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع بيانات الطلب.", ce.Fields)
+	case errors.As(err, &ve):
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع بيانات الطلب.", ve.Fields)
+	case errors.Is(err, ErrNotFound), errors.Is(err, orders.ErrNotFound):
+		httpx.Error(w, http.StatusNotFound, "not_found", "غير موجود.", nil)
+	case errors.Is(err, ErrInvalidCart):
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع السلة.", map[string]string{"items": "الكمية من 1 إلى 99 لكل منتج، و50 منتجًا على الأكثر."})
+	case errors.Is(err, ErrCartOrdered):
+		httpx.Error(w, http.StatusConflict, "cart_ordered", "تم إرسال هذه السلة كطلب بالفعل، ابدأ سلة جديدة.", nil)
+	case errors.Is(err, ErrStoreClosed):
+		httpx.Error(w, http.StatusServiceUnavailable, "store_closed", "المتجر لا يستقبل طلبات الآن.", nil)
+	default:
+		httpx.Internal(w)
+	}
+}
+
+func (h *Handler) config(w http.ResponseWriter, r *http.Request) {
+	c, err := h.svc.Config(r.Context(), storekeys.TenantID(r))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, c)
+}
+
+func (h *Handler) categories(w http.ResponseWriter, r *http.Request) {
+	list, err := h.svc.Categories(r.Context(), storekeys.TenantID(r))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+}
+
+func (h *Handler) products(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	page, _ := strconv.Atoi(q.Get("page"))
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	res, err := h.svc.Products(r.Context(), storekeys.TenantID(r), ProductQuery{Category: q.Get("category"), Search: q.Get("q"), Sort: q.Get("sort"), Page: page, Limit: limit})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, res)
+}
+
+func (h *Handler) product(w http.ResponseWriter, r *http.Request) {
+	p, err := h.svc.Product(r.Context(), storekeys.TenantID(r), chi.URLParam(r, "ref"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, p)
+}
+
+func cartID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "السلة غير موجودة.", nil)
+		return uuid.Nil, false
+	}
+	return id, true
+}
+
+func (h *Handler) createCart(w http.ResponseWriter, r *http.Request) {
+	var p CartPatch
+	if r.ContentLength != 0 {
+		if err := httpx.DecodeJSON(r, &p, 64<<10); err != nil {
+			httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+			return
+		}
+	}
+	c, err := h.svc.CreateCart(r.Context(), storekeys.TenantID(r), p)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, c)
+}
+
+func (h *Handler) getCart(w http.ResponseWriter, r *http.Request) {
+	id, ok := cartID(w, r)
+	if !ok {
+		return
+	}
+	c, err := h.svc.GetCart(r.Context(), storekeys.TenantID(r), id)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, c)
+}
+
+func (h *Handler) updateCart(w http.ResponseWriter, r *http.Request) {
+	id, ok := cartID(w, r)
+	if !ok {
+		return
+	}
+	var p CartPatch
+	if err := httpx.DecodeJSON(r, &p, 64<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	c, err := h.svc.UpdateCart(r.Context(), storekeys.TenantID(r), id, p)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, c)
+}
+
+func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
+	id, ok := cartID(w, r)
+	if !ok {
+		return
+	}
+	var in CheckoutInput
+	if err := httpx.DecodeJSON(r, &in, 16<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	res, err := h.svc.Checkout(r.Context(), storekeys.TenantID(r), id, in)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, res)
+}
+
+func (h *Handler) trackOrder(w http.ResponseWriter, r *http.Request) {
+	t, err := h.svc.TrackOrder(r.Context(), storekeys.TenantID(r), chi.URLParam(r, "number"), r.URL.Query().Get("phone"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, t)
+}
+
+func (h *Handler) transferReference(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Phone     string `json:"phone"`
+		Reference string `json:"reference"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	if err := h.svc.SubmitTransferReference(r.Context(), storekeys.TenantID(r), chi.URLParam(r, "number"), req.Phone, req.Reference); err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]string{"message": "تم استلام رقم العملية، وجارٍ التحقق من التحويل."})
+}

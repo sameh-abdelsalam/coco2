@@ -1,0 +1,178 @@
+package storefront
+
+import (
+	"sort"
+	"strings"
+
+	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/platform/money"
+)
+
+// What a store may show of the catalog. Purchase cost, exact stock and hidden or draft records
+// never leave the server: each public type lists exactly what is sent.
+
+// Category is a published category.
+type Category struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Slug        string `json:"slug"`
+	Description string `json:"description,omitempty"`
+	Image       string `json:"image,omitempty"`
+}
+
+// Availability of a variant: in stock, a few left, or sold out.
+const (
+	InStock  = "in_stock"
+	LowStock = "low_stock"
+	SoldOut  = "sold_out"
+)
+
+// Variant is one buyable choice of a product (a product without variants has one, unnamed).
+type Variant struct {
+	ID             string          `json:"id"`
+	Name           string          `json:"name"`
+	Price          money.Piasters  `json:"price"`
+	CompareAtPrice *money.Piasters `json:"compareAtPrice,omitempty"`
+	Image          string          `json:"image,omitempty"`
+	Availability   string          `json:"availability"`
+}
+
+// Product is a published product.
+type Product struct {
+	ID          string                    `json:"id"`
+	Number      string                    `json:"number"`
+	Name        string                    `json:"name"`
+	Category    string                    `json:"category"`
+	Description string                    `json:"description,omitempty"`
+	Image       string                    `json:"image,omitempty"`
+	Images      []string                  `json:"images"`
+	HasVariants bool                      `json:"hasVariants"`
+	Variants    []Variant                 `json:"variants"`
+	PriceFrom   money.Piasters            `json:"priceFrom"`
+	Available   bool                      `json:"available"`
+	StorePage   *catalog.ProductStorePage `json:"storePage,omitempty"`
+}
+
+func availability(stock int) string {
+	switch {
+	case stock <= 0:
+		return SoldOut
+	case stock <= catalog.LowStockLimit:
+		return LowStock
+	default:
+		return InStock
+	}
+}
+
+func publicCategories(all []catalog.Category) []Category {
+	out := []Category{}
+	for _, c := range all {
+		if c.Status == "hidden" {
+			continue
+		}
+		out = append(out, Category{ID: c.ID, Name: c.Name, Slug: c.Slug, Description: c.Description, Image: c.Image})
+	}
+	return out
+}
+
+// visibleCategory: products of a hidden category are not shown either.
+func hiddenCategoryNames(all []catalog.Category) map[string]bool {
+	hidden := map[string]bool{}
+	for _, c := range all {
+		if c.Status == "hidden" {
+			hidden[c.Name] = true
+		}
+	}
+	return hidden
+}
+
+func publicProduct(p catalog.Product) Product {
+	out := Product{ID: p.ID, Number: p.Number, Name: p.Name, Category: p.Category, Description: p.Description, Image: p.Image,
+		Images: append([]string{}, p.Images...), HasVariants: p.HasVariants != nil && *p.HasVariants, StorePage: p.StorePage, Variants: []Variant{}}
+	if out.Image == "" && len(out.Images) > 0 {
+		out.Image = out.Images[0]
+	}
+	for i, v := range p.Variants {
+		pv := Variant{ID: v.ID, Name: v.Name, Price: v.Price, CompareAtPrice: v.CompareAtPrice, Image: v.Image, Availability: availability(v.Stock)}
+		out.Variants = append(out.Variants, pv)
+		if i == 0 || v.Price < out.PriceFrom {
+			out.PriceFrom = v.Price
+		}
+		if pv.Availability != SoldOut {
+			out.Available = true
+		}
+	}
+	return out
+}
+
+// ProductQuery filters and pages the product list.
+type ProductQuery struct {
+	Category string // category name or slug
+	Search   string
+	Sort     string // newest (default) | price_asc | price_desc
+	Page     int
+	Limit    int
+}
+
+// ProductPage is one page of products with the total count.
+type ProductPage struct {
+	Data  []Product `json:"data"`
+	Page  int       `json:"page"`
+	Limit int       `json:"limit"`
+	Total int       `json:"total"`
+}
+
+func listProducts(products []catalog.Product, categories []catalog.Category, q ProductQuery) ProductPage {
+	hidden := hiddenCategoryNames(categories)
+	catName := ""
+	if q.Category != "" {
+		for _, c := range categories {
+			if c.Slug == q.Category || c.Name == q.Category || c.ID == q.Category {
+				catName = c.Name
+			}
+		}
+		if catName == "" {
+			catName = q.Category
+		}
+	}
+	search := strings.ToLower(strings.TrimSpace(q.Search))
+	list := []Product{}
+	for _, p := range products {
+		if p.Status == "draft" || hidden[p.Category] || (catName != "" && p.Category != catName) {
+			continue
+		}
+		if search != "" && !strings.Contains(strings.ToLower(p.Name+" "+p.Description), search) {
+			continue
+		}
+		list = append(list, publicProduct(p))
+	}
+	switch q.Sort {
+	case "price_asc":
+		sort.SliceStable(list, func(i, j int) bool { return list[i].PriceFrom < list[j].PriceFrom })
+	case "price_desc":
+		sort.SliceStable(list, func(i, j int) bool { return list[i].PriceFrom > list[j].PriceFrom })
+	}
+	if q.Limit < 1 || q.Limit > 100 {
+		q.Limit = 24
+	}
+	if q.Page < 1 {
+		q.Page = 1
+	}
+	page := ProductPage{Page: q.Page, Limit: q.Limit, Total: len(list), Data: []Product{}}
+	start := (q.Page - 1) * q.Limit
+	if start < len(list) {
+		page.Data = list[start:min(start+q.Limit, len(list))]
+	}
+	return page
+}
+
+// findProduct returns a published product by id or number, or false.
+func findProduct(products []catalog.Product, categories []catalog.Category, ref string) (catalog.Product, bool) {
+	hidden := hiddenCategoryNames(categories)
+	for _, p := range products {
+		if (p.ID == ref || p.Number == ref) && p.Status != "draft" && !hidden[p.Category] {
+			return p, true
+		}
+	}
+	return catalog.Product{}, false
+}
