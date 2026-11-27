@@ -10,7 +10,8 @@ TEST=koko_restore_test
 sudo -u postgres dropdb --if-exists "$TEST"
 sudo -u postgres createdb "$TEST"
 trap 'sudo -u postgres dropdb --if-exists "$TEST"' EXIT
-sudo -u postgres pg_restore --no-owner -d "$TEST" "$DUMP"
+# The backup folder is root-only, so the dump is read here and given to postgres on stdin.
+sudo -u postgres pg_restore --no-owner -d "$TEST" < "$DUMP"
 
 for t in stores orders customers products; do
   live=$(sudo -u postgres psql -Atqd koko -c "select count(*) from $t" 2>/dev/null || echo skip)

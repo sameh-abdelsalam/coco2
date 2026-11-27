@@ -36,3 +36,4 @@ elif [ -s "$STATE/last" ]; then
   send "koko: عاد كل شيء للعمل" "كل الفحوصات سليمة الآن. الوقت: $(date -u '+%F %T') UTC"
   : > "$STATE/last"
 fi
+exit 0
