@@ -8,6 +8,8 @@ import { cn } from 'cn';
  * In an accordion cell pass `chevron` (with `open`): the arrow is drawn right after the label,
  * inside the reserved space, so text and arrow stay together and centered under the column
  * title (owner, 2026-11-26); the cell's own arrow is then hidden (`AccordionCell chevronInside`).
+ *
+ * `singleLine` keeps every label on one line in smaller text (payment statuses, owner 2026-11-28).
  */
 export function StableBadge({
   label,
@@ -15,12 +17,14 @@ export function StableBadge({
   colorClass,
   chevron = false,
   open = false,
+  singleLine = false,
 }: {
   label: string;
   labels: readonly string[];
   colorClass?: string;
   chevron?: boolean;
   open?: boolean;
+  singleLine?: boolean;
 }) {
   const arrow = (visible: boolean) =>
     chevron && (
@@ -33,14 +37,14 @@ export function StableBadge({
       />
     );
   return (
-    <span className={cn('inline-grid max-w-[9rem] text-xs font-bold text-center leading-tight', colorClass ?? 'text-[#1E2022]')}>
+    <span className={cn('inline-grid text-center leading-tight', singleLine ? 'text-[10px]' : 'max-w-[9rem] text-xs font-bold', colorClass ?? 'text-[#1E2022]')}>
       {labels.map((l) => (
-        <span key={l} aria-hidden="true" className="invisible [grid-area:1/1] inline-flex items-center justify-center gap-1 whitespace-normal">
+        <span key={l} aria-hidden="true" className={cn('invisible [grid-area:1/1] inline-flex items-center justify-center gap-1', singleLine ? 'whitespace-nowrap' : 'whitespace-normal')}>
           {l}
           {arrow(false)}
         </span>
       ))}
-      <span className="[grid-area:1/1] inline-flex items-center justify-center gap-1 whitespace-normal self-center">
+      <span className={cn('[grid-area:1/1] inline-flex items-center justify-center gap-1 self-center', singleLine ? 'whitespace-nowrap' : 'whitespace-normal')}>
         {label}
         {arrow(true)}
       </span>
