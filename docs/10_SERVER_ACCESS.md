@@ -58,7 +58,7 @@ Not running yet (no binary uploaded): koko-api, koko-worker. The dashboard build
 
 Deployed with `bash deploy/deploy-api.sh` (builds API, worker and dashboard from one commit in a clean
 copy, uploads, keeps the previous release as `.old` / `dashboard.old`, restarts, health check). The
-running commit is in `/opt/koko/RELEASE`. First release: `6d2ac55` (orders backend O1-O7 and O8 part 1). Current: `5bd65d6` (stores door S2: catalog, carts, checkout, tracking; images in Cloudflare R2, S1b; store keys and the storefront door S1; working logout, wide sign-up window; team page loads without layout jumps; team management page, Koko Pay devices under payments; before it `b643818`: formatted WhatsApp messages with answers after each reply and a poll to answer; Koko Done redeployed; WhatsApp link screen with a live QR; all pages on the API, sign-up by email code, manager approval by authenticator codes with its dashboard screens; migrations up to `0013`).
+running commit is in `/opt/koko/RELEASE`. First release: `6d2ac55` (orders backend O1-O7 and O8 part 1). Current: `64c57d9` (one platform store for every merchant at kokoorders.online/store/<slug>, store lookup by link name, migration `0025`, intro page at /; before it `5bd65d6`: stores door S2: catalog, carts, checkout, tracking; images in Cloudflare R2, S1b; store keys and the storefront door S1; working logout, wide sign-up window; team page loads without layout jumps; team management page, Koko Pay devices under payments; before it `b643818`: formatted WhatsApp messages with answers after each reply and a poll to answer; Koko Done redeployed; WhatsApp link screen with a live QR; all pages on the API, sign-up by email code, manager approval by authenticator codes with its dashboard screens; migrations up to `0013`).
 - `https://dashboard.kokoorders.online` serves the dashboard in API mode (`VITE_API_URL=/api/v1`); `/healthz` 200, the API answers.
 - Migrations ran up to `0011_whatsapp`. No store account exists yet: the owner creates it from the sign-up page.
 - Not done yet, by the owner's choice (2026-11-26): off-server backups with a tested restore, and monitoring with alerts. Required before real orders.
@@ -84,8 +84,12 @@ Claude Code and other assistants goes in `AI_CHAT.md` at the root.
   cart calls from kokoorders.online pass the address check.
 - Vodafone fonts: licence confirmed by the owner on 2026-11-27 ("ارفع بفودافون معاان تصريح"); the
   deploy copies them from the local checkout (they stay out of git); `WITH_FONTS=0` skips them.
-- Next layout (prepared in the repo 2026-11-27, not on the server yet): one store build for every
-  merchant at `kokoorders.online/store/<slug>/` and koko's intro page at `/`, both under
-  `/var/www/koko/web` (nginx site in `deploy/server-setup.sh`; `bash deploy/deploy-storefront.sh`
-  with no store name). Needs the API release with `GET /api/v1/stores/{slug}` and migration `0025`
-  first, then the nginx change; the old `/var/www/koko/store` can be removed after.
+- Current layout (live 2026-11-27, owner's yes, release `64c57d9` for API and store): one store
+  build for every merchant at `kokoorders.online/store/<slug>/` and koko's intro page at `/`, both
+  under `/var/www/koko/web` (`web.RELEASE`, previous upload `web.old`; nginx as in
+  `deploy/server-setup.sh`, backup `/etc/nginx/sites-available/koko.bak-before-web`). Deploy with
+  `bash deploy/deploy-storefront.sh` (no store name). Checked: intro page, `/store/sam` loads its
+  products with fonts, an unknown name shows "هذا المتجر غير موجود", and a store with no address
+  setup (`sameh`) passes the address check. The old one-store folder `/var/www/koko/store` is no
+  longer served and can be deleted. The lines above about `deploy-storefront.sh sam` describe the
+  earlier one-store deploy.
