@@ -93,7 +93,7 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
 - `bash deploy/deploy-koko-done.sh`: builds Koko Done, uploads, restarts, health check.
 - After a deploy, record the release in `docs/10_SERVER_ACCESS.md` (this table) and commit it.
 
-### Automatic deploy from GitHub (prepared 2026-11-27, waiting for the owner's secrets)
+### Automatic deploy from GitHub (owner, 2026-11-27)
 
 - `.github/workflows/deploy.yml` ships `main` after the CI run on it passes: API and worker,
   dashboard, store and intro page, with the same switch, `.old` copies and health check as the
@@ -104,7 +104,7 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
   it keeps `deploy-koko-done.sh`.
 - It needs four repository secrets set by the owner: `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`),
   `DEPLOY_SSH_KEY` (a key pair used only for deploys, its public key added to the server) and
-  `DEPLOY_KNOWN_HOSTS`. Runs go through the GitHub environment `production`.
+  `DEPLOY_KNOWN_HOSTS`.
 
 ## Accounts
 
