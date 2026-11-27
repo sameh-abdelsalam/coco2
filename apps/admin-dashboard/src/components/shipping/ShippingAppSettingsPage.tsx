@@ -82,24 +82,24 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
-              {app.number && <span dir="ltr" className="font-mono text-[11px] text-[#999999]">{app.number}</span>}
-              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#F2F2F2] text-[#BD0000]' : 'bg-[#F2F2F2] text-[#666666]')}>
+              {app.number && <span dir="ltr" className="font-mono text-[12.5px] text-[#737373]">{app.number}</span>}
+              <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', enabled ? 'bg-[#F2F2F2] text-[#BD0000]' : 'bg-[#F2F2F2] text-[#555555]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
               {isLinked && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold bg-sky-50 text-sky-800">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[12.5px] font-bold bg-sky-50 text-sky-800">
                   <Link2 className="w-3 h-3" />
                   شركة مربوطة
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#666666] mt-1 leading-relaxed">{app.howItWorks}</p>
+            <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.howItWorks}</p>
           </div>
         </header>
 
         {isOwn && (
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-[#666666] pb-1.5 border-b border-[#E60000]/30">المناديب</span>
+            <span className="block text-xs font-bold text-[#555555] pb-1.5 border-b border-[#E60000]/30">المناديب</span>
             {couriers.map((c, i) => (
               <div key={i} className="motion-enter grid grid-cols-[1fr_1fr_2.5rem] items-start gap-2 max-w-2xl">
                 <div className="flex flex-col gap-1">
@@ -172,7 +172,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
         <Field label="مدة التوصيل المعتادة" hint="تظهر للعميل في صفحة الدفع. أسعار الشحن تُحسب حسب المحافظة أو المنطقة." className="max-w-xs">
           <div className="relative">
             <input value={s.deliveryDays ?? ''} onChange={(e) => set({ deliveryDays: e.target.value.replace(/[^\d-]/g, '') })} dir="ltr" placeholder="2-4" className={cn(inputCls, 'pl-12 text-right')} />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#666666]">أيام</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">أيام</span>
           </div>
         </Field>
 

@@ -209,9 +209,9 @@ export const OrdersManagementPage: React.FC = () => {
             <tbody className="divide-y divide-[#E6E6E6] text-xs">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={COLUMN_COUNT} className="py-12 text-center text-[#666666]">
+                  <td colSpan={COLUMN_COUNT} className="py-12 text-center text-[#555555]">
                     <div className="flex flex-col items-center justify-center gap-2 mx-auto">
-                      <AlertCircle className="w-6 h-6 text-[#999999]" />
+                      <AlertCircle className="w-6 h-6 text-[#737373]" />
                       <span>لا توجد طلبات مطابقة للفلاتر المحددة حالياً.</span>
                       <button onClick={filters.reset} className="text-xs text-[#E60000] font-bold hover:underline cursor-pointer">
                         عرض جميع الطلبات

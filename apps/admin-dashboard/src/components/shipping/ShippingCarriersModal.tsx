@@ -46,7 +46,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
               <h3 className="text-sm font-bold text-[#333333]">
                 شركات الشحن وتوليد البوالص (AWB Engine)
               </h3>
-              <p className="text-[11px] text-[#666666]">
+              <p className="text-[12.5px] text-[#555555]">
                 إصدار بوالص الشحن المجمعة ومزامنة كود التتبع
               </p>
             </div>
@@ -77,7 +77,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
               >
                 <Package className="w-5 h-5 mx-auto mb-1 text-[#E60000]" />
                 <span className="text-xs font-bold block">بوسطة</span>
-                <span className="text-[10px] text-[#666666]">Bosta</span>
+                <span className="text-[11.5px] text-[#555555]">Bosta</span>
               </button>
 
               <button
@@ -91,7 +91,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
               >
                 <Truck className="w-5 h-5 mx-auto mb-1 text-[#E60000]" />
                 <span className="text-xs font-bold block">أرامكس</span>
-                <span className="text-[10px] text-[#666666]">Aramex</span>
+                <span className="text-[11.5px] text-[#555555]">Aramex</span>
               </button>
 
               <button
@@ -105,7 +105,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
               >
                 <Package className="w-5 h-5 mx-auto mb-1 text-[#E60000]" />
                 <span className="text-xs font-bold block">سمسا</span>
-                <span className="text-[10px] text-[#666666]">SMSA</span>
+                <span className="text-[11.5px] text-[#555555]">SMSA</span>
               </button>
             </div>
           </div>
@@ -116,11 +116,11 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
               <span className="text-[#BD0000]">12 طلب</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#666666]">نوع البوليصة:</span>
+              <span className="text-[#555555]">نوع البوليصة:</span>
               <span>ملف مجمع PDF جاهز للطباعة (4x6 Thermal)</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#666666]">تحديث الحالة:</span>
+              <span className="text-[#555555]">تحديث الحالة:</span>
               <span>تحويل آلي إلى (خرج للتوصيل)</span>
             </div>
           </div>
@@ -130,7 +130,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
         <div className="p-5 border-t border-[#E6E6E6] bg-[#F2F2F2] flex items-center justify-between">
           <button
             onClick={onClose}
-            className="text-xs font-bold text-[#666666] hover:text-[#333333] px-4 py-2 cursor-pointer"
+            className="text-xs font-bold text-[#555555] hover:text-[#333333] px-4 py-2 cursor-pointer"
           >
             إلغاء
           </button>

@@ -85,26 +85,26 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-[#333333]">{app.name}</h3>
-            {app.number && <span dir="ltr" className="font-mono text-[10px] text-[#999999]">{app.number}</span>}
+            {app.number && <span dir="ltr" className="font-mono text-[11.5px] text-[#737373]">{app.number}</span>}
             {app.installed && !installing && (
               <span
                 className={cn(
-                  'shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold',
-                  app.enabled ? 'bg-[#F2F2F2] text-[#BD0000]' : 'bg-[#F2F2F2] text-[#666666]',
+                  'shrink-0 px-2 py-0.5 rounded-badge text-[12.5px] font-bold',
+                  app.enabled ? 'bg-[#F2F2F2] text-[#BD0000]' : 'bg-[#F2F2F2] text-[#555555]',
                 )}
               >
                 {app.enabled ? copy.activeLabel : copy.stoppedLabel}
               </span>
             )}
           </div>
-          <p className="text-xs text-[#666666] mt-1 leading-relaxed">{app.summary}</p>
+          <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.summary}</p>
         </div>
       </div>
 
       <div className="mt-auto">
         {installing ? (
           <div className="space-y-1.5" role="status" aria-live="polite">
-            <div className="flex items-center justify-between text-[11px] font-bold text-[#BD0000]">
+            <div className="flex items-center justify-between text-[12.5px] font-bold text-[#BD0000]">
               <span>{stepLabel}</span>
               <span>{Math.round(progress! * 100)}%</span>
             </div>
@@ -164,7 +164,7 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
           {copy.installedTitle} ({installed.length})
         </h2>
         {installed.length === 0 ? (
-          <p className="text-xs text-[#999999] bg-white rounded-surface border border-[#E6E6E6] p-4 text-center">
+          <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#E6E6E6] p-4 text-center">
             {copy.emptyText}
           </p>
         ) : (

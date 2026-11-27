@@ -144,7 +144,7 @@ export const DiscountsManagementPage: React.FC = () => {
           <tbody className="divide-y divide-[#E6E6E6] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-12 text-center text-[#666666]">
+                <td colSpan={9} className="py-12 text-center text-[#555555]">
                   لا توجد أكواد خصم مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>

@@ -111,7 +111,7 @@ function PaginationEllipsis({
     <span
       aria-hidden
       data-slot="pagination-ellipsis"
-      className={cn("flex size-8 items-center justify-center text-[#666666]", className)}
+      className={cn("flex size-8 items-center justify-center text-[#555555]", className)}
       {...props}
     >
       <MoreHorizontal className="size-3.5" />

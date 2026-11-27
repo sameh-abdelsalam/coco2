@@ -39,7 +39,7 @@ export const OrderFlowSettings: React.FC<{
               <input value={String(f.depositValue)} onChange={(e) => setF({ depositValue: Number(integerDigits(e.target.value)) || 0 })} inputMode="numeric" className={inputCls} />
             </Field>
           )}
-          <p className="text-[11px] text-[#999999]">يمكن تغيير مبلغ الدفع الجزئي في كل طلب.</p>
+          <p className="text-[12.5px] text-[#737373]">يمكن تغيير مبلغ الدفع الجزئي في كل طلب.</p>
         </>
       )}
     </SettingsCard>
@@ -48,7 +48,7 @@ export const OrderFlowSettings: React.FC<{
       <Field label="مدة المرتجع المسموحة" hint="اكتب 0 لعدم تحديد مدة." className="max-w-xs">
         <div className="relative">
           <input value={String(f.returnWindowDays)} onChange={(e) => setF({ returnWindowDays: Number(integerDigits(e.target.value)) || 0 })} inputMode="numeric" className={`${inputCls} pl-12`} />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#666666]">يوم</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">يوم</span>
         </div>
       </Field>
     </SettingsCard>

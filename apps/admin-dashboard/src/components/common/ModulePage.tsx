@@ -69,7 +69,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
           </div>
           <div>
             <h3 className="text-xs sm:text-sm font-bold text-[#333333] leading-tight">{title}</h3>
-            <p className="text-[10px] sm:text-[11px] text-[#666666]">{hint}</p>
+            <p className="text-[11.5px] sm:text-[12.5px] text-[#555555]">{hint}</p>
           </div>
         </div>
         {hasActive && (
@@ -101,7 +101,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
                 <Icon className="w-3.5 h-3.5 text-[#E60000] shrink-0" />
                 <span className="truncate">
                   {f.label}:{' '}
-                  <span className="font-normal text-[11px] text-[#666666]">
+                  <span className="font-normal text-[12.5px] text-[#555555]">
                     {f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? 'الكل'}
                   </span>
                 </span>
@@ -114,7 +114,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
       {current && (
         <div key={current.id} className="motion-enter p-2.5 rounded-container bg-[#F2F2F2] border border-[#E6E6E6] flex flex-wrap items-center gap-1.5">
           {current.renderPanel ? current.renderPanel() : <>
-          <span className="text-[11px] font-bold text-[#666666] ml-1">{current.panelLabel ?? current.label}:</span>
+          <span className="text-[12.5px] font-bold text-[#555555] ml-1">{current.panelLabel ?? current.label}:</span>
           {current.options.map((o) => (
             <button
               key={o.id}
@@ -161,8 +161,8 @@ export const StatusTabs = <Id extends string>({
           <span>{t.label}</span>
           <span
             className={cn(
-              'text-[10px] min-w-[17px] h-[17px] px-1 rounded-badge flex items-center justify-center font-bold',
-              sel ? 'bg-white/25 text-white' : t.count > 0 ? 'bg-[#F2F2F2] text-[#BD0000] border border-[#E60000]/30' : 'bg-[#F2F2F2] text-[#666666]',
+              'text-[11.5px] min-w-[17px] h-[17px] px-1 rounded-badge flex items-center justify-center font-bold',
+              sel ? 'bg-white/25 text-white' : t.count > 0 ? 'bg-[#F2F2F2] text-[#BD0000] border border-[#E60000]/30' : 'bg-[#F2F2F2] text-[#555555]',
             )}
           >
             {t.count}
@@ -184,7 +184,7 @@ export const TablePagination: React.FC<{
   suffix?: React.ReactNode;
   summaryClassName?: string;
 }> = ({ page, totalPages, onPage, shown, total, noun, suffix, summaryClassName }) => (
-  <div className="p-3.5 border-t border-[#CCCCCC] bg-[#F2F2F2] flex flex-col sm:flex-row items-center justify-between text-xs text-[#666666] gap-3">
+  <div className="p-3.5 border-t border-[#CCCCCC] bg-[#F2F2F2] flex flex-col sm:flex-row items-center justify-between text-xs text-[#555555] gap-3">
     <span className={summaryClassName}>
       عرض {shown} من أصل {total} {noun}
       {suffix}
@@ -262,7 +262,7 @@ export const AccordionCell: React.FC<{
   >
     {children}
     {!chevronInside && (
-      <ChevronDown className={cn('w-3.5 h-3.5 text-[#666666] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
+      <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
     )}
   </button>
 );
@@ -279,8 +279,8 @@ export const DETAILS_ROW = 'bg-[#F8F8F8] [&>td]:shadow-[inset_-3px_0_0_#E60000]'
 /** Summary tile: label, a divider, then the figure. */
 export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: string; tone?: string }> = ({ label, value, sub, tone }) => (
   <div className="rounded-container bg-[#F8F8F8] border border-[#E6E6E6] p-3 text-center">
-    <span className="block text-[11px] text-[#666666] pb-1.5 mb-1.5 border-b border-[#E60000]/20">{label}</span>
+    <span className="block text-[12.5px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#E60000]/20">{label}</span>
     <span className={cn('block text-lg font-bold text-[#333333]', tone)}>{value}</span>
-    {sub && <span className="block text-[11px] font-bold text-[#666666] mt-0.5">{sub}</span>}
+    {sub && <span className="block text-[12.5px] font-bold text-[#555555] mt-0.5">{sub}</span>}
   </div>
 );

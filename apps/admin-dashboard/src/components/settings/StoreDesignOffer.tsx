@@ -17,7 +17,7 @@ const StepCard: React.FC<{ n: number; icon: React.ElementType; title: string; hi
       </span>
       <div className="min-w-0">
         <h3 className="text-sm sm:text-base font-bold text-[#333333]">الخطوة {n}: {title}</h3>
-        <p className="text-xs text-[#666666] mt-0.5 leading-relaxed">{hint}</p>
+        <p className="text-xs text-[#555555] mt-0.5 leading-relaxed">{hint}</p>
       </div>
     </header>
     {children}
@@ -44,7 +44,7 @@ export const StoreDesignOffer: React.FC = () => {
           مجانًا مع أي باقة
         </span>
         <h2 className="text-lg sm:text-xl font-bold text-[#333333] mt-3">تصميم متجرك مثل متجر يعجبك</h2>
-        <p className="text-sm text-[#666666] mt-1">التصميم مجاني عند اشتراكك في أي باقة.</p>
+        <p className="text-sm text-[#555555] mt-1">التصميم مجاني عند اشتراكك في أي باقة.</p>
       </section>
 
       {IS_FREE_PLAN && (

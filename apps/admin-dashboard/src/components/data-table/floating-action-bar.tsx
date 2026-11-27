@@ -113,7 +113,7 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
             <span className="bar-chip px-2 h-7 rounded-badge bg-[#F2F2F2] text-[#333333] text-xs font-bold flex items-center gap-1 whitespace-nowrap">
               <Filter className="w-3 h-3 text-[#E60000]" />
               {activeFilterCount} فلتر
-              {filteredCount !== undefined && <span className="hidden sm:inline font-normal text-[#666666]">({filteredCount} نتيجة)</span>}
+              {filteredCount !== undefined && <span className="hidden sm:inline font-normal text-[#555555]">({filteredCount} نتيجة)</span>}
             </span>
             {fActions.map((a) => (
               <ActionButton key={a.id} action={a} />

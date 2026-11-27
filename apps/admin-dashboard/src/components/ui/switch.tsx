@@ -19,7 +19,7 @@ export function Switch({ checked, onChange, label, description, className, disab
     <label className={cn("flex items-start select-none", hideLabel ? "justify-center" : "justify-between gap-4", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer", className)}>
       <span className={hideLabel ? "sr-only" : "min-w-0"}>
         <span className="block text-sm font-bold text-[#333333]">{label}</span>
-        {description && <span className="block text-xs text-[#666666] mt-0.5">{description}</span>}
+        {description && <span className="block text-xs text-[#555555] mt-0.5">{description}</span>}
       </span>
       <button
         type="button"

@@ -70,7 +70,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
               <h3 className="text-sm font-bold text-[#333333]">
                 إرسال تأكيد الطلب عبر واتساب (WhatsApp Cloud API)
               </h3>
-              <p className="text-[11px] text-[#666666]">
+              <p className="text-[12.5px] text-[#555555]">
                 تأكيد فوري للطلب {currentOrder.orderNumber} للعميل {currentOrder.customerName}
               </p>
             </div>
@@ -88,17 +88,17 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
           {/* Order Snapshot Card */}
           <div className="bg-white border border-[#E6E6E6] rounded-container p-4 flex items-center justify-between">
             <div className="space-y-1">
-              <span className="text-[10px] text-[#666666] font-bold uppercase">بيانات الطلب والعميل</span>
+              <span className="text-[11.5px] text-[#555555] font-bold uppercase">بيانات الطلب والعميل</span>
               <div className="text-xs font-bold text-[#333333]">
                 {currentOrder.orderNumber} • {currentOrder.customerName}
               </div>
-              <div className="text-[11px] text-[#666666] flex items-center gap-1.5">
+              <div className="text-[12.5px] text-[#555555] flex items-center gap-1.5">
                 <Phone className="w-3 h-3 text-[#E60000]" />
                 <span dir="ltr">{currentOrder.customerEmail}</span>
               </div>
             </div>
             <div className="text-left">
-              <span className="text-[10px] text-[#666666] font-bold uppercase block">قيمة الطلب</span>
+              <span className="text-[11.5px] text-[#555555] font-bold uppercase block">قيمة الطلب</span>
               <span className="text-base font-bold text-[#E60000] block">
                 {currentOrder.total} {currentOrder.currency}
               </span>
@@ -121,7 +121,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
                 }`}
               >
                 <div className="text-xs font-bold">تأكيد فوري مع رابط الشحن</div>
-                <div className="text-[10px] text-[#666666] mt-0.5">قالب رسمي تفاعلي</div>
+                <div className="text-[11.5px] text-[#555555] mt-0.5">قالب رسمي تفاعلي</div>
               </button>
 
               <button
@@ -134,7 +134,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
                 }`}
               >
                 <div className="text-xs font-bold">تأكيد الدفع عند الاستلام</div>
-                <div className="text-[10px] text-[#666666] mt-0.5">أزرار نعم / تعديل العنوان</div>
+                <div className="text-[11.5px] text-[#555555] mt-0.5">أزرار نعم / تعديل العنوان</div>
               </button>
             </div>
           </div>
@@ -151,14 +151,14 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
               <p>
                 نشكرك على طلبك من <span className="font-bold text-[#BD0000]">متجر النور</span>!
               </p>
-              <p className="mt-1 text-[11px] bg-white/90 p-2 rounded-control border border-[#E60000]/20">
+              <p className="mt-1 text-[12.5px] bg-white/90 p-2 rounded-control border border-[#E60000]/20">
                 رقم الطلب: {currentOrder.orderNumber}<br />
                 الإجمالي: {formatMoney(currentOrder.total)}
               </p>
-              <p className="mt-2 text-[11px] text-[#333333]">
+              <p className="mt-2 text-[12.5px] text-[#333333]">
                 لتأكيد الشحن الفوري الآن واصدار بوليصة التوصيل اضغط الزر أدناه:
               </p>
-              <div className="mt-3 bg-white text-[#E60000] font-bold text-center py-2 rounded-control border border-[#E6E6E6] shadow-2xs text-[11px]">
+              <div className="mt-3 bg-white text-[#E60000] font-bold text-center py-2 rounded-control border border-[#E6E6E6] shadow-2xs text-[12.5px]">
                 تأكيد الطلب بنقرة واحدة
               </div>
             </div>
@@ -167,7 +167,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
 
         {/* Footer */}
         <div className="p-5 border-t border-[#E6E6E6] bg-[#F2F2F2] flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[11px] text-[#666666]">
+          <div className="flex items-center gap-2 text-[12.5px] text-[#555555]">
             <Sparkles className="w-3.5 h-3.5 text-[#E60000]" />
             <span>يتم التحديث آلياً عبر ال Webhook</span>
           </div>
@@ -175,7 +175,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="text-xs font-bold text-[#666666] hover:text-[#333333] px-4 py-2.5 rounded-control cursor-pointer"
+              className="text-xs font-bold text-[#555555] hover:text-[#333333] px-4 py-2.5 rounded-control cursor-pointer"
             >
               إلغاء
             </button>

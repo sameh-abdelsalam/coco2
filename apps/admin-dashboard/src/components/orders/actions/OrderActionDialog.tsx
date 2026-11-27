@@ -65,13 +65,13 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
       <header className="p-4 border-b border-[#E6E6E6] bg-[#F2F2F2] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">{rule.label}</h3>
-          {order && <p className="text-[11px] text-[#666666] font-mono">{order.orderNumber}</p>}
+          {order && <p className="text-[12.5px] text-[#555555] font-mono">{order.orderNumber}</p>}
         </div>
         <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center text-[#333333] cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </header>
-      <div className="p-4 overflow-y-auto">{order && Form ? <Form order={order} errors={errors} runRef={runRef} /> : <p className="text-xs text-[#666666]">هذا الطلب غير موجود.</p>}</div>
+      <div className="p-4 overflow-y-auto">{order && Form ? <Form order={order} errors={errors} runRef={runRef} /> : <p className="text-xs text-[#555555]">هذا الطلب غير موجود.</p>}</div>
       <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#F2F2F2] flex justify-between gap-2">
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
           إلغاء

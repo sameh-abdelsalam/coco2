@@ -34,7 +34,7 @@ export const CartsSummary: React.FC<Props> = ({ carts, period, customRange, onPe
           </div>
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#333333]">الملخص</h2>
-            <p className="text-xs text-[#666666] mt-0.5">تُحسب الأرقام من كل السلات التي سُجّلت في الفترة المحددة.</p>
+            <p className="text-xs text-[#555555] mt-0.5">تُحسب الأرقام من كل السلات التي سُجّلت في الفترة المحددة.</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

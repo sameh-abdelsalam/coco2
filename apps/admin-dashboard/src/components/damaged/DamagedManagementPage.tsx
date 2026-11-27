@@ -146,7 +146,7 @@ export const DamagedManagementPage: React.FC = () => {
           <tbody className="divide-y divide-[#E6E6E6] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-[#666666]">
+                <td colSpan={8} className="py-12 text-[#555555]">
                   لا توجد توالف مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>
@@ -162,24 +162,24 @@ export const DamagedManagementPage: React.FC = () => {
                       <td className="py-3 px-1.5 align-middle">
                         <span className="block font-bold text-[#333333]">{d.productName}</span>
                         <RecordNo number={d.number} />
-                        {d.variant && <span className="block text-[10px] text-[#666666] mt-0.5">{d.variant}</span>}
+                        {d.variant && <span className="block text-[11.5px] text-[#555555] mt-0.5">{d.variant}</span>}
                       </td>
                       <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{d.quantity}</td>
                       <td className="py-3 px-1 align-middle whitespace-nowrap">
                         <AccordionCell open={isOpen(d.id, 'loss')} onClick={() => toggle(d.id, 'loss')} title="تفاصيل التالف">
-                          <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[#666666]')}>{money(damageLoss(d))}</span>
+                          <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[#555555]')}>{money(damageLoss(d))}</span>
                         </AccordionCell>
                       </td>
                       <td className="py-3 px-1.5 align-middle text-[#333333]">
                         {sourceLabel(d.source)}
-                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block text-[10px] mt-0.5" />}
+                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block text-[11.5px] mt-0.5" />}
                       </td>
                       <td className="py-3 px-1 align-middle">
                         <AccordionCell open={isOpen(d.id, 'status')} onClick={() => toggle(d.id, 'status')} title="تغيير الحالة">
                           <span className={cn('font-bold leading-tight', st.color)}>{st.label}</span>
                         </AccordionCell>
                       </td>
-                      <td className="py-3 px-1.5 align-middle text-[#666666] whitespace-nowrap">{dateLabel(d.date)}</td>
+                      <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{dateLabel(d.date)}</td>
                       <td className="py-3 px-2 align-middle whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           <button type="button" onClick={() => navigate(`/damaged/${d.id}/edit`)} title="تعديل" aria-label={`تعديل ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer">

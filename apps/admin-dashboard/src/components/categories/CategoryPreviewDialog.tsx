@@ -28,7 +28,7 @@ export const CategoryPreviewDialog: React.FC<Props> = ({ category, productsCount
               <Thumb src={shown.image} alt={shown.name} />
               <div>
                 <h3 id="view-category-title" className="text-base font-bold text-[#333333]">{shown.name}</h3>
-                <span className="text-xs text-[#666666] font-mono" dir="ltr">/{shown.slug}</span>
+                <span className="text-xs text-[#555555] font-mono" dir="ltr">/{shown.slug}</span>
               </div>
             </div>
             <button
@@ -43,11 +43,11 @@ export const CategoryPreviewDialog: React.FC<Props> = ({ category, productsCount
           <div className="p-5 space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3 p-3 rounded-container bg-[#F2F2F2] border border-[#E6E6E6] text-center">
               <div>
-                <span className="text-[#666666] block">المنتجات</span>
+                <span className="text-[#555555] block">المنتجات</span>
                 <span className="font-bold text-[#333333] block mt-0.5">{productsCount(shown)} منتج</span>
               </div>
               <div>
-                <span className="text-[#666666] block">الحالة</span>
+                <span className="text-[#555555] block">الحالة</span>
                 <span className={cn('font-bold block mt-0.5', statusOf(shown.status).color)}>{statusOf(shown.status).label}</span>
               </div>
             </div>

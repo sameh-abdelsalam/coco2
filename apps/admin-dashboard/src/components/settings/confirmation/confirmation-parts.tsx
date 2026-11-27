@@ -14,7 +14,7 @@ export const Box: React.FC<{ title: string; hint?: string; tone?: 'plain' | 'war
         {icon}
         <div>
           <span className="block text-sm font-bold text-[#333333]">{title}</span>
-          {hint && <span className="block text-xs text-[#666666] mt-0.5 leading-relaxed">{hint}</span>}
+          {hint && <span className="block text-xs text-[#555555] mt-0.5 leading-relaxed">{hint}</span>}
         </div>
       </div>
       {aside}

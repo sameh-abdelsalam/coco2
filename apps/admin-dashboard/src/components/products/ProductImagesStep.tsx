@@ -22,12 +22,12 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
           <div key={src} className="relative w-24 h-24">
             <img src={src} alt={`صورة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[#E6E6E6]" />
             {i === 0 ? (
-              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-[#E60000] text-white text-[10px] font-bold">الرئيسية</span>
+              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-[#E60000] text-white text-[11.5px] font-bold">الرئيسية</span>
             ) : (
               <button
                 type="button"
                 onClick={() => setImages((prev) => [src, ...prev.filter((x) => x !== src)])}
-                className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-white/90 text-[#333333] text-[10px] font-bold border border-[#E6E6E6] cursor-pointer"
+                className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-white/90 text-[#333333] text-[11.5px] font-bold border border-[#E6E6E6] cursor-pointer"
               >
                 اجعلها الرئيسية
               </button>
@@ -67,7 +67,7 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
           }}
         />
       </div>
-      <p className="text-[11px] text-[#999999]">الصورة الأولى هي التي تظهر في المتجر وفي قائمة المنتجات.</p>
+      <p className="text-[12.5px] text-[#737373]">الصورة الأولى هي التي تظهر في المتجر وفي قائمة المنتجات.</p>
     </Step>
   );
 }

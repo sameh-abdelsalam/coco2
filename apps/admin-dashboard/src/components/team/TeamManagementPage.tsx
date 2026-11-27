@@ -52,7 +52,7 @@ export function TeamManagementPage() {
   if (!isApiMode) {
     return (
       <SettingsCard title="إدارة الفريق">
-        <p className="text-xs text-[#666666]">أعضاء الفريق وصلاحياتهم يعملون عند تشغيل اللوحة على الخادم.</p>
+        <p className="text-xs text-[#555555]">أعضاء الفريق وصلاحياتهم يعملون عند تشغيل اللوحة على الخادم.</p>
       </SettingsCard>
     );
   }
@@ -75,7 +75,7 @@ export function TeamManagementPage() {
       <div className="bg-white border border-[#E6E6E6] shadow-xs overflow-hidden rounded-[5px]">
         {(
           <table className="table-auto w-full text-xs">
-            <thead className="bg-[#F2F2F2] border-b border-[#E6E6E6] text-[#666666]">
+            <thead className="bg-[#F2F2F2] border-b border-[#E6E6E6] text-[#555555]">
               <tr>
                 <th className="py-2.5 px-2 text-center font-bold">العضو</th>
                 <th className="py-2.5 px-2 text-center font-bold">البريد الإلكتروني</th>
@@ -92,14 +92,14 @@ export function TeamManagementPage() {
                     {m.name}
                     <RecordNo number={m.number} />
                   </td>
-                  <td className="py-3 px-2 text-center text-[#666666]" dir="ltr">
+                  <td className="py-3 px-2 text-center text-[#555555]" dir="ltr">
                     {m.email}
                   </td>
                   <td className="py-3 px-2 text-center text-[#333333]">{m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : `${m.permissions.length} صلاحية`}</td>
                   <td className="py-3 px-2 text-center">
-                    <span className={cn('font-bold', m.active ? 'text-[#BD0000]' : 'text-[#999999]')}>{m.active ? 'نشط' : 'موقوف'}</span>
+                    <span className={cn('font-bold', m.active ? 'text-[#BD0000]' : 'text-[#737373]')}>{m.active ? 'نشط' : 'موقوف'}</span>
                   </td>
-                  <td className="py-3 px-2 text-center text-[#666666]">{m.lastActivity ? new Date(m.lastActivity).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لا يوجد'}</td>
+                  <td className="py-3 px-2 text-center text-[#555555]">{m.lastActivity ? new Date(m.lastActivity).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لا يوجد'}</td>
                   <td className="py-3 px-2 text-center">
                     <button
                       type="button"
@@ -115,7 +115,7 @@ export function TeamManagementPage() {
               ))}
               {shown.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-[#999999]">
+                  <td colSpan={6} className="py-6 text-center text-[#737373]">
                     لا يوجد أعضاء مطابقون.
                   </td>
                 </tr>
@@ -172,7 +172,7 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
       {(
         <div className={cn('motion-micro bg-white border border-[#E6E6E6] overflow-hidden rounded-[5px]', loading && 'opacity-60')}>
           <table className="table-auto w-full text-xs">
-            <thead className="bg-[#F2F2F2] border-b border-[#E6E6E6] text-[#666666]">
+            <thead className="bg-[#F2F2F2] border-b border-[#E6E6E6] text-[#555555]">
               <tr>
                 <th className="py-2.5 px-2 text-center font-bold">العضو</th>
                 {PERFORMANCE_ACTIONS.map((a) => (

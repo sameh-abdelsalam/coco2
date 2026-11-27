@@ -81,7 +81,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
             <h3 className="text-sm font-bold text-[#333333]">{copy.title}</h3>
           </header>
           <div className="p-4 space-y-3">
-            <p className="text-xs text-[#666666] leading-relaxed">«{presence.value.title}»: {copy.hint}</p>
+            <p className="text-xs text-[#555555] leading-relaxed">«{presence.value.title}»: {copy.hint}</p>
             <Field label={copy.label} error={errors.pin}>
               <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" autoFocus className={inputCls} />
             </Field>

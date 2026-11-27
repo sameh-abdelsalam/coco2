@@ -88,7 +88,7 @@ export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, o
         </label>
       )}
       {existing?.channel === 'store' ? (
-        <p className="text-xs text-[#666666]">مصدر الطلب من تتبع إعلانات المتجر: {existing.sourceLabel}</p>
+        <p className="text-xs text-[#555555]">مصدر الطلب من تتبع إعلانات المتجر: {existing.sourceLabel}</p>
       ) : (
         <Chips label="من أين جاء العميل؟" options={AD_SOURCES.map((a) => ({ id: a.id, label: a.label }))} value={c.adSource} onChange={(v) => c.setAdSource(v as AdSourceId)} />
       )}

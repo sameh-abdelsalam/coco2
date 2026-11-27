@@ -23,7 +23,7 @@ export const ProductPreviewDialog: React.FC<{ product: Product | null; onClose: 
               <ProductThumb src={shown.image} alt={shown.name} />
               <div>
                 <h3 id="view-product-title" className="text-base font-bold text-[#333333]">{shown.name}</h3>
-                <span className="text-xs text-[#666666]">
+                <span className="text-xs text-[#555555]">
                   {shown.category} - <span className="font-mono">{shown.code}</span>
                 </span>
               </div>
@@ -40,11 +40,11 @@ export const ProductPreviewDialog: React.FC<{ product: Product | null; onClose: 
           <div className="p-5 space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3 p-3 rounded-container bg-[#F2F2F2] border border-[#E6E6E6] text-center">
               <div>
-                <span className="text-[#666666] block">سعر البيع</span>
+                <span className="text-[#555555] block">سعر البيع</span>
                 <span className="font-bold text-[#333333] block mt-0.5">{priceLabel(shown)}</span>
               </div>
               <div>
-                <span className="text-[#666666] block">المخزون</span>
+                <span className="text-[#555555] block">المخزون</span>
                 <span className={cn('font-bold block mt-0.5', STOCK_TEXT_COLOR[stockStatusOf(productStock(shown))])}>
                   {productStock(shown)} قطعة
                 </span>
@@ -54,7 +54,7 @@ export const ProductPreviewDialog: React.FC<{ product: Product | null; onClose: 
               {shown.variants.map((x) => (
                 <div key={x.id} className="flex items-center justify-between gap-3 px-3 py-2">
                   <VariantTag name={x.name} />
-                  <span className="font-mono text-[11px] text-[#666666]">{x.sku}</span>
+                  <span className="font-mono text-[12.5px] text-[#555555]">{x.sku}</span>
                   <span className="font-bold text-[#333333]">{money(x.price)}</span>
                   <span className={cn('font-bold', STOCK_TEXT_COLOR[stockStatusOf(x.stock)])}>{x.stock}</span>
                 </div>

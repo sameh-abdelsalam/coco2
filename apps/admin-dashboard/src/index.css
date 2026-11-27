@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
-@source inline("text-[#666666] text-amber-500 text-sky-600 text-[#E60000] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
+@source inline("text-[#555555] text-amber-500 text-sky-600 text-[#E60000] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
 
 /* The one font of koko (owner, 2026-11-27): Vodafone for everything, Arabic, English and digits.
    The Arabic file draws Arabic letters, the English file Latin letters and digits. One weight only,
@@ -37,7 +37,7 @@
    THEME PALETTE: HIGH-CONTRAST GLOBAL COLOR SYSTEM & DESIGN TOKENS
    Main background: #FFFFFF | Primary surfaces: #FFFFFF | Secondary surfaces: #F2F2F2
    Primary borders: #E6E6E6 | Strong borders: #CCCCCC
-   Primary text: #333333 | Secondary text: #666666 | Muted: #999999
+   Primary text: #333333 | Secondary text: #555555 | Muted: #737373
    Brand color: #E60000 | Light brand background: #F2F2F2
    ------------------------------------------------------------------------- */
 @layer base {
@@ -54,7 +54,7 @@
     --secondary: #F2F2F2;
     --secondary-foreground: #333333;
     --muted: #F2F2F2;
-    --muted-foreground: #666666;
+    --muted-foreground: #555555;
     --accent: #F2F2F2;
     --accent-foreground: #BD0000;
     --destructive: #EF4444;
@@ -167,6 +167,11 @@ h6 {
 }
 
 @theme inline {
+  /* Readable sizes with the thin Vodafone font and no bold (owner, 2026-11-28): every size one step up. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4;
   /* The page behind the cards is white, so cards stand out by a clear shadow; Vodafone web shadow (owner, 2026-11-28). */
   --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
   --font-sans: var(--app-font);
@@ -192,8 +197,8 @@ h6 {
   --color-brand: #E60000;
   --color-brand-light: #F2F2F2;
   --color-text-primary: #333333;
-  --color-text-secondary: #666666;
-  --color-text-muted: #999999;
+  --color-text-secondary: #555555;
+  --color-text-muted: #737373;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

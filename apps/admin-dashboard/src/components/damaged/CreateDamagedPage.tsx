@@ -74,13 +74,13 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
       <section className="motion-enter relative z-20 bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
         <header>
           <h2 className="text-sm sm:text-base font-bold text-[#333333]">القطعة التالفة</h2>
-          <p className="text-xs text-[#666666] mt-0.5">اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة.</p>
+          <p className="text-xs text-[#555555] mt-0.5">اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة.</p>
         </header>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5 relative">
-            <span className="text-xs font-bold text-[#666666]">المنتج</span>
+            <span className="text-xs font-bold text-[#555555]">المنتج</span>
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999999]" />
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
               <input
                 value={query || productName}
                 onChange={(e) => {
@@ -105,7 +105,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
                         className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F2F2F2] cursor-pointer"
                       >
                         <span className="font-bold text-[#333333]">{p.name}</span>
-                        <span className="font-mono text-[#666666]">{p.code}</span>
+                        <span className="font-mono text-[#555555]">{p.code}</span>
                       </button>
                     </li>
                   ))}
@@ -115,7 +115,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
             <FieldError message={errors.product} />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#666666]">الكمية</span>
+            <span className="text-xs font-bold text-[#555555]">الكمية</span>
             <input value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className={cn(inputCls, errors.quantity && '!border-rose-400')} />
             <FieldError message={errors.quantity} />
           </label>
@@ -124,16 +124,16 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
           <Chips label="المتغير" options={product.variants.map((v) => ({ id: v.name, label: v.name }))} value={variant} onChange={setVariant} />
         )}
         <label className="flex flex-col gap-1.5 max-w-xs">
-          <span className="text-xs font-bold text-[#666666]">تكلفة القطعة</span>
+          <span className="text-xs font-bold text-[#555555]">تكلفة القطعة</span>
           <MoneyInput value={unitCost} onChange={setUnitCost} label="تكلفة القطعة" placeholder={suggestedCost !== undefined ? String(suggestedCost) : '0'} />
-          <span className="text-[11px] text-[#999999]">{suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'سعر الشراء غير مسجّل لهذا المنتج، فاكتبه هنا.'}</span>
+          <span className="text-[12.5px] text-[#737373]">{suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'سعر الشراء غير مسجّل لهذا المنتج، فاكتبه هنا.'}</span>
         </label>
       </section>
 
       <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
         <Chips label="المصدر" options={DAMAGE_SOURCES} value={source} onChange={(v) => setSource(v as DamageSource)} />
         <label className="flex flex-col gap-1.5 max-w-2xl">
-          <span className="text-xs font-bold text-[#666666]">السبب (اختياري)</span>
+          <span className="text-xs font-bold text-[#555555]">السبب (اختياري)</span>
           <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: كسر أثناء التخزين" className={inputCls} />
         </label>
         <Chips label="ماذا حدث للقطع؟" options={DAMAGE_STATUSES} value={status} onChange={(v) => setStatus(v as DamageStatus)} />

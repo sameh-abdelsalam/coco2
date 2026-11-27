@@ -37,9 +37,9 @@ export function OrderActionsBar({ order, group, title, inline }: { order: FullOr
   return (
     <div className={cn('space-y-2', inline && 'text-right')}>
       <div className={cn(inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : 'space-y-2')}>
-      {title && <span className={cn('block text-xs font-bold text-[#666666]', inline && 'shrink-0')}>{title}</span>}
+      {title && <span className={cn('block text-xs font-bold text-[#555555]', inline && 'shrink-0')}>{title}</span>}
       {actions.length === 0 ? (
-        <p className="text-xs text-[#999999]">{group === 'money' ? 'لا يوجد إجراء على المبالغ الآن.' : 'لا توجد خطوة تالية لهذا الطلب.'}</p>
+        <p className="text-xs text-[#737373]">{group === 'money' ? 'لا يوجد إجراء على المبالغ الآن.' : 'لا توجد خطوة تالية لهذا الطلب.'}</p>
       ) : (
         <div className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
           {actions.map(({ rule, blocked }) => (
@@ -51,7 +51,7 @@ export function OrderActionsBar({ order, group, title, inline }: { order: FullOr
       )}
       </div>
       {blockedReasons.map((r) => (
-        <p key={r} className={cn('text-[11px] text-amber-700', inline ? 'text-right' : 'text-center')}>
+        <p key={r} className={cn('text-[12.5px] text-amber-700', inline ? 'text-right' : 'text-center')}>
           {r}
         </p>
       ))}

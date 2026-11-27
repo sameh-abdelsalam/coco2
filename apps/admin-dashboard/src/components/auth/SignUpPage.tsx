@@ -10,7 +10,7 @@ const RESEND_AFTER = 60;
 
 const primaryBtn =
   'motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#E60000] text-white hover:bg-[#BD0000] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer';
-const linkBtn = 'motion-micro text-xs font-bold text-[#BD0000] hover:text-[#E60000] disabled:text-[#999999] cursor-pointer';
+const linkBtn = 'motion-micro text-xs font-bold text-[#BD0000] hover:text-[#E60000] disabled:text-[#737373] cursor-pointer';
 
 /** The fields the API names in its answer, shown under their own inputs. */
 const fieldsOf = (e: unknown): FieldErrors => (e instanceof ApiError ? e.fields : {});
@@ -93,7 +93,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           <h1 className="text-xl font-extrabold">
             <span className="text-[#E60000]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
           </h1>
-          <p className="text-xs text-[#666666]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
+          <p className="text-xs text-[#555555]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
         </div>
 
         {step === 'details' ? (
@@ -129,7 +129,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           </>
         ) : (
           <div className="max-w-sm mx-auto space-y-4">
-            <p className="text-xs text-[#666666] text-center">
+            <p className="text-xs text-[#555555] text-center">
               أُرسل كود من 6 أرقام إلى <span dir="ltr" className="font-bold text-[#333333]">{details.email.trim()}</span>، وهو صالح لمدة 10 دقائق.
             </p>
             <Field label="كود التأكيد" error={errors.code}>
@@ -157,7 +157,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           </div>
         )}
 
-        <p className="text-center text-xs text-[#666666]">
+        <p className="text-center text-xs text-[#555555]">
           لديك حساب بالفعل؟{' '}
           <button type="button" onClick={onSignIn} className={linkBtn}>
             تسجيل الدخول

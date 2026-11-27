@@ -32,13 +32,13 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
         <Separator orientation="vertical" className="md:hidden h-6 bg-[#E6E6E6]" />
         <div className="flex flex-col justify-center text-right">
           <h1 className="text-sm sm:text-base font-bold text-[#333333] leading-tight">{meta.title}</h1>
-          <p className="text-[11px] text-[#666666] leading-tight truncate max-w-[220px] lg:max-w-md hidden md:block mt-0.5">{meta.description}</p>
+          <p className="text-[12.5px] text-[#555555] leading-tight truncate max-w-[220px] lg:max-w-md hidden md:block mt-0.5">{meta.description}</p>
         </div>
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
         <div className="relative w-44 sm:w-64 lg:w-80">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999999]" />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
           <input
             type="search"
             value={searchTerm}
@@ -54,7 +54,7 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
             }}
             placeholder="ابحث برقم أي عملية (OR-10401، CU-1001) أو عن طلب"
             aria-label="البحث العام"
-            className="motion-micro w-full h-9 pr-9 pl-3 rounded-container bg-white border border-[#E6E6E6] text-xs text-[#333333] placeholder:text-[#999999] focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000] focus:outline-none"
+            className="motion-micro w-full h-9 pr-9 pl-3 rounded-container bg-white border border-[#E6E6E6] text-xs text-[#333333] placeholder:text-[#737373] focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000] focus:outline-none"
           />
         </div>
         <button

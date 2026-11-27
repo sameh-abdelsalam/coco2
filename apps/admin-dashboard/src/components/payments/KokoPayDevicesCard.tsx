@@ -47,19 +47,19 @@ export function KokoPayDevicesCard() {
           <DotsSpinner />
         </div>
       ) : list.length === 0 ? (
-        <p className="text-xs text-[#666666]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
+        <p className="text-xs text-[#555555]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
       ) : (
         <div className="rounded-container border border-[#E6E6E6] divide-y divide-[#E6E6E6] text-xs">
           {list.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <Smartphone size={16} className="text-[#666666]" />
+                <Smartphone size={16} className="text-[#555555]" />
                 <div>
                   <span className="font-bold text-[#333333]">{d.name || 'جهاز'}</span>
                   <RecordNo number={d.number} />
                 </div>
               </div>
-              <span className="text-[#666666]">
+              <span className="text-[#555555]">
                 {d.userName} - آخر اتصال: {seen(d)}
               </span>
               {d.revoked ? (
@@ -71,7 +71,7 @@ export function KokoPayDevicesCard() {
                     <button
                       type="button"
                       onClick={() => setStopping(d)}
-                      className="motion-micro h-7 px-2.5 rounded-control border border-rose-200 bg-white text-rose-600 text-[11px] font-bold cursor-pointer"
+                      className="motion-micro h-7 px-2.5 rounded-control border border-rose-200 bg-white text-rose-600 text-[12.5px] font-bold cursor-pointer"
                     >
                       إيقاف
                     </button>

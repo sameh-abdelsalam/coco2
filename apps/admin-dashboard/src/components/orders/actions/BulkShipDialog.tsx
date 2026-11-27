@@ -50,7 +50,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
       <header className="p-4 border-b border-[#E6E6E6] bg-[#F2F2F2] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">تسليم لشركة الشحن</h3>
-          <p className="text-[11px] text-[#666666]">
+          <p className="text-[12.5px] text-[#555555]">
             {ready.length} من {orders.length} طلب جاهز للشحن
           </p>
         </div>
@@ -66,7 +66,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <div className="rounded-container bg-[#F2F2F2] text-[#BD0000] p-3 font-bold text-center">
           {toCollect > 0 ? `يحصّل المندوب من العملاء ${formatMoney(toCollect)} إجمالًا` : 'الطلبات مدفوعة، ولا يوجد مبلغ للتحصيل'}
         </div>
-        <p className="text-[#666666]">يمكنك كتابة رقم التتبع لكل طلب من صفحته بعد التسليم.</p>
+        <p className="text-[#555555]">يمكنك كتابة رقم التتبع لكل طلب من صفحته بعد التسليم.</p>
       </div>
       <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#F2F2F2] flex justify-between gap-2">
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">

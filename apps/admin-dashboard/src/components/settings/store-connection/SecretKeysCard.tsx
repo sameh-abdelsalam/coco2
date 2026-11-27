@@ -59,17 +59,17 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
           {keys.map((k) => (
             <div key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <KeyRound size={16} className="text-[#666666]" />
+                <KeyRound size={16} className="text-[#555555]" />
                 <span className="font-bold text-[#333333]">{k.name || 'مفتاح سري'}</span>
-                <span dir="ltr" className="font-mono text-[#999999]">
+                <span dir="ltr" className="font-mono text-[#737373]">
                   {k.display}
                 </span>
               </div>
-              <span className="text-[#666666]">آخر استخدام: {when(k.lastUsedAt)}</span>
+              <span className="text-[#555555]">آخر استخدام: {when(k.lastUsedAt)}</span>
               <button
                 type="button"
                 onClick={() => setStopping(k)}
-                className="motion-micro h-7 px-2.5 rounded-control border border-rose-200 bg-white text-rose-600 text-[11px] font-bold cursor-pointer"
+                className="motion-micro h-7 px-2.5 rounded-control border border-rose-200 bg-white text-rose-600 text-[12.5px] font-bold cursor-pointer"
               >
                 إيقاف
               </button>

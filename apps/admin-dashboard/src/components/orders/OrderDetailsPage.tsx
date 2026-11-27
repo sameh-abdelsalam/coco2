@@ -77,11 +77,11 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <h2 className="text-base sm:text-lg font-bold text-[#333333] font-mono" dir="ltr">{order.orderNumber}</h2>
-                <button type="button" onClick={() => copy(order.orderNumber, order.id)} title="نسخ رقم الطلب" aria-label="نسخ رقم الطلب" className="motion-micro p-1.5 rounded-icon text-[#666666] cursor-pointer">
+                <button type="button" onClick={() => copy(order.orderNumber, order.id)} title="نسخ رقم الطلب" aria-label="نسخ رقم الطلب" className="motion-micro p-1.5 rounded-icon text-[#555555] cursor-pointer">
                   {isCopied(order.id) ? <Check className="w-3.5 h-3.5 text-[#E60000]" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
-              <p className="text-xs text-[#666666]">
+              <p className="text-xs text-[#555555]">
                 {order.date} - من {orderSourceText(order)}
               </p>
             </div>
@@ -110,7 +110,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             { label: 'إجمالي الطلب', value: formatMoney(order.total), tone: 'text-[#333333]' },
           ].map((t) => (
             <div key={t.label} className="rounded-container bg-[#F8F8F8] border border-[#E6E6E6] p-3">
-              <span className="block text-[11px] text-[#666666]">{t.label}</span>
+              <span className="block text-[12.5px] text-[#555555]">{t.label}</span>
               <span className={cn('block mt-1 text-sm font-bold', t.tone)}>{t.value}</span>
             </div>
           ))}
@@ -157,7 +157,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 ['العنوان', order.customerAddress],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-3 border-b border-[#E60000]/15 pb-1.5 last:border-b-0">
-                  <dt className="text-[#666666]">{label}</dt>
+                  <dt className="text-[#555555]">{label}</dt>
                   <dd className="font-bold text-[#333333] text-left">{value || '-'}</dd>
                 </div>
               ))}
@@ -185,7 +185,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 { label: 'رفض', value: order.customerRefusedOrders?.toString() },
               ]}
             />
-            <p className="text-xs text-[#666666]">{getDeliveryAdvice(order.deliverySuccessRate)}</p>
+            <p className="text-xs text-[#555555]">{getDeliveryAdvice(order.deliverySuccessRate)}</p>
           </Step>
 
           {order.attribution && (

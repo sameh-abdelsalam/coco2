@@ -52,7 +52,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
           onClick={() => void load(page)}
           disabled={loading}
           aria-label="تحديث السجل"
-          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#E6E6E6] bg-white text-[#666666] hover:bg-[#F2F2F2] cursor-pointer"
+          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#E6E6E6] bg-white text-[#555555] hover:bg-[#F2F2F2] cursor-pointer"
         >
           {loading ? <DotsSpinner /> : <RefreshCw className="w-4 h-4" />}
         </button>
@@ -60,7 +60,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
     >
       <div className="bg-white border border-[#E6E6E6] shadow-xs overflow-hidden rounded-[5px]">
         <table className="table-auto w-full text-xs text-center">
-          <thead className="bg-[#F2F2F2] border-b border-[#E6E6E6] text-[#666666]">
+          <thead className="bg-[#F2F2F2] border-b border-[#E6E6E6] text-[#555555]">
             <tr>
               <th className="px-2 py-2.5 font-bold">الوقت</th>
               <th className="px-2 py-2.5 font-bold">الموظف</th>
@@ -76,17 +76,17 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
                 <td className="px-2 py-2.5 whitespace-nowrap" dir="ltr">{format(new Date(e.createdAt), 'yyyy/MM/dd HH:mm')}</td>
                 <td className="px-2 py-2.5">{e.actorName || '-'}</td>
                 <td className="px-2 py-2.5">{e.actionLabel || e.action}</td>
-                <td className="px-2 py-2.5 font-mono text-[11px] text-[#666666] break-all" dir="ltr">{e.entityId ? e.entityId.slice(0, 8) : '-'}</td>
+                <td className="px-2 py-2.5 font-mono text-[12.5px] text-[#555555] break-all" dir="ltr">{e.entityId ? e.entityId.slice(0, 8) : '-'}</td>
                 <td className="px-2 py-2.5">
                   <span className={`font-bold ${RESULT_TONE[e.result]}`}>{RESULT_LABELS[e.result]}</span>
-                  {REASON_LABELS[e.reason] && <span className="block text-[11px] text-[#999999]">{REASON_LABELS[e.reason]}</span>}
+                  {REASON_LABELS[e.reason] && <span className="block text-[12.5px] text-[#737373]">{REASON_LABELS[e.reason]}</span>}
                 </td>
                 <td className="px-2 py-2.5">{e.managerName || '-'}</td>
               </tr>
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={6} className="px-2 py-6 text-[#999999]">
+                <td colSpan={6} className="px-2 py-6 text-[#737373]">
                   {loading ? 'جارٍ التحميل.' : 'لا توجد طلبات موافقة بعد.'}
                 </td>
               </tr>

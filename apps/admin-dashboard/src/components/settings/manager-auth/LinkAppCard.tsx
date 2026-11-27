@@ -92,7 +92,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
     >
       {!active && !link && (
         <div className="space-y-3">
-          <ol className="space-y-1.5 text-xs text-[#666666] leading-relaxed list-decimal pr-4">
+          <ol className="space-y-1.5 text-xs text-[#555555] leading-relaxed list-decimal pr-4">
             {STEPS.map((s) => (
               <li key={s}>{s}</li>
             ))}
@@ -115,7 +115,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
             {qr ? <img src={qr} alt="رمز ربط تطبيق المصادقة" width={220} height={220} /> : <div className="w-[220px] h-[220px] flex items-center justify-center"><DotsSpinner /></div>}
           </div>
           <div className="space-y-3 min-w-0">
-            <p className="text-xs text-[#666666] leading-relaxed">امسح الرمز من تطبيق المصادقة. إذا تعذّر المسح، أضف حسابًا جديدًا في التطبيق والصق المفتاح التالي. لا يظهر المفتاح مرة أخرى بعد الربط.</p>
+            <p className="text-xs text-[#555555] leading-relaxed">امسح الرمز من تطبيق المصادقة. إذا تعذّر المسح، أضف حسابًا جديدًا في التطبيق والصق المفتاح التالي. لا يظهر المفتاح مرة أخرى بعد الربط.</p>
             <CopyField value={link.secret} label="المفتاح السري لتطبيق المصادقة" />
             <Field label="الكود الظاهر في التطبيق" error={error}>
               <input
@@ -148,7 +148,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
         </div>
       )}
 
-      {active && <p className="text-xs text-[#666666] leading-relaxed">تطبيق المصادقة على هاتفك مربوط. عند طلب موظف لإجراء محمي، أعطه الكود الظاهر الآن في التطبيق. الكود الواحد يوافق على نوع واحد من الإجراءات لموظف واحد أثناء صلاحيته.</p>}
+      {active && <p className="text-xs text-[#555555] leading-relaxed">تطبيق المصادقة على هاتفك مربوط. عند طلب موظف لإجراء محمي، أعطه الكود الظاهر الآن في التطبيق. الكود الواحد يوافق على نوع واحد من الإجراءات لموظف واحد أثناء صلاحيته.</p>}
 
       {managers.length > 0 && (
         <div className="space-y-2">
@@ -158,7 +158,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
               <li key={m.userId} className="flex items-center justify-between gap-3 px-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block text-sm font-bold text-[#333333] truncate">{m.name}</span>
-                  <span className={m.locked ? 'text-[11px] text-rose-600' : 'text-[11px] text-[#999999]'}>{linkState(m)}</span>
+                  <span className={m.locked ? 'text-[12.5px] text-rose-600' : 'text-[12.5px] text-[#737373]'}>{linkState(m)}</span>
                 </span>
                 <button
                   type="button"

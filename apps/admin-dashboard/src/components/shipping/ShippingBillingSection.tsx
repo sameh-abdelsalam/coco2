@@ -36,12 +36,12 @@ export function ShippingBillingSection({
     <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
       <header>
         <h2 className="text-sm sm:text-base font-bold text-[#333333]">المحاسبة مع الشركة</h2>
-        <p className="text-xs text-[#666666] mt-0.5">كيف تدفع للشركة، ورسومها على الاستلام والتحصيل. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار.</p>
+        <p className="text-xs text-[#555555] mt-0.5">كيف تدفع للشركة، ورسومها على الاستلام والتحصيل. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار.</p>
       </header>
 
       <div className="space-y-2">
         <Chips label="كيف تدفع للشركة؟" options={MODES} value={billing.mode} onChange={(v) => onBilling({ ...billing, mode: v as BillingMode })} />
-        <p className="text-[11px] text-[#999999]">{mode.hint}</p>
+        <p className="text-[12.5px] text-[#737373]">{mode.hint}</p>
       </div>
 
       {billing.mode === 'prepaid' && (
@@ -74,7 +74,7 @@ export function ShippingBillingSection({
         {fees.pickupMode !== 'none' && (
           <MoneyInput className="motion-enter max-w-[12rem]" value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
         )}
-        {fees.pickupMode === 'per_visit' && <p className="text-[11px] text-[#999999]">رسوم الزيارة لا تُحسب على طلب بعينه.</p>}
+        {fees.pickupMode === 'per_visit' && <p className="text-[12.5px] text-[#737373]">رسوم الزيارة لا تُحسب على طلب بعينه.</p>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
@@ -90,7 +90,7 @@ export function ShippingBillingSection({
               placeholder="0"
               className={`${inputCls} pl-10`}
             />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#666666]">%</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">%</span>
           </div>
         </Field>
         <Field label="رسوم التحصيل (مبلغ لكل طلب)" hint="تُضاف إلى النسبة إن وُجدت.">

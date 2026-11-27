@@ -13,8 +13,8 @@ function Block({ title, onEdit, children }: { title: string; onEdit: () => void;
   return (
     <div className="rounded-container border border-[#E6E6E6] p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold text-[#666666]">{title}</span>
-        <button type="button" onClick={onEdit} className="motion-micro inline-flex items-center gap-1 text-[11px] font-bold text-[#BD0000] cursor-pointer">
+        <span className="text-xs font-bold text-[#555555]">{title}</span>
+        <button type="button" onClick={onEdit} className="motion-micro inline-flex items-center gap-1 text-[12.5px] font-bold text-[#BD0000] cursor-pointer">
           <Pencil className="w-3 h-3" />
           تعديل
         </button>
@@ -34,9 +34,9 @@ export function WizardReviewStep({ w }: { w: ReturnWizard }) {
       <Block title="ماذا حدث" onEdit={() => jump('type')}>
         <p className="font-bold text-[#333333]">
           {typeLabel}
-          {w.type !== 'refusal' && <span className="text-[#666666] font-normal"> - المسؤولية على {w.faultBy === 'store' ? 'المتجر' : 'العميل'}</span>}
+          {w.type !== 'refusal' && <span className="text-[#555555] font-normal"> - المسؤولية على {w.faultBy === 'store' ? 'المتجر' : 'العميل'}</span>}
         </p>
-        {w.reason.trim() && <p className="text-[#666666]">{w.reason.trim()}</p>}
+        {w.reason.trim() && <p className="text-[#555555]">{w.reason.trim()}</p>}
       </Block>
       <Block title={`القطع (${formatMoney(w.chosenValue)})`} onEdit={() => jump('items')}>
         {w.chosen.map((l, i) => (
@@ -44,17 +44,17 @@ export function WizardReviewStep({ w }: { w: ReturnWizard }) {
             <span className="font-bold text-[#333333]">{l.quantity} × {l.name}</span>
             {l.variant && <VariantTag name={l.variant} />}
             <span className={isDamaged(l.condition) ? 'text-rose-600 font-bold' : 'text-[#BD0000] font-bold'}>{CONDITION_LABELS[l.condition]}</span>
-            {w.type === 'exchange' && !w.existing && <span className="text-[#666666]">يُرسل بدلًا منها: {l.newName} {l.newVariant} ({formatMoney(l.newPrice)})</span>}
+            {w.type === 'exchange' && !w.existing && <span className="text-[#555555]">يُرسل بدلًا منها: {l.newName} {l.newVariant} ({formatMoney(l.newPrice)})</span>}
           </div>
         ))}
       </Block>
       <Block title="الشحن والمبالغ" onEdit={() => jump('money')}>
-        <p className="text-[#666666]">
+        <p className="text-[#555555]">
           تكلفة الشحن {formatMoney(w.effShipping)} على {SHIPPING_PAYERS.find((p) => p.id === w.effPayer)!.label}، يدفع العميل منها {formatMoney(w.effShare)}، ودفع في القطع {formatMoney(w.effPaid)}.
           {w.effSurcharge > 0 && <> ومبلغ إضافي على العميل بسبب التلف {formatMoney(w.effSurcharge)}.</>}
         </p>
         <div className={balanceCls(w.balance)}>{balanceText(w.balance)}</div>
-        <p className="text-[#666666]">
+        <p className="text-[#555555]">
           {w.refundChosen ? `يُرد المبلغ الآن عبر ${w.refund.channel || refundChannels()[0]}` : `حالة المبالغ: ${MONEY_STATUSES.find((m) => m.id === w.effMoneyStatus)!.label}`}
         </p>
       </Block>

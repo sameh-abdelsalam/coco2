@@ -46,7 +46,7 @@ export const ConfirmationMessagesCard: React.FC<{ c: Confirmation; set: (p: Part
         ]}
       />
     ) : (
-      <p className="text-xs text-[#666666]">اختر في الخطوة 1 هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
+      <p className="text-xs text-[#555555]">اختر في الخطوة 1 هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
     )}
   </Box>
   <MessageTemplates c={c} set={set} storeName={storeName} />

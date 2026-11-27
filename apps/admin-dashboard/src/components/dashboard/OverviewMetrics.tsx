@@ -50,7 +50,7 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
               </div>
             </div>
 
-            <div className="mt-2 text-[11px] text-slate-500 font-medium">
+            <div className="mt-2 text-[12.5px] text-slate-500 font-medium">
               مقارنة ب {metric.timeframe}
             </div>
           </div>

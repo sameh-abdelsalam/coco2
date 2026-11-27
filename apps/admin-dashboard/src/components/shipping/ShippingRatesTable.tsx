@@ -69,7 +69,7 @@ export function ShippingRatesTable({
         <tbody className="divide-y divide-[#E6E6E6] text-xs">
           {names.length === 0 && (
             <tr>
-              <td colSpan={8} className="py-10 text-[#666666]">
+              <td colSpan={8} className="py-10 text-[#555555]">
                 لا توجد محافظة أو منطقة بهذا الاسم.
               </td>
             </tr>
@@ -90,7 +90,7 @@ export function ShippingRatesTable({
                     <td key={f.key} className="py-3 px-1 align-middle whitespace-nowrap">
                       {k === 0 ? (
                         <AccordionCell open={isOpen(name, 'prices')} onClick={() => toggle(name, 'prices')} title={`تعديل أسعار ${name}`}>
-                          <span className={cn('font-bold', r.price === undefined ? 'text-[#999999]' : 'text-[#333333]')}>{priceText(r.price)}</span>
+                          <span className={cn('font-bold', r.price === undefined ? 'text-[#737373]' : 'text-[#333333]')}>{priceText(r.price)}</span>
                         </AccordionCell>
                       ) : (
                         <span className="text-[#333333]">{priceText(r[f.key])}</span>
@@ -129,9 +129,9 @@ function GovernoratePrices({ name, rate, onUpdate }: { name: string; rate: Gover
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {PRICE_FIELDS.map((f) => (
           <label key={f.key} className="flex flex-col gap-1">
-            <span className={cn('text-[11px] font-bold text-[#666666] pb-1', HEAD_LINE)}>{f.label}</span>
+            <span className={cn('text-[12.5px] font-bold text-[#555555] pb-1', HEAD_LINE)}>{f.label}</span>
             <MoneyInput value={rate[f.key]} onChange={(v) => onUpdate({ [f.key]: v })} label={`${name}: ${f.label}`} placeholder={f.key === 'cost' && rate.price !== undefined ? String(rate.price) : '0'} />
-            <span className="text-[10px] text-[#999999]">{f.hint}</span>
+            <span className="text-[11.5px] text-[#737373]">{f.hint}</span>
           </label>
         ))}
       </div>
@@ -145,10 +145,10 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
   const cols = 'grid grid-cols-[minmax(8rem,1.4fr)_repeat(4,minmax(6rem,1fr))_2.5rem] gap-2 items-center';
   return (
     <div className="motion-enter space-y-2 text-right">
-      <p className="text-[11px] text-[#999999]">المنطقة تتبع أسعار {name}، إلا إذا كتبت لها سعرًا خاصًا. الرقم الباهت في الخانة هو سعر المحافظة.</p>
+      <p className="text-[12.5px] text-[#737373]">المنطقة تتبع أسعار {name}، إلا إذا كتبت لها سعرًا خاصًا. الرقم الباهت في الخانة هو سعر المحافظة.</p>
       {rate.areas.length > 0 && (
         <div>
-          <div className={cn(cols, HEAD_LINE, 'pb-1.5 text-[11px] font-bold text-[#666666] text-center')}>
+          <div className={cn(cols, HEAD_LINE, 'pb-1.5 text-[12.5px] font-bold text-[#555555] text-center')}>
             <span>اسم المنطقة</span>
             {PRICE_FIELDS.map((f) => (
               <span key={f.key}>{f.label}</span>

@@ -50,7 +50,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
   return (
     <Step n={2} className="z-20" title="منتجات الطلب" hint="اختر المنتجات وحدد الكمية لكل منتج.">
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999999]" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
         <input
           value={productQuery}
           onChange={(e) => setProductQuery(e.target.value)}
@@ -67,25 +67,25 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F2F2F2] cursor-pointer"
                 >
                   <span className="font-bold text-[#333333]">{p.name}</span>
-                  <span className="text-[#666666]">{money(p.price)}</span>
+                  <span className="text-[#555555]">{money(p.price)}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
         {productQuery.trim() && searchResults.length === 0 && (
-          <p className="mt-1.5 text-xs text-[#999999]">لا يوجد منتج بهذا الاسم.</p>
+          <p className="mt-1.5 text-xs text-[#737373]">لا يوجد منتج بهذا الاسم.</p>
         )}
       </div>
 
       {lines.length === 0 ? (
-        <p className="text-xs text-[#999999] text-center py-3">لم تتم إضافة منتجات بعد.</p>
+        <p className="text-xs text-[#737373] text-center py-3">لم تتم إضافة منتجات بعد.</p>
       ) : (
         <div className="space-y-2">
           {lines.map((l, i) => (
             <div key={i} className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_2fr_1fr_auto_auto_auto] gap-2 sm:gap-3 items-center p-2 rounded-container bg-[#F8F8F8] border border-[#E6E6E6]">
               <div className="w-10 h-10 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center" aria-hidden="true">
-                <Package className="w-4 h-4 text-[#999999]" />
+                <Package className="w-4 h-4 text-[#737373]" />
               </div>
               <span className="text-xs font-bold text-[#333333]">{l.name}</span>
               <select

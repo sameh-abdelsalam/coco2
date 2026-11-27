@@ -129,7 +129,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
 
       <Step n={2} title="ماذا يستطيع أن يفعل؟" hint="اختر دورًا جاهزًا لتفعيل صلاحياته مرة واحدة، ثم عدّل أي صلاحية كما تريد.">
         {isOwner ? (
-          <p className="text-xs text-[#666666]">مالك المتجر لديه كل الصلاحيات دائمًا.</p>
+          <p className="text-xs text-[#555555]">مالك المتجر لديه كل الصلاحيات دائمًا.</p>
         ) : !catalog ? (
           <div className="flex justify-center py-4">
             <DotsSpinner />
@@ -148,11 +148,11 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                   )}
                 >
                   <span className="block text-sm font-bold text-[#333333]">{r.label}</span>
-                  <span className="block text-[11px] text-[#666666] mt-0.5">{r.hint}</span>
+                  <span className="block text-[12.5px] text-[#555555] mt-0.5">{r.hint}</span>
                 </button>
               ))}
             </div>
-            <p className="text-xs text-[#666666]">
+            <p className="text-xs text-[#555555]">
               {role ? `الدور: ${role.label}` : 'صلاحيات مخصصة'} - {form.permissions.length} من {catalog.data.length} صلاحية مفعّلة.
             </p>
             {groups.map(([group, perms]) => (
@@ -163,8 +163,8 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                 ))}
               </div>
             ))}
-            {errors.permissions && <p data-field-error className="text-[11px] text-rose-600">{errors.permissions}</p>}
-            <p className="text-[11px] text-[#999999]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
+            {errors.permissions && <p data-field-error className="text-[12.5px] text-rose-600">{errors.permissions}</p>}
+            <p className="text-[12.5px] text-[#737373]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
           </div>
         )}
       </Step>

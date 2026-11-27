@@ -39,14 +39,14 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
       <header className="p-4 border-b border-[#E6E6E6] bg-[#F2F2F2] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">استلام القطع المرتجعة وفحصها</h3>
-          <p className="text-[11px] text-[#666666] font-mono">{c.orderNumber}</p>
+          <p className="text-[12.5px] text-[#555555] font-mono">{c.orderNumber}</p>
         </div>
         <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center text-[#333333] cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </header>
       <div className="p-4 overflow-y-auto space-y-3 text-xs">
-        <p className="text-[#666666]">حدد حالة كل قطعة كما وصلت. السليمة ترجع إلى المخزون الآن، والتالفة تُسجَّل في صفحة التوالف.</p>
+        <p className="text-[#555555]">حدد حالة كل قطعة كما وصلت. السليمة ترجع إلى المخزون الآن، والتالفة تُسجَّل في صفحة التوالف.</p>
         {items.map((i, k) => (
           <div key={k} className="rounded-container border border-[#E6E6E6] p-3 space-y-2">
             <div className="flex flex-wrap items-center gap-2">

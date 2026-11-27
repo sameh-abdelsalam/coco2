@@ -19,7 +19,7 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
   const results = (q ? options.filter((o) => `${o.name} ${o.variant}`.includes(q)) : options).slice(0, 8);
   return (
     <div className="relative flex-1">
-      <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#999999]" />
+      <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#737373]" />
       <input
         value={open ? query : value}
         onFocus={() => {
@@ -47,7 +47,7 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
                 <span className="font-bold text-[#333333]">
                   {o.name} - {o.variant}
                 </span>
-                <span className={o.stock > 0 ? 'text-[#666666]' : 'text-rose-600'}>{o.stock > 0 ? `متاح ${o.stock}` : 'نفد'}</span>
+                <span className={o.stock > 0 ? 'text-[#555555]' : 'text-rose-600'}>{o.stock > 0 ? `متاح ${o.stock}` : 'نفد'}</span>
                 <span className="font-bold">{formatMoney(o.price)}</span>
               </button>
             </li>

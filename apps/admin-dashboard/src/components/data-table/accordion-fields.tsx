@@ -16,7 +16,7 @@ export function AccordionFields({ fields }: { fields: AccordionField[] }) {
   const empty = (v: React.ReactNode) => v === undefined || v === null || v === '';
   return (
     <div className="motion-enter w-full text-center text-xs">
-      <div className="grid gap-x-4 pb-1.5 mb-2 border-b border-[#E60000]/30 text-[11px] text-[#666666]" style={columns}>
+      <div className="grid gap-x-4 pb-1.5 mb-2 border-b border-[#E60000]/30 text-[12.5px] text-[#555555]" style={columns}>
         {fields.map((f) => (
           <span key={f.label} className="min-w-0">
             {f.label}
@@ -26,7 +26,7 @@ export function AccordionFields({ fields }: { fields: AccordionField[] }) {
       <div className="grid gap-x-4 items-start" style={columns}>
         {fields.map((f) => (
           <span key={f.label} className="min-w-0 font-bold text-[#333333] whitespace-normal break-words" dir={f.ltr && !empty(f.value) ? 'ltr' : undefined}>
-            {empty(f.value) ? <span className="font-normal text-[#999999]">غير متوفر</span> : f.value}
+            {empty(f.value) ? <span className="font-normal text-[#737373]">غير متوفر</span> : f.value}
           </span>
         ))}
       </div>

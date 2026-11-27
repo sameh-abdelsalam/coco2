@@ -26,7 +26,7 @@ export function OrderSourcesCard({ orders }: { orders: FullOrder[] }) {
             <div className="h-2.5 rounded-full bg-[#F2F2F2] overflow-hidden">
               <div className="h-full w-full bg-[#E60000] origin-right" style={{ transform: `scaleX(${r.count / maxCount})` }} />
             </div>
-            <span className="text-[#666666] text-left" dir="ltr">
+            <span className="text-[#555555] text-left" dir="ltr">
               {r.count} · {formatMoney(Math.round(r.value))}
             </span>
           </div>

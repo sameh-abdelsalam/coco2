@@ -43,11 +43,11 @@ function PlatformRow({
         <span className="w-10 h-10 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center shrink-0">{icon}</span>
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-bold text-[#333333]">{name}</span>
-          <span className="block text-[11px] text-[#999999] mt-0.5 leading-relaxed">{hint}</span>
+          <span className="block text-[12.5px] text-[#737373] mt-0.5 leading-relaxed">{hint}</span>
         </span>
         <StatusPill ok={connected} okText="مربوط" badText="غير مربوط" />
         {withChevron && (
-          <ChevronDown className={cn('w-4 h-4 text-[#666666] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
+          <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
         )}
       </button>
       {open && <div className="motion-enter px-3 pb-3 space-y-3">{children}</div>}

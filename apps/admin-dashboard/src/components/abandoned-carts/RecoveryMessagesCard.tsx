@@ -58,7 +58,7 @@ export const RecoveryMessagesCard: React.FC = () => {
         </div>
         <div>
           <h2 className="text-sm sm:text-base font-bold text-[#333333]">رسائل واتساب لاسترجاع السلة</h2>
-          <p className="text-xs text-[#666666] mt-0.5 leading-relaxed">
+          <p className="text-xs text-[#555555] mt-0.5 leading-relaxed">
             تُرسل من رقم واتساب المتجر المربوط، وتتوقف إذا طلب العميل. يجب أن يكون رقم واتساب مربوطًا ومفعّلًا.
           </p>
         </div>
@@ -91,7 +91,7 @@ export const RecoveryMessagesCard: React.FC = () => {
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-[14rem_1fr] gap-3">
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold text-[#666666]">تُرسل بعد آخر نشاط بمدة</span>
+                <span className="text-xs font-bold text-[#555555]">تُرسل بعد آخر نشاط بمدة</span>
                 <div className="relative">
                   <input
                     value={String(m.delayMinutes)}
@@ -99,12 +99,12 @@ export const RecoveryMessagesCard: React.FC = () => {
                     inputMode="numeric"
                     className={cn(inputCls, 'pl-14')}
                   />
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#666666]">دقيقة</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">دقيقة</span>
                 </div>
                 <FieldError message={errors[which]} />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold text-[#666666]">نص الرسالة</span>
+                <span className="text-xs font-bold text-[#555555]">نص الرسالة</span>
                 <textarea
                   value={m.text}
                   onChange={(e) => setMessage(which, { text: e.target.value })}
@@ -112,7 +112,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                   placeholder={isSecond ? DEFAULT_SECOND : DEFAULT_FIRST}
                   className={textareaCls}
                 />
-                <span className="text-[11px] text-[#999999]">
+                <span className="text-[12.5px] text-[#737373]">
                   {isSecond
                     ? 'يُضاف سطر الخصم تلقائيًا في نهاية النص، فلا داعي لكتابة {coupon}. '
                     : 'اتركه فارغًا لاستخدام النص الجاهز. '}
@@ -134,7 +134,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                 {draft.sendCoupon && (
                   <div role="radiogroup" aria-label="كود الخصم" className="motion-enter flex flex-wrap gap-1.5">
                     {activeCoupons.length === 0 ? (
-                      <span className="text-xs text-[#999999]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>
+                      <span className="text-xs text-[#737373]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>
                     ) : (
                       activeCoupons.map((d) => (
                         <button key={d.id} type="button" role="radio" aria-checked={draft.couponId === d.id} onClick={() => setDraft((s) => ({ ...s, couponId: d.id }))} className={chipCls(draft.couponId === d.id)}>

@@ -22,7 +22,7 @@ export const SettingsCard: React.FC<{ n?: number; title: string; hint?: string; 
         )}
         <div>
           <h2 className="text-sm sm:text-base font-bold text-[#333333]">{title}</h2>
-          {hint && <p className="text-xs text-[#666666] mt-0.5 leading-relaxed">{hint}</p>}
+          {hint && <p className="text-xs text-[#555555] mt-0.5 leading-relaxed">{hint}</p>}
         </div>
       </div>
       {aside}

@@ -12,7 +12,7 @@ import type { FullOrder } from '@/types';
 import type { CustomerPanel } from './customers-list-config';
 
 const chevron = (open: boolean) => (
-  <ChevronDown className={cn('w-3.5 h-3.5 text-[#666666] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
+  <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
 );
 
 type Props = {
@@ -112,7 +112,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
 
         <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{orders.length}</td>
         <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{money(totalSpent)}</td>
-        <td className="py-3 px-1.5 align-middle text-[#666666] whitespace-nowrap">{orders[0]?.date ?? 'لا يوجد'}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{orders[0]?.date ?? 'لا يوجد'}</td>
         <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
           <div className="inline-flex items-center justify-center gap-1">
             <button
@@ -184,7 +184,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
                           href={telLink(c.altPhone)}
                           title="اتصال بالرقم الإضافي"
                           aria-label={`اتصال بالرقم الإضافي للعميل ${c.name}`}
-                          className="motion-micro w-8 h-8 rounded-icon border border-[#E6E6E6] bg-white text-[#666666] flex items-center justify-center"
+                          className="motion-micro w-8 h-8 rounded-icon border border-[#E6E6E6] bg-white text-[#555555] flex items-center justify-center"
                         >
                           <PhoneForwarded className="w-4 h-4" />
                         </a>

@@ -25,7 +25,7 @@ export function NavUser({ user, onLogout }: { user: { name: string }; onLogout?:
             onClick={onLogout}
             title="تسجيل الخروج"
             aria-label="تسجيل الخروج"
-            className="motion-micro motion-press flex h-8 w-8 shrink-0 items-center justify-center rounded-icon text-[#999999] hover:bg-rose-50 hover:text-rose-600 group-data-[collapsible=icon]:hidden"
+            className="motion-micro motion-press flex h-8 w-8 shrink-0 items-center justify-center rounded-icon text-[#737373] hover:bg-rose-50 hover:text-rose-600 group-data-[collapsible=icon]:hidden"
           >
             <LogOut className="size-4" />
           </button>

@@ -88,7 +88,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
         </Field>
 
         <div className="space-y-2">
-          <span className="text-xs font-bold text-[#666666]">نوع الخصم</span>
+          <span className="text-xs font-bold text-[#555555]">نوع الخصم</span>
           <div role="radiogroup" aria-label="نوع الخصم" className="flex flex-wrap gap-1.5">
             {[
               { id: 'percent' as const, label: 'نسبة مئوية' },
@@ -148,7 +148,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
                 type="button"
                 onClick={() => setPeriod(undefined)}
                 aria-label="إلغاء المدة"
-                className="motion-micro w-10 h-10 rounded-icon border border-[#E6E6E6] bg-white text-[#666666] hover:bg-[#F2F2F2] flex items-center justify-center cursor-pointer"
+                className="motion-micro w-10 h-10 rounded-icon border border-[#E6E6E6] bg-white text-[#555555] hover:bg-[#F2F2F2] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

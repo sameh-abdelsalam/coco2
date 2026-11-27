@@ -8,7 +8,7 @@ import { orderPageOf } from '@/lib/record-numbers';
 export function RecordNo({ number }: { number?: string }) {
   if (!number) return null;
   return (
-    <span dir="ltr" className="block font-mono font-normal text-[10px] text-[#999999] leading-tight">
+    <span dir="ltr" className="block font-mono font-normal text-[11.5px] text-[#737373] leading-tight">
       {number}
     </span>
   );

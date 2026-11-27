@@ -9,7 +9,7 @@ import { notify } from '@/lib/notify';
 
 /** Standard text input (40px high). */
 export const inputCls =
-  'motion-micro h-10 w-full px-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#999999] focus:outline-none focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000]';
+  'motion-micro h-10 w-full px-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000]';
 /** Multi-line input with the same look as `inputCls`. */
 export const textareaCls = cn(inputCls, 'h-auto py-2 resize-y leading-relaxed');
 /** Compact input (36px high, small text) for dense rows such as variant prices. */
@@ -39,7 +39,7 @@ export const Step: React.FC<{ n?: number; title: string; hint: string; children:
       )}
       <div>
         <h2 className="text-sm sm:text-base font-bold text-[#333333]">{title}</h2>
-        <p className="text-xs text-[#666666] mt-0.5">{hint}</p>
+        <p className="text-xs text-[#555555] mt-0.5">{hint}</p>
       </div>
     </header>
     {children}
@@ -55,7 +55,7 @@ export type FieldErrors = Record<string, string>;
  */
 export const FieldError: React.FC<{ message?: string; className?: string }> = ({ message, className }) =>
   message ? (
-    <span role="alert" data-field-error className={cn('motion-enter flex flex-col text-[11px] font-bold text-rose-600 leading-relaxed', className)}>
+    <span role="alert" data-field-error className={cn('motion-enter flex flex-col text-[12.5px] font-bold text-rose-600 leading-relaxed', className)}>
       {message.split('\n').map((line) => (
         <span key={line}>{line}</span>
       ))}
@@ -111,7 +111,7 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
   onChange,
 }) => (
   <div className="space-y-2">
-    <span className="block text-xs font-bold text-[#666666]">{label}</span>
+    <span className="block text-xs font-bold text-[#555555]">{label}</span>
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
       {options.map((o) => (
         <button
@@ -135,9 +135,9 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
 /** Label above a control, with an optional hint and its error below it (red border while invalid). */
 export const Field: React.FC<{ label: string; hint?: string; error?: string; children: React.ReactNode; className?: string }> = ({ label, hint, error, children, className }) => (
   <label className={cn('flex flex-col gap-1.5', error && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}>
-    <span className="text-xs font-bold text-[#666666]">{label}</span>
+    <span className="text-xs font-bold text-[#555555]">{label}</span>
     {children}
-    {hint && <span className="text-[11px] text-[#999999]">{hint}</span>}
+    {hint && <span className="text-[12.5px] text-[#737373]">{hint}</span>}
     <FieldError message={error} />
   </label>
 );
@@ -164,6 +164,6 @@ export const UnitInput: React.FC<{
       aria-label={label}
       className={compact ? cn(smallInputCls, 'pl-11') : cn(inputCls, 'pl-12')}
     />
-    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#666666]', compact ? 'left-2.5 text-[11px]' : 'left-3 text-xs')}>{unit}</span>
+    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#555555]', compact ? 'left-2.5 text-[12.5px]' : 'left-3 text-xs')}>{unit}</span>
   </div>
 );

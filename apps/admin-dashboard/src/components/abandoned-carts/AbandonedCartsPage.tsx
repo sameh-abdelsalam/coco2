@@ -93,7 +93,7 @@ export const AbandonedCartsPage: React.FC = () => {
           <tbody className="divide-y divide-[#E6E6E6] text-xs">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-[#666666]">
+                <td colSpan={8} className="py-12 text-center text-[#555555]">
                   لا توجد سلات متروكة في هذه الفترة.
                 </td>
               </tr>

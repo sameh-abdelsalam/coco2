@@ -39,7 +39,7 @@ export function StoreConnectionSettings() {
   if (!isApiMode || !isOwner) {
     return (
       <SettingsCard title="ربط المتجر">
-        <p className="text-xs text-[#666666]">{isApiMode ? 'ربط المتجر متاح لمالك المتجر فقط.' : 'ربط المتجر يعمل عند تشغيل اللوحة على الخادم.'}</p>
+        <p className="text-xs text-[#555555]">{isApiMode ? 'ربط المتجر متاح لمالك المتجر فقط.' : 'ربط المتجر يعمل عند تشغيل اللوحة على الخادم.'}</p>
       </SettingsCard>
     );
   }

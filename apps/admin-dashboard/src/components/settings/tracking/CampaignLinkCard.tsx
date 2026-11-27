@@ -85,12 +85,12 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
           <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="women_cairo" className={inputCls} />
         </Field>
       </div>
-      <div className="flex items-center gap-2 text-xs text-[#666666]">
+      <div className="flex items-center gap-2 text-xs text-[#555555]">
         <Link2 className="w-4 h-4 text-[#E60000]" />
         الرابط الجاهز:
       </div>
       <CopyField value={link} label="رابط الحملة" />
-      <p className="text-xs text-[#999999]">الرابط المختصر وعدد النقرات سيظهران هنا تلقائيًا بعد تشغيل الخلفية والمتجر.</p>
+      <p className="text-xs text-[#737373]">الرابط المختصر وعدد النقرات سيظهران هنا تلقائيًا بعد تشغيل الخلفية والمتجر.</p>
     </SettingsCard>
   );
 }

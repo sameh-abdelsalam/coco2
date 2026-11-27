@@ -13,7 +13,7 @@ export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; no
   return (
     <div className="motion-enter w-full text-xs text-center">
       {/* Same layout as the other accordions: labels on top, values below, spread over the full width */}
-      <div className={`${GRID} text-[11px] text-[#666666] pb-2 mb-1 border-b border-[#E60000]/30`}>
+      <div className={`${GRID} text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#E60000]/30`}>
         {PRODUCT_COLUMNS.map((h) => (
           <span key={h} className="whitespace-nowrap">{h}</span>
         ))}
@@ -24,7 +24,7 @@ export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; no
             <img src={item.image} alt={item.name} className="w-9 h-9 rounded-icon object-cover border border-[#E6E6E6] mx-auto" />
           ) : (
             <div className="w-9 h-9 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center mx-auto" aria-hidden="true">
-              <Package className="w-4 h-4 text-[#999999]" />
+              <Package className="w-4 h-4 text-[#737373]" />
             </div>
           )}
           <span className="font-bold text-[#333333] break-words">{item.name}</span>
@@ -34,12 +34,12 @@ export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; no
           <span className="font-bold text-[#BD0000] whitespace-nowrap">{(item.unitPrice * item.quantity).toLocaleString('en-US')} {order.currency}</span>
         </div>
       ))}
-      {!order.items?.length && <p className="py-2 text-[#999999]">لا توجد تفاصيل منتجات</p>}
+      {!order.items?.length && <p className="py-2 text-[#737373]">لا توجد تفاصيل منتجات</p>}
       {/* Notes sit under the product list, not inside its grid */}
       <div className={notesRight ? 'mt-3 text-right' : 'mt-3'}>
-        <span className="block text-[11px] text-[#666666] pb-1.5 mb-1.5 border-b border-[#E60000]/30">ملاحظات الطلب</span>
+        <span className="block text-[12.5px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#E60000]/30">ملاحظات الطلب</span>
         <p className="mt-0.5 font-bold text-[#333333] whitespace-pre-line break-words">
-          {order.notes || <span className="font-normal text-[#999999]">لا توجد ملاحظات</span>}
+          {order.notes || <span className="font-normal text-[#737373]">لا توجد ملاحظات</span>}
         </p>
       </div>
     </div>

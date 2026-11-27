@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
 
 const inputCls =
-  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#999999] focus:outline-none focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000]';
+  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000]';
 
 const RULES: { id: CostRule; label: string }[] = [
   { id: 'store', label: 'يتحملها المتجر' },
@@ -31,7 +31,7 @@ export const MoneyInput: React.FC<{ value?: number; onChange: (v?: number) => vo
       aria-label={label}
       className={inputCls}
     />
-    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#666666]">ج.م</span>
+    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ج.م</span>
   </div>
 );
 
@@ -39,7 +39,7 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
   <div className="rounded-container border border-[#E6E6E6] bg-[#F8F8F8] p-3 space-y-2">
     <div className="pb-1.5 border-b border-[#E60000]/30">
       <span className="block text-xs font-bold text-[#333333]">{title}</span>
-      <span className="block text-[11px] text-[#999999] mt-0.5">{hint}</span>
+      <span className="block text-[12.5px] text-[#737373] mt-0.5">{hint}</span>
     </div>
     <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-1.5">
       {RULES.map((r) => (
@@ -71,19 +71,19 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
     <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
       <header>
         <h2 className="text-sm sm:text-base font-bold text-[#333333]">السياسات</h2>
-        <p className="text-xs text-[#666666] mt-0.5">الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.</p>
+        <p className="text-xs text-[#555555] mt-0.5">الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.</p>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#666666]">شحن مجاني إذا بلغ الطلب</span>
+          <span className="text-xs font-bold text-[#555555]">شحن مجاني إذا بلغ الطلب</span>
           <MoneyInput value={value.freeShippingFrom} onChange={(v) => set({ freeShippingFrom: v })} label="شحن مجاني إذا بلغ الطلب" />
-          <span className="text-[11px] text-[#999999]">يُطبّق في المتجر الإلكتروني عندما تكون هذه الطريقة هي الافتراضية.</span>
+          <span className="text-[12.5px] text-[#737373]">يُطبّق في المتجر الإلكتروني عندما تكون هذه الطريقة هي الافتراضية.</span>
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#666666]">رسوم التحصيل عند الاستلام</span>
+          <span className="text-xs font-bold text-[#555555]">رسوم التحصيل عند الاستلام</span>
           <MoneyInput value={value.codFee} onChange={(v) => set({ codFee: v })} label="رسوم التحصيل عند الاستلام" />
-          <span className="text-[11px] text-[#999999]">تُضاف إلى الطلب إذا اختار العميل الدفع عند الاستلام.</span>
+          <span className="text-[12.5px] text-[#737373]">تُضاف إلى الطلب إذا اختار العميل الدفع عند الاستلام.</span>
         </label>
       </div>
 

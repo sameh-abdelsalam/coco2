@@ -88,7 +88,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </div>
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-[#333333]">{title}</h3>
-          <div className="text-xs text-[#666666] leading-relaxed">{description}</div>
+          <div className="text-xs text-[#555555] leading-relaxed">{description}</div>
         </div>
       </div>
       <div className="px-5 py-3 bg-[#F2F2F2] border-t border-[#E6E6E6] flex justify-start gap-2">
@@ -134,7 +134,7 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
     <DialogShell onClose={onClose} state={presence.state}>
       <div className="p-5 border-b border-[#E6E6E6]">
         <h3 className="text-sm font-bold text-[#333333]">{result.title}</h3>
-        <p className="text-xs text-[#666666] mt-1">
+        <p className="text-xs text-[#555555] mt-1">
           نجح {result.succeeded.length} ، فشل {result.failed.length}
         </p>
       </div>
@@ -149,7 +149,7 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
           <div key={f.id} className="flex items-center gap-2 text-rose-700">
             <XCircle className="w-3.5 h-3.5 shrink-0" />
             <span className="font-bold">{f.label}</span>
-            <span className="text-[#666666]">{f.reason}</span>
+            <span className="text-[#555555]">{f.reason}</span>
           </div>
         ))}
       </div>

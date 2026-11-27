@@ -21,8 +21,8 @@ function ListSection({ title, hint, addLabel, onAdd, children }: { title: string
   return (
     <div className="space-y-2">
       <div>
-        <span className="block text-xs font-bold text-[#666666]">{title}</span>
-        <span className="block text-[11px] text-[#999999]">{hint}</span>
+        <span className="block text-xs font-bold text-[#555555]">{title}</span>
+        <span className="block text-[12.5px] text-[#737373]">{hint}</span>
       </div>
       {children}
       <button type="button" onClick={onAdd} className={addRowBtnCls}>
@@ -65,7 +65,7 @@ export function ProductStorePageStep({ form }: { form: ProductForm }) {
                   onClick={() => features.update(f.key, { icon: id })}
                   className={cn(
                     'motion-micro w-8 h-8 rounded-icon border flex items-center justify-center cursor-pointer',
-                    f.icon === id ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#666666] border-[#E6E6E6] hover:bg-[#F2F2F2]',
+                    f.icon === id ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#555555] border-[#E6E6E6] hover:bg-[#F2F2F2]',
                   )}
                 >
                   <Icon className="w-4 h-4" />

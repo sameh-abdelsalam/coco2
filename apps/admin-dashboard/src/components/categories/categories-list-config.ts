@@ -9,7 +9,7 @@ export const getCategoryId = (c: Category) => c.id;
 
 export const STATUSES: { id: CategoryStatus; label: string; color: string }[] = [
   { id: 'published', label: 'ظاهرة في المتجر', color: 'text-[#15803D]' },
-  { id: 'hidden', label: 'مخفية', color: 'text-[#999999]' },
+  { id: 'hidden', label: 'مخفية', color: 'text-[#737373]' },
 ];
 export const statusOf = (id: CategoryStatus) => STATUSES.find((s) => s.id === id)!;
 

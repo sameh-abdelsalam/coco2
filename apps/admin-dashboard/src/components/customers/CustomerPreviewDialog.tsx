@@ -28,7 +28,7 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
           <div className="p-5 border-b border-[#E6E6E6] flex items-center justify-between bg-[#F2F2F2]">
             <div>
               <h3 id="view-customer-title" className="text-base font-bold text-[#333333]">{shown.name}</h3>
-              <span className="text-xs text-[#666666]" dir="ltr">{shown.phone}</span>
+              <span className="text-xs text-[#555555]" dir="ltr">{shown.phone}</span>
             </div>
             <button
               type="button"
@@ -42,15 +42,15 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
           <div className="p-5 space-y-3 text-xs">
             <div className="grid grid-cols-3 gap-3 p-3 rounded-container bg-[#F2F2F2] border border-[#E6E6E6] text-center">
               <div>
-                <span className="text-[#666666] block">الطلبات</span>
+                <span className="text-[#555555] block">الطلبات</span>
                 <span className="font-bold text-[#333333] block mt-0.5">{list.length}</span>
               </div>
               <div>
-                <span className="text-[#666666] block">إجمالي المشتريات</span>
+                <span className="text-[#555555] block">إجمالي المشتريات</span>
                 <span className="font-bold text-[#333333] block mt-0.5">{money(totalSpent(shown))}</span>
               </div>
               <div>
-                <span className="text-[#666666] block">نسبة الاستلام</span>
+                <span className="text-[#555555] block">نسبة الاستلام</span>
                 <span className="font-bold text-[#BD0000] block mt-0.5 inline-flex items-center gap-1 justify-center">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   {deliveryRateOf(shown)}%
@@ -58,12 +58,12 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
               </div>
             </div>
             <p className="text-[#333333]">
-              <span className="text-[#666666]">العنوان: </span>
+              <span className="text-[#555555]">العنوان: </span>
               {shown.governorate}، {shown.address || 'غير متوفر'}
             </p>
             <div className="rounded-container border border-[#E6E6E6] divide-y divide-[#E6E6E6]">
               {list.length === 0 ? (
-                <p className="px-3 py-3 text-center text-[#999999]">لا توجد طلبات لهذا العميل بعد.</p>
+                <p className="px-3 py-3 text-center text-[#737373]">لا توجد طلبات لهذا العميل بعد.</p>
               ) : (
                 list.map((o) => (
                   <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -79,9 +79,9 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
                     >
                       {o.orderNumber}
                     </button>
-                    <span className="text-[#666666]">{o.date}</span>
+                    <span className="text-[#555555]">{o.date}</span>
                     <span className="font-bold text-[#333333]">{money(o.total)}</span>
-                    <span className="text-[#666666]">{o.deliveryStatusLabel}</span>
+                    <span className="text-[#555555]">{o.deliveryStatusLabel}</span>
                   </div>
                 ))
               )}

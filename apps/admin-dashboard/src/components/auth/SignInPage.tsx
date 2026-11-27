@@ -41,7 +41,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
           <h1 className="text-xl font-extrabold">
             <span className="text-[#E60000]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
           </h1>
-          <p className="text-xs text-[#666666]">سجّل الدخول لإدارة متجرك</p>
+          <p className="text-xs text-[#555555]">سجّل الدخول لإدارة متجرك</p>
         </div>
         <Field label="البريد الإلكتروني" error={errors.email}>
           <input type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
@@ -56,7 +56,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
         >
           {busy ? <DotsSpinner /> : 'تسجيل الدخول'}
         </button>
-        <p className="text-center text-xs text-[#666666]">
+        <p className="text-center text-xs text-[#555555]">
           ليس لديك حساب؟{' '}
           <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#BD0000] hover:text-[#E60000] cursor-pointer">
             أنشئ متجرك

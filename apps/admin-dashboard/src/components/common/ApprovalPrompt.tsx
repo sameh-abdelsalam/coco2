@@ -73,7 +73,7 @@ export function ApprovalPrompt() {
               submit();
             }}
           >
-            <p className="text-xs text-[#666666] leading-relaxed">{copy.hint}</p>
+            <p className="text-xs text-[#555555] leading-relaxed">{copy.hint}</p>
             <Field label={copy.label} error={error}>
               <input
                 value={value}

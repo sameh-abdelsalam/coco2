@@ -14,15 +14,15 @@ export function TrackingOverviewCard({ t }: TrackingCardProps) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <div className="rounded-container border border-[#E6E6E6] bg-[#F8F8F8] p-3 text-center">
           <span className="block text-xl font-bold text-[#333333]">{connected.length} / {PLATFORMS.length}</span>
-          <span className="text-xs text-[#666666]">منصات مربوطة</span>
+          <span className="text-xs text-[#555555]">منصات مربوطة</span>
         </div>
         <div className="rounded-container border border-[#E6E6E6] bg-[#F8F8F8] p-3 text-center">
           <span className="block text-xl font-bold text-[#333333]">{STORE_EVENTS.length}</span>
-          <span className="text-xs text-[#666666]">أحداث جاهزة للمتجر</span>
+          <span className="text-xs text-[#555555]">أحداث جاهزة للمتجر</span>
         </div>
         <div className="rounded-container border border-[#E6E6E6] bg-[#F8F8F8] p-3 text-center">
           <span className="block text-xl font-bold text-[#333333]">{t.serverSide ? 'مفعّل' : 'متوقف'}</span>
-          <span className="text-xs text-[#666666]">الإرسال من المنصة</span>
+          <span className="text-xs text-[#555555]">الإرسال من المنصة</span>
         </div>
       </div>
 
@@ -34,7 +34,7 @@ export function TrackingOverviewCard({ t }: TrackingCardProps) {
         <div className="flex flex-wrap gap-1.5" dir="ltr">
           {STORE_EVENTS.map((event) => <span key={event} className="rounded-badge bg-[#F2F2F2] px-2 py-1 text-xs font-mono font-bold text-[#BD0000]">{event}</span>)}
         </div>
-        <p className="text-xs text-[#666666]">كل حدث سيحصل على رقم مميز واحد، حتى لا يُحسب مرتين عند إرساله من المتصفح ومن المنصة.</p>
+        <p className="text-xs text-[#555555]">كل حدث سيحصل على رقم مميز واحد، حتى لا يُحسب مرتين عند إرساله من المتصفح ومن المنصة.</p>
       </div>
 
       <div className={`flex items-start gap-2 rounded-container border p-3 text-xs ${ready ? 'border-[#E60000]/30 bg-[#F2F2F2] text-[#BD0000]' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>

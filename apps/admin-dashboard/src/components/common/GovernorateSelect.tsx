@@ -5,7 +5,7 @@ import { GOVERNORATES } from '@/lib/order-catalog';
 import { formatMoney as money } from '@/lib/money';
 
 const inputCls =
-  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#999999] focus:outline-none focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000]';
+  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000]';
 
 /**
  * Searchable governorate picker (same style as the product search): type to
@@ -25,7 +25,7 @@ export function GovernorateSelect({ value, onChange, showShipping = true }: { va
 
   return (
     <div className="relative">
-      <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999999]" />
+      <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
       <input
         value={query}
         onChange={(e) => {
@@ -59,13 +59,13 @@ export function GovernorateSelect({ value, onChange, showShipping = true }: { va
                 )}
               >
                 <span className="font-bold text-[#333333]">{g.name}</span>
-                {showShipping && <span className="text-[#666666]">شحن {money(g.shipping)}</span>}
+                {showShipping && <span className="text-[#555555]">شحن {money(g.shipping)}</span>}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {open && query.trim() && results.length === 0 && <p className="mt-1.5 text-xs text-[#999999]">لا توجد محافظة بهذا الاسم.</p>}
+      {open && query.trim() && results.length === 0 && <p className="mt-1.5 text-xs text-[#737373]">لا توجد محافظة بهذا الاسم.</p>}
     </div>
   );
 }

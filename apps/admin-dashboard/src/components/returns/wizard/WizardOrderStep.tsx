@@ -20,7 +20,7 @@ export function OrderSummary({ w }: { w: ReturnWizard }) {
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#F8F8F8] border border-[#E6E6E6] p-3">
       {cells.map(([l, v]) => (
         <div key={l}>
-          <span className="block text-[11px] text-[#666666] pb-1 mb-1 border-b border-[#E60000]/20">{l}</span>
+          <span className="block text-[12.5px] text-[#555555] pb-1 mb-1 border-b border-[#E60000]/20">{l}</span>
           <span className="font-bold text-[#333333]">{v}</span>
         </div>
       ))}
@@ -40,7 +40,7 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999999]" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
         <input
           autoFocus
           value={query}
@@ -62,7 +62,7 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
                   className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F2F2F2] cursor-pointer"
                 >
                   <span className="font-bold font-mono text-[#333333]">{o.orderNumber}</span>
-                  <span className="text-[#666666]">{o.customerName}</span>
+                  <span className="text-[#555555]">{o.customerName}</span>
                   <span className="font-bold">{formatMoney(o.total)}</span>
                 </button>
               </li>

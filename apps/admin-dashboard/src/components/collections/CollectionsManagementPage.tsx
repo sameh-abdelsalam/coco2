@@ -116,7 +116,7 @@ export const CollectionsManagementPage: React.FC = () => {
           </div>
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[#333333]">أموالك لدى شركات الشحن والمناديب</h2>
-            <p className="text-xs text-[#666666] mt-0.5">هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن أو المندوب.</p>
+            <p className="text-xs text-[#555555] mt-0.5">هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن أو المندوب.</p>
           </div>
         </header>
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -179,7 +179,7 @@ export const CollectionsManagementPage: React.FC = () => {
           <tbody className="divide-y divide-[#E6E6E6] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-[#666666]">
+                <td colSpan={8} className="py-12 text-[#555555]">
                   لا توجد مبالغ مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>

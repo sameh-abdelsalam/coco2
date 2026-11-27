@@ -20,7 +20,7 @@ export function PurchaseMomentCard({ t, set }: TrackingCardProps) {
               className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', active ? 'bg-[#F2F2F2] border-[#E60000]' : 'bg-white border-[#E6E6E6] hover:bg-[#F8F8F8]')}
             >
               <span className={cn('block text-sm font-bold', active ? 'text-[#BD0000]' : 'text-[#333333]')}>{label}</span>
-              <span className="block text-xs text-[#666666] mt-1">{hint}</span>
+              <span className="block text-xs text-[#555555] mt-1">{hint}</span>
             </button>
           );
         })}

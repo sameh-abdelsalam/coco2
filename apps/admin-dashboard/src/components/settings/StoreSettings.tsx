@@ -35,10 +35,10 @@ const Section: React.FC<{ id: string; open: string | null; setOpen: (id: string 
         </span>
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-bold text-[#333333]">{title}</span>
-          <span className="block text-xs text-[#666666] mt-0.5">{hint}</span>
+          <span className="block text-xs text-[#555555] mt-0.5">{hint}</span>
         </span>
         {status}
-        <ChevronDown className={cn('w-4 h-4 text-[#666666] shrink-0 transition-transform duration-200', isOpen && 'rotate-180 text-[#E60000]')} />
+        <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', isOpen && 'rotate-180 text-[#E60000]')} />
       </button>
       {isOpen && <div className="motion-enter px-4 pb-4 pt-3 space-y-4 border-t border-[#E60000]/30">{children}</div>}
     </section>
@@ -46,7 +46,7 @@ const Section: React.FC<{ id: string; open: string | null; setOpen: (id: string 
 };
 
 const Status: React.FC<{ ok: boolean; okText: string; badText: string }> = ({ ok, okText, badText }) => (
-  <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', ok ? 'bg-[#F2F2F2] text-[#BD0000]' : 'bg-[#F2F2F2] text-[#666666]')}>{ok ? okText : badText}</span>
+  <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[12.5px] font-bold', ok ? 'bg-[#F2F2F2] text-[#BD0000]' : 'bg-[#F2F2F2] text-[#555555]')}>{ok ? okText : badText}</span>
 );
 
 /** Store settings tab: storefront on/off and its fixed link, then collapsible sections. */
@@ -65,11 +65,11 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
       <SettingsCard
         title="تشغيل المتجر"
         hint="عندما يكون المتجر يعمل، يستطيع العملاء التصفح والطلب من الرابط."
-        aside={<span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', s.active ? 'bg-[#F2F2F2] text-[#BD0000]' : 'bg-rose-50 text-rose-700')}>{s.active ? 'يعمل' : 'متوقف'}</span>}
+        aside={<span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[12.5px] font-bold', s.active ? 'bg-[#F2F2F2] text-[#BD0000]' : 'bg-rose-50 text-rose-700')}>{s.active ? 'يعمل' : 'متوقف'}</span>}
       >
 
         <div className="space-y-2">
-          <span className="block text-xs font-bold text-[#666666]">رابط متجرك</span>
+          <span className="block text-xs font-bold text-[#555555]">رابط متجرك</span>
           <div className="flex flex-wrap gap-2">
             <input readOnly value={url} dir="ltr" aria-label="رابط متجرك" onFocus={(e) => e.target.select()} className={cn(ltr, 'flex-1 min-w-[14rem] bg-[#F8F8F8] font-mono')} />
             <a
@@ -90,7 +90,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
               {copied ? 'تم النسخ' : 'انسخ'}
             </button>
           </div>
-          <p className="flex items-center gap-1.5 text-[11px] text-[#999999]">
+          <p className="flex items-center gap-1.5 text-[12.5px] text-[#737373]">
             <Info className="w-3.5 h-3.5" />
             يُكتب عنوان المتجر مرة واحدة عند التسجيل ولا يتغيّر.
           </p>
@@ -167,7 +167,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
               أضف الشعار
             </button>
           )}
-          <span className="text-[11px] text-[#999999]">يُفضّل PNG بخلفية شفافة، ومربع الشكل ليظهر جيدًا في تبويب المتصفح.</span>
+          <span className="text-[12.5px] text-[#737373]">يُفضّل PNG بخلفية شفافة، ومربع الشكل ليظهر جيدًا في تبويب المتصفح.</span>
           <input
             ref={logoRef}
             type="file"
@@ -248,12 +248,12 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
                 ['Value', s.link.split('/')[0]],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <span className="block text-[11px] text-[#666666]">{k}</span>
+                  <span className="block text-[12.5px] text-[#555555]">{k}</span>
                   <span className="block font-bold font-mono text-[#333333]">{v}</span>
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-[#999999]">قد يستغرق تفعيل النطاق حتى 24 ساعة بعد إضافة السجل. يبقى رابط المتجر الأساسي يعمل دائمًا.</p>
+            <p className="text-[12.5px] text-[#737373]">قد يستغرق تفعيل النطاق حتى 24 ساعة بعد إضافة السجل. يبقى رابط المتجر الأساسي يعمل دائمًا.</p>
           </div>
         )}
       </Section>

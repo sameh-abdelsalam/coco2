@@ -34,7 +34,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد سلة ${c.customerName}`} />
         </td>
         <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{c.customerName}<RecordNo number={c.number} /></td>
-        <td className="py-3 px-1.5 align-middle font-mono text-[#666666] whitespace-nowrap" dir="ltr">
+        <td className="py-3 px-1.5 align-middle font-mono text-[#555555] whitespace-nowrap" dir="ltr">
           {c.phone}
         </td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
@@ -46,11 +46,11 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
             <span className="font-bold text-[#333333]">{money(cartValue(c))}</span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#666666] transition-transform duration-200', expanded && 'rotate-180 text-[#E60000]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] transition-transform duration-200', expanded && 'rotate-180 text-[#E60000]')} />
           </button>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#666666]">{c.source ?? 'غير معروف'}</td>
-        <td className="py-3 px-1.5 align-middle text-[#666666] whitespace-nowrap">{activityLabel(c.lastActivity)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555]">{c.source ?? 'غير معروف'}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{activityLabel(c.lastActivity)}</td>
         <td className={cn('py-3 px-1.5 align-middle font-bold leading-tight', st.color)}>{st.label}</td>
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           <div className="inline-flex items-center gap-1">
@@ -79,7 +79,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
       <AccordionRow open={expanded} colSpan={8} className="bg-[#F8F8F8] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
         <div className="w-0 min-w-full">
           <div className="motion-enter w-full text-xs text-center">
-            <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#666666] pb-2 mb-1 border-b border-[#E60000]/30">
+            <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#E60000]/30">
               {['المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي'].map((h) => (
                 <span key={h}>{h}</span>
               ))}
@@ -87,14 +87,14 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             {c.items.map((it, i) => (
               <div key={i} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#E60000]/15 last:border-b-0">
                 <span className="font-bold text-[#333333]">{it.name}</span>
-                <span className="text-[#666666]">{it.variant || '-'}</span>
+                <span className="text-[#555555]">{it.variant || '-'}</span>
                 <span className="font-bold">{it.quantity}</span>
                 <span>{money(it.unitPrice)}</span>
                 <span className="font-bold text-[#BD0000]">{money(it.unitPrice * it.quantity)}</span>
               </div>
             ))}
             {c.orderNumber && (
-              <p className="mt-2 text-[#666666]">
+              <p className="mt-2 text-[#555555]">
                 تحوّلت إلى الطلب <span className="font-bold font-mono text-[#333333]">{c.orderNumber}</span>
               </p>
             )}

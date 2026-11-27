@@ -37,12 +37,12 @@ function StepIndicator({ w }: { w: ReturnWizard }) {
               <span
                 className={cn(
                   'motion-micro w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border',
-                  current ? 'bg-[#E60000] text-white border-transparent' : done ? 'bg-[#F2F2F2] text-[#BD0000] border-[#E60000]/40' : 'bg-white text-[#999999] border-[#E6E6E6]',
+                  current ? 'bg-[#E60000] text-white border-transparent' : done ? 'bg-[#F2F2F2] text-[#BD0000] border-[#E60000]/40' : 'bg-white text-[#737373] border-[#E6E6E6]',
                 )}
               >
                 {done ? <Check className="w-3.5 h-3.5" /> : i + 1}
               </span>
-              <span className={cn('text-[10px] font-bold truncate max-w-full', current ? 'text-[#333333]' : 'text-[#999999]')}>{s.label}</span>
+              <span className={cn('text-[11.5px] font-bold truncate max-w-full', current ? 'text-[#333333]' : 'text-[#737373]')}>{s.label}</span>
             </button>
           </li>
         );
@@ -109,7 +109,7 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
       </header>
 
       {w.notFound ? (
-        <p className="p-6 text-center text-sm text-[#666666]">هذه الحالة غير موجودة. ربما حُذفت.</p>
+        <p className="p-6 text-center text-sm text-[#555555]">هذه الحالة غير موجودة. ربما حُذفت.</p>
       ) : w.saved ? (
         <SavedView w={w} onClose={onClose} />
       ) : (
@@ -120,7 +120,7 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
           <div key={w.step.id} className="motion-enter p-4 sm:p-5 space-y-4 overflow-y-auto">
             <div>
               <h4 className="text-base font-bold text-[#333333]">{w.step.question}</h4>
-              <p className="text-xs text-[#666666] mt-0.5">{w.step.hint}</p>
+              <p className="text-xs text-[#555555] mt-0.5">{w.step.hint}</p>
             </div>
             <View w={w} />
           </div>

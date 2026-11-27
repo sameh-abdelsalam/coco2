@@ -72,7 +72,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
     <>
       <header className="p-4 border-b border-[#E6E6E6] bg-[#F2F2F2]">
         <h3 className="text-sm font-bold text-[#333333]">تسجيل توريد {items.length} طلب</h3>
-        <p className="text-[11px] text-[#666666]">
+        <p className="text-[12.5px] text-[#555555]">
           من {[...new Set(items.map((c) => c.holder))].join('، ')}، والمحصَّل من العملاء {formatMoney(gross)}
         </p>
       </header>
@@ -139,20 +139,20 @@ function FeesBreakdown({ items }: { items: CollectionItem[] }) {
     { label: 'رسوم الاستلام من المتجر', value: parts.pickup, note: 'عندما تكون الرسوم لكل شحنة' },
     { label: 'رسوم التحصيل', value: parts.collection, note: 'نسبة من المبلغ و/أو مبلغ لكل طلب' },
   ].filter((r) => r.value > 0);
-  if (rows.length === 0) return <p className="text-[11px] text-[#999999]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
+  if (rows.length === 0) return <p className="text-[12.5px] text-[#737373]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
   return (
     <div className="rounded-container bg-[#F8F8F8] border border-[#E6E6E6] p-3 space-y-1.5">
-      <span className="block text-[11px] font-bold text-[#666666] pb-1 border-b border-[#E60000]/30">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
+      <span className="block text-[12.5px] font-bold text-[#555555] pb-1 border-b border-[#E60000]/30">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
       {rows.map((r) => (
         <div key={r.label} className="flex items-start justify-between gap-3 border-b border-[#E60000]/15 last:border-b-0 pb-1.5 last:pb-0">
           <span>
             <span className="block font-bold text-[#333333]">{r.label}</span>
-            <span className="block text-[10px] text-[#999999]">{r.note}</span>
+            <span className="block text-[11.5px] text-[#737373]">{r.note}</span>
           </span>
           <span className="font-bold text-[#333333] whitespace-nowrap">{formatMoney(r.value)}</span>
         </div>
       ))}
-      {!deducts && <p className="text-[10px] text-[#999999]">مصاريف الشحن لا تُخصم هنا، لأن الشركة تُحاسَب من الرصيد المدفوع مقدمًا أو بفاتورة الشهر.</p>}
+      {!deducts && <p className="text-[11.5px] text-[#737373]">مصاريف الشحن لا تُخصم هنا، لأن الشركة تُحاسَب من الرصيد المدفوع مقدمًا أو بفاتورة الشهر.</p>}
     </div>
   );
 }

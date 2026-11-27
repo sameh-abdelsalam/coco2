@@ -23,7 +23,7 @@ export function ProductVariantsStep({ form, errors }: { form: ProductForm; error
 
       {!hasVariants ? (
         <div className="motion-enter space-y-1.5">
-          <div className="hidden sm:grid grid-cols-4 gap-2 text-[11px] font-bold text-[#666666] px-1">
+          <div className="hidden sm:grid grid-cols-4 gap-2 text-[12.5px] font-bold text-[#555555] px-1">
             <span>سعر البيع</span>
             <span>قبل الخصم (اختياري)</span>
             <span>سعر الشراء (اختياري)</span>
@@ -58,7 +58,7 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
     <div className="rounded-container border border-[#E6E6E6] overflow-hidden">
       <div className="flex flex-wrap items-end gap-2 p-3 bg-[#F2F2F2] border-b border-[#E6E6E6]">
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-bold text-[#666666]">الصورة</span>
+          <span className="text-[12.5px] font-bold text-[#555555]">الصورة</span>
           <ImagePicker
             src={m.image}
             onPick={(u) => updateMain(m.key, { image: u })}
@@ -84,13 +84,13 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
           onClick={() => setMains((prev) => prev.filter((x) => x.key !== m.key))}
           disabled={mains.length === 1}
         />
-        <p className="basis-full text-[11px] text-[#666666]">
+        <p className="basis-full text-[12.5px] text-[#555555]">
           سعر البيع والمخزون في المتغيرات الفرعية. إجمالي المخزون: <span className="font-bold text-[#333333]">{mainStock(m)}</span>
         </p>
       </div>
 
       <div className="p-3 space-y-2">
-        <div className="hidden lg:grid grid-cols-[1.5fr_1.5fr_1fr_1fr_1fr_1fr_2.25rem] gap-2 text-[11px] font-bold text-[#666666] px-1">
+        <div className="hidden lg:grid grid-cols-[1.5fr_1.5fr_1fr_1fr_1fr_1fr_2.25rem] gap-2 text-[12.5px] font-bold text-[#555555] px-1">
           <span>المتغير الفرعي</span>
           <span>الكود (SKU)</span>
           <span>سعر البيع</span>

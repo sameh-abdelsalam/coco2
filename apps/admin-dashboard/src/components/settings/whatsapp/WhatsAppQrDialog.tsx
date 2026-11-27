@@ -41,9 +41,9 @@ export function WhatsAppQrDialog({ open, onClose, children }: { open: boolean; o
 
 function Placeholder({ text, busy }: { text: string; busy?: boolean }) {
   return (
-    <div className="mx-auto w-52 h-52 rounded-container border-2 border-dashed border-[#E6E6E6] bg-[#F8F8F8] flex flex-col items-center justify-center gap-2 text-[#999999]">
+    <div className="mx-auto w-52 h-52 rounded-container border-2 border-dashed border-[#E6E6E6] bg-[#F8F8F8] flex flex-col items-center justify-center gap-2 text-[#737373]">
       {busy ? <DotsSpinner className="text-[#E60000]" /> : <QrCode className="w-10 h-10" />}
-      {text && <span className="text-[11px] px-3">{text}</span>}
+      {text && <span className="text-[12.5px] px-3">{text}</span>}
     </div>
   );
 }
@@ -84,8 +84,8 @@ function LiveCode({ onLinked }: { onLinked: () => void }) {
   return (
     <div className="space-y-1">
       <img src={image} alt="كود ربط واتساب" className="mx-auto w-52 h-52 rounded-container border border-[#E6E6E6]" />
-      <p className="text-[11px] text-[#999999]">يتجدد الكود تلقائيًا. أبقِ هذه النافذة مفتوحة حتى يكتمل الربط.</p>
-      {error && <p className="text-[11px] text-rose-600">{error}</p>}
+      <p className="text-[12.5px] text-[#737373]">يتجدد الكود تلقائيًا. أبقِ هذه النافذة مفتوحة حتى يكتمل الربط.</p>
+      {error && <p className="text-[12.5px] text-rose-600">{error}</p>}
     </div>
   );
 }

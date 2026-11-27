@@ -25,7 +25,7 @@ export function AdReturnsCard({ t, set, orders }: TrackingCardProps & { orders: 
   return (
     <SettingsCard title="كم تجلب إعلاناتك؟" hint="يُحسب على الطلبات المسلّمة فعلًا بعد خصم المرتجعات، لا على الطلبات المطلوبة. سجّل ما أنفقته على كل منصة لترى تكلفة الطلب المسلّم والعائد على الإعلان.">
       <div className="rounded-container border border-[#E6E6E6] overflow-hidden">
-        <div className={`${GRID} bg-[#F2F2F2] text-[11px] font-bold text-[#666666] text-center border-b border-[#CCCCCC]`}>
+        <div className={`${GRID} bg-[#F2F2F2] text-[12.5px] font-bold text-[#555555] text-center border-b border-[#CCCCCC]`}>
           <span>المنصة</span>
           <span>الإنفاق هذا الشهر</span>
           <span>المسلّم</span>

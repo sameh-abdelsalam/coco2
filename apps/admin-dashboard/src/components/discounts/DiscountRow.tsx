@@ -50,7 +50,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               onClick={onCopy}
               title="نسخ الكود"
               aria-label={`نسخ الكود ${d.code}`}
-              className="motion-micro w-6 h-6 rounded-icon text-[#666666] flex items-center justify-center cursor-pointer"
+              className="motion-micro w-6 h-6 rounded-icon text-[#555555] flex items-center justify-center cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-[#E60000]" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
@@ -69,10 +69,10 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
             <span className="font-bold text-[#333333]">
               {d.used} {d.maxUses !== undefined ? `من ${d.maxUses}` : 'مرة'}
             </span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#666666] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#E60000]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#E60000]')} />
           </button>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#666666]">{periodLabel(d)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555]">{periodLabel(d)}</td>
         <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', st.color)}>{st.label}</td>
         <td className="py-3 px-1.5 align-middle">
           <div className="inline-flex">
