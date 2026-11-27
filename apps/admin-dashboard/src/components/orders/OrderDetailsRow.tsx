@@ -1,6 +1,7 @@
 import type { FullOrder } from '@/types';
 import { AccordionFields } from '@/components/data-table';
 import { DETAILS_ROW } from '@/components/common/ModulePage';
+import { AccordionRow } from '@/components/data-table/accordion-row';
 import { getDeliveryAdvice } from '@/components/common/delivery-rate';
 import { needsActionReason } from '@/lib/order-flow/rules';
 import { OrderActionsBar } from './actions/OrderActionsBar';
@@ -17,17 +18,19 @@ export type OrderPanel = 'customer' | 'delivery' | 'products' | 'payment' | 'shi
 export function OrderDetailsRow({
   order,
   panel,
+  open,
   colSpan,
   onAssignCarrier,
 }: {
+  /** The row opens and closes smoothly (AccordionRow); while closing it keeps the last panel. */
+  open: boolean;
   order: FullOrder;
-  panel: OrderPanel;
+  panel: OrderPanel | undefined;
   colSpan: number;
   onAssignCarrier: (option: CarrierOption) => void;
 }) {
   return (
-    <tr id={'row-details-' + order.id} className={DETAILS_ROW}>
-      <td colSpan={colSpan} className="px-3 py-2.5">
+    <AccordionRow open={open} id={'row-details-' + order.id} className={DETAILS_ROW} colSpan={colSpan}>
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           {panel === 'shipping' ? (
@@ -76,7 +79,6 @@ export function OrderDetailsRow({
             />
           )}
         </div>
-      </td>
-    </tr>
+    </AccordionRow>
   );
 }

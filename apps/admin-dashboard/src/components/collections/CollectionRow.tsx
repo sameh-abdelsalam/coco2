@@ -1,7 +1,7 @@
 import React from 'react';
 import { Eye } from 'lucide-react';
 import { cn } from 'cn';
-import { AccordionFields, SelectionCheckbox, selectedRowClass } from '@/components/data-table';
+import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { OrderLink, RecordNo } from '@/components/data-table/record-no';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
 import { netAmount, type CollectionItem } from '@/lib/collections-store';
@@ -59,59 +59,55 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
           )}
         </td>
       </tr>
-      {isOpen() && (
-        <tr className={DETAILS_ROW}>
-          <td colSpan={8} className="px-3 py-2.5">
-            <div className="w-0 min-w-full">
-              {openPanel === 'amount' && (
-                <AccordionFields
-                  fields={[
-                    { label: 'المحصَّل من العميل', value: money(c.amount) },
-                    { label: 'رسوم الجهة', value: money(c.fees) },
-                    { label: 'الصافي لك', value: money(netAmount(c)) },
-                    { label: 'تاريخ التوريد', value: dateLabel(c.remittedAt) },
-                    { label: 'رقم التوريد', value: c.remittanceNumber },
-                    { label: 'مرجع التوريد', value: c.remittanceRef },
-                  ]}
-                />
+      <AccordionRow open={isOpen()} colSpan={8} className={DETAILS_ROW}>
+        <div className="w-0 min-w-full">
+          {openPanel === 'amount' && (
+            <AccordionFields
+              fields={[
+                { label: 'المحصَّل من العميل', value: money(c.amount) },
+                { label: 'رسوم الجهة', value: money(c.fees) },
+                { label: 'الصافي لك', value: money(netAmount(c)) },
+                { label: 'تاريخ التوريد', value: dateLabel(c.remittedAt) },
+                { label: 'رقم التوريد', value: c.remittanceNumber },
+                { label: 'مرجع التوريد', value: c.remittanceRef },
+              ]}
+            />
+          )}
+          {openPanel === 'status' && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
+              <span className="shrink-0 font-bold text-[#64748B]">
+                {c.status === 'out_for_delivery'
+                  ? 'يتحول إلى «محصَّل» تلقائيًا عند تسجيل توصيل الطلب.'
+                  : c.status === 'held'
+                    ? `${money(netAmount(c))} لدى ${c.holder}، بانتظار التوريد.`
+                    : c.status === 'short'
+                      ? `وصل ناقصًا ${money(c.shortAmount ?? 0)}، قيد المطالبة مع ${c.holder}.`
+                      : `تم التوريد في ${dateLabel(c.remittedAt)}.`}
+              </span>
+              {c.status === 'held' && (
+                <button type="button" onClick={onRemit} className={actionBtn(true)}>
+                  تسجيل توريد هذا المبلغ
+                </button>
               )}
-              {openPanel === 'status' && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
-                  <span className="shrink-0 font-bold text-[#64748B]">
-                    {c.status === 'out_for_delivery'
-                      ? 'يتحول إلى «محصَّل» تلقائيًا عند تسجيل توصيل الطلب.'
-                      : c.status === 'held'
-                        ? `${money(netAmount(c))} لدى ${c.holder}، بانتظار التوريد.`
-                        : c.status === 'short'
-                          ? `وصل ناقصًا ${money(c.shortAmount ?? 0)}، قيد المطالبة مع ${c.holder}.`
-                          : `تم التوريد في ${dateLabel(c.remittedAt)}.`}
-                  </span>
-                  {c.status === 'held' && (
-                    <button type="button" onClick={onRemit} className={actionBtn(true)}>
-                      تسجيل توريد هذا المبلغ
-                    </button>
-                  )}
-                  {c.status === 'short' && (
-                    <>
-                      <button type="button" onClick={() => onSettle(true)} className={actionBtn(true)}>
-                        وصل المبلغ الناقص
-                      </button>
-                      <button type="button" onClick={() => onSettle(false)} className={actionBtn(false)}>
-                        احتسابه رسومًا
-                      </button>
-                    </>
-                  )}
-                  {c.orderId && (
-                    <button type="button" onClick={onOpenOrder} className={actionBtn(false)}>
-                      فتح الطلب
-                    </button>
-                  )}
-                </div>
+              {c.status === 'short' && (
+                <>
+                  <button type="button" onClick={() => onSettle(true)} className={actionBtn(true)}>
+                    وصل المبلغ الناقص
+                  </button>
+                  <button type="button" onClick={() => onSettle(false)} className={actionBtn(false)}>
+                    احتسابه رسومًا
+                  </button>
+                </>
+              )}
+              {c.orderId && (
+                <button type="button" onClick={onOpenOrder} className={actionBtn(false)}>
+                  فتح الطلب
+                </button>
               )}
             </div>
-          </td>
-        </tr>
-      )}
+          )}
+        </div>
+      </AccordionRow>
     </React.Fragment>
   );
 };

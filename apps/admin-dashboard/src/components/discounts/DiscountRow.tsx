@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, ChevronDown, Copy, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
-import { AccordionFields, SelectionCheckbox, selectedRowClass } from '@/components/data-table';
+import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import { Switch } from '@/components/ui/switch';
 import { discountValueLabel, setDiscountsActive, type Discount } from '@/lib/discounts-store';
@@ -113,24 +113,20 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
         </td>
       </tr>
 
-      {expanded && (
-        <tr className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
-          <td colSpan={9} className="px-3 py-2.5">
-            {/* w-0 + min-w-full: the details never widen the table columns */}
-            <div className="w-0 min-w-full">
-              <AccordionFields
-                fields={[
-                  { label: 'مرات الاستخدام', value: String(d.used) },
-                  { label: 'أقصى عدد استخدامات', value: d.maxUses !== undefined ? String(d.maxUses) : 'بلا حد' },
-                  { label: 'المتبقي', value: d.maxUses !== undefined ? String(Math.max(d.maxUses - d.used, 0)) : 'بلا حد' },
-                  { label: 'أقل قيمة للمنتجات', value: d.minSubtotal !== undefined ? `${d.minSubtotal.toLocaleString('en-US')} ج.م` : 'بلا حد أدنى' },
-                  { label: 'المدة', value: periodLabel(d) },
-                ]}
-              />
-            </div>
-          </td>
-        </tr>
-      )}
+      <AccordionRow open={expanded} colSpan={9} className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
+        {/* w-0 + min-w-full: the details never widen the table columns */}
+        <div className="w-0 min-w-full">
+          <AccordionFields
+            fields={[
+              { label: 'مرات الاستخدام', value: String(d.used) },
+              { label: 'أقصى عدد استخدامات', value: d.maxUses !== undefined ? String(d.maxUses) : 'بلا حد' },
+              { label: 'المتبقي', value: d.maxUses !== undefined ? String(Math.max(d.maxUses - d.used, 0)) : 'بلا حد' },
+              { label: 'أقل قيمة للمنتجات', value: d.minSubtotal !== undefined ? `${d.minSubtotal.toLocaleString('en-US')} ج.م` : 'بلا حد أدنى' },
+              { label: 'المدة', value: periodLabel(d) },
+            ]}
+          />
+        </div>
+      </AccordionRow>
     </React.Fragment>
   );
 };

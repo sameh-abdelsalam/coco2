@@ -17,8 +17,7 @@ import {
   useRowSelection,
   type CsvColumn,
   type TableAction,
-  useRowAccordion,
-} from '@/components/data-table';
+  useRowAccordion, AccordionRow } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, FiltersCard, Stat, StatusTabs, TablePagination, rowClass } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
 import { DAMAGE_SOURCES, DAMAGE_STATUSES, damageLoss, damagedStore, deleteDamaged, setDamageStatus, type DamageStatus, type DamagedItem } from '@/lib/damaged-store';
@@ -192,33 +191,29 @@ export const DamagedManagementPage: React.FC = () => {
                         </div>
                       </td>
                     </tr>
-                    {isOpen(d.id) && (
-                      <tr className={DETAILS_ROW}>
-                        <td colSpan={8} className="px-3 py-2.5">
-                          <div className="w-0 min-w-full">
-                            {expanded?.panel === 'loss' && (
-                              <AccordionFields
-                                fields={[
-                                  { label: 'تكلفة القطعة', value: money(d.unitCost) },
-                                  { label: 'الكمية', value: String(d.quantity) },
-                                  { label: 'الخسارة', value: money(damageLoss(d)) },
-                                  { label: 'رقم الطلب', value: d.orderNumber },
-                                  { label: 'السبب', value: d.reason },
-                                ]}
-                              />
-                            )}
-                            {expanded?.panel === 'status' && (
-                              <StatusChanger inline title="ماذا حدث للقطع التالفة؟" options={DAMAGE_STATUSES} value={d.status} onChange={(id) => {
-                                void setDamageStatus(d.id, id as DamageStatus).then((error) => {
-                                  if (error) return reportFailure(error);
-                                  notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
-                                });
-                              }} />
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
+                    <AccordionRow open={isOpen(d.id)} colSpan={8} className={DETAILS_ROW}>
+                      <div className="w-0 min-w-full">
+                        {expanded?.panel === 'loss' && (
+                          <AccordionFields
+                            fields={[
+                              { label: 'تكلفة القطعة', value: money(d.unitCost) },
+                              { label: 'الكمية', value: String(d.quantity) },
+                              { label: 'الخسارة', value: money(damageLoss(d)) },
+                              { label: 'رقم الطلب', value: d.orderNumber },
+                              { label: 'السبب', value: d.reason },
+                            ]}
+                          />
+                        )}
+                        {expanded?.panel === 'status' && (
+                          <StatusChanger inline title="ماذا حدث للقطع التالفة؟" options={DAMAGE_STATUSES} value={d.status} onChange={(id) => {
+                            void setDamageStatus(d.id, id as DamageStatus).then((error) => {
+                              if (error) return reportFailure(error);
+                              notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
+                            });
+                          }} />
+                        )}
+                      </div>
+                    </AccordionRow>
                   </React.Fragment>
                 );
               })

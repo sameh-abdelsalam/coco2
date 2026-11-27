@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronDown, Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
-import { SelectionCheckbox, selectedRowClass, VariantTag } from '@/components/data-table';
+import { SelectionCheckbox, selectedRowClass, VariantTag, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import { STOCK_TEXT_COLOR, productStock, stockStatusOf, type Product } from '@/lib/products-data';
 import { formatMoney as money } from '@/lib/money';
@@ -94,37 +94,33 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
         </td>
       </tr>
 
-      {expanded && (
-        <tr id={'variants-' + p.id} className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
-          <td colSpan={9} className="px-3 py-2.5">
-            {/* w-0 + min-w-full: the details never widen the table columns */}
-            <div className="w-0 min-w-full">
-              <div className="motion-enter w-full text-xs text-center">
-                <div className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#64748B] pb-2 mb-1 border-b border-[#E60000]/30">
-                  {['الصورة', 'المتغير', 'الكود (SKU)', 'سعر البيع', 'سعر الشراء', 'المخزون'].map((h) => (
-                    <span key={h} className="whitespace-nowrap">{h}</span>
-                  ))}
-                </div>
-                {p.variants.map((x) => {
-                  const vs = stockStatusOf(x.stock);
-                  return (
-                    <div key={x.id} className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#E60000]/15 last:border-b-0">
-                      <ProductThumb src={x.image ?? p.image} alt={x.name} />
-                      <VariantTag name={x.name} />
-                      <span className="font-mono text-[11px] text-[#64748B] break-all">{x.sku}</span>
-                      <span className="font-bold text-[#1E2022] whitespace-nowrap">{money(x.price)}</span>
-                      <span className="font-bold text-[#64748B] whitespace-nowrap">{x.costPrice !== undefined ? money(x.costPrice) : "غير مسجل"}</span>
-                      <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[vs])}>
-                        {vs === 'out_of_stock' ? 'نفد' : x.stock}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+      <AccordionRow open={expanded} colSpan={9} id={'variants-' + p.id} className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
+        {/* w-0 + min-w-full: the details never widen the table columns */}
+        <div className="w-0 min-w-full">
+          <div className="motion-enter w-full text-xs text-center">
+            <div className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#64748B] pb-2 mb-1 border-b border-[#E60000]/30">
+              {['الصورة', 'المتغير', 'الكود (SKU)', 'سعر البيع', 'سعر الشراء', 'المخزون'].map((h) => (
+                <span key={h} className="whitespace-nowrap">{h}</span>
+              ))}
             </div>
-          </td>
-        </tr>
-      )}
+            {p.variants.map((x) => {
+              const vs = stockStatusOf(x.stock);
+              return (
+                <div key={x.id} className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#E60000]/15 last:border-b-0">
+                  <ProductThumb src={x.image ?? p.image} alt={x.name} />
+                  <VariantTag name={x.name} />
+                  <span className="font-mono text-[11px] text-[#64748B] break-all">{x.sku}</span>
+                  <span className="font-bold text-[#1E2022] whitespace-nowrap">{money(x.price)}</span>
+                  <span className="font-bold text-[#64748B] whitespace-nowrap">{x.costPrice !== undefined ? money(x.costPrice) : "غير مسجل"}</span>
+                  <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[vs])}>
+                    {vs === 'out_of_stock' ? 'نفد' : x.stock}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </AccordionRow>
     </React.Fragment>
   );
 };

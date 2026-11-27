@@ -1,7 +1,7 @@
 import React from 'react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
-import { AccordionFields, SelectionCheckbox, StatusChanger, selectedRowClass } from '@/components/data-table';
+import { AccordionFields, SelectionCheckbox, StatusChanger, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
 import { currentActor } from '@/components/common/PinGate';
@@ -90,103 +90,99 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
           </div>
         </td>
       </tr>
-      {isOpen() && (
-        <tr className={DETAILS_ROW}>
-          <td colSpan={10} className="px-3 py-2.5">
-            <div className="w-0 min-w-full">
-              {openPanel === 'items' && (
-                <div className="motion-enter w-full text-xs text-center">
-                  <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#64748B] pb-2 mb-1 border-b border-[#E60000]/30">
-                    {['المنتج', 'المتغير', 'الكمية', 'السعر', 'الحالة'].map((h) => (
-                      <span key={h}>{h}</span>
-                    ))}
-                  </div>
-                  {c.items.map((i, k) => (
-                    <div key={k} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#E60000]/15 last:border-b-0">
-                      <span className="font-bold text-[#1E2022]">{i.name}</span>
-                      <span className="text-[#64748B]">{i.variant || '-'}</span>
-                      <span className="font-bold">{i.quantity}</span>
-                      <span>{money(i.unitPrice * i.quantity)}</span>
-                      <span className={cn('font-bold', isDamaged(i.condition) ? 'text-rose-600' : 'text-[#BD0000]')}>{CONDITION_LABELS[i.condition]}</span>
-                    </div>
-                  ))}
-                  {c.reason && (
-                    <p className="mt-2 text-[#64748B]">
-                      السبب: <span className="font-bold text-[#1E2022]">{c.reason}</span>
-                    </p>
-                  )}
+      <AccordionRow open={isOpen()} colSpan={10} className={DETAILS_ROW}>
+        <div className="w-0 min-w-full">
+          {openPanel === 'items' && (
+            <div className="motion-enter w-full text-xs text-center">
+              <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#64748B] pb-2 mb-1 border-b border-[#E60000]/30">
+                {['المنتج', 'المتغير', 'الكمية', 'السعر', 'الحالة'].map((h) => (
+                  <span key={h}>{h}</span>
+                ))}
+              </div>
+              {c.items.map((i, k) => (
+                <div key={k} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#E60000]/15 last:border-b-0">
+                  <span className="font-bold text-[#1E2022]">{i.name}</span>
+                  <span className="text-[#64748B]">{i.variant || '-'}</span>
+                  <span className="font-bold">{i.quantity}</span>
+                  <span>{money(i.unitPrice * i.quantity)}</span>
+                  <span className={cn('font-bold', isDamaged(i.condition) ? 'text-rose-600' : 'text-[#BD0000]')}>{CONDITION_LABELS[i.condition]}</span>
                 </div>
-              )}
-              {openPanel === 'shipping' && (
-                <AccordionFields
-                  fields={[
-                    { label: 'تكلفة الشحن على المتجر', value: money(c.shippingCost) },
-                    { label: 'يدفعها العميل', value: money(c.customerShare) },
-                    { label: 'يتحملها المتجر', value: money(c.shippingCost - c.customerShare) },
-                    { label: 'المسؤولية', value: c.faultBy === 'store' ? 'خطأ من المتجر (مجاني للعميل)' : 'على العميل' },
-                    { label: 'رقم تتبع الرجوع', value: c.returnTracking ?? 'غير مسجل', ltr: !!c.returnTracking },
-                    { label: 'قيمة القطع', value: money(itemsValue(c.items)) },
-                  ]}
-                />
-              )}
-              {openPanel === 'money' && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
-                  <span className="shrink-0 font-bold text-[#64748B]">
-                    {moneyOf(c.moneyStatus).label}
-                    {customerBalance(c) !== 0 && <> ({money(Math.abs(customerBalance(c)))})</>}
-                  </span>
-                  {c.moneyStatus === 'refund_pending' && (
-                    <button type="button" onClick={() => onMoney('refund')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#E60000] text-white font-bold cursor-pointer">
-                      رد المبلغ للعميل
-                    </button>
-                  )}
-                  {c.moneyStatus === 'collect_pending' && (
-                    <>
-                      <button type="button" onClick={() => onMoney('collect')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#E60000] text-white font-bold cursor-pointer">
-                        سجّل أن العميل دفع
-                      </button>
-                      <button type="button" onClick={() => {
-                          void settleReturnCase(c, 'carry_forward', undefined, currentActor()).then((error) => {
-                            if (error) return reportFailure(error);
-                            notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
-                          });
-                        }} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#E2E5EB] text-[#1E2022] font-bold cursor-pointer">
-                        أضفه على طلبه القادم
-                      </button>
-                      <button type="button" onClick={onWaive} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-rose-200 text-rose-600 font-bold cursor-pointer">
-                        تنازل عن المبلغ
-                      </button>
-                    </>
-                  )}
-                  {c.moneyStatus === 'carried_forward' && (
-                    <span className="text-[#64748B]">{c.carriedToOrder ? `أُضيف على الطلب ${c.carriedToOrder}` : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
-                  )}
-                  <span className="basis-full text-[11px] text-[#94A3B8]">{c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}</span>
-                </div>
-              )}
-              {openPanel === 'status' && (
-                <StatusChanger
-                  inline
-                  title="أين القطع الآن؟"
-                  // Once the pieces arrived and were checked, they cannot go back to "with the customer".
-                  options={c.received ? RETURN_STATUSES.filter((s) => s.id === 'received' || s.id === 'closed') : RETURN_STATUSES}
-                  value={c.status}
-                  onChange={(id) => {
-                    const to = id as ReturnStatus;
-                    if (!c.received && (to === 'received' || to === 'closed')) onInspect(to);
-                    else {
-                      void setReturnStatus(c, to).then((error) => {
-                        if (error) return reportFailure(error);
-                        notify.success(statusOf(to).label, { description: c.orderNumber });
-                      });
-                    }
-                  }}
-                />
+              ))}
+              {c.reason && (
+                <p className="mt-2 text-[#64748B]">
+                  السبب: <span className="font-bold text-[#1E2022]">{c.reason}</span>
+                </p>
               )}
             </div>
-          </td>
-        </tr>
-      )}
+          )}
+          {openPanel === 'shipping' && (
+            <AccordionFields
+              fields={[
+                { label: 'تكلفة الشحن على المتجر', value: money(c.shippingCost) },
+                { label: 'يدفعها العميل', value: money(c.customerShare) },
+                { label: 'يتحملها المتجر', value: money(c.shippingCost - c.customerShare) },
+                { label: 'المسؤولية', value: c.faultBy === 'store' ? 'خطأ من المتجر (مجاني للعميل)' : 'على العميل' },
+                { label: 'رقم تتبع الرجوع', value: c.returnTracking ?? 'غير مسجل', ltr: !!c.returnTracking },
+                { label: 'قيمة القطع', value: money(itemsValue(c.items)) },
+              ]}
+            />
+          )}
+          {openPanel === 'money' && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
+              <span className="shrink-0 font-bold text-[#64748B]">
+                {moneyOf(c.moneyStatus).label}
+                {customerBalance(c) !== 0 && <> ({money(Math.abs(customerBalance(c)))})</>}
+              </span>
+              {c.moneyStatus === 'refund_pending' && (
+                <button type="button" onClick={() => onMoney('refund')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#E60000] text-white font-bold cursor-pointer">
+                  رد المبلغ للعميل
+                </button>
+              )}
+              {c.moneyStatus === 'collect_pending' && (
+                <>
+                  <button type="button" onClick={() => onMoney('collect')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#E60000] text-white font-bold cursor-pointer">
+                    سجّل أن العميل دفع
+                  </button>
+                  <button type="button" onClick={() => {
+                      void settleReturnCase(c, 'carry_forward', undefined, currentActor()).then((error) => {
+                        if (error) return reportFailure(error);
+                        notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
+                      });
+                    }} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#E2E5EB] text-[#1E2022] font-bold cursor-pointer">
+                    أضفه على طلبه القادم
+                  </button>
+                  <button type="button" onClick={onWaive} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-rose-200 text-rose-600 font-bold cursor-pointer">
+                    تنازل عن المبلغ
+                  </button>
+                </>
+              )}
+              {c.moneyStatus === 'carried_forward' && (
+                <span className="text-[#64748B]">{c.carriedToOrder ? `أُضيف على الطلب ${c.carriedToOrder}` : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
+              )}
+              <span className="basis-full text-[11px] text-[#94A3B8]">{c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}</span>
+            </div>
+          )}
+          {openPanel === 'status' && (
+            <StatusChanger
+              inline
+              title="أين القطع الآن؟"
+              // Once the pieces arrived and were checked, they cannot go back to "with the customer".
+              options={c.received ? RETURN_STATUSES.filter((s) => s.id === 'received' || s.id === 'closed') : RETURN_STATUSES}
+              value={c.status}
+              onChange={(id) => {
+                const to = id as ReturnStatus;
+                if (!c.received && (to === 'received' || to === 'closed')) onInspect(to);
+                else {
+                  void setReturnStatus(c, to).then((error) => {
+                    if (error) return reportFailure(error);
+                    notify.success(statusOf(to).label, { description: c.orderNumber });
+                  });
+                }
+              }}
+            />
+          )}
+        </div>
+      </AccordionRow>
     </React.Fragment>
   );
 };

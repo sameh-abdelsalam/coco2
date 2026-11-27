@@ -11,3 +11,4 @@ export * from './stable-badge';
 export * from './use-row-accordion';
 export * from './variant-tag';
 export * from './record-no';
+export * from './accordion-row';

@@ -234,14 +234,13 @@ export const OrdersManagementPage: React.FC = () => {
                       onPreview={() => navigate(`/orders/${order.id}`)}
                       onDelete={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setDeletingOrder(order); })}
                     />
-                    {accordion.open?.id === order.id && (
-                      <OrderDetailsRow
-                        order={order}
-                        panel={accordion.open.panel}
-                        colSpan={COLUMN_COUNT}
-                        onAssignCarrier={(c) => updateOrder(order.id, { carrier: c.id, carrierLabel: c.label })}
-                      />
-                    )}
+                    <OrderDetailsRow
+                      open={accordion.open?.id === order.id}
+                      order={order}
+                      panel={accordion.open?.id === order.id ? accordion.open.panel : undefined}
+                      colSpan={COLUMN_COUNT}
+                      onAssignCarrier={(c) => updateOrder(order.id, { carrier: c.id, carrierLabel: c.label })}
+                    />
                   </React.Fragment>
                 ))
               )}

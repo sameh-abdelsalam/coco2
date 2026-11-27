@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronDown, Eye, Pencil, Phone, PhoneForwarded, Trash2 } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
-import { AccordionFields, SelectionCheckbox, selectedRowClass } from '@/components/data-table';
+import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import { renderRateCircle, getDeliveryAdvice } from '@/components/common/delivery-rate';
 import { deliveryRateOf, type Customer } from '@/lib/customers-store';
@@ -146,82 +146,78 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
         </td>
       </tr>
 
-      {open && (
-        <tr className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
-          <td colSpan={9} className="px-3 py-2.5">
-            {/* w-0 + min-w-full: the details never widen the table columns */}
-            <div className="w-0 min-w-full">
-              {openPanel === 'contact' && (
-                <AccordionFields
-                  fields={[
-                    { label: 'الموبايل', value: c.phone, ltr: true },
-                    { label: 'موبايل إضافي', value: c.altPhone, ltr: true },
-                    { label: 'واتساب', value: c.hasWhatsApp ? 'متاح على الرقم الأساسي' : 'غير متاح' },
-                    {
-                      label: 'تواصل سريع',
-                      value: (
-                        <span className="inline-flex gap-1.5 justify-center">
-                          <a
-                            href={telLink(c.phone)}
-                            title="اتصال"
-                            aria-label={`اتصال بالعميل ${c.name}`}
-                            className="motion-micro w-8 h-8 rounded-icon border border-[#E2E5EB] bg-white text-[#1E2022] flex items-center justify-center"
-                          >
-                            <Phone className="w-4 h-4" />
-                          </a>
-                          {c.hasWhatsApp && (
-                            <a
-                              href={whatsappLink(c.phone)}
-                              target="_blank"
-                              rel="noreferrer"
-                              title="واتساب"
-                              aria-label={`مراسلة ${c.name} عبر واتساب`}
-                              className="motion-micro w-8 h-8 rounded-icon border border-[#E60000]/30 bg-[#F1F5F9] text-[#BD0000] flex items-center justify-center"
-                            >
-                              <SiWhatsapp className="w-4 h-4 text-[#25D366]" />
-                            </a>
-                          )}
-                          {c.altPhone && (
-                            <a
-                              href={telLink(c.altPhone)}
-                              title="اتصال بالرقم الإضافي"
-                              aria-label={`اتصال بالرقم الإضافي للعميل ${c.name}`}
-                              className="motion-micro w-8 h-8 rounded-icon border border-[#E2E5EB] bg-white text-[#64748B] flex items-center justify-center"
-                            >
-                              <PhoneForwarded className="w-4 h-4" />
-                            </a>
-                          )}
-                        </span>
-                      ),
-                    },
-                    { label: 'ملاحظات', value: c.notes },
-                  ]}
-                />
-              )}
-              {openPanel === 'address' && (
-                <AccordionFields
-                  fields={[
-                    { label: 'المحافظة', value: c.governorate },
-                    { label: 'العنوان بالتفصيل', value: c.address },
-                  ]}
-                />
-              )}
-              {openPanel === 'delivery' && (
-                <AccordionFields
-                  fields={[
-                    { label: 'نسبة الاستلام', value: `${rate}%` },
-                    { label: 'استلم', value: String(c.deliveredOrders) },
-                    { label: 'رفض', value: String(c.refusedOrders) },
-                    { label: 'أرجع بعد الاستلام', value: String(c.returnedOrders ?? 0) },
-                    { label: 'ملغي أو قيد التنفيذ', value: String(c.openOrders) },
-                    { label: 'نصيحة', value: getDeliveryAdvice(rate) },
-                  ]}
-                />
-              )}
-            </div>
-          </td>
-        </tr>
-      )}
+      <AccordionRow open={open} colSpan={9} className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
+        {/* w-0 + min-w-full: the details never widen the table columns */}
+        <div className="w-0 min-w-full">
+          {openPanel === 'contact' && (
+            <AccordionFields
+              fields={[
+                { label: 'الموبايل', value: c.phone, ltr: true },
+                { label: 'موبايل إضافي', value: c.altPhone, ltr: true },
+                { label: 'واتساب', value: c.hasWhatsApp ? 'متاح على الرقم الأساسي' : 'غير متاح' },
+                {
+                  label: 'تواصل سريع',
+                  value: (
+                    <span className="inline-flex gap-1.5 justify-center">
+                      <a
+                        href={telLink(c.phone)}
+                        title="اتصال"
+                        aria-label={`اتصال بالعميل ${c.name}`}
+                        className="motion-micro w-8 h-8 rounded-icon border border-[#E2E5EB] bg-white text-[#1E2022] flex items-center justify-center"
+                      >
+                        <Phone className="w-4 h-4" />
+                      </a>
+                      {c.hasWhatsApp && (
+                        <a
+                          href={whatsappLink(c.phone)}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="واتساب"
+                          aria-label={`مراسلة ${c.name} عبر واتساب`}
+                          className="motion-micro w-8 h-8 rounded-icon border border-[#E60000]/30 bg-[#F1F5F9] text-[#BD0000] flex items-center justify-center"
+                        >
+                          <SiWhatsapp className="w-4 h-4 text-[#25D366]" />
+                        </a>
+                      )}
+                      {c.altPhone && (
+                        <a
+                          href={telLink(c.altPhone)}
+                          title="اتصال بالرقم الإضافي"
+                          aria-label={`اتصال بالرقم الإضافي للعميل ${c.name}`}
+                          className="motion-micro w-8 h-8 rounded-icon border border-[#E2E5EB] bg-white text-[#64748B] flex items-center justify-center"
+                        >
+                          <PhoneForwarded className="w-4 h-4" />
+                        </a>
+                      )}
+                    </span>
+                  ),
+                },
+                { label: 'ملاحظات', value: c.notes },
+              ]}
+            />
+          )}
+          {openPanel === 'address' && (
+            <AccordionFields
+              fields={[
+                { label: 'المحافظة', value: c.governorate },
+                { label: 'العنوان بالتفصيل', value: c.address },
+              ]}
+            />
+          )}
+          {openPanel === 'delivery' && (
+            <AccordionFields
+              fields={[
+                { label: 'نسبة الاستلام', value: `${rate}%` },
+                { label: 'استلم', value: String(c.deliveredOrders) },
+                { label: 'رفض', value: String(c.refusedOrders) },
+                { label: 'أرجع بعد الاستلام', value: String(c.returnedOrders ?? 0) },
+                { label: 'ملغي أو قيد التنفيذ', value: String(c.openOrders) },
+                { label: 'نصيحة', value: getDeliveryAdvice(rate) },
+              ]}
+            />
+          )}
+        </div>
+      </AccordionRow>
     </>
   );
 };

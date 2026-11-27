@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
-import { SelectionCheckbox, selectedRowClass, useRowAccordion } from '@/components/data-table';
+import { SelectionCheckbox, selectedRowClass, useRowAccordion, AccordionRow } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
 import { addRowBtnCls } from '@/components/common/form';
 import { formatMoney } from '@/lib/money';
@@ -104,19 +104,15 @@ export function ShippingRatesTable({
                   </td>
                 </tr>
 
-                {isOpen(name) && (
-                  <tr className={DETAILS_ROW}>
-                    <td colSpan={8} className="px-3 py-3">
-                      <div className="w-0 min-w-full">
-                        {isOpen(name, 'prices') ? (
-                          <GovernoratePrices name={name} rate={r} onUpdate={(p) => onUpdate(name, p)} />
-                        ) : (
-                          <AreasEditor name={name} rate={r} onUpdate={(p) => onUpdate(name, p)} />
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )}
+                <AccordionRow open={isOpen(name)} colSpan={8} className={DETAILS_ROW} cellClassName="px-3 py-3">
+                  <div className="w-0 min-w-full">
+                    {isOpen(name, 'prices') ? (
+                      <GovernoratePrices name={name} rate={r} onUpdate={(p) => onUpdate(name, p)} />
+                    ) : (
+                      <AreasEditor name={name} rate={r} onUpdate={(p) => onUpdate(name, p)} />
+                    )}
+                  </div>
+                </AccordionRow>
               </React.Fragment>
             );
           })}

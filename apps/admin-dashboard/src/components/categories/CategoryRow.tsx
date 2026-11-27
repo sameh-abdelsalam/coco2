@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronDown, Eye, FolderTree, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
-import { SelectionCheckbox, selectedRowClass } from '@/components/data-table';
+import { SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import type { Category } from '@/lib/categories-store';
 import { STOCK_TEXT_COLOR, productStock, stockStatusOf, type Product } from '@/lib/products-data';
@@ -101,40 +101,36 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
       </td>
     </tr>
 
-    {expanded && (
-      <tr id={'cat-products-' + c.id} className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
-        <td colSpan={7} className="px-3 py-2.5">
-          {/* w-0 + min-w-full: the details never widen the table columns */}
-          <div className="w-0 min-w-full">
-            <div className="motion-enter w-full text-xs text-center">
-              {items.length === 0 ? (
-                <p className="py-2 text-[#94A3B8]">لا توجد منتجات في هذه الفئة.</p>
-              ) : (
-                <>
-                  <div className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 text-[11px] text-[#64748B] pb-2 mb-1 border-b border-[#E60000]/30">
-                    {['الصورة', 'المنتج', 'كود المنتج', 'سعر البيع', 'المخزون'].map((h) => (
-                      <span key={h} className="whitespace-nowrap">{h}</span>
-                    ))}
+    <AccordionRow open={expanded} colSpan={7} id={'cat-products-' + c.id} className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
+      {/* w-0 + min-w-full: the details never widen the table columns */}
+      <div className="w-0 min-w-full">
+        <div className="motion-enter w-full text-xs text-center">
+          {items.length === 0 ? (
+            <p className="py-2 text-[#94A3B8]">لا توجد منتجات في هذه الفئة.</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 text-[11px] text-[#64748B] pb-2 mb-1 border-b border-[#E60000]/30">
+                {['الصورة', 'المنتج', 'كود المنتج', 'سعر البيع', 'المخزون'].map((h) => (
+                  <span key={h} className="whitespace-nowrap">{h}</span>
+                ))}
+              </div>
+              {items.map((p) => {
+                const st = productStock(p);
+                const ss = stockStatusOf(st);
+                return (
+                  <div key={p.id} className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#E60000]/15 last:border-b-0">
+                    <Thumb src={p.image} alt={p.name} />
+                    <span className="font-bold text-[#1E2022]">{p.name}</span>
+                    <span className="font-mono text-[11px] text-[#64748B] break-all">{p.code}</span>
+                    <span className="font-bold text-[#1E2022] whitespace-nowrap">{priceLabel(p)}</span>
+                    <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[ss])}>{ss === 'out_of_stock' ? 'نفد' : st}</span>
                   </div>
-                  {items.map((p) => {
-                    const st = productStock(p);
-                    const ss = stockStatusOf(st);
-                    return (
-                      <div key={p.id} className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#E60000]/15 last:border-b-0">
-                        <Thumb src={p.image} alt={p.name} />
-                        <span className="font-bold text-[#1E2022]">{p.name}</span>
-                        <span className="font-mono text-[11px] text-[#64748B] break-all">{p.code}</span>
-                        <span className="font-bold text-[#1E2022] whitespace-nowrap">{priceLabel(p)}</span>
-                        <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[ss])}>{ss === 'out_of_stock' ? 'نفد' : st}</span>
-                      </div>
-                    );
-                  })}
-                </>
-              )}
-            </div>
-          </div>
-        </td>
-      </tr>
-    )}
+                );
+              })}
+            </>
+          )}
+        </div>
+      </div>
+    </AccordionRow>
   </React.Fragment>
 );
