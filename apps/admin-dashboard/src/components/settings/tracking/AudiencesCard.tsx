@@ -30,14 +30,14 @@ export function AudiencesCard({ customers }: { customers: Customer[] }) {
     <SettingsCard title="جماهير جاهزة للإعلانات" hint="نزّل القائمة وارفعها في ميتا كجمهور مخصص (Custom Audience). أقوى استخدام: استبعاد من يرفضون، وجمهور مشابه لمن يستلمون.">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         {audiences.map((a) => (
-          <div key={a.name} className="rounded-container border border-[#E1E7EE] bg-[#F7F9FB] p-3 space-y-2">
-            <span className="block text-sm font-bold text-[#17212F] pb-1.5 border-b border-[#00A844]/30">{a.name}</span>
-            <span className="block text-[11px] text-[#68778A]">{a.hint}</span>
+          <div key={a.name} className="rounded-container border border-[#E2E5EB] bg-[#F8FAFC] p-3 space-y-2">
+            <span className="block text-sm font-bold text-[#1E2022] pb-1.5 border-b border-[#E60000]/30">{a.name}</span>
+            <span className="block text-[11px] text-[#94A3B8]">{a.hint}</span>
             <button
               type="button"
               onClick={() => downloadAudience(a.list, `${a.file}-${new Date().toISOString().slice(0, 10)}`)}
               disabled={a.list.length === 0}
-              className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#00A844] text-[#007E33] bg-white hover:bg-[#E5F5EB] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#E60000] text-[#BD0000] bg-white hover:bg-[#FFF0F0] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-3.5 h-3.5" />
               تنزيل ({a.list.length} عميل)

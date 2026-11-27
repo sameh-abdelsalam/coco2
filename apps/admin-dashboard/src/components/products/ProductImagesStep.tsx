@@ -20,14 +20,14 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
       <div className="flex flex-wrap gap-2">
         {images.map((src, i) => (
           <div key={src} className="relative w-24 h-24">
-            <img src={src} alt={`صورة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[#C5CED9]" />
+            <img src={src} alt={`صورة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[#E2E5EB]" />
             {i === 0 ? (
-              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-[#00A844] text-white text-[10px] font-bold">الرئيسية</span>
+              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-[#E60000] text-white text-[10px] font-bold">الرئيسية</span>
             ) : (
               <button
                 type="button"
                 onClick={() => setImages((prev) => [src, ...prev.filter((x) => x !== src)])}
-                className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-white/90 text-[#17212F] text-[10px] font-bold border border-[#C5CED9] cursor-pointer"
+                className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-white/90 text-[#1E2022] text-[10px] font-bold border border-[#E2E5EB] cursor-pointer"
               >
                 اجعلها الرئيسية
               </button>
@@ -36,21 +36,21 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
               type="button"
               onClick={() => setImages((prev) => prev.filter((x) => x !== src))}
               aria-label={`حذف الصورة ${i + 1}`}
-              className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#C5CED9] text-rose-600 flex items-center justify-center cursor-pointer"
+              className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#E2E5EB] text-rose-600 flex items-center justify-center cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         ))}
         {Array.from({ length: uploading }, (_, i) => (
-          <div key={`uploading-${i}`} className="w-24 h-24 rounded-container border border-[#C5CED9] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
+          <div key={`uploading-${i}`} className="w-24 h-24 rounded-container border border-[#E2E5EB] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
             <DotsSpinner />
           </div>
         ))}
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#00A844] bg-[#E5F5EB]/40 hover:bg-[#E5F5EB] text-[#007E33] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+          className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#FFF0F0]/40 hover:bg-[#FFF0F0] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
         >
           <ImagePlus className="w-5 h-5" />
           أضف صورة
@@ -67,7 +67,7 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
           }}
         />
       </div>
-      <p className="text-[11px] text-[#68778A]">الصورة الأولى هي التي تظهر في المتجر وفي قائمة المنتجات.</p>
+      <p className="text-[11px] text-[#94A3B8]">الصورة الأولى هي التي تظهر في المتجر وفي قائمة المنتجات.</p>
     </Step>
   );
 }

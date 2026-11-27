@@ -33,7 +33,7 @@ const DialogShell: React.FC<{ onClose: () => void; state: 'open' | 'closed'; chi
         dir="rtl"
         onClick={(e) => e.stopPropagation()}
         data-state={state}
-        className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-xl max-w-md w-full overflow-hidden"
+        className="motion-dialog bg-white rounded-surface border border-[#E2E5EB] shadow-xl max-w-md w-full overflow-hidden"
       >
         {children}
       </div>
@@ -81,17 +81,17 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         <div
           className={cn(
             'w-9 h-9 rounded-icon flex items-center justify-center shrink-0',
-            destructive ? 'bg-rose-50 text-rose-600' : 'bg-[#E5F5EB] text-[#00A844]',
+            destructive ? 'bg-rose-50 text-rose-600' : 'bg-[#FFF0F0] text-[#E60000]',
           )}
         >
           <AlertTriangle className="w-4 h-4" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-[#17212F]">{title}</h3>
-          <div className="text-xs text-[#526174] leading-relaxed">{description}</div>
+          <h3 className="text-sm font-bold text-[#1E2022]">{title}</h3>
+          <div className="text-xs text-[#64748B] leading-relaxed">{description}</div>
         </div>
       </div>
-      <div className="px-5 py-3 bg-[#F1F4F7] border-t border-[#C5CED9] flex justify-start gap-2">
+      <div className="px-5 py-3 bg-[#F1F5F9] border-t border-[#E2E5EB] flex justify-start gap-2">
         <button
           type="button"
           autoFocus
@@ -99,7 +99,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           onClick={confirm}
           className={cn(
             'px-4 py-2 rounded-control text-xs font-bold text-white cursor-pointer',
-            destructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#00A844] hover:bg-[#008F3A]',
+            destructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#E60000] hover:bg-[#BD0000]',
           )}
         >
           {confirmLabel}
@@ -108,7 +108,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           type="button"
           disabled={closing}
           onClick={onCancel}
-          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C5CED9] text-[#17212F] hover:bg-[#F1F4F7] cursor-pointer"
+          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E2E5EB] text-[#1E2022] hover:bg-[#F1F5F9] cursor-pointer"
         >
           إلغاء
         </button>
@@ -132,15 +132,15 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
   const result = presence.value;
   return (
     <DialogShell onClose={onClose} state={presence.state}>
-      <div className="p-5 border-b border-[#C5CED9]">
-        <h3 className="text-sm font-bold text-[#17212F]">{result.title}</h3>
-        <p className="text-xs text-[#526174] mt-1">
+      <div className="p-5 border-b border-[#E2E5EB]">
+        <h3 className="text-sm font-bold text-[#1E2022]">{result.title}</h3>
+        <p className="text-xs text-[#64748B] mt-1">
           نجح {result.succeeded.length} ، فشل {result.failed.length}
         </p>
       </div>
       <div className="p-5 space-y-2 max-h-72 overflow-y-auto text-xs">
         {result.succeeded.map((s) => (
-          <div key={s.id} className="flex items-center gap-2 text-[#007E33]">
+          <div key={s.id} className="flex items-center gap-2 text-[#BD0000]">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span className="font-bold">{s.label}</span>
           </div>
@@ -149,16 +149,16 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
           <div key={f.id} className="flex items-center gap-2 text-rose-700">
             <XCircle className="w-3.5 h-3.5 shrink-0" />
             <span className="font-bold">{f.label}</span>
-            <span className="text-[#526174]">{f.reason}</span>
+            <span className="text-[#64748B]">{f.reason}</span>
           </div>
         ))}
       </div>
-      <div className="px-5 py-3 bg-[#F1F4F7] border-t border-[#C5CED9] flex justify-start">
+      <div className="px-5 py-3 bg-[#F1F5F9] border-t border-[#E2E5EB] flex justify-start">
         <button
           type="button"
           autoFocus
           onClick={onClose}
-          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C5CED9] text-[#17212F] hover:bg-[#F1F4F7] cursor-pointer"
+          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E2E5EB] text-[#1E2022] hover:bg-[#F1F5F9] cursor-pointer"
         >
           إغلاق
         </button>

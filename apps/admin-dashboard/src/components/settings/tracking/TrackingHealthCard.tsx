@@ -10,13 +10,13 @@ export function TrackingHealthCard({ t, onOpenRecentEvents }: { t: Tracking; onO
   return (
     <SettingsCard title="صحة التتبع" aside={<StatusPill ok={issues.length === 0} okText="التتبع سليم" badText={`${issues.length} مشكلة`} />}>
       {issues.length === 0 ? (
-        <p className="text-xs text-[#007E33] font-bold">كل شيء يعمل كما ينبغي.</p>
+        <p className="text-xs text-[#BD0000] font-bold">كل شيء يعمل كما ينبغي.</p>
       ) : (
         <>
           <p className="text-xs font-bold text-amber-800">هناك مشكلة في التتبع تحتاج إلى إجراء:</p>
           <ul className="space-y-1.5">
             {issues.map((i) => (
-              <li key={i} className="flex items-start gap-2 text-xs text-[#17212F]">
+              <li key={i} className="flex items-start gap-2 text-xs text-[#1E2022]">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                 {i === RECENT_EVENTS_FAILURE_ISSUE ? (
                   <>
@@ -24,7 +24,7 @@ export function TrackingHealthCard({ t, onOpenRecentEvents }: { t: Tracking; onO
                     <button
                       type="button"
                       onClick={onOpenRecentEvents}
-                      className="motion-micro font-bold text-[#007E33] underline underline-offset-2 hover:text-[#008F3A] cursor-pointer"
+                      className="motion-micro font-bold text-[#BD0000] underline underline-offset-2 hover:text-[#BD0000] cursor-pointer"
                     >
                       فتح آخر الأحداث
                     </button>

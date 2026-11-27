@@ -20,7 +20,7 @@ const TRACKING_NAMES = { meta: 'ميتا', tiktok: 'تيك توك', google: 'ج�
 const TrackingPlatformIcons = () => (
   <span className="flex items-center gap-1.5 mt-1" aria-label="منصات الإعلانات المدعومة">
     <SiMeta className="w-3.5 h-3.5 text-[#0866FF]" aria-hidden="true" />
-    <SiTiktok className="w-3.5 h-3.5 text-[#17212F]" aria-hidden="true" />
+    <SiTiktok className="w-3.5 h-3.5 text-[#1E2022]" aria-hidden="true" />
     <SiGoogle className="w-3.5 h-3.5 text-[#4285F4]" aria-hidden="true" />
     <SiSnapchat className="w-3.5 h-3.5 text-[#D9A900]" aria-hidden="true" />
   </span>
@@ -87,7 +87,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
       {/* Inner side navigation */}
-      <nav aria-label="أقسام الإعدادات" className="lg:sticky lg:top-20 bg-white rounded-surface border border-[#C5CED9] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
+      <nav aria-label="أقسام الإعدادات" className="lg:sticky lg:top-20 bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
         {SETTINGS_TABS.map((t) => {
           const Icon = t.icon;
           const sel = t.id === active.id;
@@ -99,13 +99,13 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               aria-current={sel ? 'page' : undefined}
               className={cn(
                 'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
-                sel ? 'bg-[#E5F5EB] text-[#007E33] lg:shadow-[inset_-3px_0_0_#00A844]' : 'text-[#17212F] hover:bg-[#F1F4F7]',
+                sel ? 'bg-[#FFF0F0] text-[#BD0000] lg:shadow-[inset_-3px_0_0_#E60000]' : 'text-[#1E2022] hover:bg-[#F1F5F9]',
               )}
             >
-              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#00A844]' : 'text-[#526174]')} />
+              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#E60000]' : 'text-[#64748B]')} />
               <span className="min-w-0">
                 <span className="block text-sm font-bold whitespace-nowrap">{t.label}</span>
-                <span className="hidden lg:block text-[11px] text-[#68778A] mt-0.5">{t.hint}</span>
+                <span className="hidden lg:block text-[11px] text-[#94A3B8] mt-0.5">{t.hint}</span>
               </span>
             </button>
           );
@@ -138,7 +138,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
 
         {active.id !== 'style' && active.id !== 'manager-approval' && active.id !== 'store-connection' && (
         <div className="flex items-center justify-end gap-3">
-          {note && <span className="motion-enter text-xs font-bold text-[#007E33]">{note}</span>}
+          {note && <span className="motion-enter text-xs font-bold text-[#BD0000]">{note}</span>}
           <button
             type="button"
             onClick={() => {
@@ -146,7 +146,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               setErrors({});
             }}
             disabled={!dirty}
-            className="motion-micro motion-press px-5 py-2.5 bg-white text-[#17212F] hover:bg-[#F1F4F7] border border-[#C5CED9] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="motion-micro motion-press px-5 py-2.5 bg-white text-[#1E2022] hover:bg-[#F1F5F9] border border-[#E2E5EB] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             تراجع عن التغييرات
           </button>
@@ -154,7 +154,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
             type="button"
             onClick={save}
             disabled={!dirty}
-            className="motion-micro motion-press px-6 py-2.5 bg-[#00A844] text-white hover:bg-[#008F3A] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="motion-micro motion-press px-6 py-2.5 bg-[#E60000] text-white hover:bg-[#BD0000] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             حفظ الإعدادات
           </button>

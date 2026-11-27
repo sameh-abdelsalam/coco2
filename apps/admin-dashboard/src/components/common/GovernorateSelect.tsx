@@ -5,7 +5,7 @@ import { GOVERNORATES } from '@/lib/order-catalog';
 import { formatMoney as money } from '@/lib/money';
 
 const inputCls =
-  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#C5CED9] bg-white text-sm text-[#17212F] placeholder:text-[#68778A] focus:outline-none focus:border-[#00A844] focus:ring-1 focus:ring-[#00A844]';
+  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#E2E5EB] bg-white text-sm text-[#1E2022] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000]';
 
 /**
  * Searchable governorate picker (same style as the product search): type to
@@ -25,7 +25,7 @@ export function GovernorateSelect({ value, onChange, showShipping = true }: { va
 
   return (
     <div className="relative">
-      <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#68778A]" />
+      <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
       <input
         value={query}
         onChange={(e) => {
@@ -42,7 +42,7 @@ export function GovernorateSelect({ value, onChange, showShipping = true }: { va
         className={inputCls}
       />
       {open && results.length > 0 && (
-        <ul role="listbox" className="motion-enter absolute z-10 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-[#C5CED9] rounded-container shadow-lg">
+        <ul role="listbox" className="motion-enter absolute z-10 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-[#E2E5EB] rounded-container shadow-lg">
           {results.map((g) => (
             <li key={g.name} role="option" aria-selected={value === g.name}>
               <button
@@ -54,18 +54,18 @@ export function GovernorateSelect({ value, onChange, showShipping = true }: { va
                   setOpen(false);
                 }}
                 className={cn(
-                  'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F1F4F7] cursor-pointer',
-                  value === g.name && 'bg-[#E5F5EB]',
+                  'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F1F5F9] cursor-pointer',
+                  value === g.name && 'bg-[#FFF0F0]',
                 )}
               >
-                <span className="font-bold text-[#17212F]">{g.name}</span>
-                {showShipping && <span className="text-[#526174]">شحن {money(g.shipping)}</span>}
+                <span className="font-bold text-[#1E2022]">{g.name}</span>
+                {showShipping && <span className="text-[#64748B]">شحن {money(g.shipping)}</span>}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {open && query.trim() && results.length === 0 && <p className="mt-1.5 text-xs text-[#68778A]">لا توجد محافظة بهذا الاسم.</p>}
+      {open && query.trim() && results.length === 0 && <p className="mt-1.5 text-xs text-[#94A3B8]">لا توجد محافظة بهذا الاسم.</p>}
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { notify } from '@/lib/notify';
 const PAGE_SIZE = 10;
 
 const RESULT_TONE: Record<AuditEntry['result'], string> = {
-  accepted: 'text-[#007E33]',
+  accepted: 'text-[#BD0000]',
   rejected: 'text-rose-600',
   locked: 'text-amber-600',
 };
@@ -52,15 +52,15 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
           onClick={() => void load(page)}
           disabled={loading}
           aria-label="تحديث السجل"
-          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#C5CED9] bg-white text-[#526174] hover:bg-[#F1F4F7] cursor-pointer"
+          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#E2E5EB] bg-white text-[#64748B] hover:bg-[#F1F5F9] cursor-pointer"
         >
           {loading ? <DotsSpinner /> : <RefreshCw className="w-4 h-4" />}
         </button>
       }
     >
-      <div className="bg-white border border-[#C5CED9] shadow-xs overflow-hidden rounded-[5px]">
+      <div className="bg-white border border-[#E2E5EB] shadow-xs overflow-hidden rounded-[5px]">
         <table className="table-auto w-full text-xs text-center">
-          <thead className="bg-[#F1F4F7] border-b border-[#C5CED9] text-[#526174]">
+          <thead className="bg-[#F1F5F9] border-b border-[#E2E5EB] text-[#64748B]">
             <tr>
               <th className="px-2 py-2.5 font-bold">الوقت</th>
               <th className="px-2 py-2.5 font-bold">الموظف</th>
@@ -70,23 +70,23 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
               <th className="px-2 py-2.5 font-bold">المدير</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C5CED9] text-[#17212F]">
+          <tbody className="divide-y divide-[#E2E5EB] text-[#1E2022]">
             {rows.map((e) => (
               <tr key={e.id} className="motion-row">
                 <td className="px-2 py-2.5 whitespace-nowrap" dir="ltr">{format(new Date(e.createdAt), 'yyyy/MM/dd HH:mm')}</td>
                 <td className="px-2 py-2.5">{e.actorName || '-'}</td>
                 <td className="px-2 py-2.5">{e.actionLabel || e.action}</td>
-                <td className="px-2 py-2.5 font-mono text-[11px] text-[#526174] break-all" dir="ltr">{e.entityId ? e.entityId.slice(0, 8) : '-'}</td>
+                <td className="px-2 py-2.5 font-mono text-[11px] text-[#64748B] break-all" dir="ltr">{e.entityId ? e.entityId.slice(0, 8) : '-'}</td>
                 <td className="px-2 py-2.5">
                   <span className={`font-bold ${RESULT_TONE[e.result]}`}>{RESULT_LABELS[e.result]}</span>
-                  {REASON_LABELS[e.reason] && <span className="block text-[11px] text-[#68778A]">{REASON_LABELS[e.reason]}</span>}
+                  {REASON_LABELS[e.reason] && <span className="block text-[11px] text-[#94A3B8]">{REASON_LABELS[e.reason]}</span>}
                 </td>
                 <td className="px-2 py-2.5">{e.managerName || '-'}</td>
               </tr>
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={6} className="px-2 py-6 text-[#68778A]">
+                <td colSpan={6} className="px-2 py-6 text-[#94A3B8]">
                   {loading ? 'جارٍ التحميل.' : 'لا توجد طلبات موافقة بعد.'}
                 </td>
               </tr>

@@ -48,24 +48,24 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
             انسخ المفتاح الآن واحفظه في خادم المتجر. لن يظهر مرة أخرى.
           </p>
           <CopyField value={fresh} label="المفتاح السري الجديد" />
-          <button type="button" onClick={() => setFresh(null)} className="motion-micro text-xs font-bold text-[#007E33] cursor-pointer">
+          <button type="button" onClick={() => setFresh(null)} className="motion-micro text-xs font-bold text-[#BD0000] cursor-pointer">
             تم النسخ، أخفِ المفتاح
           </button>
         </div>
       )}
 
       {keys.length > 0 && (
-        <div className="rounded-container border border-[#C5CED9] divide-y divide-[#E1E7EE] text-xs">
+        <div className="rounded-container border border-[#E2E5EB] divide-y divide-[#E2E5EB] text-xs">
           {keys.map((k) => (
             <div key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <KeyRound size={16} className="text-[#526174]" />
-                <span className="font-bold text-[#17212F]">{k.name || 'مفتاح سري'}</span>
-                <span dir="ltr" className="font-mono text-[#68778A]">
+                <KeyRound size={16} className="text-[#64748B]" />
+                <span className="font-bold text-[#1E2022]">{k.name || 'مفتاح سري'}</span>
+                <span dir="ltr" className="font-mono text-[#94A3B8]">
                   {k.display}
                 </span>
               </div>
-              <span className="text-[#526174]">آخر استخدام: {when(k.lastUsedAt)}</span>
+              <span className="text-[#64748B]">آخر استخدام: {when(k.lastUsedAt)}</span>
               <button
                 type="button"
                 onClick={() => setStopping(k)}
@@ -86,7 +86,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
           type="button"
           onClick={() => void create()}
           disabled={creating}
-          className="motion-micro motion-press h-10 px-4 inline-flex items-center gap-2 rounded-control bg-[#00A844] hover:bg-[#008F3A] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press h-10 px-4 inline-flex items-center gap-2 rounded-control bg-[#E60000] hover:bg-[#BD0000] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
         >
           {creating ? <DotsSpinner /> : 'إنشاء مفتاح سري'}
         </button>

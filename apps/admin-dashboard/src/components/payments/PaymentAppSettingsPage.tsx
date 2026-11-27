@@ -60,23 +60,23 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
   return (
     <div className="space-y-3 pb-8">
 
-      <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-4">
         <header className="flex items-start gap-3">
           <AppTile app={app} size="lg" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-[#17212F]">{app.name}</h2>
-              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-[#F1F4F7] text-[#526174]')}>
+              <h2 className="text-base font-bold text-[#1E2022]">{app.name}</h2>
+              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#FFF0F0] text-[#BD0000]' : 'bg-[#F1F5F9] text-[#64748B]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
             </div>
-            <p className="text-xs text-[#526174] mt-1 leading-relaxed">{app.howItWorks}</p>
+            <p className="text-xs text-[#64748B] mt-1 leading-relaxed">{app.howItWorks}</p>
           </div>
         </header>
 
         {usesAccounts && (
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-[#526174]">{accountsLabel}</span>
+            <span className="block text-xs font-bold text-[#64748B]">{accountsLabel}</span>
             {accounts.map((acc, i) => (
               <div key={i} className="motion-enter flex items-start gap-2 max-w-md">
                 <div className="flex-1 flex flex-col gap-1">
@@ -134,7 +134,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
           onChange={setEnabled}
           label="هذه الطريقة ظاهرة لعملائك"
           description="أوقفها إذا كنت لا تريد أن يختارها العميل في صفحة الدفع."
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
         />
       </section>
 

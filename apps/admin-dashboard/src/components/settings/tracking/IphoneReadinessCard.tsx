@@ -4,7 +4,7 @@ import { StatusPill } from '@/components/common/StatusPill';
 import { SettingsCard } from '../SettingsCard';
 import type { TrackingCardProps } from './tracking-config';
 
-const switchBox = 'p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]';
+const switchBox = 'p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]';
 
 /**
  * Card 8: iPhone readiness reminders (domain verification and event priority in Meta).
@@ -33,7 +33,7 @@ export function IphoneReadinessCard({ t, set, storeLink }: TrackingCardProps & {
           className={switchBox}
         />
       </div>
-      <p className="flex items-center gap-1.5 text-[11px] text-[#68778A]">
+      <p className="flex items-center gap-1.5 text-[11px] text-[#94A3B8]">
         <Smartphone className="w-3.5 h-3.5" />
         الخطوتان تتمّان في حسابك على ميتا، وهذه المفاتيح للتذكير ومتابعة الجاهزية فقط.
       </p>

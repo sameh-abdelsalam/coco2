@@ -15,8 +15,8 @@ import { usePinGate } from '@/components/common/PinGate';
 export type { ReturnWizardRequest } from './use-return-wizard';
 
 const btn = 'motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-control text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
-const primaryBtn = cn(btn, 'bg-[#00A844] text-white hover:bg-[#008F3A]');
-const secondaryBtn = cn(btn, 'bg-white text-[#17212F] border border-[#C5CED9] hover:bg-[#F1F4F7]');
+const primaryBtn = cn(btn, 'bg-[#E60000] text-white hover:bg-[#BD0000]');
+const secondaryBtn = cn(btn, 'bg-white text-[#1E2022] border border-[#E2E5EB] hover:bg-[#F1F5F9]');
 
 /** Numbered steps; done steps can be clicked to go back to them. */
 function StepIndicator({ w }: { w: ReturnWizard }) {
@@ -37,12 +37,12 @@ function StepIndicator({ w }: { w: ReturnWizard }) {
               <span
                 className={cn(
                   'motion-micro w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border',
-                  current ? 'bg-[#00A844] text-white border-transparent' : done ? 'bg-[#E5F5EB] text-[#007E33] border-[#00A844]/40' : 'bg-white text-[#68778A] border-[#C5CED9]',
+                  current ? 'bg-[#E60000] text-white border-transparent' : done ? 'bg-[#FFF0F0] text-[#BD0000] border-[#E60000]/40' : 'bg-white text-[#94A3B8] border-[#E2E5EB]',
                 )}
               >
                 {done ? <Check className="w-3.5 h-3.5" /> : i + 1}
               </span>
-              <span className={cn('text-[10px] font-bold truncate max-w-full', current ? 'text-[#17212F]' : 'text-[#68778A]')}>{s.label}</span>
+              <span className={cn('text-[10px] font-bold truncate max-w-full', current ? 'text-[#1E2022]' : 'text-[#94A3B8]')}>{s.label}</span>
             </button>
           </li>
         );
@@ -59,11 +59,11 @@ function SavedView({ w, onClose }: { w: ReturnWizard; onClose: () => void }) {
   const newOrder = w.saved?.newOrder;
   return (
     <div className="p-6 space-y-4 text-center">
-      <CheckCircle2 className="w-10 h-10 text-[#00A844] mx-auto" />
-      <p className="text-sm font-bold text-[#17212F]">{w.existing ? 'تم حفظ التعديلات.' : 'تم تسجيل الحالة.'}</p>
+      <CheckCircle2 className="w-10 h-10 text-[#E60000] mx-auto" />
+      <p className="text-sm font-bold text-[#1E2022]">{w.existing ? 'تم حفظ التعديلات.' : 'تم تسجيل الحالة.'}</p>
       {w.saved?.refundError && <p className="rounded-container bg-amber-50 text-amber-800 p-3 text-xs">سُجّلت الحالة، لكن لم يُسجَّل رد المبلغ: {w.saved.refundError} يمكنك رده من صفحة الطلب.</p>}
       {newOrder && (
-        <div className="rounded-container bg-[#E5F5EB] p-3 text-xs text-[#007E33] space-y-2">
+        <div className="rounded-container bg-[#FFF0F0] p-3 text-xs text-[#BD0000] space-y-2">
           <p className="font-bold">أُنشئ طلب الاستبدال {newOrder.orderNumber} بالقطع البديلة.</p>
           <button
             type="button"
@@ -101,15 +101,15 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
 
   return (
     <>
-      <header className="p-4 sm:p-5 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center justify-between gap-3">
-        <h3 className="text-sm font-bold text-[#17212F]">{title}</h3>
-        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#C5CED9] flex items-center justify-center text-[#17212F] cursor-pointer">
+      <header className="p-4 sm:p-5 border-b border-[#E2E5EB] bg-[#F1F5F9] flex items-center justify-between gap-3">
+        <h3 className="text-sm font-bold text-[#1E2022]">{title}</h3>
+        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#E2E5EB] flex items-center justify-center text-[#1E2022] cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </header>
 
       {w.notFound ? (
-        <p className="p-6 text-center text-sm text-[#526174]">هذه الحالة غير موجودة. ربما حُذفت.</p>
+        <p className="p-6 text-center text-sm text-[#64748B]">هذه الحالة غير موجودة. ربما حُذفت.</p>
       ) : w.saved ? (
         <SavedView w={w} onClose={onClose} />
       ) : (
@@ -119,12 +119,12 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
           </div>
           <div key={w.step.id} className="motion-enter p-4 sm:p-5 space-y-4 overflow-y-auto">
             <div>
-              <h4 className="text-base font-bold text-[#17212F]">{w.step.question}</h4>
-              <p className="text-xs text-[#526174] mt-0.5">{w.step.hint}</p>
+              <h4 className="text-base font-bold text-[#1E2022]">{w.step.question}</h4>
+              <p className="text-xs text-[#64748B] mt-0.5">{w.step.hint}</p>
             </div>
             <View w={w} />
           </div>
-          <footer className="px-4 sm:px-5 py-3 border-t border-[#C5CED9] bg-[#F1F4F7] flex items-center justify-between gap-2">
+          <footer className="px-4 sm:px-5 py-3 border-t border-[#E2E5EB] bg-[#F1F5F9] flex items-center justify-between gap-2">
             {w.stepIndex > 0 ? (
               <button type="button" onClick={w.back} disabled={closing} className={secondaryBtn}>
                 <ArrowRight className="w-4 h-4" />
@@ -174,7 +174,7 @@ export function ReturnWizardModal({ request, onClose }: { request: ReturnWizardR
           dir="rtl"
           onClick={(e) => e.stopPropagation()}
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-2xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+          className="motion-dialog bg-white rounded-surface border border-[#E2E5EB] shadow-2xl max-w-2xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
           <WizardBody request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
         </div>

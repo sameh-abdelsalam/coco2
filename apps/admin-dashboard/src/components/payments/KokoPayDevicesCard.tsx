@@ -47,19 +47,19 @@ export function KokoPayDevicesCard() {
           <DotsSpinner />
         </div>
       ) : list.length === 0 ? (
-        <p className="text-xs text-[#526174]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
+        <p className="text-xs text-[#64748B]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
       ) : (
-        <div className="rounded-container border border-[#C5CED9] divide-y divide-[#E1E7EE] text-xs">
+        <div className="rounded-container border border-[#E2E5EB] divide-y divide-[#E2E5EB] text-xs">
           {list.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <Smartphone size={16} className="text-[#526174]" />
+                <Smartphone size={16} className="text-[#64748B]" />
                 <div>
-                  <span className="font-bold text-[#17212F]">{d.name || 'جهاز'}</span>
+                  <span className="font-bold text-[#1E2022]">{d.name || 'جهاز'}</span>
                   <RecordNo number={d.number} />
                 </div>
               </div>
-              <span className="text-[#526174]">
+              <span className="text-[#64748B]">
                 {d.userName} - آخر اتصال: {seen(d)}
               </span>
               {d.revoked ? (

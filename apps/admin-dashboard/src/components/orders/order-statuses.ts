@@ -93,7 +93,7 @@ export const STATUS_VIEW_SOLID: Record<OrderStatusViewId, string> = {
   cancelled_auto: 'bg-slate-600',
   processing: 'bg-indigo-600',
   shipped: 'bg-blue-600',
-  delivered: 'bg-[#00A844]',
+  delivered: 'bg-[#16A34A]',
   delivery_refused: 'bg-rose-600',
   full_return: 'bg-red-700',
   partial_return: 'bg-pink-600',

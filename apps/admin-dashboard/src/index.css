@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
-@source inline("text-[#526174] text-amber-500 text-sky-600 text-[#00A844] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
+@source inline("text-[#64748B] text-amber-500 text-sky-600 text-[#E60000] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
 
 /* The one font of koko (owner, 2026-11-27): Vodafone for everything, Arabic, English and digits.
    The Arabic file draws Arabic letters, the English file Latin letters and digits. One weight only,
@@ -35,44 +35,44 @@
 
 /* -------------------------------------------------------------------------
    THEME PALETTE: HIGH-CONTRAST GLOBAL COLOR SYSTEM & DESIGN TOKENS
-   Main background: #E9EDF2 | Primary surfaces: #FFFFFF | Secondary surfaces: #F1F4F7
-   Primary borders: #C5CED9 | Strong borders: #AAB6C5
-   Primary text: #17212F | Secondary text: #526174 | Muted: #68778A
-   Brand color: #00A844 | Light brand background: #E5F5EB
+   Main background: #F4F5F8 | Primary surfaces: #FFFFFF | Secondary surfaces: #F1F5F9
+   Primary borders: #E2E5EB | Strong borders: #CBD2DC
+   Primary text: #1E2022 | Secondary text: #64748B | Muted: #94A3B8
+   Brand color: #E60000 | Light brand background: #FFF0F0
    ------------------------------------------------------------------------- */
 @layer base {
   :root {
     --radius: 12px; /* shadcn base, equals --radius-control */
-    --background: #E9EDF2;
-    --foreground: #17212F;
+    --background: #F4F5F8;
+    --foreground: #1E2022;
     --card: #FFFFFF;
-    --card-foreground: #17212F;
+    --card-foreground: #1E2022;
     --popover: #FFFFFF;
-    --popover-foreground: #17212F;
-    --primary: #00A844;
+    --popover-foreground: #1E2022;
+    --primary: #E60000;
     --primary-foreground: #FFFFFF;
-    --secondary: #F1F4F7;
-    --secondary-foreground: #17212F;
-    --muted: #F1F4F7;
-    --muted-foreground: #526174;
-    --accent: #E5F5EB;
-    --accent-foreground: #007E33;
+    --secondary: #F1F5F9;
+    --secondary-foreground: #1E2022;
+    --muted: #F1F5F9;
+    --muted-foreground: #64748B;
+    --accent: #FFF0F0;
+    --accent-foreground: #BD0000;
     --destructive: #EF4444;
     --destructive-foreground: #FFFFFF;
-    --border: #C5CED9;
-    --border-strong: #AAB6C5;
-    --input: #C5CED9;
-    --ring: #00A844;
+    --border: #E2E5EB;
+    --border-strong: #CBD2DC;
+    --input: #E2E5EB;
+    --ring: #E60000;
 
     /* Sidebar Theme */
     --sidebar: #FFFFFF;
-    --sidebar-foreground: #17212F;
-    --sidebar-primary: #00A844;
+    --sidebar-foreground: #1E2022;
+    --sidebar-primary: #E60000;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #E5F5EB;
-    --sidebar-accent-foreground: #007E33;
-    --sidebar-border: #C5CED9;
-    --sidebar-ring: #00A844;
+    --sidebar-accent: #FFF0F0;
+    --sidebar-accent-foreground: #BD0000;
+    --sidebar-border: #E2E5EB;
+    --sidebar-ring: #E60000;
   }
 }
 
@@ -148,8 +148,8 @@ pre,
 }
 
 body {
-  background-color: #E9EDF2;
-  color: #17212F;
+  background-color: #F4F5F8;
+  color: #1E2022;
   min-height: 100vh;
   margin: 0;
   font-family: var(--app-font) !important;
@@ -162,7 +162,7 @@ h4,
 h5,
 h6 {
   font-family: var(--app-font) !important;
-  color: #17212F;
+  color: #1E2022;
   letter-spacing: -0.01em;
 }
 
@@ -182,16 +182,16 @@ h6 {
   --radius-xl: var(--radius-container);
   --radius-2xl: var(--radius-surface);
   --radius-3xl: var(--radius-surface);
-  --color-canvas: #E9EDF2;
+  --color-canvas: #F4F5F8;
   --color-surface: #FFFFFF;
-  --color-surface-secondary: #F1F4F7;
-  --color-border-subtle: #C5CED9;
-  --color-border-strong: #AAB6C5;
-  --color-brand: #00A844;
-  --color-brand-light: #E5F5EB;
-  --color-text-primary: #17212F;
-  --color-text-secondary: #526174;
-  --color-text-muted: #68778A;
+  --color-surface-secondary: #F1F5F9;
+  --color-border-subtle: #E2E5EB;
+  --color-border-strong: #CBD2DC;
+  --color-brand: #E60000;
+  --color-brand-light: #FFF0F0;
+  --color-text-primary: #1E2022;
+  --color-text-secondary: #64748B;
+  --color-text-muted: #94A3B8;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

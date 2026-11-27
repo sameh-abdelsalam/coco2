@@ -6,7 +6,7 @@ import type { ReturnWizard } from './use-return-wizard';
 const choiceCls = (on: boolean) =>
   cn(
     'motion-micro motion-press w-full text-right p-3 rounded-container border cursor-pointer',
-    on ? 'bg-[#E5F5EB] border-[#00A844] text-[#17212F]' : 'bg-white border-[#C5CED9] text-[#17212F] hover:bg-[#F1F4F7]',
+    on ? 'bg-[#FFF0F0] border-[#E60000] text-[#1E2022]' : 'bg-white border-[#E2E5EB] text-[#1E2022] hover:bg-[#F1F5F9]',
   );
 
 const FAULT = [
@@ -22,7 +22,7 @@ export function WizardTypeStep({ w }: { w: ReturnWizard }) {
         {RETURN_TYPES.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={w.type === t.id} onClick={() => w.changeType(t.id)} className={choiceCls(w.type === t.id)}>
             <span className="block text-sm font-bold">{t.label}</span>
-            <span className="block text-[11px] text-[#526174] mt-1">{t.hint}</span>
+            <span className="block text-[11px] text-[#64748B] mt-1">{t.hint}</span>
           </button>
         ))}
       </div>
@@ -35,12 +35,12 @@ export function WizardTypeStep({ w }: { w: ReturnWizard }) {
 
       {w.type !== 'refusal' && (
         <div className="space-y-2">
-          <span className="block text-xs font-bold text-[#526174]">على من المسؤولية؟</span>
+          <span className="block text-xs font-bold text-[#64748B]">على من المسؤولية؟</span>
           <div role="radiogroup" aria-label="المسؤولية" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {FAULT.map((f) => (
               <button key={f.id} type="button" role="radio" aria-checked={w.faultBy === f.id} onClick={() => w.setFaultBy(f.id)} className={choiceCls(w.faultBy === f.id)}>
                 <span className="block text-sm font-bold">{f.label}</span>
-                <span className="block text-[11px] text-[#526174] mt-1">{f.hint}</span>
+                <span className="block text-[11px] text-[#64748B] mt-1">{f.hint}</span>
               </button>
             ))}
           </div>

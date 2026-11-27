@@ -11,7 +11,7 @@ import { currentUser } from '@/lib/api/session';
 import { loadStoreConnection, rotatePublicKey, saveOrigins, testStoreKey, type StoreConnection } from '@/lib/api/store-connection-api';
 import { notify } from '@/lib/notify';
 
-const btnCls = 'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#C5CED9] bg-white text-[#17212F] text-xs font-bold cursor-pointer disabled:opacity-60';
+const btnCls = 'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#E2E5EB] bg-white text-[#1E2022] text-xs font-bold cursor-pointer disabled:opacity-60';
 
 /**
  * Settings > ربط المتجر (storefront plan S1, owner only): the keys any store uses to reach koko,
@@ -39,7 +39,7 @@ export function StoreConnectionSettings() {
   if (!isApiMode || !isOwner) {
     return (
       <SettingsCard title="ربط المتجر">
-        <p className="text-xs text-[#526174]">{isApiMode ? 'ربط المتجر متاح لمالك المتجر فقط.' : 'ربط المتجر يعمل عند تشغيل اللوحة على الخادم.'}</p>
+        <p className="text-xs text-[#64748B]">{isApiMode ? 'ربط المتجر متاح لمالك المتجر فقط.' : 'ربط المتجر يعمل عند تشغيل اللوحة على الخادم.'}</p>
       </SettingsCard>
     );
   }
@@ -170,7 +170,7 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
           type="button"
           onClick={() => void save()}
           disabled={!dirty || saving}
-          className="motion-micro motion-press h-10 px-5 inline-flex items-center gap-2 rounded-control bg-[#00A844] hover:bg-[#008F3A] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press h-10 px-5 inline-flex items-center gap-2 rounded-control bg-[#E60000] hover:bg-[#BD0000] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
         >
           {saving ? <DotsSpinner /> : 'حفظ العناوين'}
         </button>

@@ -8,8 +8,8 @@ export const PAGE_SIZE = 10;
 export const getCategoryId = (c: Category) => c.id;
 
 export const STATUSES: { id: CategoryStatus; label: string; color: string }[] = [
-  { id: 'published', label: 'ظاهرة في المتجر', color: 'text-[#007E33]' },
-  { id: 'hidden', label: 'مخفية', color: 'text-[#68778A]' },
+  { id: 'published', label: 'ظاهرة في المتجر', color: 'text-[#15803D]' },
+  { id: 'hidden', label: 'مخفية', color: 'text-[#94A3B8]' },
 ];
 export const statusOf = (id: CategoryStatus) => STATUSES.find((s) => s.id === id)!;
 

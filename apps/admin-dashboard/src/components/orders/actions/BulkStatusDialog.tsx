@@ -81,12 +81,12 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
 
   return (
     <>
-      <header className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[#E2E5EB] bg-[#F1F5F9] flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#17212F]">تغيير حالة {orders.length} طلب</h3>
-          <p className="text-[11px] text-[#526174]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
+          <h3 className="text-sm font-bold text-[#1E2022]">تغيير حالة {orders.length} طلب</h3>
+          <p className="text-[11px] text-[#64748B]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
         </div>
-        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#C5CED9] flex items-center justify-center text-[#17212F] cursor-pointer">
+        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#E2E5EB] flex items-center justify-center text-[#1E2022] cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </header>
@@ -108,26 +108,26 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
                 }}
                 className={cn(
                   'motion-micro w-full text-right rounded-container border p-3 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
-                  on ? 'bg-[#00A844] border-transparent text-white' : 'bg-white border-[#C5CED9] text-[#17212F]',
+                  on ? 'bg-[#E60000] border-transparent text-white' : 'bg-white border-[#E2E5EB] text-[#1E2022]',
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-bold">{s.label}</span>
-                  <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', on ? 'bg-white text-[#17212F]' : 'bg-[#F1F4F7] text-[#526174]')}>
+                  <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', on ? 'bg-white text-[#1E2022]' : 'bg-[#F1F5F9] text-[#64748B]')}>
                     {n} من {orders.length}
                   </span>
                 </span>
-                <span className={cn('block mt-1 text-[11px]', on ? 'text-white/90' : 'text-[#68778A]')}>{s.hint}</span>
+                <span className={cn('block mt-1 text-[11px]', on ? 'text-white/90' : 'text-[#94A3B8]')}>{s.hint}</span>
               </button>
             );
           })}
         </div>
         {step === 'cancel' && <ReasonField label="لماذا تُلغى الطلبات؟" options={CANCEL_REASONS} value={reason} onChange={setReason} />}
         <FieldError message={error} />
-        <p className="text-[#526174]">الرفض والمرتجع والاستبدال والشحنة المفقودة ورد المبالغ تكون من صفحة كل طلب، لأن لكل طلب قطعه ومبالغه.</p>
+        <p className="text-[#64748B]">الرفض والمرتجع والاستبدال والشحنة المفقودة ورد المبالغ تكون من صفحة كل طلب، لأن لكل طلب قطعه ومبالغه.</p>
       </div>
-      <footer className="px-4 py-3 border-t border-[#C5CED9] bg-[#F1F4F7] flex justify-between gap-2">
-        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C5CED9] text-[#17212F] cursor-pointer">
+      <footer className="px-4 py-3 border-t border-[#E2E5EB] bg-[#F1F5F9] flex justify-between gap-2">
+        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E2E5EB] text-[#1E2022] cursor-pointer">
           إلغاء
         </button>
         <button
@@ -136,7 +136,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
           disabled={closing || !picked}
           className={cn(
             'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold text-white cursor-pointer disabled:opacity-50',
-            step === 'cancel' ? 'bg-rose-600' : 'bg-[#00A844] hover:bg-[#008F3A]',
+            step === 'cancel' ? 'bg-rose-600' : 'bg-[#E60000] hover:bg-[#BD0000]',
           )}
         >
           {picked ? `تطبيق على ${counts[picked.id]} طلب` : 'تطبيق'}
@@ -153,7 +153,7 @@ export function BulkStatusDialog({ orders, onClose, onDone }: BulkStatusDialogPr
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E2E5EB] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
           <Body orders={presence.value} closing={presence.state === 'closed'} onClose={onClose} onDone={onDone} />
         </div>
       </div>

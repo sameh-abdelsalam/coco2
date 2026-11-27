@@ -22,41 +22,41 @@ export const CategoryPreviewDialog: React.FC<Props> = ({ category, productsCount
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
-        <div role="dialog" aria-modal="true" aria-labelledby="view-category-title" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-lg w-full overflow-hidden">
-          <div className="p-5 border-b border-[#C5CED9] flex items-center justify-between bg-[#F1F4F7]">
+        <div role="dialog" aria-modal="true" aria-labelledby="view-category-title" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E2E5EB] shadow-2xl max-w-lg w-full overflow-hidden">
+          <div className="p-5 border-b border-[#E2E5EB] flex items-center justify-between bg-[#F1F5F9]">
             <div className="flex items-center gap-3">
               <Thumb src={shown.image} alt={shown.name} />
               <div>
-                <h3 id="view-category-title" className="text-base font-bold text-[#17212F]">{shown.name}</h3>
-                <span className="text-xs text-[#526174] font-mono" dir="ltr">/{shown.slug}</span>
+                <h3 id="view-category-title" className="text-base font-bold text-[#1E2022]">{shown.name}</h3>
+                <span className="text-xs text-[#64748B] font-mono" dir="ltr">/{shown.slug}</span>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="إغلاق"
-              className="w-8 h-8 rounded-icon bg-white hover:bg-[#F1F4F7] border border-[#C5CED9] flex items-center justify-center text-[#17212F] cursor-pointer"
+              className="w-8 h-8 rounded-icon bg-white hover:bg-[#F1F5F9] border border-[#E2E5EB] flex items-center justify-center text-[#1E2022] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
           <div className="p-5 space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-container bg-[#F1F4F7] border border-[#C5CED9] text-center">
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-container bg-[#F1F5F9] border border-[#E2E5EB] text-center">
               <div>
-                <span className="text-[#526174] block">المنتجات</span>
-                <span className="font-bold text-[#17212F] block mt-0.5">{productsCount(shown)} منتج</span>
+                <span className="text-[#64748B] block">المنتجات</span>
+                <span className="font-bold text-[#1E2022] block mt-0.5">{productsCount(shown)} منتج</span>
               </div>
               <div>
-                <span className="text-[#526174] block">الحالة</span>
+                <span className="text-[#64748B] block">الحالة</span>
                 <span className={cn('font-bold block mt-0.5', statusOf(shown.status).color)}>{statusOf(shown.status).label}</span>
               </div>
             </div>
-            {shown.description && <p className="text-[#17212F] leading-relaxed">{shown.description}</p>}
+            {shown.description && <p className="text-[#1E2022] leading-relaxed">{shown.description}</p>}
           </div>
-          <div className="p-4 border-t border-[#C5CED9] bg-[#F1F4F7] flex justify-end">
+          <div className="p-4 border-t border-[#E2E5EB] bg-[#F1F5F9] flex justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-white text-[#17212F] hover:bg-[#F1F4F7] border border-[#C5CED9] font-bold rounded-control cursor-pointer"
+              className="px-4 py-2 bg-white text-[#1E2022] hover:bg-[#F1F5F9] border border-[#E2E5EB] font-bold rounded-control cursor-pointer"
             >
               إغلاق
             </button>

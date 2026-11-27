@@ -137,10 +137,10 @@ export const CustomersManagementPage: React.FC = () => {
       />
 
       {/* Customers table */}
-      <div className="w-full bg-white rounded-[5px] border border-[#C5CED9] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-[5px] border border-[#E2E5EB] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F4F7] border-b border-[#AAB6C5] text-[#17212F] text-xs font-bold">
+            <tr className="bg-[#F1F5F9] border-b border-[#CBD2DC] text-[#1E2022] text-xs font-bold">
               <th className="py-3 px-1 text-center">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل عملاء هذه الصفحة" />
               </th>
@@ -151,10 +151,10 @@ export const CustomersManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C5CED9] text-xs">
+          <tbody className="divide-y divide-[#E2E5EB] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-12 text-center text-[#526174]">
+                <td colSpan={9} className="py-12 text-center text-[#64748B]">
                   لا يوجد عملاء مطابقون للبحث أو الفلاتر.
                 </td>
               </tr>

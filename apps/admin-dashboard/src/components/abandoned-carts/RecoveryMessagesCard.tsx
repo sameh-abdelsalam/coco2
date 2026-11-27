@@ -51,14 +51,14 @@ export const RecoveryMessagesCard: React.FC = () => {
   };
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#E5F5EB] text-[#25D366] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-icon bg-[#FFF0F0] text-[#25D366] flex items-center justify-center shrink-0">
           <SiWhatsapp className="w-4 h-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-[#17212F]">رسائل واتساب لاسترجاع السلة</h2>
-          <p className="text-xs text-[#526174] mt-0.5 leading-relaxed">
+          <h2 className="text-sm sm:text-base font-bold text-[#1E2022]">رسائل واتساب لاسترجاع السلة</h2>
+          <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
             تُرسل من رقم واتساب المتجر المربوط، وتتوقف إذا طلب العميل. يجب أن يكون رقم واتساب مربوطًا ومفعّلًا.
           </p>
         </div>
@@ -77,21 +77,21 @@ export const RecoveryMessagesCard: React.FC = () => {
         disabled={!whatsappConnected}
         label="تشغيل الرسائل"
         description="تُرسل الرسالتان تلقائيًا لكل سلة متروكة بحسب التوقيت المحدد."
-        className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+        className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
       />
 
       {(['first', 'second'] as const).map((which) => {
         const m = draft[which];
         const isSecond = which === 'second';
         return (
-          <div key={which} className="rounded-container border border-[#C5CED9] p-3 space-y-3">
-            <h3 className="text-xs font-bold text-[#17212F] flex items-center gap-1.5 pb-1.5 border-b border-[#00A844]/30">
-              <MessageSquareText className="w-4 h-4 text-[#00A844]" />
+          <div key={which} className="rounded-container border border-[#E2E5EB] p-3 space-y-3">
+            <h3 className="text-xs font-bold text-[#1E2022] flex items-center gap-1.5 pb-1.5 border-b border-[#E60000]/30">
+              <MessageSquareText className="w-4 h-4 text-[#E60000]" />
               {isSecond ? 'الرسالة الثانية' : 'الرسالة الأولى'}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-[14rem_1fr] gap-3">
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold text-[#526174]">تُرسل بعد آخر نشاط بمدة</span>
+                <span className="text-xs font-bold text-[#64748B]">تُرسل بعد آخر نشاط بمدة</span>
                 <div className="relative">
                   <input
                     value={String(m.delayMinutes)}
@@ -99,12 +99,12 @@ export const RecoveryMessagesCard: React.FC = () => {
                     inputMode="numeric"
                     className={cn(inputCls, 'pl-14')}
                   />
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">دقيقة</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">دقيقة</span>
                 </div>
                 <FieldError message={errors[which]} />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold text-[#526174]">نص الرسالة</span>
+                <span className="text-xs font-bold text-[#64748B]">نص الرسالة</span>
                 <textarea
                   value={m.text}
                   onChange={(e) => setMessage(which, { text: e.target.value })}
@@ -112,7 +112,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                   placeholder={isSecond ? DEFAULT_SECOND : DEFAULT_FIRST}
                   className={textareaCls}
                 />
-                <span className="text-[11px] text-[#68778A]">
+                <span className="text-[11px] text-[#94A3B8]">
                   {isSecond
                     ? 'يُضاف سطر الخصم تلقائيًا في نهاية النص، فلا داعي لكتابة {coupon}. '
                     : 'اتركه فارغًا لاستخدام النص الجاهز. '}
@@ -129,12 +129,12 @@ export const RecoveryMessagesCard: React.FC = () => {
                   disabled={!whatsappConnected}
                   label="إرسال كود خصم مع الرسالة الثانية"
                   description="عند تشغيله تختار كودًا من أكواد الخصم، وتُعدَّل الرسالة تلقائيًا لتخبر العميل بالخصم وقيمته."
-                  className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+                  className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
                 />
                 {draft.sendCoupon && (
                   <div role="radiogroup" aria-label="كود الخصم" className="motion-enter flex flex-wrap gap-1.5">
                     {activeCoupons.length === 0 ? (
-                      <span className="text-xs text-[#68778A]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>
+                      <span className="text-xs text-[#94A3B8]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>
                     ) : (
                       activeCoupons.map((d) => (
                         <button key={d.id} type="button" role="radio" aria-checked={draft.couponId === d.id} onClick={() => setDraft((s) => ({ ...s, couponId: d.id }))} className={chipCls(draft.couponId === d.id)}>
@@ -153,12 +153,12 @@ export const RecoveryMessagesCard: React.FC = () => {
       })}
 
       <div className="flex items-center justify-end gap-3">
-        {savedNote && <span className="motion-enter text-xs font-bold text-[#007E33]">تم حفظ الإعدادات.</span>}
+        {savedNote && <span className="motion-enter text-xs font-bold text-[#BD0000]">تم حفظ الإعدادات.</span>}
         <button
           type="button"
           onClick={saveSettings}
           disabled={!dirty}
-          className="motion-micro motion-press px-6 py-2.5 bg-[#00A844] text-white hover:bg-[#008F3A] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="motion-micro motion-press px-6 py-2.5 bg-[#E60000] text-white hover:bg-[#BD0000] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           حفظ إعدادات الرسائل
         </button>

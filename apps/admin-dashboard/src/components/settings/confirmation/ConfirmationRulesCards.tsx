@@ -20,21 +20,21 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
         ] as const
       ).map(([k, label, hint]) => (
         <label key={k} className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#526174]">{label}</span>
+          <span className="text-xs font-bold text-[#64748B]">{label}</span>
           <div className="relative">
             <input value={String(c[k])} onChange={(e) => set({ [k]: Number(e.target.value.replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">ساعة</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">ساعة</span>
           </div>
-          <span className="text-[11px] text-[#68778A]">{hint}</span>
+          <span className="text-[11px] text-[#94A3B8]">{hint}</span>
         </label>
       ))}
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-bold text-[#526174]">اتصال هاتفي للطلبات من (اختياري)</span>
+        <span className="text-xs font-bold text-[#64748B]">اتصال هاتفي للطلبات من (اختياري)</span>
         <MoneyInput value={c.callAbove} onChange={(v) => set({ callAbove: v })} label="اتصال هاتفي للطلبات من" />
-        <span className="text-[11px] text-[#68778A]">تحتاج الطلبات بهذه القيمة فأكثر إلى تأكيد بالهاتف أيضًا.</span>
+        <span className="text-[11px] text-[#94A3B8]">تحتاج الطلبات بهذه القيمة فأكثر إلى تأكيد بالهاتف أيضًا.</span>
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-bold text-[#526174]">تأكيد تلقائي للعملاء الموثوقين (اختياري)</span>
+        <span className="text-xs font-bold text-[#64748B]">تأكيد تلقائي للعملاء الموثوقين (اختياري)</span>
         <div className="relative">
           <input
             value={c.trustedRate === undefined ? '' : String(c.trustedRate)}
@@ -46,9 +46,9 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
             placeholder="90"
             className={cn(inputCls, 'pl-10')}
           />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">%</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">%</span>
         </div>
-        <span className="text-[11px] text-[#68778A]">يُؤكَّد الطلب دون رسالة إذا كانت نسبة استلام العميل بهذه القيمة فأكثر.</span>
+        <span className="text-[11px] text-[#94A3B8]">يُؤكَّد الطلب دون رسالة إذا كانت نسبة استلام العميل بهذه القيمة فأكثر.</span>
       </label>
     </div>
   </SettingsCard>
@@ -63,12 +63,12 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
       description={connected ? (c.transferReminderAuto ? 'يُرسل مرة واحدة لكل طلب.' : 'يرسله الموظف بنفسه من صفحة الطلب.') : 'اربط رقم واتساب أولًا لتشغيل التذكير التلقائي.'}
     />
     <label className="flex flex-col gap-1.5 max-w-xs">
-      <span className="text-xs font-bold text-[#526174]">يُرسل التذكير بعد</span>
+      <span className="text-xs font-bold text-[#64748B]">يُرسل التذكير بعد</span>
       <div className="relative">
         <input value={String(c.transferReminderMinutes)} onChange={(e) => set({ transferReminderMinutes: Number(e.target.value.replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">دقيقة</span>
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">دقيقة</span>
       </div>
-      <span className="text-[11px] text-[#68778A]">من وقت الطلب، ويكون أقل من مهلة التحويل في «الطلبات والدفع».</span>
+      <span className="text-[11px] text-[#94A3B8]">من وقت الطلب، ويكون أقل من مهلة التحويل في «الطلبات والدفع».</span>
       <FieldError message={errors.transferReminderMinutes} />
     </label>
   </SettingsCard>

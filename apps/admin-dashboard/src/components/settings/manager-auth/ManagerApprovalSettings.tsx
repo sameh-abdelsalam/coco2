@@ -26,12 +26,12 @@ export async function prefetchApprovalStatus() {
 function ProtectedActionsCard() {
   return (
     <SettingsCard title="العمليات التي تحتاج موافقة" hint="يتمها مالك المتجر مباشرة، ويحتاج عضو الفريق إلى كود من تطبيق المصادقة لدى المدير.">
-      <ul className="text-xs text-[#17212F] space-y-1.5 list-disc pr-5">
+      <ul className="text-xs text-[#1E2022] space-y-1.5 list-disc pr-5">
         <li>رد المبالغ للعملاء.</li>
         <li>إعادة فتح طلب مغلق.</li>
         <li>حذف الطلبات والعملاء والمنتجات والسجلات.</li>
       </ul>
-      <p className="text-xs text-[#526174] leading-relaxed">إذا لم يُربط تطبيق المصادقة، تبقى هذه العمليات لمالك المتجر وحده.</p>
+      <p className="text-xs text-[#64748B] leading-relaxed">إذا لم يُربط تطبيق المصادقة، تبقى هذه العمليات لمالك المتجر وحده.</p>
     </SettingsCard>
   );
 }
@@ -63,7 +63,7 @@ export function ManagerApprovalSettings() {
   if (!isApiMode) {
     return (
       <SettingsCard title="تطبيق المصادقة">
-        <p className="text-xs text-[#526174] leading-relaxed">ربط تطبيق المصادقة وسجل الموافقات يعملان عند تشغيل اللوحة على الخادم.</p>
+        <p className="text-xs text-[#64748B] leading-relaxed">ربط تطبيق المصادقة وسجل الموافقات يعملان عند تشغيل اللوحة على الخادم.</p>
       </SettingsCard>
     );
   }
@@ -80,7 +80,7 @@ export function ManagerApprovalSettings() {
     return (
       <>
         <SettingsCard title="تطبيق المصادقة" aside={<StatusPill ok={status.enabled} okText="مربوط" badText="غير مربوط" />}>
-          <p className="text-xs text-[#526174] leading-relaxed">
+          <p className="text-xs text-[#64748B] leading-relaxed">
             {status.enabled
               ? 'العمليات المحمية تحتاج كودًا من تطبيق المصادقة لدى المدير.'
               : 'لم يُربط تطبيق المصادقة بعد، فالعمليات المحمية متاحة لمالك المتجر فقط.'}

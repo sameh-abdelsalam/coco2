@@ -76,14 +76,14 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
   return (
     <div className="space-y-3 pb-8">
 
-      <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-4">
         <header className="flex items-start gap-3">
           <AppTile app={app} size="lg" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-[#17212F]">{app.name}</h2>
-              {app.number && <span dir="ltr" className="font-mono text-[11px] text-[#68778A]">{app.number}</span>}
-              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-[#F1F4F7] text-[#526174]')}>
+              <h2 className="text-base font-bold text-[#1E2022]">{app.name}</h2>
+              {app.number && <span dir="ltr" className="font-mono text-[11px] text-[#94A3B8]">{app.number}</span>}
+              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#FFF0F0] text-[#BD0000]' : 'bg-[#F1F5F9] text-[#64748B]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
               {isLinked && (
@@ -93,13 +93,13 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#526174] mt-1 leading-relaxed">{app.howItWorks}</p>
+            <p className="text-xs text-[#64748B] mt-1 leading-relaxed">{app.howItWorks}</p>
           </div>
         </header>
 
         {isOwn && (
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-[#526174] pb-1.5 border-b border-[#00A844]/30">المناديب</span>
+            <span className="block text-xs font-bold text-[#64748B] pb-1.5 border-b border-[#E60000]/30">المناديب</span>
             {couriers.map((c, i) => (
               <div key={i} className="motion-enter grid grid-cols-[1fr_1fr_2.5rem] items-start gap-2 max-w-2xl">
                 <div className="flex flex-col gap-1">
@@ -172,7 +172,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
         <Field label="مدة التوصيل المعتادة" hint="تظهر للعميل في صفحة الدفع. أسعار الشحن تُحسب حسب المحافظة أو المنطقة." className="max-w-xs">
           <div className="relative">
             <input value={s.deliveryDays ?? ''} onChange={(e) => set({ deliveryDays: e.target.value.replace(/[^\d-]/g, '') })} dir="ltr" placeholder="2-4" className={cn(inputCls, 'pl-12 text-right')} />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">أيام</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">أيام</span>
           </div>
         </Field>
 
@@ -181,21 +181,21 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           onChange={(v) => set({ collectsCash: v })}
           label={isOwn ? 'المندوب يحصّل الدفع عند الاستلام' : 'الشركة تحصّل الدفع عند الاستلام'}
           description="عند إيقافه لا تُشحن بهذه الطريقة إلا الطلبات المدفوعة مقدمًا."
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
         />
         <Switch
           checked={!!s.isDefault}
           onChange={(v) => set({ isDefault: v })}
           label="اجعلها طريقة الشحن الافتراضية للمتجر"
           description="تُستخدم أسعارها وسياساتها في المتجر الإلكتروني. طريقة واحدة فقط تكون افتراضية."
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
         />
         <Switch
           checked={enabled}
           onChange={setEnabled}
           label="متاحة لشحن الطلبات الجديدة"
           description="أوقفها إذا كنت لا تريد إسناد طلبات جديدة إلى هذه الطريقة. الطلبات المشحونة بها تبقى كما هي."
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
         />
       </section>
 

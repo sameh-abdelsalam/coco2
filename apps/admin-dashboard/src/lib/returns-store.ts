@@ -19,20 +19,20 @@ export const RETURN_STATUSES: { id: ReturnStatus; label: string; color: string; 
   { id: 'awaiting', label: 'القطع ما زالت عند العميل', color: 'text-amber-600', solid: 'bg-amber-500' },
   { id: 'in_transit', label: 'القطع في الطريق إلى المخزن', color: 'text-sky-600', solid: 'bg-sky-600' },
   { id: 'received', label: 'القطع وصلت وفُحصت', color: 'text-indigo-600', solid: 'bg-indigo-600' },
-  { id: 'closed', label: 'الحالة انتهت', color: 'text-[#007E33]', solid: 'bg-[#00A844]' },
+  { id: 'closed', label: 'الحالة انتهت', color: 'text-[#15803D]', solid: 'bg-[#16A34A]' },
 ]
 
 /** Where the customer's money stands for this case. */
 export type MoneyStatus = 'none' | 'refund_pending' | 'refunded' | 'collect_pending' | 'collected' | 'carried_forward' | 'waived'
 
 export const MONEY_STATUSES: { id: MoneyStatus; label: string; color: string; solid: string }[] = [
-  { id: 'none', label: 'لا توجد مبالغ مستحقة', color: 'text-[#526174]', solid: 'bg-[#526174]' },
+  { id: 'none', label: 'لا توجد مبالغ مستحقة', color: 'text-[#64748B]', solid: 'bg-[#64748B]' },
   { id: 'refund_pending', label: 'مبلغ مستحق للعميل', color: 'text-amber-600', solid: 'bg-amber-500' },
-  { id: 'refunded', label: 'تم رد المبلغ للعميل', color: 'text-[#007E33]', solid: 'bg-[#00A844]' },
+  { id: 'refunded', label: 'تم رد المبلغ للعميل', color: 'text-[#15803D]', solid: 'bg-[#16A34A]' },
   { id: 'collect_pending', label: 'مبلغ مستحق على العميل', color: 'text-rose-600', solid: 'bg-rose-600' },
   { id: 'collected', label: 'تم التحصيل من العميل', color: 'text-violet-600', solid: 'bg-violet-600' },
   { id: 'carried_forward', label: 'تُضاف على طلبه القادم', color: 'text-sky-600', solid: 'bg-sky-600' },
-  { id: 'waived', label: 'تم التنازل عن المبلغ', color: 'text-[#68778A]', solid: 'bg-[#68778A]' },
+  { id: 'waived', label: 'تم التنازل عن المبلغ', color: 'text-[#94A3B8]', solid: 'bg-[#94A3B8]' },
 ]
 
 /** good: back to the stock; damaged: in shipping or by the store; customer_damaged: the customer damaged it (a surcharge may apply). */

@@ -21,10 +21,10 @@ export function WhatsAppQrDialog({ open, onClose, children }: { open: boolean; o
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
-        <div role="dialog" aria-modal="true" aria-labelledby="qr-title" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-sm w-full overflow-hidden">
-          <div className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center justify-between">
-            <h3 id="qr-title" className="text-sm font-bold text-[#17212F]">امسح الكود من واتساب</h3>
-            <button type="button" disabled={presence.state === 'closed'} onClick={onClose} aria-label="إغلاق" className="w-8 h-8 rounded-icon bg-white border border-[#C5CED9] flex items-center justify-center cursor-pointer">
+        <div role="dialog" aria-modal="true" aria-labelledby="qr-title" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E2E5EB] shadow-2xl max-w-sm w-full overflow-hidden">
+          <div className="p-4 border-b border-[#E2E5EB] bg-[#F1F5F9] flex items-center justify-between">
+            <h3 id="qr-title" className="text-sm font-bold text-[#1E2022]">امسح الكود من واتساب</h3>
+            <button type="button" disabled={presence.state === 'closed'} onClick={onClose} aria-label="إغلاق" className="w-8 h-8 rounded-icon bg-white border border-[#E2E5EB] flex items-center justify-center cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -41,8 +41,8 @@ export function WhatsAppQrDialog({ open, onClose, children }: { open: boolean; o
 
 function Placeholder({ text, busy }: { text: string; busy?: boolean }) {
   return (
-    <div className="mx-auto w-52 h-52 rounded-container border-2 border-dashed border-[#C5CED9] bg-[#F7F9FB] flex flex-col items-center justify-center gap-2 text-[#68778A]">
-      {busy ? <DotsSpinner className="text-[#00A844]" /> : <QrCode className="w-10 h-10" />}
+    <div className="mx-auto w-52 h-52 rounded-container border-2 border-dashed border-[#E2E5EB] bg-[#F8FAFC] flex flex-col items-center justify-center gap-2 text-[#94A3B8]">
+      {busy ? <DotsSpinner className="text-[#E60000]" /> : <QrCode className="w-10 h-10" />}
       {text && <span className="text-[11px] px-3">{text}</span>}
     </div>
   );
@@ -83,8 +83,8 @@ function LiveCode({ onLinked }: { onLinked: () => void }) {
   if (!image) return <Placeholder text="جارٍ تجهيز الكود" busy />;
   return (
     <div className="space-y-1">
-      <img src={image} alt="كود ربط واتساب" className="mx-auto w-52 h-52 rounded-container border border-[#C5CED9]" />
-      <p className="text-[11px] text-[#68778A]">يتجدد الكود تلقائيًا. أبقِ هذه النافذة مفتوحة حتى يكتمل الربط.</p>
+      <img src={image} alt="كود ربط واتساب" className="mx-auto w-52 h-52 rounded-container border border-[#E2E5EB]" />
+      <p className="text-[11px] text-[#94A3B8]">يتجدد الكود تلقائيًا. أبقِ هذه النافذة مفتوحة حتى يكتمل الربط.</p>
       {error && <p className="text-[11px] text-rose-600">{error}</p>}
     </div>
   );

@@ -28,7 +28,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
         ]}
       />
       {t && m.prepaidMissing > 0 && (
-        <p className="text-[11px] text-center text-[#526174]">
+        <p className="text-[11px] text-center text-[#64748B]">
           تحويل {formatMoney(m.prepaidMissing)} عبر {getIntegrationName(t.channel)}
           {t.state === 'awaiting' && ` قبل ${new Date(t.deadline).toLocaleTimeString('ar-EG', { timeStyle: 'short' })}`}
           {t.reference && `، رقم العملية ${t.reference}`}
@@ -39,14 +39,14 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
       {!compact && (order.ledger ?? []).length > 0 && (
         <ul className="text-xs">
           {(order.ledger ?? []).map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-[#00A844]/15 last:border-b-0">
-              <span className="font-bold text-[#17212F]">{MONEY_KIND_LABELS[e.kind]}</span>
-              <span className={e.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-[#007E33]'}>
+            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-[#E60000]/15 last:border-b-0">
+              <span className="font-bold text-[#1E2022]">{MONEY_KIND_LABELS[e.kind]}</span>
+              <span className={e.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-[#BD0000]'}>
                 {e.kind === 'refund' ? '-' : ''}
                 {formatMoney(e.amount)}
                 {e.fee ? ` (رسوم ${formatMoney(e.fee)})` : ''}
               </span>
-              <span className="text-[#68778A]">
+              <span className="text-[#94A3B8]">
                 {[e.channel && getIntegrationName(e.channel), e.reference, e.by === 'auto' ? 'تلقائي' : e.by, when(e.at)].filter(Boolean).join(' - ')}
               </span>
             </li>

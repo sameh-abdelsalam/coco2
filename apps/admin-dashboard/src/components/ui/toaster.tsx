@@ -115,7 +115,7 @@ function ToastCard({ toast: t, index, open, offset, frontHeight, onMeasure }: { 
       data-closing={t.closing ? 'true' : undefined}
       data-swiping={drag ? 'true' : undefined}
       dir="rtl"
-      className="motion-toast absolute bottom-0 inset-x-0 origin-bottom bg-[#00A844] text-white rounded-container shadow-[0_10px_28px_-8px_rgba(23,33,47,0.45),0_2px_6px_rgba(23,33,47,0.12)] touch-pan-y select-none"
+      className="motion-toast absolute bottom-0 inset-x-0 origin-bottom bg-[#E60000] text-white rounded-container shadow-[0_10px_28px_-8px_rgba(23,33,47,0.45),0_2px_6px_rgba(23,33,47,0.12)] touch-pan-y select-none"
       style={{
         transform,
         opacity,
@@ -141,7 +141,7 @@ function ToastCard({ toast: t, index, open, offset, frontHeight, onMeasure }: { 
         <div className="min-w-0 flex-1 text-right">
           <p className="text-sm font-bold text-white leading-snug">
             {t.title}
-            {t.count > 1 && <span className="mr-1.5 px-1.5 py-0.5 rounded-badge bg-white text-[11px] text-[#17212F] align-middle">{t.count}</span>}
+            {t.count > 1 && <span className="mr-1.5 px-1.5 py-0.5 rounded-badge bg-white text-[11px] text-[#1E2022] align-middle">{t.count}</span>}
           </p>
           {t.description && <p className="mt-0.5 text-xs text-white/90 leading-relaxed">{t.description}</p>}
           {t.action && (
@@ -151,7 +151,7 @@ function ToastCard({ toast: t, index, open, offset, frontHeight, onMeasure }: { 
                 t.action!.onClick();
                 notify.close(t.id);
               }}
-              className="motion-micro motion-press mt-1.5 px-2.5 py-1 rounded-control text-xs font-bold bg-white text-[#17212F] hover:bg-[#E5F5EB] cursor-pointer"
+              className="motion-micro motion-press mt-1.5 px-2.5 py-1 rounded-control text-xs font-bold bg-white text-[#1E2022] hover:bg-[#FFF0F0] cursor-pointer"
             >
               {t.action.label}
             </button>

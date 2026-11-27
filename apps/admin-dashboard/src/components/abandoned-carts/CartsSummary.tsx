@@ -26,15 +26,15 @@ export const CartsSummary: React.FC<Props> = ({ carts, period, customRange, onPe
   const recoveryRate = carts.length ? Math.round((recovered.length / carts.length) * 100) : 0;
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-icon bg-[#E5F5EB] text-[#00A844] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-icon bg-[#FFF0F0] text-[#E60000] flex items-center justify-center shrink-0">
             <ShoppingCart className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#17212F]">الملخص</h2>
-            <p className="text-xs text-[#526174] mt-0.5">تُحسب الأرقام من كل السلات التي سُجّلت في الفترة المحددة.</p>
+            <h2 className="text-sm sm:text-base font-bold text-[#1E2022]">الملخص</h2>
+            <p className="text-xs text-[#64748B] mt-0.5">تُحسب الأرقام من كل السلات التي سُجّلت في الفترة المحددة.</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -60,8 +60,8 @@ export const CartsSummary: React.FC<Props> = ({ carts, period, customRange, onPe
       <div className="motion-stagger grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
         <Stat label="سلات سُجّلت" value={carts.length} />
         <Stat label="ما زالت متروكة" value={stillAbandoned.length} sub={money(sum(stillAbandoned))} tone="text-amber-600" />
-        <Stat label="عادت وتحولت إلى طلب" value={recovered.length} sub={money(sum(recovered))} tone="text-[#007E33]" />
-        <Stat label="نسبة الاسترجاع" value={`${recoveryRate}%`} tone="text-[#007E33]" />
+        <Stat label="عادت وتحولت إلى طلب" value={recovered.length} sub={money(sum(recovered))} tone="text-[#BD0000]" />
+        <Stat label="نسبة الاسترجاع" value={`${recoveryRate}%`} tone="text-[#BD0000]" />
         <Stat label="عادت بعد رسالة واتساب" value={byWhatsApp.length} sub={money(sum(byWhatsApp))} />
         <Stat label="عادت تلقائيًا" value={bySelf.length} sub={money(sum(bySelf))} />
       </div>

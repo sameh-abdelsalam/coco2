@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
 
 const inputCls =
-  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#C5CED9] bg-white text-sm text-[#17212F] placeholder:text-[#68778A] focus:outline-none focus:border-[#00A844] focus:ring-1 focus:ring-[#00A844]';
+  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#E2E5EB] bg-white text-sm text-[#1E2022] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#E60000] focus:ring-1 focus:ring-[#E60000]';
 
 const RULES: { id: CostRule; label: string }[] = [
   { id: 'store', label: 'يتحملها المتجر' },
@@ -31,15 +31,15 @@ export const MoneyInput: React.FC<{ value?: number; onChange: (v?: number) => vo
       aria-label={label}
       className={inputCls}
     />
-    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">ج.م</span>
+    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">ج.م</span>
   </div>
 );
 
 const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; onChange: (v: CostPolicy) => void }> = ({ title, hint, value, onChange }) => (
-  <div className="rounded-container border border-[#E1E7EE] bg-[#F7F9FB] p-3 space-y-2">
-    <div className="pb-1.5 border-b border-[#00A844]/30">
-      <span className="block text-xs font-bold text-[#17212F]">{title}</span>
-      <span className="block text-[11px] text-[#68778A] mt-0.5">{hint}</span>
+  <div className="rounded-container border border-[#E2E5EB] bg-[#F8FAFC] p-3 space-y-2">
+    <div className="pb-1.5 border-b border-[#E60000]/30">
+      <span className="block text-xs font-bold text-[#1E2022]">{title}</span>
+      <span className="block text-[11px] text-[#94A3B8] mt-0.5">{hint}</span>
     </div>
     <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-1.5">
       {RULES.map((r) => (
@@ -51,7 +51,7 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
           onClick={() => onChange({ ...value, rule: r.id })}
           className={cn(
             'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-            value.rule === r.id ? 'bg-[#00A844] text-white border-transparent' : 'bg-white text-[#17212F] border-[#C5CED9] hover:bg-[#F1F4F7]',
+            value.rule === r.id ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#1E2022] border-[#E2E5EB] hover:bg-[#F1F5F9]',
           )}
         >
           {r.label}
@@ -68,22 +68,22 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
 export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: Policies) => void }> = ({ value, onChange }) => {
   const set = (patch: Partial<Policies>) => onChange({ ...value, ...patch });
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-4">
       <header>
-        <h2 className="text-sm sm:text-base font-bold text-[#17212F]">السياسات</h2>
-        <p className="text-xs text-[#526174] mt-0.5">الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.</p>
+        <h2 className="text-sm sm:text-base font-bold text-[#1E2022]">السياسات</h2>
+        <p className="text-xs text-[#64748B] mt-0.5">الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.</p>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#526174]">شحن مجاني إذا بلغ الطلب</span>
+          <span className="text-xs font-bold text-[#64748B]">شحن مجاني إذا بلغ الطلب</span>
           <MoneyInput value={value.freeShippingFrom} onChange={(v) => set({ freeShippingFrom: v })} label="شحن مجاني إذا بلغ الطلب" />
-          <span className="text-[11px] text-[#68778A]">يُطبّق في المتجر الإلكتروني عندما تكون هذه الطريقة هي الافتراضية.</span>
+          <span className="text-[11px] text-[#94A3B8]">يُطبّق في المتجر الإلكتروني عندما تكون هذه الطريقة هي الافتراضية.</span>
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#526174]">رسوم التحصيل عند الاستلام</span>
+          <span className="text-xs font-bold text-[#64748B]">رسوم التحصيل عند الاستلام</span>
           <MoneyInput value={value.codFee} onChange={(v) => set({ codFee: v })} label="رسوم التحصيل عند الاستلام" />
-          <span className="text-[11px] text-[#68778A]">تُضاف إلى الطلب إذا اختار العميل الدفع عند الاستلام.</span>
+          <span className="text-[11px] text-[#94A3B8]">تُضاف إلى الطلب إذا اختار العميل الدفع عند الاستلام.</span>
         </label>
       </div>
 

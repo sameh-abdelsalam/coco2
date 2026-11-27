@@ -32,18 +32,18 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.orderNumber}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#17212F] whitespace-nowrap"><OrderLink orderNumber={c.orderNumber} />{c.remittanceNumber && <RecordNo number={c.remittanceNumber} />}</td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.customerName}</td>
+        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#1E2022] whitespace-nowrap"><OrderLink orderNumber={c.orderNumber} />{c.remittanceNumber && <RecordNo number={c.remittanceNumber} />}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#1E2022]">{c.customerName}</td>
         <td className="py-3 px-1.5 align-middle">
-          <span className="block font-bold text-[#17212F]">{c.holder}</span>
-          <span className="block text-[10px] text-[#526174] mt-0.5">{c.holderType === 'company' ? 'شركة شحن' : 'مندوب المتجر'}</span>
+          <span className="block font-bold text-[#1E2022]">{c.holder}</span>
+          <span className="block text-[10px] text-[#64748B] mt-0.5">{c.holderType === 'company' ? 'شركة شحن' : 'مندوب المتجر'}</span>
         </td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <AccordionCell open={isOpen('amount')} onClick={() => onToggle('amount')} title="تفاصيل المبلغ">
-            <span className="font-bold text-[#17212F]">{money(netAmount(c))}</span>
+            <span className="font-bold text-[#1E2022]">{money(netAmount(c))}</span>
           </AccordionCell>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#526174] whitespace-nowrap">{dateLabel(c.collectedAt) || '-'}</td>
+        <td className="py-3 px-1.5 align-middle text-[#64748B] whitespace-nowrap">{dateLabel(c.collectedAt) || '-'}</td>
         <td className="py-3 px-1 align-middle">
           <AccordionCell open={isOpen('status')} onClick={() => onToggle('status')} title="الإجراءات">
             <span className={cn('font-bold leading-tight', st.color)}>{st.label}</span>
@@ -51,11 +51,11 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
         </td>
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           {c.orderId ? (
-            <button type="button" onClick={onEditOrder} title="فتح الطلب" aria-label={`فتح الطلب ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#17212F] border border-[#C5CED9] cursor-pointer">
+            <button type="button" onClick={onEditOrder} title="فتح الطلب" aria-label={`فتح الطلب ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#1E2022] border border-[#E2E5EB] cursor-pointer">
               <Eye className="w-3.5 h-3.5" />
             </button>
           ) : (
-            <span className="text-[#68778A]">-</span>
+            <span className="text-[#94A3B8]">-</span>
           )}
         </td>
       </tr>
@@ -77,7 +77,7 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
               )}
               {openPanel === 'status' && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
-                  <span className="shrink-0 font-bold text-[#526174]">
+                  <span className="shrink-0 font-bold text-[#64748B]">
                     {c.status === 'out_for_delivery'
                       ? 'يتحول إلى «محصَّل» تلقائيًا عند تسجيل توصيل الطلب.'
                       : c.status === 'held'

@@ -21,7 +21,7 @@ export function ConfirmTransferForm({ order, errors, runRef }: ActionFormProps) 
   };
   return (
     <div className="space-y-3 text-xs">
-      <p className="text-[#526174]">
+      <p className="text-[#64748B]">
         راجع محفظتك أو حسابك على {getIntegrationName(order.transfer?.channel)}، ثم اكتب رقم العملية والمبلغ الذي وصل. المطلوب {formatMoney(missing)}.
       </p>
       <Field label="رقم العملية" error={errors.reference}>
@@ -39,7 +39,7 @@ export function RemindTransferForm({ order, errors, runRef }: ActionFormProps) {
   runRef.current = (actor) => engine.remindTransfer(order.id, actor);
   return (
     <div className="space-y-2 text-xs">
-      <p className="text-[#526174]">تُرسل للعميل رسالة واتساب فيها المبلغ ({formatMoney(moneySummary(order).prepaidMissing)}) ورقم المحفظة، وتبدأ مهلة تحويل جديدة.</p>
+      <p className="text-[#64748B]">تُرسل للعميل رسالة واتساب فيها المبلغ ({formatMoney(moneySummary(order).prepaidMissing)}) ورقم المحفظة، وتبدأ مهلة تحويل جديدة.</p>
       <FieldError message={errors.form} />
     </div>
   );
@@ -50,7 +50,7 @@ export function SwitchCodForm({ order, errors, runRef }: ActionFormProps) {
   runRef.current = (actor) => engine.switchToCod(order.id, actor);
   return (
     <div className="space-y-2 text-xs">
-      <p className="text-[#526174]">
+      <p className="text-[#64748B]">
         يدفع العميل {formatMoney(order.total - m.transferred)} للمندوب عند الاستلام{m.transferred > 0 ? `، والمبلغ الذي حوّله (${formatMoney(m.transferred)}) يُحسب دفعًا جزئيًا` : ''}. استخدمه بعد أن تتفق مع العميل.
       </p>
       <FieldError message={errors.form} />
@@ -72,7 +72,7 @@ export function RefundForm({ order, errors, runRef }: ActionFormProps) {
   };
   return (
     <div className="space-y-3 text-xs">
-      <div className="rounded-container bg-[#E5F5EB] text-[#007E33] p-3 text-center">
+      <div className="rounded-container bg-[#FFF0F0] text-[#BD0000] p-3 text-center">
         <span className="block font-bold text-base">{formatMoney(due)}</span>
         <span className="block">يُرد المبلغ كاملًا مرة واحدة</span>
       </div>

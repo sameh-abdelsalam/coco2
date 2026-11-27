@@ -17,7 +17,7 @@ export const ConfirmationMessagesCard: React.FC<{ c: Confirmation; set: (p: Part
     disabled={!connected}
     label="تأكيد الطلبات عبر واتساب"
     description="يصل للعميل الذي يطلب من المتجر رسالة، وبرد واحد (1) يتأكد الطلب."
-    className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+    className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
   />
   <Switch
     checked={c.autoSend}
@@ -25,9 +25,9 @@ export const ConfirmationMessagesCard: React.FC<{ c: Confirmation; set: (p: Part
     disabled={!connected}
     label="إرسال الرسالة تلقائيًا مع كل طلب جديد"
     description="إذا أوقفته فسترسل أنت من صفحة الطلب. تُرسل الرسائل واحدة تلو الأخرى بفاصل بسيط، ولا تُرسل أي رسالة لعميل لم يوافق عليها."
-    className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+    className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
   />
-  <Box title="حد الاستخدام لرقمك" icon={<Info className="w-4 h-4 text-[#00A844] shrink-0 mt-0.5" />}>
+  <Box title="حد الاستخدام لرقمك" icon={<Info className="w-4 h-4 text-[#E60000] shrink-0 mt-0.5" />}>
     {c.numberAge === 'new' ? (
       <Bullets
         items={[
@@ -46,7 +46,7 @@ export const ConfirmationMessagesCard: React.FC<{ c: Confirmation; set: (p: Part
         ]}
       />
     ) : (
-      <p className="text-xs text-[#526174]">اختر في الخطوة 1 هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
+      <p className="text-xs text-[#64748B]">اختر في الخطوة 1 هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
     )}
   </Box>
   <MessageTemplates c={c} set={set} storeName={storeName} />

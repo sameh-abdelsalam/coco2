@@ -79,7 +79,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
             <button
               type="button"
               onClick={() => setCode(generateDiscountCode())}
-              className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C5CED9] bg-white text-xs font-bold text-[#17212F] hover:bg-[#F1F4F7] cursor-pointer"
+              className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#E2E5EB] bg-white text-xs font-bold text-[#1E2022] hover:bg-[#F1F5F9] cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               كود جديد
@@ -88,7 +88,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
         </Field>
 
         <div className="space-y-2">
-          <span className="text-xs font-bold text-[#526174]">نوع الخصم</span>
+          <span className="text-xs font-bold text-[#64748B]">نوع الخصم</span>
           <div role="radiogroup" aria-label="نوع الخصم" className="flex flex-wrap gap-1.5">
             {[
               { id: 'percent' as const, label: 'نسبة مئوية' },
@@ -102,7 +102,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
                 onClick={() => setType(t.id)}
                 className={cn(
                   'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer',
-                  type === t.id ? 'bg-[#00A844] text-white border-transparent' : 'bg-white text-[#17212F] border-[#C5CED9] hover:bg-[#F1F4F7]',
+                  type === t.id ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#1E2022] border-[#E2E5EB] hover:bg-[#F1F5F9]',
                 )}
               >
                 {t.label}
@@ -130,16 +130,16 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
           onChange={setActive}
           label={active ? 'الكود يعمل' : 'الكود موقوف'}
           description={active ? 'يستطيع العملاء استخدام الكود الآن (داخل المدة إن حددتها).' : 'لن يقبل المتجر هذا الكود حتى تشغّله.'}
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
         />
         <Field label="مدة الكود (اختياري)" hint="يبدأ من اليوم الأول وينتهي في آخر يوم. اتركها فارغة ليعمل الكود دائمًا.">
           <div className="flex items-center gap-2">
             <FloatingRangeCalendar value={period} onApply={setPeriod} title="اختر بداية ونهاية مدة الكود" allowFuture>
               <button
                 type="button"
-                className="motion-micro h-10 px-3 rounded-control border border-[#C5CED9] bg-white text-sm text-[#17212F] hover:bg-[#F1F4F7] inline-flex items-center gap-2 cursor-pointer"
+                className="motion-micro h-10 px-3 rounded-control border border-[#E2E5EB] bg-white text-sm text-[#1E2022] hover:bg-[#F1F5F9] inline-flex items-center gap-2 cursor-pointer"
               >
-                <CalendarDays className="w-4 h-4 text-[#00A844]" />
+                <CalendarDays className="w-4 h-4 text-[#E60000]" />
                 {period?.from ? formatDateRange(period, 'd MMM yyyy') : 'اختر المدة'}
               </button>
             </FloatingRangeCalendar>
@@ -148,7 +148,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
                 type="button"
                 onClick={() => setPeriod(undefined)}
                 aria-label="إلغاء المدة"
-                className="motion-micro w-10 h-10 rounded-icon border border-[#C5CED9] bg-white text-[#526174] hover:bg-[#F1F4F7] flex items-center justify-center cursor-pointer"
+                className="motion-micro w-10 h-10 rounded-icon border border-[#E2E5EB] bg-white text-[#64748B] hover:bg-[#F1F5F9] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

@@ -35,25 +35,25 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
   return (
     <ModalOverlay>
 <div data-state={presence.state} className="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 motion-backdrop z-[100] backdrop-blur-sm">
-      <div className="bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-lg w-full overflow-hidden motion-dialog" data-state={presence.state}>
+      <div className="bg-white rounded-surface border border-[#E2E5EB] shadow-2xl max-w-lg w-full overflow-hidden motion-dialog" data-state={presence.state}>
         {/* Header */}
-        <div className="p-5 border-b border-[#C5CED9] flex items-center justify-between bg-[#F1F4F7]">
+        <div className="p-5 border-b border-[#E2E5EB] flex items-center justify-between bg-[#F1F5F9]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-icon bg-[#E5F5EB] border border-[#00A844]/30 flex items-center justify-center text-[#00A844]">
+            <div className="w-10 h-10 rounded-icon bg-[#FFF0F0] border border-[#E60000]/30 flex items-center justify-center text-[#E60000]">
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[#17212F]">
+              <h3 className="text-sm font-bold text-[#1E2022]">
                 شركات الشحن وتوليد البوالص (AWB Engine)
               </h3>
-              <p className="text-[11px] text-[#526174]">
+              <p className="text-[11px] text-[#64748B]">
                 إصدار بوالص الشحن المجمعة ومزامنة كود التتبع
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-icon bg-white hover:bg-[#F1F4F7] border border-[#C5CED9] flex items-center justify-center text-[#17212F] transition cursor-pointer"
+            className="w-8 h-8 rounded-icon bg-white hover:bg-[#F1F5F9] border border-[#E2E5EB] flex items-center justify-center text-[#1E2022] transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -62,7 +62,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
         {/* Content */}
         <div className="p-6 space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-bold text-[#17212F] block">
+            <label className="text-xs font-bold text-[#1E2022] block">
               اختيار شركة الشحن للطلبات المعلقة (12 طلب جاهز):
             </label>
             <div className="grid grid-cols-3 gap-3">
@@ -71,13 +71,13 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
                 onClick={() => setSelectedCarrier('bosta')}
                 className={`p-3 rounded-control border text-center transition cursor-pointer ${
                   selectedCarrier === 'bosta'
-                    ? 'border-[#00A844] bg-[#E5F5EB] text-[#17212F] font-bold'
-                    : 'border-[#C5CED9] bg-white text-[#17212F] hover:bg-[#F1F4F7]'
+                    ? 'border-[#E60000] bg-[#FFF0F0] text-[#1E2022] font-bold'
+                    : 'border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9]'
                 }`}
               >
-                <Package className="w-5 h-5 mx-auto mb-1 text-[#00A844]" />
+                <Package className="w-5 h-5 mx-auto mb-1 text-[#E60000]" />
                 <span className="text-xs font-bold block">بوسطة</span>
-                <span className="text-[10px] text-[#526174]">Bosta</span>
+                <span className="text-[10px] text-[#64748B]">Bosta</span>
               </button>
 
               <button
@@ -85,13 +85,13 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
                 onClick={() => setSelectedCarrier('aramex')}
                 className={`p-3 rounded-control border text-center transition cursor-pointer ${
                   selectedCarrier === 'aramex'
-                    ? 'border-[#00A844] bg-[#E5F5EB] text-[#17212F] font-bold'
-                    : 'border-[#C5CED9] bg-white text-[#17212F] hover:bg-[#F1F4F7]'
+                    ? 'border-[#E60000] bg-[#FFF0F0] text-[#1E2022] font-bold'
+                    : 'border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9]'
                 }`}
               >
-                <Truck className="w-5 h-5 mx-auto mb-1 text-[#00A844]" />
+                <Truck className="w-5 h-5 mx-auto mb-1 text-[#E60000]" />
                 <span className="text-xs font-bold block">أرامكس</span>
-                <span className="text-[10px] text-[#526174]">Aramex</span>
+                <span className="text-[10px] text-[#64748B]">Aramex</span>
               </button>
 
               <button
@@ -99,45 +99,45 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
                 onClick={() => setSelectedCarrier('smsa')}
                 className={`p-3 rounded-control border text-center transition cursor-pointer ${
                   selectedCarrier === 'smsa'
-                    ? 'border-[#00A844] bg-[#E5F5EB] text-[#17212F] font-bold'
-                    : 'border-[#C5CED9] bg-white text-[#17212F] hover:bg-[#F1F4F7]'
+                    ? 'border-[#E60000] bg-[#FFF0F0] text-[#1E2022] font-bold'
+                    : 'border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9]'
                 }`}
               >
-                <Package className="w-5 h-5 mx-auto mb-1 text-[#00A844]" />
+                <Package className="w-5 h-5 mx-auto mb-1 text-[#E60000]" />
                 <span className="text-xs font-bold block">سمسا</span>
-                <span className="text-[10px] text-[#526174]">SMSA</span>
+                <span className="text-[10px] text-[#64748B]">SMSA</span>
               </button>
             </div>
           </div>
 
-          <div className="bg-[#F1F4F7] border border-[#C5CED9] rounded-container p-4 text-xs space-y-2 text-[#17212F] leading-relaxed">
-            <div className="flex justify-between font-bold text-[#17212F]">
+          <div className="bg-[#F1F5F9] border border-[#E2E5EB] rounded-container p-4 text-xs space-y-2 text-[#1E2022] leading-relaxed">
+            <div className="flex justify-between font-bold text-[#1E2022]">
               <span>عدد الطلبات المحددة:</span>
-              <span className="text-[#007E33]">12 طلب</span>
+              <span className="text-[#BD0000]">12 طلب</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#526174]">نوع البوليصة:</span>
+              <span className="text-[#64748B]">نوع البوليصة:</span>
               <span>ملف مجمع PDF جاهز للطباعة (4x6 Thermal)</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#526174]">تحديث الحالة:</span>
+              <span className="text-[#64748B]">تحديث الحالة:</span>
               <span>تحويل آلي إلى (خرج للتوصيل)</span>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-[#C5CED9] bg-[#F1F4F7] flex items-center justify-between">
+        <div className="p-5 border-t border-[#E2E5EB] bg-[#F1F5F9] flex items-center justify-between">
           <button
             onClick={onClose}
-            className="text-xs font-bold text-[#526174] hover:text-[#17212F] px-4 py-2 cursor-pointer"
+            className="text-xs font-bold text-[#64748B] hover:text-[#1E2022] px-4 py-2 cursor-pointer"
           >
             إلغاء
           </button>
           <button
             onClick={handleGenerateAWBs}
             disabled={isGenerating || done}
-            className="bg-[#00A844] hover:bg-[#008F3A] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-md shadow-[#00A844]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            className="bg-[#E60000] hover:bg-[#BD0000] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-md shadow-[#E60000]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {done ? (
               <>

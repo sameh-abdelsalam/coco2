@@ -28,12 +28,12 @@ export function StableBadge({
         aria-hidden="true"
         className={cn(
           'w-3.5 h-3.5 shrink-0 transition-transform duration-200',
-          visible ? (open ? 'rotate-180 text-[#00A844]' : 'text-[#526174]') : 'invisible',
+          visible ? (open ? 'rotate-180 text-[#E60000]' : 'text-[#64748B]') : 'invisible',
         )}
       />
     );
   return (
-    <span className={cn('inline-grid max-w-[9rem] text-xs font-bold text-center leading-tight', colorClass ?? 'text-[#17212F]')}>
+    <span className={cn('inline-grid max-w-[9rem] text-xs font-bold text-center leading-tight', colorClass ?? 'text-[#1E2022]')}>
       {labels.map((l) => (
         <span key={l} aria-hidden="true" className="invisible [grid-area:1/1] inline-flex items-center justify-center gap-1 whitespace-normal">
           {l}

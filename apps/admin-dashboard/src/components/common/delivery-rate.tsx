@@ -14,9 +14,9 @@ export const renderRateCircle = (rate: number) => {
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (rate / 100) * circumference;
 
-  let strokeColor = '#00A844';
-  let textColor = '#007E33';
-  let circleBg = '#E5F5EB';
+  let strokeColor = '#16A34A';
+  let textColor = '#15803D';
+  let circleBg = '#DCFCE7';
 
   if (rate < 75) {
     strokeColor = '#EF4444';
@@ -38,7 +38,7 @@ export const renderRateCircle = (rate: number) => {
           cx="16"
           cy="16"
           r={radius}
-          className="stroke-[#C5CED9]/60"
+          className="stroke-[#E2E5EB]/60"
           strokeWidth="2"
           fill={circleBg}
         />
