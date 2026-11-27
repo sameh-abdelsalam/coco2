@@ -1,0 +1,11 @@
+#!/bin/sh
+# main only changes through a merged pull request (the free plan has no branch protection on a
+# private repository). This refuses any direct push to main from this machine.
+# Enabled once per clone with:  git config core.hooksPath .githooks
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "Refused: main only changes through a merged pull request." >&2
+    exit 1
+  fi
+done
+exit 0

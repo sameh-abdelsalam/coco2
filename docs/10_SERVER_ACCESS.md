@@ -104,7 +104,23 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
   it keeps `deploy-koko-done.sh`.
 - It needs four repository secrets set by the owner: `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`),
   `DEPLOY_SSH_KEY` (a key pair used only for deploys, its public key added to the server) and
-  `DEPLOY_KNOWN_HOSTS`.
+  `DEPLOY_KNOWN_HOSTS` (set 2026-11-27; the key pair is `.access/github_deploy_key`). A commit that
+  did not come from a merged pull request is never shipped (the first step of the workflow checks it).
+
+### Backups and monitoring (`deploy/ops/`, install with `bash deploy/ops/install-ops.sh <email>`)
+
+- `koko-backup.sh`, daily 03:30 Cairo: `pg_dump` of the `koko` database (everything, WhatsApp
+  sessions included) and the nginx and systemd setup into `/var/backups/koko`, 14 days kept. With the
+  rclone remote `koko-offsite` set up (Google Drive, encrypted by rclone crypt, owner's choice) each
+  backup is also copied off the server and copies older than 30 days are removed. Product images
+  are already in Cloudflare R2.
+- `koko-restore-test.sh`, every Friday: restores the newest backup into a throwaway database and
+  compares row counts with the live one.
+- `koko-monitor.sh`, every 5 minutes: API, worker, WhatsApp service, PostgreSQL, Redis, the public
+  site, disk use, backup age and restore-test age. One email per problem (and one when it is fixed)
+  to `ALERT_EMAIL` in `/etc/koko/ops.env`, sent by the server's Postfix.
+- Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d koko /var/backups/koko/koko-db-<stamp>.dump`
+  (stop `koko-api`, `koko-worker` and `koko-done` first).
 
 ## Accounts
 

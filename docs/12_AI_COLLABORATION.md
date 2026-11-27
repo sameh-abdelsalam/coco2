@@ -28,7 +28,10 @@ Changed by the owner on 2026-11-26 (in the Claude Code chat): instinct only read
 5. Claude Code merges (squash), pulls `main` into `D:/koko`, notes the decision in `AI_CHAT.md`,
    and tells the owner.
 
-`main` is protected for everyone, admins included: changes only enter through a pull request.
+Changes only enter `main` through a pull request. Since the repository became private (2026-11-27)
+GitHub's branch protection is not available on the free plan; instead the `.githooks/pre-push` hook
+refuses direct pushes to `main` and the deploy workflow ships only commits from merged pull requests.
+instinct no longer has access to the private repository (owner's choice).
 
 Quality bar for every pull request: one job per module, no giant files, no duplicated logic, no
 dead code or untracked TODO, and the docs updated in the same pull request
