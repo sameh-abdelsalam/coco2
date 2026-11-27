@@ -9,7 +9,7 @@ import { errorMessage } from '@/lib/api/client';
 import { createSecretKey, revokeSecretKey, type StoreKey } from '@/lib/api/store-connection-api';
 import { notify } from '@/lib/notify';
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يُستخدم بعد');
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يُستخدم بعد');
 
 /**
  * Secret keys for a store's own server. A new key is shown once, right here, until the owner hides

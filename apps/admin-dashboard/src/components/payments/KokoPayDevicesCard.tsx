@@ -38,7 +38,7 @@ export function KokoPayDevicesCard() {
 
   if (!isApiMode) return null;
 
-  const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
+  const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
 
   return (
     <SettingsCard title="أجهزة Koko Pay" hint="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">

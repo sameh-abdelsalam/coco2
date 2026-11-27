@@ -9,7 +9,7 @@ export const money = (n: number) => formatMoney(Math.abs(n));
 export const typeLabel = (t: ReturnType) => RETURN_TYPES.find((x) => x.id === t)!.label;
 export const statusOf = (id: ReturnStatus) => RETURN_STATUSES.find((s) => s.id === id)!;
 export const moneyOf = (id: MoneyStatus) => MONEY_STATUSES.find((s) => s.id === id)!;
-export const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+export const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' });
 
 /** Who owes whom, as a short label. */
 export const balanceLabel = (c: ReturnCase) => {

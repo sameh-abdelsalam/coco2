@@ -7,7 +7,7 @@ import type { FullOrder } from '@/types';
 import { OrderActionsBar } from './actions/OrderActionsBar';
 
 const PLAN_LABELS = { cod: 'الدفع عند الاستلام', wallet: 'تحويل كامل على المحفظة', deposit: 'دفع جزئي بالتحويل والباقي عند الاستلام' };
-const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** The order's money: plan, what came in and went out (from the ledger), what is still due, and the money actions. */
 export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?: boolean }) {
@@ -30,7 +30,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
       {t && m.prepaidMissing > 0 && (
         <p className="text-[11px] text-center text-[#64748B]">
           تحويل {formatMoney(m.prepaidMissing)} عبر {getIntegrationName(t.channel)}
-          {t.state === 'awaiting' && ` قبل ${new Date(t.deadline).toLocaleTimeString('ar-EG', { timeStyle: 'short' })}`}
+          {t.state === 'awaiting' && ` قبل ${new Date(t.deadline).toLocaleTimeString('ar-EG-u-nu-latn', { timeStyle: 'short' })}`}
           {t.reference && `، رقم العملية ${t.reference}`}
           {t.failReason && ` - ${t.failReason}`}
         </p>

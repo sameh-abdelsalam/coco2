@@ -39,6 +39,7 @@ existing screens unless the user asks for it.
 - Never use the word فلوس in the UI. Say المبلغ / المبالغ (for example: رد المبلغ للعميل، حالة المبالغ), and حساب الطلب for an order's money record.
 - WhatsApp is always shown with the official icon `SiWhatsapp` from `react-icons/si` (brand green `#25D366` on light backgrounds), never a generic chat icon.
 - Never use emoji anywhere: UI text, labels, code, comments, docs, or commit messages. Use lucide-react icons in the UI instead.
+- Digits are always English (0-9), never Arabic-Indic (٠-٩), anywhere and forever (owner, 2026-11-28): dashboard, store, pages, emails, WhatsApp messages, koko Pay. Format dates and numbers with `ar-EG-u-nu-latn` (Arabic month names, English digits) or `en-US`, never plain `ar-EG` or a call with no locale; calendars use `numerals="latn"`. Arabic digits a customer types are only read and turned into English ones (`lib/phone.ts`, `customers.NormalizePhone`, WhatsApp replies), never shown.
 - Currency is Egyptian pound, displayed as `ج.م` (never SAR or other currencies).
 - No tatweel (ـ) anywhere (owner, 2026-11-27): not in the dashboard, the store, the intro page, emails, messages or the koko Pay app, and never typed by hand (write بمبلغ، بأحد الأرقام instead of بـ). The automatic tatweel (`src/lib/tatweel.ts`, `data-tatweel`, `data-no-tatweel`) was removed. In the koko Pay app `tatweel()` and `KText` stay as names but show text as is.
 

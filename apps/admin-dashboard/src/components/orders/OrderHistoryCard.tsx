@@ -21,7 +21,7 @@ const ICONS: Record<OrderEvent['kind'], LucideIcon> = {
 const when = (e: OrderEvent) => {
   if (e.kind === 'created') return e.at;
   const d = new Date(e.at);
-  return Number.isNaN(d.getTime()) ? e.at : d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? e.at : d.toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 /** Activity log of an order on its details page, newest first, as a vertical timeline. */

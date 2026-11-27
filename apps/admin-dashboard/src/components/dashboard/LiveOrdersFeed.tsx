@@ -58,7 +58,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
                 </td>
                 <td className="py-3 px-2 text-[#64748B] text-center whitespace-nowrap">{order.itemsCount} عناصر</td>
                 <td className="py-3 px-2 font-bold text-[#1E2022] text-center whitespace-nowrap">
-                  {order.total.toLocaleString()} {order.currency}
+                  {order.total.toLocaleString('en-US')} {order.currency}
                 </td>
                 <td className="py-3 px-2 text-center whitespace-nowrap">
                   <span

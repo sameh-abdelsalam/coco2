@@ -99,7 +99,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       ...existing,
       id: existing?.id ?? `ord_${now.getTime()}`,
       orderNumber: existing?.orderNumber ?? `OR-${String(now.getTime()).slice(-5)}`,
-      date: existing?.date ?? now.toLocaleString('ar-EG'),
+      date: existing?.date ?? now.toLocaleString('ar-EG-u-nu-latn'),
       channel: existing?.channel ?? 'manual',
       ...(existing?.channel === 'store' ? { source: existing.source, sourceLabel: existing.sourceLabel, sourceColor: existing.sourceColor } : sourceFields(c.adSource)),
       customerName: c.name.trim(),

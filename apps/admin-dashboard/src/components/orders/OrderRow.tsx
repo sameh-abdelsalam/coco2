@@ -100,7 +100,7 @@ export function OrderRow({
 
       <td className="py-3 px-1 text-center align-middle">
         <span className="font-bold text-[#1E2022] text-xs block text-center">
-          {order.total.toLocaleString()} {order.currency}
+          {order.total.toLocaleString('en-US')} {order.currency}
         </span>
       </td>
 

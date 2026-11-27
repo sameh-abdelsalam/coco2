@@ -34,7 +34,7 @@ export function buildExchangeOrder(original: FullOrder, items: ReplacementItem[]
   return withDerived({
     id: `ord_${now.getTime()}`,
     orderNumber: `OR-${String(now.getTime()).slice(-5)}`,
-    date: now.toLocaleString('ar-EG'),
+    date: now.toLocaleString('ar-EG-u-nu-latn'),
     source: original.source,
     channel: original.channel,
     sourceLabel: original.sourceLabel,

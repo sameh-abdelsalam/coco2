@@ -22,7 +22,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                   {e.event}
                 </span>
                 <span className="font-mono text-[#64748B]">{e.orderNumber ?? '-'}</span>
-                <span className="text-[#64748B]">{new Date(e.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                <span className="text-[#64748B]">{new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                 {e.ok ? (
                   <span className="inline-flex items-center gap-1 font-bold text-[#BD0000]">
                     <CheckCircle2 className="w-3.5 h-3.5" />

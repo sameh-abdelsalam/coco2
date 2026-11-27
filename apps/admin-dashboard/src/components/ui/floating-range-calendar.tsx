@@ -60,6 +60,7 @@ export function FloatingRangeCalendar({
           mode="range"
           numberOfMonths={2}
           locale={arSA}
+          numerals="latn"
           dir="rtl"
           selected={draft}
           onSelect={setDraft}
