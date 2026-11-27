@@ -149,6 +149,61 @@ the whole order flow work for every store without any extra work on the store's 
   applies it to the store at once.
 - Start with a handful of themes to prove the layer, then add the rest in batches.
 
+### The three ways a merchant shapes their store (owner, 2026-11-27)
+1. **A ready theme (S3b):** pick one of the themes, then change only its settings, texts, images
+   and logo (and the store details already in Settings > store). No moving or adding sections,
+   no manual design editor (owner's decision).
+2. **Their own AI tool through the koko MCP server (S3c):** any change to the look at all, up to a
+   completely different theme (full freedom; data and money stay with the platform).
+3. **A custom style made by the koko team on request:** the existing "store style" offer
+   (Settings > ستايل المتجر, `StoreDesignOffer.tsx`, with a paid plan). The team builds it as a
+   design document on the same store, so it keeps orders, carts and ads like any theme.
+
+### S3c. Merchants edit their store with their own AI tool (owner, 2026-11-27)
+- Why: on other Egyptian platforms a merchant needs a programmer to change the store's look. On
+  koko the merchant changes it by talking to the AI tool they already use (ChatGPT, Claude,
+  Gemini...). Owner's choice: rely on the merchant's own tool connected to their store; no AI
+  assistant inside the dashboard for now (no AI cost on koko).
+- Full freedom over the look (owner, 2026-11-27): the AI tool may change the whole theme and
+  anything the merchant asks for in how the store looks: layout, pages, sections, cards, header,
+  footer, colors, fonts, animations, texts, images. The only fixed parts are the data and the
+  money: products, prices, stock, cart totals, checkout, orders and customers always come from the
+  API and the platform's cart and checkout.
+- How the freedom stays safe: the store's look is a design document per store made of pages,
+  each page a list of sections, and each section a template plus its CSS and settings. Templates
+  use one fixed template language with data bindings (Liquid, the format the bought themes in
+  `themes-bundle/` already use): `{{ product.name }}`, `{{ product.price | money }}`, loops over a
+  category's products, `{% add_to_cart product %}`. The AI can write any template and any CSS, so
+  any design is possible, but a template can only show data through bindings (never change it),
+  and buy buttons and checkout are platform blocks the template places, not code it writes.
+- Scripts: no free JavaScript in templates at first (a prompt-injected or careless script could
+  read the store's customers' checkout data). Interactivity comes from platform blocks (carousel,
+  tabs, accordion, countdown, video, gallery) the template can place and style. Free scripts may
+  come later inside a sandbox if real needs appear.
+- Every saved template is parsed and checked (allowed tags, no scripts, size limits, every binding
+  known) before it is saved; a failing one returns a clear message the AI tool can fix itself.
+- The shared store build draws any store from its document, and the S3b themes are converted into
+  the same format, so a merchant can start from a theme and let the AI change everything.
+- A koko MCP server (the standard way AI tools connect to services): the merchant links it once
+  from the dashboard (a sign-in that gives the tool access to that store only), then asks the tool
+  in plain Arabic ("خلي المتجر أسود في دهبي وحط بانر العيد فوق"). Its tools read the design
+  document, write and replace pages, sections, templates and CSS, upload images (S1b), list the
+  store's products and categories (read only) for sections that show them, and return a preview
+  link of the draft.
+- Safety: the tools touch only the design document. Prices, stock, orders, customers and money
+  have no tool. Every change lands in a draft with a preview link; the merchant publishes it, and
+  every published version is kept so any earlier one can be restored in one click. A document is
+  checked against its schema before it is saved, so a tool cannot break the store.
+- Dashboard: Settings > ستايل المتجر shows the published design, the draft with its preview and
+  publish buttons, the version history with "restore", and the "connect your AI tool" card. No
+  manual section editor (owner, 2026-11-27): merchants without an AI tool use a ready theme's
+  settings (way 1) or ask the koko team (way 3).
+- The API stays one fixed, versioned contract (`/api/v1`, JSON over HTTPS) for every store; what a
+  store is written in is free. Inside koko's hosted stores the template language is fixed (one
+  format the AI tools learn once and the server can check); stores outside koko (S6) use any
+  language against the same API.
+- Needs S3 (shared store build at `kokoorders.online/store/<slug>`) and the S3b theme layer.
+
 ### S4. Abandoned carts and recovery
 - A cart becomes "abandoned" when it has a phone number and no order after a wait set by the
   merchant (worker job). It fills `abandoned_carts` with the items and value.
@@ -195,7 +250,7 @@ the whole order flow work for every store without any extra work on the store's 
 ## Order and dependencies
 
 S1 first, then S1b (images) before S2. S0 is done last (owner, 2026-11-26) but must be finished before any real store goes
-live. S2 needs S1. S3 needs S2.
+live. S2 needs S1. S3 needs S2. S3b needs S3; S3c needs S3b.
 S4 and S5 need S2 and can run side by side. S6 needs S2 to S5 to be stable. S7 can start after S3.
 S8 is last.
 
@@ -209,10 +264,15 @@ S8 is last.
    Google (Ads and Analytics) and Snapchat.
 5. Sign-in (changed by the owner the same day): sign-in by mobile number is postponed. Sign-in
    stays by email as it is today, and customer accounts on the stores stay in S6 (later).
+6. Store design (2026-11-27): three ways only: a ready theme with its settings, texts and logo;
+   the merchant's own AI tool (ChatGPT, Claude, Gemini...) through a koko MCP server (S3c); or a
+   custom style made by the koko team on request. No AI assistant inside the dashboard and no
+   manual section editor.
 
 ## Not in this plan
 
-- Hand-made store designs per merchant (the koko team builds them on top of this same API).
+- Building each hand-made store design (way 3) is the koko team's service work, not a phase here;
+  this plan only makes sure such a design is a design document on the same store.
 - Payment gateways for cards (the current payment methods are cash on delivery and wallet
   transfers).
 - Themes without permission; only the bought `themes-bundle/` themes and the owner's own store.
