@@ -1,0 +1,120 @@
+# Ships main to the server after CI passed on it: the API and worker, the dashboard, and the
+# platform store with the intro page. Same steps as deploy/deploy-api.sh and
+# deploy/deploy-storefront.sh, which stay for deploying by hand.
+#
+# The licensed font files are not in git: the new dashboard and store take them from the release
+# that is live on the server. Koko Done (WhatsApp) is not deployed here; it keeps its own script so
+# linked numbers are never restarted by a routine release.
+#
+# Repository secrets (set by the owner, never committed):
+#   DEPLOY_HOST         server address
+#   DEPLOY_USER         SSH user (deploy)
+#   DEPLOY_SSH_KEY      private key of a key pair used only for deploys
+#   DEPLOY_KNOWN_HOSTS  the server's line from known_hosts
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and ship to the server
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build API and worker
+        working-directory: services/api
+        env: { GOOS: linux, GOARCH: amd64, CGO_ENABLED: '0' }
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          go build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/out/koko-api" ./cmd/api
+          go build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/out/koko-worker" ./cmd/worker
+
+      - name: Build dashboard
+        working-directory: apps/admin-dashboard
+        run: |
+          echo "VITE_API_URL=/api/v1" > .env.production.local
+          npm install --no-audit --no-fund
+          npm run build
+          tar -C dist -czf "$GITHUB_WORKSPACE/out/dashboard.tgz" .
+
+      - name: Build store and intro page
+        working-directory: apps/storefront
+        run: |
+          printf 'VITE_KOKO_API_URL=/api/v1\nKOKO_STORE_BASE=/store/\n' > .env.production.local
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p "$RUNNER_TEMP/web/store"
+          cp -r dist/. "$RUNNER_TEMP/web/store/"
+          cp "$GITHUB_WORKSPACE/apps/landing/index.html" "$RUNNER_TEMP/web/index.html"
+          tar -C "$RUNNER_TEMP/web" -czf "$GITHUB_WORKSPACE/out/web.tgz" .
+
+      - name: SSH access
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf 'Host koko\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n' \
+            '${{ secrets.DEPLOY_HOST }}' '${{ secrets.DEPLOY_USER }}' > ~/.ssh/config
+
+      - name: Upload
+        run: |
+          ssh koko 'cat > /opt/koko/bin/koko-api.new && chmod 755 /opt/koko/bin/koko-api.new' < out/koko-api
+          ssh koko 'cat > /opt/koko/bin/koko-worker.new && chmod 755 /opt/koko/bin/koko-worker.new' < out/koko-worker
+          ssh koko 'cat > /tmp/koko-dashboard.tgz' < out/dashboard.tgz
+          ssh koko 'cat > /tmp/koko-web.tgz' < out/web.tgz
+
+      - name: Switch to the new release
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ssh koko "SHA=${SHA:0:7} bash -s" <<'REMOTE'
+          set -e
+          W=/var/www/koko
+          # API and worker; the previous binaries stay as .old.
+          cd /opt/koko/bin
+          for b in koko-api koko-worker; do [ -f $b ] && mv -f $b $b.old; mv $b.new $b; done
+          # Dashboard, with the fonts of the live release.
+          rm -rf $W/dashboard.new && mkdir -p $W/dashboard.new
+          tar -C $W/dashboard.new -xzf /tmp/koko-dashboard.tgz && rm -f /tmp/koko-dashboard.tgz
+          [ -d $W/dashboard/fonts ] && cp -r $W/dashboard/fonts $W/dashboard.new/
+          rm -rf $W/dashboard.old && mv $W/dashboard $W/dashboard.old && mv $W/dashboard.new $W/dashboard
+          # Store and intro page, with the fonts of the live release.
+          rm -rf $W/web.new && mkdir -p $W/web.new
+          tar -C $W/web.new -xzf /tmp/koko-web.tgz && rm -f /tmp/koko-web.tgz
+          [ -d $W/web/store/fonts ] && cp -r $W/web/store/fonts $W/web.new/store/
+          rm -rf $W/web.old && { [ -d $W/web ] && mv $W/web $W/web.old || true; } && mv $W/web.new $W/web
+          echo $SHA > /opt/koko/RELEASE && echo $SHA > $W/web.RELEASE
+          # Restart and check health; a failed start fails the run with the service log.
+          sudo -n systemctl restart koko-api
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8080/healthz >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:8080/healthz >/dev/null || { echo 'koko-api did not start'; sudo -n journalctl -u koko-api -n 40 --no-pager; exit 1; }
+          sudo -n systemctl restart koko-worker
+          sleep 2
+          systemctl is-active --quiet koko-worker || { echo 'koko-worker did not start'; sudo -n journalctl -u koko-worker -n 40 --no-pager; exit 1; }
+          echo "Release $SHA is live"
+          REMOTE

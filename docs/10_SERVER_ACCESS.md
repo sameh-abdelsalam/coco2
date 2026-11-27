@@ -93,6 +93,19 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
 - `bash deploy/deploy-koko-done.sh`: builds Koko Done, uploads, restarts, health check.
 - After a deploy, record the release in `docs/10_SERVER_ACCESS.md` (this table) and commit it.
 
+### Automatic deploy from GitHub (prepared 2026-11-27, waiting for the owner's secrets)
+
+- `.github/workflows/deploy.yml` ships `main` after the CI run on it passes: API and worker,
+  dashboard, store and intro page, with the same switch, `.old` copies and health check as the
+  scripts above. It can also be started by hand from the Actions tab (Run workflow).
+- The licensed fonts never go to GitHub: the new dashboard and store take `fonts/` from the release
+  that is live on the server.
+- Koko Done is not deployed automatically (a release must never restart the linked WhatsApp numbers);
+  it keeps `deploy-koko-done.sh`.
+- It needs four repository secrets set by the owner: `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`),
+  `DEPLOY_SSH_KEY` (a key pair used only for deploys, its public key added to the server) and
+  `DEPLOY_KNOWN_HOSTS`. Runs go through the GitHub environment `production`.
+
 ## Accounts
 
 New stores sign up at the dashboard (`?signup=1`) with a 6-digit code emailed through the local

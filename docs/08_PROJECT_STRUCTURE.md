@@ -139,6 +139,11 @@ components/abandoned-carts/
   carts-config.ts              Periods, inPeriod, matchesCart, CSV columns, default texts
 ```
 
+Products, categories, discounts, returns and collections are split the same way: `<Module>Row.tsx`
+(one row and its accordions), `<Module>PreviewDialog.tsx` where the list has a preview
+(products, categories), and `<module>-list-config.ts` (page size, labels, `matches<Module>`, CSV
+columns). Products also keep `ProductCells.tsx` (price cell and thumbnail).
+
 Settings live in `components/settings/`. `SettingsPage.tsx` holds the inner navigation, the draft,
 save and undo. Each tab has its own file: `StoreSettings.tsx`, `StoreDesignOffer.tsx` (style tab),
 `TrackingSettings.tsx` and `ConfirmationSettings.tsx`. The ad tracking tab (`TrackingSettings.tsx`) only composes one file per

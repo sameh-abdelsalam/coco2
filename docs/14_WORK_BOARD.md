@@ -19,7 +19,6 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code | Whole-project audit and cleanup plan (owner, 2026-11-27) | Read only until the owner approves the list | 2026-11-27 | |
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 
@@ -35,6 +34,7 @@ recorded in `07_CURRENT_STATE.md` and `BACKEND_PROGRESS_LOG.md`.
 
 | Who | Task | Result | Checked by |
 | --- | --- | --- | --- |
+| Claude Code | Whole-project cleanup (owner, 2026-11-27) | Deleted backups/, finished plans and prompts, unused UI files and package; split products, categories, discounts, returns and collections list pages; store job in CI; automatic deploy workflow (waits for secrets) | tsc and build after each step |
 | Claude Code | Docs to the real state; customers and abandoned carts pages split | Docs and plans brought to the real state; `CustomerRow`, `CustomerPreviewDialog`, `customers-list-config`, `CartRow`, `CartsSummary`, `RecoveryMessagesCard`, `carts-config`; `telLink` and `whatsappLink` in `lib/phone.ts` | Split compared line by line with the old files (same markup and logic), `tsc` and `npm run build` pass |
 | Claude Code | Unified numbering for every record | OR/CU/RF/RT/EX/DM/CL/TR/SH/PR/CA/DC/AC/EM/DV (migrations 0018, 0020, 0021, trigger `assign_number`), numbers in tables, links to records, header search by number | All API tests on local PostgreSQL, tsc and build; live in the release of 2026-11-26 |
 | Claude Code | Customer payment page | Short links (0019), `internal/paypage`, nginx `/pay/`, formatted payment and reminder messages | API tests; live |
