@@ -26,14 +26,14 @@ const PriceInputs: React.FC<{ value: ShippingPrices; onChange: (v: ShippingPrice
   <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
     {PRICE_FIELDS.map((f) => (
       <label key={f.key} className="flex flex-col gap-1">
-        {withHints && <span className="text-[11px] font-bold text-[#64748B]">{f.label}</span>}
+        {withHints && <span className="text-[11px] font-bold text-[#666666]">{f.label}</span>}
         <MoneyInput
           value={value[f.key]}
           onChange={(v) => onChange({ ...value, [f.key]: v })}
           label={`${labelPrefix}: ${f.label}`}
           placeholder={inherit?.[f.key] !== undefined ? String(inherit[f.key]) : f.key === 'cost' && value.price !== undefined ? String(value.price) : '0'}
         />
-        {withHints && <span className="text-[10px] text-[#94A3B8]">{f.hint}</span>}
+        {withHints && <span className="text-[10px] text-[#999999]">{f.hint}</span>}
       </label>
     ))}
   </div>
@@ -85,21 +85,21 @@ export const ShippingPricingSection: React.FC<{
   const bulkEmpty = PRICE_FIELDS.every(({ key }) => bulk[key] === undefined);
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
       <header>
-        <h2 className="text-sm sm:text-base font-bold text-[#1E2022]">أسعار الشحن حسب المحافظة</h2>
-        <p className="text-xs text-[#64748B] mt-0.5">حدد سعر الشحن وتكلفته وسعر الرجوع والاستبدال لكل محافظة، ويمكنك تخصيص سعر لمناطق معينة.</p>
+        <h2 className="text-sm sm:text-base font-bold text-[#333333]">أسعار الشحن حسب المحافظة</h2>
+        <p className="text-xs text-[#666666] mt-0.5">حدد سعر الشحن وتكلفته وسعر الرجوع والاستبدال لكل محافظة، ويمكنك تخصيص سعر لمناطق معينة.</p>
       </header>
 
       {copySources.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-bold text-[#64748B] ml-1">انسخ الأسعار من:</span>
+          <span className="text-xs font-bold text-[#666666] ml-1">انسخ الأسعار من:</span>
           {copySources.map((src) => (
             <button
               key={src.id}
               type="button"
               onClick={() => onChange(withAllGovernorates(structuredClone(src.rates ?? {})))}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#F2F2F2] cursor-pointer"
             >
               <Copy className="w-3.5 h-3.5 text-[#E60000]" />
               {src.name}
@@ -109,10 +109,10 @@ export const ShippingPricingSection: React.FC<{
       )}
 
       {/* Bulk fill */}
-      <div className="rounded-container border border-[#E2E5EB] bg-[#F8FAFC] p-3 space-y-3">
+      <div className="rounded-container border border-[#E6E6E6] bg-[#F8F8F8] p-3 space-y-3">
         <div className="pb-1.5 border-b border-[#E60000]/30">
-          <span className="block text-xs font-bold text-[#1E2022]">املأ الكل مرة واحدة</span>
-          <span className="block text-[11px] text-[#94A3B8] mt-0.5">إذا كانت الأسعار واحدة في كل المحافظات فاكتبها هنا مرة واحدة، ثم عدّل المختلف فقط.</span>
+          <span className="block text-xs font-bold text-[#333333]">املأ الكل مرة واحدة</span>
+          <span className="block text-[11px] text-[#999999] mt-0.5">إذا كانت الأسعار واحدة في كل المحافظات فاكتبها هنا مرة واحدة، ثم عدّل المختلف فقط.</span>
         </div>
         <PriceInputs value={bulk} onChange={setBulk} labelPrefix="الملء الجماعي" withHints />
         <div className="flex flex-wrap items-center gap-1.5">
@@ -127,14 +127,14 @@ export const ShippingPricingSection: React.FC<{
               aria-pressed={target === t.id}
               className={cn(
                 'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-                target === t.id ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#1E2022] border-[#E2E5EB] hover:bg-[#F1F5F9]',
+                target === t.id ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#F2F2F2]',
               )}
             >
               {t.label}
             </button>
           ))}
         </div>
-        <div className="flex flex-col gap-1.5 text-xs text-[#1E2022]">
+        <div className="flex flex-col gap-1.5 text-xs text-[#333333]">
           <label className="inline-flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} className="w-4 h-4 accent-[#E60000]" />
             الخانات الفارغة فقط (لا تغيّر ما فيه رقم)
@@ -161,12 +161,12 @@ export const ShippingPricingSection: React.FC<{
       {/* Governorates: a table with a prices accordion and an areas accordion per row */}
       <div className="space-y-2">
         <div className="relative max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999999]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ابحث في المحافظات والمناطق"
-            className="motion-micro h-10 w-full pr-9 pl-3 rounded-container border border-[#E2E5EB] bg-white text-sm text-[#1E2022] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#E60000]"
+            className="motion-micro h-10 w-full pr-9 pl-3 rounded-container border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#999999] focus:outline-none focus:border-[#E60000]"
           />
         </div>
         <ShippingRatesTable

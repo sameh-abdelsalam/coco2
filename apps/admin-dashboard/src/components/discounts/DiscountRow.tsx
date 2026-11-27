@@ -34,7 +34,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
           selected
             ? selectedRowClass
             : expanded
-              ? 'bg-[#F1F5F9] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]'
+              ? 'bg-[#F2F2F2] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]'
               : '',
         )}
       >
@@ -43,20 +43,20 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
         </td>
         <td className="py-3 px-1.5 align-middle whitespace-nowrap">
           <span className="inline-flex items-center gap-1">
-            <span className="font-bold font-mono text-[#1E2022]" dir="ltr">{d.code}</span>
+            <span className="font-bold font-mono text-[#333333]" dir="ltr">{d.code}</span>
             <RecordNo number={d.number} />
             <button
               type="button"
               onClick={onCopy}
               title="نسخ الكود"
               aria-label={`نسخ الكود ${d.code}`}
-              className="motion-micro w-6 h-6 rounded-icon text-[#64748B] flex items-center justify-center cursor-pointer"
+              className="motion-micro w-6 h-6 rounded-icon text-[#666666] flex items-center justify-center cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-[#E60000]" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </span>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#1E2022]">{typeLabel(d.type)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#333333]">{typeLabel(d.type)}</td>
         <td className="py-3 px-1.5 align-middle font-bold text-[#BD0000] whitespace-nowrap">{discountValueLabel(d)}</td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <button
@@ -66,13 +66,13 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
             title="عرض تفاصيل الكود"
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
-            <span className="font-bold text-[#1E2022]">
+            <span className="font-bold text-[#333333]">
               {d.used} {d.maxUses !== undefined ? `من ${d.maxUses}` : 'مرة'}
             </span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#64748B] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#E60000]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#666666] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#E60000]')} />
           </button>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#64748B]">{periodLabel(d)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#666666]">{periodLabel(d)}</td>
         <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', st.color)}>{st.label}</td>
         <td className="py-3 px-1.5 align-middle">
           <div className="inline-flex">
@@ -96,7 +96,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               onClick={onEdit}
               title="تعديل الكود"
               aria-label={`تعديل ${d.code}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#1E2022] border border-[#E2E5EB] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer shrink-0"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -113,7 +113,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
         </td>
       </tr>
 
-      <AccordionRow open={expanded} colSpan={9} className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
+      <AccordionRow open={expanded} colSpan={9} className="bg-[#F8F8F8] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           <AccordionFields

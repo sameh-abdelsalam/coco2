@@ -106,7 +106,7 @@ export const DamagedManagementPage: React.FC = () => {
         primaryAction={{ label: 'تسجيل تالف', icon: Plus, onClick: () => navigate('/damaged/new') }}
       />
 
-      <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-3 sm:p-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
           <Stat label="إجمالي الخسارة" value={money(totalLoss)} tone="text-rose-600" />
           <Stat label="القطع التالفة" value={pieces} />
@@ -129,10 +129,10 @@ export const DamagedManagementPage: React.FC = () => {
         tabs={[{ id: 'all', label: 'الكل', count: items.length }, ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((d) => d.status === s.id).length }))]}
       />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#E2E5EB] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F5F9] border-b border-[#CBD2DC] text-[#1E2022] text-xs font-bold">
+            <tr className="bg-[#F2F2F2] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل التوالف في هذه الصفحة" />
               </th>
@@ -143,10 +143,10 @@ export const DamagedManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E5EB] text-xs">
+          <tbody className="divide-y divide-[#E6E6E6] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-[#64748B]">
+                <td colSpan={8} className="py-12 text-[#666666]">
                   لا توجد توالف مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>
@@ -160,17 +160,17 @@ export const DamagedManagementPage: React.FC = () => {
                         <SelectionCheckbox state={selection.isSelected(d.id)} onChange={() => selection.toggle(d.id)} label={`تحديد ${d.productName}`} />
                       </td>
                       <td className="py-3 px-1.5 align-middle">
-                        <span className="block font-bold text-[#1E2022]">{d.productName}</span>
+                        <span className="block font-bold text-[#333333]">{d.productName}</span>
                         <RecordNo number={d.number} />
-                        {d.variant && <span className="block text-[10px] text-[#64748B] mt-0.5">{d.variant}</span>}
+                        {d.variant && <span className="block text-[10px] text-[#666666] mt-0.5">{d.variant}</span>}
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#1E2022]">{d.quantity}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{d.quantity}</td>
                       <td className="py-3 px-1 align-middle whitespace-nowrap">
                         <AccordionCell open={isOpen(d.id, 'loss')} onClick={() => toggle(d.id, 'loss')} title="تفاصيل التالف">
-                          <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[#64748B]')}>{money(damageLoss(d))}</span>
+                          <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[#666666]')}>{money(damageLoss(d))}</span>
                         </AccordionCell>
                       </td>
-                      <td className="py-3 px-1.5 align-middle text-[#1E2022]">
+                      <td className="py-3 px-1.5 align-middle text-[#333333]">
                         {sourceLabel(d.source)}
                         {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block text-[10px] mt-0.5" />}
                       </td>
@@ -179,10 +179,10 @@ export const DamagedManagementPage: React.FC = () => {
                           <span className={cn('font-bold leading-tight', st.color)}>{st.label}</span>
                         </AccordionCell>
                       </td>
-                      <td className="py-3 px-1.5 align-middle text-[#64748B] whitespace-nowrap">{dateLabel(d.date)}</td>
+                      <td className="py-3 px-1.5 align-middle text-[#666666] whitespace-nowrap">{dateLabel(d.date)}</td>
                       <td className="py-3 px-2 align-middle whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
-                          <button type="button" onClick={() => navigate(`/damaged/${d.id}/edit`)} title="تعديل" aria-label={`تعديل ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#1E2022] border border-[#E2E5EB] cursor-pointer">
+                          <button type="button" onClick={() => navigate(`/damaged/${d.id}/edit`)} title="تعديل" aria-label={`تعديل ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer">
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button type="button" onClick={() => setDeleting(d)} title="حذف" aria-label={`حذف ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer">

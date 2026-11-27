@@ -16,7 +16,7 @@ export function TrackingHealthCard({ t, onOpenRecentEvents }: { t: Tracking; onO
           <p className="text-xs font-bold text-amber-800">هناك مشكلة في التتبع تحتاج إلى إجراء:</p>
           <ul className="space-y-1.5">
             {issues.map((i) => (
-              <li key={i} className="flex items-start gap-2 text-xs text-[#1E2022]">
+              <li key={i} className="flex items-start gap-2 text-xs text-[#333333]">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                 {i === RECENT_EVENTS_FAILURE_ISSUE ? (
                   <>

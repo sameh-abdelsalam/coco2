@@ -24,7 +24,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
             <FieldError message={errors.method} />
             {p.isWallet && (
               <>
-                {p.terms.accounts.length > 0 && <p className="text-[11px] text-[#64748B]">يحوّل العميل على: {p.terms.accounts.join('، ')}</p>}
+                {p.terms.accounts.length > 0 && <p className="text-[11px] text-[#666666]">يحوّل العميل على: {p.terms.accounts.join('، ')}</p>}
                 <Chips
                   label="ماذا يحوّل العميل؟"
                   options={[{ id: 'wallet', label: 'المبلغ كاملًا' }, ...(p.flow.depositEnabled ? [{ id: 'deposit', label: 'دفع جزئي، والباقي عند الاستلام' }] : [])]}
@@ -35,7 +35,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
                   <Field label="مبلغ الدفع الجزئي" hint={`المقترح من الإعدادات: ${money(p.depositSuggested)}`} error={errors.deposit} className="max-w-xs">
                     <div className="relative">
                       <input value={p.deposit} onChange={(e) => p.setDeposit(e.target.value.replace(/[^\d.]/g, ''))} placeholder={String(p.depositSuggested)} inputMode="decimal" className={cn(inputCls, 'pl-12')} />
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">{CURRENCY}</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#666666]">{CURRENCY}</span>
                     </div>
                   </Field>
                 )}
@@ -57,13 +57,13 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
                       </Field>
                     )}
                     {!p.arrived && (
-                      <p className="text-[11px] text-[#94A3B8]">
+                      <p className="text-[11px] text-[#999999]">
                         الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.flow.transferTimeoutMinutes} دقيقة، وتُغيَّر من الإعدادات &gt; الطلبات والدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع خطوات واضحة.
                       </p>
                     )}
                   </>
                 ) : (
-                  <p className="text-[11px] text-[#94A3B8]">أضف المنتجات أولًا ليظهر المبلغ المطلوب تحويله.</p>
+                  <p className="text-[11px] text-[#999999]">أضف المنتجات أولًا ليظهر المبلغ المطلوب تحويله.</p>
                 )}
               </>
             )}
@@ -73,14 +73,14 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
 
       <Step n={4} title="الشحن" hint="شركات الشحن والمناديب التي ثبّتها في إدارة الشحن، بأسعارها لكل محافظة.">
         {!existing && <Chips label="مع من يُشحن الطلب؟" options={p.shipApps.map((a) => ({ id: a.id, label: a.name }))} value={p.carrier} onChange={p.setCarrier} />}
-        {existing && <p className="text-xs text-[#64748B]">يُغيَّر المسؤول عن الشحنة من صفحة الطلب. الحالي: {existing.carrierLabel}</p>}
+        {existing && <p className="text-xs text-[#666666]">يُغيَّر المسؤول عن الشحنة من صفحة الطلب. الحالي: {existing.carrierLabel}</p>}
         <FieldError message={errors.carrier} />
         <Field label="سعر الشحن للعميل" className="max-w-xs">
           <div className="relative">
             <input value={p.shipping} onChange={(e) => p.setShipping(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="0" className={cn(inputCls, 'pl-12')} />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">{CURRENCY}</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#666666]">{CURRENCY}</span>
           </div>
-          <span className="text-[11px] text-[#94A3B8]">
+          <span className="text-[11px] text-[#999999]">
             {p.quote.isFree ? 'شحن مجاني حسب سياسة الشحن.' : p.quote.fromApp ? `من أسعار ${p.quote.appName} للمحافظة.` : 'من الأسعار العامة للمحافظة.'}
             {p.shippingEdited && (
               <button type="button" onClick={p.resetShipping} className="mr-1 font-bold text-[#BD0000] cursor-pointer">
@@ -108,7 +108,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
 
       <Step n={existing ? 5 : 6} title="حساب الطلب" hint="راجع الحساب قبل الحفظ.">
         {existing ? (
-          existing.discountCode && <p className="text-xs text-[#64748B]">استُخدم الكوبون {existing.discountCode} في هذا الطلب.</p>
+          existing.discountCode && <p className="text-xs text-[#666666]">استُخدم الكوبون {existing.discountCode} في هذا الطلب.</p>
         ) : (
           <div className="space-y-1.5">
             <Chips
@@ -118,10 +118,10 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
               onChange={p.setDiscountCode}
             />
             <FieldError message={errors.coupon} />
-            {p.activeCodes.length === 0 && <p className="text-[11px] text-[#94A3B8]">لا توجد كوبونات نشطة الآن. أنشئها من أكواد الخصم.</p>}
+            {p.activeCodes.length === 0 && <p className="text-[11px] text-[#999999]">لا توجد كوبونات نشطة الآن. أنشئها من أكواد الخصم.</p>}
           </div>
         )}
-        <dl className="rounded-container border border-[#E2E5EB] divide-y divide-[#E2E5EB] text-sm">
+        <dl className="rounded-container border border-[#E6E6E6] divide-y divide-[#E6E6E6] text-sm">
           {[
             { label: 'المنتجات', value: productsTotal, show: true },
             { label: p.discountCode ? `كوبون ${p.discountCode}` : 'كوبون الخصم', value: -p.codeDiscount, show: p.codeDiscount > 0 },
@@ -136,11 +136,11 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
             .filter((r) => r.show)
             .map((row) => (
               <div key={row.label} className="flex items-center justify-between px-3 py-2.5">
-                <dt className={cn('text-[#64748B]', row.strong && 'font-bold text-[#1E2022]')}>{row.label}</dt>
-                <dd className={cn('font-bold text-[#1E2022]', row.strong && 'text-base')}>{money(row.value)}</dd>
+                <dt className={cn('text-[#666666]', row.strong && 'font-bold text-[#333333]')}>{row.label}</dt>
+                <dd className={cn('font-bold text-[#333333]', row.strong && 'text-base')}>{money(row.value)}</dd>
               </div>
             ))}
-          <div className="flex items-center justify-between px-3 py-3 bg-[#F1F5F9] rounded-b-container">
+          <div className="flex items-center justify-between px-3 py-3 bg-[#F2F2F2] rounded-b-container">
             <dt className="font-bold text-[#BD0000]">يحصّله المندوب عند الاستلام</dt>
             <dd className="font-bold text-lg text-[#BD0000]">{money(existing ? p.dueOnDelivery : p.plan === 'wallet' ? 0 : p.total - p.depositAmount)}</dd>
           </div>
@@ -158,12 +158,12 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
 function PayGatewayNote() {
   const { connected } = usePayGateway();
   return (
-    <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[#E60000]/40 bg-[#F1F5F9]' : 'border-amber-300 bg-amber-50')}>
-      <div className="flex items-center gap-2 font-bold text-[#1E2022]">
+    <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[#E60000]/40 bg-[#F2F2F2]' : 'border-amber-300 bg-amber-50')}>
+      <div className="flex items-center gap-2 font-bold text-[#333333]">
         <Smartphone size={15} className={connected ? 'text-[#E60000]' : 'text-amber-600'} />
         {connected ? 'تطبيق koko Pay متصل' : 'تطبيق koko Pay غير متصل'}
       </div>
-      <p className="text-[#64748B]">
+      <p className="text-[#666666]">
         {connected
           ? 'عند وصول التحويل يقرأ التطبيق رسالة الاستلام، ويطابقها النظام بالمبلغ ورقم العملية أو برقم العميل، فيتأكد الدفع تلقائيًا.'
           : 'لن يتأكد التحويل تلقائيًا. افتح تطبيق koko Pay على هاتف المحفظة، أو أكّد التحويل يدويًا عند وصوله.'}

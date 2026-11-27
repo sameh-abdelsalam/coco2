@@ -36,21 +36,21 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
 
   return (
     <>
-      <header className="p-4 border-b border-[#E2E5EB] bg-[#F1F5F9] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[#E6E6E6] bg-[#F2F2F2] flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#1E2022]">استلام القطع المرتجعة وفحصها</h3>
-          <p className="text-[11px] text-[#64748B] font-mono">{c.orderNumber}</p>
+          <h3 className="text-sm font-bold text-[#333333]">استلام القطع المرتجعة وفحصها</h3>
+          <p className="text-[11px] text-[#666666] font-mono">{c.orderNumber}</p>
         </div>
-        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#E2E5EB] flex items-center justify-center text-[#1E2022] cursor-pointer">
+        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center text-[#333333] cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </header>
       <div className="p-4 overflow-y-auto space-y-3 text-xs">
-        <p className="text-[#64748B]">حدد حالة كل قطعة كما وصلت. السليمة ترجع إلى المخزون الآن، والتالفة تُسجَّل في صفحة التوالف.</p>
+        <p className="text-[#666666]">حدد حالة كل قطعة كما وصلت. السليمة ترجع إلى المخزون الآن، والتالفة تُسجَّل في صفحة التوالف.</p>
         {items.map((i, k) => (
-          <div key={k} className="rounded-container border border-[#E2E5EB] p-3 space-y-2">
+          <div key={k} className="rounded-container border border-[#E6E6E6] p-3 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-[#1E2022]">
+              <span className="font-bold text-[#333333]">
                 {i.quantity} × {i.name}
               </span>
               {i.variant && <VariantTag name={i.variant} />}
@@ -65,7 +65,7 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
                   onClick={() => setItems((prev) => prev.map((x, j) => (j === k ? { ...x, condition: cnd } : x)))}
                   className={cn(
                     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-                    i.condition === cnd ? (cnd === 'good' ? 'bg-[#E60000] text-white border-transparent' : 'bg-rose-600 text-white border-transparent') : 'bg-white text-[#1E2022] border-[#E2E5EB]',
+                    i.condition === cnd ? (cnd === 'good' ? 'bg-[#E60000] text-white border-transparent' : 'bg-rose-600 text-white border-transparent') : 'bg-white text-[#333333] border-[#E6E6E6]',
                   )}
                 >
                   {CONDITION_LABELS[cnd]}
@@ -80,8 +80,8 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
           </Field>
         )}
       </div>
-      <footer className="px-4 py-3 border-t border-[#E2E5EB] bg-[#F1F5F9] flex justify-between gap-2">
-        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E2E5EB] text-[#1E2022] cursor-pointer">
+      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#F2F2F2] flex justify-between gap-2">
+        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
           إلغاء
         </button>
         <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#E60000] text-white hover:bg-[#BD0000] cursor-pointer">
@@ -99,7 +99,7 @@ export function InspectReturnDialog({ request, onClose }: { request: InspectRequ
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E2E5EB] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E6E6E6] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
           <Body request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
         </div>
       </div>

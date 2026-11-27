@@ -35,7 +35,7 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
 
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-2 flex items-center gap-1" role="tablist" aria-label="أقسام مركز الإعلانات">
+      <div className="bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-2 flex items-center gap-1" role="tablist" aria-label="أقسام مركز الإعلانات">
         {[
           { id: 'reports' as const, label: 'التقارير', icon: BarChart3 },
           { id: 'settings' as const, label: 'الإعدادات', icon: Settings2 },
@@ -51,7 +51,7 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
               onClick={() => setSection(tab.id)}
               className={cn(
                 'motion-micro motion-press flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-control text-sm font-bold cursor-pointer',
-                selected ? 'bg-[#F1F5F9] text-[#BD0000] shadow-xs' : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#1E2022]',
+                selected ? 'bg-[#F2F2F2] text-[#BD0000] shadow-xs' : 'text-[#666666] hover:bg-[#F2F2F2] hover:text-[#333333]',
               )}
             >
               <Icon className="w-4 h-4" />

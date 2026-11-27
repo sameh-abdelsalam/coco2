@@ -30,7 +30,7 @@ import { errorMessage, isApiMode } from '@/lib/api/client';
 import { deleteOrders } from '@/lib/api/orders-api';
 
 const actionBtn =
-  'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control border border-[#E2E5EB] bg-white text-xs font-bold text-[#1E2022] cursor-pointer';
+  'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control border border-[#E6E6E6] bg-white text-xs font-bold text-[#333333] cursor-pointer';
 
 /**
  * Full page of one order at /orders/<id>: the order, its statuses and how to change them,
@@ -70,18 +70,18 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
   return (
     <div className="space-y-3 pb-8">
       {/* Header: number and source with the actions, then the statuses as tiles, then what needs action */}
-      <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <OrderSourceIcon source={order.source} label={orderSourceText(order)} />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-base sm:text-lg font-bold text-[#1E2022] font-mono" dir="ltr">{order.orderNumber}</h2>
-                <button type="button" onClick={() => copy(order.orderNumber, order.id)} title="نسخ رقم الطلب" aria-label="نسخ رقم الطلب" className="motion-micro p-1.5 rounded-icon text-[#64748B] cursor-pointer">
+                <h2 className="text-base sm:text-lg font-bold text-[#333333] font-mono" dir="ltr">{order.orderNumber}</h2>
+                <button type="button" onClick={() => copy(order.orderNumber, order.id)} title="نسخ رقم الطلب" aria-label="نسخ رقم الطلب" className="motion-micro p-1.5 rounded-icon text-[#666666] cursor-pointer">
                   {isCopied(order.id) ? <Check className="w-3.5 h-3.5 text-[#E60000]" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#666666]">
                 {order.date} - من {orderSourceText(order)}
               </p>
             </div>
@@ -106,11 +106,11 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
           {[
             { label: 'حالة الطلب', value: order.deliveryStatusLabel, tone: getStatusTextColor(order) },
             { label: 'حالة الدفع', value: payment.label, tone: textColorOf(payment.solid) },
-            ...(order.deliveryStatus === 'new' && order.confirmation ? [{ label: 'التأكيد', value: CONFIRMATION_LABELS[order.confirmation.state], tone: 'text-[#1E2022]' }] : []),
-            { label: 'إجمالي الطلب', value: formatMoney(order.total), tone: 'text-[#1E2022]' },
+            ...(order.deliveryStatus === 'new' && order.confirmation ? [{ label: 'التأكيد', value: CONFIRMATION_LABELS[order.confirmation.state], tone: 'text-[#333333]' }] : []),
+            { label: 'إجمالي الطلب', value: formatMoney(order.total), tone: 'text-[#333333]' },
           ].map((t) => (
-            <div key={t.label} className="rounded-container bg-[#F8FAFC] border border-[#E2E5EB] p-3">
-              <span className="block text-[11px] text-[#64748B]">{t.label}</span>
+            <div key={t.label} className="rounded-container bg-[#F8F8F8] border border-[#E6E6E6] p-3">
+              <span className="block text-[11px] text-[#666666]">{t.label}</span>
               <span className={cn('block mt-1 text-sm font-bold', t.tone)}>{t.value}</span>
             </div>
           ))}
@@ -157,8 +157,8 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 ['العنوان', order.customerAddress],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-3 border-b border-[#E60000]/15 pb-1.5 last:border-b-0">
-                  <dt className="text-[#64748B]">{label}</dt>
-                  <dd className="font-bold text-[#1E2022] text-left">{value || '-'}</dd>
+                  <dt className="text-[#666666]">{label}</dt>
+                  <dd className="font-bold text-[#333333] text-left">{value || '-'}</dd>
                 </div>
               ))}
             </dl>
@@ -185,7 +185,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 { label: 'رفض', value: order.customerRefusedOrders?.toString() },
               ]}
             />
-            <p className="text-xs text-[#64748B]">{getDeliveryAdvice(order.deliverySuccessRate)}</p>
+            <p className="text-xs text-[#666666]">{getDeliveryAdvice(order.deliverySuccessRate)}</p>
           </Step>
 
           {order.attribution && (

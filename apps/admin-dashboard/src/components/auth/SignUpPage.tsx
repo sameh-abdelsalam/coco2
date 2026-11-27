@@ -10,7 +10,7 @@ const RESEND_AFTER = 60;
 
 const primaryBtn =
   'motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#E60000] text-white hover:bg-[#BD0000] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer';
-const linkBtn = 'motion-micro text-xs font-bold text-[#BD0000] hover:text-[#E60000] disabled:text-[#94A3B8] cursor-pointer';
+const linkBtn = 'motion-micro text-xs font-bold text-[#BD0000] hover:text-[#E60000] disabled:text-[#999999] cursor-pointer';
 
 /** The fields the API names in its answer, shown under their own inputs. */
 const fieldsOf = (e: unknown): FieldErrors => (e instanceof ApiError ? e.fields : {});
@@ -88,19 +88,19 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
   return (
     <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4 py-6">
       {/* Wide window (owner, 2026-11-26): store and account details side by side on larger screens. */}
-      <form onSubmit={step === 'details' ? submitDetails : submitCode} noValidate className="motion-enter w-full max-w-3xl bg-white border border-[#E2E5EB] rounded-surface shadow-xs p-6 space-y-5">
+      <form onSubmit={step === 'details' ? submitDetails : submitCode} noValidate className="motion-enter w-full max-w-3xl bg-white border border-[#E6E6E6] rounded-surface shadow-xs p-6 space-y-5">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-extrabold">
-            <span className="text-[#E60000]">كوكو</span> <span className="text-[#1E2022]">أوردرز</span>
+            <span className="text-[#E60000]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
           </h1>
-          <p className="text-xs text-[#64748B]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
+          <p className="text-xs text-[#666666]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
         </div>
 
         {step === 'details' ? (
           <>
             <div className="grid gap-5 md:grid-cols-2 md:gap-6">
               <section className="space-y-4">
-                <h2 className="text-sm font-extrabold text-[#1E2022] border-b border-[#E60000]/30 pb-2">بيانات المتجر</h2>
+                <h2 className="text-sm font-extrabold text-[#333333] border-b border-[#E60000]/30 pb-2">بيانات المتجر</h2>
                 <Field label="اسم المتجر" error={errors.storeName}>
                   <input value={details.storeName} onChange={set('storeName')} autoComplete="organization" className={inputCls} />
                 </Field>
@@ -109,7 +109,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
                 </Field>
               </section>
               <section className="space-y-4">
-                <h2 className="text-sm font-extrabold text-[#1E2022] border-b border-[#E60000]/30 pb-2">بيانات حسابك</h2>
+                <h2 className="text-sm font-extrabold text-[#333333] border-b border-[#E60000]/30 pb-2">بيانات حسابك</h2>
                 <Field label="اسمك" error={errors.name}>
                   <input value={details.name} onChange={set('name')} autoComplete="name" className={inputCls} />
                 </Field>
@@ -129,8 +129,8 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           </>
         ) : (
           <div className="max-w-sm mx-auto space-y-4">
-            <p className="text-xs text-[#64748B] text-center">
-              أُرسل كود من 6 أرقام إلى <span dir="ltr" className="font-bold text-[#1E2022]">{details.email.trim()}</span>، وهو صالح لمدة 10 دقائق.
+            <p className="text-xs text-[#666666] text-center">
+              أُرسل كود من 6 أرقام إلى <span dir="ltr" className="font-bold text-[#333333]">{details.email.trim()}</span>، وهو صالح لمدة 10 دقائق.
             </p>
             <Field label="كود التأكيد" error={errors.code}>
               <input
@@ -157,7 +157,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           </div>
         )}
 
-        <p className="text-center text-xs text-[#64748B]">
+        <p className="text-center text-xs text-[#666666]">
           لديك حساب بالفعل؟{' '}
           <button type="button" onClick={onSignIn} className={linkBtn}>
             تسجيل الدخول

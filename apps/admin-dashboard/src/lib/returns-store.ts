@@ -26,13 +26,13 @@ export const RETURN_STATUSES: { id: ReturnStatus; label: string; color: string; 
 export type MoneyStatus = 'none' | 'refund_pending' | 'refunded' | 'collect_pending' | 'collected' | 'carried_forward' | 'waived'
 
 export const MONEY_STATUSES: { id: MoneyStatus; label: string; color: string; solid: string }[] = [
-  { id: 'none', label: 'لا توجد مبالغ مستحقة', color: 'text-[#64748B]', solid: 'bg-[#64748B]' },
+  { id: 'none', label: 'لا توجد مبالغ مستحقة', color: 'text-[#666666]', solid: 'bg-[#666666]' },
   { id: 'refund_pending', label: 'مبلغ مستحق للعميل', color: 'text-amber-600', solid: 'bg-amber-500' },
   { id: 'refunded', label: 'تم رد المبلغ للعميل', color: 'text-[#15803D]', solid: 'bg-[#16A34A]' },
   { id: 'collect_pending', label: 'مبلغ مستحق على العميل', color: 'text-rose-600', solid: 'bg-rose-600' },
   { id: 'collected', label: 'تم التحصيل من العميل', color: 'text-violet-600', solid: 'bg-violet-600' },
   { id: 'carried_forward', label: 'تُضاف على طلبه القادم', color: 'text-sky-600', solid: 'bg-sky-600' },
-  { id: 'waived', label: 'تم التنازل عن المبلغ', color: 'text-[#94A3B8]', solid: 'bg-[#94A3B8]' },
+  { id: 'waived', label: 'تم التنازل عن المبلغ', color: 'text-[#999999]', solid: 'bg-[#999999]' },
 ]
 
 /** good: back to the stock; damaged: in shipping or by the store; customer_damaged: the customer damaged it (a surcharge may apply). */

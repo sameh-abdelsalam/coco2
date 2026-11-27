@@ -10,7 +10,7 @@ import { SettingsCard } from '../SettingsCard';
 import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type TrackingCardProps } from './tracking-config';
 
 const ltr = cn(inputCls, 'text-right font-mono');
-const switchBox = 'p-2.5 rounded-container bg-white border border-[#E2E5EB]';
+const switchBox = 'p-2.5 rounded-container bg-white border border-[#E6E6E6]';
 
 /** Collapsible platform row: icon tile, name and hint, connection pill; opens its settings below. */
 function PlatformRow({
@@ -33,21 +33,21 @@ function PlatformRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn('rounded-container border', open ? 'border-[#E60000]/40 bg-[#F8FAFC]' : 'border-[#E2E5EB] bg-[#F8FAFC]')}>
+    <div className={cn('rounded-container border', open ? 'border-[#E60000]/40 bg-[#F8F8F8]' : 'border-[#E6E6E6] bg-[#F8F8F8]')}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={withChevron ? open : undefined}
         className="w-full flex items-center gap-3 p-3 text-right cursor-pointer"
       >
-        <span className="w-10 h-10 rounded-icon bg-white border border-[#E2E5EB] flex items-center justify-center shrink-0">{icon}</span>
+        <span className="w-10 h-10 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center shrink-0">{icon}</span>
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-bold text-[#1E2022]">{name}</span>
-          <span className="block text-[11px] text-[#94A3B8] mt-0.5 leading-relaxed">{hint}</span>
+          <span className="block text-sm font-bold text-[#333333]">{name}</span>
+          <span className="block text-[11px] text-[#999999] mt-0.5 leading-relaxed">{hint}</span>
         </span>
         <StatusPill ok={connected} okText="مربوط" badText="غير مربوط" />
         {withChevron && (
-          <ChevronDown className={cn('w-4 h-4 text-[#64748B] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
+          <ChevronDown className={cn('w-4 h-4 text-[#666666] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
         )}
       </button>
       {open && <div className="motion-enter px-3 pb-3 space-y-3">{children}</div>}

@@ -18,12 +18,12 @@ export function ProductVariantsStep({ form, errors }: { form: ProductForm; error
         onChange={setHasVariants}
         label="هذا المنتج له متغيرات"
         description="مثل الألوان والمقاسات (أسود / L، أبيض / M)."
-        className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
+        className="p-3 rounded-container bg-[#F8F8F8] border border-[#E6E6E6]"
       />
 
       {!hasVariants ? (
         <div className="motion-enter space-y-1.5">
-          <div className="hidden sm:grid grid-cols-4 gap-2 text-[11px] font-bold text-[#64748B] px-1">
+          <div className="hidden sm:grid grid-cols-4 gap-2 text-[11px] font-bold text-[#666666] px-1">
             <span>سعر البيع</span>
             <span>قبل الخصم (اختياري)</span>
             <span>سعر الشراء (اختياري)</span>
@@ -55,10 +55,10 @@ export function ProductVariantsStep({ form, errors }: { form: ProductForm; error
 function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main: MainVariantDraft; index: number }) {
   const { code, mains, setMains, updateMain, updateSub } = form;
   return (
-    <div className="rounded-container border border-[#E2E5EB] overflow-hidden">
-      <div className="flex flex-wrap items-end gap-2 p-3 bg-[#F1F5F9] border-b border-[#E2E5EB]">
+    <div className="rounded-container border border-[#E6E6E6] overflow-hidden">
+      <div className="flex flex-wrap items-end gap-2 p-3 bg-[#F2F2F2] border-b border-[#E6E6E6]">
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-bold text-[#64748B]">الصورة</span>
+          <span className="text-[11px] font-bold text-[#666666]">الصورة</span>
           <ImagePicker
             src={m.image}
             onPick={(u) => updateMain(m.key, { image: u })}
@@ -84,13 +84,13 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
           onClick={() => setMains((prev) => prev.filter((x) => x.key !== m.key))}
           disabled={mains.length === 1}
         />
-        <p className="basis-full text-[11px] text-[#64748B]">
-          سعر البيع والمخزون في المتغيرات الفرعية. إجمالي المخزون: <span className="font-bold text-[#1E2022]">{mainStock(m)}</span>
+        <p className="basis-full text-[11px] text-[#666666]">
+          سعر البيع والمخزون في المتغيرات الفرعية. إجمالي المخزون: <span className="font-bold text-[#333333]">{mainStock(m)}</span>
         </p>
       </div>
 
       <div className="p-3 space-y-2">
-        <div className="hidden lg:grid grid-cols-[1.5fr_1.5fr_1fr_1fr_1fr_1fr_2.25rem] gap-2 text-[11px] font-bold text-[#64748B] px-1">
+        <div className="hidden lg:grid grid-cols-[1.5fr_1.5fr_1fr_1fr_1fr_1fr_2.25rem] gap-2 text-[11px] font-bold text-[#666666] px-1">
           <span>المتغير الفرعي</span>
           <span>الكود (SKU)</span>
           <span>سعر البيع</span>
@@ -127,7 +127,7 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
         <button type="button" onClick={() => updateMain(m.key, { subs: [...m.subs, newSub()] })} className={addRowBtnCls}>
           <Plus className="w-3.5 h-3.5" />
           أضف متغيرًا فرعيًا تحت{' '}
-          <span className="text-[#1E2022] bg-white px-1.5 py-0.5 rounded-badge border border-[#E2E5EB]">{m.name.trim() || `المتغير ${i + 1}`}</span>
+          <span className="text-[#333333] bg-white px-1.5 py-0.5 rounded-badge border border-[#E6E6E6]">{m.name.trim() || `المتغير ${i + 1}`}</span>
         </button>
       </div>
     </div>

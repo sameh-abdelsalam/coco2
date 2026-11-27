@@ -36,12 +36,12 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
 
   return (
     <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4">
-      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#E2E5EB] rounded-surface shadow-xs p-6 space-y-4">
+      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#E6E6E6] rounded-surface shadow-xs p-6 space-y-4">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-extrabold">
-            <span className="text-[#E60000]">كوكو</span> <span className="text-[#1E2022]">أوردرز</span>
+            <span className="text-[#E60000]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
           </h1>
-          <p className="text-xs text-[#64748B]">سجّل الدخول لإدارة متجرك</p>
+          <p className="text-xs text-[#666666]">سجّل الدخول لإدارة متجرك</p>
         </div>
         <Field label="البريد الإلكتروني" error={errors.email}>
           <input type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
@@ -56,7 +56,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
         >
           {busy ? <DotsSpinner /> : 'تسجيل الدخول'}
         </button>
-        <p className="text-center text-xs text-[#64748B]">
+        <p className="text-center text-xs text-[#666666]">
           ليس لديك حساب؟{' '}
           <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#BD0000] hover:text-[#E60000] cursor-pointer">
             أنشئ متجرك

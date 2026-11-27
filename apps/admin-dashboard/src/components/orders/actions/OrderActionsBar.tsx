@@ -13,7 +13,7 @@ const btnCls = (tone: ActionRule['tone'], blocked: boolean) =>
     'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
     tone === 'primary' && !blocked && 'bg-[#E60000] text-white border-transparent hover:bg-[#BD0000]',
     tone === 'danger' && !blocked && 'bg-white text-rose-600 border-rose-200',
-    (tone === 'normal' || blocked) && 'bg-white text-[#1E2022] border-[#E2E5EB] hover:bg-[#F1F5F9]',
+    (tone === 'normal' || blocked) && 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#F2F2F2]',
   );
 
 /**
@@ -37,9 +37,9 @@ export function OrderActionsBar({ order, group, title, inline }: { order: FullOr
   return (
     <div className={cn('space-y-2', inline && 'text-right')}>
       <div className={cn(inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : 'space-y-2')}>
-      {title && <span className={cn('block text-xs font-bold text-[#64748B]', inline && 'shrink-0')}>{title}</span>}
+      {title && <span className={cn('block text-xs font-bold text-[#666666]', inline && 'shrink-0')}>{title}</span>}
       {actions.length === 0 ? (
-        <p className="text-xs text-[#94A3B8]">{group === 'money' ? 'لا يوجد إجراء على المبالغ الآن.' : 'لا توجد خطوة تالية لهذا الطلب.'}</p>
+        <p className="text-xs text-[#999999]">{group === 'money' ? 'لا يوجد إجراء على المبالغ الآن.' : 'لا توجد خطوة تالية لهذا الطلب.'}</p>
       ) : (
         <div className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
           {actions.map(({ rule, blocked }) => (

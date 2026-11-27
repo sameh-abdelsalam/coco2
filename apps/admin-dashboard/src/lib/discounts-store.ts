@@ -26,7 +26,7 @@ export type DiscountState = 'active' | 'scheduled' | 'expired' | 'used_up' | 'st
 export const DISCOUNT_STATES: { id: DiscountState; label: string; color: string }[] = [
   { id: 'active', label: 'نشط', color: 'text-[#15803D]' },
   { id: 'scheduled', label: 'مجدول', color: 'text-sky-600' },
-  { id: 'expired', label: 'منتهي', color: 'text-[#94A3B8]' },
+  { id: 'expired', label: 'منتهي', color: 'text-[#999999]' },
   { id: 'used_up', label: 'استُنفد', color: 'text-amber-600' },
   { id: 'stopped', label: 'موقوف', color: 'text-rose-600' },
 ]

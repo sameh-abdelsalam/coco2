@@ -51,14 +51,14 @@ export const RecoveryMessagesCard: React.FC = () => {
   };
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#F1F5F9] text-[#25D366] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-icon bg-[#F2F2F2] text-[#25D366] flex items-center justify-center shrink-0">
           <SiWhatsapp className="w-4 h-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-[#1E2022]">رسائل واتساب لاسترجاع السلة</h2>
-          <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
+          <h2 className="text-sm sm:text-base font-bold text-[#333333]">رسائل واتساب لاسترجاع السلة</h2>
+          <p className="text-xs text-[#666666] mt-0.5 leading-relaxed">
             تُرسل من رقم واتساب المتجر المربوط، وتتوقف إذا طلب العميل. يجب أن يكون رقم واتساب مربوطًا ومفعّلًا.
           </p>
         </div>
@@ -77,21 +77,21 @@ export const RecoveryMessagesCard: React.FC = () => {
         disabled={!whatsappConnected}
         label="تشغيل الرسائل"
         description="تُرسل الرسالتان تلقائيًا لكل سلة متروكة بحسب التوقيت المحدد."
-        className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
+        className="p-3 rounded-container bg-[#F8F8F8] border border-[#E6E6E6]"
       />
 
       {(['first', 'second'] as const).map((which) => {
         const m = draft[which];
         const isSecond = which === 'second';
         return (
-          <div key={which} className="rounded-container border border-[#E2E5EB] p-3 space-y-3">
-            <h3 className="text-xs font-bold text-[#1E2022] flex items-center gap-1.5 pb-1.5 border-b border-[#E60000]/30">
+          <div key={which} className="rounded-container border border-[#E6E6E6] p-3 space-y-3">
+            <h3 className="text-xs font-bold text-[#333333] flex items-center gap-1.5 pb-1.5 border-b border-[#E60000]/30">
               <MessageSquareText className="w-4 h-4 text-[#E60000]" />
               {isSecond ? 'الرسالة الثانية' : 'الرسالة الأولى'}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-[14rem_1fr] gap-3">
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold text-[#64748B]">تُرسل بعد آخر نشاط بمدة</span>
+                <span className="text-xs font-bold text-[#666666]">تُرسل بعد آخر نشاط بمدة</span>
                 <div className="relative">
                   <input
                     value={String(m.delayMinutes)}
@@ -99,12 +99,12 @@ export const RecoveryMessagesCard: React.FC = () => {
                     inputMode="numeric"
                     className={cn(inputCls, 'pl-14')}
                   />
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">دقيقة</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#666666]">دقيقة</span>
                 </div>
                 <FieldError message={errors[which]} />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold text-[#64748B]">نص الرسالة</span>
+                <span className="text-xs font-bold text-[#666666]">نص الرسالة</span>
                 <textarea
                   value={m.text}
                   onChange={(e) => setMessage(which, { text: e.target.value })}
@@ -112,7 +112,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                   placeholder={isSecond ? DEFAULT_SECOND : DEFAULT_FIRST}
                   className={textareaCls}
                 />
-                <span className="text-[11px] text-[#94A3B8]">
+                <span className="text-[11px] text-[#999999]">
                   {isSecond
                     ? 'يُضاف سطر الخصم تلقائيًا في نهاية النص، فلا داعي لكتابة {coupon}. '
                     : 'اتركه فارغًا لاستخدام النص الجاهز. '}
@@ -129,12 +129,12 @@ export const RecoveryMessagesCard: React.FC = () => {
                   disabled={!whatsappConnected}
                   label="إرسال كود خصم مع الرسالة الثانية"
                   description="عند تشغيله تختار كودًا من أكواد الخصم، وتُعدَّل الرسالة تلقائيًا لتخبر العميل بالخصم وقيمته."
-                  className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
+                  className="p-3 rounded-container bg-[#F8F8F8] border border-[#E6E6E6]"
                 />
                 {draft.sendCoupon && (
                   <div role="radiogroup" aria-label="كود الخصم" className="motion-enter flex flex-wrap gap-1.5">
                     {activeCoupons.length === 0 ? (
-                      <span className="text-xs text-[#94A3B8]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>
+                      <span className="text-xs text-[#999999]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>
                     ) : (
                       activeCoupons.map((d) => (
                         <button key={d.id} type="button" role="radio" aria-checked={draft.couponId === d.id} onClick={() => setDraft((s) => ({ ...s, couponId: d.id }))} className={chipCls(draft.couponId === d.id)}>

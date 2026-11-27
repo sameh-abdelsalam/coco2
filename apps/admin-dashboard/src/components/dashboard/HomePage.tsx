@@ -33,14 +33,14 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-surface border border-[#E2E5EB] shadow-xs overflow-x-auto">
+      <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-surface border border-[#E6E6E6] shadow-xs overflow-x-auto">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setHomeSubTab('overview')}
             className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
               homeSubTab === 'overview'
                 ? 'bg-[#E60000] text-white shadow-xs'
-                : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#BD0000]'
+                : 'text-[#666666] hover:bg-[#F2F2F2] hover:text-[#BD0000]'
             }`}
           >
             <Package className="w-4 h-4" />
@@ -52,7 +52,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
               homeSubTab === 'tracking'
                 ? 'bg-[#E60000] text-white shadow-xs'
-                : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#BD0000]'
+                : 'text-[#666666] hover:bg-[#F2F2F2] hover:text-[#BD0000]'
             }`}
           >
             <Share2 className="w-4 h-4" />
@@ -64,7 +64,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
               homeSubTab === 'shipping'
                 ? 'bg-[#E60000] text-white shadow-xs'
-                : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#BD0000]'
+                : 'text-[#666666] hover:bg-[#F2F2F2] hover:text-[#BD0000]'
             }`}
           >
             <Truck className="w-4 h-4" />
@@ -72,9 +72,9 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
           </button>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#F1F5F9] border border-[#E2E5EB] text-[11px] text-[#64748B]">
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#F2F2F2] border border-[#E6E6E6] text-[11px] text-[#666666]">
           <span>المتجر:</span>
-          <span className="font-bold text-[#1E2022]">متجر النور للأزياء</span>
+          <span className="font-bold text-[#333333]">متجر النور للأزياء</span>
         </div>
       </div>
 

@@ -38,7 +38,7 @@ export const renderRateCircle = (rate: number) => {
           cx="16"
           cy="16"
           r={radius}
-          className="stroke-[#E2E5EB]/60"
+          className="stroke-[#E6E6E6]/60"
           strokeWidth="2"
           fill={circleBg}
         />

@@ -56,7 +56,7 @@ function PaginationLink({
         }),
         isActive
           ? "bg-[#E60000] text-white hover:bg-[#BD0000] border-[#E60000] font-bold shadow-xs cursor-default"
-          : "border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9] hover:text-[#1E2022] cursor-pointer",
+          : "border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#F2F2F2] hover:text-[#333333] cursor-pointer",
         "rounded-control text-xs select-none transition-colors",
         className
       )}
@@ -111,7 +111,7 @@ function PaginationEllipsis({
     <span
       aria-hidden
       data-slot="pagination-ellipsis"
-      className={cn("flex size-8 items-center justify-center text-[#64748B]", className)}
+      className={cn("flex size-8 items-center justify-center text-[#666666]", className)}
       {...props}
     >
       <MoreHorizontal className="size-3.5" />

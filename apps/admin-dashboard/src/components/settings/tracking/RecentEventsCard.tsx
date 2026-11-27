@@ -10,7 +10,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
   const [openEvent, setOpenEvent] = useState<string | null>(null);
   return (
     <SettingsCard title={`آخر الأحداث المرسلة من المنصة (${PLATFORM_NAME})`} hint="للتأكد من أن الربط يعمل. إذا وجدت «فشل» فافتح تفاصيل الخطأ.">
-      <div className="rounded-container border border-[#E2E5EB] overflow-hidden divide-y divide-[#E2E5EB]">
+      <div className="rounded-container border border-[#E6E6E6] overflow-hidden divide-y divide-[#E6E6E6]">
         {RECENT_TRACKING_EVENTS.map((e) => {
           const p = PLATFORMS.find((x) => x.key === e.platform)!;
           const open = openEvent === e.id;
@@ -18,11 +18,11 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
             <div key={e.id} className={cn(open && 'bg-rose-50/60')}>
               <div className="grid grid-cols-[2rem_1fr_1fr_1fr_auto] gap-3 items-center px-3 py-2 text-xs">
                 <span>{p.icon}</span>
-                <span className="font-bold font-mono text-[#1E2022]" dir="ltr">
+                <span className="font-bold font-mono text-[#333333]" dir="ltr">
                   {e.event}
                 </span>
-                <span className="font-mono text-[#64748B]">{e.orderNumber ?? '-'}</span>
-                <span className="text-[#64748B]">{new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                <span className="font-mono text-[#666666]">{e.orderNumber ?? '-'}</span>
+                <span className="text-[#666666]">{new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                 {e.ok ? (
                   <span className="inline-flex items-center gap-1 font-bold text-[#BD0000]">
                     <CheckCircle2 className="w-3.5 h-3.5" />

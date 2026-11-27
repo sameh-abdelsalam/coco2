@@ -109,14 +109,14 @@ export const CollectionsManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
-      <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-3">
+      <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-3">
         <header className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-icon bg-[#F1F5F9] text-[#E60000] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-icon bg-[#F2F2F2] text-[#E60000] flex items-center justify-center shrink-0">
             <Banknote className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#1E2022]">أموالك لدى شركات الشحن والمناديب</h2>
-            <p className="text-xs text-[#64748B] mt-0.5">هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن أو المندوب.</p>
+            <h2 className="text-sm sm:text-base font-bold text-[#333333]">أموالك لدى شركات الشحن والمناديب</h2>
+            <p className="text-xs text-[#666666] mt-0.5">هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن أو المندوب.</p>
           </div>
         </header>
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -162,10 +162,10 @@ export const CollectionsManagementPage: React.FC = () => {
         ]}
       />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#E2E5EB] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F5F9] border-b border-[#CBD2DC] text-[#1E2022] text-xs font-bold">
+            <tr className="bg-[#F2F2F2] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل المبالغ في هذه الصفحة" />
               </th>
@@ -176,10 +176,10 @@ export const CollectionsManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E5EB] text-xs">
+          <tbody className="divide-y divide-[#E6E6E6] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-[#64748B]">
+                <td colSpan={8} className="py-12 text-[#666666]">
                   لا توجد مبالغ مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>

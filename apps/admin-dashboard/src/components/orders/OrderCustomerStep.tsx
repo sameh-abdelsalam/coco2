@@ -48,7 +48,7 @@ export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, o
         </p>
       )}
 
-      <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1E2022] cursor-pointer select-none">
+      <label className="inline-flex items-center gap-2 text-xs font-bold text-[#333333] cursor-pointer select-none">
         <input
           type="checkbox"
           checked={c.hasWhatsApp}
@@ -88,7 +88,7 @@ export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, o
         </label>
       )}
       {existing?.channel === 'store' ? (
-        <p className="text-xs text-[#64748B]">مصدر الطلب من تتبع إعلانات المتجر: {existing.sourceLabel}</p>
+        <p className="text-xs text-[#666666]">مصدر الطلب من تتبع إعلانات المتجر: {existing.sourceLabel}</p>
       ) : (
         <Chips label="من أين جاء العميل؟" options={AD_SOURCES.map((a) => ({ id: a.id, label: a.label }))} value={c.adSource} onChange={(v) => c.setAdSource(v as AdSourceId)} />
       )}

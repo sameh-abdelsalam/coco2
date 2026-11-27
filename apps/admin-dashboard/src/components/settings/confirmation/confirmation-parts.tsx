@@ -6,15 +6,15 @@ export const Box: React.FC<{ title: string; hint?: string; tone?: 'plain' | 'war
   <div
     className={cn(
       'rounded-container border p-3 space-y-2',
-      tone === 'warn' ? 'bg-amber-50 border-amber-300' : tone === 'info' ? 'bg-sky-50/60 border-sky-200' : 'bg-[#F8FAFC] border-[#E2E5EB]',
+      tone === 'warn' ? 'bg-amber-50 border-amber-300' : tone === 'info' ? 'bg-sky-50/60 border-sky-200' : 'bg-[#F8F8F8] border-[#E6E6E6]',
     )}
   >
     <div className="flex items-start justify-between gap-3">
       <div className="flex items-start gap-2">
         {icon}
         <div>
-          <span className="block text-sm font-bold text-[#1E2022]">{title}</span>
-          {hint && <span className="block text-xs text-[#64748B] mt-0.5 leading-relaxed">{hint}</span>}
+          <span className="block text-sm font-bold text-[#333333]">{title}</span>
+          {hint && <span className="block text-xs text-[#666666] mt-0.5 leading-relaxed">{hint}</span>}
         </div>
       </div>
       {aside}
@@ -27,7 +27,7 @@ export const Box: React.FC<{ title: string; hint?: string; tone?: 'plain' | 'war
 export const Bullets: React.FC<{ items: string[]; ordered?: boolean }> = ({ items, ordered }) => {
   const Tag = ordered ? 'ol' : 'ul';
   return (
-    <Tag className={cn('space-y-1.5 text-xs text-[#1E2022] leading-relaxed pr-5', ordered ? 'list-decimal' : 'list-disc')}>
+    <Tag className={cn('space-y-1.5 text-xs text-[#333333] leading-relaxed pr-5', ordered ? 'list-decimal' : 'list-disc')}>
       {items.map((i) => (
         <li key={i}>{i}</li>
       ))}
@@ -41,7 +41,7 @@ export const Bubble: React.FC<{ from: 'customer' | 'store'; text: string }> = ({
     <span
       className={cn(
         'max-w-[85%] px-3 py-2 text-xs leading-relaxed shadow-xs',
-        from === 'store' ? 'bg-white border border-[#E2E5EB] rounded-container rounded-tr-badge' : 'bg-[#DCF8C6] text-[#1E2022] rounded-container rounded-tl-badge',
+        from === 'store' ? 'bg-white border border-[#E6E6E6] rounded-container rounded-tr-badge' : 'bg-[#DCF8C6] text-[#333333] rounded-container rounded-tl-badge',
       )}
     >
       {text}

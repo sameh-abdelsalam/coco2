@@ -79,17 +79,17 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
       <Step n={2} title="صورة الفئة" hint={`صيغة JPG أو PNG أو WebP، بحد أقصى ${MAX_IMAGE_MB} ميجابايت. تظهر في المتجر بجانب اسم الفئة.`}>
         <div className="flex items-center gap-3">
           {uploading > 0 ? (
-            <div className="w-24 h-24 rounded-container border border-[#E2E5EB] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
+            <div className="w-24 h-24 rounded-container border border-[#E6E6E6] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
               <DotsSpinner />
             </div>
           ) : image ? (
             <div className="relative w-24 h-24">
-              <img src={image} alt="صورة الفئة" className="w-full h-full object-cover rounded-container border border-[#E2E5EB]" />
+              <img src={image} alt="صورة الفئة" className="w-full h-full object-cover rounded-container border border-[#E6E6E6]" />
               <button
                 type="button"
                 onClick={() => setImage(undefined)}
                 aria-label="حذف الصورة"
-                className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#E2E5EB] text-rose-600 flex items-center justify-center cursor-pointer"
+                className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#E6E6E6] text-rose-600 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -98,7 +98,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#F1F5F9]/40 hover:bg-[#F1F5F9] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+              className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#F2F2F2]/40 hover:bg-[#F2F2F2] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
             >
               <ImagePlus className="w-5 h-5" />
               أضف صورة
@@ -124,7 +124,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
           onChange={setPublished}
           label={published ? 'ظاهرة في المتجر' : 'مخفية'}
           description={published ? 'سيرى عملاؤك هذه الفئة في متجرك.' : 'لن تظهر هذه الفئة لعملائك حتى تجعلها ظاهرة.'}
-          className="p-3 rounded-container bg-[#F8FAFC] border border-[#E2E5EB]"
+          className="p-3 rounded-container bg-[#F8F8F8] border border-[#E6E6E6]"
         />
       </Step>
 

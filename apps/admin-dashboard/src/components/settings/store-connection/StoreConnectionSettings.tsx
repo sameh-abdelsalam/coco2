@@ -11,7 +11,7 @@ import { currentUser } from '@/lib/api/session';
 import { loadStoreConnection, rotatePublicKey, saveOrigins, testStoreKey, type StoreConnection } from '@/lib/api/store-connection-api';
 import { notify } from '@/lib/notify';
 
-const btnCls = 'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#E2E5EB] bg-white text-[#1E2022] text-xs font-bold cursor-pointer disabled:opacity-60';
+const btnCls = 'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#E6E6E6] bg-white text-[#333333] text-xs font-bold cursor-pointer disabled:opacity-60';
 
 /**
  * Settings > ربط المتجر (storefront plan S1, owner only): the keys any store uses to reach koko,
@@ -39,7 +39,7 @@ export function StoreConnectionSettings() {
   if (!isApiMode || !isOwner) {
     return (
       <SettingsCard title="ربط المتجر">
-        <p className="text-xs text-[#64748B]">{isApiMode ? 'ربط المتجر متاح لمالك المتجر فقط.' : 'ربط المتجر يعمل عند تشغيل اللوحة على الخادم.'}</p>
+        <p className="text-xs text-[#666666]">{isApiMode ? 'ربط المتجر متاح لمالك المتجر فقط.' : 'ربط المتجر يعمل عند تشغيل اللوحة على الخادم.'}</p>
       </SettingsCard>
     );
   }

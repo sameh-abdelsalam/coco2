@@ -191,11 +191,11 @@ export const OrdersManagementPage: React.FC = () => {
 
       <StatusTabs tabs={statusTabs} value={filters.statusId} onChange={filters.setStatusId} />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#E2E5EB] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
         <div className="w-full">
           <table className="w-full text-center table-auto border-collapse">
             <thead>
-              <tr className="bg-[#F1F5F9] border-b border-[#CBD2DC] text-[#1E2022] text-xs font-bold">
+              <tr className="bg-[#F2F2F2] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
                 <th className="py-3 px-1 text-center">
                   <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل طلبات هذه الصفحة" />
                 </th>
@@ -206,12 +206,12 @@ export const OrdersManagementPage: React.FC = () => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E5EB] text-xs">
+            <tbody className="divide-y divide-[#E6E6E6] text-xs">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={COLUMN_COUNT} className="py-12 text-center text-[#64748B]">
+                  <td colSpan={COLUMN_COUNT} className="py-12 text-center text-[#666666]">
                     <div className="flex flex-col items-center justify-center gap-2 mx-auto">
-                      <AlertCircle className="w-6 h-6 text-[#94A3B8]" />
+                      <AlertCircle className="w-6 h-6 text-[#999999]" />
                       <span>لا توجد طلبات مطابقة للفلاتر المحددة حالياً.</span>
                       <button onClick={filters.reset} className="text-xs text-[#E60000] font-bold hover:underline cursor-pointer">
                         عرض جميع الطلبات

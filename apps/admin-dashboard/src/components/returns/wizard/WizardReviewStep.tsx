@@ -11,9 +11,9 @@ import { refundChannels } from '@/lib/order-flow/payment-options';
 /** A review block with a button that jumps back to the step that sets it. */
 function Block({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
   return (
-    <div className="rounded-container border border-[#E2E5EB] p-3 space-y-2">
+    <div className="rounded-container border border-[#E6E6E6] p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold text-[#64748B]">{title}</span>
+        <span className="text-xs font-bold text-[#666666]">{title}</span>
         <button type="button" onClick={onEdit} className="motion-micro inline-flex items-center gap-1 text-[11px] font-bold text-[#BD0000] cursor-pointer">
           <Pencil className="w-3 h-3" />
           تعديل
@@ -32,35 +32,35 @@ export function WizardReviewStep({ w }: { w: ReturnWizard }) {
     <div className="space-y-3 text-xs">
       <OrderSummary w={w} />
       <Block title="ماذا حدث" onEdit={() => jump('type')}>
-        <p className="font-bold text-[#1E2022]">
+        <p className="font-bold text-[#333333]">
           {typeLabel}
-          {w.type !== 'refusal' && <span className="text-[#64748B] font-normal"> - المسؤولية على {w.faultBy === 'store' ? 'المتجر' : 'العميل'}</span>}
+          {w.type !== 'refusal' && <span className="text-[#666666] font-normal"> - المسؤولية على {w.faultBy === 'store' ? 'المتجر' : 'العميل'}</span>}
         </p>
-        {w.reason.trim() && <p className="text-[#64748B]">{w.reason.trim()}</p>}
+        {w.reason.trim() && <p className="text-[#666666]">{w.reason.trim()}</p>}
       </Block>
       <Block title={`القطع (${formatMoney(w.chosenValue)})`} onEdit={() => jump('items')}>
         {w.chosen.map((l, i) => (
           <div key={i} className="flex flex-wrap items-center gap-2 border-b border-[#E60000]/15 last:border-b-0 pb-1.5 last:pb-0">
-            <span className="font-bold text-[#1E2022]">{l.quantity} × {l.name}</span>
+            <span className="font-bold text-[#333333]">{l.quantity} × {l.name}</span>
             {l.variant && <VariantTag name={l.variant} />}
             <span className={isDamaged(l.condition) ? 'text-rose-600 font-bold' : 'text-[#BD0000] font-bold'}>{CONDITION_LABELS[l.condition]}</span>
-            {w.type === 'exchange' && !w.existing && <span className="text-[#64748B]">يُرسل بدلًا منها: {l.newName} {l.newVariant} ({formatMoney(l.newPrice)})</span>}
+            {w.type === 'exchange' && !w.existing && <span className="text-[#666666]">يُرسل بدلًا منها: {l.newName} {l.newVariant} ({formatMoney(l.newPrice)})</span>}
           </div>
         ))}
       </Block>
       <Block title="الشحن والمبالغ" onEdit={() => jump('money')}>
-        <p className="text-[#64748B]">
+        <p className="text-[#666666]">
           تكلفة الشحن {formatMoney(w.effShipping)} على {SHIPPING_PAYERS.find((p) => p.id === w.effPayer)!.label}، يدفع العميل منها {formatMoney(w.effShare)}، ودفع في القطع {formatMoney(w.effPaid)}.
           {w.effSurcharge > 0 && <> ومبلغ إضافي على العميل بسبب التلف {formatMoney(w.effSurcharge)}.</>}
         </p>
         <div className={balanceCls(w.balance)}>{balanceText(w.balance)}</div>
-        <p className="text-[#64748B]">
+        <p className="text-[#666666]">
           {w.refundChosen ? `يُرد المبلغ الآن عبر ${w.refund.channel || refundChannels()[0]}` : `حالة المبالغ: ${MONEY_STATUSES.find((m) => m.id === w.effMoneyStatus)!.label}`}
         </p>
       </Block>
       <Chips label="أين القطع الآن؟" options={RETURN_STATUSES} value={w.status} onChange={(v) => w.setStatus(v as ReturnStatus)} />
       {w.type === 'exchange' && !w.existing && (
-        <p className="rounded-container bg-[#F1F5F9] text-[#BD0000] p-3 font-bold">عند الحفظ سيُنشأ طلب جديد بالقطع البديلة، مرتبط بالطلب {w.order?.orderNumber}.</p>
+        <p className="rounded-container bg-[#F2F2F2] text-[#BD0000] p-3 font-bold">عند الحفظ سيُنشأ طلب جديد بالقطع البديلة، مرتبط بالطلب {w.order?.orderNumber}.</p>
       )}
     </div>
   );

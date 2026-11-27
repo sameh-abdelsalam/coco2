@@ -27,8 +27,8 @@ type Props = {
 export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connected, waiting, onOpenQr, onUnlink }) => (
 <SettingsCard n={1} title="ربط رقم واتساب" hint="تُرسل الرسائل من رقمك أنت، ويرى العميل اسمك ورقمك.">
   <div className="space-y-2">
-    <span className="block text-sm font-bold text-[#1E2022]">هل هذا الرقم قديم أم جديد؟</span>
-    <span className="block text-xs text-[#64748B] leading-relaxed">
+    <span className="block text-sm font-bold text-[#333333]">هل هذا الرقم قديم أم جديد؟</span>
+    <span className="block text-xs text-[#666666] leading-relaxed">
       نسأل لنعرف حد الاستخدام المناسب لرقمك على واتساب: الرقم القديم الذي عليه محادثات حقيقية يُسمح له بعدد رسائل أكبر، والرقم الجديد نبدأ معه بعدد أقل ونزيده تدريجيًا، ليبقى رقمك يعمل بثبات.
     </span>
     <div role="radiogroup" aria-label="عمر الرقم" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -44,10 +44,10 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
           role="radio"
           aria-checked={c.numberAge === id}
           onClick={() => set({ numberAge: id })}
-          className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', c.numberAge === id ? 'bg-[#F1F5F9] border-[#E60000]' : 'bg-white border-[#E2E5EB] hover:bg-[#F8FAFC]')}
+          className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', c.numberAge === id ? 'bg-[#F2F2F2] border-[#E60000]' : 'bg-white border-[#E6E6E6] hover:bg-[#F8F8F8]')}
         >
-          <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[#BD0000]' : 'text-[#1E2022]')}>{label}</span>
-          <span className="block text-xs text-[#64748B] mt-1">{hint}</span>
+          <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[#BD0000]' : 'text-[#333333]')}>{label}</span>
+          <span className="block text-xs text-[#666666] mt-1">{hint}</span>
         </button>
       ))}
     </div>
@@ -64,25 +64,25 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
     <SiWhatsapp className="w-4 h-4" />
     {wa.linked ? 'اربط رقمًا آخر' : 'اربط الرقم'}
   </button>
-  {!c.numberAge && <p className="text-[11px] text-[#94A3B8] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
+  {!c.numberAge && <p className="text-[11px] text-[#999999] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
 
   <Box
     title="صحة الرقم"
     hint="نراقب رقمك ونوقف الإرسال إذا حدث أي خلل."
     icon={<ShieldCheck className="w-4 h-4 text-[#E60000] shrink-0 mt-0.5" />}
     aside={
-      <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold', connected ? 'bg-[#F1F5F9] text-[#BD0000]' : 'bg-[#F1F5F9] text-[#64748B]')}>
+      <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold', connected ? 'bg-[#F2F2F2] text-[#BD0000]' : 'bg-[#F2F2F2] text-[#666666]')}>
         {connected ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
         {connected ? 'مربوط' : wa.linked ? 'مربوط وغير متصل' : 'غير مربوط'}
       </span>
     }
   >
-    {!wa.linked && <p className="text-xs text-[#64748B]">اربط الرقم أولًا ليعمل التأكيد.</p>}
+    {!wa.linked && <p className="text-xs text-[#666666]">اربط الرقم أولًا ليعمل التأكيد.</p>}
     {wa.linked && (
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-[#64748B]">
-          الرقم: <span dir="ltr" className="font-bold text-[#1E2022]">{wa.phone ? `+${wa.phone}` : '-'}</span>
-          {' '}· رسائل في الانتظار: <span className="font-bold text-[#1E2022]">{wa.queued}</span>
+        <span className="text-[#666666]">
+          الرقم: <span dir="ltr" className="font-bold text-[#333333]">{wa.phone ? `+${wa.phone}` : '-'}</span>
+          {' '}· رسائل في الانتظار: <span className="font-bold text-[#333333]">{wa.queued}</span>
           {!wa.connected && <span className="block text-amber-600 mt-1">الهاتف غير متصل الآن. تأكد أن الهاتف يعمل وعليه إنترنت.</span>}
         </span>
         <button type="button" onClick={onUnlink} className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-white border border-rose-200 text-rose-600 font-bold cursor-pointer">
@@ -107,19 +107,19 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
 
   <Box title="طلبات تنتظر تأكيدًا يدويًا" hint={waiting.length ? `${waiting.length} طلب` : undefined}>
     {waiting.length === 0 ? (
-      <p className="text-xs text-[#94A3B8]">لا توجد طلبات تنتظر التأكيد.</p>
+      <p className="text-xs text-[#999999]">لا توجد طلبات تنتظر التأكيد.</p>
     ) : (
-      <div className="rounded-container border border-[#E2E5EB] bg-white divide-y divide-[#E2E5EB]">
+      <div className="rounded-container border border-[#E6E6E6] bg-white divide-y divide-[#E6E6E6]">
         {waiting.map((o) => (
           <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
-            <span className="font-bold font-mono text-[#1E2022]">{o.orderNumber}</span>
-            <span className="text-[#1E2022]">{o.customerName}</span>
-            <span className="text-[#64748B]">{o.total.toLocaleString('en-US')} ج.م</span>
+            <span className="font-bold font-mono text-[#333333]">{o.orderNumber}</span>
+            <span className="text-[#333333]">{o.customerName}</span>
+            <span className="text-[#666666]">{o.total.toLocaleString('en-US')} ج.م</span>
             <a
               href={whatsappLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${o.total} ج.م. هل تؤكد الطلب؟`)}
               target="_blank"
               rel="noreferrer"
-              className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#E60000]/30 bg-[#F1F5F9] text-[#BD0000] font-bold hover:bg-[#E2E8F0]"
+              className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#E60000]/30 bg-[#F2F2F2] text-[#BD0000] font-bold hover:bg-[#EBEBEB]"
             >
               <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
               تأكيد عبر واتساب

@@ -18,8 +18,8 @@ export function Switch({ checked, onChange, label, description, className, disab
   return (
     <label className={cn("flex items-start select-none", hideLabel ? "justify-center" : "justify-between gap-4", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer", className)}>
       <span className={hideLabel ? "sr-only" : "min-w-0"}>
-        <span className="block text-sm font-bold text-[#1E2022]">{label}</span>
-        {description && <span className="block text-xs text-[#64748B] mt-0.5">{description}</span>}
+        <span className="block text-sm font-bold text-[#333333]">{label}</span>
+        {description && <span className="block text-xs text-[#666666] mt-0.5">{description}</span>}
       </span>
       <button
         type="button"
@@ -30,7 +30,7 @@ export function Switch({ checked, onChange, label, description, className, disab
         onClick={() => onChange(!checked)}
         className={cn(
           "motion-micro relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent cursor-pointer disabled:cursor-not-allowed",
-          checked ? "bg-[#E60000]" : "bg-[#E2E5EB]"
+          checked ? "bg-[#E60000]" : "bg-[#E6E6E6]"
         )}
       >
         <span

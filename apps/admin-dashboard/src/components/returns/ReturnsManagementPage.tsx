@@ -93,7 +93,7 @@ export const ReturnsManagementPage: React.FC = () => {
         primaryAction={{ label: 'تسجيل مرتجع', icon: Plus, onClick: () => setWizard({}) }}
       />
 
-      <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-3 sm:p-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
           <Stat label="تكلفة شحن المرتجعات" value={money(shippingTotal)} />
           <Stat label="يتحملها العملاء" value={money(customerShareTotal)} sub={`ويتحمل المتجر ${money(shippingTotal - customerShareTotal)}`} />
@@ -131,10 +131,10 @@ export const ReturnsManagementPage: React.FC = () => {
         tabs={[{ id: 'all', label: 'الكل', count: cases.length }, ...RETURN_STATUSES.map((s) => ({ id: s.id, label: s.label, count: cases.filter((c) => c.status === s.id).length }))]}
       />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#E2E5EB] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F5F9] border-b border-[#CBD2DC] text-[#1E2022] text-xs font-bold">
+            <tr className="bg-[#F2F2F2] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل الحالات في هذه الصفحة" />
               </th>
@@ -145,10 +145,10 @@ export const ReturnsManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E5EB] text-xs">
+          <tbody className="divide-y divide-[#E6E6E6] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={10} className="py-12 text-[#64748B]">
+                <td colSpan={10} className="py-12 text-[#666666]">
                   لا توجد حالات مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>

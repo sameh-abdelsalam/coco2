@@ -21,8 +21,8 @@ function ListSection({ title, hint, addLabel, onAdd, children }: { title: string
   return (
     <div className="space-y-2">
       <div>
-        <span className="block text-xs font-bold text-[#64748B]">{title}</span>
-        <span className="block text-[11px] text-[#94A3B8]">{hint}</span>
+        <span className="block text-xs font-bold text-[#666666]">{title}</span>
+        <span className="block text-[11px] text-[#999999]">{hint}</span>
       </div>
       {children}
       <button type="button" onClick={onAdd} className={addRowBtnCls}>
@@ -52,7 +52,7 @@ export function ProductStorePageStep({ form }: { form: ProductForm }) {
 
       <ListSection title="مميزات المنتج" hint="أيقونة وعنوان وشرح قصير لكل ميزة." addLabel="أضف ميزة" onAdd={features.add}>
         {features.rows.map((f, i) => (
-          <div key={f.key} className="motion-enter p-2 rounded-container bg-[#F8FAFC] border border-[#E2E5EB] space-y-2">
+          <div key={f.key} className="motion-enter p-2 rounded-container bg-[#F8F8F8] border border-[#E6E6E6] space-y-2">
             <div role="radiogroup" aria-label={`أيقونة الميزة ${i + 1}`} className="flex flex-wrap gap-1">
               {FEATURE_ICONS.map(({ id, icon: Icon, label }) => (
                 <button
@@ -65,7 +65,7 @@ export function ProductStorePageStep({ form }: { form: ProductForm }) {
                   onClick={() => features.update(f.key, { icon: id })}
                   className={cn(
                     'motion-micro w-8 h-8 rounded-icon border flex items-center justify-center cursor-pointer',
-                    f.icon === id ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#64748B] border-[#E2E5EB] hover:bg-[#F1F5F9]',
+                    f.icon === id ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#666666] border-[#E6E6E6] hover:bg-[#F2F2F2]',
                   )}
                 >
                   <Icon className="w-4 h-4" />
@@ -92,7 +92,7 @@ export function ProductStorePageStep({ form }: { form: ProductForm }) {
 
       <ListSection title="الأسئلة الشائعة" hint="السؤال وإجابته، وتظهر مغلقة ويفتح العميل ما يريده." addLabel="أضف سؤالًا" onAdd={faq.add}>
         {faq.rows.map((q, i) => (
-          <div key={q.key} className="motion-enter p-2 rounded-container bg-[#F8FAFC] border border-[#E2E5EB] flex gap-2">
+          <div key={q.key} className="motion-enter p-2 rounded-container bg-[#F8F8F8] border border-[#E6E6E6] flex gap-2">
             <div className="flex-1 space-y-2">
               <input value={q.question} onChange={(e) => faq.update(q.key, { question: e.target.value })} placeholder="السؤال" aria-label={`السؤال ${i + 1}`} className={smallInputCls} />
               <textarea value={q.answer} onChange={(e) => faq.update(q.key, { answer: e.target.value })} placeholder="الإجابة" aria-label={`إجابة السؤال ${i + 1}`} rows={2} className={cn(textareaCls, 'text-xs')} />

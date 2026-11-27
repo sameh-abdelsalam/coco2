@@ -38,7 +38,7 @@ export function NavMain({
     <>
       {sections.map((section) => (
         <SidebarGroup key={section.label} className="py-1">
-          <SidebarGroupLabel className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider px-2">
+          <SidebarGroupLabel className="text-[10px] font-bold text-[#666666] uppercase tracking-wider px-2">
             {section.label}
           </SidebarGroupLabel>
           <SidebarMenu className="space-y-0.5">
@@ -51,7 +51,7 @@ export function NavMain({
                   <SidebarMenuButton
                     asChild
                     isActive={isActive}
-                    className="relative text-xs text-[#1E2022] hover:text-[#BD0000] hover:bg-[#F1F5F9] rounded-control transition font-medium data-[active=true]:bg-[#F1F5F9] data-[active=true]:text-[#BD0000] data-[active=true]:font-bold"
+                    className="relative text-xs text-[#333333] hover:text-[#BD0000] hover:bg-[#F2F2F2] rounded-control transition font-medium data-[active=true]:bg-[#F2F2F2] data-[active=true]:text-[#BD0000] data-[active=true]:font-bold"
                   >
                     <a
                       href={item.url}

@@ -53,8 +53,8 @@ export function FloatingRangeCalendar({
         collisionPadding={12}
         className="w-auto p-0 rounded-container overflow-hidden"
       >
-        <div className="px-3 py-2 border-b border-[#E2E5EB] bg-[#F1F5F9]">
-          <span className="text-xs font-bold text-[#1E2022]">{title}</span>
+        <div className="px-3 py-2 border-b border-[#E6E6E6] bg-[#F2F2F2]">
+          <span className="text-xs font-bold text-[#333333]">{title}</span>
         </div>
         <Calendar
           mode="range"
@@ -68,15 +68,15 @@ export function FloatingRangeCalendar({
           disabled={allowFuture ? undefined : { after: new Date() }}
           className="p-3"
         />
-        <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-[#E2E5EB]">
-          <span className="text-[11px] text-[#64748B]">
+        <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-[#E6E6E6]">
+          <span className="text-[11px] text-[#666666]">
             {draft?.from ? formatDateRange(draft, "d MMM yyyy") : "لم يتم التحديد"}
           </span>
           <div className="flex gap-1.5">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="px-3 py-1 text-xs font-bold rounded-control border border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9] cursor-pointer"
+              className="px-3 py-1 text-xs font-bold rounded-control border border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#F2F2F2] cursor-pointer"
             >
               إلغاء
             </button>
