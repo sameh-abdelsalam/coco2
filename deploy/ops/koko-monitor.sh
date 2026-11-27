@@ -1,0 +1,43 @@
+#!/bin/bash
+# Checks koko every 5 minutes (koko-monitor.timer) and emails the owner when something breaks and
+# again when it recovers; never more than one mail per problem. Mail goes through the server's own
+# Postfix (the same one that sends sign-up codes). The address is ALERT_EMAIL in /etc/koko/ops.env.
+set -uo pipefail
+source /etc/koko/ops.env
+STATE=/var/lib/koko/monitor
+mkdir -p "$STATE"
+now=$(date -u +%s)
+age() { [ -f "$1" ] && echo $(( now - $(tail -1 "$1") )) || echo 999999999; }
+
+problems=()
+curl -fs -m 10 http://127.0.0.1:8080/healthz >/dev/null || problems+=("الـ API لا يستجيب (koko-api)")
+systemctl is-active --quiet koko-worker || problems+=("خدمة المهام متوقفة (koko-worker)")
+curl -fs -m 10 http://127.0.0.1:8090/healthz >/dev/null || problems+=("خدمة واتساب لا تستجيب (koko-done)")
+systemctl is-active --quiet postgresql@18-main || problems+=("قاعدة البيانات متوقفة (PostgreSQL)")
+systemctl is-active --quiet redis-server || problems+=("Redis متوقف")
+curl -fs -m 15 -o /dev/null https://kokoorders.online/ || problems+=("الموقع لا يفتح من الخارج (kokoorders.online)")
+disk=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+[ "$disk" -lt 85 ] || problems+=("مساحة القرص ممتلئة بنسبة $disk%")
+[ "$(age /var/backups/koko/LAST_OK)" -lt 93600 ] || problems+=("لم تنجح نسخة احتياطية منذ أكثر من 26 ساعة")
+[ "$(age /var/backups/koko/LAST_RESTORE_OK)" -lt 691200 ] || problems+=("لم تنجح تجربة استرجاع النسخة منذ أكثر من 8 أيام")
+# Only once the off-server copy is set up (rclone remote koko-offsite).
+if [ -f /root/.config/rclone/rclone.conf ]; then
+  [ "$(age /var/backups/koko/LAST_OFFSITE)" -lt 93600 ] || problems+=("لم تُرفع نسخة إلى Google Drive منذ أكثر من 26 ساعة (قد يلزم إعادة ربط Drive)")
+fi
+
+send() {
+  printf 'To: %s\nFrom: koko <%s>\nSubject: %s\nContent-Type: text/plain; charset=UTF-8\n\n%s\n' \
+    "$ALERT_EMAIL" "${MAIL_FROM:-alerts@kokoorders.online}" "$1" "$2" | /usr/sbin/sendmail -t
+}
+
+body=$(printf '%s\n' "${problems[@]:-}")
+if [ ${#problems[@]} -gt 0 ]; then
+  if [ "$(cat "$STATE/last" 2>/dev/null)" != "$body" ]; then
+    send "koko: تنبيه من السيرفر" "$(printf 'المشاكل الحالية:\n%s\n\nالوقت: %s UTC' "$body" "$(date -u '+%F %T')")"
+    printf '%s' "$body" > "$STATE/last"
+  fi
+elif [ -s "$STATE/last" ]; then
+  send "koko: عاد كل شيء للعمل" "كل الفحوصات سليمة الآن. الوقت: $(date -u '+%F %T') UTC"
+  : > "$STATE/last"
+fi
+exit 0

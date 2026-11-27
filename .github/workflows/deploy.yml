@@ -29,7 +29,25 @@ jobs:
     name: Build and ship to the server
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
+      # Stands in for branch protection (not on the free plan for a private repository): only a
+      # commit that reached main through a merged pull request is shipped. A direct push fails here,
+      # and GitHub emails the owner about the failed run.
+      - name: Only ship merged pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          pr=$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "::error::$SHA did not come from a merged pull request into main; not deploying."
+            exit 1
+          fi
+          echo "Shipping $SHA from pull request #$pr"
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
