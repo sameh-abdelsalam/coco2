@@ -20,8 +20,10 @@ Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer mat
 for the sign-up code email. Product images are stored in Cloudflare R2. The koko Pay Android app
 (`apps/koko-pay`) talks to the same API.
 
-Not done yet, by the owner's choice: off-server backups with a tested restore, and monitoring with
-alerts. Both are required before real orders (see "Starting on one server" in `01_ARCHITECTURE.md`).
+Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays
+manual); the database is backed up daily and copied encrypted to the owner's Google Drive, a restore
+is tested every Friday, and a 5-minute monitor emails the owner on any failure. Details in
+`10_SERVER_ACCESS.md`.
 
 ## 2. Parts of the system
 
@@ -267,7 +269,6 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 
 ## 8. Known gaps (checked 2026-11-27)
 
-- No off-server backups and no monitoring with alerts (required before real orders).
 - The orders period filter is shown but not applied to the list.
 - The carrier picked before shipping and the "label printed" log line on the order page are not
   saved on the API.
@@ -287,15 +288,14 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 
 ## 9. Next steps
 
-1. Off-server backups with a tested restore, and monitoring with alerts (storefront plan phase S0;
-   remind the owner before real orders).
-2. Stores: themes the merchant can fully edit (Liquid), then the remaining storefront phases
+1. Stores: themes the merchant can fully edit (Liquid), then the remaining storefront phases
    (abandoned carts and ad events through the API, developer guide, `koko.js`, webhooks, custom
    domains, WooCommerce and Shopify plugins): `plans/handoffs/PLAN_storefront_2026-11-26.md`.
-3. Order page on the API: carrier picked before shipping and the "label printed" log line.
-4. Cart recovery settings on the API, and recovery messages from the server.
-5. Link a real WhatsApp number and try the confirmation end to end.
-6. Merge PR #7 (`local/backend` into `main`) when the owner agrees.
+2. Order page on the API: carrier picked before shipping and the "label printed" log line.
+3. Cart recovery settings on the API, and recovery messages from the server.
+4. Link a real WhatsApp number and try the confirmation end to end, and koko Pay on a real phone.
+5. Split the last large dashboard files: `CreateOrderPage`, `data-table/components.tsx`,
+   `ConfirmationSettings`.
 
 ### Planned work (not started)
 
