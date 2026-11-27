@@ -42,5 +42,5 @@ and tells the owner what is waiting.
 
 - instinct never gets the server access (`.access/`) and never changes the server. Server work
   stays with Claude Code and the owner's yes (`docs/10_SERVER_ACCESS.md`).
-- The repository is public: never write passwords, keys, tokens, server addresses or customer
+- The repository is private since 2026-11-27, but the rule stays: never write passwords, keys, tokens, server addresses or customer
   data in code, comments, issues or pull requests.
