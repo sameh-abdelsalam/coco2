@@ -1,64 +1,29 @@
-import { OrderLink } from '@/components/data-table/record-no';
-import { numberMatches, urlSearch } from '@/lib/record-numbers';
+import { urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Eye, Pencil, Plus, Scale, Trash2, Undo2, Wallet } from 'lucide-react';
-import { cn } from 'cn';
+import { Download, Plus, Scale, Trash2, Undo2, Wallet } from 'lucide-react';
 import {
-  AccordionFields,
   ConfirmDialog,
   DataTableToolbar,
   FloatingActionBar,
   SelectionCheckbox,
-  StatusChanger,
   exportToCsv,
-  selectedRowClass,
   useActiveFilters,
   useRowSelection,
-  type CsvColumn,
   type TableAction,
   useRowAccordion,
 } from '@/components/data-table';
-import { AccordionCell, DETAILS_ROW, FiltersCard, Stat, StatusTabs, TablePagination, rowClass } from '@/components/common/ModulePage';
+import { FiltersCard, Stat, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import {
-  MONEY_STATUSES,
-  RETURN_STATUSES,
-  RETURN_TYPES,
-  customerBalance,
-  itemsValue,
-  returnsStore,
-  type MoneyStatus,
-  type ReturnCase,
-  type ReturnStatus,
-  type ReturnType,
-  CONDITION_LABELS,
-  isDamaged,
-} from '@/lib/returns-store';
-import { formatMoney } from '@/lib/money';
+import { MONEY_STATUSES, RETURN_STATUSES, RETURN_TYPES, customerBalance, returnsStore, type ReturnCase } from '@/lib/returns-store';
 import { ReturnWizardModal, type ReturnWizardRequest } from './wizard/ReturnWizardModal';
 import { InspectReturnDialog, type InspectRequest } from './InspectReturnDialog';
 import { CaseMoneyDialog, type CaseMoneyRequest } from './CaseMoneyDialog';
-import { notify } from '@/lib/notify';
-import { deleteReturnCase, setReturnStatus, settleReturnCase } from '@/lib/api/returns-api';
+import { deleteReturnCase, settleReturnCase } from '@/lib/api/returns-api';
 import { reportFailure } from '@/lib/api/records';
 import { currentActor } from '@/components/common/PinGate';
-
-const PAGE_SIZE = 10;
-/** Amounts are shown without a sign; the label says who owes whom. */
-const money = (n: number) => formatMoney(Math.abs(n));
-const typeLabel = (t: ReturnType) => RETURN_TYPES.find((x) => x.id === t)!.label;
-const statusOf = (id: ReturnStatus) => RETURN_STATUSES.find((s) => s.id === id)!;
-const moneyOf = (id: MoneyStatus) => MONEY_STATUSES.find((s) => s.id === id)!;
-const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
-
-/** Who owes whom, as a short label. */
-const balanceLabel = (c: ReturnCase) => {
-  const b = customerBalance(c);
-  return b > 0 ? `للعميل ${money(b)}` : b < 0 ? `على العميل ${money(b)}` : 'لا شيء';
-};
-
-type Panel = 'items' | 'shipping' | 'money' | 'status';
+import { PAGE_SIZE, RETURN_CSV_COLUMNS, matchesReturn, money, type ReturnPanel } from './returns-list-config';
+import { ReturnRow } from './ReturnRow';
 
 export const ReturnsManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -74,7 +39,7 @@ export const ReturnsManagementPage: React.FC = () => {
   const [moneyFilter, setMoneyFilter] = useState('all');
   const [faultFilter, setFaultFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('all');
-  const { open: expanded, isOpen, toggle } = useRowAccordion<Panel>();
+  const { open: expanded, isOpen, toggle } = useRowAccordion<ReturnPanel>();
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<ReturnCase | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
@@ -94,17 +59,10 @@ export const ReturnsManagementPage: React.FC = () => {
     setActiveTab('all');
   };
 
-  const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return cases.filter((c) => {
-      if (activeTab !== 'all' && c.status !== activeTab) return false;
-      if (typeFilter !== 'all' && c.type !== typeFilter) return false;
-      if (moneyFilter !== 'all' && c.moneyStatus !== moneyFilter) return false;
-      if (faultFilter !== 'all' && c.faultBy !== faultFilter) return false;
-      if (q && !numberMatches(c.number, q) && !c.orderNumber.toLowerCase().includes(q) && !c.customerName.toLowerCase().includes(q) && !c.customerPhone.includes(q)) return false;
-      return true;
-    });
-  }, [cases, activeTab, typeFilter, moneyFilter, faultFilter, searchQuery]);
+  const filtered = useMemo(
+    () => cases.filter((c) => matchesReturn(c, { tab: activeTab, type: typeFilter, money: moneyFilter, fault: faultFilter, search: searchQuery })),
+    [cases, activeTab, typeFilter, moneyFilter, faultFilter, searchQuery],
+  );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -117,25 +75,13 @@ export const ReturnsManagementPage: React.FC = () => {
   const owedToCustomers = filtered.filter((c) => c.moneyStatus === 'refund_pending').reduce((s, c) => s + Math.max(customerBalance(c), 0), 0);
   const owedByCustomers = filtered.filter((c) => c.moneyStatus === 'collect_pending').reduce((s, c) => s + Math.max(-customerBalance(c), 0), 0);
 
-  const csv: CsvColumn<ReturnCase>[] = [
-    { header: 'رقم الحالة', value: (c) => c.number ?? '' },
-    { header: 'رقم الطلب', value: (c) => c.orderNumber },
-    { header: 'العميل', value: (c) => c.customerName },
-    { header: 'النوع', value: (c) => typeLabel(c.type) },
-    { header: 'القطع', value: (c) => c.items.map((i) => `${i.name} x${i.quantity}`).join(' | ') },
-    { header: 'تكلفة الشحن', value: (c) => c.shippingCost },
-    { header: 'على العميل من الشحن', value: (c) => c.customerShare },
-    { header: 'مبالغ العميل', value: (c) => balanceLabel(c) },
-    { header: 'حالة المبالغ', value: (c) => moneyOf(c.moneyStatus).label },
-    { header: 'أين القطع', value: (c) => statusOf(c.status).label },
-  ];
   const stamp = () => new Date().toISOString().slice(0, 10);
   const selectionActions: TableAction[] = [
-    { id: 'export', label: 'تصدير المحدد', icon: Download, variant: 'primary', onRun: () => exportToCsv(selection.selectedRows, csv, `returns-selected-${stamp()}`) },
+    { id: 'export', label: 'تصدير المحدد', icon: Download, variant: 'primary', onRun: () => exportToCsv(selection.selectedRows, RETURN_CSV_COLUMNS, `returns-selected-${stamp()}`) },
     { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
-    { id: 'export-filtered', label: `تصدير كل النتائج (${filtered.length})`, icon: Download, onRun: () => exportToCsv(filtered, csv, `returns-filtered-${stamp()}`) },
+    { id: 'export-filtered', label: `تصدير كل النتائج (${filtered.length})`, icon: Download, onRun: () => exportToCsv(filtered, RETURN_CSV_COLUMNS, `returns-filtered-${stamp()}`) },
   ];
 
   return (
@@ -207,167 +153,23 @@ export const ReturnsManagementPage: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              pageRows.map((c) => {
-                const st = statusOf(c.status);
-                const ms = moneyOf(c.moneyStatus);
-                const damaged = c.items.filter((i) => isDamaged(i.condition)).reduce((s, i) => s + i.quantity, 0);
-                const pieces = c.items.reduce((s, i) => s + i.quantity, 0);
-                const bal = customerBalance(c);
-                return (
-                  <React.Fragment key={c.id}>
-                    <tr aria-selected={selection.isSelected(c.id)} className={rowClass(selection.isSelected(c.id), isOpen(c.id), selectedRowClass)}>
-                      <td className="py-3 px-1 align-middle">
-                        <SelectionCheckbox state={selection.isSelected(c.id)} onChange={() => selection.toggle(c.id)} label={`تحديد ${c.orderNumber}`} />
-                      </td>
-                      <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#17212F] whitespace-nowrap">
-                        <OrderLink orderNumber={c.orderNumber} />
-                        {c.number && <div className="font-normal text-[10px] text-[#68778A]">{c.number}</div>}
-                      </td>
-                      <td className="py-3 px-1.5 align-middle">
-                        <span className="block font-bold text-[#17212F]">{c.customerName}</span>
-                        <span className="block text-[10px] text-[#526174] mt-0.5">{dateLabel(c.date)}</span>
-                      </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F] whitespace-nowrap">{typeLabel(c.type)}</td>
-                      <td className="py-3 px-1 align-middle whitespace-nowrap">
-                        <AccordionCell open={isOpen(c.id, 'items')} onClick={() => toggle(c.id, 'items')} title="عرض القطع">
-                          <span className="font-bold text-[#17212F]">{pieces} قطعة</span>
-                          {damaged > 0 && <span className="text-[10px] font-bold text-rose-600">({damaged} تالف)</span>}
-                        </AccordionCell>
-                      </td>
-                      <td className="py-3 px-1 align-middle whitespace-nowrap">
-                        <AccordionCell open={isOpen(c.id, 'shipping')} onClick={() => toggle(c.id, 'shipping')} title="تفاصيل تكلفة الشحن">
-                          <span className="font-bold text-[#17212F]">{money(c.shippingCost)}</span>
-                        </AccordionCell>
-                      </td>
-                      <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', bal > 0 ? 'text-amber-600' : bal < 0 ? 'text-rose-600' : 'text-[#526174]')}>
-                        {balanceLabel(c)}
-                      </td>
-                      <td className="py-3 px-1 align-middle">
-                        <AccordionCell open={isOpen(c.id, 'money')} onClick={() => toggle(c.id, 'money')} title="تسوية المبالغ مع العميل">
-                          <span className={cn('font-bold leading-tight', ms.color)}>{ms.label}</span>
-                        </AccordionCell>
-                      </td>
-                      <td className="py-3 px-1 align-middle">
-                        <AccordionCell open={isOpen(c.id, 'status')} onClick={() => toggle(c.id, 'status')} title="أين القطع الآن؟">
-                          <span className={cn('font-bold leading-tight', st.color)}>{st.label}</span>
-                        </AccordionCell>
-                      </td>
-                      <td className="py-3 px-2 align-middle whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <button type="button" onClick={() => setWizard({ editId: c.id })} title="تعديل" aria-label={`تعديل ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#17212F] border border-[#C5CED9] cursor-pointer">
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          {c.orderId && (
-                            <button type="button" onClick={() => navigate(`/orders/${c.orderId}`)} title="فتح الطلب" aria-label={`فتح الطلب ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#17212F] border border-[#C5CED9] cursor-pointer">
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          <button type="button" onClick={() => setDeleting(c)} title="حذف" aria-label={`حذف ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    {isOpen(c.id) && (
-                      <tr className={DETAILS_ROW}>
-                        <td colSpan={10} className="px-3 py-2.5">
-                          <div className="w-0 min-w-full">
-                            {expanded?.panel === 'items' && (
-                              <div className="motion-enter w-full text-xs text-center">
-                                <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#526174] pb-2 mb-1 border-b border-[#00A844]/30">
-                                  {['المنتج', 'المتغير', 'الكمية', 'السعر', 'الحالة'].map((h) => (
-                                    <span key={h}>{h}</span>
-                                  ))}
-                                </div>
-                                {c.items.map((i, k) => (
-                                  <div key={k} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#00A844]/15 last:border-b-0">
-                                    <span className="font-bold text-[#17212F]">{i.name}</span>
-                                    <span className="text-[#526174]">{i.variant || '-'}</span>
-                                    <span className="font-bold">{i.quantity}</span>
-                                    <span>{money(i.unitPrice * i.quantity)}</span>
-                                    <span className={cn('font-bold', isDamaged(i.condition) ? 'text-rose-600' : 'text-[#007E33]')}>{CONDITION_LABELS[i.condition]}</span>
-                                  </div>
-                                ))}
-                                {c.reason && (
-                                  <p className="mt-2 text-[#526174]">
-                                    السبب: <span className="font-bold text-[#17212F]">{c.reason}</span>
-                                  </p>
-                                )}
-                              </div>
-                            )}
-                            {expanded?.panel === 'shipping' && (
-                              <AccordionFields
-                                fields={[
-                                  { label: 'تكلفة الشحن على المتجر', value: money(c.shippingCost) },
-                                  { label: 'يدفعها العميل', value: money(c.customerShare) },
-                                  { label: 'يتحملها المتجر', value: money(c.shippingCost - c.customerShare) },
-                                  { label: 'المسؤولية', value: c.faultBy === 'store' ? 'خطأ من المتجر (مجاني للعميل)' : 'على العميل' },
-                                  { label: 'رقم تتبع الرجوع', value: c.returnTracking ?? 'غير مسجل', ltr: !!c.returnTracking },
-                                  { label: 'قيمة القطع', value: money(itemsValue(c.items)) },
-                                ]}
-                              />
-                            )}
-                            {expanded?.panel === 'money' && (
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
-                                <span className="shrink-0 font-bold text-[#526174]">
-                                  {moneyOf(c.moneyStatus).label}
-                                  {customerBalance(c) !== 0 && <> ({money(Math.abs(customerBalance(c)))})</>}
-                                </span>
-                                {c.moneyStatus === 'refund_pending' && (
-                                  <button type="button" onClick={() => setMoneyRequest({ c, mode: 'refund' })} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#00A844] text-white font-bold cursor-pointer">
-                                    رد المبلغ للعميل
-                                  </button>
-                                )}
-                                {c.moneyStatus === 'collect_pending' && (
-                                  <>
-                                    <button type="button" onClick={() => setMoneyRequest({ c, mode: 'collect' })} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#00A844] text-white font-bold cursor-pointer">
-                                      سجّل أن العميل دفع
-                                    </button>
-                                    <button type="button" onClick={() => {
-                                        void settleReturnCase(c, 'carry_forward', undefined, currentActor()).then((error) => {
-                                          if (error) return reportFailure(error);
-                                          notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
-                                        });
-                                      }} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#C5CED9] text-[#17212F] font-bold cursor-pointer">
-                                      أضفه على طلبه القادم
-                                    </button>
-                                    <button type="button" onClick={() => setWaiving(c)} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-rose-200 text-rose-600 font-bold cursor-pointer">
-                                      تنازل عن المبلغ
-                                    </button>
-                                  </>
-                                )}
-                                {c.moneyStatus === 'carried_forward' && (
-                                  <span className="text-[#526174]">{c.carriedToOrder ? `أُضيف على الطلب ${c.carriedToOrder}` : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
-                                )}
-                                <span className="basis-full text-[11px] text-[#68778A]">{c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}</span>
-                              </div>
-                            )}
-                            {expanded?.panel === 'status' && (
-                              <StatusChanger
-                                inline
-                                title="أين القطع الآن؟"
-                                // Once the pieces arrived and were checked, they cannot go back to "with the customer".
-                                options={c.received ? RETURN_STATUSES.filter((s) => s.id === 'received' || s.id === 'closed') : RETURN_STATUSES}
-                                value={c.status}
-                                onChange={(id) => {
-                                  const to = id as ReturnStatus;
-                                  if (!c.received && (to === 'received' || to === 'closed')) setInspect({ c, status: to });
-                                  else {
-                                    void setReturnStatus(c, to).then((error) => {
-                                      if (error) return reportFailure(error);
-                                      notify.success(statusOf(to).label, { description: c.orderNumber });
-                                    });
-                                  }
-                                }}
-                              />
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })
+              pageRows.map((c) => (
+                <ReturnRow
+                  key={c.id}
+                  c={c}
+                  selected={selection.isSelected(c.id)}
+                  onSelect={() => selection.toggle(c.id)}
+                  isOpen={(panel) => isOpen(c.id, panel)}
+                  openPanel={expanded?.panel}
+                  onToggle={(panel) => toggle(c.id, panel)}
+                  onEdit={() => setWizard({ editId: c.id })}
+                  onOpenOrder={() => navigate(`/orders/${c.orderId}`)}
+                  onDelete={() => setDeleting(c)}
+                  onMoney={(mode) => setMoneyRequest({ c, mode })}
+                  onWaive={() => setWaiving(c)}
+                  onInspect={(status) => setInspect({ c, status })}
+                />
+              ))
             )}
           </tbody>
         </table>
