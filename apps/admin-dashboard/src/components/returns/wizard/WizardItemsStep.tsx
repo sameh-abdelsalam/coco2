@@ -79,7 +79,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
               <span className="text-[11px] font-bold text-[#526174] shrink-0">يُرسل بدلًا منها</span>
               <ReplacementPicker value={`${l.newName}${l.newVariant ? ` - ${l.newVariant}` : ''}`} onPick={(p) => w.updateLine(i, { newName: p.name, newVariant: p.variant, newPrice: p.price })} />
               <span className={cn('text-[11px] font-bold shrink-0', l.newPrice > l.unitPrice ? 'text-amber-700' : l.newPrice < l.unitPrice ? 'text-[#007E33]' : 'text-[#526174]')}>
-                {l.newPrice === l.unitPrice ? 'نفس السعر' : l.newPrice > l.unitPrice ? `أغلى بـ ${formatMoney((l.newPrice - l.unitPrice) * l.quantity)}` : `أرخص بـ ${formatMoney((l.unitPrice - l.newPrice) * l.quantity)}`}
+                {l.newPrice === l.unitPrice ? 'نفس السعر' : l.newPrice > l.unitPrice ? `أغلى بمبلغ ${formatMoney((l.newPrice - l.unitPrice) * l.quantity)}` : `أرخص بمبلغ ${formatMoney((l.unitPrice - l.newPrice) * l.quantity)}`}
               </span>
             </div>
           )}

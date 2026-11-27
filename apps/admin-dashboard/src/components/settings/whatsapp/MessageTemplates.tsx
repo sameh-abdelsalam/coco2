@@ -50,7 +50,7 @@ const customerBubble = 'px-3 py-2 text-xs font-bold bg-[#DCF8C6] text-[#17212F] 
 /** How the message looks on the customer's phone, filled with a real or sample order. */
 function Preview({ k, text, reply }: { k: MessageKey; text: string; reply?: string }) {
   return (
-    <div data-no-tatweel className="rounded-container bg-[#ECE5DD] p-3 space-y-2 min-h-full">
+    <div className="rounded-container bg-[#ECE5DD] p-3 space-y-2 min-h-full">
       {reply && (
         <div className="flex justify-end">
           <span className={customerBubble}>{REPLY_POLL.options[Number(reply) - 1]}</span>

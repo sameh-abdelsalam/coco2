@@ -31,7 +31,7 @@ The binding rules live in `CLAUDE.md` (repository root) and the current state in
 - **No dead code, no commented-out code.** Delete what you replace; confirm something is unused with a grep before deleting it.
 - **TypeScript strict, no `any`.**
 - **UI**: follow `CLAUDE.md` sections 3 to 5 exactly (colors, radius tokens, motion utilities, `ModalOverlay`, floating calendar, `Switch`, table rules). `lucide-react` icons, the official `SiWhatsapp` for WhatsApp, no emoji anywhere.
-- **Copy**: simple Modern Standard Arabic, currency `ج.م`, never type the tatweel character by hand.
+- **Copy**: simple Modern Standard Arabic, currency `ج.م`, no tatweel (ـ) anywhere, never typed by hand (owner, 2026-11-27).
 - **Data**: pages read stores with `useCollection`; they never keep their own copy in `useState`.
 - Never put secrets, tokens or keys in code or docs.
 

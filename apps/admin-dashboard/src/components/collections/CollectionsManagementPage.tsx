@@ -267,7 +267,7 @@ export const CollectionsManagementPage: React.FC = () => {
                               />
                             )}
                             {expanded?.panel === 'status' && (
-                              <div data-tatweel="1" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
                                 <span className="shrink-0 font-bold text-[#526174]">
                                   {c.status === 'out_for_delivery'
                                     ? 'يتحول إلى «محصَّل» تلقائيًا عند تسجيل توصيل الطلب.'

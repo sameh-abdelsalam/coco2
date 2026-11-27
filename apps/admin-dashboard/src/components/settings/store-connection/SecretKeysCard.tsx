@@ -39,7 +39,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
   return (
     <SettingsCard
       title="المفاتيح السرية"
-      hint="لخادم المتجر فقط، عندما يكون للمتجر خادم خاص به (مثل متجر مبني بـ PHP أو Next.js). لا تضعه أبدًا في صفحات المتجر؛ يرفضه koko إذا جاء من المتصفح."
+      hint="لخادم المتجر فقط، عندما يكون للمتجر خادم خاص به (مثل متجر مبني بلغة PHP أو Next.js). لا تضعه أبدًا في صفحات المتجر؛ يرفضه koko إذا جاء من المتصفح."
     >
       {fresh && (
         <div className="motion-enter space-y-2 rounded-container border border-amber-300 bg-amber-50 p-3">
@@ -58,7 +58,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
         <div className="rounded-container border border-[#C5CED9] divide-y divide-[#E1E7EE] text-xs">
           {keys.map((k) => (
             <div key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
-              <div className="flex items-center gap-2" data-no-tatweel>
+              <div className="flex items-center gap-2">
                 <KeyRound size={16} className="text-[#526174]" />
                 <span className="font-bold text-[#17212F]">{k.name || 'مفتاح سري'}</span>
                 <span dir="ltr" className="font-mono text-[#68778A]">

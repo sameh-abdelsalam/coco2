@@ -5,7 +5,6 @@ import { formatTwoPartName } from "@/lib/names"
 
 /**
  * Signed-in user at the bottom of the sidebar: avatar icon, two-part name and a logout button.
- * The name is not marked data-no-tatweel on purpose, so Arabic names get the automatic tatweel.
  */
 export function NavUser({ user, onLogout }: { user: { name: string }; onLogout?: () => void }) {
   const name = formatTwoPartName(user.name)

@@ -9,7 +9,7 @@ import (
 )
 
 // codeSubject is the subject of the sign-up code email.
-const codeSubject = "كـــود التأكيـــد بتاعك في كوكو أوردرز"
+const codeSubject = "كود التأكيد بتاعك في كوكو أوردرز"
 
 // codeEmailHTML: a white card that dark mode never changes, the wordmark, the code in a dashed
 // box, how long it lasts, and a note to ignore the email when it was not asked for. The layout
@@ -48,13 +48,13 @@ body, table, td, p, h1 { font-family: 'Vodafone', 'Thmanyah Serif Text', 'Noto N
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" bgcolor="#FFFFFF" style="max-width:480px; background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF); border:1px solid #C5CED9; border-radius:5px;">
         <tr>
           <td align="center" dir="rtl" style="padding:28px 24px 8px; text-align:center;">
-            <p style="margin:0; font-size:30px; font-weight:700;"><span class="brand" style="color:#00A844;">كـــوكو</span> <span class="ink" style="color:#17212F;">أوردرز</span></p>
+            <p style="margin:0; font-size:30px; font-weight:700;"><span class="brand" style="color:#00A844;">كوكو</span> <span class="ink" style="color:#17212F;">أوردرز</span></p>
           </td>
         </tr>
         <tr>
           <td align="center" dir="rtl" style="padding:8px 24px 0; text-align:center;">
-            <h1 class="ink" style="margin:0; font-size:22px; font-weight:700; color:#17212F;">كـــود التأكيـــد بتاعك</h1>
-            <p class="muted" style="margin:8px 0 0; font-size:15px; color:#526174;">اكتـــب الكود ده في الصفحة اللي فاتحها</p>
+            <h1 class="ink" style="margin:0; font-size:22px; font-weight:700; color:#17212F;">كود التأكيد بتاعك</h1>
+            <p class="muted" style="margin:8px 0 0; font-size:15px; color:#526174;">اكتب الكود ده في الصفحة اللي فاتحها</p>
           </td>
         </tr>
         <tr>
@@ -64,17 +64,17 @@ body, table, td, p, h1 { font-family: 'Vodafone', 'Thmanyah Serif Text', 'Noto N
         </tr>
         <tr>
           <td align="center" dir="rtl" style="padding:0 24px 8px; text-align:center;">
-            <p class="ink" style="margin:0; font-size:15px; color:#17212F;">صالـــح لمـــدة {{.Minutes}} دقايق</p>
+            <p class="ink" style="margin:0; font-size:15px; color:#17212F;">صالح لمدة {{.Minutes}} دقايق</p>
             <p class="ink" style="margin:6px 0 0; font-size:15px; color:#17212F;">متشاركوش مع أي حد، وفريق كوكو أوردرز مش هيطلبه منك أبدًا</p>
           </td>
         </tr>
         <tr>
           <td align="center" dir="rtl" style="padding:16px 24px 28px; text-align:center; border-top:1px dashed #C5CED9;">
-            <p class="muted" style="margin:0; font-size:13px; color:#68778A;">لو مطلبتـــش الكود ده تقدر تتجاهـــل الإيميل</p>
+            <p class="muted" style="margin:0; font-size:13px; color:#68778A;">لو مطلبتش الكود ده تقدر تتجاهل الإيميل</p>
           </td>
         </tr>
       </table>
-      <p dir="rtl" style="margin:16px 0 0; font-size:12px; color:#68778A; text-align:center;">كـــوكو أوردرز · متجرك أونلاين في دقيقة</p>
+      <p dir="rtl" style="margin:16px 0 0; font-size:12px; color:#68778A; text-align:center;">كوكو أوردرز · متجرك أونلاين في دقيقة</p>
     </td>
   </tr>
 </table>
@@ -91,6 +91,6 @@ func codeEmail(to, code string, minutes int, assets string) (mail.Message, error
 	if err := codeEmailHTML.Execute(&html, data); err != nil {
 		return mail.Message{}, err
 	}
-	text := fmt.Sprintf("كـــود التأكيـــد بتاعك في كوكو أوردرز\n\n%s\n\nصالـــح لمـــدة %d دقايق\nمتشاركوش مع أي حد، وفريق كوكو أوردرز مش هيطلبه منك أبدًا\nلو مطلبتـــش الكود ده تقدر تتجاهـــل الإيميل\n", code, minutes)
+	text := fmt.Sprintf("كود التأكيد بتاعك في كوكو أوردرز\n\n%s\n\nصالح لمدة %d دقايق\nمتشاركوش مع أي حد، وفريق كوكو أوردرز مش هيطلبه منك أبدًا\nلو مطلبتش الكود ده تقدر تتجاهل الإيميل\n", code, minutes)
 	return mail.Message{To: to, Subject: codeSubject, HTML: html.String(), Text: text}, nil
 }

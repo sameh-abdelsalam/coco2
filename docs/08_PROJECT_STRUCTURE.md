@@ -7,7 +7,7 @@ Rules for the UI and for working are in `CLAUDE.md`; what each screen does is in
 
 ```
 src/
-  main.tsx                 Entry: router, tatweel, renders App
+  main.tsx                 Entry: router, renders App
   App.tsx                  App shell only: sidebar, header, current page (about 40 lines)
   index.css                Design tokens: colors, radius, motion, font, scrolling
   types/index.ts           Shared types (FullOrder, LiveOrder, MetricCard, ...)
@@ -45,7 +45,6 @@ src/
 | `money.ts` | `CURRENCY` (`ج.م`) and `formatMoney` |
 | `images.ts` | Image upload limits: JPG, PNG, WebP up to 8 MB |
 | `names.ts` | `formatTwoPartName` for short names in tables |
-| `tatweel.ts` | Automatic decorative tatweel for static Arabic text |
 
 ### 1.3 `components/data-table/` (import from `@/components/data-table`)
 

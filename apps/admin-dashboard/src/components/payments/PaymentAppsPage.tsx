@@ -85,7 +85,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-[#17212F]">{app.name}</h3>
-            {app.number && <span data-no-tatweel dir="ltr" className="font-mono text-[10px] text-[#68778A]">{app.number}</span>}
+            {app.number && <span dir="ltr" className="font-mono text-[10px] text-[#68778A]">{app.number}</span>}
             {app.installed && !installing && (
               <span
                 className={cn(

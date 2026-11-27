@@ -156,7 +156,7 @@ export const FontShowcase: React.FC<FontShowcaseProps> = ({ onBack }) => {
             <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5">
               <span className="text-[10px] text-neutral-500 font-mono block mb-1">الحروف الأبجدية كاملة:</span>
               <p className="font-vodafone-ar text-base text-neutral-300 tracking-wide">
-                أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن هـ و ي ة ء ؤ ئ
+                أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي ة ء ؤ ئ
               </p>
             </div>
           </div>

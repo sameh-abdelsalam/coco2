@@ -148,7 +148,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
 
         <div className="space-y-3">
           <Step title="العميل" hint="بيانات التواصل والتوصيل.">
-            <dl data-no-tatweel className="space-y-2 text-xs">
+            <dl className="space-y-2 text-xs">
               {[
                 ['الاسم', order.customerName],
                 ['الموبايل', order.customerPhone],
@@ -171,7 +171,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                   onClick={() => openPage(`/customers?q=${c.number ?? c.phone}`)}
                   className="motion-micro mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#007E33] underline underline-offset-2 cursor-pointer"
                 >
-                  فتح ملف العميل <span data-no-tatweel dir="ltr" className="font-mono">{c.number}</span>
+                  فتح ملف العميل <span dir="ltr" className="font-mono">{c.number}</span>
                 </button>
               ) : null;
             })()}

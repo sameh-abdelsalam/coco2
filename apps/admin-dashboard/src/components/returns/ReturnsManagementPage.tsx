@@ -308,7 +308,7 @@ export const ReturnsManagementPage: React.FC = () => {
                               />
                             )}
                             {expanded?.panel === 'money' && (
-                              <div data-tatweel="1" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
                                 <span className="shrink-0 font-bold text-[#526174]">
                                   {moneyOf(c.moneyStatus).label}
                                   {customerBalance(c) !== 0 && <> ({money(Math.abs(customerBalance(c)))})</>}

@@ -390,7 +390,7 @@ export const AbandonedCartsPage: React.FC = () => {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-[14rem_1fr] gap-3">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-bold text-[#526174]">تُرسل بعد آخر نشاط بـ</span>
+                  <span className="text-xs font-bold text-[#526174]">تُرسل بعد آخر نشاط بمدة</span>
                   <div className="relative">
                     <input
                       value={String(m.delayMinutes)}

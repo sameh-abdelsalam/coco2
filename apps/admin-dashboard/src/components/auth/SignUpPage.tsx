@@ -90,7 +90,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
       {/* Wide window (owner, 2026-11-26): store and account details side by side on larger screens. */}
       <form onSubmit={step === 'details' ? submitDetails : submitCode} noValidate className="motion-enter w-full max-w-3xl bg-white border border-[#C5CED9] rounded-surface shadow-xs p-6 space-y-5">
         <div className="text-center space-y-1">
-          <h1 data-tatweel="3" className="text-xl font-extrabold">
+          <h1 className="text-xl font-extrabold">
             <span className="text-[#00A844]">كوكو</span> <span className="text-[#17212F]">أوردرز</span>
           </h1>
           <p className="text-xs text-[#526174]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
@@ -130,7 +130,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
         ) : (
           <div className="max-w-sm mx-auto space-y-4">
             <p className="text-xs text-[#526174] text-center">
-              أُرسل كود من 6 أرقام إلى <span dir="ltr" data-no-tatweel className="font-bold text-[#17212F]">{details.email.trim()}</span>، وهو صالح لمدة 10 دقائق.
+              أُرسل كود من 6 أرقام إلى <span dir="ltr" className="font-bold text-[#17212F]">{details.email.trim()}</span>، وهو صالح لمدة 10 دقائق.
             </p>
             <Field label="كود التأكيد" error={errors.code}>
               <input

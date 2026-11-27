@@ -147,7 +147,7 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
           {wa.linked && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-[#526174]">
-                الرقم: <span dir="ltr" data-no-tatweel className="font-bold text-[#17212F]">{wa.phone ? `+${wa.phone}` : '-'}</span>
+                الرقم: <span dir="ltr" className="font-bold text-[#17212F]">{wa.phone ? `+${wa.phone}` : '-'}</span>
                 {' '}· رسائل في الانتظار: <span className="font-bold text-[#17212F]">{wa.queued}</span>
                 {!wa.connected && <span className="block text-amber-600 mt-1">الهاتف غير متصل الآن. تأكد أن الهاتف يعمل وعليه إنترنت.</span>}
               </span>

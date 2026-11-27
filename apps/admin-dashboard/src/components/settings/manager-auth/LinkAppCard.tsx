@@ -157,7 +157,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
             {managers.map((m) => (
               <li key={m.userId} className="flex items-center justify-between gap-3 px-3 py-2.5">
                 <span className="min-w-0">
-                  <span data-no-tatweel className="block text-sm font-bold text-[#17212F] truncate">{m.name}</span>
+                  <span className="block text-sm font-bold text-[#17212F] truncate">{m.name}</span>
                   <span className={m.locked ? 'text-[11px] text-rose-600' : 'text-[11px] text-[#68778A]'}>{linkState(m)}</span>
                 </span>
                 <button

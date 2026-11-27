@@ -3,12 +3,12 @@ import { orderPageOf } from '@/lib/record-numbers';
 
 /**
  * A record's number in the unified numbering (CU-1001, PR-1001, ...), shown small under its name
- * in tables and previews. Numbers are data: no tatweel, read left to right.
+ * in tables and previews. Numbers are data, read left to right.
  */
 export function RecordNo({ number }: { number?: string }) {
   if (!number) return null;
   return (
-    <span data-no-tatweel dir="ltr" className="block font-mono font-normal text-[10px] text-[#68778A] leading-tight">
+    <span dir="ltr" className="block font-mono font-normal text-[10px] text-[#68778A] leading-tight">
       {number}
     </span>
   );
@@ -25,7 +25,7 @@ export function OrderLink({ orderNumber, className }: { orderNumber?: string; cl
   return (
     <button
       type="button"
-      data-no-tatweel
+     
       dir="ltr"
       onClick={(e) => {
         e.stopPropagation();

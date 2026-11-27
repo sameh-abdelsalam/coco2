@@ -8,7 +8,7 @@ import (
 )
 
 // PhoneError is the one wrong-number message, identical to PHONE_ERROR in the dashboard (src/lib/phone.ts).
-const PhoneError = "رقم الهاتف غير صحيح.\nرقم الهاتف المصري 11 رقمًا ويبدأ بـ 010 أو 011 أو 012 أو 015."
+const PhoneError = "رقم الهاتف غير صحيح.\nرقم الهاتف المصري 11 رقمًا ويبدأ بأحد الأرقام 010 أو 011 أو 012 أو 015."
 
 var egyptMobileRe = regexp.MustCompile(`^01[0125]\d{8}$`)
 

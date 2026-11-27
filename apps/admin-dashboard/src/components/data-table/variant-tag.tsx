@@ -10,7 +10,7 @@ export function VariantTag({ name }: { name?: string }) {
   if (!parts.length) return <span className="text-[#68778A]">-</span>;
   const [main, ...subs] = parts;
   return (
-    <span data-no-tatweel className="inline-flex flex-wrap items-center justify-center gap-1">
+    <span className="inline-flex flex-wrap items-center justify-center gap-1">
       <span className="px-2 py-0.5 rounded-badge bg-[#E5F5EB] text-[#007E33] text-[11px] font-bold">{main}</span>
       {subs.map((s) => (
         <span key={s} className="inline-flex items-center gap-1">

@@ -38,7 +38,7 @@ export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; no
       {/* Notes sit under the product list, not inside its grid */}
       <div className={notesRight ? 'mt-3 text-right' : 'mt-3'}>
         <span className="block text-[11px] text-[#526174] pb-1.5 mb-1.5 border-b border-[#00A844]/30">ملاحظات الطلب</span>
-        <p data-no-tatweel className="mt-0.5 font-bold text-[#17212F] whitespace-pre-line break-words">
+        <p className="mt-0.5 font-bold text-[#17212F] whitespace-pre-line break-words">
           {order.notes || <span className="font-normal text-[#68778A]">لا توجد ملاحظات</span>}
         </p>
       </div>
