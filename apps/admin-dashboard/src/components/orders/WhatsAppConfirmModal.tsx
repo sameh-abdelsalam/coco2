@@ -58,7 +58,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
 
   return (
     <ModalOverlay>
-<div data-state={presence.state} className="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 font-['flat-jooza'] motion-backdrop z-[100] backdrop-blur-sm">
+<div data-state={presence.state} className="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 motion-backdrop z-[100] backdrop-blur-sm">
       <div className="bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-xl w-full overflow-hidden motion-dialog" data-state={presence.state}>
         {/* Header */}
         <div className="p-5 border-b border-[#C5CED9] flex items-center justify-between bg-[#F1F4F7]">
@@ -67,7 +67,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
               <SiWhatsapp className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[#17212F] font-['flat-jooza']">
+              <h3 className="text-sm font-bold text-[#17212F]">
                 إرسال تأكيد الطلب عبر واتساب (WhatsApp Cloud API)
               </h3>
               <p className="text-[11px] text-[#526174]">
@@ -107,7 +107,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
 
           {/* Template Selection */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-[#17212F] font-['flat-jooza'] block">
+            <label className="text-xs font-bold text-[#17212F] block">
               اختيار قالب الرسالة المعتمد (Meta Verified Template)
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -141,10 +141,10 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
 
           {/* Message Preview (WhatsApp Chat Bubble style) */}
           <div className="space-y-1.5">
-            <span className="text-xs font-bold text-[#17212F] font-['flat-jooza'] block">
+            <span className="text-xs font-bold text-[#17212F] block">
               معاينة الرسالة الحية على جهاز العميل:
             </span>
-            <div className="bg-[#E5F5EB]/60 p-4 rounded-container border border-[#00A844]/30 text-xs text-[#17212F] leading-relaxed font-['flat-jooza'] relative shadow-xs">
+            <div className="bg-[#E5F5EB]/60 p-4 rounded-container border border-[#00A844]/30 text-xs text-[#17212F] leading-relaxed relative shadow-xs">
               <p className="font-bold text-[#17212F] mb-1">
                 مرحبًا {currentOrder.customerName}
               </p>
@@ -182,7 +182,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
             <button
               onClick={handleSendWhatsApp}
               disabled={isLoading || isSent}
-              className="bg-[#00A844] hover:bg-[#008F3A] text-white text-xs font-bold px-6 py-2.5 rounded-control transition shadow-md shadow-[#00A844]/25 flex items-center gap-2 font-['flat-jooza'] cursor-pointer disabled:opacity-50"
+              className="bg-[#00A844] hover:bg-[#008F3A] text-white text-xs font-bold px-6 py-2.5 rounded-control transition shadow-md shadow-[#00A844]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isSent ? (
                 <>

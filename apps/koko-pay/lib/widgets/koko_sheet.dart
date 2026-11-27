@@ -40,7 +40,7 @@ class KokoSheet extends StatelessWidget {
         const SizedBox(height: 28),
         Center(child: _Badge(tone: tone, icon: icon)),
         const SizedBox(height: 22),
-        KText(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: KokoColors.text)),
+        KText(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400, color: KokoColors.text)),
         if (message != null) ...[
           const SizedBox(height: 8),
           KText(message!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: KokoColors.text2, height: 1.7)),
@@ -62,7 +62,7 @@ class KokoSheet extends StatelessWidget {
               foregroundColor: KokoColors.text,
               side: const BorderSide(color: KokoColors.border),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(KokoRadius.control)),
-              textStyle: const TextStyle(fontFamily: kokoFont, fontSize: 16, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: kokoFont, fontFamilyFallback: kokoFontFallback, fontSize: 16, fontWeight: FontWeight.w400),
             ),
             onPressed: onSecondary ?? () => Navigator.of(context).pop(false),
             child: KText(secondary!),

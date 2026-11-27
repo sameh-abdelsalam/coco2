@@ -16,15 +16,16 @@
       --brand: #00A844; --brand-hover: #008F3A; --brand-soft: #E5F5EB; --brand-text: #007E33;
     }
     /* Vodafone, the platform font (owner, 2026-11-27); the files ship with the store build under
-       /store/fonts/. To go back, delete the two @font-face rules and "Vodafone" from body. */
+       /store/fonts/. It is the only font, and nothing is bold. */
     @font-face { font-family: 'Vodafone'; src: url('/store/fonts/vodafone-regular-ar.woff') format('woff'); font-display: block;
       unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
     @font-face { font-family: 'Vodafone'; src: url('/store/fonts/vodafone-regular-en.woff') format('woff'); font-display: block;
       unicode-range: U+0000-05FF, U+2000-206F, U+20A0-20CF, U+2100-214F; }
-    * { box-sizing: border-box; }
+    /* koko's one font, never bold (owner, 2026-11-27). */
+    * { box-sizing: border-box; font-weight: 400 !important; font-synthesis: none; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
-      font-family: "Vodafone", "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif; line-height: 1.7;
+      font-family: "Vodafone", sans-serif; line-height: 1.7;
     }
     .wrap { width: min(100% - 32px, 1080px); margin: 0 auto; }
     header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }

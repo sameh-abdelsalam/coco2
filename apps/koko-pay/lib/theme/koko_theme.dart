@@ -35,7 +35,10 @@ abstract final class KokoMotion {
   static const curve = Curves.easeOutCubic;
 }
 
-const kokoFont = 'Thmanyah Serif Text';
+/// koko's one font (owner, 2026-11-27): Vodafone, Arabic file first and the English file for Latin
+/// letters and digits it lacks. One regular weight; nothing in the app is bold.
+const kokoFont = 'Vodafone';
+const kokoFontFallback = ['VodafoneEN'];
 
 ThemeData kokoTheme() {
   final control = BorderRadius.circular(KokoRadius.control);
@@ -44,6 +47,7 @@ ThemeData kokoTheme() {
   return ThemeData(
     useMaterial3: true,
     fontFamily: kokoFont,
+    fontFamilyFallback: kokoFontFallback,
     scaffoldBackgroundColor: KokoColors.page,
     colorScheme: ColorScheme.fromSeed(
       seedColor: KokoColors.brand,
@@ -72,7 +76,7 @@ ThemeData kokoTheme() {
         disabledForegroundColor: Colors.white,
         minimumSize: const Size.fromHeight(50),
         shape: RoundedRectangleBorder(borderRadius: control),
-        textStyle: const TextStyle(fontFamily: kokoFont, fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: kokoFont, fontFamilyFallback: kokoFontFallback, fontSize: 16, fontWeight: FontWeight.w400),
       ),
     ),
     appBarTheme: const AppBarTheme(systemOverlayStyle: SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark)),

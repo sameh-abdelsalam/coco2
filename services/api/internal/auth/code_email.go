@@ -36,9 +36,7 @@ var codeEmailHTML = template.Must(template.New("code").Parse(`<!doctype html>
 [data-ogsb] .bg, [data-ogsb] .card { background: #FFFFFF !important; }
 @font-face { font-family: 'Vodafone'; src: url('{{.Assets}}/fonts/vodafone/vodafone-regular-ar.woff') format('woff'); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
 @font-face { font-family: 'Vodafone'; src: url('{{.Assets}}/fonts/vodafone/vodafone-regular-en.woff') format('woff'); unicode-range: U+0000-05FF, U+2000-206F, U+20A0-20CF, U+2100-214F; }
-@font-face { font-family: 'Thmanyah Serif Text'; font-weight: 400; src: url('{{.Assets}}/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Thmanyah Serif Text'; font-weight: 700; src: url('{{.Assets}}/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Bold.woff2') format('woff2'); }
-body, table, td, p, h1 { font-family: 'Vodafone', 'Thmanyah Serif Text', 'Noto Naskh Arabic', Tahoma, Arial, sans-serif; }
+body, table, td, p, h1, div, span { font-family: 'Vodafone', sans-serif; font-weight: 400; }
 </style>
 </head>
 <body class="bg" style="margin:0; padding:0; background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF);">
@@ -48,18 +46,18 @@ body, table, td, p, h1 { font-family: 'Vodafone', 'Thmanyah Serif Text', 'Noto N
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" bgcolor="#FFFFFF" style="max-width:480px; background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF); border:1px solid #C5CED9; border-radius:5px;">
         <tr>
           <td align="center" dir="rtl" style="padding:28px 24px 8px; text-align:center;">
-            <p style="margin:0; font-size:30px; font-weight:700;"><span class="brand" style="color:#00A844;">كوكو</span> <span class="ink" style="color:#17212F;">أوردرز</span></p>
+            <p style="margin:0; font-size:30px; font-weight:400;"><span class="brand" style="color:#00A844;">كوكو</span> <span class="ink" style="color:#17212F;">أوردرز</span></p>
           </td>
         </tr>
         <tr>
           <td align="center" dir="rtl" style="padding:8px 24px 0; text-align:center;">
-            <h1 class="ink" style="margin:0; font-size:22px; font-weight:700; color:#17212F;">كود التأكيد بتاعك</h1>
+            <h1 class="ink" style="margin:0; font-size:22px; font-weight:400; color:#17212F;">كود التأكيد بتاعك</h1>
             <p class="muted" style="margin:8px 0 0; font-size:15px; color:#526174;">اكتب الكود ده في الصفحة اللي فاتحها</p>
           </td>
         </tr>
         <tr>
           <td align="center" style="padding:20px 24px;">
-            <div dir="ltr" class="brand" style="display:inline-block; padding:12px 24px; border:1px dashed #00A844; border-radius:5px; font-size:34px; font-weight:700; letter-spacing:10px; color:#00A844; font-family:'Thmanyah Serif Text', Tahoma, Arial, sans-serif;">{{.Code}}</div>
+            <div dir="ltr" class="brand" style="display:inline-block; padding:12px 24px; border:1px dashed #00A844; border-radius:5px; font-size:34px; font-weight:400; letter-spacing:10px; color:#00A844; font-family:'Vodafone', sans-serif;">{{.Code}}</div>
           </td>
         </tr>
         <tr>

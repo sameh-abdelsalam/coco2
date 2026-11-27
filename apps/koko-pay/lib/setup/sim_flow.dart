@@ -163,8 +163,8 @@ class ChoiceTile extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     titleIsData
-                        ? Text(title, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))
-                        : KText(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        ? Text(title, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400))
+                        : KText(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
                     if (detail.isNotEmpty) Text(detail, style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
                   ]),
                 ),

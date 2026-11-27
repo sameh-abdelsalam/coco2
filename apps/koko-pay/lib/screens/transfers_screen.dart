@@ -101,12 +101,12 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
         child: Row(children: [
-          KText(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: amber ? const Color(0xFFB45309) : KokoColors.text)),
+          KText(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: amber ? const Color(0xFFB45309) : KokoColors.text)),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: amber ? const Color(0xFFFFF4E5) : KokoColors.surface2, borderRadius: BorderRadius.circular(KokoRadius.badge)),
-            child: Text('$count', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            child: Text('$count', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400)),
           ),
         ]),
       );
@@ -130,7 +130,7 @@ class _UnreadCard extends StatelessWidget {
           Row(children: [
             const Icon(LucideIcons.textSelect, size: 18, color: Color(0xFFB45309)),
             const SizedBox(width: 8),
-            Expanded(child: Text(unread.sender, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(unread.sender, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400))),
             Text(_time(unread.receivedAt), style: const TextStyle(fontSize: 12, color: KokoColors.muted)),
           ]),
           const SizedBox(height: 8),
@@ -174,10 +174,10 @@ class _ReceiptCard extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text('${formatAmount(r.amount)} ج.م', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              Text('${formatAmount(r.amount)} ج.م', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
               if (r.number.isNotEmpty) ...[
                 const SizedBox(width: 8),
-                Text(r.number, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: KokoColors.muted)),
+                Text(r.number, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: KokoColors.muted)),
               ],
             ]),
             Text('${tatweel('رقم العملية')} ${r.reference}', style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
@@ -189,7 +189,7 @@ class _ReceiptCard extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 110),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(KokoRadius.badge)),
-          child: KText(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+          child: KText(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: color)),
         ),
       ]),
     );

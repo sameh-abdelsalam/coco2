@@ -10,7 +10,7 @@ export function NavUser({ user, onLogout }: { user: { name: string }; onLogout?:
   const name = formatTwoPartName(user.name)
 
   return (
-    <SidebarMenu className="font-['flat-jooza']">
+    <SidebarMenu className="">
       <SidebarMenuItem className="flex items-center gap-2 rounded-container border border-[#C5CED9] bg-white px-2 py-1.5 shadow-md group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E5F5EB] text-[#007E33]">
           <UserRound className="size-4" />

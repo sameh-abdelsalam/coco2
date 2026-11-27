@@ -9,7 +9,7 @@ function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
       role="navigation"
       aria-label="التنقل بين الصفحات"
       data-slot="pagination"
-      className={cn("mx-auto flex w-full justify-center font-['flat-jooza']", className)}
+      className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
     />
   )
@@ -57,7 +57,7 @@ function PaginationLink({
         isActive
           ? "bg-[#00A844] text-white hover:bg-[#008F3A] border-[#00A844] font-bold shadow-xs cursor-default"
           : "border-[#C5CED9] bg-white text-[#17212F] hover:bg-[#F1F4F7] hover:text-[#17212F] cursor-pointer",
-        "rounded-control text-xs font-['flat-jooza'] select-none transition-colors",
+        "rounded-control text-xs select-none transition-colors",
         className
       )}
       {...props}

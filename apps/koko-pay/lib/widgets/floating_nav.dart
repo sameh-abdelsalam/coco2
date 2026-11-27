@@ -100,7 +100,7 @@ class _FloatingNavState extends State<FloatingNav> with SingleTickerProviderStat
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(widget.items[i].icon, size: 19, color: color),
           const SizedBox(height: 2),
-          KText(widget.items[i].label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
+          KText(widget.items[i].label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: color)),
         ]),
       ),
     );

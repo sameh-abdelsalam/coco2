@@ -173,7 +173,7 @@ export const OrdersManagementPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-3 font-['flat-jooza'] pb-4 w-full max-w-full">
+    <div className="space-y-3 pb-4 w-full max-w-full">
       <DataTableToolbar
         search={filters.search}
         onSearchChange={filters.setSearch}

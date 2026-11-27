@@ -82,7 +82,7 @@ class _SendersScreenState extends State<SendersScreen> {
           decoration: const BoxDecoration(color: KokoColors.surface, border: Border(bottom: BorderSide(color: KokoColors.border))),
           child: Row(children: [
             IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.arrowRight, color: KokoColors.text)),
-            const KText('اختيار جهة الرسائل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const KText('اختيار جهة الرسائل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
           ]),
         ),
         Expanded(
@@ -142,13 +142,13 @@ class _SenderTile extends StatelessWidget {
                 Row(children: [
                   Icon(chosen ? LucideIcons.squareCheck : LucideIcons.square, size: 22, color: chosen ? KokoColors.brand : KokoColors.muted),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(sender.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                  Expanded(child: Text(sender.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400))),
                   if (sender.likelyWallet)
                     Container(
                       margin: const EdgeInsetsDirectional.only(start: 8),
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: KokoColors.brand, borderRadius: BorderRadius.circular(KokoRadius.badge)),
-                      child: const KText('محفظة غالبًا', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                      child: const KText('محفظة غالبًا', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: Colors.white)),
                     ),
                 ]),
                 const SizedBox(height: 8),
@@ -188,7 +188,7 @@ class _AppTile extends StatelessWidget {
                 const SizedBox(width: 10),
                 const Icon(LucideIcons.appWindow, size: 20, color: KokoColors.text2),
                 const SizedBox(width: 8),
-                Expanded(child: Text(app.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                Expanded(child: Text(app.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400))),
               ]),
             ),
           ),

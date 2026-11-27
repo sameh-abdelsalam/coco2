@@ -3,97 +3,13 @@
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
 @source inline("text-[#526174] text-amber-500 text-sky-600 text-[#00A844] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
 
-/* Primary UI font: Thmanyah Serif Text, loaded from /fonts/thmanyah-serif-text/woff2/ */
-@font-face {
-  font-family: 'Thmanyah Serif Text';
-  src: url('/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Light.woff2') format('woff2');
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Thmanyah Serif Text';
-  src: url('/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Thmanyah Serif Text';
-  src: url('/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Thmanyah Serif Text';
-  src: url('/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Thmanyah Serif Text';
-  src: url('/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Black.woff2') format('woff2');
-  font-weight: 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* -------------------------------------------------------------------------
-   OFFICIAL GLOBAL FONT: THMANYAH SANS (ثمانية سانس)
-   Loaded directly from /fonts/thmanyah-sans/woff2/
-   ------------------------------------------------------------------------- */
-@font-face {
-  font-family: 'Thmanyah Sans';
-  src: url('/fonts/thmanyah-sans/woff2/thmanyah-sans-Light.woff2') format('woff2');
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Thmanyah Sans';
-  src: url('/fonts/thmanyah-sans/woff2/thmanyah-sans-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Thmanyah Sans';
-  src: url('/fonts/thmanyah-sans/woff2/thmanyah-sans-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Thmanyah Sans';
-  src: url('/fonts/thmanyah-sans/woff2/thmanyah-sans-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Thmanyah Sans';
-  src: url('/fonts/thmanyah-sans/woff2/thmanyah-sans-Black.woff2') format('woff2');
-  font-weight: 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Vodafone (owner, 2026-11-27; licence confirmed): the Arabic file for Arabic letters, the English
-   file for Latin letters and digits. One weight only, so bold text is drawn bolder by the browser. */
+/* The one font of koko (owner, 2026-11-27): Vodafone for everything, Arabic, English and digits.
+   The Arabic file draws Arabic letters, the English file Latin letters and digits. One weight only,
+   and nothing is ever bold: weight is fixed at regular and the browser never fakes a bold. */
 @font-face {
   font-family: 'Vodafone';
   src: url('/fonts/vodafone/vodafone-regular-ar.woff') format('woff');
-  font-weight: 100 900;
+  font-weight: 400;
   font-style: normal;
   font-display: block;
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
@@ -101,32 +17,20 @@
 @font-face {
   font-family: 'Vodafone';
   src: url('/fonts/vodafone/vodafone-regular-en.woff') format('woff');
-  font-weight: 100 900;
+  font-weight: 400;
   font-style: normal;
   font-display: block;
   unicode-range: U+0000-05FF, U+2000-206F, U+20A0-20CF, U+2100-214F;
 }
 
-/* The whole dashboard's font, in one place. To go back to Thmanyah, set --app-font to
-   "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif. */
 :root {
-  --app-font: "Vodafone", "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif;
+  --app-font: "Vodafone", sans-serif;
 }
 
-/* Fallback & backwards-compatibility alias for flat-jooza -> Thmanyah Sans */
-@font-face {
-  font-family: 'flat-jooza';
-  src: url('/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'flat-jooza';
-  src: url('/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
+*, *::before, *::after {
+  font-family: var(--app-font) !important;
+  font-weight: 400 !important;
+  font-synthesis: none;
 }
 
 /* -------------------------------------------------------------------------

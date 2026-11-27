@@ -8,7 +8,6 @@ interface NavbarProps {
   onOpenCart?: () => void;
   onOpenCategories?: () => void;
   connectedAccount: string | null;
-  onOpenFontShowcase?: () => void;
   onNavigateHome?: () => void;
 }
 

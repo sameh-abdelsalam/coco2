@@ -8,7 +8,7 @@ export function NotBuiltPage({ meta, onNavigate }: { meta: PageMeta; onNavigate:
       <div className="w-16 h-16 rounded-icon bg-[#EBF7EE] text-[#00A844] flex items-center justify-center mx-auto">
         <Layers className="w-8 h-8" />
       </div>
-      <h2 className="text-xl font-bold text-slate-900 font-['flat-jooza']">{meta.title}</h2>
+      <h2 className="text-xl font-bold text-slate-900">{meta.title}</h2>
       <p className="text-sm text-slate-600 max-w-md mx-auto">{meta.description}</p>
       <div className="pt-4 flex justify-center gap-3">
         <button

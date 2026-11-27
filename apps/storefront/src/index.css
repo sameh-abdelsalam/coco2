@@ -20,31 +20,6 @@
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFE;
 }
 
-/* Standalone font declarations */
-@font-face {
-  font-family: 'vodafone-regular-ar';
-  src: url('/fonts/vodafone-regular-ar.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: block;
-}
-
-@font-face {
-  font-family: 'vodafone-regular-en';
-  src: url('/fonts/vodafone-regular-en.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: block;
-}
-
-.font-vodafone-en {
-  font-family: 'vodafone-regular-en', sans-serif !important;
-}
-
-.font-bricolage {
-  font-family: 'Bricolage Grotesque', sans-serif !important;
-}
-
 @layer base {
   html {
     /* NO scroll-behavior:smooth — it delays first-swipe response on mobile */
@@ -56,11 +31,14 @@
     /* overflow-x scoped at element level, not global */
   }
   * {
-    font-family: 'Vodafone', 'vodafone-regular-en', 'vodafone-regular-ar', system-ui, sans-serif !important;
+    font-family: 'Vodafone', sans-serif !important;
+    /* koko's one font, never bold (owner, 2026-11-27): one regular weight, no faked bold. */
+    font-weight: 400 !important;
+    font-synthesis: none;
     box-sizing: border-box;
   }
   body {
-    font-family: 'Vodafone', 'vodafone-regular-en', 'vodafone-regular-ar', system-ui, sans-serif !important;
+    font-family: 'Vodafone', sans-serif !important;
     background-color: #131314;
     color: #f3f4f6;
     direction: rtl;
@@ -70,7 +48,7 @@
     overflow-x: clip;
   }
   button, input, textarea, select, a, p, span, h1, h2, h3, h4, h5, h6 {
-    font-family: 'Vodafone', 'vodafone-regular-en', 'vodafone-regular-ar', system-ui, sans-serif !important;
+    font-family: 'Vodafone', sans-serif !important;
   }
 }
 

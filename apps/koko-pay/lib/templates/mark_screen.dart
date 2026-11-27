@@ -111,7 +111,7 @@ class _MarkScreenState extends State<MarkScreen> {
               onPressed: () => _chosen == null ? Navigator.of(context).pop() : setState(() => _chosen = null),
               icon: const Icon(LucideIcons.arrowRight, color: KokoColors.text),
             ),
-            const KText('تحديد المبلغ ورقم العملية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const KText('تحديد المبلغ ورقم العملية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
           ]),
         ),
         Expanded(
@@ -146,7 +146,7 @@ class _MarkScreenState extends State<MarkScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(m.address, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                      Text(m.address, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)),
                       const SizedBox(height: 6),
                       Text(m.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.6)),
                     ]),
@@ -170,7 +170,7 @@ class _MarkScreenState extends State<MarkScreen> {
         child: Row(children: [
           Icon(_refAt != null ? LucideIcons.circleCheck : LucideIcons.pointer, color: KokoColors.brandLightText, size: 22),
           const SizedBox(width: 10),
-          Expanded(child: KText(step, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: KokoColors.brandLightText))),
+          Expanded(child: KText(step, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: KokoColors.brandLightText))),
           if (_amountAt != null)
             TextButton(
               onPressed: () => setState(() {
@@ -234,7 +234,7 @@ class _Word extends StatelessWidget {
         duration: KokoMotion.fast,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(KokoRadius.badge), border: Border.all(color: border)),
-        child: Text(token, style: TextStyle(fontSize: 15, color: fg, fontWeight: kind == _Kind.none ? FontWeight.w400 : FontWeight.w700)),
+        child: Text(token, style: TextStyle(fontSize: 15, color: fg, fontWeight: kind == _Kind.none ? FontWeight.w400 : FontWeight.w400)),
       ),
     );
   }
@@ -249,6 +249,6 @@ class _Read extends StatelessWidget {
   Widget build(BuildContext context) => Row(children: [
         KText(label, style: const TextStyle(fontSize: 14, color: KokoColors.text2)),
         const Spacer(),
-        Text(value, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        Text(value, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
       ]);
 }

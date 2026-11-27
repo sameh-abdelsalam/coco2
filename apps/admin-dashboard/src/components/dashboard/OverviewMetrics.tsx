@@ -15,7 +15,7 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 font-['flat-jooza']">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
       {metrics.map((metric, idx) => {
         const Icon = getIcon(metric.title);
         return (
@@ -24,14 +24,14 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
             className="bg-white border border-[#DCE8DF] rounded-surface p-5 hover:border-[#00A844] hover:shadow-md transition-all shadow-xs"
           >
             <div className="flex items-center justify-between text-slate-600">
-              <span className="text-xs font-semibold text-slate-700 font-['flat-jooza']">{metric.title}</span>
+              <span className="text-xs font-semibold text-slate-700">{metric.title}</span>
               <div className="w-9 h-9 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#00A844]">
                 <Icon className="w-4 h-4 text-[#00A844]" />
               </div>
             </div>
 
             <div className="mt-3 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-slate-950  tracking-tight font-['flat-jooza']">
+              <span className="text-2xl font-bold text-slate-950  tracking-tight">
                 {metric.value}
               </span>
               <div

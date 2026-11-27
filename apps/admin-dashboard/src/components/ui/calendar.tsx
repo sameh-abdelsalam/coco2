@@ -14,16 +14,16 @@ function Calendar({
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
-      className={cn("p-3 font-['flat-jooza'] bg-white", className)}
+      className={cn("p-3 bg-white", className)}
       classNames={{
         months: "flex flex-col sm:flex-row gap-4",
         month: "space-y-3",
         month_caption: "flex justify-center pt-1 pb-1 relative items-center",
         caption_label: "text-xs font-bold text-[#17212F]",
         dropdowns: "flex justify-center items-center gap-1.5",
-        dropdown: "text-xs font-bold text-[#17212F] bg-[#F1F4F7] hover:bg-white border border-[#C5CED9] rounded-control px-2 py-1 cursor-pointer focus:outline-none focus:border-[#00A844] font-['flat-jooza']",
-        months_dropdown: "text-xs font-bold text-[#17212F] bg-[#F1F4F7] hover:bg-white border border-[#C5CED9] rounded-control px-2 py-1 cursor-pointer focus:outline-none focus:border-[#00A844] font-['flat-jooza']",
-        years_dropdown: "text-xs font-bold text-[#17212F] bg-[#F1F4F7] hover:bg-white border border-[#C5CED9] rounded-control px-2 py-1 cursor-pointer focus:outline-none focus:border-[#00A844] font-['flat-jooza']",
+        dropdown: "text-xs font-bold text-[#17212F] bg-[#F1F4F7] hover:bg-white border border-[#C5CED9] rounded-control px-2 py-1 cursor-pointer focus:outline-none focus:border-[#00A844]",
+        months_dropdown: "text-xs font-bold text-[#17212F] bg-[#F1F4F7] hover:bg-white border border-[#C5CED9] rounded-control px-2 py-1 cursor-pointer focus:outline-none focus:border-[#00A844]",
+        years_dropdown: "text-xs font-bold text-[#17212F] bg-[#F1F4F7] hover:bg-white border border-[#C5CED9] rounded-control px-2 py-1 cursor-pointer focus:outline-none focus:border-[#00A844]",
         nav: "space-x-1 flex items-center",
         button_previous: "h-7 w-7 bg-transparent p-0 opacity-70 hover:opacity-100 rounded-icon hover:bg-[#F1F4F7] text-[#17212F] flex items-center justify-center transition cursor-pointer absolute left-1",
         button_next: "h-7 w-7 bg-transparent p-0 opacity-70 hover:opacity-100 rounded-icon hover:bg-[#F1F4F7] text-[#17212F] flex items-center justify-center transition cursor-pointer absolute right-1",

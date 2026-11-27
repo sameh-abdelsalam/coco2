@@ -30,7 +30,7 @@ class HomeScreen extends StatelessWidget {
       KokoCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const KText('خطوات التفعيل', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const KText('خطوات التفعيل', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
           const SizedBox(height: 4),
           const ListRow(icon: LucideIcons.circleCheck, title: 'تسجيل الدخول', subtitle: 'الهاتف مرتبط بحساب المتجر', tag: 'تم'),
           ListRow(icon: LucideIcons.smartphone, title: 'اختيار شريحة المحفظة', subtitle: setup.simDone ? null : 'الرقم المضاف في إعدادات الدفع', value: setup.simDone ? setup.sims.map(simLabel).join('  |  ') : null, tag: setup.simDone ? 'تم' : null, onTap: () => manageWalletSims(context, session, setup)),
@@ -77,7 +77,7 @@ class _StatusCard extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              KText(ready ? 'التأكيد التلقائي جاهز' : 'التأكيد التلقائي غير مفعّل', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              KText(ready ? 'التأكيد التلقائي جاهز' : 'التأكيد التلقائي غير مفعّل', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
               const SizedBox(height: 2),
               KText(ready ? 'تُقرأ رسائل الاستلام وتُطابق مع الطلبات.' : 'أكمل الخطوات ليبدأ الهاتف في قراءة رسائل المحفظة.',
                   style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.5)),
@@ -93,7 +93,7 @@ class _StatusCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Text('$done / ${steps.length}', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: KokoColors.text2)),
+          Text('$done / ${steps.length}', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: KokoColors.text2)),
         ]),
         if (!perms.allGranted) ...[
           const SizedBox(height: 14),
@@ -107,7 +107,7 @@ class _StatusCard extends StatelessWidget {
               side: const BorderSide(color: Color(0xFFF5C27A)),
               backgroundColor: const Color(0xFFFFF8EE),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(KokoRadius.control)),
-              textStyle: const TextStyle(fontFamily: kokoFont, fontSize: 15, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: kokoFont, fontFamilyFallback: kokoFontFallback, fontSize: 15, fontWeight: FontWeight.w400),
             ),
           ),
         ],

@@ -66,7 +66,7 @@ export function Toaster() {
   return (
     <section
       aria-label="الإشعارات"
-      className="fixed bottom-4 left-4 z-[200] w-[min(24rem,calc(100vw-2rem))] font-['flat-jooza']"
+      className="fixed bottom-4 left-4 z-[200] w-[min(24rem,calc(100vw-2rem))]"
       style={{ height: areaHeight }}
       onMouseEnter={() => hover(true)}
       onMouseLeave={() => hover(false)}

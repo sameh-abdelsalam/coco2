@@ -99,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 32),
           // Straight on the page background, without a card around it (owner, 2026-11-26).
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const KText('تسجيل الدخول', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+              const KText('تسجيل الدخول', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w400)),
               const SizedBox(height: 4),
               const KText('استخدم بيانات حسابك نفسها في لوحة تحكم المنصة.', style: TextStyle(color: KokoColors.text2, fontSize: 13)),
               const SizedBox(height: 20),
@@ -161,5 +161,5 @@ class _Label extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.only(bottom: 8), child: KText(text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)));
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: KText(text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)));
 }
