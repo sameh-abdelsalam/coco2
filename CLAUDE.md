@@ -45,7 +45,7 @@ existing screens unless the user asks for it.
 
 All paths below are inside `apps/admin-dashboard/`.
 
-- Font: Thmanyah Serif Text (local files in `public/fonts/thmanyah-serif-text/`) for the whole UI, with Thmanyah Sans as fallback. The old name `flat-jooza` is an alias that loads the same font.
+- Font (owner, 2026-11-27, licence confirmed): Vodafone for the whole UI and everywhere else (dashboard, store, intro page `apps/landing/`, sign-up code email). In the dashboard it is set in one place, `--app-font` in `src/index.css` (files in `public/fonts/vodafone/`, git-ignored like the other fonts; Arabic and English files split by `unicode-range`; one weight only). Thmanyah Serif Text stays loaded as the fallback. The owner may want Thmanyah back: set `--app-font` to `"Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif`, and remove "Vodafone" from the intro page and the email (copies before the change in `backups/2026-11-27-fonts/`). The old name `flat-jooza` is an alias that loads Thmanyah.
 - Colors: page background `#E9EDF2`, surfaces `#FFFFFF`, secondary surface `#F1F4F7`, borders `#C5CED9`, strong borders `#AAB6C5`, text `#17212F`, secondary text `#526174`, muted text `#68778A`, brand `#00A844` (hover `#008F3A`), light brand background `#E5F5EB` with text `#007E33`.
 - Scrolling: no page bounce and no visible scrollbars (set in `src/index.css`).
 - Page spacing: the content wrapper in `App.tsx` uses `px-1.5 sm:px-2 py-3 space-y-3`.

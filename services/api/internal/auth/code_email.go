@@ -34,9 +34,11 @@ var codeEmailHTML = template.Must(template.New("code").Parse(`<!doctype html>
 }
 [data-ogsc] .ink { color: #17212F !important; }
 [data-ogsb] .bg, [data-ogsb] .card { background: #FFFFFF !important; }
+@font-face { font-family: 'Vodafone'; src: url('{{.Assets}}/fonts/vodafone/vodafone-regular-ar.woff') format('woff'); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: 'Vodafone'; src: url('{{.Assets}}/fonts/vodafone/vodafone-regular-en.woff') format('woff'); unicode-range: U+0000-05FF, U+2000-206F, U+20A0-20CF, U+2100-214F; }
 @font-face { font-family: 'Thmanyah Serif Text'; font-weight: 400; src: url('{{.Assets}}/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Regular.woff2') format('woff2'); }
 @font-face { font-family: 'Thmanyah Serif Text'; font-weight: 700; src: url('{{.Assets}}/fonts/thmanyah-serif-text/woff2/thmanyah-serif-text-Bold.woff2') format('woff2'); }
-body, table, td, p, h1 { font-family: 'Thmanyah Serif Text', 'Noto Naskh Arabic', Tahoma, Arial, sans-serif; }
+body, table, td, p, h1 { font-family: 'Vodafone', 'Thmanyah Serif Text', 'Noto Naskh Arabic', Tahoma, Arial, sans-serif; }
 </style>
 </head>
 <body class="bg" style="margin:0; padding:0; background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF);">

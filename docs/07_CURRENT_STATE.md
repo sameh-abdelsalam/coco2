@@ -190,7 +190,7 @@ All data lives in in-memory stores built on `src/lib/collection.ts` (`createColl
 | Floating windows | `src/components/ui/modal-overlay.tsx`, `src/hooks/use-presence.ts` |
 | Calendar | `src/components/ui/calendar.tsx`, `floating-range-calendar.tsx`, `date-picker.tsx` |
 | Tatweel | `src/lib/tatweel.ts` |
-| Design tokens (colors, radius, motion, font) | `src/index.css` |
+| Design tokens (colors, radius, motion, font: Vodafone everywhere since 2026-11-27, one variable `--app-font`) | `src/index.css` |
 | Layout, routing, header | `src/App.tsx` (shell), `src/components/layout/` (`AppHeader`, `PageContent`, `NotBuiltPage`), `src/lib/page-metadata.ts`, `src/hooks/use-active-page.ts`, `src/components/app-sidebar.tsx`, `nav-main.tsx`, `nav-user.tsx`, `platform-brand.tsx` |
 | Home page | `src/components/dashboard/HomePage.tsx` (sample data in `home-sample-data.ts`) |
 
