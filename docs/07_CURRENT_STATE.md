@@ -291,9 +291,14 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 1. Stores: themes the merchant can fully edit (Liquid), then the remaining storefront phases
    (abandoned carts and ad events through the API, developer guide, `koko.js`, webhooks, custom
    domains, WooCommerce and Shopify plugins): `plans/handoffs/PLAN_storefront_2026-11-26.md`.
-2. Order page on the API: carrier picked before shipping and the "label printed" log line.
-3. Cart recovery settings on the API, and recovery messages from the server.
-4. Link a real WhatsApp number and try the confirmation end to end, and koko Pay on a real phone.
+2. Cart recovery: built on `local/backend` (API settings, worker messages, migration 0026), waiting
+   for PR #11 to merge; see `plans/handoffs/HANDOFF_cart-recovery-shipping_2026-11-27.md`.
+3. Shipping (owner, 2026-11-27): the merchant's own private shipping companies and couriers must be
+   real now; integrations with carriers' own systems stay sample until the owner decides on them,
+   and the order-page carrier step waits for that.
+
+Real-device trials (a linked WhatsApp number, koko Pay on a phone) are done by the owner as features
+land; problems found are reported and fixed then (owner, 2026-11-27).
 
 ### Planned work (not started)
 

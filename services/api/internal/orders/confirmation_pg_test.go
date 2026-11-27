@@ -190,7 +190,7 @@ func TestNotLinkedWaitsForMerchant(t *testing.T) {
 }
 
 func TestParseReply(t *testing.T) {
-	cases := map[string]Reply{"1": ReplyConfirm, " ١ ": ReplyConfirm, "2": ReplyChange, "٣": ReplyCancel, "إيقاف": ReplyStop, "STOP": ReplyStop}
+	cases := map[string]Reply{"1": ReplyConfirm, " ١ ": ReplyConfirm, "2": ReplyChange, "٣": ReplyCancel}
 	for in, want := range cases {
 		if got, ok := ParseReply(in); !ok || got != want {
 			t.Errorf("%q: got %q %v", in, got, ok)

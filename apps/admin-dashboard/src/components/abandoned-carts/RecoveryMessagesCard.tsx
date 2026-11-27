@@ -1,19 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle, MessageSquareText } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
-import { inputCls, textareaCls } from '@/components/common/form';
+import { FieldError, inputCls, scrollToFirstError, textareaCls, type FieldErrors } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
 import { useCollection } from '@/lib/collection';
 import { recoverySettingsStore, type RecoverySettings } from '@/lib/abandoned-carts-store';
 import { useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
 import { discountStateOf, discountValueLabel, discountsStore } from '@/lib/discounts-store';
 import { notify } from '@/lib/notify';
+import { loadRecoverySettings, saveRecoverySettings } from '@/lib/api/carts-api';
+import { errorMessage } from '@/lib/api/client';
 import { DEFAULT_FIRST, DEFAULT_SECOND, chipCls } from './carts-config';
 
 /**
  * WhatsApp recovery messages: on/off, two timed messages and an optional discount code with the
- * second. Kept in the browser only (`recoverySettingsStore`); the server sends no recovery messages yet.
+ * second. Saved on the API (`carts-api.ts`); koko-worker sends the messages after their delays.
  */
 export const RecoveryMessagesCard: React.FC = () => {
   const [discounts] = useCollection(discountsStore);
@@ -23,14 +25,26 @@ export const RecoveryMessagesCard: React.FC = () => {
 
   const [draft, setDraft] = useState<RecoverySettings>(saved);
   const [savedNote, setSavedNote] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  // The saved setting comes from the server when the page opens.
+  useEffect(() => {
+    loadRecoverySettings().then(() => setDraft(recoverySettingsStore.get('default') ?? saved), (e) => notify.error('تعذّر تحميل رسائل الاسترجاع', { description: errorMessage(e) }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const activeCoupons = discounts.filter((d) => discountStateOf(d) === 'active');
 
   const setMessage = (which: 'first' | 'second', patch: Partial<RecoverySettings['first']>) =>
     setDraft((d) => ({ ...d, [which]: { ...d[which], ...patch } }));
 
-  const saveSettings = () => {
-    recoverySettingsStore.update('default', draft);
+  const saveSettings = async () => {
+    const failed = await saveRecoverySettings(draft);
+    setErrors(failed?.fields ?? {});
+    if (failed) {
+      notify.error('تعذّر حفظ رسائل الاسترجاع', { description: failed.message });
+      scrollToFirstError();
+      return;
+    }
     notify.success('تم حفظ رسائل الاسترجاع');
     setSavedNote(true);
     setTimeout(() => setSavedNote(false), 2000);
@@ -45,7 +59,7 @@ export const RecoveryMessagesCard: React.FC = () => {
         <div>
           <h2 className="text-sm sm:text-base font-bold text-[#17212F]">رسائل واتساب لاسترجاع السلة</h2>
           <p className="text-xs text-[#526174] mt-0.5 leading-relaxed">
-            تُرسل من رقم واتساب المتجر المربوط، وتتوقف إذا طلب العميل أو أرسل كلمة «إيقاف». يجب أن يكون رقم واتساب مربوطًا ومفعّلًا.
+            تُرسل من رقم واتساب المتجر المربوط، وتتوقف إذا طلب العميل. يجب أن يكون رقم واتساب مربوطًا ومفعّلًا.
           </p>
         </div>
       </header>
@@ -87,6 +101,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                   />
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">دقيقة</span>
                 </div>
+                <FieldError message={errors[which]} />
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-bold text-[#526174]">نص الرسالة</span>
@@ -130,6 +145,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                     )}
                   </div>
                 )}
+                <FieldError message={errors.coupon} />
               </div>
             )}
           </div>

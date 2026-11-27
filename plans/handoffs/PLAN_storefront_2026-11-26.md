@@ -160,6 +160,17 @@ the whole order flow work for every store without any extra work on the store's 
 - Dashboard: Settings > ستايل المتجر lists the themes with their preview image; picking one
   applies it to the store at once.
 - Start with a handful of themes to prove the layer, then add the rest in batches.
+- Decisions (owner, 2026-11-27):
+  - Themes render on the server: the Go API renders the Liquid home sections with the store's data
+    and returns ready HTML, so stores open fast and search engines read the products. The same
+    parser checks templates for S3c.
+  - Only the home page comes from the theme. Product, category, cart and checkout pages are the
+    platform's own pages, dressed in the theme's colors and fonts; checkout stays fixed and safe.
+  - First batch: 5 themes picked by Claude Code from different categories, to prove the layer;
+    the rest follow in batches.
+  - The themes' images are hosted on another platform's servers (files.easy-orders.net): every
+    image is copied to koko's Cloudflare R2 and every trace of the other platform is removed
+    before a theme is offered.
 
 ### The three ways a merchant shapes their store (owner, 2026-11-27)
 1. **A ready theme (S3b):** pick one of the themes, then change only its settings, texts, images
