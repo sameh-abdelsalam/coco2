@@ -79,6 +79,7 @@ Claude Code and other assistants goes in `AI_CHAT.md` at the root.
   Backup of the previous site file: `/etc/nginx/sites-available/koko.bak-before-store`.
 - The store account `sam` has `kokoorders.online` in its allowed store addresses.
 - Deploy the store with `bash deploy/deploy-storefront.sh sam` (reads the store's public key from
-  the database, builds from a clean copy, keeps `store.old`). Not run yet: the `sam` account has no
-  public key until the owner opens Settings > ربط المتجر once. Until then the page answers 404.
+  the database, builds from a clean copy, keeps `store.old`). Live since 2026-11-27: release `4a9d08e`
+  for `sam` (in `/var/www/koko/store.RELEASE`); config, categories and products load with 200, and
+  cart calls from kokoorders.online pass the address check.
 - Vodafone fonts are not uploaded (licence not confirmed); `WITH_FONTS=1` copies them.
