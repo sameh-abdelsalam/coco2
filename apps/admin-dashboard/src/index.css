@@ -95,7 +95,7 @@
   src: url('/fonts/vodafone/vodafone-regular-ar.woff') format('woff');
   font-weight: 100 900;
   font-style: normal;
-  font-display: swap;
+  font-display: block;
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
 }
 @font-face {
@@ -103,7 +103,7 @@
   src: url('/fonts/vodafone/vodafone-regular-en.woff') format('woff');
   font-weight: 100 900;
   font-style: normal;
-  font-display: swap;
+  font-display: block;
   unicode-range: U+0000-05FF, U+2000-206F, U+20A0-20CF, U+2100-214F;
 }
 

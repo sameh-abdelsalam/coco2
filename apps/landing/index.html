@@ -6,6 +6,8 @@
   <title>koko | متجرك وطلباتك في مكان واحد</title>
   <meta name="description" content="koko منصة تعطيك متجرًا جاهزًا على رابط باسمك، وتدير منها الطلبات والتأكيد على واتساب والتحويلات والشحن والمرتجعات." />
   <meta name="theme-color" content="#00A844" />
+  <link rel="preload" href="/store/fonts/vodafone-regular-ar.woff" as="font" type="font/woff" crossorigin />
+  <link rel="preload" href="/store/fonts/vodafone-regular-en.woff" as="font" type="font/woff" crossorigin />
   <style>
     /* koko's intro page: one static file, served at kokoorders.online/ (deploy/deploy-storefront.sh). */
     :root {
@@ -15,9 +17,9 @@
     }
     /* Vodafone, the platform font (owner, 2026-11-27); the files ship with the store build under
        /store/fonts/. To go back, delete the two @font-face rules and "Vodafone" from body. */
-    @font-face { font-family: 'Vodafone'; src: url('/store/fonts/vodafone-regular-ar.woff') format('woff'); font-display: swap;
+    @font-face { font-family: 'Vodafone'; src: url('/store/fonts/vodafone-regular-ar.woff') format('woff'); font-display: block;
       unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-    @font-face { font-family: 'Vodafone'; src: url('/store/fonts/vodafone-regular-en.woff') format('woff'); font-display: swap;
+    @font-face { font-family: 'Vodafone'; src: url('/store/fonts/vodafone-regular-en.woff') format('woff'); font-display: block;
       unicode-range: U+0000-05FF, U+2000-206F, U+20A0-20CF, U+2100-214F; }
     * { box-sizing: border-box; }
     body {
