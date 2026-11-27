@@ -1,0 +1,76 @@
+import React from 'react';
+import { cn } from 'cn';
+import { Switch } from '@/components/ui/switch';
+import { MoneyInput } from '@/components/shipping/ShippingPolicies';
+import type { StoreSettings } from '@/lib/settings-store';
+import { FieldError, inputCls, type FieldErrors } from '@/components/common/form';
+import { SettingsCard } from '../SettingsCard';
+
+type Confirmation = StoreSettings['confirmation'];
+
+/** Confirmation rules (reply time, auto cancel, phone call, trusted customers) and the wallet transfer reminder. */
+export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; connected: boolean; errors: FieldErrors }> = ({ c, set, connected, errors }) => (
+  <>
+  <SettingsCard title="قواعد التأكيد" hint="تحدد ما يحدث للطلب إذا لم يرد العميل.">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
+      {(
+        [
+          ['replyHours', 'مهلة الرد', 'بعدها يظهر الطلب في تبويب «يحتاج إلى إجراء».'],
+          ['autoCancelHours', 'إلغاء الطلب غير المؤكد تلقائيًا بعد', 'اكتب 0 لعدم الإلغاء التلقائي.'],
+        ] as const
+      ).map(([k, label, hint]) => (
+        <label key={k} className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold text-[#526174]">{label}</span>
+          <div className="relative">
+            <input value={String(c[k])} onChange={(e) => set({ [k]: Number(e.target.value.replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">ساعة</span>
+          </div>
+          <span className="text-[11px] text-[#68778A]">{hint}</span>
+        </label>
+      ))}
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs font-bold text-[#526174]">اتصال هاتفي للطلبات من (اختياري)</span>
+        <MoneyInput value={c.callAbove} onChange={(v) => set({ callAbove: v })} label="اتصال هاتفي للطلبات من" />
+        <span className="text-[11px] text-[#68778A]">تحتاج الطلبات بهذه القيمة فأكثر إلى تأكيد بالهاتف أيضًا.</span>
+      </label>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs font-bold text-[#526174]">تأكيد تلقائي للعملاء الموثوقين (اختياري)</span>
+        <div className="relative">
+          <input
+            value={c.trustedRate === undefined ? '' : String(c.trustedRate)}
+            onChange={(e) => {
+              const v = e.target.value.replace(/\D/g, '');
+              set({ trustedRate: v === '' ? undefined : Math.min(Number(v), 100) });
+            }}
+            inputMode="numeric"
+            placeholder="90"
+            className={cn(inputCls, 'pl-10')}
+          />
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">%</span>
+        </div>
+        <span className="text-[11px] text-[#68778A]">يُؤكَّد الطلب دون رسالة إذا كانت نسبة استلام العميل بهذه القيمة فأكثر.</span>
+      </label>
+    </div>
+  </SettingsCard>
+
+  {/* Wallet transfer reminder */}
+  <SettingsCard title="تذكير العميل بالتحويل" hint="للطلبات التي تنتظر تحويلًا على المحفظة ولم يصل بعد.">
+    <Switch
+      checked={connected && c.transferReminderAuto}
+      disabled={!connected}
+      onChange={(v) => set({ transferReminderAuto: v })}
+      label="إرسال التذكير تلقائيًا عبر واتساب"
+      description={connected ? (c.transferReminderAuto ? 'يُرسل مرة واحدة لكل طلب.' : 'يرسله الموظف بنفسه من صفحة الطلب.') : 'اربط رقم واتساب أولًا لتشغيل التذكير التلقائي.'}
+    />
+    <label className="flex flex-col gap-1.5 max-w-xs">
+      <span className="text-xs font-bold text-[#526174]">يُرسل التذكير بعد</span>
+      <div className="relative">
+        <input value={String(c.transferReminderMinutes)} onChange={(e) => set({ transferReminderMinutes: Number(e.target.value.replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">دقيقة</span>
+      </div>
+      <span className="text-[11px] text-[#68778A]">من وقت الطلب، ويكون أقل من مهلة التحويل في «الطلبات والدفع».</span>
+      <FieldError message={errors.transferReminderMinutes} />
+    </label>
+  </SettingsCard>
+  </>
+);

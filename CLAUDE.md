@@ -33,6 +33,7 @@ existing screens unless the user asks for it.
 ## 2. Language and copy
 
 - UI copy is simple, clear Modern Standard Arabic (not colloquial, not complicated).
+- Customers cannot stop the store's WhatsApp messages (owner, 2026-11-27): there is no «إيقاف»/stop reply, and no copy may promise one.
 - Statuses, labels and messages use neutral formal Arabic, never the first person (no حصّلنا، رددنا، علينا، لنا، بيننا، إلينا): write تم التحصيل من العميل، تم رد المبلغ للعميل، مبلغ مستحق للعميل. Messages sent to the customer in the store's name are the only exception.
 - One exception (owner, 2026-11-26): the koko Pay app's intro screens (`apps/koko-pay/lib/onboarding/`) are short marketing lines in Egyptian colloquial.
 - Never use the word فلوس in the UI. Say المبلغ / المبالغ (for example: رد المبلغ للعميل، حالة المبالغ), and حساب الطلب for an order's money record.

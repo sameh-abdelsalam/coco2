@@ -65,7 +65,7 @@ export function sendConfirmation(orderId: string) {
 }
 
 /** The customer's answer to the WhatsApp message (arrives from WhatsApp once the backend exists). */
-export function customerReply(orderId: string, reply: 'confirm' | 'change' | 'cancel' | 'stop', note?: string) {
+export function customerReply(orderId: string, reply: 'confirm' | 'change' | 'cancel', note?: string) {
   const o = ordersStore.get(orderId)
   if (!o || o.deliveryStatus !== 'new') return
   if (reply === 'confirm') {
@@ -85,9 +85,7 @@ export function customerReply(orderId: string, reply: 'confirm' | 'change' | 'ca
     const error = cancelOrder(o.id, { reason: 'طلب العميل الإلغاء عبر واتساب', by: 'auto' }, { name: 'العميل عبر واتساب' })
     notify.info('ألغى العميل الطلب عبر واتساب', { description: o.orderNumber, group: 'wa-cancelled' })
     if (error) set(o, 'declined', `طلب العميل إلغاء الطلب عبر واتساب، لكن ${error}`)
-    return
   }
-  set(o, 'manual', 'طلب العميل إيقاف الرسائل، فلن تُرسل له رسائل أخرى')
 }
 
 /** No reply after the reply time, and the optional auto cancel (runs every few seconds). */

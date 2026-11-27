@@ -9,10 +9,15 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
+	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/config"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/discounts"
+	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/logger"
+	"koko/services/api/internal/settings"
+	"koko/services/api/internal/storefront"
 	"koko/services/api/internal/whatsapp"
 )
 
@@ -53,6 +58,11 @@ func main() {
 	host, _ := os.Hostname()
 	go wa.ReadEvents(ctx, "worker-"+host)
 
+	// Abandoned carts and their recovery messages (storefront plan S4), once a minute: the delays
+	// are in minutes and each pass reads every store's catalog.
+	shop := storefront.NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), ordersStore)
+	lastCartSweep := time.Time{}
+
 	ticker := time.NewTicker(orders.SweepEvery)
 	defer ticker.Stop()
 	for {
@@ -63,6 +73,12 @@ func main() {
 		case <-ticker.C:
 			if err := ordersStore.Sweep(ctx); err != nil && ctx.Err() == nil {
 				log.Error("order sweep failed", "error", err)
+			}
+			if time.Since(lastCartSweep) >= time.Minute {
+				lastCartSweep = time.Now()
+				if err := shop.SweepCarts(ctx, cfg.StoreHost); err != nil && ctx.Err() == nil {
+					log.Error("cart recovery sweep failed", "error", err)
+				}
 			}
 			if err := wa.Deliver(ctx); err != nil && ctx.Err() == nil {
 				log.Error("whatsapp delivery failed", "error", err)

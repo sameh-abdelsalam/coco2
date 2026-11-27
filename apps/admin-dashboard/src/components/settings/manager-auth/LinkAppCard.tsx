@@ -5,7 +5,7 @@ import { SettingsCard } from '@/components/settings/SettingsCard';
 import { StatusPill } from '@/components/common/StatusPill';
 import { CopyField } from '@/components/common/CopyField';
 import { Field, inputCls } from '@/components/common/form';
-import { ConfirmDialog } from '@/components/data-table/components';
+import { ConfirmDialog } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
 import { confirmLink, startLink, unlinkManager, type LinkStart, type ManagerAuthStatus, type ManagerLink } from '@/lib/api/manager-auth-api';

@@ -118,15 +118,14 @@ func stepSendConfirmation(s *step, _ ActionInput) error {
 // Reply is what the customer answered.
 type Reply string
 
-// The replies; the message asks for 1, 2 or 3, and "إيقاف" stops messages.
+// The replies; the message asks for 1, 2 or 3.
 const (
 	ReplyConfirm Reply = "confirm"
 	ReplyChange  Reply = "change"
 	ReplyCancel  Reply = "cancel"
-	ReplyStop    Reply = "stop"
 )
 
-// ParseReply reads a customer's text: 1/١ confirm, 2/٢ change, 3/٣ cancel, إيقاف or stop. Any other
+// ParseReply reads a customer's text: 1/١ confirm, 2/٢ change, 3/٣ cancel. Any other
 // text is not a reply (it stays a normal chat message for the merchant).
 func ParseReply(text string) (Reply, bool) {
 	t := strings.ToLower(strings.TrimSpace(text))
@@ -137,8 +136,6 @@ func ParseReply(text string) (Reply, bool) {
 		return ReplyChange, true
 	case "3", "٣":
 		return ReplyCancel, true
-	case "إيقاف", "ايقاف", "stop":
-		return ReplyStop, true
 	}
 	return "", false
 }
@@ -220,8 +217,6 @@ func applyReply(s *step, reply Reply, note string) error {
 			return err
 		}
 		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyCancel))
-	case ReplyStop:
-		s.setConfirmation("manual", "طلب العميل إيقاف الرسائل، فلن تُرسل له رسائل أخرى", nil)
 	}
 	return nil
 }

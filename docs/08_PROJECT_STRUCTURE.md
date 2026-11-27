@@ -56,6 +56,9 @@ src/
 
 ### 1.3 `components/data-table/` (import from `@/components/data-table`)
 
+One file per piece: `selection-checkbox.tsx`, `data-table-toolbar.tsx`, `dialogs.tsx` (confirm and
+result dialogs), `floating-action-bar.tsx`, plus the hooks and cells below; `index.ts` exports them all.
+
 | Export | Use |
 | --- | --- |
 | `useRowSelection` | Row and page select-all with indeterminate state |
@@ -103,7 +106,11 @@ components/orders/
   OrderPreviewDialog.tsx     Preview dialog (label printing, register a return, WhatsApp confirmation)
   OrderSourceIcon.tsx        Brand icon of the order source
   OrderPeriodPanel.tsx       Period presets plus the floating calendar inside the filters card
-  CreateOrderPage.tsx        Create and edit page (editId)
+  CreateOrderPage.tsx        Create and edit page (editId): validation and save
+  use-order-customer.ts      Customer step state (a known mobile fills the rest)
+  OrderCustomerStep.tsx      Step 1: customer, area, amount owed from a return, source
+  OrderProductsStep.tsx      Step 2: product search, lines (variant, quantity) and notes
+  use-order-payment.ts, OrderPaymentSteps.tsx   Payment and shipping steps
   WhatsAppConfirmModal.tsx   WhatsApp confirmation dialog
 ```
 
@@ -146,8 +153,10 @@ columns). Products also keep `ProductCells.tsx` (price cell and thumbnail).
 
 Settings live in `components/settings/`. `SettingsPage.tsx` holds the inner navigation, the draft,
 save and undo. Each tab has its own file: `StoreSettings.tsx`, `StoreDesignOffer.tsx` (style tab),
-`TrackingSettings.tsx` and `ConfirmationSettings.tsx`. The ad tracking tab (`TrackingSettings.tsx`) only composes one file per
-card in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
+`TrackingSettings.tsx` and `ConfirmationSettings.tsx`. The ad tracking tab (`TrackingSettings.tsx`) and the
+confirmation tab (`ConfirmationSettings.tsx`, cards in `settings/confirmation/`: `LinkNumberCard`,
+`ConfirmationMessagesCard`, `HowItWorksCards`, `ConfirmationRulesCards`, shared `confirmation-parts`)
+only compose one file per card. Tracking cards are in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
 fields, `trackingIssues`). Every plain settings card (tracking, confirmation, and the "store running" card) uses `SettingsCard`; collapsible store sections use the `Section` in `StoreSettings.tsx`.
 
 Rules that keep it this way:

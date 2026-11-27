@@ -1,0 +1,53 @@
+import React from 'react';
+import { SettingsCard } from '../SettingsCard';
+import { Bubble, Bullets } from './confirmation-parts';
+
+/** Step 3: the three steps the customer sees, as chat bubbles. */
+export const HowItWorksCard: React.FC = () => (
+<SettingsCard n={3} title="كيف يعمل؟" hint="ثلاث خطوات، ومع كل خطوة الرسالة التي تظهر للعميل.">
+  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+    {[
+      { title: 'يضغط العميل «أكّد طلبك» بعد الطلب', chat: [{ from: 'customer' as const, text: 'أريد تأكيد الطلب #1001' }] },
+      { title: 'نرد فورًا ويتأكد الطلب', chat: [{ from: 'store' as const, text: 'تم تأكيد طلبك #1001، وسنتواصل معك عند تجهيزه.' }] },
+      {
+        title: 'عندما يصبح «قيد التجهيز» نسأله مرة أخرى',
+        chat: [
+          { from: 'store' as const, text: 'طلبك جاهز. أرسل 1 لنشحنه أو 2 لنلغيه.' },
+          { from: 'customer' as const, text: '1' },
+        ],
+      },
+    ].map((s, i) => (
+      <div key={s.title} className="rounded-container border border-[#E1E7EE] bg-[#F7F9FB] p-3 space-y-3">
+        <div className="flex items-center gap-2 pb-1.5 border-b border-[#00A844]/30">
+          <span className="w-6 h-6 rounded-full bg-[#00A844] text-white text-xs font-bold flex items-center justify-center">{i + 1}</span>
+          <span className="text-xs font-bold text-[#17212F]">{s.title}</span>
+        </div>
+        <div className="space-y-2 rounded-container bg-[#ECE5DD] p-2.5">
+          {s.chat.map((m, k) => (
+            <Bubble key={k} from={m.from} text={m.text} />
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+  <Bullets
+    items={[
+      'إذا لم يرد العميل يبقى الطلب «بانتظار التأكيد»، ويمكنك مراسلته من صفحة الطلب.',
+      'كل رسالة تُسجَّل، ولا تُرسل أي رسالة لعميل لم يطلب من متجرك.',
+    ]}
+  />
+</SettingsCard>
+);
+
+/** What the system protects and what it cannot control. */
+export const LimitsCard: React.FC = () => (
+<SettingsCard title="حدود الحل الحالي" hint="ما يحميه النظام، وما لا يمكن التحكم فيه." className="space-y-3">
+  <Bullets
+    items={[
+      'يُربط رقمك بمسح كود مثل واتساب ويب. هذا ليس الحل الرسمي من واتساب، لذلك تُرسل الرسائل بهدوء وبحدود نضبطها لك.',
+      'نصيحة: خصّص رقمًا لإشعارات الطلبات الآلية بعيدًا عن رقم المبيعات، حتى لا تزدحم محادثاتك مع العملاء برسائل التأكيد. وإذا لم يكن لديك إلا رقمك الأساسي فاربطه عادي.',
+      'إذا كان حجم طلباتك كبيرًا (مئات في اليوم)، فالأنسب الانتقال إلى واجهة واتساب الرسمية (Cloud API): يُسجّل الرقم لدى ميتا وتُرسل الرسائل بقوالب معتمدة. نجهّز الربط لها، ونفعّلها معك عندما تحتاجها.',
+    ]}
+  />
+</SettingsCard>
+);
