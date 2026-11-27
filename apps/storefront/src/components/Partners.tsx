@@ -27,7 +27,7 @@ export const Partners: React.FC = () => {
         <div className="flex shrink-0 items-center">
           {WALLET_TEXTS.map((wallet, idx) => (
             <div key={`w-a-${idx}`} className="flex items-center shrink-0">
-              <span className="font-bricolage text-xs sm:text-sm md:text-base font-extrabold tracking-widest text-white hover:text-[#d8f946] transition-colors uppercase whitespace-nowrap px-3 sm:px-4 cursor-pointer">
+              <span className="text-xs sm:text-sm md:text-base font-extrabold tracking-widest text-white hover:text-[#d8f946] transition-colors uppercase whitespace-nowrap px-3 sm:px-4 cursor-pointer">
                 {wallet}
               </span>
               <span 
@@ -44,7 +44,7 @@ export const Partners: React.FC = () => {
         <div className="flex shrink-0 items-center" aria-hidden="true">
           {WALLET_TEXTS.map((wallet, idx) => (
             <div key={`w-b-${idx}`} className="flex items-center shrink-0">
-              <span className="font-bricolage text-xs sm:text-sm md:text-base font-extrabold tracking-widest text-white hover:text-[#d8f946] transition-colors uppercase whitespace-nowrap px-3 sm:px-4 cursor-pointer">
+              <span className="text-xs sm:text-sm md:text-base font-extrabold tracking-widest text-white hover:text-[#d8f946] transition-colors uppercase whitespace-nowrap px-3 sm:px-4 cursor-pointer">
                 {wallet}
               </span>
               <span 

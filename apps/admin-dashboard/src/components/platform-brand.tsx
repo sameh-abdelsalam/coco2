@@ -6,7 +6,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
  */
 export function PlatformBrand() {
   return (
-    <div className="relative flex w-full items-center justify-center font-['flat-jooza']">
+    <div className="relative flex w-full items-center justify-center">
       <span className="text-lg font-extrabold group-data-[collapsible=icon]:hidden">
         <span className="text-[#00A844]">كوكو</span> <span className="text-[#17212F]">أوردرز</span>
       </span>

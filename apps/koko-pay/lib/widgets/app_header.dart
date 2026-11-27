@@ -12,7 +12,7 @@ class BrandName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text.rich(
-        TextSpan(style: TextStyle(fontSize: size, fontWeight: FontWeight.w800), children: [
+        TextSpan(style: TextStyle(fontSize: size, fontWeight: FontWeight.w400), children: [
           TextSpan(text: tatweel('كوكو', 2), style: const TextStyle(color: KokoColors.brand)),
           const TextSpan(text: ' '),
           TextSpan(text: tatweel('أوردرز', 2), style: const TextStyle(color: KokoColors.text)),

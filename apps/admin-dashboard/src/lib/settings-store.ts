@@ -66,7 +66,7 @@ export interface StoreSettings {
     customDomain: string
   }
   style: {
-    font: 'thmanyah-serif' | 'thmanyah-sans'
+    font: 'vodafone'
     corners: 'soft' | 'round' | 'sharp'
     buttonStyle: 'filled' | 'outline'
   }
@@ -168,7 +168,7 @@ export const settingsStore = createCollection<StoreSettings>([
       social: { facebook: '', instagram: '', tiktok: '' },
       customDomain: '',
     },
-    style: { font: 'thmanyah-serif', corners: 'round', buttonStyle: 'filled' },
+    style: { font: 'vodafone', corners: 'round', buttonStyle: 'filled' },
     tracking: {
       meta: pixel(),
       tiktok: pixel(),

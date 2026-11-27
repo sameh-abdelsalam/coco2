@@ -37,8 +37,8 @@ export function NavMain({
   return (
     <>
       {sections.map((section) => (
-        <SidebarGroup key={section.label} className="font-['flat-jooza'] py-1">
-          <SidebarGroupLabel className="text-[10px] font-bold text-[#526174] uppercase tracking-wider font-['flat-jooza'] px-2">
+        <SidebarGroup key={section.label} className="py-1">
+          <SidebarGroupLabel className="text-[10px] font-bold text-[#526174] uppercase tracking-wider px-2">
             {section.label}
           </SidebarGroupLabel>
           <SidebarMenu className="space-y-0.5">
@@ -62,7 +62,7 @@ export function NavMain({
                       }}
                     >
                       <item.icon className="w-4 h-4 text-[#00A844] shrink-0" />
-                      <span className="font-['flat-jooza'] group-data-[collapsible=icon]:hidden">{item.title}</span>
+                      <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                       {pending > 0 && (
                         <Tooltip>
                           <TooltipTrigger asChild>

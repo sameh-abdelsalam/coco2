@@ -74,7 +74,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
 
   return (
     <ModalOverlay>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 font-['flat-jooza'] z-[110] backdrop-blur-sm" role="presentation">
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[110] backdrop-blur-sm" role="presentation">
         <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-sm w-full overflow-hidden">
           <header className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#00A844]" />

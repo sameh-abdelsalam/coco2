@@ -31,7 +31,7 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
         <SidebarTrigger className="md:hidden -mr-1 text-[#17212F] hover:text-black hover:bg-[#E5F5EB] rounded-control" />
         <Separator orientation="vertical" className="md:hidden h-6 bg-[#C5CED9]" />
         <div className="flex flex-col justify-center text-right">
-          <h1 className="text-sm sm:text-base font-bold text-[#17212F] leading-tight font-['flat-jooza']">{meta.title}</h1>
+          <h1 className="text-sm sm:text-base font-bold text-[#17212F] leading-tight">{meta.title}</h1>
           <p className="text-[11px] text-[#526174] leading-tight truncate max-w-[220px] lg:max-w-md hidden md:block mt-0.5">{meta.description}</p>
         </div>
       </div>

@@ -23,7 +23,7 @@ const DialogShell: React.FC<{ onClose: () => void; state: 'open' | 'closed'; chi
     <ModalOverlay>
 <div
       data-state={state}
-      className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 font-['flat-jooza'] z-[100] backdrop-blur-sm"
+      className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm"
       onClick={onClose}
       role="presentation"
     >

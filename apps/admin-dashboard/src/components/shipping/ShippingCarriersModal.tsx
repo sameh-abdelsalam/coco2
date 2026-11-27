@@ -34,7 +34,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
 
   return (
     <ModalOverlay>
-<div data-state={presence.state} className="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 font-['flat-jooza'] motion-backdrop z-[100] backdrop-blur-sm">
+<div data-state={presence.state} className="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 motion-backdrop z-[100] backdrop-blur-sm">
       <div className="bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-lg w-full overflow-hidden motion-dialog" data-state={presence.state}>
         {/* Header */}
         <div className="p-5 border-b border-[#C5CED9] flex items-center justify-between bg-[#F1F4F7]">
@@ -43,7 +43,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[#17212F] font-['flat-jooza']">
+              <h3 className="text-sm font-bold text-[#17212F]">
                 شركات الشحن وتوليد البوالص (AWB Engine)
               </h3>
               <p className="text-[11px] text-[#526174]">
@@ -62,7 +62,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
         {/* Content */}
         <div className="p-6 space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-bold text-[#17212F] font-['flat-jooza'] block">
+            <label className="text-xs font-bold text-[#17212F] block">
               اختيار شركة الشحن للطلبات المعلقة (12 طلب جاهز):
             </label>
             <div className="grid grid-cols-3 gap-3">
@@ -137,7 +137,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
           <button
             onClick={handleGenerateAWBs}
             disabled={isGenerating || done}
-            className="bg-[#00A844] hover:bg-[#008F3A] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-md shadow-[#00A844]/25 flex items-center gap-2 font-['flat-jooza'] cursor-pointer disabled:opacity-50"
+            className="bg-[#00A844] hover:bg-[#008F3A] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-md shadow-[#00A844]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {done ? (
               <>

@@ -36,7 +36,7 @@ class ListRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              KText(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: danger ? KokoColors.danger : KokoColors.text)),
+              KText(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: danger ? KokoColors.danger : KokoColors.text)),
               if (subtitle != null) KText(subtitle!, style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
               if (value != null) Text(value!, style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
             ]),
@@ -45,7 +45,7 @@ class ListRow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: KokoColors.brandLight, borderRadius: BorderRadius.circular(KokoRadius.badge)),
-              child: KText(tag!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: KokoColors.brandLightText)),
+              child: KText(tag!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: KokoColors.brandLightText)),
             )
           else if (onTap != null && !danger)
             const Icon(LucideIcons.chevronLeft, size: 18, color: KokoColors.muted),
@@ -68,7 +68,7 @@ class ScreenHeading extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text.rich(
-            TextSpan(style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: KokoColors.text), children: [
+            TextSpan(style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w400, color: KokoColors.text), children: [
               TextSpan(text: tatweel(title)),
               if (name != null && name!.isNotEmpty) TextSpan(text: ' $name'),
             ]),
@@ -99,7 +99,7 @@ class EmptyCard extends StatelessWidget {
         child: Column(children: [
           Icon(icon, size: 32, color: KokoColors.muted),
           const SizedBox(height: 10),
-          KText(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          KText(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
           const SizedBox(height: 4),
           KText(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.6)),
         ]),

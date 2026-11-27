@@ -15,7 +15,6 @@ import { ArtistSection } from './components/ArtistSection';
 import { Partners } from './components/Partners';
 import { Newsletter } from './components/Newsletter';
 import { Footer } from './components/Footer';
-import { FontShowcase } from './components/FontShowcase';
 import { ProductDetailsPage } from './components/product/ProductDetailsPage';
 import { CartPage } from './components/cart/CartPage';
 import { CategoriesPage } from './components/CategoriesPage';
@@ -28,7 +27,7 @@ import { SplashScreen } from './components/SplashScreen';
 import { useDesktopSmoothScroll, forceScrollToTop } from './utils/useSmoothScroll';
 import { appPath, routePath } from './koko/paths';
 
-type ViewMode = 'home' | 'cart' | 'checkout' | 'categories' | 'category_products' | 'product_details' | 'order_success' | 'font_showcase' | 'not_found';
+type ViewMode = 'home' | 'cart' | 'checkout' | 'categories' | 'category_products' | 'product_details' | 'order_success' | 'not_found';
 
 export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('home');
@@ -135,8 +134,6 @@ export default function App() {
       } else {
         setViewMode('not_found');
       }
-    } else if (path === '/fonts') {
-      setViewMode('font_showcase');
     } else {
       setViewMode('not_found');
     }
@@ -179,10 +176,6 @@ export default function App() {
   const navigateToCategoryProducts = (catId: string) => navigateTo(`/category/${encodeURIComponent(catId)}`);
   const navigateToProductDetails = (prodId: string) => navigateTo(`/product/${encodeURIComponent(prodId)}`);
   const navigateToOrderSuccess = (orderNumber: string) => navigateTo(`/order-success/${encodeURIComponent(orderNumber)}`, { replace: true });
-
-  if (viewMode === 'font_showcase') {
-    return <FontShowcase onBack={navigateToHome} />;
-  }
 
   return (
     <ToastProvider>

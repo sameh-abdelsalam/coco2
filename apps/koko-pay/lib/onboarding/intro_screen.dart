@@ -172,7 +172,7 @@ class _IntroPage extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(height: 200, child: SvgPicture.asset(page.image, fit: BoxFit.contain)),
               const SizedBox(height: 26),
-              KText(page.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, height: 1.3)),
+              KText(page.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w400, height: 1.3)),
               const SizedBox(height: 8),
               KText(page.text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: KokoColors.text2, height: 1.7)),
             ]),
@@ -210,7 +210,7 @@ class _TopButton extends StatelessWidget {
         onPressed: onTap,
         style: TextButton.styleFrom(
           foregroundColor: muted ? KokoColors.muted : KokoColors.text,
-          textStyle: const TextStyle(fontFamily: kokoFont, fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: kokoFont, fontFamilyFallback: kokoFontFallback, fontSize: 15, fontWeight: FontWeight.w400),
         ),
         child: KText(label),
       );

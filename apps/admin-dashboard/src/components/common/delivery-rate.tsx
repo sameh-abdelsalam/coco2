@@ -55,7 +55,7 @@ export const renderRateCircle = (rate: number) => {
         />
       </svg>
       <span
-        className="absolute text-[8.5px] font-bold tracking-tighter select-none font-['flat-jooza'] leading-none"
+        className="absolute text-[8.5px] font-bold tracking-tighter select-none leading-none"
         style={{ color: textColor }}
       >
         {rate}%

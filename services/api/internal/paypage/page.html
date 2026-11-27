@@ -6,7 +6,11 @@
 <meta name="robots" content="noindex">
 <title>صفحة الدفع</title>
 <style>
-  body { margin: 0; background: #E9EDF2; color: #17212F; font-family: "Segoe UI", Tahoma, sans-serif; }
+  /* koko's one font, Vodafone, from the store build; never bold (owner, 2026-11-27). */
+  @font-face { font-family: "Vodafone"; src: url("/store/fonts/vodafone-regular-ar.woff") format("woff"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+  @font-face { font-family: "Vodafone"; src: url("/store/fonts/vodafone-regular-en.woff") format("woff"); unicode-range: U+0000-05FF, U+2000-206F, U+20A0-20CF, U+2100-214F; }
+  * { font-weight: 400 !important; font-synthesis: none; }
+  body { margin: 0; background: #E9EDF2; color: #17212F; font-family: "Vodafone", sans-serif; }
   main { max-width: 460px; margin: 0 auto; padding: 18px 14px 40px; }
   .card { background: #fff; border: 1px solid #C5CED9; border-radius: 22px; padding: 18px; margin-bottom: 12px; }
   .muted { color: #526174; font-size: 14px; }

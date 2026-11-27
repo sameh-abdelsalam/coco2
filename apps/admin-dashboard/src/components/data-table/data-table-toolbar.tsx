@@ -29,7 +29,7 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder={searchPlaceholder}
-        className="w-full h-9 pr-10 pl-4 rounded-container bg-white border border-[#C5CED9] text-xs text-[#17212F] placeholder:text-[#68778A] focus:outline-none focus:border-[#00A844] focus:ring-1 focus:ring-[#00A844] font-['flat-jooza'] shadow-2xs"
+        className="w-full h-9 pr-10 pl-4 rounded-container bg-white border border-[#C5CED9] text-xs text-[#17212F] placeholder:text-[#68778A] focus:outline-none focus:border-[#00A844] focus:ring-1 focus:ring-[#00A844] shadow-2xs"
       />
     </div>
     <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0 justify-end">
