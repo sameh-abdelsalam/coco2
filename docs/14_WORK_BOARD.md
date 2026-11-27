@@ -13,7 +13,7 @@ Rules:
 - When a task is done: move it to "Done" with what changed, how it was checked, and which docs were
   updated. Facts about the product go in `docs/07_CURRENT_STATE.md` and `docs/BACKEND_PROGRESS_LOG.md`,
   not here.
-- The plans: `plans/handoffs/PLAN_orders_2026-11-26.md` (orders, finished) and `plans/handoffs/PLAN_storefront_2026-11-26.md` (stores, in progress). The O5 and O6 briefs for the second model are in git history.
+- The plan in progress: `plans/handoffs/PLAN_storefront_2026-11-26.md` (stores). Finished plans and handoffs were deleted (owner, 2026-11-27); they are in git history.
 
 ## In progress
 

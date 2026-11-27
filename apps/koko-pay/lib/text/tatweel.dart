@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-/// Static UI text. Decorative tatweel was removed everywhere at the owner's request (2026-11-27);
-/// the old stretching code is in backups/2026-11-27-tatweel/tatweel.dart. [tatweel] and [KText]
+/// Static UI text. Decorative tatweel was removed everywhere at the owner's request (2026-11-27).
+/// [tatweel] and [KText]
 /// keep their names and parameters so the screens did not need to change; they show the text as is.
 
 /// Returns [text] unchanged ([count] is kept for the existing calls).

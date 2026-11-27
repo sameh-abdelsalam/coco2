@@ -196,7 +196,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 | Helpers | `money.ts`, `phone.ts`, `images.ts`, `names.ts`, `notify.ts`, `record-numbers.ts`, `order-catalog.ts` |
 | Data tables | `src/components/data-table/` |
 | Page pieces | `src/components/common/` (`ModulePage`, `form`, `ApprovalPrompt`, `PinGate`, `StatusPill`, `CopyField`, `GovernorateSelect`) |
-| Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `date-picker`, `switch`, `dots-spinner`, `toaster`) |
+| Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`) |
 | Design tokens (colors, radius, motion, font `--app-font` = Vodafone) | `src/index.css` |
 
 ## 4. Backend (`services/api`)

@@ -108,7 +108,7 @@
 }
 
 /* The whole dashboard's font, in one place. To go back to Thmanyah, set --app-font to
-   "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif (backup in backups/2026-11-27-fonts/). */
+   "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif. */
 :root {
   --app-font: "Vodafone", "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif;
 }

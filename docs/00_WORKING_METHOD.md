@@ -23,7 +23,6 @@ to understand the project from its files, without relying on earlier conversatio
 | `docs/14_WORK_BOARD.md` | Which session works on what now, and claimed files |
 | `docs/BACKEND_PROGRESS_LOG.md` | History of the backend build, phase by phase (Arabic) |
 | `plans/handoffs/` | Phase plans and session handoffs; each starts with its status (history once finished) |
-| `docs/12_BACKEND_BUILD_PROMPT.md`, `docs/13_BACKEND_AUTORUN_PROMPT.md` | History: the prompts used to start the backend build (finished) |
 
 ## How to work
 
@@ -34,7 +33,7 @@ to understand the project from its files, without relying on earlier conversatio
    untested work as done.
 4. Update `docs/07_CURRENT_STATE.md` after meaningful changes, the contracts (`03`, `04`) with any API
    or table change, and `CLAUDE.md` when a new rule is agreed with the owner.
-5. Ask before anything destructive or hard to undo, back files up in `backups/` before deleting them,
+5. Ask before anything destructive or hard to undo; git history is the only backup (no `backups/` folder),
    and commit, push or deploy only when the owner says.
 
 ## Engineering principles

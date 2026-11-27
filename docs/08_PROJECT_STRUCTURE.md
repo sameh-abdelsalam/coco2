@@ -85,7 +85,7 @@ src/
 
 ### 1.5 `components/ui/`
 
-Primitives: `switch`, `modal-overlay` (every floating window), `floating-range-calendar` and `date-picker` (every date choice), `calendar`, `popover`, `dropdown-menu`, `tooltip`, `sheet`, `sidebar`, `pagination`, `tabs` and the other shadcn files.
+Primitives: `switch`, `modal-overlay` (every floating window), `floating-range-calendar` (every date choice), `calendar`, `popover`, `tooltip`, `sheet`, `sidebar`, `pagination` and the other shadcn files. Unused shadcn files are deleted, not kept.
 
 ## 2. How a module is organised
 
@@ -176,7 +176,7 @@ Example: a "suppliers" module.
 3. **Create and edit page**: `src/components/suppliers/CreateSupplierPage.tsx` taking `editId?: string`.
    Build it from `Step`, `Field`, `inputCls`, `UnitInput`, `Chips` and the shared `Switch`; show
    errors under each field (`Field error=` or `FieldError`), `FormActions` at the bottom, and `RecordNotFound` when `editId` has no record.
-   Dates use `FloatingRangeCalendar` or `DateRangePicker`; long lists use a searchable input.
+   Dates use `FloatingRangeCalendar`; long lists use a searchable input.
 4. **Route**: in `src/lib/page-metadata.ts` add `suppliers`, `suppliers/new` and `suppliers/edit`
    (the last two with `backTo: 'suppliers'`) and add the three ids to `BUILT_PAGES`. In
    `src/hooks/use-active-page.ts` add `suppliers` to `EDIT_ROUTE`. In
