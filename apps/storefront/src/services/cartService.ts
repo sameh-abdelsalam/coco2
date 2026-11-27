@@ -2,10 +2,12 @@
 // the server prices everything. The browser keeps only the cart id.
 
 import { useSyncExternalStore } from 'react';
+import { storageKey } from '../koko/paths';
 import { koko, KokoError } from '../koko/client';
 import type { Cart, CartPatch, CheckoutInput, OrderResult } from '../koko/types';
 
-const CART_ID_KEY = 'koko_cart_id';
+// One cart per store: every store shares the platform domain's storage.
+const CART_ID_KEY = storageKey('koko_cart_id');
 
 let cart: Cart | null = null;
 const listeners = new Set<() => void>();

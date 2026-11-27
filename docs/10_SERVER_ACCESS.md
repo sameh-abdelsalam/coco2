@@ -84,3 +84,8 @@ Claude Code and other assistants goes in `AI_CHAT.md` at the root.
   cart calls from kokoorders.online pass the address check.
 - Vodafone fonts: licence confirmed by the owner on 2026-11-27 ("ارفع بفودافون معاان تصريح"); the
   deploy copies them from the local checkout (they stay out of git); `WITH_FONTS=0` skips them.
+- Next layout (prepared in the repo 2026-11-27, not on the server yet): one store build for every
+  merchant at `kokoorders.online/store/<slug>/` and koko's intro page at `/`, both under
+  `/var/www/koko/web` (nginx site in `deploy/server-setup.sh`; `bash deploy/deploy-storefront.sh`
+  with no store name). Needs the API release with `GET /api/v1/stores/{slug}` and migration `0025`
+  first, then the nginx change; the old `/var/www/koko/store` can be removed after.

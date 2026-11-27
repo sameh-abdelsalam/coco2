@@ -3,12 +3,14 @@ package storekeys
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/platform/ratelimit"
 )
 
 // Handler serves the owner's store connection routes and the storefront key test.
@@ -120,4 +122,31 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"store": info, "keyKind": c.Kind})
+}
+
+// LookupRoute serves GET /stores/{slug} (no key, no login): the platform store at
+// kokoorders.online/store/<slug> reads the store's name and public key from its link name, then
+// calls the storefront routes with that key. Limited per visitor address so names are not crawled.
+func (h *Handler) LookupRoute(r chi.Router, limiter ratelimit.Limiter) {
+	r.Get("/stores/{slug}", func(w http.ResponseWriter, r *http.Request) {
+		// Public data (a name and a public key), readable by any site.
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		if limiter != nil {
+			if ok, _, retry, err := limiter.Allow(r.Context(), "store-lookup:"+r.RemoteAddr, 120, time.Minute); err == nil && !ok {
+				w.Header().Set("Retry-After", retryAfter(retry))
+				httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة، حاول بعد قليل.", nil)
+				return
+			}
+		}
+		p, err := h.store.BySlug(r.Context(), chi.URLParam(r, "slug"))
+		if errors.Is(err, ErrStoreNotFound) {
+			httpx.Error(w, http.StatusNotFound, "store_not_found", "هذا المتجر غير موجود.", nil)
+			return
+		}
+		if err != nil {
+			httpx.Internal(w)
+			return
+		}
+		httpx.JSON(w, http.StatusOK, p)
+	})
 }

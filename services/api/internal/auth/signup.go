@@ -127,6 +127,8 @@ func validateSignup(req *registerReq) map[string]string {
 	}
 	if !slugRe.MatchString(req.StoreSlug) {
 		fields["storeSlug"] = "رابط المتجر يجب أن يكون أحرفًا إنجليزية وأرقامًا وشرطات فقط."
+	} else if reservedSlugs[req.StoreSlug] {
+		fields["storeSlug"] = "هذا الرابط محجوز، اختر رابطًا آخر."
 	}
 	if req.Name == "" {
 		fields["name"] = "اكتب اسم المالك."

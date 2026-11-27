@@ -115,14 +115,20 @@ the whole order flow work for every store without any extra work on the store's 
   checkouts.
 
 ### S3. koko's own store (the starter store)
-- Status (2026-11-26): done locally, not deployed. The store reads and orders only through the
-  S2 routes (`src/koko/`, `src/services/`, `src/components/cart|product|order/`); PocketBase and
-  Gemini removed, type check clean, tried end to end on the local API. Still open: serving it
-  under `kokoorders.online/<slug>` and HTML titles for search engines, the store style settings,
-  and turning the fixed BigBoyz home sections into data (with S3b).
+- Status (2026-11-27): the store reads and orders only through the S2 routes (`src/koko/`,
+  `src/services/`, `src/components/cart|product|order/`); PocketBase and Gemini removed. One build
+  serves every merchant (owner decision 7 below): it reads the store's link name from
+  `kokoorders.online/store/<slug>/`, gets the store's public key from `GET /api/v1/stores/{slug}`
+  and keeps cart and last order per store in the browser. Still open: HTML titles for search
+  engines, the store style settings, and turning the fixed BigBoyz home sections into data (S3b).
 - The store is `apps/storefront` (owner, 2026-11-26): the owner's existing store, copied from
-  `D:/EGY-ORDER/website` (React 19, Vite, Tailwind 4; the BigBoyz RC store). It is koko's main
-  store design, served at `kokoorders.online/<slug>` and on custom domains.
+  `D:/EGY-ORDER/website` (React 19, Vite, Tailwind 4; the BigBoyz RC store). It is the platform's
+  default store for every merchant (owner, 2026-11-27), served at `kokoorders.online/store/<slug>`
+  and later on custom domains (S7).
+- `kokoorders.online/` is koko's own intro page (owner, 2026-11-27): for now a very simple static
+  page (`apps/landing/index.html`: what koko offers, "plans announced soon", sign-up link to
+  `dashboard.kokoorders.online/?signup=1`). A full marketing page with plans is a later piece,
+  built only when the owner asks.
 - As copied it talks to PocketBase on another server (`src/services/pocketbase.ts`, a fixed
   address) and carries an unused Gemini dependency. S3 replaces every file in `src/services/`
   with calls to the S2 public routes, removes PocketBase and Gemini, and turns the BigBoyz RC
@@ -137,7 +143,11 @@ the whole order flow work for every store without any extra work on the store's 
   2026-11-27, and the deploy copies them from the local checkout.
 - The dashboard's store settings (name, logo, announcement, policies, store on/off, style font,
   corners and buttons) change the store live.
-- Deploy: a new service behind nginx; the deploy script builds it with the API and dashboard.
+- Deploy: `bash deploy/deploy-storefront.sh` builds the store once (base `/store/`) and uploads it
+  with the intro page to `/var/www/koko/web` (nginx: `/` intro, `/store/` the store, `/api/` and
+  `/pay/` unchanged). Store links are `kokoorders.online/store/<slug>` (sign-up and migration
+  `0025`); sign-up refuses reserved names (assets, images, fonts, api, pay, admin, dashboard, ...).
+  The API accepts browser calls from `STORE_HOST` (default kokoorders.online) for every store.
 
 ### S3b. Themes (owner, 2026-11-26)
 - The 144 themes in `themes-bundle/` (bought with permission) become koko store themes. Each
@@ -242,6 +252,10 @@ the whole order flow work for every store without any extra work on the store's 
 - The merchant adds a domain in Settings (the CNAME card already exists); the server checks it,
   issues a certificate automatically and routes it to the store. Works for koko's store and for
   allowed origins of an external store.
+- With the shared store build, a custom domain is served by the same build: the server recognizes
+  the store from the request host (a host-to-store lookup next to `GET /api/v1/stores/{slug}`),
+  and the domain is added to that store's allowed addresses. DNS for kokoorders.online is on
+  Cloudflare, which also suits subdomains (`<slug>.kokoorders.online`) if wanted later.
 
 ### S8. Ready plugins (after S6 is stable)
 - WooCommerce plugin, then a Shopify app: send their orders and carts into koko so they go through
@@ -268,6 +282,10 @@ S8 is last.
    the merchant's own AI tool (ChatGPT, Claude, Gemini...) through a koko MCP server (S3c); or a
    custom style made by the koko team on request. No AI assistant inside the dashboard and no
    manual section editor.
+7. Store links (2026-11-27): the store in `apps/storefront` is the platform's default store for
+   every merchant, one build for all, at `kokoorders.online/store/<slug>` (the link name chosen at
+   sign-up). `kokoorders.online/` is koko's intro page (very simple for now; a full page with
+   plans and sign-up later, when the owner asks).
 
 ## Not in this plan
 

@@ -15,6 +15,13 @@ import (
 
 var slugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$`)
 
+// reservedSlugs are names a store link cannot take: the shared store build keeps its own files
+// under kokoorders.online/store/ (assets, images, fonts), and a few names would mislead customers.
+var reservedSlugs = map[string]bool{
+	"assets": true, "images": true, "fonts": true, "icons": true, "static": true,
+	"api": true, "admin": true, "dashboard": true, "pay": true, "store": true, "koko": true,
+}
+
 // Handler serves authentication, tenant registration, employees, and owner PIN endpoints.
 type Handler struct {
 	store   Store

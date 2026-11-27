@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>koko | متجرك وطلباتك في مكان واحد</title>
+  <meta name="description" content="koko منصة تعطيك متجرًا جاهزًا على رابط باسمك، وتدير منها الطلبات والتأكيد على واتساب والتحويلات والشحن والمرتجعات." />
+  <meta name="theme-color" content="#00A844" />
+  <style>
+    /* koko's intro page: one static file, served at kokoorders.online/ (deploy/deploy-storefront.sh). */
+    :root {
+      --bg: #E9EDF2; --surface: #FFFFFF; --soft: #F1F4F7; --border: #C5CED9;
+      --text: #17212F; --text-2: #526174; --muted: #68778A;
+      --brand: #00A844; --brand-hover: #008F3A; --brand-soft: #E5F5EB; --brand-text: #007E33;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif; line-height: 1.7;
+    }
+    .wrap { width: min(100% - 32px, 1080px); margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+    .logo { font-size: 28px; font-weight: 800; color: var(--brand); letter-spacing: -0.5px; }
+    .btn {
+      display: inline-block; padding: 12px 22px; border-radius: 12px; font-weight: 700; text-decoration: none;
+      background: var(--brand); color: #fff; transition: background-color .15s;
+    }
+    .btn:hover { background: var(--brand-hover); }
+    .btn.light { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn.light:hover { background: var(--soft); }
+    .hero {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 48px 32px; text-align: center; margin-top: 8px;
+    }
+    .tag { display: inline-block; background: var(--brand-soft); color: var(--brand-text); border-radius: 8px; padding: 4px 12px; font-size: 14px; font-weight: 700; }
+    h1 { font-size: clamp(28px, 5vw, 44px); margin: 16px 0 8px; line-height: 1.3; }
+    .lead { color: var(--text-2); font-size: 18px; max-width: 640px; margin: 0 auto 28px; }
+    .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    h2 { font-size: 24px; margin: 48px 0 16px; text-align: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 20px; }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0; color: var(--text-2); font-size: 15px; }
+    .num { width: 32px; height: 32px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-text); display: flex; align-items: center; justify-content: center; font-weight: 800; margin-bottom: 10px; }
+    .plans { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 28px; text-align: center; color: var(--text-2); }
+    footer { color: var(--muted); font-size: 14px; text-align: center; padding: 40px 0 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">koko</div>
+      <a class="btn light" href="https://dashboard.kokoorders.online/">تسجيل الدخول</a>
+    </header>
+
+    <section class="hero">
+      <span class="tag">منصة للتجار في مصر</span>
+      <h1>متجرك وطلباتك في مكان واحد</h1>
+      <p class="lead">افتح متجرًا جاهزًا على رابط باسمك، وتابع كل طلب من لحظة الشراء حتى التسليم: التأكيد، والتحويلات، والشحن، والمرتجعات.</p>
+      <div class="actions">
+        <a class="btn" href="https://dashboard.kokoorders.online/?signup=1">افتح متجرك الآن</a>
+        <a class="btn light" href="#features">اعرف أكثر</a>
+      </div>
+    </section>
+
+    <h2 id="features">ماذا تقدم koko؟</h2>
+    <div class="grid">
+      <div class="card"><div class="num">1</div><h3>متجر جاهز</h3><p>متجر كامل على رابط kokoorders.online/store/اسم-متجرك بمنتجاتك وأقسامك وأسعارك.</p></div>
+      <div class="card"><div class="num">2</div><h3>تأكيد الطلبات على واتساب</h3><p>رسالة تأكيد للعميل على واتساب، ويرد برقم واحد لتأكيد الطلب أو إلغائه.</p></div>
+      <div class="card"><div class="num">3</div><h3>تحويلات المحافظ</h3><p>الدفع عند الاستلام، أو تحويل كامل، أو دفع جزئي والباقي عند الاستلام، مع مطابقة التحويل برقم العملية.</p></div>
+      <div class="card"><div class="num">4</div><h3>الشحن والمرتجعات</h3><p>أسعار الشحن لكل محافظة، والتحصيلات، والرفض والاسترجاع والاستبدال في مكان واحد.</p></div>
+    </div>
+
+    <h2>الخطط والأسعار</h2>
+    <div class="plans">تُعلن الخطط قريبًا. يمكنك فتح متجرك الآن وتجربة المنصة.</div>
+
+    <footer>koko • kokoorders.online</footer>
+  </div>
+</body>
+</html>

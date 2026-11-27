@@ -83,3 +83,35 @@ func TestStoreKeyLifecycle(t *testing.T) {
 		t.Fatalf("info: %+v %v", info, err)
 	}
 }
+
+// The platform store opens a store from its link name: the lookup makes the public key the first
+// time and returns the same one after; an unknown name is not found; the platform address is
+// accepted for every store next to its own addresses.
+func TestStoreBySlug(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	slug := "slug-" + suffix
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, slug, "المالك", slug+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	s.AllowPlatform("https://www.KokoOrders.online/store/")
+
+	p, err := s.BySlug(ctx, strings.ToUpper(slug))
+	if err != nil || p.Slug != slug || !strings.HasPrefix(p.PublicKey, "pk_live_") {
+		t.Fatalf("by slug: %+v %v", p, err)
+	}
+	again, _ := s.BySlug(ctx, slug)
+	if again.PublicKey != p.PublicKey {
+		t.Fatal("a second lookup made another public key")
+	}
+	if _, err := s.BySlug(ctx, "no-such-"+suffix); !errors.Is(err, ErrStoreNotFound) {
+		t.Fatalf("unknown slug: %v", err)
+	}
+	c, err := s.Verify(ctx, p.PublicKey)
+	if err != nil || c.TenantID != u.TenantID || !Allowed("https://kokoorders.online", c.Origins) || Allowed("https://evil.example", c.Origins) {
+		t.Fatalf("platform origin: %+v %v", c, err)
+	}
+}

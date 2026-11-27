@@ -89,7 +89,7 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 		return User{}, err
 	}
 
-	storeJSON := fmt.Sprintf(`{"active":true,"name":%q,"link":"kokoorders.online/%s"}`, storeName, storeSlug)
+	storeJSON := fmt.Sprintf(`{"active":true,"name":%q,"link":"kokoorders.online/store/%s"}`, storeName, storeSlug)
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO store_settings (tenant_id, store) VALUES ($1, $2::jsonb)`,
 		tenantID, storeJSON,

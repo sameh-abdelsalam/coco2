@@ -1,10 +1,11 @@
 // Orders after checkout: the customer's tracking view and the transfer's transaction number.
 // The last order placed in this browser is kept with its phone, so the order page opens at once.
 
+import { storageKey } from '../koko/paths';
 import { koko } from '../koko/client';
 import type { OrderResult, TrackedOrder } from '../koko/types';
 
-const LAST_ORDER_KEY = 'koko_last_order';
+const LAST_ORDER_KEY = storageKey('koko_last_order');
 
 export interface PlacedOrder {
   result: OrderResult;

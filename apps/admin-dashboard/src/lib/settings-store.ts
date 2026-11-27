@@ -155,7 +155,7 @@ export const settingsStore = createCollection<StoreSettings>([
     store: {
       active: true,
       name: 'متجر النور للأزياء',
-      link: 'kokoorders.online/shop-jinhyt',
+      link: 'kokoorders.online/store/shop-jinhyt',
       bio: '',
       announcementEnabled: false,
       announcement: '',

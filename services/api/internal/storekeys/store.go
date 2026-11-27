@@ -66,9 +66,54 @@ type Caller struct {
 	Origins  []string
 }
 
-type Store struct{ pool *pgxpool.Pool }
+type Store struct {
+	pool *pgxpool.Pool
+	// platformHosts serve every store (kokoorders.online/store/<slug>), so their browser calls are
+	// accepted for any store, on top of the store's own addresses.
+	platformHosts []string
+}
 
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+// AllowPlatform adds the platform's own store address(es) to every store's allowed addresses.
+func (s *Store) AllowPlatform(hosts ...string) {
+	for _, h := range hosts {
+		if n, err := NormalizeHost(h); err == nil && n != "" {
+			s.platformHosts = append(s.platformHosts, n)
+		}
+	}
+}
+
+// PublicStore is what the platform store needs to open a store from its link name.
+type PublicStore struct {
+	Name      string `json:"name"`
+	Slug      string `json:"slug"`
+	PublicKey string `json:"publicKey"`
+}
+
+// ErrStoreNotFound is a link name that is no active store.
+var ErrStoreNotFound = errors.New("store not found")
+
+// BySlug finds an active store by its link name and returns its public key, making the key the
+// first time (a public key is safe to show; it only opens the store's public routes).
+func (s *Store) BySlug(ctx context.Context, slug string) (PublicStore, error) {
+	var tid uuid.UUID
+	p := PublicStore{}
+	err := s.pool.QueryRow(ctx, `SELECT id, name, slug FROM tenants WHERE slug = $1 AND status = 'active'`,
+		strings.ToLower(strings.TrimSpace(slug))).Scan(&tid, &p.Name, &p.Slug)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return PublicStore{}, ErrStoreNotFound
+	}
+	if err != nil {
+		return PublicStore{}, err
+	}
+	c, err := s.Connection(ctx, tid)
+	if err != nil {
+		return PublicStore{}, err
+	}
+	p.PublicKey = c.PublicKey.Display
+	return p, nil
+}
 
 func hash(key string) []byte {
 	h := sha256.Sum256([]byte(key))
@@ -277,6 +322,7 @@ func (s *Store) Verify(ctx context.Context, key string) (Caller, error) {
 			return err
 		}
 		c.Origins, err = origins(ctx, tx, tid)
+		c.Origins = append(c.Origins, s.platformHosts...)
 		return err
 	})
 	return c, err

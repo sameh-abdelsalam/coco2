@@ -27,6 +27,9 @@ type Config struct {
 	PublicURL string
 	// PayURL is where customers open their payment page (orders.SetPayURL).
 	PayURL string
+	// StoreHost serves every store at <host>/store/<slug> (the platform's own store build); the
+	// store routes accept browser calls from it for any store without per-store setup.
+	StoreHost string
 	// Images is the object storage for product and category images (Cloudflare R2, storefront
 	// plan S1b). Uploads answer "not set up" while it is empty.
 	Images ImagesConfig
@@ -63,6 +66,7 @@ func Load() (Config, error) {
 		JWTTTL:      envDuration("JWT_TTL", 24*time.Hour),
 		PublicURL:   envOr("PUBLIC_URL", "https://dashboard.kokoorders.online"),
 		PayURL:      envOr("PAY_URL", "https://kokoorders.online/pay/"),
+		StoreHost:   strings.ToLower(envOr("STORE_HOST", "kokoorders.online")),
 		Images: ImagesConfig{
 			Endpoint:  strings.TrimRight(envOr("R2_ENDPOINT", ""), "/"),
 			AccessKey: envOr("R2_IMAGES_ACCESS_KEY_ID", ""),

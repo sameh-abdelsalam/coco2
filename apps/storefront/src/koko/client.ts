@@ -2,7 +2,8 @@
 // (X-Store-Key); errors come back as KokoError with the API's Arabic message and field errors.
 
 const BASE_URL = (import.meta.env.VITE_KOKO_API_URL || '/api/v1').replace(/\/$/, '');
-const STORE_KEY = import.meta.env.VITE_KOKO_STORE_KEY || '';
+// A fixed key from the build, or the key found from the store's link name at start-up.
+let storeKey = import.meta.env.VITE_KOKO_STORE_KEY || '';
 
 export class KokoError extends Error {
   status: number;
@@ -20,7 +21,7 @@ export class KokoError extends Error {
 const NETWORK_ERROR = 'تعذر الاتصال بالمتجر، تحقق من الإنترنت وحاول مرة أخرى.';
 
 async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { 'X-Store-Key': STORE_KEY };
+  const headers: Record<string, string> = { 'X-Store-Key': storeKey };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   let res: Response;
@@ -52,5 +53,18 @@ export const koko = {
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
 };
 
-/** True when the store was built without a key (nothing can load). */
-export const hasStoreKey = () => STORE_KEY !== '';
+export const hasStoreKey = () => storeKey !== '';
+
+/** The store's name and public key from its link name (GET /api/v1/stores/{slug}, no key needed). */
+export async function findStore(slug: string): Promise<{ name: string; slug: string; publicKey: string }> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}/stores/${encodeURIComponent(slug)}`);
+  } catch {
+    throw new KokoError(0, 'network', NETWORK_ERROR);
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new KokoError(res.status, data?.code || 'error', data?.error || 'تعذر فتح المتجر.');
+  storeKey = data.publicKey;
+  return data;
+}

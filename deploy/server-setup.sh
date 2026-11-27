@@ -181,7 +181,8 @@ server {
     location /.well-known/acme-challenge/ { root /var/www/html; }
     location / { return 301 https://$host$request_uri; }
 }
-# Central API (storefronts and integrations use kokoorders.online/api/)
+# Central API (storefronts and integrations use kokoorders.online/api/), koko's intro page at /,
+# and the one platform store for every merchant at /store/<slug>/ (deploy/deploy-storefront.sh).
 server {
     listen 443 ssl; listen [::]:443 ssl; http2 on;
     server_name kokoorders.online www.kokoorders.online;
@@ -190,9 +191,11 @@ server {
     include /etc/letsencrypt/options-ssl-nginx.conf;
     include /etc/nginx/snippets/koko-headers.conf;
     include /etc/nginx/snippets/koko-api.conf;
-    root /var/www/koko/store;
-    location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/koko-headers.conf; }
-    location / { try_files $uri /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+    root /var/www/koko/web;
+    location ^~ /store/assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/koko-headers.conf; }
+    location ^~ /store/ { try_files $uri /store/index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+    location = / { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+    location / { return 404; }
 }
 # Merchant dashboard (static Vite build) + the same API
 server {

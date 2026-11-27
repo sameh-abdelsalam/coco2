@@ -188,11 +188,12 @@ managers with unlink, and the audit log (10 a page).
 ### 4.0 Store keys and connection (implemented 2026-11-26, storefront plan S1)
 
 Every storefront request carries `X-Store-Key`:
-- Public key `pk_live_...`: safe in a browser. A request with an `Origin` header passes only when the origin's host (with or without `www.`) is in the store's allowed addresses; the answer then carries `Access-Control-Allow-Origin`. Without `Origin` (a server or curl) it passes.
+- Public key `pk_live_...`: safe in a browser. A request with an `Origin` header passes only when the origin's host (with or without `www.`) is in the store's allowed addresses, or is the platform's store host (`STORE_HOST`, default `kokoorders.online`, accepted for every store); the answer then carries `Access-Control-Allow-Origin`. Without `Origin` (a server or curl) it passes.
 - Secret key `sk_live_...`: a store's own server only; refused with `403 secret_key_in_browser` when an `Origin` header is present.
 - Preflight `OPTIONS` (no key) is answered `204` for any origin with the allowed methods and headers (`Content-Type, X-Store-Key, Idempotency-Key`); the real request is checked as above.
 - Errors: `401 store_key_missing`, `401 store_key_invalid` (wrong or stopped key), `403 origin_not_allowed`, `429 rate_limited` with `Retry-After` (1200 requests a minute per store).
 - `GET /api/v1/storefront/ping` → `{"store": {"name", "slug"}, "keyKind": "public" | "secret"}`: lets a store, or the dashboard's test button, check its key.
+- `GET /api/v1/stores/{slug}` (no key, no login; implemented 2026-11-27) → `{"name", "slug", "publicKey"}`: the platform store at `kokoorders.online/store/<slug>` finds the store from its link name and then calls the routes above with that key. The public key is made the first time. `404 store_not_found` for an unknown name or a store that is not active (`tenants.status`); 120 requests a minute per visitor address; readable by any site (`Access-Control-Allow-Origin: *`).
 
 Owner-only admin routes:
 - `GET /api/v1/admin/store-connection` → `{publicKey, secretKeys[], origins[]}` (the public key is made on the first call). A key: `{id, kind, name, display, createdAt, lastUsedAt}`.

@@ -115,6 +115,7 @@ func main() {
 	teamHandler := team.NewHandler(pool)
 	// Any store, in any language, reaches koko with its key (storefront plan S1).
 	storeKeys := storekeys.NewStore(pool)
+	storeKeys.AllowPlatform(cfg.StoreHost) // every store is served at <StoreHost>/store/<slug>
 	storeKeysHandler := storekeys.NewHandler(storeKeys)
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
 	storefrontHandler := storefront.NewHandler(storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore), limiter)
@@ -161,6 +162,8 @@ func main() {
 		r.Post("/auth/signup/verify", authHandler.SignupVerify)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
+		// The platform store opens a store from its link name (kokoorders.online/store/<slug>).
+		storeKeysHandler.LookupRoute(r, limiter)
 
 		// The stores' door: recognized by X-Store-Key, browsers only from the store's addresses.
 		r.Route("/storefront", func(r chi.Router) {

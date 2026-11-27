@@ -17,7 +17,8 @@ import { notify } from '@/lib/notify';
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const session = useSession();
   const [ready, setReady] = useState(false);
-  const [signingUp, setSigningUp] = useState(false);
+  // koko's intro page links to the dashboard with ?signup=1 to open the sign-up screen first.
+  const [signingUp, setSigningUp] = useState(() => new URLSearchParams(window.location.search).has('signup'));
   const signedIn = session.status === 'signedIn';
 
   useEffect(() => {
