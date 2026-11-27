@@ -1,42 +1,30 @@
-import { RecordNo, OrderLink } from '@/components/data-table/record-no';
-import { numberMatches, urlSearch } from '@/lib/record-numbers';
+import { urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { RemitDialog } from './RemitDialog';
 import { CarrierAccountsCard } from './CarrierAccountsCard';
 import { useNavigate } from 'react-router-dom';
-import { Banknote, Building2, Download, Eye, HandCoins } from 'lucide-react';
-import { cn } from 'cn';
+import { Banknote, Building2, Download, HandCoins } from 'lucide-react';
 import {
-  AccordionFields,
   ConfirmDialog,
   DataTableToolbar,
   FloatingActionBar,
   SelectionCheckbox,
   exportToCsv,
-  selectedRowClass,
   useActiveFilters,
   useRowSelection,
-  type CsvColumn,
   type TableAction,
   useRowAccordion,
 } from '@/components/data-table';
-import { AccordionCell, DETAILS_ROW, FiltersCard, Stat, StatusTabs, TablePagination, rowClass } from '@/components/common/ModulePage';
+import { FiltersCard, Stat, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { COLLECTION_STATUSES, collectionsStore, netAmount, type CollectionItem, type CollectionStatus } from '@/lib/collections-store';
+import { COLLECTION_STATUSES, collectionsStore, netAmount, type CollectionItem } from '@/lib/collections-store';
 import { resolveShort } from '@/lib/api/collections-api';
 import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
 import { currentActor } from '@/components/common/PinGate';
 import { recordRemittance } from '@/lib/order-flow/engine';
-
-const PAGE_SIZE = 10;
-const statusOf = (id: CollectionStatus) => COLLECTION_STATUSES.find((s) => s.id === id)!;
-
-const actionBtn = (primary: boolean) =>
-  cn('motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer', primary ? 'bg-[#00A844] text-white border-transparent' : 'bg-white text-[#17212F] border-[#C5CED9]');
-const dateLabel = (iso?: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : '');
-
-type Panel = 'amount' | 'status';
+import { COLLECTION_CSV_COLUMNS, PAGE_SIZE, matchesCollection, type CollectionPanel } from './collections-list-config';
+import { CollectionRow } from './CollectionRow';
 
 /**
  * Cash-on-delivery money held by shipping companies and couriers until they remit it.
@@ -51,7 +39,7 @@ export const CollectionsManagementPage: React.FC = () => {
   const [holderFilter, setHolderFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('all');
-  const { open: expanded, isOpen, toggle } = useRowAccordion<Panel>();
+  const { open: expanded, isOpen, toggle } = useRowAccordion<CollectionPanel>();
   const [page, setPage] = useState(1);
   /** Orders the remittance window is open for: the selected ones, or one row from its actions. */
   const [remitItems, setRemitItems] = useState<CollectionItem[] | null>(null);
@@ -73,16 +61,10 @@ export const CollectionsManagementPage: React.FC = () => {
     setActiveTab('all');
   };
 
-  const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return items.filter((c) => {
-      if (activeTab !== 'all' && c.status !== activeTab) return false;
-      if (holderFilter !== 'all' && c.holder !== holderFilter) return false;
-      if (typeFilter !== 'all' && c.holderType !== typeFilter) return false;
-      if (q && !numberMatches(c.remittanceNumber, q) && !c.orderNumber.toLowerCase().includes(q) && !c.customerName.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [items, activeTab, holderFilter, typeFilter, searchQuery]);
+  const filtered = useMemo(
+    () => items.filter((c) => matchesCollection(c, { tab: activeTab, holder: holderFilter, type: typeFilter, search: searchQuery })),
+    [items, activeTab, holderFilter, typeFilter, searchQuery],
+  );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -101,19 +83,7 @@ export const CollectionsManagementPage: React.FC = () => {
   // Bulk remittance: only money that is collected and not yet remitted.
   const remittable = selection.selectedRows.filter((c) => c.status === 'held');
 
-  const csv: CsvColumn<CollectionItem>[] = [
-    { header: 'رقم الطلب', value: (c) => c.orderNumber },
-    { header: 'العميل', value: (c) => c.customerName },
-    { header: 'الجهة', value: (c) => c.holder },
-    { header: 'المبلغ المحصَّل', value: (c) => c.amount },
-    { header: 'الرسوم', value: (c) => c.fees },
-    { header: 'الصافي', value: (c) => netAmount(c) },
-    { header: 'الحالة', value: (c) => statusOf(c.status).label },
-    { header: 'تاريخ التحصيل', value: (c) => c.collectedAt ?? '' },
-    { header: 'تاريخ التوريد', value: (c) => c.remittedAt ?? '' },
-    { header: 'رقم التوريد', value: (c) => c.remittanceNumber ?? '' },
-    { header: 'مرجع التوريد', value: (c) => c.remittanceRef ?? '' },
-  ];
+  const csv = COLLECTION_CSV_COLUMNS;
   const stamp = () => new Date().toISOString().slice(0, 10);
 
   /** Closes a short remittance: the missing money arrived (a remittance line), or it becomes the holder's fees. */
@@ -136,7 +106,6 @@ export const CollectionsManagementPage: React.FC = () => {
   const filterActions: TableAction[] = [
     { id: 'export-filtered', label: `تصدير كل النتائج (${filtered.length})`, icon: Download, onRun: () => exportToCsv(filtered, csv, `collections-filtered-${stamp()}`) },
   ];
-
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
@@ -215,97 +184,21 @@ export const CollectionsManagementPage: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              pageRows.map((c) => {
-                const st = statusOf(c.status);
-                return (
-                  <React.Fragment key={c.id}>
-                    <tr aria-selected={selection.isSelected(c.id)} className={rowClass(selection.isSelected(c.id), isOpen(c.id), selectedRowClass)}>
-                      <td className="py-3 px-1 align-middle">
-                        <SelectionCheckbox state={selection.isSelected(c.id)} onChange={() => selection.toggle(c.id)} label={`تحديد ${c.orderNumber}`} />
-                      </td>
-                      <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#17212F] whitespace-nowrap"><OrderLink orderNumber={c.orderNumber} />{c.remittanceNumber && <RecordNo number={c.remittanceNumber} />}</td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.customerName}</td>
-                      <td className="py-3 px-1.5 align-middle">
-                        <span className="block font-bold text-[#17212F]">{c.holder}</span>
-                        <span className="block text-[10px] text-[#526174] mt-0.5">{c.holderType === 'company' ? 'شركة شحن' : 'مندوب المتجر'}</span>
-                      </td>
-                      <td className="py-3 px-1 align-middle whitespace-nowrap">
-                        <AccordionCell open={isOpen(c.id, 'amount')} onClick={() => toggle(c.id, 'amount')} title="تفاصيل المبلغ">
-                          <span className="font-bold text-[#17212F]">{money(netAmount(c))}</span>
-                        </AccordionCell>
-                      </td>
-                      <td className="py-3 px-1.5 align-middle text-[#526174] whitespace-nowrap">{dateLabel(c.collectedAt) || '-'}</td>
-                      <td className="py-3 px-1 align-middle">
-                        <AccordionCell open={isOpen(c.id, 'status')} onClick={() => toggle(c.id, 'status')} title="الإجراءات">
-                          <span className={cn('font-bold leading-tight', st.color)}>{st.label}</span>
-                        </AccordionCell>
-                      </td>
-                      <td className="py-3 px-2 align-middle whitespace-nowrap">
-                        {c.orderId ? (
-                          <button type="button" onClick={() => navigate(`/orders/${c.orderId}/edit`)} title="فتح الطلب" aria-label={`فتح الطلب ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#17212F] border border-[#C5CED9] cursor-pointer">
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-                        ) : (
-                          <span className="text-[#68778A]">-</span>
-                        )}
-                      </td>
-                    </tr>
-                    {isOpen(c.id) && (
-                      <tr className={DETAILS_ROW}>
-                        <td colSpan={8} className="px-3 py-2.5">
-                          <div className="w-0 min-w-full">
-                            {expanded?.panel === 'amount' && (
-                              <AccordionFields
-                                fields={[
-                                  { label: 'المحصَّل من العميل', value: money(c.amount) },
-                                  { label: 'رسوم الجهة', value: money(c.fees) },
-                                  { label: 'الصافي لك', value: money(netAmount(c)) },
-                                  { label: 'تاريخ التوريد', value: dateLabel(c.remittedAt) },
-                                  { label: 'رقم التوريد', value: c.remittanceNumber },
-                                  { label: 'مرجع التوريد', value: c.remittanceRef },
-                                ]}
-                              />
-                            )}
-                            {expanded?.panel === 'status' && (
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
-                                <span className="shrink-0 font-bold text-[#526174]">
-                                  {c.status === 'out_for_delivery'
-                                    ? 'يتحول إلى «محصَّل» تلقائيًا عند تسجيل توصيل الطلب.'
-                                    : c.status === 'held'
-                                      ? `${money(netAmount(c))} لدى ${c.holder}، بانتظار التوريد.`
-                                      : c.status === 'short'
-                                        ? `وصل ناقصًا ${money(c.shortAmount ?? 0)}، قيد المطالبة مع ${c.holder}.`
-                                        : `تم التوريد في ${dateLabel(c.remittedAt)}.`}
-                                </span>
-                                {c.status === 'held' && (
-                                  <button type="button" onClick={() => setRemitItems([c])} className={actionBtn(true)}>
-                                    تسجيل توريد هذا المبلغ
-                                  </button>
-                                )}
-                                {c.status === 'short' && (
-                                  <>
-                                    <button type="button" onClick={() => setSettling({ c, arrived: true })} className={actionBtn(true)}>
-                                      وصل المبلغ الناقص
-                                    </button>
-                                    <button type="button" onClick={() => setSettling({ c, arrived: false })} className={actionBtn(false)}>
-                                      احتسابه رسومًا
-                                    </button>
-                                  </>
-                                )}
-                                {c.orderId && (
-                                  <button type="button" onClick={() => navigate(`/orders/${c.orderId}`)} className={actionBtn(false)}>
-                                    فتح الطلب
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })
+              pageRows.map((c) => (
+                <CollectionRow
+                  key={c.id}
+                  c={c}
+                  selected={selection.isSelected(c.id)}
+                  onSelect={() => selection.toggle(c.id)}
+                  isOpen={(panel) => isOpen(c.id, panel)}
+                  openPanel={expanded?.panel}
+                  onToggle={(panel) => toggle(c.id, panel)}
+                  onEditOrder={() => navigate(`/orders/${c.orderId}/edit`)}
+                  onOpenOrder={() => navigate(`/orders/${c.orderId}`)}
+                  onRemit={() => setRemitItems([c])}
+                  onSettle={(arrived) => setSettling({ c, arrived })}
+                />
+              ))
             )}
           </tbody>
         </table>

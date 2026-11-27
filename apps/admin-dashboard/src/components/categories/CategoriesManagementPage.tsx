@@ -1,53 +1,25 @@
-import { RecordNo } from '@/components/data-table/record-no';
-import { numberMatches, urlSearch } from '@/lib/record-numbers';
+import { urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Download, Eye, FolderTree, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { cn } from 'cn';
+import { Download, Eye, Plus, Trash2 } from 'lucide-react';
 import {
   ConfirmDialog,
   DataTableToolbar,
   FloatingActionBar,
   SelectionCheckbox,
   exportToCsv,
-  selectedRowClass,
   useActiveFilters,
   useRowSelection,
-  type CsvColumn,
   type TableAction,
 } from '@/components/data-table';
 import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/ModulePage';
-import { ModalOverlay } from '@/components/ui/modal-overlay';
-import { usePresence } from '@/hooks/use-presence';
 import { useCollection } from '@/lib/collection';
 import { categoriesStore, deleteCategories, type Category, type CategoryStatus } from '@/lib/categories-store';
 import { productsStore } from '@/lib/products-store';
 import { reportFailure } from '@/lib/api/records';
-import { STOCK_TEXT_COLOR, productPriceRange, productStock, stockStatusOf, type Product } from '@/lib/products-data';
-import { CURRENCY } from '@/lib/money';
-
-const PAGE_SIZE = 10;
-const getCategoryId = (c: Category) => c.id;
-
-const STATUSES: { id: CategoryStatus; label: string; color: string }[] = [
-  { id: 'published', label: 'ظاهرة في المتجر', color: 'text-[#007E33]' },
-  { id: 'hidden', label: 'مخفية', color: 'text-[#68778A]' },
-];
-const statusOf = (id: CategoryStatus) => STATUSES.find((s) => s.id === id)!;
-
-const priceLabel = (p: Product) => {
-  const { min, max } = productPriceRange(p);
-  return min === max ? `${min.toLocaleString('en-US')} ${CURRENCY}` : `${min.toLocaleString('en-US')} - ${max.toLocaleString('en-US')} ${CURRENCY}`;
-};
-
-const Thumb: React.FC<{ src?: string; alt: string }> = ({ src, alt }) =>
-  src ? (
-    <img src={src} alt={alt} className="w-9 h-9 rounded-icon object-cover border border-[#C5CED9] mx-auto" />
-  ) : (
-    <div className="w-9 h-9 rounded-icon bg-[#F1F4F7] border border-[#C5CED9] flex items-center justify-center mx-auto" aria-hidden="true">
-      <FolderTree className="w-4 h-4 text-[#68778A]" />
-    </div>
-  );
+import { PAGE_SIZE, STATUSES, categoryCsvColumns, getCategoryId, matchesCategory } from './categories-list-config';
+import { CategoryRow } from './CategoryRow';
+import { CategoryPreviewDialog } from './CategoryPreviewDialog';
 
 export const CategoriesManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -79,15 +51,10 @@ export const CategoriesManagementPage: React.FC = () => {
     setActiveTab('all');
   };
 
-  const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return categories.filter((c) => {
-      if (activeTab !== 'all' && c.status !== activeTab) return false;
-      if (statusFilter !== 'all' && c.status !== statusFilter) return false;
-      if (q && !numberMatches(c.number, q) && !c.name.toLowerCase().includes(q) && !c.slug.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [categories, activeTab, statusFilter, searchQuery]);
+  const filtered = useMemo(
+    () => categories.filter((c) => matchesCategory(c, activeTab, statusFilter, searchQuery)),
+    [categories, activeTab, statusFilter, searchQuery],
+  );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -95,12 +62,7 @@ export const CategoriesManagementPage: React.FC = () => {
 
   const selection = useRowSelection({ pageRows, availableRows: filtered, getId: getCategoryId });
 
-  const csvColumns: CsvColumn<Category>[] = [
-    { header: 'الفئة', value: (c) => c.name },
-    { header: 'الرابط', value: (c) => c.slug },
-    { header: 'عدد المنتجات', value: (c) => productsOf(c).length },
-    { header: 'الحالة', value: (c) => statusOf(c.status).label },
-  ];
+  const csvColumns = categoryCsvColumns((c) => productsOf(c).length);
   const stamp = () => new Date().toISOString().slice(0, 10);
 
   const selectionActions: TableAction[] = [
@@ -121,9 +83,6 @@ export const CategoriesManagementPage: React.FC = () => {
       onRun: () => exportToCsv(filtered, csvColumns, `categories-filtered-${stamp()}`),
     },
   ];
-
-  const viewPresence = usePresence(viewing);
-  const shown = viewPresence.value;
 
   const tabCount = (id: 'all' | CategoryStatus) => (id === 'all' ? categories.length : categories.filter((c) => c.status === id).length);
   const selectedProductsCount = selection.selectedRows.reduce((s, c) => s + productsOf(c).length, 0);
@@ -186,117 +145,20 @@ export const CategoriesManagementPage: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              pageRows.map((c) => {
-                const items = productsOf(c);
-                const expanded = expandedId === c.id;
-                return (
-                  <React.Fragment key={c.id}>
-                    <tr
-                      aria-selected={selection.isSelected(c.id)}
-                      className={cn(
-                        'transition-colors group cursor-default',
-                        selection.isSelected(c.id)
-                          ? selectedRowClass
-                          : expanded
-                            ? 'bg-[#E5F5EB] [&>td:first-child]:shadow-[inset_-3px_0_0_#00A844]'
-                            : '',
-                      )}
-                    >
-                      <td className="py-3 px-1 text-center align-middle">
-                        <SelectionCheckbox state={selection.isSelected(c.id)} onChange={() => selection.toggle(c.id)} label={`تحديد ${c.name}`} />
-                      </td>
-                      <td className="py-2 px-1.5 align-middle">
-                        <Thumb src={c.image} alt={c.name} />
-                      </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.name}<RecordNo number={c.number} /></td>
-                      <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#526174] whitespace-nowrap" dir="ltr">
-                        /{c.slug}
-                      </td>
-                      <td className="py-3 px-1 align-middle whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setExpandedId(expanded ? null : c.id)}
-                          aria-expanded={expanded}
-                          aria-controls={'cat-products-' + c.id}
-                          title="عرض منتجات الفئة"
-                          className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
-                        >
-                          <span className="font-bold text-[#17212F]">{items.length} منتج</span>
-                          <ChevronDown className={cn('w-3.5 h-3.5 text-[#526174] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#00A844]')} />
-                        </button>
-                      </td>
-                      <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', statusOf(c.status).color)}>{statusOf(c.status).label}</td>
-                      <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
-                        <div className="inline-flex items-center justify-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/categories/${c.id}/edit`)}
-                            title="تعديل الفئة"
-                            aria-label={`تعديل ${c.name}`}
-                            className="motion-micro p-1.5 rounded-icon bg-white text-[#17212F] border border-[#C5CED9] cursor-pointer shrink-0"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setViewing(c)}
-                            title="معاينة الفئة"
-                            aria-label={`معاينة ${c.name}`}
-                            className="motion-micro p-1.5 rounded-icon bg-white text-[#17212F] border border-[#C5CED9] cursor-pointer shrink-0"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleting(c)}
-                            title="حذف الفئة"
-                            aria-label={`حذف ${c.name}`}
-                            className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer shrink-0"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-
-                    {expanded && (
-                      <tr id={'cat-products-' + c.id} className="bg-[#F3FAF6] [&>td]:shadow-[inset_-3px_0_0_#00A844]">
-                        <td colSpan={7} className="px-3 py-2.5">
-                          {/* w-0 + min-w-full: the details never widen the table columns */}
-                          <div className="w-0 min-w-full">
-                            <div className="motion-enter w-full text-xs text-center">
-                              {items.length === 0 ? (
-                                <p className="py-2 text-[#68778A]">لا توجد منتجات في هذه الفئة.</p>
-                              ) : (
-                                <>
-                                  <div className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 text-[11px] text-[#526174] pb-2 mb-1 border-b border-[#00A844]/30">
-                                    {['الصورة', 'المنتج', 'كود المنتج', 'سعر البيع', 'المخزون'].map((h) => (
-                                      <span key={h} className="whitespace-nowrap">{h}</span>
-                                    ))}
-                                  </div>
-                                  {items.map((p) => {
-                                    const st = productStock(p);
-                                    const ss = stockStatusOf(st);
-                                    return (
-                                      <div key={p.id} className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#00A844]/15 last:border-b-0">
-                                        <Thumb src={p.image} alt={p.name} />
-                                        <span className="font-bold text-[#17212F]">{p.name}</span>
-                                        <span className="font-mono text-[11px] text-[#526174] break-all">{p.code}</span>
-                                        <span className="font-bold text-[#17212F] whitespace-nowrap">{priceLabel(p)}</span>
-                                        <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[ss])}>{ss === 'out_of_stock' ? 'نفد' : st}</span>
-                                      </div>
-                                    );
-                                  })}
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })
+              pageRows.map((c) => (
+                <CategoryRow
+                  key={c.id}
+                  c={c}
+                  items={productsOf(c)}
+                  selected={selection.isSelected(c.id)}
+                  onSelect={() => selection.toggle(c.id)}
+                  expanded={expandedId === c.id}
+                  onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
+                  onEdit={() => navigate(`/categories/${c.id}/edit`)}
+                  onView={() => setViewing(c)}
+                  onDelete={() => setDeleting(c)}
+                />
+              ))
             )}
           </tbody>
         </table>
@@ -360,52 +222,7 @@ export const CategoriesManagementPage: React.FC = () => {
         onCancel={() => setDeleting(null)}
       />
 
-      {viewPresence.mounted && (
-        <ModalOverlay>
-          <div data-state={viewPresence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
-            <div role="dialog" aria-modal="true" aria-labelledby="view-category-title" data-state={viewPresence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-lg w-full overflow-hidden">
-              <div className="p-5 border-b border-[#C5CED9] flex items-center justify-between bg-[#F1F4F7]">
-                <div className="flex items-center gap-3">
-                  <Thumb src={shown.image} alt={shown.name} />
-                  <div>
-                    <h3 id="view-category-title" className="text-base font-bold text-[#17212F]">{shown.name}</h3>
-                    <span className="text-xs text-[#526174] font-mono" dir="ltr">/{shown.slug}</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setViewing(null)}
-                  aria-label="إغلاق"
-                  className="w-8 h-8 rounded-icon bg-white hover:bg-[#F1F4F7] border border-[#C5CED9] flex items-center justify-center text-[#17212F] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="p-5 space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-3 p-3 rounded-container bg-[#F1F4F7] border border-[#C5CED9] text-center">
-                  <div>
-                    <span className="text-[#526174] block">المنتجات</span>
-                    <span className="font-bold text-[#17212F] block mt-0.5">{productsOf(shown).length} منتج</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526174] block">الحالة</span>
-                    <span className={cn('font-bold block mt-0.5', statusOf(shown.status).color)}>{statusOf(shown.status).label}</span>
-                  </div>
-                </div>
-                {shown.description && <p className="text-[#17212F] leading-relaxed">{shown.description}</p>}
-              </div>
-              <div className="p-4 border-t border-[#C5CED9] bg-[#F1F4F7] flex justify-end">
-                <button
-                  onClick={() => setViewing(null)}
-                  className="px-4 py-2 bg-white text-[#17212F] hover:bg-[#F1F4F7] border border-[#C5CED9] font-bold rounded-control cursor-pointer"
-                >
-                  إغلاق
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalOverlay>
-      )}
+      <CategoryPreviewDialog category={viewing} productsCount={(c) => productsOf(c).length} onClose={() => setViewing(null)} />
     </div>
   );
 };
