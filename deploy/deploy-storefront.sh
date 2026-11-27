@@ -34,6 +34,7 @@ grep -rq "Program Files" "$SRC/apps/storefront/dist" && { echo "Build has a Wind
 rm -rf .build/web && mkdir -p .build/web/store
 cp -r "$SRC/apps/storefront/dist/." .build/web/store/
 cp "$SRC/apps/landing/index.html" .build/web/index.html
+cp "$SRC/apps/landing/privacy.html" .build/web/privacy.html
 tar -C .build/web -czf .build/web.tgz .
 
 echo "Uploading"

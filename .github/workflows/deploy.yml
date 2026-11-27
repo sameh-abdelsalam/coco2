@@ -85,6 +85,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/web/store"
           cp -r dist/. "$RUNNER_TEMP/web/store/"
           cp "$GITHUB_WORKSPACE/apps/landing/index.html" "$RUNNER_TEMP/web/index.html"
+          cp "$GITHUB_WORKSPACE/apps/landing/privacy.html" "$RUNNER_TEMP/web/privacy.html"
           tar -C "$RUNNER_TEMP/web" -czf "$GITHUB_WORKSPACE/out/web.tgz" .
 
       - name: SSH access
