@@ -22,7 +22,6 @@ Rules:
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 
-- Off-server backups with a tested restore, and monitoring with alerts (remind the owner before real orders).
 - Stores: Liquid themes, then the remaining phases of `plans/handoffs/PLAN_storefront_2026-11-26.md`.
 - Order page on the API: the carrier picked before shipping and the "label printed" log line.
 - Cart recovery message settings on the API (`recoverySettingsStore`, lost on refresh today).

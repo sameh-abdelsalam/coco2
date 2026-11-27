@@ -123,7 +123,9 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
 - Google Drive (owner's account, set up 2026-11-27): Google Cloud project `koko-backup` with its own
   OAuth client (Desktop app), scope `drive.file`, rclone remotes `koko-gdrive` and `koko-offsite`
   (crypt; its password is only with the owner, and without it the Drive copies cannot be opened).
-  The config is `/root/.config/rclone/rclone.conf` on the server. While the OAuth app is in
+  The config is `/root/.config/rclone/rclone.conf` on the server. The OAuth app is In production
+  since 2026-11-27 (branding: kokoorders.online, privacy policy /privacy), so the sign-in no longer
+  ends after 7 days. Before that, while the OAuth app was in
   Testing mode Google ends the Drive sign-in every 7 days; the monitor then emails that no copy
   reached Drive for 26 hours, and `rclone config reconnect koko-gdrive:` on the owner's PC plus a
   new copy of the config to the server fixes it. Moving the app to Production stops this.
