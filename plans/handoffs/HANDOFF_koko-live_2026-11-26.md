@@ -1,5 +1,7 @@
 # Handoff: koko live on the server (2026-11-26)
 
+> **Status (checked 2026-11-27):** History. Replaced by `HANDOFF_storefront-s3-rewire_2026-11-26.md` and then by `docs/07_CURRENT_STATE.md`.
+
 The owner is switching to another account. This file is the starting point for the next session.
 Read `CLAUDE.md`, `AGENTS.md`, `docs/14_WORK_BOARD.md` and `docs/07_CURRENT_STATE.md` first.
 Reply to the owner in Arabic.

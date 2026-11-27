@@ -1,5 +1,7 @@
 # Plan: koko Go Backend (Phases 1–10)
 
+> **Status (checked 2026-11-27):** Replaced by `PLAN_orders_2026-11-26.md` (the backend was built and is live). Kept as history.
+
 **Date:** 2026-11-25
 **Status:** PLANNED
 **Context:** See `plans/handoffs/HANDOFF_koko-backend_2026-11-25.md`, `docs/02_REQUIREMENTS.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACTS.md`, and `docs/12_BACKEND_BUILD_PROMPT.md`.

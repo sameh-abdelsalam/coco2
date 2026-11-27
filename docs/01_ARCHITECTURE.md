@@ -1,6 +1,7 @@
 # 01. System Architecture & Technical Decisions
 
-> Target architecture. Only the merchant admin dashboard is built so far (see `07_CURRENT_STATE.md`).
+> The diagram below is the target for large scale. What runs today is in "Built today" right after it;
+> the live details are in `07_CURRENT_STATE.md` and `10_SERVER_ACCESS.md`.
 
 ---
 
@@ -58,6 +59,23 @@ flowchart TD
     RealtimeCentrifugo -->|Live SSE Alert| AdminDashboard
 ```
 
+### Built today (checked 2026-11-27)
+
+One server runs every part as its own service, so each can move to its own server later:
+
+| Target in the diagram | Built today |
+| --- | --- |
+| Storefronts on the Storefront API | One platform store (`apps/storefront`) for every merchant at `kokoorders.online/store/<slug>`; any other site connects with store keys (`X-Store-Key`, allowed addresses) |
+| Cloudflare edge | Not in front yet; nginx serves everything. Product images are in Cloudflare R2 |
+| API gateway (Go) | `koko-api` with chi, behind nginx (rate limits, uploads, SSE) |
+| Storefront, admin and ledger services | Packages in one Go binary with clear boundaries (`services/api/internal/*`); the money ledger is per order, in piasters |
+| Real-time engine (Centrifugo) | SSE from the API itself, fed by PostgreSQL `LISTEN/NOTIFY` so every API server sees every change |
+| Background workers (Asynq, Redis Streams) | `koko-worker` with timers over PostgreSQL rows and an outbox; Redis stream only for WhatsApp events |
+| Redis atomic inventory (Lua) | Stock held in PostgreSQL with row locks (see ADR-005) |
+| Redis sessions and rate limits | Stateless 24-hour JWT; rate limits and pending sign-ups in Redis |
+| PostgreSQL with RLS | PostgreSQL 18, every tenant table with forced row-level security |
+| WhatsApp | Koko Done (ADR-006) |
+
 ---
 
 ## Scale principle (binding, confirmed by the owner 2026-11-24)
@@ -76,7 +94,7 @@ The platform starts on a single server. The API, the queue workers, PostgreSQL a
 - **Off-server backups:** automatic database and file backups stored outside the server, with a tested restore, so losing the server never loses data.
 - **Basic monitoring and alerts:** an alert when the server is down, slow, or running out of disk or memory, because with one server any outage stops the whole platform.
 
-The components in the ADRs below (Redis, queues, the real-time engine, the ledger) stay part of the design. The order in which they are built and tuned is decided when the backend starts, after the frontend is done.
+The components in the ADRs below (Redis, queues, the real-time engine, the ledger) stay part of the design. "Built today" above shows which ones are built; the rest are added when load tests show the need.
 
 ## 2. Core Architectural Decisions (ADRs)
 
@@ -94,7 +112,7 @@ The components in the ADRs below (Redis, queues, the real-time engine, the ledge
 * **Justification:** Merchants have complete creative freedom (3D Canvas, WebGL, custom video feeds). High traffic on one store (e.g. Black Friday) has zero blast radius on other merchants.
 * **Update 2026-11-25 (owner):** koko is both the system and the store. There are no ready-made or automatic themes: each merchant's store style is made by hand by the koko team on request, on top of the central API. Store orders carry the ad source automatically from the store's tracking. This replaces the starter-store note below.
 * **Update 2026-11-26 (owner):** koko's main store is the owner's store in `apps/storefront`. Ready-made themes return: the 144 themes in `themes-bundle/` were bought with permission and become koko store themes, each one a design on top of the same storefront API (a merchant picks a theme; hand-made designs stay available on request).
-* **Starter store (confirmed by the owner, 2026-11-24):** every new merchant gets one ready-made store with a single fixed theme on the platform link (`kokoorders.online/<store>`), only so they can try the platform right away. The starter theme's colors are fixed; the dashboard's "store style" settings only change its font, corners and buttons. When a merchant wants their own site, it is built as a separate bespoke storefront and connected to their store through the Storefront API and their custom domain. The starter store and the bespoke stores read the same API.
+* **Now (2026-11-27):** every merchant's store is the one platform store at `kokoorders.online/store/<slug>` (replaces the 2026-11-24 "starter store" note). Merchants will shape it through themes they can fully edit (Liquid), and any own site connects with store keys. Plan: `plans/handoffs/PLAN_storefront_2026-11-26.md`.
 
 ### ADR-006: WhatsApp service (Koko Done)
 * **Status:** confirmed by the owner (2026-11-25).
@@ -104,7 +122,9 @@ The components in the ADRs below (Redis, queues, the real-time engine, the ledge
 ### ADR-004: Financial Ledger & Accounting System
 * **Decision:** Immutable Double-Entry Bookkeeping in PostgreSQL.
 * **Justification:** Financial balances are calculated from immutable debit/credit entries, avoiding floating-point bugs and race conditions (`UPDATE balance = balance + x`).
+* **Today:** each order has an append-only money ledger in integer piasters (`order_money_ledger`); payment status and amounts are computed from it. A store-wide double-entry ledger and financial reports are not built yet.
 
 ### ADR-005: Concurrency & Overselling Prevention
 * **Decision:** In-Memory Atomic Inventory Decrementing using Redis and Lua Scripting.
 * **Justification:** Redis executes Lua scripts atomically on a single thread in sub-millisecond time, preventing overselling without locking relational database rows.
+* **Today:** stock is held and released inside the order's PostgreSQL transaction with row locks (`catalog/stock_tx.go`), which is correct at current volumes. The Redis reservation stays the plan for flash-sale load, once load tests show it is needed.

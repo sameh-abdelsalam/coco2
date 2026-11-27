@@ -1,5 +1,8 @@
 # Prompt: build the koko backend
 
+> **History (finished).** This prompt started the backend build on 2026-11-25. The backend now exists
+> and is live; for the current state read `07_CURRENT_STATE.md`. Kept as a record; do not run it again.
+
 Give this whole file to the model or tool that will build the backend. It is written in English on
 purpose (code, files and docs in koko are English); the model must still reply to the owner in Arabic.
 

@@ -1,5 +1,7 @@
 # koko order management backend: O0 to O3 and O5 done locally, O6 next
 
+> **Status (checked 2026-11-27):** History. O0 to O8 are finished and live; current state in `docs/07_CURRENT_STATE.md`.
+
 **Date:** 2026-11-26
 **Status:** IN PROGRESS
 **Bead(s):** none (koko has no `bd` tool; bead steps skipped)

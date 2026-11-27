@@ -1,3 +1,4 @@
+import { whatsappLink } from '@/lib/phone';
 import React, { useCallback, useEffect, useState } from 'react';
 import { CONFIRMATION_NEEDS_MERCHANT } from '@/lib/order-flow/confirmation';
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, ShieldCheck, Unlink, XCircle } from 'lucide-react';
@@ -64,12 +65,6 @@ const Bubble: React.FC<{ from: 'customer' | 'store'; text: string }> = ({ from, 
     </span>
   </div>
 );
-
-const waLink = (phone: string, text: string) => {
-  const d = phone.replace(/\D/g, '');
-  const intl = d.startsWith('0') && d.length === 11 ? '2' + d : d;
-  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
-};
 
 /** Order confirmation over WhatsApp: link the number, sending rules, how it works, and limits. */
 export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; storeName: string; errors: FieldErrors }> = ({ c, set, storeName, errors }) => {
@@ -182,7 +177,7 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
                   <span className="text-[#17212F]">{o.customerName}</span>
                   <span className="text-[#526174]">{o.total.toLocaleString('en-US')} ج.م</span>
                   <a
-                    href={waLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${o.total} ج.م. هل تؤكد الطلب؟`)}
+                    href={whatsappLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${o.total} ج.م. هل تؤكد الطلب؟`)}
                     target="_blank"
                     rel="noreferrer"
                     className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#00A844]/30 bg-[#E5F5EB] text-[#007E33] font-bold hover:bg-[#D6F0DE]"

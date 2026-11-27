@@ -1,6 +1,8 @@
 # 04. API Contracts & Real-Time Specifications
 
-> Target HTTP & SSE contracts matching `apps/admin-dashboard/src/`, `services/koko-done/`, and `/etc/nginx/sites-available/koko` (`/api/` -> `127.0.0.1:8080`, `/api/v1/events` SSE, `/healthz`).
+> The routes `services/api` serves (checked against `cmd/api/main.go` and every `Routes` function on
+> 2026-11-27). nginx sends `/api/`, `/pay/` and `/healthz` to the API on 127.0.0.1:8080. Change this file
+> in the same change as the code.
 
 ---
 
@@ -10,21 +12,24 @@
   - Health: `GET /healthz` -> `200 OK` (`{"status":"ok"}`)
   - Auth: `/api/v1/auth/*`
   - Merchant Admin API: `/api/v1/admin/*` (Bearer JWT, tenant-scoped)
-  - Storefront API: `/api/v1/storefront/*` (`X-Store-API-Key` or store host/slug)
+  - Storefront API: `/api/v1/storefront/*` (`X-Store-Key`, section 4.0); store lookup `GET /api/v1/stores/{slug}`
+  - Customer payment page: `GET /pay/{code}` (HTML) and `/api/v1/pay/{code}` (section 3.7)
   - Live SSE Stream: `GET /api/v1/events` (authenticated; matches nginx SSE location)
 - **JSON Field Names & Units:** Exact camelCase field names from `apps/admin-dashboard/src/` (`deliveryStatus`, `statusView`, `paymentStatus`, `confirmedBy`, `cancelledBy`, `ledger`, `transfer`, `confirmation`, etc.). Monetary values in JSON are **EGP numbers** (converted from integer piasters at the API boundary).
 - **Idempotency (implemented 2026-11-26):** every write under `/api/v1/admin/*` accepts an `Idempotency-Key` header (one fresh key per user action, at most 200 characters). The same key again returns the first answer (header `Idempotent-Replay: true`); `409 in_progress` while the first is still running; `422 idempotency_mismatch` if the key was used for another method or path. A server error releases the key so the retry runs.
-- **Owner PIN on a step (implemented 2026-11-26):** an employee sends the owner's PIN in the `X-Owner-Pin` header on steps that need it (order delete now; refund and reopen in O2). The owner needs no PIN. Errors: `403 pin_required`, `401 pin_wrong`, `429 pin_locked`, `409 pin_not_set`.
+- **Protected actions:** a team member's protected action (refund, reopen, deletes) needs a manager's authenticator code in `X-Manager-Code` (section 2.1). With no manager linked only the owner may do it: a team member gets `403 approval_needed`. The owner PIN (`X-Owner-Pin`) was removed on 2026-11-26.
+- **Permissions:** every `/admin` route checks the member's permissions (`auth.RequirePermissions`; the owner may do everything); some groups are owner only (noted below).
 - **Error Format:** `{"error": "<Arabic user-facing message>", "code": "<machine_code>", "fields": {"<key>": "<Arabic error>"}}` — Arabic messages match the frontend's exact wording (no `فلوس`, neutral formal Arabic).
 
 ---
 
 ## 2. Auth & Security
 
-- `POST /api/v1/auth/login` — Email/password or email OTP login -> JWT access + refresh token + user (`id`, `name`, `role`, `tenantId`).
-- `POST /api/v1/auth/logout` — Revokes session.
-- `GET /api/v1/auth/me` — Current user and tenant summary.
-- `POST /api/v1/admin/pin/verify` — `{ "pin": "1234" }` -> Verifies owner PIN for employee-protected actions (`refund`, `reopen`, order delete). Returns short-lived approval token or `429` when locked for 15 minutes after 5 wrong tries.
+- `POST /api/v1/auth/signup/start` — `{storeName, storeSlug, name, email, password}`: checks the fields and the reserved link names, emails a 6-digit code (10 minutes, 5 tries, limits per client and per email). `POST /api/v1/auth/signup/verify` — `{email, code}`: creates the store and the owner and signs in. The old open `/auth/register` is gone.
+- `POST /api/v1/auth/login` — `{email, password}` → a 24-hour JWT and the user (`id`, `name`, `role`, `tenantId`, permissions). Limits per client.
+- `POST /api/v1/auth/logout` — Ends the session.
+- `GET /api/v1/auth/me` — Current user and store. Also accepts a koko Pay device key.
+- Team (owner only, `internal/team`): `GET /admin/team/permissions`, `GET/POST /admin/team/members`, `PUT /admin/team/members/{id}`, `PUT /admin/team/members/{id}/password`, `GET /admin/team/performance?from=&to=`. Older routes `GET/POST /admin/employees` (owner only) are still mounted.
 
 ### 2.1 Manager approval by authenticator codes (implemented 2026-11-26, local, `internal/managerauth`)
 
@@ -49,15 +54,16 @@ ones with `NeedsPin`, checked by a test):
 | `damaged.delete` | `DELETE /admin/damaged/{id}` |
 | `cart.delete` | `DELETE /admin/carts/{id}`, `POST /admin/carts/bulk-delete` |
 | `whatsapp.unlink` | `DELETE /admin/whatsapp/link` (owner-only route) |
-| `settings.security` | `PUT /admin/pin` (owner-only route; needs a code even from the owner once a manager is linked) |
+
+(`settings.security` is still defined in `actions.go` but no route uses it since the PIN route was removed.)
 
 **Sending the code:** the protected request itself carries `X-Manager-Code: 123456` (preferred: the
 check and the audit line are one transaction, then the action runs). The owner needs no code, except for
 `settings.security`. The role check of owner-only routes still applies after approval.
 
-**Fallback:** a store with no active manager keeps the owner's PIN for every protected action
-(`X-Owner-Pin`, the PIN errors above), now also for the deletes that had no PIN before. Once a manager is
-linked, the PIN alone is no longer enough.
+**No manager linked:** only the owner may do a protected action; a team member gets
+`403 approval_needed` ("هذا الإجراء يحتاج كود تطبيق المصادقة من المدير..."). The owner PIN is gone
+(2026-11-26).
 
 **Refusals** (`fields.managerCode` carries the same message):
 
@@ -78,7 +84,7 @@ when it retries with a code.
 **Routes** (under `/api/v1/admin/manager-auth`):
 - `GET /status` (any user) — `{"enabled": bool}`; managers also get `"me": "none" | "pending" | "active"` and
   `"managers": [{"userId", "name", "status", "locked", "createdAt", "activatedAt"}]`. `enabled` tells the
-  dashboard to ask for a code (true) or the PIN (false).
+  dashboard whether a team member can ask for a code (true) or must leave the action to the owner (false).
 - `POST /setup` (owner) — starts or restarts a pending link: `{"otpauthUri", "secret", "issuer", "digits", "period"}`,
   `Cache-Control: no-store`. The only time the secret leaves the server. `409 already_linked` when active.
 - `POST /setup/confirm` (owner) — `{"code"}` activates the link: `{"status": "active", "message": "تم ربط تطبيق المصادقة"}`;
@@ -93,16 +99,16 @@ when it retries with a code.
   ("accepted" | "rejected" | "locked"), "reason" ("ok" | "missing_code" | "wrong_code" | "reused_code" | "locked"),
   "managerUserId", "managerName", "createdAt"}], "total", "page", "pageSize"}`. One line per code attempt,
   plus the owner's link (`manager_auth.enable`) and unlink (`manager_auth.reset`). Never the secret or the
-  code. PIN fallback approvals are not written here.
+  code. The owner's own protected actions are not written here.
 
 Order steps approved by a code log the approving manager's name in the order's activity line.
 
-**Dashboard (implemented 2026-11-26):** `src/lib/api/client.ts` answers `pin_required` and
-`manager_code_required` by opening the one approval window (`ApprovalPrompt`) and sending the request
-again with `X-Owner-Pin` or `X-Manager-Code` and a fresh `Idempotency-Key`; after `pin_wrong`,
-`manager_code_wrong` or `manager_code_reused` it asks again with the server's message under the field.
-`withSharedApproval` sends one approval with every request of a batch delete. The order PIN window asks for
-the code once `GET /status` says `enabled`. Settings > موافقة المدير: linking with a QR code, the linked
+**Dashboard (implemented 2026-11-26):** `src/lib/api/client.ts` answers `manager_code_required`
+by opening the one approval window (`ApprovalPrompt`) and sending the request again with
+`X-Manager-Code` and a fresh `Idempotency-Key`; after `manager_code_wrong` or `manager_code_reused` it
+asks again with the server's message under the field.
+`withSharedApproval` sends one approval with every request of a batch delete. `usePinGate` asks a team member for
+the code when `GET /status` says `enabled`, and otherwise says only the owner may act. Settings > موافقة المدير: linking with a QR code, the linked
 managers with unlink, and the audit log (10 a page).
 
 ---
@@ -113,10 +119,10 @@ managers with unlink, and the audit log (10 a page).
 - `GET /api/v1/admin/orders` (implemented 2026-11-26) — Query: `tab` (`all`, `needs_action`, `waiting_payment` or a shown status), `search` (order number, customer name, phone, city, tracking number), `period` (`today`, `yesterday`, `last_7_days`, `this_month`, `last_30_days`, or `custom` with `from` and `to` as `YYYY-MM-DD`, Cairo days, on the creation time), `paymentStatus`, `paymentMethod` (`cod`, `online`), `customerStatus` (`high_delivery` 90% and up, `risky` under 75%), `page` (default 1), `limit` (default 10, at most 200). Newest first. Answer: `{"orders": [OrderView], "total", "page", "pageSize", "tabCounts": {"all", "needs_action", "waiting_payment", "<shown status>": n}}`; tab counters cover all of the store's orders, like the dashboard.
   - `OrderView` = the `FullOrder` with its derived fields (`statusView`, `deliveryStatusLabel`, `paymentStatus`, `paymentStatusLabel`, `paidAmount`) plus `needsActionReason`, `refundDue`, `moneySummary` and `actions` (allowed steps in display order: `id`, `label`, `group`, `tone`, `blocked` (reason or null), `needsPin`).
 - `GET /api/v1/admin/orders/{id}` (implemented) — `{"data": OrderView}` with `items`, `ledger`, `history`, `transfer`, `confirmation`, `lost`, `attribution`. `404` with "هذا الطلب غير موجود. ربما حُذف."
-- `POST /api/v1/admin/orders` (implemented) — Manual order from the create page: `customerName`, `customerPhone`, `customerAltPhone`, `customerGovernorate`, `customerArea`, `customerAddress`, `customerHasWhatsApp`, `items` (`name`, `variant`, `quantity`, `unitPrice`, `image`), `notes`, `source`/`sourceLabel`/`sourceColor`, `total`, `shippingFee`, `previousDue`, `discountCode`, `carrier`, `carrierLabel`, `paymentPlan` (`cod`, `wallet`, `deposit`), `paymentChannel`, `depositAmount`, `transfer` (`channel`, `arrived`, `reference`). The API numbers the order (`#ORD-10401` and up per store), checks the fields with the create page's messages (`422` with `fields`: `phone`, `altPhone`, `name`, `governorate`, `address`, `products`, `carrier`, `method`, `deposit`, `reference`, `coupon`), checks and counts the discount code in the same transaction, sets the transfer deadline from `orderFlow.transferTimeoutMinutes`, copies the customer's record by phone, and writes the creation line. Until O5 the dashboard still computes `total`, `shippingFee` and fees (shipping rates and payment apps are not in the backend yet). Starting confirmed by phone and WhatsApp confirmation come with O2 and O4. Answer `201 {"data": OrderView, "message": "تم إنشاء الطلب"}`.
+- `POST /api/v1/admin/orders` (implemented) — Manual order from the create page: `customerName`, `customerPhone`, `customerAltPhone`, `customerGovernorate`, `customerArea`, `customerAddress`, `customerHasWhatsApp`, `items` (`name`, `variant`, `quantity`, `unitPrice`, `image`), `notes`, `source`/`sourceLabel`/`sourceColor`, `total`, `shippingFee`, `previousDue`, `discountCode`, `carrier`, `carrierLabel`, `paymentPlan` (`cod`, `wallet`, `deposit`), `paymentChannel`, `depositAmount`, `transfer` (`channel`, `arrived`, `reference`). The API numbers the order (`OR-10401` and up per store, from the database), checks the fields with the create page's messages (`422` with `fields`: `phone`, `altPhone`, `name`, `governorate`, `address`, `products`, `carrier`, `method`, `deposit`, `reference`, `coupon`), checks and counts the discount code in the same transaction, sets the transfer deadline from `orderFlow.transferTimeoutMinutes`, copies the customer's record by phone, and writes the creation line. For manual orders the dashboard sends `total` and `shippingFee` (computed from the same apps and prices); store orders are priced by the server only (section 4.1). A new order starts confirmation (trusted customer, WhatsApp request) or the transfer timer and payment link. Answer `201 {"data": OrderView, "message": "تم إنشاء الطلب"}`.
 - `PUT /api/v1/admin/orders/{id}` (implemented) — Edit: customer fields, `items`, `notes`, `shippingFee`, source (manual orders only). Products cannot change after shipping ("خرج الطلب للشحن، فلا يمكن تغيير منتجاته..."); held stock is swapped with row locks ("المخزون لا يكفي: ..."). Total = products - saved code discount + shipping, plus the earlier due, as the edit page does. Writes an `edit` history line.
-- `DELETE /api/v1/admin/orders/{id}` (implemented) — Owner, or employee with `X-Owner-Pin`. Held stock goes back.
-- `POST /api/v1/admin/orders/{id}/actions/{action}` (implemented 2026-11-26) — One engine step in one transaction (order, ledger, stock with row locks, collections, customer record, damaged goods, history). Steps and body fields: `confirm` (`allowShortage`, `channel`), `process`, `ship` (`carrier`, `carrierLabel`, `trackingNumber`; opens the collection line and charges the carrier account through O5), `deliver` (`collected` in pounds, default the full amount; `shortReason` when less), `cancel` (`reason`, `by`), `lost` (`kind`, `bearer`, `carrierAmount`, `shippingCost`, `resolution`, `note`), `reopen` (`reason`, PIN), `confirm_transfer` (`amount`, `reference`; a full transfer starts confirmation), `remind_transfer`, `switch_cod`, `refund` (`channel`, `to`, `reference`, `fee`, PIN), `compensation` (`amount`, `reference`). `refuse`, `return`, `exchange` answer 422 "يُسجَّل الرفض والمرتجع والاستبدال من نافذة المرتجع." (they go through return cases, O6); `send_confirmation` comes with O4. A refused step: `422 step_refused` with the dashboard's message. Answer `{"data": OrderView, "message": ACTION_DONE[action]}`. Steps needing the PIN take `X-Owner-Pin` from employees and log the owner's approval.
+- `DELETE /api/v1/admin/orders/{id}` (implemented) — Owner, or a team member with a manager's code (2.1). Held stock goes back.
+- `POST /api/v1/admin/orders/{id}/actions/{action}` (implemented 2026-11-26) — One engine step in one transaction (order, ledger, stock with row locks, collections, customer record, damaged goods, history). Steps and body fields: `confirm` (`allowShortage`, `channel`), `process`, `ship` (`carrier`, `carrierLabel`, `trackingNumber`; opens the collection line and charges the carrier account through O5), `deliver` (`collected` in pounds, default the full amount; `shortReason` when less), `cancel` (`reason`, `by`), `lost` (`kind`, `bearer`, `carrierAmount`, `shippingCost`, `resolution`, `note`), `reopen` (`reason`, protected), `confirm_transfer` (`amount`, `reference`; a full transfer starts confirmation), `remind_transfer`, `switch_cod`, `refund` (`channel`, `to`, `reference`, `fee`, protected), `compensation` (`amount`, `reference`). `refuse`, `return`, `exchange` answer 422 "يُسجَّل الرفض والمرتجع والاستبدال من نافذة المرتجع." (they go through return cases, 3.x); `send_confirmation` is in 3.y. A refused step: `422 step_refused` with the dashboard's message. Answer `{"data": OrderView, "message": ACTION_DONE[action]}`. Protected steps (`needsPin` in `actions`) need a manager's code from a team member and log who approved.
 - `POST /api/v1/admin/orders/bulk/status` (implemented) — `{"orderIds": [...], "action": "confirm|send_confirmation|remind_transfer|process|deliver|cancel", "payload": {"reason": "..."}}`. Each order runs in its own transaction; delivery is always the full amount. Answer `{"succeeded": [{"id","orderNumber"}], "skipped": [{"id","orderNumber","reason"}]}` with the bulk window's reasons ("الطلب «...»، و«...» غير متاح له."). At most 500 orders.
 - `POST /api/v1/admin/orders/bulk/ship` (implemented) — `{"orderIds": [...], "carrier": "...", "carrierLabel": "..."}`; only orders being prepared ship.
 - `POST /api/v1/admin/orders/{id}/transfer-reference` (implemented 2026-11-26) — `{"reference": "IP-90210"}`: the transaction number the customer gave (the storefront will call the same logic). The transfer moves to `checking` and matching runs at once.
@@ -134,7 +140,7 @@ managers with unlink, and the audit log (10 a page).
 ### 3.y WhatsApp confirmation (implemented 2026-11-26, O4)
 
 - `send_confirmation` is an order step: writes the confirmation message to the outbox (`whatsapp_outbox`) and sets `waiting_reply` with `sentAt`; when WhatsApp is not linked or the customer has no WhatsApp it sets `send_failed`. New orders send it by themselves when the number is linked, `whatsappEnabled` and `autoSend` are on (trusted customers are still confirmed at once).
-- The message is the merchant's template (`{name}`, `{order}`, `{total}`) or the default: "مرحبًا {name}، شكرًا لطلبك من <store>. طلبك رقم {order} بقيمة {total}. أرسل 1 لتأكيده، أو 2 لتعديله، أو 3 لإلغائه."
+- Four templates (request, after confirm, after a change request, after cancel) with placeholders `{name}` `{order}` `{items}` `{shipping}` `{total}` `{payment}` `{address}` `{store}`; empty ones use the defaults in `internal/orders/messages.go` (the same as the dashboard's `order-flow/messages.ts`). The request is followed by a WhatsApp poll (تأكيد الطلب، تعديل الطلب، إلغاء الطلب; outbox column `poll`); Koko Done turns the first vote into the reply 1, 2 or 3 and deletes the poll. If the poll cannot be sent, a short line asks for 1, 2 or 3. After a reply the matching answer is queued in the same transaction.
 - Customer replies (Koko Done `message` events): `1`/`١` confirm (call needed when the total reaches `callAbove`), `2`/`٢` change requested, `3`/`٣` cancel (automatic), `إيقاف`/`stop` stop messages. Applied to the customer's newest new order that waits for a reply.
 - `koko-worker` hands queued messages to Koko Done within the number's limit (old number: 200 a day; new number: 20 a day rising to 200 over its first week; every number 30 an hour) and reads the stream `koko:whatsapp:events` in consumer group `koko-worker` (link state into `whatsapp_links`, replies, `sent`/`failed` results; a failed confirmation sets `send_failed`).
 - `POST /api/v1/admin/whatsapp/link` (QR or `linked`), `GET /api/v1/admin/whatsapp/status`, `DELETE /api/v1/admin/whatsapp/link` — owner only, passed to Koko Done.
@@ -145,7 +151,7 @@ managers with unlink, and the audit log (10 a page).
 - `POST /api/v1/admin/returns` — The return window's save: `{"case": ReturnCase, "replacements": [{"name","variant","quantity","unitPrice"}]}`. Checks: type allowed for the order's status (dashboard's `caseTypeBlocked` messages), at least one piece, no piece returned twice ("قميص: المتبقي في الطلب 1 فقط."), customer share not above the shipping cost, replacements for an exchange. In one transaction: the case, the customer's returned counter, the trip charged to the carrier account, the case line and the new status on the order (`delivery_refused`, `partial_return`, `full_return`, `exchanged`), the replacement order for an exchange (credit = returned pieces' value, confirmed with stock held when possible) and its link lines, and receiving when the pieces are already here.
 - `GET /api/v1/admin/returns/{id}`, `PUT /api/v1/admin/returns/{id}` (edit; identity and links stay), `DELETE /api/v1/admin/returns/{id}`.
 - `POST /api/v1/admin/returns/{id}/receive` — Inspection: `items` with final `condition`, `surcharge` (kept only when a piece is `customer_damaged`), `status` (`received` or `closed`). Good pieces back to stock, damaged ones to damaged goods, a refused order stops holding stock, money status follows the new balance unless already settled.
-- `POST /api/v1/admin/returns/{id}/settle` — For `collect_pending` cases: `mode` `collect` (`channel`, `reference`; written on the order's ledger as `charge`), `carry_forward` (added to the customer's next order) or `waive`. Refunds are the order step `refund` (owner's PIN), which marks the order's `refund_pending` cases `refunded`.
+- `POST /api/v1/admin/returns/{id}/settle` — For `collect_pending` cases: `mode` `collect` (`channel`, `reference`; written on the order's ledger as `charge`), `carry_forward` (added to the customer's next order) or `waive`. Refunds are the order step `refund` (protected), which marks the order's `refund_pending` cases `refunded`.
 - `GET /api/v1/admin/returns/carried?phone=` — Amounts a customer owes from earlier cases; a new order with `previousDue` links them (`carriedToOrder`).
 - `GET/POST /api/v1/admin/damaged`, `PUT /api/v1/admin/damaged/{id}`, `PUT /api/v1/admin/damaged/{id}/status` (`{"status"}`, message "حالة التالف: ..."), `DELETE /api/v1/admin/damaged/{id}`.
 
@@ -159,27 +165,29 @@ managers with unlink, and the audit log (10 a page).
 - `GET/POST /api/v1/admin/discounts`, `PUT/DELETE /api/v1/admin/discounts/{id}`, `POST /api/v1/admin/discounts/{id}/toggle`
 
 ### 3.4 Payments, Incoming Transfers & Shipping Integrations
-- `GET /api/v1/admin/integrations` — All payment & shipping apps.
-- `POST /api/v1/admin/integrations/{id}/install` / `uninstall` / `PUT .../settings` — Updates `enabled`, `settings` (`accounts`, `prepaidDiscount`, `extraFee`, `maxOrderValue`, `billing`, `fees`, `policies`, `rates`, `isDefault`, `couriers`, etc.). Saving `isDefault: true` clears it on other shipping apps.
-- `POST /api/v1/admin/integrations/{id}/settle-invoice` — Records monthly invoice settlement (`billing.owed = 0`).
-- `POST /api/v1/admin/transfers/incoming` — Phone app webhook/endpoint to ingest an incoming wallet/InstaPay SMS (`channel`, `amount`, `reference`, `from`, `receivedAt`) and immediately trigger `autoMatchTransfers`.
+- `GET /api/v1/admin/integrations?kind=payment|shipping` — All payment and shipping apps.
+- `POST /api/v1/admin/integrations/{id}/install`, `POST .../uninstall`, `PUT .../settings` — Updates `enabled` and `settings` (`accounts`, `prepaidDiscount`, `extraFee`, `maxOrderValue`, `billing`, `fees`, `policies`, `rates`, `isDefault`, `couriers`, ...). Saving `isDefault: true` clears it on the other shipping apps; uninstalling resets the settings.
+- `POST /api/v1/admin/integrations/{id}/settle-invoice` — Records a monthly invoice settlement.
+- `GET /api/v1/admin/shipping/quote?carrier=&governorate=&area=&payOnDelivery=&productsTotal=` — Shipping price, fees and billing mode for the create-order page.
+- koko Pay phones (`internal/paydevices`): `POST /api/v1/admin/pay-devices` (the app registers and gets its device key), `GET /api/v1/admin/pay-devices`, `DELETE /api/v1/admin/pay-devices/{id}` (owner). Incoming transfers: 3.1.
 
-### 3.5 Collections, Returns & Damaged Goods
-- `GET /api/v1/admin/collections` — List COD collections + carrier accounts summary.
-- `POST /api/v1/admin/collections/remit` — `{ "collectionIds": [...], "arrivedAmount": ..., "fees": ..., "reference": "...", "shortMode": "short" | "fees" }` -> Updates collections and appends `remittance` to each order's ledger.
-- `POST /api/v1/admin/collections/{id}/resolve-short` — `{ "mode": "received" | "fees" }` -> Resolves a `short` collection.
-- `GET/POST /api/v1/admin/returns`, `PUT /api/v1/admin/returns/{id}` — Register/edit `ReturnCase` (creates replacement order on `exchange`, updates original order status & log, charges carrier account).
-- `POST /api/v1/admin/returns/{id}/receive` — `InspectReturnDialog` (`items` final conditions, `surcharge`) -> Restocks good items, creates `damaged_items` for damaged ones, updates `moneyStatus`.
-- `POST /api/v1/admin/returns/{id}/refund` — Refunds customer (`refundCustomer` + PIN gate if employee).
-- `POST /api/v1/admin/returns/{id}/collect` — Records customer payment (`collectCaseCharge` -> `charge` ledger line).
-- `POST /api/v1/admin/returns/{id}/carry-forward` / `waive`
-- `GET/POST /api/v1/admin/damaged`, `PUT/DELETE /api/v1/admin/damaged/{id}`
+### 3.5 Collections
+- `GET /api/v1/admin/collections?status=` — Cash-on-delivery lines and the carrier accounts.
+- `POST /api/v1/admin/collections/remit` — `{"collectionIds": [...], "arrivedAmount", "fees", "reference", "shortMode": "short" | "fees"}`: marks the lines remitted and writes a `remittance` line on each order's ledger.
+- `POST /api/v1/admin/collections/{id}/resolve-short` — `{"mode": "received" | "fees"}` for a short remittance.
 
-### 3.6 Abandoned Carts, Settings, WhatsApp & Tracking
-- `GET/DELETE /api/v1/admin/abandoned-carts`, `GET/PUT /api/v1/admin/abandoned-carts/settings`
-- `GET/PUT /api/v1/admin/settings` — `StoreSettings` (`store`, `style`, `tracking`, `confirmation`, `orderFlow`, `security`).
-- `POST /api/v1/admin/whatsapp/link`, `GET /api/v1/admin/whatsapp/status`, `DELETE /api/v1/admin/whatsapp/link` — Proxies to `services/koko-done` (`/v1/stores/{tenant}/link`, etc.).
-- `GET /api/v1/admin/tracking/events` — Recent CAPI events (`TrackingEvent[]`).
+(Return cases and damaged goods: 3.x.)
+
+### 3.6 Abandoned carts, settings, WhatsApp, uploads
+- `GET /api/v1/admin/carts`, `DELETE /api/v1/admin/carts/{id}`, `POST /api/v1/admin/carts/bulk-delete` (protected). The recovery message settings are not on the API yet.
+- `GET /api/v1/admin/settings` (any member), `PUT /api/v1/admin/settings` (owner) — `StoreSettings` (`store`, `style`, `tracking`, `confirmation`, `orderFlow`, `security`).
+- WhatsApp link: 3.y. Image uploads: 4.0b. Store keys: 4.0.
+- Not built: ad tracking events (`09_ADS_CENTER_NEXT_PHASE.md`).
+
+### 3.7 Customer payment page (`internal/paypage`, no login)
+- `GET /pay/{code}` — The HTML page for an order waiting for a transfer: order number, amount, wallet numbers with copy buttons, time left. Never the customer's details.
+- `GET /api/v1/pay/{code}` — The same data as JSON; `POST /api/v1/pay/{code}/reference` `{"reference"}` — the transaction number, matched like 3.1; rate limited.
+- Codes are 8 characters (`pay_links`, migrations `0017`, `0019`), sent in the WhatsApp request and transfer reminders.
 
 ---
 
@@ -220,26 +228,9 @@ All behind `X-Store-Key` (4.0). Amounts are in pounds like the admin API. The se
 
 ---
 
-## 5. Real-Time SSE Stream (`GET /api/v1/events`)
+## 5. Live stream (`GET /api/v1/events`)
 
-Matches nginx `/api/v1/events` (no buffering, 1-hour timeout) and `notify` in the frontend:
-
-```json
-{
-  "event": "notification",
-  "timestamp": "2026-11-25T04:00:00Z",
-  "data": {
-    "level": "success",
-    "title": "تم التأكيد تلقائيًا عبر واتساب",
-    "description": "#ORD-10435",
-    "group": "wa-confirmed",
-    "orderId": "ord_..."
-  }
-}
-```
-
-Events emitted:
-- `order.created` (new storefront order)
-- `order.updated` (status/ledger change)
-- `whatsapp.status` (`connected`, `disconnected`, `logged_out`)
-- `notification` (matching `notify.ts` groups: `wa-confirmed`, `wa-cancelled`, `wa-no-reply`, `transfer-matched`, `transfer-reminder`, `payment-failed`).
+The stream is described in 3.z. Only three events exist today: `order.created`, `order.updated` and
+`order.deleted`. The dashboard turns them into notifications itself (`src/lib/api/live.ts`). WhatsApp
+link changes and other notification events are not streamed yet; the WhatsApp screen asks
+`GET /admin/whatsapp/status` instead.

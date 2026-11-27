@@ -1,5 +1,7 @@
 # Plan: complete order management (frontend + backend)
 
+> **Status (checked 2026-11-27):** Finished. O0 to O8 are built and live; what is still open (carrier pick and label line on the order page, cart recovery settings) is in `docs/07_CURRENT_STATE.md` section 8.
+
 Owner's request (2026-11-26): finish order management completely, front and back, and everything
 connected to it, thinking like an Egyptian merchant and following the existing system. The
 frontend look is frozen: no change may break the owner's style (`CLAUDE.md` sections 2 to 5).

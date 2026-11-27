@@ -1,5 +1,7 @@
 # Stores on the central API: S1, S1b and S2 done and live; next is S3 (rewire the owner's store)
 
+> **Status (checked 2026-11-27):** History. S3 is finished and live (one platform store at `kokoorders.online/store/<slug>` since release `64c57d9`). Next work is in `PLAN_storefront_2026-11-26.md`.
+
 **Date:** 2026-11-26
 **Status:** IN PROGRESS (plan phases S1, S1b, S2 done and deployed; S3 not started)
 **Bead(s):** none (koko has no `bd`)

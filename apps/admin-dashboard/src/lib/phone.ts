@@ -7,3 +7,13 @@ export const isEgyptMobile = (v: string): boolean => /^01[0125]\d{8}$/.test(phon
 
 /** The one error text for a wrong phone number anywhere in the system (two lines). */
 export const PHONE_ERROR = 'رقم الهاتف غير صحيح.\nرقم الهاتف المصري 11 رقمًا ويبدأ بأحد الأرقام 010 أو 011 أو 012 أو 015.';
+
+/** A `tel:` link for a call button. */
+export const telLink = (phone: string): string => `tel:${phone.replace(/[^\d+]/g, '')}`;
+
+/** A WhatsApp chat link (wa.me) in international format, with an optional ready message. */
+export const whatsappLink = (phone: string, text?: string): string => {
+  const d = phone.replace(/\D/g, '');
+  const intl = d.startsWith('0') && d.length === 11 ? '2' + d : d;
+  return `https://wa.me/${intl}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+};

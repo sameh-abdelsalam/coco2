@@ -24,8 +24,12 @@ Every feature or engineering change must pass 6 automated gates:
 
 ---
 
-## 3. Current verification
+## 3. Current verification (checked 2026-11-27)
 
-- There are no automated tests yet.
-- Every change is checked with `npx tsc --noEmit -p tsconfig.app.json` in `apps/admin-dashboard`; larger changes also with `npm run build`.
-- Visual checks are done by the user in the running dashboard.
+- API: `go vet ./...` and `go test -count=1 -p 1 ./...` in `services/api`, with `TEST_DATABASE_URL` pointing at the local PostgreSQL (`bash tools/testdb.sh start`, use 127.0.0.1:5433). Tests that need the database are skipped without it. They cover the order engine against the 38-order parity fixture (`testdata/orders.json`, regenerated with `node scripts/export-order-fixtures.mjs` in `apps/admin-dashboard` when the sample orders or the engine change), stock, wallet transfers, refunds, bulk steps, returns, WhatsApp confirmation, manager approval, store keys and the storefront.
+- Koko Done: `go build`, `go vet` and its tests in `services/koko-done`.
+- Dashboard: `npx tsc --noEmit -p tsconfig.app.json` in `apps/admin-dashboard`, and `npm run build` for larger changes. No frontend unit tests.
+- Store: `npx tsc --noEmit` and `npm run build` in `apps/storefront`.
+- koko Pay: `flutter analyze` and `flutter test` in `apps/koko-pay` (Flutter is not installed on this machine now).
+- GitHub Actions (`.github/workflows/ci.yml`) run the API checks on real PostgreSQL 18 and Redis 8, Koko Done build and vet, and the dashboard typecheck and build on every pull request.
+- No linter is set up and no load tests have been run yet (section 2 lists targets). Visual checks are done by the owner.

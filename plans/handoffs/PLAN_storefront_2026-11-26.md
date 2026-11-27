@@ -1,5 +1,7 @@
 # Plan: the central API for stores (any store, any language, fully connected)
 
+> **Status (checked 2026-11-27):** In progress. S1, S1b, S2 and S3 are live; next are the themes (S3b, S3c), then S4 to S8; S0 (backups, alerts, limits) moved to the end.
+
 Owner's request (2026-11-26): koko's base is a complete store for every merchant, built on one
 central API, so that any store, written in any language, works on the platform and is fully
 connected to it (orders, abandoned carts, ads, customers, payment, shipping). This plan covers all

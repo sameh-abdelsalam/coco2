@@ -1,5 +1,7 @@
 # Handoff: koko Backend Build (Phase 0 Baseline)
 
+> **Status (checked 2026-11-27):** History. The backend was then rebuilt and finished through `PLAN_orders_2026-11-26.md` and is live; read `docs/07_CURRENT_STATE.md` for the current state.
+
 **Date:** 2026-11-25
 **Status:** Phase 0 Complete (Contracts & Plan Ready)
 **Git / Beads:** Project is not a git repository and has no `bd` tool; git/bd steps skipped.

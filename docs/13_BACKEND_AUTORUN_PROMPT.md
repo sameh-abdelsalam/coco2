@@ -1,5 +1,8 @@
 # Prompt: run the backend build on its own
 
+> **History (finished).** Used once on 2026-11-25 with `12_BACKEND_BUILD_PROMPT.md`. Do not run it
+> again (it ends by shutting the computer down).
+
 Paste this together with `docs/12_BACKEND_BUILD_PROMPT.md` (or after it) to the model that builds the
 backend.
 

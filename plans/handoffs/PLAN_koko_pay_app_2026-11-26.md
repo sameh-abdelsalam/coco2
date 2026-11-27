@@ -1,5 +1,7 @@
 # Plan: koko Pay, the automatic payment confirmation app (2026-11-26)
 
+> **Status (checked 2026-11-27):** Built and live (server side since release `f9dd411`; phones are listed and stopped under Payments). Not yet tried end to end on a real phone with real receipts.
+
 Owner decisions (2026-11-26, in chat):
 - Flutter, so the same app can later ship on iPhone. Reading SMS and notifications works on Android
   only (iOS allows neither); on iPhone the app is for signing in and following payments, and later
