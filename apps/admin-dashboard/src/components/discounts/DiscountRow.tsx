@@ -34,7 +34,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
           selected
             ? selectedRowClass
             : expanded
-              ? 'bg-[#FFF0F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]'
+              ? 'bg-[#F1F5F9] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]'
               : '',
         )}
       >
@@ -114,7 +114,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
       </tr>
 
       {expanded && (
-        <tr className="bg-[#FFF5F5] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
+        <tr className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
           <td colSpan={9} className="px-3 py-2.5">
             {/* w-0 + min-w-full: the details never widen the table columns */}
             <div className="w-0 min-w-full">

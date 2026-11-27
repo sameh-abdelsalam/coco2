@@ -63,7 +63,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <StatusChanger title="مناديب المتجر" options={options.filter((o) => o.group === 'courier')} value={carrier} onChange={setCarrier} />
         <FieldError message={error} />
         {ready.length < orders.length && <p className="rounded-container bg-amber-50 text-amber-800 p-3">الطلبات التي ليست «قيد التجهيز» لن تُشحن، وتظهر أسبابها بعد الحفظ.</p>}
-        <div className="rounded-container bg-[#FFF0F0] text-[#BD0000] p-3 font-bold text-center">
+        <div className="rounded-container bg-[#F1F5F9] text-[#BD0000] p-3 font-bold text-center">
           {toCollect > 0 ? `يحصّل المندوب من العملاء ${formatMoney(toCollect)} إجمالًا` : 'الطلبات مدفوعة، ولا يوجد مبلغ للتحصيل'}
         </div>
         <p className="text-[#64748B]">يمكنك كتابة رقم التتبع لكل طلب من صفحته بعد التسليم.</p>

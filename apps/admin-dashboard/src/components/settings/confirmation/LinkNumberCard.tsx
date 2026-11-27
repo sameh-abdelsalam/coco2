@@ -44,7 +44,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
           role="radio"
           aria-checked={c.numberAge === id}
           onClick={() => set({ numberAge: id })}
-          className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', c.numberAge === id ? 'bg-[#FFF0F0] border-[#E60000]' : 'bg-white border-[#E2E5EB] hover:bg-[#F8FAFC]')}
+          className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', c.numberAge === id ? 'bg-[#F1F5F9] border-[#E60000]' : 'bg-white border-[#E2E5EB] hover:bg-[#F8FAFC]')}
         >
           <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[#BD0000]' : 'text-[#1E2022]')}>{label}</span>
           <span className="block text-xs text-[#64748B] mt-1">{hint}</span>
@@ -71,7 +71,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
     hint="نراقب رقمك ونوقف الإرسال إذا حدث أي خلل."
     icon={<ShieldCheck className="w-4 h-4 text-[#E60000] shrink-0 mt-0.5" />}
     aside={
-      <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold', connected ? 'bg-[#FFF0F0] text-[#BD0000]' : 'bg-[#F1F5F9] text-[#64748B]')}>
+      <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold', connected ? 'bg-[#F1F5F9] text-[#BD0000]' : 'bg-[#F1F5F9] text-[#64748B]')}>
         {connected ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
         {connected ? 'مربوط' : wa.linked ? 'مربوط وغير متصل' : 'غير مربوط'}
       </span>
@@ -119,7 +119,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
               href={whatsappLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${o.total} ج.م. هل تؤكد الطلب؟`)}
               target="_blank"
               rel="noreferrer"
-              className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#E60000]/30 bg-[#FFF0F0] text-[#BD0000] font-bold hover:bg-[#FFE0E0]"
+              className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#E60000]/30 bg-[#F1F5F9] text-[#BD0000] font-bold hover:bg-[#E2E8F0]"
             >
               <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
               تأكيد عبر واتساب

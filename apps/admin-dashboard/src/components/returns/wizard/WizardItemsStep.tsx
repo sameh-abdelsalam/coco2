@@ -32,7 +32,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
         />
       )}
       {w.lines.map((l, i) => (
-        <div key={i} className={cn('p-2.5 rounded-container border space-y-2', l.include ? 'bg-[#FFF5F5] border-[#E60000]/30' : 'bg-[#F8FAFC] border-[#E2E5EB]')}>
+        <div key={i} className={cn('p-2.5 rounded-container border space-y-2', l.include ? 'bg-[#F8FAFC] border-[#E60000]/30' : 'bg-[#F8FAFC] border-[#E2E5EB]')}>
           <div className="grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_6rem_auto] gap-3 items-center">
             <input
               type="checkbox"

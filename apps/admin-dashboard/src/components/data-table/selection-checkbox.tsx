@@ -33,4 +33,4 @@ export const SelectionCheckbox: React.FC<SelectionCheckboxProps> = ({ state, onC
 };
 
 /** Class to add on a selected <tr>. */
-export const selectedRowClass = 'bg-[#FFF0F0]';
+export const selectedRowClass = 'bg-[#F1F5F9]';

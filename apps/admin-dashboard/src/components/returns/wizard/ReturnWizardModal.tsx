@@ -37,7 +37,7 @@ function StepIndicator({ w }: { w: ReturnWizard }) {
               <span
                 className={cn(
                   'motion-micro w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border',
-                  current ? 'bg-[#E60000] text-white border-transparent' : done ? 'bg-[#FFF0F0] text-[#BD0000] border-[#E60000]/40' : 'bg-white text-[#94A3B8] border-[#E2E5EB]',
+                  current ? 'bg-[#E60000] text-white border-transparent' : done ? 'bg-[#F1F5F9] text-[#BD0000] border-[#E60000]/40' : 'bg-white text-[#94A3B8] border-[#E2E5EB]',
                 )}
               >
                 {done ? <Check className="w-3.5 h-3.5" /> : i + 1}
@@ -63,7 +63,7 @@ function SavedView({ w, onClose }: { w: ReturnWizard; onClose: () => void }) {
       <p className="text-sm font-bold text-[#1E2022]">{w.existing ? 'تم حفظ التعديلات.' : 'تم تسجيل الحالة.'}</p>
       {w.saved?.refundError && <p className="rounded-container bg-amber-50 text-amber-800 p-3 text-xs">سُجّلت الحالة، لكن لم يُسجَّل رد المبلغ: {w.saved.refundError} يمكنك رده من صفحة الطلب.</p>}
       {newOrder && (
-        <div className="rounded-container bg-[#FFF0F0] p-3 text-xs text-[#BD0000] space-y-2">
+        <div className="rounded-container bg-[#F1F5F9] p-3 text-xs text-[#BD0000] space-y-2">
           <p className="font-bold">أُنشئ طلب الاستبدال {newOrder.orderNumber} بالقطع البديلة.</p>
           <button
             type="button"

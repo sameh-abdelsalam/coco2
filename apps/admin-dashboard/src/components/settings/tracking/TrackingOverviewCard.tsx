@@ -32,12 +32,12 @@ export function TrackingOverviewCard({ t }: TrackingCardProps) {
           الأحداث التي سيُرسلها المتجر
         </div>
         <div className="flex flex-wrap gap-1.5" dir="ltr">
-          {STORE_EVENTS.map((event) => <span key={event} className="rounded-badge bg-[#FFF0F0] px-2 py-1 text-xs font-mono font-bold text-[#BD0000]">{event}</span>)}
+          {STORE_EVENTS.map((event) => <span key={event} className="rounded-badge bg-[#F1F5F9] px-2 py-1 text-xs font-mono font-bold text-[#BD0000]">{event}</span>)}
         </div>
         <p className="text-xs text-[#64748B]">كل حدث سيحصل على رقم مميز واحد، حتى لا يُحسب مرتين عند إرساله من المتصفح ومن المنصة.</p>
       </div>
 
-      <div className={`flex items-start gap-2 rounded-container border p-3 text-xs ${ready ? 'border-[#E60000]/30 bg-[#FFF0F0] text-[#BD0000]' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+      <div className={`flex items-start gap-2 rounded-container border p-3 text-xs ${ready ? 'border-[#E60000]/30 bg-[#F1F5F9] text-[#BD0000]' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
         {ready ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <CircleAlert className="w-4 h-4 shrink-0" />}
         <span>{ready ? 'إعدادات الواجهة مكتملة. سيبدأ الإرسال الحقيقي عند تشغيل المتجر والخلفية.' : 'اربط منصة واحدة على الأقل وفعّل الإرسال من المنصة لتكون جاهزًا عند تشغيل المتجر.'}</span>
         <Server className="w-4 h-4 shrink-0 ms-auto" />

@@ -63,7 +63,7 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
         </button>
       </header>
       <div className="p-4 overflow-y-auto space-y-3 text-xs">
-        <div className="rounded-container bg-[#FFF0F0] text-[#BD0000] p-3 text-center">
+        <div className="rounded-container bg-[#F1F5F9] text-[#BD0000] p-3 text-center">
           <span className="block font-bold text-base">{formatMoney(amount)}</span>
           <span className="block">{refund ? 'يُرد المبلغ كاملًا مرة واحدة' : 'نصيب العميل من الشحن وأي مبلغ إضافي'}</span>
         </div>

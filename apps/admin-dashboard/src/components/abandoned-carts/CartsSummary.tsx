@@ -29,7 +29,7 @@ export const CartsSummary: React.FC<Props> = ({ carts, period, customRange, onPe
     <section className="motion-enter bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-icon bg-[#FFF0F0] text-[#E60000] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-icon bg-[#F1F5F9] text-[#E60000] flex items-center justify-center shrink-0">
             <ShoppingCart className="w-4 h-4" />
           </div>
           <div>

@@ -162,7 +162,7 @@ const INITIAL: Integration[] = [
     summary: 'يدفع العميل نقدًا للمندوب عند استلام الطلب.',
     howItWorks: 'يختار العميل الدفع عند الاستلام، ويحصّل المندوب المبلغ ويحوّله لك مع شركة الشحن.',
     mark: 'نقدًا',
-    tile: 'bg-[#FFF0F0] text-[#BD0000]',
+    tile: 'bg-[#F1F5F9] text-[#BD0000]',
     installed: true,
     enabled: true,
     settings: {},
@@ -202,7 +202,7 @@ const INITIAL: Integration[] = [
     summary: 'توصّل طلباتك بمناديبك الخاصين وتتابعهم بنفسك.',
     howItWorks: 'تسند كل طلب إلى أحد مناديبك، فيوصله ويحصّل المبلغ ويسلّمه لك.',
     mark: 'مندوب',
-    tile: 'bg-[#FFF0F0] text-[#BD0000]',
+    tile: 'bg-[#F1F5F9] text-[#BD0000]',
     installed: true,
     enabled: true,
     settings: {

@@ -90,7 +90,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
               <span
                 className={cn(
                   'shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold',
-                  app.enabled ? 'bg-[#FFF0F0] text-[#BD0000]' : 'bg-[#F1F5F9] text-[#64748B]',
+                  app.enabled ? 'bg-[#F1F5F9] text-[#BD0000]' : 'bg-[#F1F5F9] text-[#64748B]',
                 )}
               >
                 {app.enabled ? copy.activeLabel : copy.stoppedLabel}
@@ -108,7 +108,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
               <span>{stepLabel}</span>
               <span>{Math.round(progress! * 100)}%</span>
             </div>
-            <div className="h-2 rounded-full bg-[#FFF0F0] overflow-hidden">
+            <div className="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
               {/* transform-only progress, per the motion rules */}
               <div className="h-full w-full bg-[#E60000] origin-right transition-transform duration-100" style={{ transform: `scaleX(${progress})` }} />
             </div>
@@ -137,7 +137,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
           <button
             type="button"
             onClick={install}
-            className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#E60000] text-[#BD0000] bg-[#FFF0F0]/50 hover:bg-[#FFF0F0] text-xs font-bold cursor-pointer"
+            className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#E60000] text-[#BD0000] bg-[#F1F5F9]/50 hover:bg-[#F1F5F9] text-xs font-bold cursor-pointer"
           >
             <Download className="w-4 h-4" />
             تثبيت

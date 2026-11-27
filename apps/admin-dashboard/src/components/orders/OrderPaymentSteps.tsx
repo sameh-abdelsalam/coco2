@@ -140,7 +140,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
                 <dd className={cn('font-bold text-[#1E2022]', row.strong && 'text-base')}>{money(row.value)}</dd>
               </div>
             ))}
-          <div className="flex items-center justify-between px-3 py-3 bg-[#FFF0F0] rounded-b-container">
+          <div className="flex items-center justify-between px-3 py-3 bg-[#F1F5F9] rounded-b-container">
             <dt className="font-bold text-[#BD0000]">يحصّله المندوب عند الاستلام</dt>
             <dd className="font-bold text-lg text-[#BD0000]">{money(existing ? p.dueOnDelivery : p.plan === 'wallet' ? 0 : p.total - p.depositAmount)}</dd>
           </div>
@@ -158,7 +158,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
 function PayGatewayNote() {
   const { connected } = usePayGateway();
   return (
-    <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[#E60000]/40 bg-[#FFF0F0]' : 'border-amber-300 bg-amber-50')}>
+    <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[#E60000]/40 bg-[#F1F5F9]' : 'border-amber-300 bg-amber-50')}>
       <div className="flex items-center gap-2 font-bold text-[#1E2022]">
         <Smartphone size={15} className={connected ? 'text-[#E60000]' : 'text-amber-600'} />
         {connected ? 'تطبيق koko Pay متصل' : 'تطبيق koko Pay غير متصل'}

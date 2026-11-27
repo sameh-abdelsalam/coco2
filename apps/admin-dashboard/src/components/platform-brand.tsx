@@ -10,7 +10,7 @@ export function PlatformBrand() {
       <span className="text-lg font-extrabold group-data-[collapsible=icon]:hidden">
         <span className="text-[#E60000]">كوكو</span> <span className="text-[#1E2022]">أوردرز</span>
       </span>
-      <SidebarTrigger className="absolute left-0 text-[#1E2022] hover:text-black hover:bg-[#FFF0F0] rounded-icon group-data-[collapsible=icon]:static" />
+      <SidebarTrigger className="absolute left-0 text-[#1E2022] hover:text-black hover:bg-[#F1F5F9] rounded-icon group-data-[collapsible=icon]:static" />
     </div>
   )
 }

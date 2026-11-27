@@ -151,7 +151,7 @@ function ToastCard({ toast: t, index, open, offset, frontHeight, onMeasure }: { 
                 t.action!.onClick();
                 notify.close(t.id);
               }}
-              className="motion-micro motion-press mt-1.5 px-2.5 py-1 rounded-control text-xs font-bold bg-white text-[#1E2022] hover:bg-[#FFF0F0] cursor-pointer"
+              className="motion-micro motion-press mt-1.5 px-2.5 py-1 rounded-control text-xs font-bold bg-white text-[#1E2022] hover:bg-[#F1F5F9] cursor-pointer"
             >
               {t.action.label}
             </button>

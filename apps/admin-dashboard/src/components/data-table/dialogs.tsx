@@ -81,7 +81,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         <div
           className={cn(
             'w-9 h-9 rounded-icon flex items-center justify-center shrink-0',
-            destructive ? 'bg-rose-50 text-rose-600' : 'bg-[#FFF0F0] text-[#E60000]',
+            destructive ? 'bg-rose-50 text-rose-600' : 'bg-[#F1F5F9] text-[#E60000]',
           )}
         >
           <AlertTriangle className="w-4 h-4" />

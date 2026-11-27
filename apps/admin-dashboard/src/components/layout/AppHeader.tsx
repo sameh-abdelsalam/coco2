@@ -28,7 +28,7 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
           </button>
         )}
         {/* On mobile the sidebar is a hidden sheet, so the header keeps a button to open it. */}
-        <SidebarTrigger className="md:hidden -mr-1 text-[#1E2022] hover:text-black hover:bg-[#FFF0F0] rounded-control" />
+        <SidebarTrigger className="md:hidden -mr-1 text-[#1E2022] hover:text-black hover:bg-[#F1F5F9] rounded-control" />
         <Separator orientation="vertical" className="md:hidden h-6 bg-[#E2E5EB]" />
         <div className="flex flex-col justify-center text-right">
           <h1 className="text-sm sm:text-base font-bold text-[#1E2022] leading-tight">{meta.title}</h1>

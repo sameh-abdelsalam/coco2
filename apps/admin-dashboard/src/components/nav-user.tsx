@@ -12,7 +12,7 @@ export function NavUser({ user, onLogout }: { user: { name: string }; onLogout?:
   return (
     <SidebarMenu className="">
       <SidebarMenuItem className="flex items-center gap-2 rounded-container border border-[#E2E5EB] bg-white px-2 py-1.5 shadow-md group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFF0F0] text-[#BD0000]">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] text-[#BD0000]">
           <UserRound className="size-4" />
         </span>
         <span className="min-w-0 flex-1 truncate text-right text-xs font-bold text-[#1E2022] group-data-[collapsible=icon]:hidden" title={user.name}>

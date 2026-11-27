@@ -50,7 +50,7 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#FFF0F0]/40 hover:bg-[#FFF0F0] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+          className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#F1F5F9]/40 hover:bg-[#F1F5F9] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
         >
           <ImagePlus className="w-5 h-5" />
           أضف صورة

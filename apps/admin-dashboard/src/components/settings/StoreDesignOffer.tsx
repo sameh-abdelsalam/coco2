@@ -12,7 +12,7 @@ const IS_FREE_PLAN = true;
 const StepCard: React.FC<{ n: number; icon: React.ElementType; title: string; hint: string; children?: React.ReactNode }> = ({ n, icon: Icon, title, hint, children }) => (
   <section className="bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5 space-y-3">
     <header className="flex items-start gap-3">
-      <span className="w-9 h-9 shrink-0 rounded-icon bg-[#FFF0F0] text-[#BD0000] flex items-center justify-center">
+      <span className="w-9 h-9 shrink-0 rounded-icon bg-[#F1F5F9] text-[#BD0000] flex items-center justify-center">
         <Icon className="w-4 h-4" />
       </span>
       <div className="min-w-0">
@@ -39,7 +39,7 @@ export const StoreDesignOffer: React.FC = () => {
   return (
     <div className="motion-stagger space-y-3">
       <section className="bg-white rounded-surface border border-[#E2E5EB] shadow-xs p-4 sm:p-5">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-badge bg-[#FFF0F0] text-[#BD0000] text-xs font-bold">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-badge bg-[#F1F5F9] text-[#BD0000] text-xs font-bold">
           <Gift className="w-3.5 h-3.5" />
           مجانًا مع أي باقة
         </span>
@@ -86,7 +86,7 @@ export const StoreDesignOffer: React.FC = () => {
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={IS_FREE_PLAN}
-              className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#FFF0F0]/40 hover:bg-[#FFF0F0] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#F1F5F9]/40 hover:bg-[#F1F5F9] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Upload className="w-5 h-5" />
               أضف صورة

@@ -113,7 +113,7 @@ export function ShipForm({ order, errors, runRef }: ActionFormProps) {
       <Field label="رقم البوليصة أو التتبع (اختياري)">
         <input value={tracking} onChange={(e) => setTracking(e.target.value)} dir="ltr" className={inputCls} />
       </Field>
-      <div className="rounded-container bg-[#FFF0F0] text-[#BD0000] p-3 font-bold text-center">{due > 0 ? `يحصّل المندوب من العميل ${formatMoney(due)}` : 'الطلب مدفوع، ولا يحصّل المندوب أي مبلغ'}</div>
+      <div className="rounded-container bg-[#F1F5F9] text-[#BD0000] p-3 font-bold text-center">{due > 0 ? `يحصّل المندوب من العميل ${formatMoney(due)}` : 'الطلب مدفوع، ولا يحصّل المندوب أي مبلغ'}</div>
       <FieldError message={errors.form} />
     </div>
   );

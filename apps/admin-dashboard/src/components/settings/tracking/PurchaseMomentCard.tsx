@@ -17,7 +17,7 @@ export function PurchaseMomentCard({ t, set }: TrackingCardProps) {
               role="radio"
               aria-checked={active}
               onClick={() => set({ purchaseAt: id })}
-              className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', active ? 'bg-[#FFF0F0] border-[#E60000]' : 'bg-white border-[#E2E5EB] hover:bg-[#F8FAFC]')}
+              className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', active ? 'bg-[#F1F5F9] border-[#E60000]' : 'bg-white border-[#E2E5EB] hover:bg-[#F8FAFC]')}
             >
               <span className={cn('block text-sm font-bold', active ? 'text-[#BD0000]' : 'text-[#1E2022]')}>{label}</span>
               <span className="block text-xs text-[#64748B] mt-1">{hint}</span>

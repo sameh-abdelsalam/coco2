@@ -39,7 +39,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-[#E2E5EB] flex items-center justify-between bg-[#F1F5F9]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-icon bg-[#FFF0F0] border border-[#E60000]/30 flex items-center justify-center text-[#E60000]">
+            <div className="w-10 h-10 rounded-icon bg-[#F1F5F9] border border-[#E60000]/30 flex items-center justify-center text-[#E60000]">
               <Truck className="w-5 h-5" />
             </div>
             <div>
@@ -71,7 +71,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
                 onClick={() => setSelectedCarrier('bosta')}
                 className={`p-3 rounded-control border text-center transition cursor-pointer ${
                   selectedCarrier === 'bosta'
-                    ? 'border-[#E60000] bg-[#FFF0F0] text-[#1E2022] font-bold'
+                    ? 'border-[#E60000] bg-[#F1F5F9] text-[#1E2022] font-bold'
                     : 'border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9]'
                 }`}
               >
@@ -85,7 +85,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
                 onClick={() => setSelectedCarrier('aramex')}
                 className={`p-3 rounded-control border text-center transition cursor-pointer ${
                   selectedCarrier === 'aramex'
-                    ? 'border-[#E60000] bg-[#FFF0F0] text-[#1E2022] font-bold'
+                    ? 'border-[#E60000] bg-[#F1F5F9] text-[#1E2022] font-bold'
                     : 'border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9]'
                 }`}
               >
@@ -99,7 +99,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
                 onClick={() => setSelectedCarrier('smsa')}
                 className={`p-3 rounded-control border text-center transition cursor-pointer ${
                   selectedCarrier === 'smsa'
-                    ? 'border-[#E60000] bg-[#FFF0F0] text-[#1E2022] font-bold'
+                    ? 'border-[#E60000] bg-[#F1F5F9] text-[#1E2022] font-bold'
                     : 'border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9]'
                 }`}
               >

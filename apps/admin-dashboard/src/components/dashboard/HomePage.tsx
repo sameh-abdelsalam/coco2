@@ -40,7 +40,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
               homeSubTab === 'overview'
                 ? 'bg-[#E60000] text-white shadow-xs'
-                : 'text-[#64748B] hover:bg-[#FFF0F0] hover:text-[#BD0000]'
+                : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#BD0000]'
             }`}
           >
             <Package className="w-4 h-4" />
@@ -52,7 +52,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
               homeSubTab === 'tracking'
                 ? 'bg-[#E60000] text-white shadow-xs'
-                : 'text-[#64748B] hover:bg-[#FFF0F0] hover:text-[#BD0000]'
+                : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#BD0000]'
             }`}
           >
             <Share2 className="w-4 h-4" />
@@ -64,7 +64,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
               homeSubTab === 'shipping'
                 ? 'bg-[#E60000] text-white shadow-xs'
-                : 'text-[#64748B] hover:bg-[#FFF0F0] hover:text-[#BD0000]'
+                : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#BD0000]'
             }`}
           >
             <Truck className="w-4 h-4" />

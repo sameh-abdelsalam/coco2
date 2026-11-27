@@ -17,7 +17,7 @@ export const smallInputCls = cn(inputCls, 'h-9 text-xs');
 
 /** Dashed green "add a row" button under editable lists (variants, numbers, couriers, areas). */
 export const addRowBtnCls =
-  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#E60000] text-[#BD0000] bg-[#FFF0F0]/50 hover:bg-[#FFF0F0] cursor-pointer';
+  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#E60000] text-[#BD0000] bg-[#F1F5F9]/50 hover:bg-[#F1F5F9] cursor-pointer';
 
 /** Keeps digits and a decimal point only. */
 export const decimalDigits = (v: string) => v.replace(/[^\d.]/g, '');

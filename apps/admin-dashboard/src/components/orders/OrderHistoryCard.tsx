@@ -33,7 +33,7 @@ export function OrderHistoryCard({ order }: { order: FullOrder }) {
         const Icon = ICONS[e.kind];
         return (
           <li key={i} className="relative flex items-start gap-3">
-            <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-full bg-[#FFF0F0] text-[#BD0000] ring-2 ring-white">
+            <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-full bg-[#F1F5F9] text-[#BD0000] ring-2 ring-white">
               <Icon className="h-3 w-3" />
             </span>
             <div className="pr-4">

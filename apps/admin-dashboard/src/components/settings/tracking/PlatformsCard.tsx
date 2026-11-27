@@ -33,7 +33,7 @@ function PlatformRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn('rounded-container border', open ? 'border-[#E60000]/40 bg-[#FFF5F5]' : 'border-[#E2E5EB] bg-[#F8FAFC]')}>
+    <div className={cn('rounded-container border', open ? 'border-[#E60000]/40 bg-[#F8FAFC]' : 'border-[#E2E5EB] bg-[#F8FAFC]')}>
       <button
         type="button"
         onClick={onToggle}

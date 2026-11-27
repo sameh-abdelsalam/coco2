@@ -64,7 +64,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
     <div ref={ref} className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#E2E5EB] shadow-xs space-y-2.5">
       <div className="flex items-center justify-between pb-2 border-b border-[#E2E5EB]">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-icon bg-[#FFF0F0] text-[#E60000] flex items-center justify-center">
+          <div className="w-7 h-7 rounded-icon bg-[#F1F5F9] text-[#E60000] flex items-center justify-center">
             <Filter className="w-3.5 h-3.5" />
           </div>
           <div>
@@ -94,7 +94,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               className={cn(
                 'p-2 rounded-control border text-xs font-bold transition flex items-center justify-between gap-1.5 cursor-pointer text-right',
                 f.className,
-                isOpen ? 'bg-[#FFF0F0] border-[#E60000] text-[#BD0000] shadow-xs' : 'bg-white hover:bg-[#F1F5F9] border-[#E2E5EB] text-[#1E2022]',
+                isOpen ? 'bg-[#F1F5F9] border-[#E60000] text-[#BD0000] shadow-xs' : 'bg-white hover:bg-[#F1F5F9] border-[#E2E5EB] text-[#1E2022]',
               )}
             >
               <div className="flex items-center gap-1.5 truncate">
@@ -162,7 +162,7 @@ export const StatusTabs = <Id extends string>({
           <span
             className={cn(
               'text-[10px] min-w-[17px] h-[17px] px-1 rounded-badge flex items-center justify-center font-bold',
-              sel ? 'bg-white/25 text-white' : t.count > 0 ? 'bg-[#FFF0F0] text-[#BD0000] border border-[#E60000]/30' : 'bg-[#F1F5F9] text-[#64748B]',
+              sel ? 'bg-white/25 text-white' : t.count > 0 ? 'bg-[#F1F5F9] text-[#BD0000] border border-[#E60000]/30' : 'bg-[#F1F5F9] text-[#64748B]',
             )}
           >
             {t.count}
@@ -271,10 +271,10 @@ export const AccordionCell: React.FC<{
 export const rowClass = (selected: boolean, expanded: boolean, selectedClass: string) =>
   cn(
     'transition-colors cursor-default',
-    selected ? selectedClass : expanded ? 'bg-[#FFF0F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]' : '',
+    selected ? selectedClass : expanded ? 'bg-[#F1F5F9] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]' : '',
   );
 
-export const DETAILS_ROW = 'bg-[#FFF5F5] [&>td]:shadow-[inset_-3px_0_0_#E60000]';
+export const DETAILS_ROW = 'bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]';
 
 /** Summary tile: label, a divider, then the figure. */
 export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: string; tone?: string }> = ({ label, value, sub, tone }) => (

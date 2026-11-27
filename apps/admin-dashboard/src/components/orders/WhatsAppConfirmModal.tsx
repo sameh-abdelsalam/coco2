@@ -63,7 +63,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-[#E2E5EB] flex items-center justify-between bg-[#F1F5F9]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-icon bg-[#FFF0F0] border border-[#E60000]/30 flex items-center justify-center text-[#E60000]">
+            <div className="w-10 h-10 rounded-icon bg-[#F1F5F9] border border-[#E60000]/30 flex items-center justify-center text-[#E60000]">
               <SiWhatsapp className="w-5 h-5" />
             </div>
             <div>
@@ -116,7 +116,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
                 onClick={() => setSelectedTemplate('order_confirm_v1')}
                 className={`p-3 rounded-control border text-right transition cursor-pointer ${
                   selectedTemplate === 'order_confirm_v1'
-                    ? 'border-[#E60000] bg-[#FFF0F0] text-[#1E2022] font-bold'
+                    ? 'border-[#E60000] bg-[#F1F5F9] text-[#1E2022] font-bold'
                     : 'border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9]'
                 }`}
               >
@@ -129,7 +129,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
                 onClick={() => setSelectedTemplate('order_confirm_v2')}
                 className={`p-3 rounded-control border text-right transition cursor-pointer ${
                   selectedTemplate === 'order_confirm_v2'
-                    ? 'border-[#E60000] bg-[#FFF0F0] text-[#1E2022] font-bold'
+                    ? 'border-[#E60000] bg-[#F1F5F9] text-[#1E2022] font-bold'
                     : 'border-[#E2E5EB] bg-white text-[#1E2022] hover:bg-[#F1F5F9]'
                 }`}
               >
@@ -144,7 +144,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
             <span className="text-xs font-bold text-[#1E2022] block">
               معاينة الرسالة الحية على جهاز العميل:
             </span>
-            <div className="bg-[#FFF0F0]/60 p-4 rounded-container border border-[#E60000]/30 text-xs text-[#1E2022] leading-relaxed relative shadow-xs">
+            <div className="bg-[#F1F5F9]/60 p-4 rounded-container border border-[#E60000]/30 text-xs text-[#1E2022] leading-relaxed relative shadow-xs">
               <p className="font-bold text-[#1E2022] mb-1">
                 مرحبًا {currentOrder.customerName}
               </p>

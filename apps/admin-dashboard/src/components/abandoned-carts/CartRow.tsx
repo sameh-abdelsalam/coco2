@@ -27,7 +27,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
         aria-selected={selected}
         className={cn(
           'transition-colors cursor-default',
-          selected ? selectedRowClass : expanded ? 'bg-[#FFF0F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]' : '',
+          selected ? selectedRowClass : expanded ? 'bg-[#F1F5F9] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]' : '',
         )}
       >
         <td className="py-3 px-1 align-middle">
@@ -60,7 +60,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
               rel="noreferrer"
               title="مراسلة العميل عبر واتساب"
               aria-label={`مراسلة ${c.customerName} عبر واتساب`}
-              className="motion-micro p-1.5 rounded-icon bg-[#FFF0F0] text-[#25D366] border border-[#E60000]/30"
+              className="motion-micro p-1.5 rounded-icon bg-[#F1F5F9] text-[#25D366] border border-[#E60000]/30"
             >
               <SiWhatsapp className="w-3.5 h-3.5" />
             </a>
@@ -77,7 +77,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
         </td>
       </tr>
       {expanded && (
-        <tr className="bg-[#FFF5F5] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
+        <tr className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
           <td colSpan={8} className="px-3 py-2.5">
             <div className="w-0 min-w-full">
               <div className="motion-enter w-full text-xs text-center">

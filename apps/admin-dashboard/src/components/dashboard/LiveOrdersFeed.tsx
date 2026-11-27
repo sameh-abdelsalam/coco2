@@ -17,7 +17,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
     <div className="bg-white border border-[#E2E5EB] rounded-surface overflow-hidden shadow-xs">
       <div className="p-4 border-b border-[#E2E5EB] flex items-center justify-between bg-[#F1F5F9]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-icon bg-[#FFF0F0] border border-[#E60000]/30 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-icon bg-[#F1F5F9] border border-[#E60000]/30 flex items-center justify-center">
             <ShoppingBag className="w-4 h-4 text-[#E60000]" />
           </div>
           <div>
@@ -27,7 +27,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
             <p className="text-[10px] text-[#64748B]">متابعة لحظية لكافة الطلبات الواردة</p>
           </div>
         </div>
-        <span className="text-[11px] text-[#BD0000] flex items-center bg-[#FFF0F0] px-3 py-1 rounded-badge border border-[#E60000]/30 font-bold">
+        <span className="text-[11px] text-[#BD0000] flex items-center bg-[#F1F5F9] px-3 py-1 rounded-badge border border-[#E60000]/30 font-bold">
           تحديث تلقائي
         </span>
       </div>
@@ -64,7 +64,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
                   <span
                     className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-badge text-[10px] font-bold ${
                       order.paymentStatus === 'paid'
-                        ? 'bg-[#FFF0F0] text-[#BD0000] border border-[#E60000]/30'
+                        ? 'bg-[#F1F5F9] text-[#BD0000] border border-[#E60000]/30'
                         : 'bg-amber-50 text-amber-900 border border-amber-300'
                     }`}
                   >
@@ -98,7 +98,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
                 <td className="py-3 px-2 text-center whitespace-nowrap">
                   <button
                     onClick={() => onConfirmWhatsApp && onConfirmWhatsApp(order)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-control bg-[#FFF0F0] text-[#BD0000] text-[11px] font-bold border border-[#E60000]/30 transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-control bg-[#F1F5F9] text-[#BD0000] text-[11px] font-bold border border-[#E60000]/30 transition cursor-pointer"
                   >
                     <SiWhatsapp className="w-3 h-3 text-[#25D366]" />
                     <span>تأكيد الواتساب</span>

@@ -55,7 +55,7 @@ export function GovernorateSelect({ value, onChange, showShipping = true }: { va
                 }}
                 className={cn(
                   'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F1F5F9] cursor-pointer',
-                  value === g.name && 'bg-[#FFF0F0]',
+                  value === g.name && 'bg-[#F1F5F9]',
                 )}
               >
                 <span className="font-bold text-[#1E2022]">{g.name}</span>

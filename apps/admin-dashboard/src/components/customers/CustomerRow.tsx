@@ -39,7 +39,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
         aria-selected={selected}
         className={cn(
           'transition-colors group cursor-default',
-          selected ? selectedRowClass : open ? 'bg-[#FFF0F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]' : '',
+          selected ? selectedRowClass : open ? 'bg-[#F1F5F9] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]' : '',
         )}
       >
         <td className="py-3 px-1 text-center align-middle">
@@ -65,7 +65,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
                 rel="noreferrer"
                 title="مراسلة عبر واتساب"
                 aria-label={`مراسلة ${c.name} عبر واتساب`}
-                className="motion-micro w-7 h-7 rounded-icon border border-[#E60000]/30 bg-[#FFF0F0] text-[#BD0000] flex items-center justify-center"
+                className="motion-micro w-7 h-7 rounded-icon border border-[#E60000]/30 bg-[#F1F5F9] text-[#BD0000] flex items-center justify-center"
               >
                 <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
               </a>
@@ -147,7 +147,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
       </tr>
 
       {open && (
-        <tr className="bg-[#FFF5F5] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
+        <tr className="bg-[#F8FAFC] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
           <td colSpan={9} className="px-3 py-2.5">
             {/* w-0 + min-w-full: the details never widen the table columns */}
             <div className="w-0 min-w-full">
@@ -176,7 +176,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
                               rel="noreferrer"
                               title="واتساب"
                               aria-label={`مراسلة ${c.name} عبر واتساب`}
-                              className="motion-micro w-8 h-8 rounded-icon border border-[#E60000]/30 bg-[#FFF0F0] text-[#BD0000] flex items-center justify-center"
+                              className="motion-micro w-8 h-8 rounded-icon border border-[#E60000]/30 bg-[#F1F5F9] text-[#BD0000] flex items-center justify-center"
                             >
                               <SiWhatsapp className="w-4 h-4 text-[#25D366]" />
                             </a>

@@ -11,7 +11,7 @@ export function VariantTag({ name }: { name?: string }) {
   const [main, ...subs] = parts;
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-1">
-      <span className="px-2 py-0.5 rounded-badge bg-[#FFF0F0] text-[#BD0000] text-[11px] font-bold">{main}</span>
+      <span className="px-2 py-0.5 rounded-badge bg-[#F1F5F9] text-[#BD0000] text-[11px] font-bold">{main}</span>
       {subs.map((s) => (
         <span key={s} className="inline-flex items-center gap-1">
           <ChevronLeft className="w-3 h-3 text-[#94A3B8]" aria-hidden="true" />

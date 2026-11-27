@@ -51,7 +51,7 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
     <SettingsCard title="مولّد روابط الحملات" hint="اختر المصدر ونوع الإعلان واسم الحملة، وانسخ الرابط لتضعه في الإعلان. تظهر الطلبات القادمة منه في تقرير المصادر باسم الحملة.">
       <div className="flex flex-wrap gap-2">
         {PLATFORM_TEMPLATES.map(([source, medium, label]) => (
-          <button key={source} type="button" onClick={() => { setUtmSource(source); setUtmMedium(medium); }} className="motion-micro rounded-badge border border-[#E2E5EB] bg-white px-2.5 py-1.5 text-xs font-bold text-[#1E2022] hover:bg-[#FFF0F0] hover:text-[#BD0000] cursor-pointer">
+          <button key={source} type="button" onClick={() => { setUtmSource(source); setUtmMedium(medium); }} className="motion-micro rounded-badge border border-[#E2E5EB] bg-white px-2.5 py-1.5 text-xs font-bold text-[#1E2022] hover:bg-[#F1F5F9] hover:text-[#BD0000] cursor-pointer">
             {label}
           </button>
         ))}

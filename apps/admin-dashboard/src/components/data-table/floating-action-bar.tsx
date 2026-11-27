@@ -91,13 +91,13 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
         className={cn(
           // One style in every state: solid green bar, no glow, white buttons with dark text side by side at the start (right), one close button at the end (left).
           'w-full max-w-4xl overflow-x-auto flex items-center justify-start gap-2 h-12 px-4 rounded-surface border-2 border-[#1E2022] bg-[#E60000] shadow-[0_8px_20px_-6px_rgba(23,33,47,0.45)] transition-[opacity,transform] duration-200 ease-out',
-          '[&_button]:!rounded-surface [&_.bar-chip]:!rounded-surface [&_button]:!bg-white [&_button]:!text-[#1E2022] [&_button_svg]:!text-[#1E2022] [&_button:hover]:!bg-[#FFF0F0] [&_.bar-chip]:!bg-white [&_.bar-chip]:!text-[#1E2022] [&_.bar-chip_*]:!text-[#1E2022] [&_.bar-sep]:!bg-white/40',
+          '[&_button]:!rounded-surface [&_.bar-chip]:!rounded-surface [&_button]:!bg-white [&_button]:!text-[#1E2022] [&_button_svg]:!text-[#1E2022] [&_button:hover]:!bg-[#F1F5F9] [&_.bar-chip]:!bg-white [&_.bar-chip]:!text-[#1E2022] [&_.bar-chip_*]:!text-[#1E2022] [&_.bar-sep]:!bg-white/40',
           visible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none',
         )}
       >
         {hasSelection && (
           <div className="bar-group flex items-center gap-1">
-            <span className="bar-chip px-2 h-7 rounded-badge bg-[#FFF0F0] text-[#BD0000] text-xs font-bold flex items-center whitespace-nowrap">
+            <span className="bar-chip px-2 h-7 rounded-badge bg-[#F1F5F9] text-[#BD0000] text-xs font-bold flex items-center whitespace-nowrap">
               {selectedCount} محدد
             </span>
             {selActions.map((a) => (

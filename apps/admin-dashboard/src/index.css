@@ -38,7 +38,7 @@
    Main background: #F4F5F8 | Primary surfaces: #FFFFFF | Secondary surfaces: #F1F5F9
    Primary borders: #E2E5EB | Strong borders: #CBD2DC
    Primary text: #1E2022 | Secondary text: #64748B | Muted: #94A3B8
-   Brand color: #E60000 | Light brand background: #FFF0F0
+   Brand color: #E60000 | Light brand background: #F1F5F9
    ------------------------------------------------------------------------- */
 @layer base {
   :root {
@@ -55,7 +55,7 @@
     --secondary-foreground: #1E2022;
     --muted: #F1F5F9;
     --muted-foreground: #64748B;
-    --accent: #FFF0F0;
+    --accent: #F1F5F9;
     --accent-foreground: #BD0000;
     --destructive: #EF4444;
     --destructive-foreground: #FFFFFF;
@@ -69,7 +69,7 @@
     --sidebar-foreground: #1E2022;
     --sidebar-primary: #E60000;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #FFF0F0;
+    --sidebar-accent: #F1F5F9;
     --sidebar-accent-foreground: #BD0000;
     --sidebar-border: #E2E5EB;
     --sidebar-ring: #E60000;
@@ -188,7 +188,7 @@ h6 {
   --color-border-subtle: #E2E5EB;
   --color-border-strong: #CBD2DC;
   --color-brand: #E60000;
-  --color-brand-light: #FFF0F0;
+  --color-brand-light: #F1F5F9;
   --color-text-primary: #1E2022;
   --color-text-secondary: #64748B;
   --color-text-muted: #94A3B8;

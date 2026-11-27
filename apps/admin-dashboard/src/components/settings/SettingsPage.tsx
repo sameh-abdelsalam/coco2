@@ -99,7 +99,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               aria-current={sel ? 'page' : undefined}
               className={cn(
                 'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
-                sel ? 'bg-[#FFF0F0] text-[#BD0000] lg:shadow-[inset_-3px_0_0_#E60000]' : 'text-[#1E2022] hover:bg-[#F1F5F9]',
+                sel ? 'bg-[#F1F5F9] text-[#BD0000] lg:shadow-[inset_-3px_0_0_#E60000]' : 'text-[#1E2022] hover:bg-[#F1F5F9]',
               )}
             >
               <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#E60000]' : 'text-[#64748B]')} />

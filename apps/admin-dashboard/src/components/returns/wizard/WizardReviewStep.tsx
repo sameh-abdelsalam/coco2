@@ -60,7 +60,7 @@ export function WizardReviewStep({ w }: { w: ReturnWizard }) {
       </Block>
       <Chips label="أين القطع الآن؟" options={RETURN_STATUSES} value={w.status} onChange={(v) => w.setStatus(v as ReturnStatus)} />
       {w.type === 'exchange' && !w.existing && (
-        <p className="rounded-container bg-[#FFF0F0] text-[#BD0000] p-3 font-bold">عند الحفظ سيُنشأ طلب جديد بالقطع البديلة، مرتبط بالطلب {w.order?.orderNumber}.</p>
+        <p className="rounded-container bg-[#F1F5F9] text-[#BD0000] p-3 font-bold">عند الحفظ سيُنشأ طلب جديد بالقطع البديلة، مرتبط بالطلب {w.order?.orderNumber}.</p>
       )}
     </div>
   );

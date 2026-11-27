@@ -51,7 +51,7 @@ export function NavMain({
                   <SidebarMenuButton
                     asChild
                     isActive={isActive}
-                    className="relative text-xs text-[#1E2022] hover:text-[#BD0000] hover:bg-[#FFF0F0] rounded-control transition font-medium data-[active=true]:bg-[#FFF0F0] data-[active=true]:text-[#BD0000] data-[active=true]:font-bold"
+                    className="relative text-xs text-[#1E2022] hover:text-[#BD0000] hover:bg-[#F1F5F9] rounded-control transition font-medium data-[active=true]:bg-[#F1F5F9] data-[active=true]:text-[#BD0000] data-[active=true]:font-bold"
                   >
                     <a
                       href={item.url}

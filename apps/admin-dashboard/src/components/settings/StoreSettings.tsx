@@ -30,7 +30,7 @@ const Section: React.FC<{ id: string; open: string | null; setOpen: (id: string 
   return (
     <section className={cn('motion-enter bg-white rounded-surface border shadow-xs overflow-hidden', isOpen ? 'border-[#E60000]/40' : 'border-[#E2E5EB]')}>
       <button type="button" onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen} className="w-full flex items-center gap-3 p-4 text-right cursor-pointer hover:bg-[#F8FAFC]">
-        <span className={cn('w-9 h-9 rounded-icon flex items-center justify-center shrink-0', isOpen ? 'bg-[#E60000] text-white' : 'bg-[#FFF0F0] text-[#E60000]')}>
+        <span className={cn('w-9 h-9 rounded-icon flex items-center justify-center shrink-0', isOpen ? 'bg-[#E60000] text-white' : 'bg-[#F1F5F9] text-[#E60000]')}>
           <Icon className="w-4 h-4" />
         </span>
         <span className="flex-1 min-w-0">
@@ -46,7 +46,7 @@ const Section: React.FC<{ id: string; open: string | null; setOpen: (id: string 
 };
 
 const Status: React.FC<{ ok: boolean; okText: string; badText: string }> = ({ ok, okText, badText }) => (
-  <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', ok ? 'bg-[#FFF0F0] text-[#BD0000]' : 'bg-[#F1F5F9] text-[#64748B]')}>{ok ? okText : badText}</span>
+  <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', ok ? 'bg-[#F1F5F9] text-[#BD0000]' : 'bg-[#F1F5F9] text-[#64748B]')}>{ok ? okText : badText}</span>
 );
 
 /** Store settings tab: storefront on/off and its fixed link, then collapsible sections. */
@@ -65,7 +65,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
       <SettingsCard
         title="تشغيل المتجر"
         hint="عندما يكون المتجر يعمل، يستطيع العملاء التصفح والطلب من الرابط."
-        aside={<span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', s.active ? 'bg-[#FFF0F0] text-[#BD0000]' : 'bg-rose-50 text-rose-700')}>{s.active ? 'يعمل' : 'متوقف'}</span>}
+        aside={<span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', s.active ? 'bg-[#F1F5F9] text-[#BD0000]' : 'bg-rose-50 text-rose-700')}>{s.active ? 'يعمل' : 'متوقف'}</span>}
       >
 
         <div className="space-y-2">
@@ -162,7 +162,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => logoRef.current?.click()} className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#FFF0F0]/40 hover:bg-[#FFF0F0] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer">
+            <button type="button" onClick={() => logoRef.current?.click()} className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#F1F5F9]/40 hover:bg-[#F1F5F9] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer">
               <ImagePlus className="w-5 h-5" />
               أضف الشعار
             </button>
