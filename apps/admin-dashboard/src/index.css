@@ -35,7 +35,7 @@
 
 /* -------------------------------------------------------------------------
    THEME PALETTE: HIGH-CONTRAST GLOBAL COLOR SYSTEM & DESIGN TOKENS
-   Main background: #F4F5F8 | Primary surfaces: #FFFFFF | Secondary surfaces: #F1F5F9
+   Main background: #FFFFFF | Primary surfaces: #FFFFFF | Secondary surfaces: #F1F5F9
    Primary borders: #E2E5EB | Strong borders: #CBD2DC
    Primary text: #1E2022 | Secondary text: #64748B | Muted: #94A3B8
    Brand color: #E60000 | Light brand background: #F1F5F9
@@ -43,7 +43,7 @@
 @layer base {
   :root {
     --radius: 12px; /* shadcn base, equals --radius-control */
-    --background: #F4F5F8;
+    --background: #FFFFFF;
     --foreground: #1E2022;
     --card: #FFFFFF;
     --card-foreground: #1E2022;
@@ -148,7 +148,7 @@ pre,
 }
 
 body {
-  background-color: #F4F5F8;
+  background-color: #FFFFFF;
   color: #1E2022;
   min-height: 100vh;
   margin: 0;
@@ -167,8 +167,8 @@ h6 {
 }
 
 @theme inline {
-  /* Cards lift off the page with a soft shadow, as in the Vodafone preview (owner, 2026-11-28). */
-  --shadow-xs: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 14px rgb(15 23 42 / 0.06);
+  /* The page behind the cards is white, so cards stand out by a clear shadow (owner, 2026-11-28). */
+  --shadow-xs: 0 2px 4px rgb(15 23 42 / 0.06), 0 10px 28px rgb(15 23 42 / 0.11);
   --font-sans: var(--app-font);
   /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge */
   --radius-surface: 22px; /* large surfaces, primary cards, sections, dialogs, floating action bar */
@@ -184,7 +184,7 @@ h6 {
   --radius-xl: var(--radius-container);
   --radius-2xl: var(--radius-surface);
   --radius-3xl: var(--radius-surface);
-  --color-canvas: #F4F5F8;
+  --color-canvas: #FFFFFF;
   --color-surface: #FFFFFF;
   --color-surface-secondary: #F1F5F9;
   --color-border-subtle: #E2E5EB;
