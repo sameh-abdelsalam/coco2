@@ -294,8 +294,6 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 2. Order page on the API: carrier picked before shipping and the "label printed" log line.
 3. Cart recovery settings on the API, and recovery messages from the server.
 4. Link a real WhatsApp number and try the confirmation end to end, and koko Pay on a real phone.
-5. Split the last large dashboard files: `CreateOrderPage`, `data-table/components.tsx`,
-   `ConfirmationSettings`.
 
 ### Planned work (not started)
 
