@@ -133,8 +133,8 @@ the whole order flow work for every store without any extra work on the store's 
 - Pages: home, category, product, cart, checkout, order done (with transfer steps when needed),
   track my order, policies. Arabic, right to left, fast on weak networks.
 - Uses only the public routes of S2 through the S6 SDK (or a thin client until S6 exists).
-- Its Vodafone font files are kept out of git (licensed); the owner confirms the license before
-  the store goes live with them.
+- Its Vodafone font files are kept out of git (licensed); the owner confirmed the licence on
+  2026-11-27, and the deploy copies them from the local checkout.
 - The dashboard's store settings (name, logo, announcement, policies, store on/off, style font,
   corners and buttons) change the store live.
 - Deploy: a new service behind nginx; the deploy script builds it with the API and dashboard.

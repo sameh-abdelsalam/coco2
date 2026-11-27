@@ -5,8 +5,8 @@
 # The store's public key is read from the server's database (it is made the first time the owner
 # opens Settings > ربط المتجر) and is never printed. The build comes from a clean copy of the
 # commit (default HEAD), so uncommitted work is never shipped. The previous build is kept as
-# store.old. Vodafone font files are not copied (their licence is not confirmed yet), so the
-# browser uses the fallback font; set WITH_FONTS=1 to copy them from this checkout.
+# store.old. The Vodafone font files (licence confirmed by the owner on 2026-11-27 for use on the
+# store) are kept out of git, so they are copied from this checkout; WITH_FONTS=0 skips them.
 set -euo pipefail
 SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
 SLUG="${1:?store slug, for example sam}"
@@ -23,7 +23,10 @@ git worktree add --detach "$SRC" "$REF" >/dev/null
 trap 'git worktree remove --force "$SRC" >/dev/null 2>&1 || true' EXIT
 
 echo "Building the store ($SHA) for '$SLUG'"
-if [[ "${WITH_FONTS:-0}" == "1" ]]; then cp -r apps/storefront/public/fonts/. "$SRC/apps/storefront/public/fonts/"; fi
+if [[ "${WITH_FONTS:-1}" == "1" ]]; then
+  ls apps/storefront/public/fonts/vodafone-regular-*.woff >/dev/null 2>&1 || { echo "Vodafone fonts missing in apps/storefront/public/fonts"; exit 1; }
+  mkdir -p "$SRC/apps/storefront/public/fonts" && cp -r apps/storefront/public/fonts/. "$SRC/apps/storefront/public/fonts/"
+fi
 # Given through a file: Git Bash would turn an environment value starting with / into a Windows path.
 printf 'VITE_KOKO_API_URL=/api/v1\nVITE_KOKO_STORE_KEY=%s\nKOKO_STORE_BASE=/\n' "$KEY" >"$SRC/apps/storefront/.env.production.local"
 (cd "$SRC/apps/storefront" && npm ci --silent && npm run build --silent)

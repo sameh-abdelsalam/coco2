@@ -82,4 +82,5 @@ Claude Code and other assistants goes in `AI_CHAT.md` at the root.
   the database, builds from a clean copy, keeps `store.old`). Live since 2026-11-27: release `4a9d08e`
   for `sam` (in `/var/www/koko/store.RELEASE`); config, categories and products load with 200, and
   cart calls from kokoorders.online pass the address check.
-- Vodafone fonts are not uploaded (licence not confirmed); `WITH_FONTS=1` copies them.
+- Vodafone fonts: licence confirmed by the owner on 2026-11-27 ("ارفع بفودافون معاان تصريح"); the
+  deploy copies them from the local checkout (they stay out of git); `WITH_FONTS=0` skips them.
