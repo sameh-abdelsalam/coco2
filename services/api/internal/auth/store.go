@@ -29,17 +29,18 @@ type User struct {
 	PasswordHash string    `json:"-"`
 	Role         string    `json:"role"`
 	Active       bool      `json:"active"`
+	Number       string    `json:"number"` // EM-101 (migration 0021)
 }
 
 // Store defines persistence operations for auth and tenants.
 type Store interface {
 	RegisterTenantAndOwner(ctx context.Context, storeName, storeSlug, ownerName, email, passwordHash string) (User, error)
 	FindUserByEmail(ctx context.Context, email string) (User, error)
+	// SlugTaken reports whether a store already uses this link.
+	SlugTaken(ctx context.Context, slug string) (bool, error)
 	FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) (User, error)
 	CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, email, passwordHash string) (User, error)
 	ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User, error)
-	GetOwnerPinHash(ctx context.Context, tenantID uuid.UUID) (string, error)
-	SetOwnerPinHash(ctx context.Context, tenantID uuid.UUID, pinHash string) error
 }
 
 // PGStore implements Store on PostgreSQL with tenant RLS.
@@ -78,9 +79,9 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 	err = tx.QueryRow(ctx,
 		`INSERT INTO users (tenant_id, name, email, password_hash, role)
 		 VALUES ($1, $2, $3, $4, 'owner')
-		 RETURNING id, tenant_id, name, email, password_hash, role, active`,
+		 RETURNING id, tenant_id, name, email, password_hash, role, active, number`,
 		tenantID, ownerName, email, passwordHash,
-	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active)
+	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return User{}, ErrEmailExists
@@ -88,7 +89,7 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 		return User{}, err
 	}
 
-	storeJSON := fmt.Sprintf(`{"active":true,"name":%q,"link":"kokoorders.online/%s"}`, storeName, storeSlug)
+	storeJSON := fmt.Sprintf(`{"active":true,"name":%q,"link":"kokoorders.online/store/%s"}`, storeName, storeSlug)
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO store_settings (tenant_id, store) VALUES ($1, $2::jsonb)`,
 		tenantID, storeJSON,
@@ -116,22 +117,28 @@ func (s *PGStore) FindUserByEmail(ctx context.Context, email string) (User, erro
 		return User{}, err
 	}
 	err = tx.QueryRow(ctx,
-		`SELECT id, tenant_id, name, email, password_hash, role, active FROM users WHERE email = $1`,
+		`SELECT id, tenant_id, name, email, password_hash, role, active, number FROM users WHERE email = $1`,
 		email,
-	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active)
+	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
 	return u, err
 }
 
+func (s *PGStore) SlugTaken(ctx context.Context, slug string) (bool, error) {
+	var taken bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tenants WHERE slug = $1)`, slug).Scan(&taken)
+	return taken, err
+}
+
 func (s *PGStore) FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) (User, error) {
 	var u User
 	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
-			`SELECT id, tenant_id, name, email, password_hash, role, active FROM users WHERE id = $1 AND tenant_id = $2`,
+			`SELECT id, tenant_id, name, email, password_hash, role, active, number FROM users WHERE id = $1 AND tenant_id = $2`,
 			userID, tenantID,
-		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active)
+		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
@@ -145,9 +152,9 @@ func (s *PGStore) CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, 
 		return tx.QueryRow(ctx,
 			`INSERT INTO users (tenant_id, name, email, password_hash, role)
 			 VALUES ($1, $2, $3, $4, 'employee')
-			 RETURNING id, tenant_id, name, email, password_hash, role, active`,
+			 RETURNING id, tenant_id, name, email, password_hash, role, active, number`,
 			tenantID, name, email, passwordHash,
-		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active)
+		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
@@ -162,7 +169,7 @@ func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User
 	var out []User
 	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx,
-			`SELECT id, tenant_id, name, email, role, active FROM users WHERE tenant_id = $1 ORDER BY created_at ASC`,
+			`SELECT id, tenant_id, name, email, role, active, number FROM users WHERE tenant_id = $1 ORDER BY created_at ASC`,
 			tenantID,
 		)
 		if err != nil {
@@ -171,7 +178,7 @@ func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User
 		defer rows.Close()
 		for rows.Next() {
 			var u User
-			if err := rows.Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.Role, &u.Active); err != nil {
+			if err := rows.Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.Role, &u.Active, &u.Number); err != nil {
 				return err
 			}
 			out = append(out, u)
@@ -181,27 +188,6 @@ func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User
 	return out, err
 }
 
-func (s *PGStore) GetOwnerPinHash(ctx context.Context, tenantID uuid.UUID) (string, error) {
-	var hash string
-	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT owner_pin_hash FROM store_settings WHERE tenant_id = $1`, tenantID).Scan(&hash)
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	return hash, err
-}
-
-func (s *PGStore) SetOwnerPinHash(ctx context.Context, tenantID uuid.UUID, pinHash string) error {
-	return db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx,
-			`UPDATE store_settings SET owner_pin_hash = $1, updated_at = NOW() WHERE tenant_id = $2`,
-			pinHash, tenantID,
-		)
-		return err
-	})
-}
-
 func isUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
@@ -209,4 +195,16 @@ func isUniqueViolation(err error) bool {
 
 func NormalizeSlug(s string) string {
 	return strings.ToLower(strings.TrimSpace(s))
+}
+
+// PermissionsOf reads a team member's permissions (RequirePermissions).
+func (s *PGStore) PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]string, error) {
+	var perms []string
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT permissions FROM users WHERE tenant_id = $1 AND id = $2 AND active`, tid, uid).Scan(&perms)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return []string{}, nil
+	}
+	return perms, err
 }

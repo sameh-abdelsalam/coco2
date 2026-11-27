@@ -9,8 +9,9 @@ export const getDeliveryAdvice = (rate: number) => {
 
 /** Circle with the delivery rate inside: green from 90%, amber from 75%, red below. */
 export const renderRateCircle = (rate: number) => {
-  const radius = 12;
-  const circumference = 2 * Math.PI * radius; // ~75.4
+  // Bigger ring inside the same 32px box, so the number never touches it (owner, 2026-11-26).
+  const radius = 14.4;
+  const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (rate / 100) * circumference;
 
   let strokeColor = '#00A844';
@@ -38,7 +39,7 @@ export const renderRateCircle = (rate: number) => {
           cy="16"
           r={radius}
           className="stroke-[#C5CED9]/60"
-          strokeWidth="2.5"
+          strokeWidth="2"
           fill={circleBg}
         />
         <circle
@@ -46,7 +47,7 @@ export const renderRateCircle = (rate: number) => {
           cy="16"
           r={radius}
           stroke={strokeColor}
-          strokeWidth="2.5"
+          strokeWidth="2"
           fill="transparent"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
@@ -54,7 +55,7 @@ export const renderRateCircle = (rate: number) => {
         />
       </svg>
       <span
-        className="absolute text-[10px] font-bold tracking-tighter select-none font-['flat-jooza'] leading-none"
+        className="absolute text-[8.5px] font-bold tracking-tighter select-none font-['flat-jooza'] leading-none"
         style={{ color: textColor }}
       >
         {rate}%

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { openPage } from '@/lib/notify';
+import { customerOfPhone } from '@/lib/record-numbers';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Check, Copy, Pencil, Printer, Trash2 } from 'lucide-react';
 import { formatMoney } from '@/lib/money';
@@ -24,6 +26,8 @@ import { OrderMoneyPanel } from './OrderMoneyPanel';
 import { labelIneligibleReason } from './orders-list-config';
 import { orderSourceText } from '@/lib/order-sources';
 import { notify } from '@/lib/notify';
+import { errorMessage, isApiMode } from '@/lib/api/client';
+import { deleteOrders } from '@/lib/api/orders-api';
 
 const actionBtn =
   'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control border border-[#C5CED9] bg-white text-xs font-bold text-[#17212F] cursor-pointer';
@@ -38,6 +42,8 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
   const order = orders.find((o) => o.id === orderId);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const pin = usePinGate();
+  // The owner's PIN typed for the delete; on the API it goes with the request.
+  const deletePin = useRef<string | undefined>(undefined);
   const [labelResult, setLabelResult] = useState<ActionResult | null>(null);
   const { copy, isCopied } = useCopyToClipboard();
 
@@ -89,7 +95,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               <Printer className="w-3.5 h-3.5" />
               طباعة البوليصة
             </button>
-            <button type="button" onClick={() => pin.guard(true, 'حذف الطلب', () => setConfirmDelete(true))} className={cn(actionBtn, 'border-rose-200 text-rose-600')}>
+            <button type="button" onClick={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setConfirmDelete(true); })} className={cn(actionBtn, 'border-rose-200 text-rose-600')}>
               <Trash2 className="w-3.5 h-3.5" />
               حذف
             </button>
@@ -142,7 +148,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
 
         <div className="space-y-3">
           <Step title="العميل" hint="بيانات التواصل والتوصيل.">
-            <dl data-no-tatweel className="space-y-2 text-xs">
+            <dl className="space-y-2 text-xs">
               {[
                 ['الاسم', order.customerName],
                 ['الموبايل', order.customerPhone],
@@ -156,6 +162,19 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 </div>
               ))}
             </dl>
+            {/* The customer's file, by their number (unified numbering). */}
+            {(() => {
+              const c = customerOfPhone(order.customerPhone);
+              return c ? (
+                <button
+                  type="button"
+                  onClick={() => openPage(`/customers?q=${c.number ?? c.phone}`)}
+                  className="motion-micro mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#007E33] underline underline-offset-2 cursor-pointer"
+                >
+                  فتح ملف العميل <span dir="ltr" className="font-mono">{c.number}</span>
+                </button>
+              ) : null;
+            })()}
           </Step>
 
           <Step title="سجل العميل" hint="كيف استلم العميل طلباته السابقة.">
@@ -193,9 +212,14 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         title={`حذف الطلب ${order.orderNumber}`}
         description={<>سيتم حذف الطلب {order.orderNumber} الخاص بالعميل {order.customerName} نهائيًا. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف الطلب"
-        onConfirm={() => {
-          ordersStore.remove([order.id]);
-          navigate('/orders');
+        onConfirm={async () => {
+          try {
+            if (isApiMode) await deleteOrders([order.id], deletePin.current);
+            else ordersStore.remove([order.id]);
+            navigate('/orders');
+          } catch (e) {
+            notify.error('تعذّر حذف الطلب', { description: errorMessage(e) });
+          }
         }}
         onCancel={() => setConfirmDelete(false)}
       />

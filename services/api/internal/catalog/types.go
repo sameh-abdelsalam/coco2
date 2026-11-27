@@ -9,6 +9,7 @@ const (
 
 type Category struct {
 	ID          string `json:"id"`
+	Number      string `json:"number"` // unified numbering (migration 0021)
 	Name        string `json:"name"`
 	Slug        string `json:"slug"`
 	Description string `json:"description,omitempty"`
@@ -58,6 +59,7 @@ type ProductShipping struct {
 
 type Product struct {
 	ID          string            `json:"id"`
+	Number      string            `json:"number"` // unified numbering (migration 0021)
 	Name        string            `json:"name"`
 	Code        string            `json:"code"`
 	Category    string            `json:"category"`

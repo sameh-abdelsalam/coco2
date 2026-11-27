@@ -1,0 +1,51 @@
+import { loadOrders, refreshOrder } from '@/lib/api/orders-api';
+import { loadRecords } from '@/lib/api/records';
+import { loadIntegrations } from '@/lib/api/integrations-api';
+import { loadSettings } from '@/lib/api/settings-api';
+import { refreshWhatsApp } from '@/lib/api/whatsapp-api';
+import { remoteCategories } from '@/lib/categories-store';
+import { remoteProducts } from '@/lib/products-store';
+import { remoteCustomers } from '@/lib/customers-store';
+import { remoteDiscounts } from '@/lib/discounts-store';
+import { remoteDamaged } from '@/lib/damaged-store';
+import { remoteReturns } from '@/lib/returns-store';
+import { remoteCollections } from '@/lib/collections-store';
+import { remoteCarts } from '@/lib/abandoned-carts-store';
+
+/**
+ * Loading the store's data from the API after sign-in, and reading it again after a change.
+ * A step on the server moves more than the order itself (stock, the customer record, damaged
+ * goods, return cases, collections, carrier balances), so after any change those lists are read
+ * again in one go, a moment later, instead of each screen guessing what changed.
+ */
+
+const sideData = () =>
+  Promise.all([
+    loadRecords(remoteProducts),
+    loadRecords(remoteCustomers),
+    loadRecords(remoteDiscounts),
+    loadRecords(remoteDamaged),
+    loadRecords(remoteReturns),
+    loadRecords(remoteCollections),
+    loadRecords(remoteCarts),
+    loadIntegrations(),
+  ]);
+
+/** Everything the dashboard shows, loaded once after sign-in (and after the stream reconnects). */
+export async function loadAllData() {
+  await Promise.all([loadOrders(), loadSettings(), loadRecords(remoteCategories), sideData(), refreshWhatsApp()]);
+}
+
+let timer: number | undefined;
+
+/** Reads the lists a change may have moved again, at most once per half second. */
+export function refreshSideData() {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(() => void sideData().catch(() => undefined), 500);
+}
+
+/** After a write outside the order steps: the touched orders and the other lists. */
+export async function refreshAfter(orderIds: (string | undefined)[]) {
+  await Promise.all(orderIds.filter((id): id is string => Boolean(id)).map((id) => refreshOrder(id)));
+  refreshSideData();
+}

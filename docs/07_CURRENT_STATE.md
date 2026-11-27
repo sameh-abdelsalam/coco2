@@ -1,238 +1,304 @@
 # 07. Current state
 
-Last updated: 2026-11-24. The user approved this state; keep it as it is unless asked to change it.
-Rules for working and for the UI are in `CLAUDE.md` at the repository root.
+Last checked against the code and the live server: 2026-11-27 (release `39e8536`).
+Rules for working and for the UI are in `CLAUDE.md`. Where every file lives: `08_PROJECT_STRUCTURE.md`.
+Server details and deploy commands: `10_SERVER_ACCESS.md`. History of how the backend was built:
+`BACKEND_PROGRESS_LOG.md` and `plans/handoffs/`.
 
-## 1. What exists
+## 1. What is live now
 
-Only the merchant admin dashboard exists, in `apps/admin-dashboard` (React 19, TypeScript, Vite,
-Tailwind CSS 4, shadcn/ui on Radix, react-router-dom, date-fns, react-day-picker, lucide-react,
-react-icons). There is no backend yet: all data is sample data held in the browser, and changes
-are lost on page reload.
+| Address | What it serves | Built from |
+| --- | --- | --- |
+| `https://dashboard.kokoorders.online` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
+| `https://kokoorders.online/` | koko intro page | `apps/landing/index.html` |
+| `https://kokoorders.online/store/<slug>/` | The platform store, one build for every merchant | `apps/storefront` |
+| `https://kokoorders.online/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
+| `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
-Run it with the `admin-dashboard` configuration in `.claude/launch.json`
-(`npm --prefix apps/admin-dashboard run dev`), usually on http://localhost:5173 or the next free port.
+Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching), `koko-done`
+(WhatsApp sessions), PostgreSQL 18 (migrations up to `0025_store_links`), Redis 8, Postfix with DKIM
+for the sign-up code email. Product images are stored in Cloudflare R2. The koko Pay Android app
+(`apps/koko-pay`) talks to the same API.
 
-The project code map runs through `python tools/graphify.py`. Its packages are local to
-`.tools/graphify/python`, and its existing outputs remain in `graphify-out/`; do not delete or
-replace that directory when maintaining the tool.
+Not done yet, by the owner's choice: off-server backups with a tested restore, and monitoring with
+alerts. Both are required before real orders (see "Starting on one server" in `01_ARCHITECTURE.md`).
 
-## 2. Pages
+## 2. Parts of the system
 
-Every built module follows the same pattern: a list page (search toolbar with an add button,
-filters card, tabs with live counters, smart table with accordions, floating action bar,
-pagination) plus a separate full-width create page. The edit button of every row opens the
-same create page in edit mode at `/<module>/<id>/edit`, filled with the record's data.
-Navigating between pages returns the page content to its top while preserving the sidebar's
-own scroll position.
-Sidebar pages with waiting work show a red counter (`usePendingCounts` in `src/hooks/use-pending-counts.ts`, computed from the stores): new orders, open return cases, abandoned carts not recovered, cash still held.
-The sidebar footer (`nav-user.tsx`) shows only the user's two-part name (`formatTwoPartName`,
-which keeps compound names such as "عبد الرحمن" together), an avatar icon and a logout icon
-button inside a white card with a shadow; Arabic names get the automatic tatweel. No email.
-The sidebar header shows only the platform name "كوكو أوردرز" centered (`platform-brand.tsx`,
-with the sidebar open/close button at its end; when collapsed only that button shows; on mobile the button stays in the page header); the old store switcher is backed up in `backups/team-switcher.tsx.bak`.
+| Part | Folder | Stack |
+| --- | --- | --- |
+| Dashboard | `apps/admin-dashboard` | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui on Radix, react-router-dom, date-fns, lucide-react, react-icons, qrcode |
+| Store | `apps/storefront` | React 19, Vite, Tailwind 4; the owner's BigBoyz store rewired to the storefront API |
+| Intro page | `apps/landing` | One static HTML page |
+| koko Pay | `apps/koko-pay` | Flutter (Android) |
+| API and worker | `services/api` (`cmd/api`, `cmd/worker`) | Go, chi, pgx, go-redis, pquerna/otp |
+| WhatsApp service | `services/koko-done` | Go on whatsmeow |
+| Server setup and deploy | `deploy/` | Bash, systemd, nginx |
+| Local tools | `tools/` | `testdb.sh` (local PostgreSQL and Redis), `dev-api.sh`, `graphify.py` |
 
-All list pages open with the "الكل" filter selected, so they show every available record until
-the merchant applies a filter.
+The dashboard has two modes. With `VITE_API_URL` set (production, and the `admin-dashboard-api`
+launch config) every page loads and saves through the API. Without it, it runs on the sample data in
+`src/lib/*-data.ts` and the in-browser engine, which is kept identical to the Go engine by the parity
+fixture (`services/api/testdata/orders.json`, 38 orders). Changes in sample mode are lost on reload.
 
-| Module | List | Create | Edit | State |
-| --- | --- | --- | --- | --- |
-| Home | `/` | - | - | Done, sample data |
-| Orders | `/orders` | `/orders/new` | `/orders/<id>/edit` | Done, in memory |
-| Products | `/products` | `/products/new` | `/products/<id>/edit` | Done, in memory |
-| Categories | `/categories` | `/categories/new` | `/categories/<id>/edit` | Done, in memory |
-| Customers | `/customers` | `/customers/new` | `/customers/<id>/edit` | Done, in memory |
-| Discount codes | `/discounts` | `/discounts/new` | `/discounts/<id>/edit` | Done, in memory |
-| Payments (app store) | `/payments` | - | `/payments/<app-id>` (settings) | Done, in memory |
-| Abandoned carts | `/abandoned-carts` | - | - | Done, in memory |
-| Shipping (app store) | `/shipping` | - | `/shipping/<app-id>` (settings) | Done, in memory |
-| Returns (refusals, returns, exchanges) | `/returns` | floating window (no route) | floating window (no route) | Done, in memory |
-| Damaged goods | `/damaged` | `/damaged/new` | `/damaged/<id>/edit` | Done, in memory |
-| Collections (COD money) | `/collections` | - | - | Done, in memory |
-| Settings | `/settings/<tab>` (store, style, tracking, confirmation) | - | - | Done, in memory |
-| Tracking | placeholder card (now covered by the settings tab) | - | - | Not built |
+## 3. Dashboard
 
-Routing: `src/hooks/use-active-page.ts` turns the URL into a page id, `src/lib/page-metadata.ts` holds
-`PAGE_METADATA` (titles and back buttons) and `BUILT_PAGES` (routes that have a real screen), and
-`src/components/layout/PageContent.tsx` renders the page. `src/App.tsx` is only the shell (sidebar,
-header, page wrapper). Where every file lives and how to add a page: `08_PROJECT_STRUCTURE.md`.
+### 3.1 Shell and pages
 
-## 3. Orders (`src/components/orders/`)
-Order details page (`OrderDetailsPage`, route `/orders/<id>`): header with number, source, payment, delivery and confirmation status, the reason when the order needs action, and edit, WhatsApp, print label and delete (delete needs the owner's PIN for employees); products; money (`OrderMoneyPanel`: plan, required transfer or deposit, received, due on delivery, held by the carrier, refunded, every ledger line, and the money actions); shipping with the allowed next steps (`OrderActionsBar`); customer, customer record, order source; and the activity log (`OrderHistoryCard`).
+- Global header (`AppHeader`): title and description on the right, global search and notifications on
+  the left. The search opens any record by its number (`src/lib/record-numbers.ts`) and searches the
+  orders for other text.
+- Routing: `src/hooks/use-active-page.ts` (URL to page id), `src/lib/page-metadata.ts`
+  (`PAGE_METADATA`, `BUILT_PAGES`), `src/components/layout/PageContent.tsx`. `App.tsx` is only the shell.
+- Sidebar: platform name "كوكو أوردرز" (`platform-brand.tsx`); red counters for waiting work
+  (`usePendingCounts`); the footer shows the member's two-part name and a logout button (API mode
+  only). Pages the member has no permission for are hidden (`PAGE_PERMISSIONS` in `app-sidebar.tsx`);
+  the API refuses them anyway.
+- Sign-in and sign-up (`src/components/auth/`): sign-in screen, and sign-up by a 6-digit code sent to
+  the owner's email (`SignUpPage`, opened with `?signup=1`).
+- Every list page opens on "الكل" and follows the shared pattern: toolbar, filters card, tabs with
+  live counters, smart table with accordions, floating action bar, pagination. Edit opens the create
+  page at `/<module>/<id>/edit`.
 
-Order flow engine (`src/lib/order-flow/`, added 2026-11-24; backup of the files before it in `backups/order-flow-before/`):
-- Statuses (updated 2026-11-25 to `11_ORDER_LIFECYCLE.md`, backup in `backups/order-statuses-v2/`): stored `DeliveryStatusId` is new, confirmed, processing, shipped, delivered, cancelled before shipping, refused, partial return, full return, exchanged, lost. The shown status (`orderStatusView` in `order-statuses.ts`, derived field `statusView`) splits confirmed into تم التأكيد يدويًا / تلقائيًا (`confirmedBy`: a WhatsApp reply or a trusted customer is automatic) and cancelled into إلغاء يدوي / تلقائي قبل الشحن (`cancelledBy`: a customer reply or the auto cancel is automatic), and shows فشل التأكيد التلقائي (no reply within the reply time) and فشل الدفع الإلكتروني (transfer did not arrive) for new orders. Tabs and filters use the shown statuses. Postponed and failed delivery attempts were removed, with their settings. The deposit is called الدفع الجزئي everywhere in the UI. A customer replying with cancel now cancels the order automatically.
-- Phase 2 (2026-11-25, backup in `backups/order-phase-2/`): orders have two source fields, `channel` (المتجر or يدوي من اللوحة) and the ad source (`source`), listed once in `src/lib/order-sources.ts`; the create page asks "من أين جاء العميل؟" for manual orders, and the source icon tooltip, the order page, the CSV and the creation log show both. Many selected orders can be handed to one carrier at once from the floating action bar (`BulkShipDialog`; only orders in قيد التجهيز are shipped, the rest are listed with the reason; tracking numbers are added per order afterwards). Settings > تأكيد الطلبات has "تذكير العميل بالتحويل": an automatic WhatsApp reminder once per order after N minutes (default 5, less than the transfer waiting time), run by the transfer watcher (`autoRemindTransfers`); it stays off until WhatsApp is linked, and otherwise the reminder is sent by hand from the order page.
-- Phase 3 (2026-11-25, backup in `backups/order-phase-3/`): the return window asks "مصاريف الشحن على من؟" (المتجر، العميل، مناصفة، مبلغ محدد; `SHIPPING_PAYERS` and `payerShare` in `returns-store.ts`, opening on the shipping method policy). Pieces are سليمة / تالفة من الشحن / أتلفها العميل (`CONDITION_LABELS`; a refusal offers only the first two); every damaged piece goes to the damaged goods page, and pieces the customer damaged allow an extra amount on the customer (`surcharge` on the case, counted in the balance and added to an exchange order). A return chooses full or partial. When money is owed, the window can pay it back now (method, number, optional transaction number; owner PIN for employees) through `refundCustomer`, or leave it owed; the refund transaction number is optional everywhere. The lost-shipment window (`LostForm`) asks lost or damaged, shows the pieces at purchase cost and the shipping, who bears the loss (carrier claim, store loss, or split with the carrier amount), and for a customer who paid in advance resend (a linked new order with the paid amount as credit, `resendLostOrder`) or refund; the pieces go to the damaged goods page (written off, or waiting and marked compensated when the carrier compensation is recorded). Refund channels are listed once in `refundChannels` (`payment-options.ts`).
-- Phase 4 (2026-11-25, backup in `backups/order-phase-4/`): each shipping company (not the store couriers) has "المحاسبة مع الشركة" in its settings (`ShippingBillingSection`): how it is paid (`billing.mode`: deducted from collections, prepaid balance with a low-balance alert, or a monthly invoice with "سجّل سداد الفاتورة") and its fees (`fees`: pickup free, per visit or per shipment, and a collection fee as a percent and/or a fixed amount). Handing an order to a company computes `carrierCharges` (shipping cost of the governorate or area, per-shipment pickup, collection fee): the collection line expects those fees (all of them when the company deducts, only the collection fee otherwise), a prepaid balance is reduced, and an invoice grows; the activity log says so. The collections page shows "حساباتك لدى شركات الشحن" (`CarrierAccountsCard`) with balances, invoice amounts and the low-balance warning. Area prices (already in the pricing section) now apply: `ratesFor` lets an area override its governorate, the create page asks for the area when the chosen company prices areas (`customerArea` on the order), and the shipping quote and the return-window suggestion use it. Per-visit pickup fees are not tied to an order.
-- Bulk status change (2026-11-25): "تغيير الحالة" in the floating action bar (`BulkStatusDialog`) offers only the simple steps (confirm, send the WhatsApp confirmation, transfer reminder, start preparing, delivered with the full amount, cancel before shipping with one reason), each with how many selected orders it applies to. Every order goes through the engine on its own; orders whose status does not allow the step stay as they are and are listed with the reason. Refusal, return, exchange, lost, a lower amount on delivery, refunds and reopening stay on each order's page. The payment status `unpaid` is now labelled الدفع عند الاستلام.
-- Table accordions (2026-11-25, backup in `backups/accordion-inline/`): the status and next-step bars (orders next step and money actions, carrier assignment, returns money and case status, damaged goods status) show the text on the right with the buttons beside it, and their text gets tatweel (for example يـحـتـاج إجـراء: لم يـرد العـمـيـل) through the `data-tatweel` opt-in in `tatweel.ts`. Floating windows keep the title above the buttons.
-- Create order (2026-11-25, backup in `backups/order-coupon/`): "كوبون الخصم (اختياري)" in the order total step lists the active discount codes (`discountsStore`); the code comes off the products before shipping and fees (`discountAmount`), a code below its minimum order or no longer active shows the reason under the field (`discountBlocked`), the order keeps `discountCode` and `codeDiscount`, the total shows the coupon line, and saving counts one use of the code (`countDiscountUse`). Editing keeps the saved code and amount. Transfer payment statuses are now labelled في انتظار التحويل من المتجر، جارٍ التحقق من تحويل المتجر، فشل الدفع من المتجر (and the order status فشل الدفع الإلكتروني من المتجر).
-- Returns v2 (2026-11-25, backup in `backups/returns-v2/`): clearer labels. Where the pieces are: القطع ما زالت عند العميل، القطع في الطريق إلى المخزن، القطع وصلت وفُحصت، الحالة انتهت. Money: لا توجد مبالغ مستحقة، مبلغ مستحق للعميل، تم رد المبلغ للعميل، مبلغ مستحق على العميل، تم التحصيل من العميل. Stock and damaged goods move only when the pieces arrive: picking "القطع وصلت وفُحصت" (or registering the case as already here) opens the inspection window (`InspectReturnDialog`, `receiveReturnCase`) with the final condition of each piece and an optional surcharge; good pieces go back to the stock, damaged ones to the damaged goods page, and the money status follows the new balance. After that the case cannot go back to "with the customer". Money is settled from the returns page (`CaseMoneyDialog`): "رد المبلغ للعميل" (owner PIN for employees, through `refundCustomer`) and "سجّل أن العميل دفع" (a `charge` line in the order ledger, `collectCaseCharge`, not counted as order payment). The return or exchange trip is charged to the carrier account like a shipment (`chargeCarrierAccount`). A piece already in another return or exchange case of the order cannot be returned again (`returnedQuantities`).
-- Returns v3 (2026-11-25, backup in `backups/returns-v3/`): money the customer owes can be added to their next order ("أضفه على طلبه القادم", money status تُضاف على طلبه القادم; the create page shows the amount for the same phone with a checkbox, adds it to the total as `previousDue` and links the case with `carriedToOrder`) or waived after a confirmation (تم التنازل عن المبلغ). Settings > الطلبات والدفع has "مدة المرتجع المسموحة" (`returnWindowDays`, default 14): a later return or exchange shows a warning in the window but can still be saved. Cases keep an optional return tracking number (`returnTracking`, shown in the shipping accordion). Customers count returns and exchanges (`returnedOrders`, shown as أرجع بعد الاستلام in the orders and customers accordions). The ad returns card counts delivered, partially returned and exchanged orders at the value kept after refunds. A refund can record the transfer fee paid by the store (`fee` on the refund line; the customer gets the full amount). The order page header is laid out again: number and source with the actions, status tiles (order status, payment status, confirmation, total) and the needs-action line; the WhatsApp message button was removed from it, its next-step and money buttons sit on the right, and its notes are on the right.
-- Create order: when the mobile number filled a known customer and is then changed or cleared, the name, governorate, area and address are cleared and the WhatsApp box goes back to checked, so a new customer never keeps the old customer's details.
-- Wording (2026-11-25, backup in `backups/no-flous/`): the word فلوس is not used anywhere in the UI; money is called المبلغ / المبالغ, and the order's money record is حساب الطلب. Statuses and labels use neutral formal wording, never first person (تم رد المبلغ للعميل، تم التحصيل من العميل، مبلغ مستحق للعميل، مبلغ مستحق على العميل، لا توجد مبالغ مستحقة، تم التنازل عن المبلغ، القطع في الطريق إلى المخزن); backup in `backups/neutral-wording/`.
-- Collections (2026-11-25, backup in `backups/collections-actions/`): the status cell of each row opens an actions accordion (text on the right, buttons beside it): "تسجيل توريد هذا المبلغ" opens the remittance window for that one order (no selection needed), a short remittance offers "وصل المبلغ الناقص" (records the missing amount on the order) or "احتسابه رسومًا" (adds it to the holder's fees), each after a confirmation, and "فتح الطلب" opens the order. Bulk remittance from the floating bar is unchanged.
-- Shipping prices and remittance fees (2026-11-25, backup in `backups/shipping-rates-table/`): "أسعار الشحن حسب المحافظة" lists the governorates as a data table (`ShippingRatesTable`: select, name, a "نشحن إليها" switch, the four prices, areas count). The price cell opens the governorate prices accordion (each field labelled with a hint); the areas cell opens the areas accordion with a header row naming every column (اسم المنطقة، سعر الشحن، تكلفتك على الشركة، سعر الرجوع، سعر الاستبدال), the governorate price shown faded in empty fields, delete and "أضف منطقة". Bulk fill and copy from another company are unchanged. The shared `Switch` has `hideLabel` for table cells. The remittance window explains "الرسوم التي خصمتها الجهة" and lists the expected fees from each company's settings (`FeesBreakdown`: shipping cost when the company deducts from collections, pickup per shipment, collection fee).
-- Notifications (2026-11-25, backup in `backups/notifications/`): our own toast system, no library. `src/lib/notify.ts` (`notify.success / error / warning / info / loading / promise / update / close`, `openPage`) and `src/components/ui/toaster.tsx` (mounted once in `App.tsx`). Bottom left, brand green with white content, no border, a shadow, compact; the newest card in front and up to 3 behind it, smaller (like the shadcn Base UI toast); hovering opens the stack and pauses the timers; a card closes with its button, by dragging it sideways, or on its own (success 4s, info 5s, warning 6s, error 8s, loading until updated); timers also pause in a hidden tab. The same `group` merges into one card with a counter. Motion is `motion-toast` in the motion system. Wired centrally: field errors (`scrollToFirstError` shows how many fields to fix and the first message), deletes and other confirmations (`ConfirmDialog`, "تم حذف ..." by default or `doneMessage`), CSV export, copy (only when the copy really worked), unexpected errors and the internet connection. Wired per action: every create and settings save, every order step (`ACTION_DONE` in `rules.ts`), bulk status and shipping (a notification, and the results window only when some orders were skipped), label printing, carrier assignment, returns (save, arrival, refund, collection, carry forward, waive, status), remittance and short amounts, payment app install, recovery messages, discount code on/off, damaged goods status, PIN lock, and automatic events (WhatsApp confirm, change, cancel, no reply; transfer matched, reminder sent, payment failed with an "فتح الطلب" button).
-- Allowed steps per status (`rules.ts`), each in a floating window: confirm (stock check, how the customer confirmed), send the WhatsApp confirmation, start preparing (blocked until the transfer arrived and the stock is there), hand to courier (installed carriers, tracking, amount to collect), delivered (full, or a lower amount with a reason), delivery failed (reason, attempt n of max), retry, postpone, resume, cancel (before shipping only), refusal / return / exchange (return window), lost shipment, reopen a closed order (owner PIN), confirm a transfer by hand, remind the transfer, switch to cash on delivery, refund (the full amount owed, owner PIN), carrier compensation.
-- Money ledger per order (transfer, credit from returned pieces, collected by the courier, remittance with fees, refund, compensation). Payment status, paid amount and due on delivery are computed from it. Old sample orders are converted once in `orders-store.ts`.
-- Stock: confirming holds the pieces; cancelling, refusing and good returned pieces put them back; damaged pieces go to damaged goods. Editing an order's pieces swaps them in the stock, and the pieces of a shipped order cannot be edited.
-- Confirmation (`confirmation.ts`): trusted customers (delivery-rate rule) are confirmed at once; otherwise a WhatsApp message (when connected and auto send is on) waits for the reply time. States: بانتظار تأكيدك، جارٍ الإرسال عبر واتساب، بانتظار رد العميل، لم يرد العميل، العميل طلب تعديلًا، العميل طلب الإلغاء، تعذّر الإرسال، يحتاج اتصالًا هاتفيًا. Orders at or above the call amount need a call even after a WhatsApp confirmation; the optional auto cancel closes unconfirmed orders. WhatsApp is not connected yet, so new orders wait for a manual confirmation, and customer replies arrive only once the backend exists (`customerReply`).
-- Wallet transfers (`transfers.ts`): the customer writes the transaction number; it is matched with "money received" messages from the merchant's phone by transaction number and exact amount; after the waiting time (default 10 minutes) the payment fails. The phone messages are sample data until the phone app and the backend exist. A watcher in the app shell runs every 15 seconds.
-- Create order (`use-order-payment.ts`, `OrderPaymentSteps.tsx`): payment methods and shipping companies come from the installed apps; the price comes from the chosen carrier's governorate price with free shipping and the cash-on-delivery fee; prepaid discount, extra fee and order limit of the payment method apply; the deposit is suggested from the settings; the transfer is marked arrived (with its transaction number) or waiting; the order starts as new (goes through confirmation) or confirmed. Editing keeps the money and statuses, which change from the order page.
-- Collections: handing to the courier creates the line, delivery marks it collected, refusal or cancel removes it. The remittance window (`RemitDialog`) asks what arrived, the fees and the reference; a missing amount becomes extra fees or "وصل ناقصًا، قيد المطالبة". Each order's ledger gets the remittance.
-- Returns: the case type must match the order (refusal only after shipping and before delivery, return or exchange only after delivery). A refusal brings back the whole order and asks what to do with money paid in advance (deduct the shipping and refund the rest, keep it, or refund it all); a return asks whether to deduct the return shipping; an exchange picks any product variant as the replacement and shows the price difference, and the replacement order carries the returned pieces' value as credit. Saving moves the order to its new status. The money of a case linked to an order is refunded from the order page only.
-- Customers: delivered and refused orders update the customer's record and delivery rate.
-- Sidebar counters: orders count only what needs action; hovering shows the reasons, and clicking opens the "needs action" tab.
-- Settings > الطلبات والدفع (`OrderFlowSettings.tsx`): transfer waiting time, deposit (on or off; shipping price, fixed amount or percent), delivery attempts, reserve stock on postpone, owner PIN, and who uses the dashboard (owner or employee, until accounts exist).
-The carrier column is an accordion (`OrderCarrierPanel`, options from `order-carriers.ts`): assign the shipment to any shipping company app or to a store courier (names from "مناديب المتجر"). The payment status cell shows the payment method in small text under the status.
+| Module | List | Create / edit |
+| --- | --- | --- |
+| Home | `/` | - |
+| Orders | `/orders`, details `/orders/<id>` | `/orders/new`, `/orders/<id>/edit` |
+| Products | `/products` | `/products/new`, `/products/<id>/edit` |
+| Categories | `/categories` | `/categories/new`, `/categories/<id>/edit` |
+| Customers | `/customers` | `/customers/new`, `/customers/<id>/edit` |
+| Discount codes | `/discounts` | `/discounts/new`, `/discounts/<id>/edit` |
+| Payments (app store) | `/payments` | `/payments/<app-id>` (settings) |
+| Shipping (app store) | `/shipping` | `/shipping/<app-id>` (settings) |
+| Abandoned carts | `/abandoned-carts` | - |
+| Returns (refusal, return, exchange) | `/returns` | floating window, no route |
+| Damaged goods | `/damaged` | `/damaged/new`, `/damaged/<id>/edit` |
+| Collections (cash on delivery) | `/collections` | - |
+| Team (إدارة الفريق, owner only) | `/team` | `/team/new`, `/team/<id>/edit` |
+| Settings | `/settings/<tab>` | - |
 
-- List (`OrdersManagementPage.tsx`): filters card with five filters (period with a floating calendar, payment status, payment method, assignee, customer status); 14 order status tabs; table with selection, order number, source, customer, delivery rate, products, total, payment status, delivery status, carrier, actions.
-- Accordions: customer details; delivery rate (rate, delivered, refused, cancelled or open, advice); products (with the order notes below); payment status changer; delivery status changer.
-- Row actions: edit (opens the edit page), preview (details dialog with WhatsApp confirmation and label printing), delete.
-- Code: the list page composes `order-statuses.ts` (status tabs and colors), `orders-list-config.ts` (filter options, matching, CSV), `use-order-filters.tsx`, `OrderRow.tsx`, `OrderDetailsRow.tsx`, `OrderProductsPanel.tsx` and `OrderPreviewDialog.tsx`.
-- Create and edit (`CreateOrderPage.tsx`), five steps: customer (a known mobile fills the rest; searchable governorate), products and notes, payment (channel and status, partial amount), delivery start status (in edit mode the current status is kept as an option), totals (shipping from the governorate, editable). Editing keeps the order number, date, source and carrier.
+### 3.2 Orders (`src/components/orders/`, engine in `src/lib/order-flow/`)
 
-## 4. Products (`src/components/products/`)
-The sale price column shows the price of one piece with the price before discount struck through under it; a product whose variants have different prices shows "لكل متغير سعر".
+The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules are in `CLAUDE.md`
+("Orders", "Order flow").
 
-- List (`ProductsManagementPage.tsx`): filters (category from the categories store, stock status); stock tabs (low stock means 5 pieces or fewer); table with image, product, product code, category, sale price, stock, variants, actions; variants accordion (image, variant, SKU, sale price, stock).
-- Create and edit (`CreateProductPage.tsx`): details with a generated product code; images (JPG, PNG or WebP up to 8 MB, first is main); variants switch (off: one sale price, price before discount, purchase price, stock; on: main variants with image, each holding sub-variants); optional store page content (subtitle, short description, keywords, features, reasons, FAQ, shipping and return policies); optional weight and size; category (from the categories store, or a new one, which is added to the categories); publishing switch. A main variant with a single unnamed sub-variant is saved under the main variant's name.
-- Code: form state in `use-product-form.ts`, validation and the saved record in `product-draft.ts`, one file per step (`ProductImagesStep`, `ProductVariantsStep`, `ProductStorePageStep`, `ProductCategoryStep`).
+- List (`OrdersManagementPage`): five filters (period, payment status, payment method, assignee,
+  customer status), status tabs computed from the orders, table with number, source, customer,
+  delivery rate, products, total, payment status, delivery status, carrier, actions. Accordions:
+  customer, delivery rate, products, payment, delivery status (next steps), carrier
+  (`OrderCarrierPanel`). Floating bar: bulk status (`BulkStatusDialog`, simple steps only, each order
+  through the engine, skipped ones listed with the reason), bulk shipping (`BulkShipDialog`), export,
+  delete.
+- Details page (`OrderDetailsPage`): header tiles (status, payment, confirmation, total, the
+  needs-action reason), products, money (`OrderMoneyPanel`: plan, required transfer or الدفع الجزئي,
+  received, due on delivery, held by the carrier, refunded, every ledger line and the money actions),
+  next steps (`OrderActionsBar` opening `OrderActionDialog`), customer and its record, source, and
+  the activity log (`OrderHistoryCard`). Edit, print label and delete in the header.
+- Create and edit (`CreateOrderPage`, payment in `use-order-payment.ts` and `OrderPaymentSteps`):
+  customer (a known mobile fills the rest; changing it clears them), products and notes, source for
+  manual orders ("من أين جاء العميل؟"), payment from the installed apps (cash on delivery, full
+  transfer, or الدفع الجزئي with the rest on delivery), shipping from the chosen carrier's
+  governorate or area price, discount code, an amount the customer owes from an earlier case
+  (`previousDue`), and the start status. koko Pay's connection is shown in the transfer step.
+- Statuses: stored `DeliveryStatusId` (new, confirmed, processing, shipped, delivered, cancelled
+  before shipping, refused, partial return, full return, exchanged, lost); the shown status
+  (`orderStatusView`) splits confirmed and cancelled into manual and automatic, and shows
+  قيد التأكيد التلقائي, فشل التأكيد التلقائي and فشل الدفع الإلكتروني from the store for new orders.
+  Payment status is computed from the ledger (`src/lib/payment-status.ts`).
+- Steps (`rules.ts`), each in its floating window: confirm, send the WhatsApp confirmation, start
+  preparing, hand to a carrier, delivered (full or a lower amount), cancel before shipping, refusal /
+  return / exchange (return window), lost shipment (`LostForm`: who bears it, resend or refund),
+  reopen, confirm a transfer by hand, remind the transfer, switch to cash on delivery, refund (the
+  full amount owed), carrier compensation.
+- Protected actions (refund, reopen, delete, and the deletes of other records): the owner acts
+  directly; a team member needs a 6-digit code from a manager's authenticator app (one approval
+  window, `ApprovalPrompt` and `usePinGate` in `PinGate.tsx`). With no app linked only the owner may
+  act. The old owner PIN is gone (2026-11-26).
+- Confirmation (`confirmation.ts`): trusted customers are confirmed at once; otherwise the WhatsApp
+  request is sent (when linked and auto send is on) and followed by a poll (تأكيد / تعديل / إلغاء);
+  a vote or the reply 1, 2, 3 confirms, asks for a change or cancels, and the matching answer is
+  sent. Orders at or above the call amount still need a call; optional auto cancel.
+- Wallet transfers (`transfers.ts` in the dashboard, `internal/orders/transfers.go` on the API): the
+  customer's transaction number or own mobile is matched with koko Pay's receipts on the exact
+  amount; after the waiting time (default 10 minutes) the payment fails, with actions (remind, switch
+  to cash on delivery, confirm by hand, cancel). An automatic reminder can go out once after N
+  minutes. Every order waiting for a transfer gets a payment link (`/pay/<code>`).
 
-## 5. Categories (`src/components/categories/`)
+### 3.3 Catalog, customers and discounts
 
-- List (`CategoriesManagementPage.tsx`): status filter and tabs (shown in store, hidden); table with image, category, store link, products count, status, actions; accordion listing the category's products.
-- Create and edit (`CreateCategoryPage.tsx`): name, store link (generated when empty), description, image, visibility switch.
-- Renaming a category moves its products to the new name. Deleting a category moves its products to "بدون تصنيف" (the confirmation says how many).
+- Products (`src/components/products/`): image, name, code (PR-), category, price (one piece, with
+  the old price struck through, or "لكل متغير سعر"), stock, variants accordion. Create/edit: images
+  uploaded at once to R2 in two WebP sizes (`useImageUpload`), variants switch (main variants with
+  sub-variants), optional store page content, weight and size, category, publishing switch. Form
+  state in `use-product-form.ts`, validation in `product-draft.ts`, one file per step.
+- Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
+  name; deleting moves them to "بدون تصنيف".
+- Customers: delivery-rate tabs (trusted 90% and up, average 75 to 89%, risky below 75%), contact
+  links (call, WhatsApp), address accordion, orders count, purchases and last order computed from the
+  orders. Every saved order saves or updates its customer. Mobile numbers: `isEgyptMobile`, unique.
+- Discount codes: percent or fixed, minimum products value, maximum uses, period, on/off; applied
+  on the create-order page and in the store cart (checked by the server).
 
-## 6. Customers (`src/components/customers/`)
+### 3.4 Payments, shipping and team
 
-- List (`CustomersManagementPage.tsx`): governorate filter; delivery-rate tabs (trusted 90% and above, average 75% to 89%, risky below 75%); table with customer, contact, address, delivery rate, orders, total purchases, last order, actions.
-- Contact column shows call and WhatsApp icons (links); its accordion shows mobile, extra mobile, WhatsApp availability, quick links and notes. Address column shows only the governorate; its accordion shows the detailed address. Delivery-rate accordion matches the orders page.
-- Orders count, total purchases and last order are computed live from the orders store by mobile number.
-- Create and edit (`CreateCustomerPage.tsx`): contact (name, mobile, extra mobile, WhatsApp switch), address (searchable governorate, detailed address), notes. Mobile numbers must be Egyptian (11 digits starting with 01) and unique.
+- Payments and shipping are app stores (`AppStorePage`) on `integrationsStore`: install, settings,
+  uninstall. Payment apps: cash on delivery, Vodafone Cash, InstaPay (and the other wallets in
+  `order-catalog.ts`). Shipping: store couriers, a private company, linked companies (Bosta, Aramex,
+  Mylerz; not connected to the companies' systems, statuses are moved by hand).
+- Shipping settings: delivery days, default method, policies (free shipping from, COD fee, who pays a
+  refusal, return or exchange), prices per governorate and area (`ShippingRatesTable`), and
+  "المحاسبة مع الشركة" (deducted from collections, prepaid balance, or monthly invoice; pickup and
+  collection fees), charged when an order is handed over (`carrierCharges`).
+- Under the payment apps, "أجهزة Koko Pay" (`KokoPayDevicesCard`) lists the phones (DV- numbers,
+  last contact) and stops one after a confirmation.
+- Team (`src/components/team/`): members with EM- numbers, ready roles, one switch per permission,
+  stop or restart, new password, and the team's performance in a period.
 
-## 7. Discount codes (`src/components/discounts/`)
+### 3.5 Returns, damaged goods, collections, abandoned carts
 
-- List (`DiscountsManagementPage.tsx`): discount type filter; state tabs (active, scheduled, expired, used up, stopped); table with code (copy button), type, value, usage, period, state, an on/off switch, actions (edit, delete); usage accordion (used, maximum, remaining, minimum products value, period). Bulk actions: export, turn on, turn off, delete.
-- Create and edit (`CreateDiscountPage.tsx`): code (generated, English letters and digits, no spaces, unique), type (percent or fixed amount), value, optional minimum products value, optional maximum uses, on/off switch, optional period in the shared floating calendar. The discount is taken off the products subtotal.
+- Returns: registered and edited only in `ReturnWizardModal` (order, what happened, pieces, shipping
+  and money, review). Pieces return to stock or damaged goods only on arrival (`InspectReturnDialog`).
+  Money settled from the returns page (`CaseMoneyDialog`: refund, collect, carry to the next order,
+  waive). A new exchange creates a linked replacement order. Return window days in Settings.
+- Damaged goods: loss at purchase cost; sources return, shipping, warehouse; statuses awaiting
+  decision, written off, repaired, returned to supplier, compensated.
+- Collections: money held by carriers and couriers, remittance window (`RemitDialog`) with fees and
+  short amounts, per-row actions, carrier accounts card (balances and invoices).
+- Abandoned carts: summary for a period, status tabs, items accordion, WhatsApp chat link. The
+  recovery message settings on this page are kept in the browser only (`recoverySettingsStore`) and
+  the server sends no recovery messages yet.
 
-## 8. Payments and shipping (`src/components/payments/`, `src/components/shipping/`)
+### 3.6 Settings (`src/components/settings/`, data in `src/lib/settings-store.ts`)
 
-Payment methods work like an app store (`PaymentAppsPage.tsx`): each method is a card with its icon tile, name and summary, split into installed and available. Installing plays a download-then-install progress bar on the card; once installed the card shows its status (active or stopped), a settings button and an uninstall button (with confirmation, which clears its settings).
+Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only):
+- Store (`StoreSettings`): store link (set at sign-up, `kokoorders.online/store/<slug>`), storefront
+  on/off, store info, policies, logo, contact and social, custom domain (CNAME shown, not served yet).
+- Store style (`StoreDesignOffer`): a free design offer for paid plans; disabled because every store
+  is on the free plan (`IS_FREE_PLAN`).
+- Store connection (`store-connection/`): public key, secret keys, allowed addresses.
+- Ad tracking (`TrackingSettings` and `tracking/`): an ads center with reports and settings. Real
+  events, feeds, short links and reports are not built (`09_ADS_CENTER_NEXT_PHASE.md`).
+- Order confirmation (`ConfirmationSettings`, `whatsapp/`): WhatsApp link with a live QR from Koko
+  Done, number status, the four message templates with a live preview, confirmation rules.
+- Orders and payment (`OrderFlowSettings`): transfer waiting time, الدفع الجزئي rule, return window
+  days, and who uses the dashboard (sample mode only). The automatic transfer reminder is in the
+  confirmation tab.
+- Manager approval (`manager-auth/`): link an authenticator app with a QR code, linked managers,
+  audit log.
 
-Methods: cash on delivery (installed by default), Vodafone Cash, InstaPay. Vodafone Cash and InstaPay show their official logos from `public/icons/payments/`. Settings page (`PaymentAppSettingsPage.tsx`, route `/payments/<app-id>`):
-- Vodafone Cash and InstaPay: list of wallet numbers or InstaPay addresses (add and remove; Vodafone Cash numbers must be 11 digits starting with 01), optional prepaid discount in percent, and the "visible to your customers" switch. At least one number is needed to keep the method visible.
-- Cash on delivery: optional extra fee, optional maximum order value, and the visibility switch.
-
-Shipping uses the same store page (`AppStorePage` in `PaymentAppsPage.tsx`, wrapped as `ShippingAppsPage`). Methods: the store's own couriers (installed by default), a private shipping company that is not linked, and linked companies (Bosta, Aramex, Mylerz). Settings page (`src/components/shipping/ShippingAppSettingsPage.tsx`, route `/shipping/<app-id>`):
-- Own couriers: list of couriers (name and mobile).
-- Private company: company name and optional contact mobile.
-- Linked company: the merchant's account number with the company and the pickup address.
-- All: usual delivery days, "collects cash on delivery" switch, and "available for new orders" switch.
-- All: a "default shipping method for the store" switch (saving one as default turns it off on the others; own couriers is the default at first).
-- Policies (`ShippingPolicies.tsx`): free shipping from an order amount, cash-on-delivery fee, and who pays a refused delivery, a return and an exchange (store, customer in full, customer half, or a fixed amount on the customer).
-- Prices per governorate (`ShippingPricing.tsx`): copy all prices from another installed shipping method; bulk fill of shipping price, cost to you (empty means the same as the price), return price and exchange price, applied to all or to the selected governorates, optionally only to empty fields and optionally resetting area prices; search across governorates and areas; select all; each of the 27 governorates opens to a "we ship here" switch, its four prices and its areas (each area has a name and its own four prices, empty ones follow the governorate).
-
-Data for both lives in `src/lib/integrations-store.ts`; uninstalling resets an app to its default settings (`defaultSettingsOf`).
-
-## 9. Abandoned carts (`src/components/abandoned-carts/AbandonedCartsPage.tsx`)
-
-- Summary card with a period picker (today, last 7 days, last 30 days by default, all time, custom range in the floating calendar) and six figures: carts registered, still abandoned (count and value), recovered into an order (count and value), recovery rate, recovered after a WhatsApp message, recovered on their own.
-- Search toolbar, status tabs (still abandoned, recovered after WhatsApp, recovered on their own) with live counters, and a table: customer, mobile, value (accordion with the cart items and the resulting order number), source, last activity, status, actions (WhatsApp chat link, delete). Bulk export and delete in the floating bar.
-- WhatsApp recovery messages: a main switch, two messages (minutes after the last activity and text; empty text uses the default; variables {name} {store} {link}), and a switch to send an active discount code with the second message. No WhatsApp number is connected yet (`WHATSAPP_CONNECTED` in the store), so the switches are disabled with a notice; texts and delays can still be edited and saved.
-
-Data lives in `src/lib/abandoned-carts-store.ts` (carts and the recovery settings).
-
-## 10. Returns, damaged goods and collections
-
-- Returns (`src/components/returns/`): a refusal, return or exchange is registered or edited only in a floating step-by-step window (`wizard/ReturnWizardModal.tsx`, wrapped in `ModalOverlay`, closing animated with `usePresence`), opened by the returns page create and edit buttons and by "تسجيل رفض أو مرتجع" on the order details page (which skips straight to step 2 with the order filled). The old `/returns/new` and `/returns/<id>/edit` routes are removed (old page backed up in `backups/returns-wizard/`). Steps, one question each, with a numbered step indicator and back/next buttons: the order (searchable), what happened (type, responsibility, reason), the pieces (quantity, good or damaged; for an exchange the variant sent instead), shipping and money, then a review with the goods status before saving. State is in `wizard/use-return-wizard.ts`, steps and validation in `wizard/return-wizard-logic.ts`, saving in `src/lib/return-registration.ts`. The shipping cost and the customer's share come from the default shipping method's return or exchange price for the governorate and its who-pays policy (store fault is free for the customer); the amount the customer paid for the pieces defaults from the order's payment status. The balance shows money owed to or by the customer, and the money status defaults from it. Damaged pieces are added automatically to the damaged goods list. Every new case writes a line in the original order's activity log (`changeOrder`, kinds `return` and `exchange`). Saving a new exchange also creates a replacement order in `ordersStore` (same customer, address, carrier and payment channel; pieces counted as paid, the customer's shipping share left to collect; notes link to the original order), logs the link in both orders, stores `exchangeOrderId` on the case, and the success view links to `/orders/<id>`. The list page has a summary (shipping cost, customer and store share, owed to and by customers), filters (type, money status, responsibility), case status tabs, and accordions for pieces, shipping breakdown, money status changer and case status changer.
-- Damaged goods (`src/components/damaged/`): summary of loss, filters by source (return, shipping, warehouse), status tabs (awaiting decision, written off, repaired, returned to supplier, compensated by the shipping company); loss uses the purchase price; repaired and compensated items count as no loss. Damaged goods can also be registered by hand.
-- Collections (`src/components/collections/CollectionsManagementPage.tsx`): cash-on-delivery money only. Summary of money held by shipping companies and by couriers, not collected yet, and remitted this month. Each row shows the holder, the net amount after the holder's fees (accordion with the breakdown and the remittance reference), and a status changer (not collected, collected and not remitted, remitted). Selecting rows offers "record remittance", which marks the collected ones as remitted with an optional reference.
-- Shared list-page pieces for these pages are in `src/components/common/ModulePage.tsx` (filters card, status tabs, pagination, accordion cell, row styles, summary tile) and `src/components/data-table/status-changer.tsx`.
-- Data: `src/lib/returns-store.ts`, `damaged-store.ts`, `collections-store.ts`.
-
-## 11. Settings (`src/components/settings/SettingsPage.tsx`)
-
-One page with an inner side navigation (a vertical list on large screens, a horizontal row on small ones); each tab has its own link `/settings/<tab>` and unsaved changes are kept while switching tabs. Save and "undo changes" buttons at the bottom, with validation.
-- Store settings (`StoreSettings.tsx`): "store running" card with the fixed store link (set once at sign-up, open and copy buttons) and the storefront on/off switch; then collapsible sections with a status each: store info (name, about, announcement bar), shipping and return policies, logo, contact and social (phone, WhatsApp, email, Facebook, Instagram, TikTok, address), and an optional custom domain with the CNAME record to add.
-- Store style tab (`StoreDesignOffer.tsx`): a free-design offer with any paid plan (store link, up to 5 screenshots, our team designs it). The merchant is on the free plan for now (`IS_FREE_PLAN`), so the form is disabled with a notice; sending the request needs the backend.
-- Ad tracking (`TrackingSettings.tsx`): platform connections (Meta, TikTok, Google, Snapchat with pixel or measurement ID and access token; Google also Ads conversion ID and Tag Manager; optional Google offline conversions with developer token, OAuth client, refresh token and conversion actions); when a purchase counts (at order, at confirmation, at delivery); sending from the platform server; tracking health checks; ad returns per platform from spend and delivered orders; downloadable audiences (customers who receive, who refuse, all); orders by source; campaign link builder with UTM; iPhone readiness (domain verification, event priority); product catalog feed links; recent server events with error details. The settings navigation shows the supported platforms as their icons instead of a text list. Each card is its own file in `settings/tracking/`; platforms and the health checks are in `tracking-config.tsx`.
-- Order confirmation (`ConfirmationSettings.tsx`): step 1 links the WhatsApp number (old or new number, tip, link button with the QR dialog, number health, what to do if sending stops, orders waiting for manual confirmation with a WhatsApp link each); step 2 confirmation switches (disabled until WhatsApp is connected), sending limits by number age, and the message text; step 3 how it works with the customer-facing chat bubbles; confirmation rules (reply window, auto-cancel, phone call above an amount, auto-confirm trusted customers); limits of the current solution.
-
-Data lives in `src/lib/settings-store.ts`.
-
-The tracking tab is now an ads center, split by top tabs into reports and settings. Reports show the connection overview, campaign performance placeholders, advertising returns, audiences, order sources, advanced UTM links, weekly snapshot and recent events. A failed event includes a direct action that opens its platform settings; a Meta token error opens Meta with the access-token field visible. The tracking-health event-failure notice has an inline link to open and scroll directly to recent events. Settings holds platform connections, storefront events, confirmed and online-paid order signals, tracking health, iPhone readiness and product feeds. Real tracking, click counts, short links, feed updates and scheduled weekly reports wait for the storefront and backend; the full staged remainder is in `09_ADS_CENTER_NEXT_PHASE.md`.
-
-## 12. Data and shared building blocks
-
-All data lives in in-memory stores built on `src/lib/collection.ts` (`createCollection`, `useCollection`), so list pages and create/edit pages share the same records.
+### 3.7 Shared building blocks
 
 | Area | Files |
 | --- | --- |
-| Stores | `src/lib/integrations-store.ts` (payment and shipping apps), `orders-store.ts` (sample data in `orders-data.ts`), `products-store.ts` (`products-data.ts`), `categories-store.ts`, `customers-store.ts`, `discounts-store.ts`, `returns-store.ts`, `damaged-store.ts`, `collections-store.ts`, `abandoned-carts-store.ts`, `settings-store.ts` |
-| Orders helpers | `src/lib/payment-status.ts`, `src/lib/order-catalog.ts` (governorates and shipping prices, payment channels, known customers, catalog built from the products store) |
-| Small helpers | `src/lib/money.ts` (`CURRENCY`, `formatMoney`), `images.ts` (upload limits), `names.ts` (`formatTwoPartName`) |
-| Data tables | `src/components/data-table/` (selection, active filters, `useRowAccordion`, toolbar, floating bar, dialogs, `AccordionFields`, `StatusChanger`, `StableBadge`, CSV export) |
-| List-page pieces | `src/components/common/ModulePage.tsx` (`FiltersCard`, `StatusTabs`, `TablePagination`, `AccordionCell`, `rowClass`, `Stat`) |
-| Form pieces | `src/components/common/form.tsx` (`Step`, `Field`, `UnitInput`, `Chips`, `FieldError`, `FormActions`, `RecordNotFound`, input classes) |
-| Other shared pieces | `src/components/common/delivery-rate.tsx`, `GovernorateSelect.tsx`, `StatusPill.tsx`, `CopyField.tsx`, `src/components/settings/SettingsCard.tsx`, `src/components/ui/switch.tsx` |
-| Hooks | `src/hooks/use-presence.ts`, `use-copy-to-clipboard.ts`, `use-rows.ts`, `use-active-page.ts` |
-| Floating windows | `src/components/ui/modal-overlay.tsx`, `src/hooks/use-presence.ts` |
-| Calendar | `src/components/ui/calendar.tsx`, `floating-range-calendar.tsx`, `date-picker.tsx` |
-| Tatweel | `src/lib/tatweel.ts` |
-| Design tokens (colors, radius, motion, font) | `src/index.css` |
-| Layout, routing, header | `src/App.tsx` (shell), `src/components/layout/` (`AppHeader`, `PageContent`, `NotBuiltPage`), `src/lib/page-metadata.ts`, `src/hooks/use-active-page.ts`, `src/components/app-sidebar.tsx`, `nav-main.tsx`, `nav-user.tsx`, `platform-brand.tsx` |
-| Home page | `src/components/dashboard/HomePage.tsx` (sample data in `home-sample-data.ts`) |
+| Stores (`createCollection`, filled from the API by `src/lib/api/sync.ts` in API mode) | `src/lib/*-store.ts` |
+| API client | `src/lib/api/` (`client.ts`: token, `Idempotency-Key`, approval retry, Arabic errors; one file per area; `live.ts` reads `/api/v1/events`) |
+| Order engine | `src/lib/order-flow/` (`rules`, `engine`, `ledger`, `stock`, `confirmation`, `transfers`, `payment-options`, `messages`, `steps`) |
+| Helpers | `money.ts`, `phone.ts`, `images.ts`, `names.ts`, `notify.ts`, `record-numbers.ts`, `order-catalog.ts` |
+| Data tables | `src/components/data-table/` |
+| Page pieces | `src/components/common/` (`ModulePage`, `form`, `ApprovalPrompt`, `PinGate`, `StatusPill`, `CopyField`, `GovernorateSelect`) |
+| Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`) |
+| Design tokens (colors, radius, motion, font `--app-font` = Vodafone) | `src/index.css` |
 
-### Sample data (replaced 2026-11-24, old files in `backups/sample-data-before/`)
+## 4. Backend (`services/api`)
 
-- 18 Egyptian customers and 38 orders (`lib/orders-data.ts`) covering every delivery status, every payment plan and payment status, and every confirmation state, each with its money ledger and activity log. An exchange pair (#ORD-10435 and its replacement #ORD-10436), refusals with and without a deposit, partial and full returns, cancelled orders with a refund due and refunded, delivered orders with cash held, remitted and short, and two lost shipments (one compensated).
-- Return cases (`returns-store.ts`) for the refused, returned and exchanged orders with every case and money status; collections (`collections-store.ts`) are built from the orders' ledgers; damaged goods cover every source and status; incoming wallet messages (`transfers.ts`) include matched ones, one with the right number but a different amount (never matched automatically), and one without an order.
-- 13 products with many or one variant, discounts, low and zero stock, drafts and purchase prices; installed payment apps (Vodafone Cash with numbers and an order limit, InstaPay with a prepaid discount); installed shipping methods (Bosta as default with prices for every governorate, free shipping and a cash-on-delivery fee, Aramex, a private company, the store couriers for Cairo and Giza) and Mylerz installed but paused.
-- The home page figures and live feed are computed from the orders (`dashboard/home-metrics.ts`).
+- One Go module, two programs: `koko-api` (HTTP) and `koko-worker` (every 15 seconds per store under
+  an advisory lock: transfer matching and expiry, reminders, no-reply and auto cancel timers; sends
+  the WhatsApp outbox through Koko Done within daily limits and reads its Redis stream
+  `koko:whatsapp:events`).
+- Packages in `internal/`: `auth` (sign-up by code, login, permissions, approval context), `team`,
+  `managerauth` (authenticator approval gate and audit), `catalog`, `customers`, `discounts`,
+  `orders` (engine, ledger, rules, confirmation, transfers, bulk), `integrations` (apps, prices,
+  carrier billing), `collections`, `returns`, `damaged`, `carts`, `settings`, `whatsapp`, `events`
+  (LISTEN/NOTIFY to SSE), `paydevices` (koko Pay keys), `paypage`, `numbers`, `storekeys` (store keys,
+  allowed addresses, lookup by link name), `storefront` (config, catalog, carts, checkout, tracking),
+  `uploads` (images to R2), `mail`, `config`, `db`, `platform` (money in piasters, httpx, idempotency,
+  objectstore, testdb).
+- Data rules: every tenant table has `tenant_id` with forced row-level security (`db.WithTenantTx`),
+  money in integer piasters, `Idempotency-Key` on every admin write, stock held with row locks,
+  every record number from the database (`assign_number` trigger and `op_counters`).
+- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0025` in
+  `services/api/migrations` (embedded, run at start).
+- Tests: `go test -p 1 ./...` with a real PostgreSQL (`TEST_DATABASE_URL`; database tests are
+  skipped without it), including the 38-order parity test. GitHub Actions (`.github/workflows/ci.yml`)
+  run Go build, vet and tests on PostgreSQL 18 and Redis 8, Koko Done build and vet, and the dashboard
+  typecheck and build on every pull request.
 
-## 13. Known gaps
+Koko Done (`services/koko-done`): one process for every store's WhatsApp number, sessions in
+PostgreSQL, sending with pacing, polls after the confirmation request (a vote becomes the reply 1, 2
+or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 
-- No backend: all changes are lost on reload.
-- The global search box in the header does not search yet.
-- Shipping prices per governorate and the sample catalog are placeholders.
-- Images are browser previews only and are not uploaded anywhere.
-- The products table does not show the draft or published status yet.
-- New customers are not created automatically when an order is saved with a new mobile number.
-- The "we ship here" switch is saved per shipping method, not yet shared across methods. The create-order page falls back to the general prices in `order-catalog.ts` when the chosen carrier has no price for the governorate.
-- Settings are saved in memory only. The confirmation rules and the order-flow rules run while the dashboard is open; with WhatsApp not linked, new orders wait for a manual confirmation. Linking WhatsApp, the tracking health, ad events, catalog feeds and custom domains need the backend; the QR dialog and the events list are placeholders.
-- Payment and shipping methods are used by the create-order page and the order steps, but there is no storefront checkout yet. Linked shipping companies are not really connected to the companies' systems, so delivery statuses are updated by hand. Wallet transfers are matched against sample phone messages until the merchant phone app and the backend exist.
-- The employee or owner role and the owner PIN are a setting until real accounts exist; the PIN lock (5 wrong tries, 15 minutes) resets on reload. There is no notification to the owner yet.
-- The orders period filter is shown but not applied. The home page ad-tracking and shipping sub-tabs still show placeholder figures.
-- Discount codes are applied only on the create-order page; there is no storefront checkout yet.
-- On very narrow screens the wide tables become crowded, because horizontal scrolling is disabled on purpose.
-- No automated tests exist; verification is the TypeScript check and the production build.
-## 14. Next steps
+## 5. Store and intro page
 
-0. Reminder for the owner when the backend or the first server starts (must be done before going live, even on one server): off-server backups with a tested restore, and basic monitoring with alerts for the server being down, slow, or out of disk or memory. See "Starting on one server" in `01_ARCHITECTURE.md`.
-0. Server access is ready (2026-11-25): `ssh -F "D:/koko/.access/ssh_config" koko-vps`, details in `10_SERVER_ACCESS.md`. The server was wiped on 2026-11-25; it keeps only PostgreSQL, Redis, nginx, the domain certificates, email sending and the protection (list in `10_SERVER_ACCESS.md`). It is now set up for koko by `deploy/server-setup.sh` (database `koko`, Redis, service units for the Go API and worker, nginx for the dashboard, API and live events); the only koko program running there is Koko Done.
-0. Koko Done (`services/koko-done/`, added 2026-11-25): the WhatsApp service in Go on the open-source library whatsmeow (no browser, one process for every store's number, about 23 MB of memory when idle). It links a number by QR, keeps sessions in PostgreSQL across restarts, sends messages one by one with anti-ban pacing (random 4 to 12 second gap, "typing" before sending, checks the number has WhatsApp), and publishes customer replies (for example "1"), send results and connection changes (connected, disconnected, logged out, temporary ban) to the Redis stream `koko:whatsapp:events`. Internal HTTP API on localhost with a token: link, status, unlink, send. Tested on the server: health, token check, QR issue, unlink. Not done yet: linking a real number, the koko API that reads the replies and calls `customerReply`, daily limits by number age, and the dashboard QR screen using it. Go is installed on the owner's machine to build it.
-0. Backend prompt (2026-11-25): `12_BACKEND_BUILD_PROMPT.md` is the full brief to give another model or tool to build the Go backend without touching the frontend: the frontend files that are the specification, the server already prepared, Koko Done integration, architecture, phases and parity tests.
-0. Unattended run (2026-11-25): `13_BACKEND_AUTORUN_PROMPT.md` lets that model work through phases 0 to 9 without asking, logging every step in `docs/BACKEND_PROGRESS_LOG.md` so another session can continue, never touching the server, and shutting the computer down (120 seconds delay) when it finishes.
-0. Current priority: finish the whole frontend first. Only then review the backend and infrastructure plan with the owner, explaining each item in simple terms: background job queue, image storage with CDN, the move from the QR-linked WhatsApp to the official WhatsApp Cloud API, monitoring and error alerts, protection (per-merchant data isolation, API rate limits, no duplicate payment or webhook processing), and backups with a restore plan.
-0. Backend in `services/api/` (Go), real state checked 2026-11-25. Contracts `02_REQUIREMENTS.md`, `03_DATABASE_SCHEMA.md`, `04_API_CONTRACTS.md` are updated. Served by the API and saved in PostgreSQL: auth (register, login, me, employees, owner PIN with lock), categories (rename and delete update the products), products with variants and stock, customers (same phone rule and `PHONE_ERROR` text as the dashboard), discount codes (create, edit, toggle, delete, same validation texts). Money is held as whole piasters (`internal/platform/money`) and read and written as pounds in JSON. Written as rules only, not yet saved in the database or served: orders and the ledger engine, transfer matching, WhatsApp confirmation and the `koko-done` client, shipping rates and charges, collections, returns, damaged goods (these still use `float64` money), and the `/api/v1/events` hub. `koko-worker` runs no jobs yet. There is no parity test over the 38 sample orders yet. Migrations `0001`-`0007`. `go build`, `go vet` and `go test ./...` pass; the PostgreSQL stores were not run against a database (no local PostgreSQL). Nothing is deployed; deploy, backups and monitoring wait for the owner. Since 2026-11-26 GitHub Actions (`.github/workflows/ci.yml`) run on every pull request: Go build, vet and tests against real PostgreSQL 18 and Redis 8 (tests that need the database use `internal/platform/testdb` and are skipped locally without `TEST_DATABASE_URL`), Koko Done build and vet, and the dashboard typecheck and build. The parity fixture `services/api/testdata/orders.json` holds the 38 sample orders with what the dashboard engine gives for each (status shown, payment status, money summary, needs-action reason, refund due, allowed actions with block reason and PIN); regenerate it with `node scripts/export-order-fixtures.mjs` in `apps/admin-dashboard` whenever the sample orders or the engine change. Order management work follows `plans/handoffs/PLAN_orders_2026-11-26.md`. O1 (2026-11-26): orders are saved in PostgreSQL and served (`GET/POST /orders`, `GET/PUT/DELETE /orders/{id}`), money in piasters, the order rules ported to Go (`internal/orders`: `ledger.go`, `status.go`, `rules.go`, `derived.go`) and proven identical to the dashboard on all 38 sample orders, derived fields stored per order for SQL tabs and counters (migration `0009`), row-level security forced on every tenant table (migration `0008`, login uses its own lookup policy), `Idempotency-Key` on every admin write, owner PIN through `X-Owner-Pin`, stock held and released with row locks (`catalog/stock_tx.go`). The old Go engine and WhatsApp rules were removed (copies in `backups/2026-11-26-old-go-engine/`) and are rebuilt from the dashboard in O2 and O4. The dashboard does not call the API yet (O8).
-1. Replace the in-memory stores with the backend API once it exists (see `01_ARCHITECTURE.md` to `04_API_CONTRACTS.md`).
-2. Done on 2026-11-24: large files split into components and duplicates moved to shared pieces; the frontend structure doc is `08_PROJECT_STRUCTURE.md`.
-3. Connect a WhatsApp number so the abandoned-cart messages can run.
-4. Get real shipping prices and the real catalog from the user.
+- `apps/storefront`: one build for every merchant at `/store/<slug>/` (`src/koko/paths.ts`).
+  `StoreLoader` gets the store's public key from `GET /api/v1/stores/{slug}`, then loads config,
+  categories, products and the visitor's server cart before the pages render. Unknown store: "هذا
+  المتجر غير موجود"; turned off: "<name> غير متاح حاليًا". Cart and checkout show the server's totals
+  and problems, governorates, payment apps, discount code, full transfer or الدفع الجزئي, and place
+  the order through the same engine (`channel: store`). Order page and `/track` by number and phone,
+  with the transaction number field for transfers. A build with `VITE_KOKO_STORE_KEY` opens one fixed
+  store (local work).
+- The home sections (hero, marquees, partners, gallery) are still fixed BigBoyz design content.
+  Merchants will shape stores through themes they can fully edit (Liquid); the theme work and the
+  144 bought themes in `themes-bundle/` are planned in `plans/handoffs/PLAN_storefront_2026-11-26.md`.
+- `apps/landing/index.html`: a simple koko intro page at `kokoorders.online/`.
+- Fonts: Vodafone everywhere (dashboard, store, intro page, sign-up email), licence confirmed by the
+  owner; font files stay out of git and the deploy scripts upload them.
 
-### Planned work (moved from the old roadmap file)
+## 6. koko Pay (`apps/koko-pay`)
 
-Frontend:
-- Global header search that searches orders, customers and products.
-- Live order stream in the dashboard (new orders appear without reload, over SSE).
-- Financial reports view (revenue, balances, CSV export), fed by the ledger once the backend exists.
+Android app for automatic payment confirmation: signs in with a dashboard account and keeps a
+revocable device key (`internal/paydevices`, migration `0015`); an always-on service reads new SMS
+from chosen senders and SIMs and chosen apps' notifications, reads amount, transaction number and
+optionally the sender's mobile with templates marked on a real receipt, and sends them to
+`POST /admin/transfers/incoming`. Intro screens are in Egyptian colloquial (owner's exception).
+Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 
-Backend (Phase 0 contracts and phased plan are ready; implementation starts with Phase 1 after owner confirmation):
-- Core Go engine (`services/api`): router, database connection, middleware, structured logging, graceful shutdown.
-- PostgreSQL multi-tenant schema with tenant isolation (RLS) and versioned migrations.
-- Redis atomic inventory (no overselling under heavy concurrent checkouts) with benchmarks.
+## 7. Run, check and deploy
 
+- Local: `bash tools/testdb.sh start` (PostgreSQL on 5433, Redis on 6380), then the launch configs
+  `koko-api` (`tools/dev-api.sh`, port 8080) and `admin-dashboard-api` (port 5190, proxies `/api`).
+  Sample mode: launch config `admin-dashboard`. Test account in `.tools/dev-account.txt` (not in git).
+- Checks: dashboard `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`; store
+  `npx tsc --noEmit` and `npm run build`; API `go vet ./...` and
+  `TEST_DATABASE_URL="postgres://koko@127.0.0.1:5433/koko_test?sslmode=disable" go test -count=1 -p 1 ./...`.
+- Deploy (owner's yes each time): `bash deploy/deploy-api.sh` (API, worker and dashboard from one
+  commit), `bash deploy/deploy-storefront.sh` (store and intro page), `bash deploy/deploy-koko-done.sh`.
+  Details in `10_SERVER_ACCESS.md`.
+
+## 8. Known gaps (checked 2026-11-27)
+
+- No off-server backups and no monitoring with alerts (required before real orders).
+- The orders period filter is shown but not applied to the list.
+- The carrier picked before shipping and the "label printed" log line on the order page are not
+  saved on the API.
+- Abandoned cart recovery settings are kept in the browser only; the server sends no recovery
+  messages, and the store does not write abandoned carts yet.
+- Linked shipping companies are not connected to the companies' systems; delivery statuses are
+  moved by hand.
+- WhatsApp has not been tried with a real linked number yet. Real buttons need the official Cloud API.
+- Ad tracking: no real events, server sending, feeds, short links or weekly reports (see
+  `09_ADS_CENTER_NEXT_PHASE.md`). The home page ad and shipping sub-tabs show placeholder figures.
+- Custom domains are shown in Settings but not served.
+- The products table does not show draft or published.
+- The store's home sections are fixed BigBoyz content until themes exist.
+- The `owner_pin_hash` column (migration `0001`) is no longer used since the PIN was removed.
+- On very narrow screens the wide tables become crowded (horizontal scrolling is off on purpose).
+- Real shipping prices and the real catalog still come from the owner.
+
+## 9. Next steps
+
+1. Off-server backups with a tested restore, and monitoring with alerts (storefront plan phase S0;
+   remind the owner before real orders).
+2. Stores: themes the merchant can fully edit (Liquid), then the remaining storefront phases
+   (abandoned carts and ad events through the API, developer guide, `koko.js`, webhooks, custom
+   domains, WooCommerce and Shopify plugins): `plans/handoffs/PLAN_storefront_2026-11-26.md`.
+3. Order page on the API: carrier picked before shipping and the "label printed" log line.
+4. Cart recovery settings on the API, and recovery messages from the server.
+5. Link a real WhatsApp number and try the confirmation end to end.
+6. Merge PR #7 (`local/backend` into `main`) when the owner agrees.
+
+### Planned work (not started)
+
+- Financial reports view (revenue, balances, CSV export) fed by the ledger.
+- Ads center backend (`09_ADS_CENTER_NEXT_PHASE.md`).
+- Moving WhatsApp to the official Cloud API (owner's choice, later).

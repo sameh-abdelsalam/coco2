@@ -96,7 +96,12 @@ export interface StoreSettings {
     whatsappEnabled: boolean
     /** Send the message automatically with every new order (off = send by hand from the order page). */
     autoSend: boolean
+    /** The confirmation request template (empty = the default in order-flow/messages.ts). */
     message: string
+    /** Answers after the customer's reply (empty = the defaults in order-flow/messages.ts). */
+    replyConfirmed?: string
+    replyChange?: string
+    replyCancelled?: string
     /** Hours to wait for a reply before marking the order as needing action. */
     replyHours: number
     /** Cancel unconfirmed orders automatically after this many hours (0 = never). */
@@ -134,9 +139,8 @@ export interface OrderFlowSettings {
 /** Until accounts exist, the dashboard is used by the owner or by an employee (chosen in settings). */
 export type AccountRole = 'owner' | 'employee'
 
+/** Sample data only: who uses the dashboard (on the API the signed-in account decides). */
 export interface SecuritySettings {
-  /** 4 to 6 digits. Empty means no PIN is set yet, so employees cannot do protected actions. */
-  ownerPin: string
   currentRole: AccountRole
   /** Name written in the activity log for the current account. */
   currentName: string
@@ -151,7 +155,7 @@ export const settingsStore = createCollection<StoreSettings>([
     store: {
       active: true,
       name: 'متجر النور للأزياء',
-      link: 'kokoorders.online/shop-jinhyt',
+      link: 'kokoorders.online/store/shop-jinhyt',
       bio: '',
       announcementEnabled: false,
       announcement: '',
@@ -181,7 +185,7 @@ export const settingsStore = createCollection<StoreSettings>([
     },
     confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, autoCancelHours: 0, transferReminderAuto: true, transferReminderMinutes: 5 },
     orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0 },
-    security: { ownerPin: '', currentRole: 'owner', currentName: 'صاحب المتجر' },
+    security: { currentRole: 'owner', currentName: 'صاحب المتجر' },
   },
 ])
 
@@ -189,9 +193,9 @@ const minutesAgo = (m: number) => new Date(Date.now() - m * 60000).toISOString()
 
 /** Recent events sent from the platform's server (sample until the backend exists). */
 export const RECENT_TRACKING_EVENTS: TrackingEvent[] = [
-  { id: 'ev1', platform: 'meta', event: 'Purchase', orderNumber: '#ORD-10423', at: minutesAgo(12), ok: true },
-  { id: 'ev2', platform: 'tiktok', event: 'CompletePayment', orderNumber: '#ORD-10423', at: minutesAgo(12), ok: true },
-  { id: 'ev3', platform: 'meta', event: 'Purchase', orderNumber: '#ORD-10424', at: minutesAgo(95), ok: false, error: 'رمز الوصول (Access Token) منتهي الصلاحية. أنشئ رمزًا جديدًا من مدير الأحداث في ميتا والصقه هنا.' },
-  { id: 'ev4', platform: 'google', event: 'purchase', orderNumber: '#ORD-10426', at: minutesAgo(180), ok: true },
-  { id: 'ev5', platform: 'snapchat', event: 'PURCHASE', orderNumber: '#ORD-10414', at: minutesAgo(300), ok: false, error: 'معرّف البكسل غير صحيح. انسخه من مدير الإعلانات في سناب شات.' },
+  { id: 'ev1', platform: 'meta', event: 'Purchase', orderNumber: 'OR-10423', at: minutesAgo(12), ok: true },
+  { id: 'ev2', platform: 'tiktok', event: 'CompletePayment', orderNumber: 'OR-10423', at: minutesAgo(12), ok: true },
+  { id: 'ev3', platform: 'meta', event: 'Purchase', orderNumber: 'OR-10424', at: minutesAgo(95), ok: false, error: 'رمز الوصول (Access Token) منتهي الصلاحية. أنشئ رمزًا جديدًا من مدير الأحداث في ميتا والصقه هنا.' },
+  { id: 'ev4', platform: 'google', event: 'purchase', orderNumber: 'OR-10426', at: minutesAgo(180), ok: true },
+  { id: 'ev5', platform: 'snapchat', event: 'PURCHASE', orderNumber: 'OR-10414', at: minutesAgo(300), ok: false, error: 'معرّف البكسل غير صحيح. انسخه من مدير الإعلانات في سناب شات.' },
 ]

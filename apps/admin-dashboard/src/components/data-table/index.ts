@@ -7,3 +7,4 @@ export * from './status-changer';
 export * from './stable-badge';
 export * from './use-row-accordion';
 export * from './variant-tag';
+export * from './record-no';

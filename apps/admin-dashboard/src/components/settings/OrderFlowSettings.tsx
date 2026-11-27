@@ -3,6 +3,7 @@ import { Chips, Field, inputCls, integerDigits, type FieldErrors } from '@/compo
 import { Switch } from '@/components/ui/switch';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import type { OrderFlowSettings as Flow, SecuritySettings } from '@/lib/settings-store';
+import { isApiMode } from '@/lib/api/client';
 
 /** Order-flow rules: wallet transfers, deposits, the return window, and approvals. */
 export const OrderFlowSettings: React.FC<{
@@ -52,15 +53,14 @@ export const OrderFlowSettings: React.FC<{
       </Field>
     </SettingsCard>
 
-    <SettingsCard n={4} title="الموافقات والرقم السري" hint="رد المبالغ، وإعادة فتح طلب مغلق، وحذف الطلبات تحتاج الرقم السري لصاحب المتجر عندما يستخدم الموظف اللوحة.">
-      <Field label="الرقم السري لصاحب المتجر (4 إلى 6 أرقام)" error={errors.ownerPin} className="max-w-xs">
-        <input value={sec.ownerPin} onChange={(e) => setSec({ ownerPin: integerDigits(e.target.value).slice(0, 6) })} type="password" inputMode="numeric" className={inputCls} />
-      </Field>
+    {/* Sample data only: who uses the dashboard (on the API it comes from the signed-in account). */}
+    {!isApiMode && (
+    <SettingsCard n={4} title="من يستخدم اللوحة" hint="في وضع البيانات التجريبية فقط. على الخادم يأتي الدور من حساب كل عضو في الفريق.">
       <Chips
         label="من يستخدم اللوحة الآن؟"
         options={[
           { id: 'owner', label: 'صاحب المتجر' },
-          { id: 'employee', label: 'موظف' },
+          { id: 'employee', label: 'عضو الفريق' },
         ]}
         value={sec.currentRole}
         onChange={(v) => setSec({ currentRole: v as SecuritySettings['currentRole'] })}
@@ -68,7 +68,7 @@ export const OrderFlowSettings: React.FC<{
       <Field label="الاسم الذي يظهر في سجل الطلبات" className="max-w-xs">
         <input value={sec.currentName} onChange={(e) => setSec({ currentName: e.target.value })} className={inputCls} />
       </Field>
-      <p className="text-[11px] text-[#68778A]">بعد ربط الحسابات يُحدد الدور من حساب كل موظف تلقائيًا.</p>
     </SettingsCard>
+    )}
   </div>
 );

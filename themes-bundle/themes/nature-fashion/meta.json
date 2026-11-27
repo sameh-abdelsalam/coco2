@@ -1,0 +1,22 @@
+{
+ "slug": "nature-fashion",
+ "label": "Nature Fashion",
+ "url": "",
+ "theme_id": "83224334-8309-4d0c-ae0b-e2468619f22c",
+ "thumb": "https://files.easy-orders.net/1779745785260319883.png",
+ "category_ar": "ملابس وأزياء",
+ "category_en": "Fashion & Clothing",
+ "has_next_data": true,
+ "has_sections": true,
+ "theme_keys": [
+  "is_custom_theme",
+  "header_html",
+  "theme_style",
+  "theme_script",
+  "palette",
+  "theme_data",
+  "theme_config",
+  "is_description_in_details",
+  "is_breadcrumbs_in_details"
+ ]
+}

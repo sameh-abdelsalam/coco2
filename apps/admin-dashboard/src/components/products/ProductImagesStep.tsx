@@ -1,27 +1,22 @@
-import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useRef, type Dispatch, type SetStateAction } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import { Step } from '@/components/common/form';
-import { IMAGE_ACCEPT, MAX_IMAGE_MB, isAcceptedImage } from '@/lib/images';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { useImageUpload } from '@/hooks/use-image-upload';
+import { IMAGE_ACCEPT, MAX_IMAGE_MB } from '@/lib/images';
 
-/** Step 2 of the product form: pick several images; the first one is the main image. */
+/** Step 2 of the product form: pick several images (uploaded at once); the first one is the main image. */
 export function ProductImagesStep({ images, setImages }: { images: string[]; setImages: Dispatch<SetStateAction<string[]>> }) {
   const input = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState('');
+  const { upload, uploading } = useImageUpload();
 
   const addImages = (files: FileList | null) => {
     if (!files) return;
-    const ok: string[] = [];
-    let rejected = 0;
-    Array.from(files).forEach((f) => {
-      if (isAcceptedImage(f)) ok.push(URL.createObjectURL(f));
-      else rejected++;
-    });
-    setImages((prev) => [...prev, ...ok]);
-    setError(rejected ? `تم تجاهل ${rejected} ملف: الصيغة غير مدعومة أو الحجم أكبر من ${MAX_IMAGE_MB} ميجابايت.` : '');
+    void upload(Array.from(files)).then((urls) => setImages((prev) => [...prev, ...urls]));
   };
 
   return (
-    <Step n={2} title="صور المنتج" hint={`صيغ JPG أو PNG أو WebP، بحد أقصى ${MAX_IMAGE_MB} ميجابايت للصورة. تُرفع الصور عند الحفظ.`}>
+    <Step n={2} title="صور المنتج" hint={`صيغ JPG أو PNG أو WebP، بحد أقصى ${MAX_IMAGE_MB} ميجابايت للصورة. تُرفع الصورة فور اختيارها.`}>
       <div className="flex flex-wrap gap-2">
         {images.map((src, i) => (
           <div key={src} className="relative w-24 h-24">
@@ -47,6 +42,11 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
             </button>
           </div>
         ))}
+        {Array.from({ length: uploading }, (_, i) => (
+          <div key={`uploading-${i}`} className="w-24 h-24 rounded-container border border-[#C5CED9] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
+            <DotsSpinner />
+          </div>
+        ))}
         <button
           type="button"
           onClick={() => input.current?.click()}
@@ -68,7 +68,6 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
         />
       </div>
       <p className="text-[11px] text-[#68778A]">الصورة الأولى هي التي تظهر في المتجر وفي قائمة المنتجات.</p>
-      {error && <p className="text-xs text-rose-700">{error}</p>}
     </Step>
   );
 }

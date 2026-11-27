@@ -31,6 +31,8 @@ export interface LiveOrder {
 
 export interface Product {
   id: string;
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   name: string;
   sku: string;
   price: number;
@@ -165,6 +167,7 @@ export type StatusActor = 'manual' | 'auto';
  */
 export type OrderStatusViewId =
   | 'new'
+  | 'awaiting_confirmation'
   | 'confirmation_failed'
   | 'payment_failed'
   | 'confirmed_manual'

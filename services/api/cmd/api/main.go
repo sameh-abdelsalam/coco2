@@ -13,16 +13,33 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"koko/services/api/internal/auth"
+	"koko/services/api/internal/carts"
 	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/collections"
 	"koko/services/api/internal/config"
 	"koko/services/api/internal/customers"
+	"koko/services/api/internal/damaged"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/discounts"
+	"koko/services/api/internal/events"
+	"koko/services/api/internal/integrations"
+	"koko/services/api/internal/mail"
+	"koko/services/api/internal/managerauth"
 	"koko/services/api/internal/orders"
+	"koko/services/api/internal/paydevices"
+	"koko/services/api/internal/paypage"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
+	"koko/services/api/internal/platform/objectstore"
 	"koko/services/api/internal/platform/ratelimit"
+	"koko/services/api/internal/returns"
+	"koko/services/api/internal/settings"
+	"koko/services/api/internal/storefront"
+	"koko/services/api/internal/storekeys"
+	"koko/services/api/internal/team"
+	"koko/services/api/internal/uploads"
+	"koko/services/api/internal/whatsapp"
 	"koko/services/api/migrations"
 )
 
@@ -62,15 +79,65 @@ func main() {
 	}
 
 	authStore := auth.NewPGStore(pool)
-	pinGate := auth.NewPINGate(auth.NewRedisPinLockStore(rdb))
 	limiter := ratelimit.NewRedisLimiter(rdb)
-	authHandler := auth.NewHandler(authStore, pinGate, limiter, cfg.AppSecret, cfg.JWTTTL)
-	catalogHandler := catalog.NewHandler(catalog.NewPGStore(pool))
+	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
+	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), cfg.PublicURL)
+	catalogStore := catalog.NewPGStore(pool)
+	catalogHandler := catalog.NewHandler(catalogStore)
 	customersHandler := customers.NewHandler(customers.NewPGStore(pool))
-	discountsHandler := discounts.NewHandler(discounts.NewPGStore(pool))
-	ordersHandler := orders.NewHandler(orders.NewStore(pool), authHandler)
+	discountsStore := discounts.NewPGStore(pool)
+	discountsHandler := discounts.NewHandler(discountsStore)
+	ordersStore := orders.NewStore(pool)
+	integrationsStore := integrations.NewPGStore(pool)
+	ordersStore.SetCarrierBilling(integrationsStore) // shipping prices and carrier accounts (O5)
+	ordersStore.SetPayURL(cfg.PayURL)
+	payPage := paypage.NewHandler(ordersStore, limiter)
+	ordersHandler := orders.NewHandler(ordersStore)
+	integrationsHandler := integrations.NewHandler(integrationsStore)
+	collectionsHandler := collections.NewHandler(collections.NewPGStore(pool, ordersStore))
+	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
+	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
+	cartsHandler := carts.NewHandler(carts.NewStore(pool))
+	settingsStore := settings.NewStore(pool)
+	settingsHandler := settings.NewHandler(settingsStore)
+	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
+	// Authenticator approval: a team member's sensitive action needs a code from a linked manager's
+	// authenticator app; with none linked only the owner may do it (no PIN since 2026-11-26).
+	managerStore, err := managerauth.NewStore(pool, cfg.AppSecret)
+	if err != nil {
+		log.Error("manager approval setup failed", "error", err)
+		os.Exit(1)
+	}
+	managerGate := managerauth.NewGate(managerStore, "/api/v1/admin")
+	managerHandler := managerauth.NewHandler(managerStore)
+	payDevices := paydevices.NewStore(pool)
+	payDevicesHandler := paydevices.NewHandler(payDevices)
+	teamHandler := team.NewHandler(pool)
+	// Any store, in any language, reaches koko with its key (storefront plan S1).
+	storeKeys := storekeys.NewStore(pool)
+	storeKeys.AllowPlatform(cfg.StoreHost) // every store is served at <StoreHost>/store/<slug>
+	storeKeysHandler := storekeys.NewHandler(storeKeys)
+	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
+	storefrontHandler := storefront.NewHandler(storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore), limiter)
+	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
+	var imageStore uploads.Putter
+	if cfg.Images.Ready() {
+		client, err := objectstore.New(cfg.Images.Endpoint, cfg.Images.Bucket, cfg.Images.AccessKey, cfg.Images.SecretKey)
+		if err != nil {
+			log.Error("image storage setup failed", "error", err)
+			os.Exit(1)
+		}
+		imageStore = client
+	}
+	uploadsHandler := uploads.NewHandler(imageStore, cfg.Images.PublicURL)
+	// Live dashboard stream: every server LISTENs to the changes all servers commit.
+	hub := events.NewHub()
+	go hub.Listen(ctx, pool, log)
 
 	r := chi.NewRouter()
+	// The API listens on 127.0.0.1 behind nginx, which sends the client address in X-Real-IP;
+	// the sign-in and sign-up limits count per client, not per proxy.
+	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
 	r.Use(httpx.RequestLogger(log))
 
@@ -86,29 +153,62 @@ func main() {
 		httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
+	payPage.PageRoute(r) // the customer's payment page, no login
+
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Post("/auth/register", authHandler.Register)
+		payPage.Routes(r)
+		// New stores sign up with a code sent to the owner's email (the old open register route is gone).
+		r.Post("/auth/signup/start", authHandler.SignupStart)
+		r.Post("/auth/signup/verify", authHandler.SignupVerify)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
+		// The platform store opens a store from its link name (kokoorders.online/store/<slug>).
+		storeKeysHandler.LookupRoute(r, limiter)
+
+		// The stores' door: recognized by X-Store-Key, browsers only from the store's addresses.
+		r.Route("/storefront", func(r chi.Router) {
+			r.Use(storekeys.CORS)
+			r.Use(storekeys.RequireStore(storeKeys, limiter))
+			storeKeysHandler.StorefrontRoutes(r)
+			storefrontHandler.Routes(r)
+		})
 
 		r.Group(func(r chi.Router) {
-			r.Use(auth.RequireAuth(cfg.AppSecret))
+			// A koko Pay phone signs requests with its device key instead of the 24-hour token.
+			r.Use(auth.RequireAuthWith(cfg.AppSecret, payDevices))
 			r.Get("/auth/me", authHandler.Me)
+			// The dashboard reads this stream with fetch (EventSource cannot send the Authorization header).
+			r.Get("/events", func(w http.ResponseWriter, r *http.Request) { hub.ServeSSE(auth.TenantID(r).String(), w, r) })
 
 			r.Route("/admin", func(r chi.Router) {
 				// A write sent again with the same Idempotency-Key gets the first answer back.
 				r.Use(idempotency.Middleware(pool, auth.TenantID))
-				r.Post("/pin/verify", authHandler.VerifyOwnerPIN)
+				// Every protected action (managerauth.Protected) stops here until it is approved.
+				r.Use(managerGate.Middleware)
+				// What each team member may do (auth.Permissions); the owner may do everything.
+				r.Use(auth.RequirePermissions(authStore))
+				managerHandler.Routes(r) // has its own owner-only group
 				catalogHandler.Routes(r)
 				customersHandler.Routes(r)
 				discountsHandler.Routes(r)
 				ordersHandler.Routes(r)
+				integrationsHandler.Routes(r)
+				collectionsHandler.Routes(r)
+				returnsHandler.Routes(r)
+				damagedHandler.Routes(r)
+				cartsHandler.Routes(r)
+				settingsHandler.Routes(r)
+				payDevicesHandler.Routes(r) // koko Pay phones: register, list, revoke (owner)
+				uploadsHandler.Routes(r)    // product and category images (catalog.manage)
 
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRole("owner"))
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
-					r.Put("/pin", authHandler.SetOwnerPIN)
+					settingsHandler.SaveRoute(r)    // the store's rules are the owner's
+					whatsappHandler.Routes(r)       // linking the store's number is the owner's
+					teamHandler.Routes(r)           // team members, permissions and performance
+					storeKeysHandler.AdminRoutes(r) // store keys and allowed addresses open the store's data
 				})
 			})
 		})

@@ -137,7 +137,7 @@ function mk(s: Spec): FullOrder {
   const refused = cu.refused
   return {
     id: `ord_${s.n}`,
-    orderNumber: `#ORD-${10400 + s.n}`,
+    orderNumber: `OR-${10400 + s.n}`,
     date: ago(s.hours).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }),
     channel: s.channel ?? 'store',
     ...sourceFields(source),
@@ -237,8 +237,8 @@ export const INITIAL_ORDERS_DATA: FullOrder[] = [
   mk({ n: 32, c: 7, items: [it('عباية كريب سادة', 'أسود / 54')], status: 'delivery_refused', plan: 'deposit', deposit: 100, hours: 60, money: () => [T(100, 'VF-70011', 'vodafone_cash', 'auto', 59)], transfer: tr('matched', { reference: 'VF-70011' }), log: [{ kind: 'return', text: 'سُجّلت حالة رفض استلام، ودفع العميل دفعًا جزئيًا 100 ج.م' }] }),
   mk({ n: 33, c: 0, items: [it('قميص قطن أكسفورد', 'أبيض / L', 2), it('محفظة جلد طبيعي', 'قياسي')], status: 'partial_return', hours: 200, money: (_t, d) => [COD(d, 'بوسطة', 180), REM(d, 50, 'BST-60112', 150)], log: [{ kind: 'return', text: 'سُجّلت حالة مرتجع (1 قميص قطن أكسفورد)' }] }),
   mk({ n: 34, c: 5, items: [it('عطر فرنسي رجالي', '50 مل')], status: 'full_return', plan: 'wallet', hours: 220, money: (t) => [T(t, 'VF-80810', 'vodafone_cash', 'auto', 219), REF(320, 'فودافون كاش', 'VF-RF-3310', 100)], transfer: tr('matched', { reference: 'VF-80810' }), log: [{ kind: 'return', text: 'سُجّلت حالة مرتجع (1 عطر فرنسي رجالي) - الزجاجة وصلت مكسورة' }] }),
-  mk({ n: 35, c: 9, items: [it('طقم كتان كاجوال', 'بيج / M')], status: 'exchanged', hours: 180, money: (_t, d) => [COD(d, 'بوسطة', 160)], log: [{ kind: 'exchange', text: 'سُجّلت حالة استبدال (1 طقم كتان كاجوال)' }, { kind: 'exchange', text: 'أُنشئ طلب الاستبدال #ORD-10436' }] }),
-  mk({ n: 36, c: 9, items: [it('طقم كتان كاجوال', 'أبيض / L')], status: 'shipped', plan: 'deposit', hours: 20, deposit: 520, money: () => [CREDIT(520, 'قيمة القطع المرتجعة من الطلب #ORD-10435')], notes: 'طلب استبدال للطلب #ORD-10435', log: [{ kind: 'exchange', text: 'طلب استبدال للطلب #ORD-10435، وحُجزت القطع البديلة' }] }),
+  mk({ n: 35, c: 9, items: [it('طقم كتان كاجوال', 'بيج / M')], status: 'exchanged', hours: 180, money: (_t, d) => [COD(d, 'بوسطة', 160)], log: [{ kind: 'exchange', text: 'سُجّلت حالة استبدال (1 طقم كتان كاجوال)' }, { kind: 'exchange', text: 'أُنشئ طلب الاستبدال OR-10436' }] }),
+  mk({ n: 36, c: 9, items: [it('طقم كتان كاجوال', 'أبيض / L')], status: 'shipped', plan: 'deposit', hours: 20, deposit: 520, money: () => [CREDIT(520, 'قيمة القطع المرتجعة من الطلب OR-10435')], notes: 'طلب استبدال للطلب OR-10435', log: [{ kind: 'exchange', text: 'طلب استبدال للطلب OR-10435، وحُجزت القطع البديلة' }] }),
 
   /* ---------- lost shipments ---------- */
   mk({ n: 37, c: 2, items: [it('نظارة شمسية بولارايزد', 'أسود', 2)], status: 'lost', carrier: 'aramex', hours: 120, log: [{ kind: 'delivery', text: 'سُجّلت الشحنة مفقودة أو تالفة لدى أرامكس: رقم الشكوى AX-C-4410' }] }),

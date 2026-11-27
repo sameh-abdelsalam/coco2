@@ -1,0 +1,405 @@
+package returns
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/customers"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/money"
+)
+
+// Store saves return cases and keeps the original order, the stock, damaged goods, the customer
+// record and the replacement order in step, in one transaction (registerReturnCase,
+// receiveReturnCase and the case money window in the dashboard).
+type Store struct {
+	pool   *pgxpool.Pool
+	orders *orders.Store
+	now    func() time.Time
+}
+
+// NewStore returns the return cases store; it also gives the orders store its open cases reader.
+func NewStore(pool *pgxpool.Pool, ordersStore *orders.Store) *Store {
+	ordersStore.SetReturnCases(OpenCaseMoney)
+	return &Store{pool: pool, orders: ordersStore, now: time.Now}
+}
+
+// ValidationError carries the return window's field messages (422).
+type ValidationError struct{ Fields FieldErrors }
+
+func (e *ValidationError) Error() string { return "validation" }
+
+// List returns the store's cases, newest first.
+func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]ReturnCase, error) {
+	var list []ReturnCase
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var err error
+		list, err = queryCases(ctx, tx, `tenant_id = $1`, tid)
+		return err
+	})
+	return list, err
+}
+
+// Get returns one case.
+func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (ReturnCase, error) {
+	var c ReturnCase
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var err error
+		c, err = loadCase(ctx, tx, tid, id)
+		return err
+	})
+	return c, err
+}
+
+// RegisterRequest is what the return window saves: the case and, for a new exchange, the
+// replacement pieces.
+type RegisterRequest struct {
+	Case         ReturnCase               `json:"case"`
+	Replacements []orders.ReplacementItem `json:"replacements"`
+}
+
+// Register saves a new case: the original order moves to its new status, the trip is charged to
+// the carrier, returns count on the customer record, a new exchange creates its replacement order,
+// and pieces registered as already here are received now. Same as registerReturnCase.
+func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest, actor orders.Actor) (ReturnCase, error) {
+	c := req.Case
+	if errs := c.validate(true, len(req.Replacements)); len(errs) > 0 {
+		return c, &ValidationError{Fields: errs}
+	}
+	var saved ReturnCase
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var original *orders.OrderView
+		if c.OrderID != "" {
+			o, err := s.orders.GetInTx(ctx, tx, tid, c.OrderID)
+			if err != nil {
+				return err
+			}
+			if why := CaseTypeBlocked(o.DeliveryStatus, o.DeliveryStatusLabel, c.Type); why != "" {
+				return &ValidationError{Fields: FieldErrors{"type": why}}
+			}
+			if why, err := overReturned(ctx, tx, tid, o, c, ""); err != nil || why != "" {
+				if err != nil {
+					return err
+				}
+				return &ValidationError{Fields: FieldErrors{"items": why}}
+			}
+			c.OrderNumber, c.CustomerName, c.CustomerPhone = o.OrderNumber, o.CustomerName, o.CustomerPhone
+			if c.Governorate == "" {
+				c.Governorate = o.CustomerGovernorate
+			}
+			original = &o
+		}
+		if c.Date == "" {
+			c.Date = s.now().UTC().Format("2006-01-02")
+		}
+		if c.MoneyStatus == "" {
+			c.MoneyStatus = DefaultMoneyStatus(c.CustomerBalance())
+		}
+		wantReceive := (c.Status == "received" || c.Status == "closed") && !c.Received
+		c.Received = false
+
+		var created *orders.FullOrder
+		if original != nil && c.Type == "exchange" && len(req.Replacements) > 0 {
+			o, err := s.orders.CreateExchangeOrder(ctx, tx, tid, original.ID, req.Replacements, ItemsValue(c.Items),
+				c.CustomerShare, c.Surcharge, "طلب استبدال للطلب "+original.OrderNumber,
+				"", "طلب استبدال للطلب "+original.OrderNumber, actor)
+			if err != nil {
+				return err
+			}
+			created = &o
+			c.ExchangeOrderID, c.ExchangeOrderNumber = o.ID, o.OrderNumber
+		}
+		id, err := insertCase(ctx, tx, tid, c)
+		if err != nil {
+			return err
+		}
+		c.ID = id
+		if wantReceive {
+			if err := s.receive(ctx, tx, tid, &c, c.Items, c.Surcharge, c.Status, actor); err != nil {
+				return err
+			}
+		}
+		if original != nil {
+			if err := s.applyToOrder(ctx, tx, tid, *original, c, actor); err != nil {
+				return err
+			}
+			// The link line on the original comes after its status line, as in the dashboard.
+			if created != nil {
+				if err := s.orders.AddOrderNote(ctx, tx, tid, original.ID, "exchange", "أُنشئ طلب الاستبدال "+created.OrderNumber); err != nil {
+					return err
+				}
+			}
+		}
+		saved, err = loadCase(ctx, tx, tid, id)
+		return err
+	})
+	return saved, err
+}
+
+// applyToOrder writes the case on the original order: customer record, carrier charge, the case
+// line, then the new status.
+func (s *Store) applyToOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orders.OrderView, c ReturnCase, actor orders.Actor) error {
+	if c.Type != "refusal" {
+		if _, err := tx.Exec(ctx, `UPDATE customers SET returned_orders = returned_orders + 1 WHERE tenant_id = $1
+			AND regexp_replace(phone, '[^0-9]', '', 'g') = $2`, tid, customers.NormalizePhone(o.CustomerPhone)); err != nil {
+			return err
+		}
+	}
+	billed, err := s.orders.ChargeCarrier(ctx, tx, tid, o.Carrier, c.ShippingCost)
+	if err != nil {
+		return err
+	}
+	kind := "return"
+	if c.Type == "exchange" {
+		kind = "exchange"
+	}
+	text := fmt.Sprintf("سُجّلت حالة %s (%s) بقيمة %s%s (%s)", TypeLabels[c.Type], PiecesText(c.Items), ItemsValue(c.Items).Format(), billed, actor.Name)
+	if err := s.orders.AddOrderNote(ctx, tx, tid, o.ID, kind, text); err != nil {
+		return err
+	}
+	ordered := 0
+	for _, it := range o.Items {
+		ordered += it.Quantity
+	}
+	_, returned, err := returnedQuantities(ctx, tx, tid, o.ID, "")
+	if err != nil {
+		return err
+	}
+	return s.orders.ApplyReturnCase(ctx, tx, tid, o.ID, c.Type, c.Type == "refusal" || returned >= ordered, actor)
+}
+
+// overReturned refuses pieces beyond what the order still has (a piece is never returned twice).
+func overReturned(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orders.OrderView, c ReturnCase, exceptCaseID string) (string, error) {
+	if c.Type == "refusal" {
+		return "", nil
+	}
+	done, _, err := returnedQuantities(ctx, tx, tid, o.ID, exceptCaseID)
+	if err != nil {
+		return "", err
+	}
+	ordered := map[string]int{}
+	for _, it := range o.Items {
+		ordered[it.Name+"|"+it.Variant] += it.Quantity
+	}
+	for _, it := range c.Items {
+		key := it.Name + "|" + it.Variant
+		left := ordered[key] - done[key]
+		if it.Quantity > left {
+			return fmt.Sprintf("%s: المتبقي في الطلب %d فقط.", it.Name, max(left, 0)), nil
+		}
+	}
+	return "", nil
+}
+
+// Update edits a case from the return window. Pieces that arrive now are received.
+func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCase, actor orders.Actor) (ReturnCase, error) {
+	if errs := c.validate(false, 0); len(errs) > 0 {
+		return c, &ValidationError{Fields: errs}
+	}
+	var saved ReturnCase
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		prev, err := loadCase(ctx, tx, tid, id)
+		if err != nil {
+			return err
+		}
+		if prev.OrderID != "" && c.Type != "refusal" {
+			o, err := s.orders.GetInTx(ctx, tx, tid, prev.OrderID)
+			if err != nil {
+				return err
+			}
+			if why, err := overReturned(ctx, tx, tid, o, c, id); err != nil || why != "" {
+				if err != nil {
+					return err
+				}
+				return &ValidationError{Fields: FieldErrors{"items": why}}
+			}
+		}
+		// Identity, links and what already happened stay as they were.
+		c.ID, c.OrderID, c.OrderNumber, c.CustomerName, c.CustomerPhone = prev.ID, prev.OrderID, prev.OrderNumber, prev.CustomerName, prev.CustomerPhone
+		c.ExchangeOrderID, c.ExchangeOrderNumber, c.CarriedToOrder = prev.ExchangeOrderID, prev.ExchangeOrderNumber, prev.CarriedToOrder
+		wantReceive := (c.Status == "received" || c.Status == "closed") && !prev.Received
+		c.Received = prev.Received
+		if err := updateCase(ctx, tx, tid, c); err != nil {
+			return err
+		}
+		if wantReceive {
+			if err := s.receive(ctx, tx, tid, &c, c.Items, c.Surcharge, c.Status, actor); err != nil {
+				return err
+			}
+		}
+		saved, err = loadCase(ctx, tx, tid, id)
+		return err
+	})
+	return saved, err
+}
+
+// ReceiveRequest is the inspection window: each piece's final condition and an optional surcharge.
+type ReceiveRequest struct {
+	Items     []ReturnItem   `json:"items"`
+	Surcharge money.Piasters `json:"surcharge"`
+	Status    string         `json:"status"` // received (default) or closed
+}
+
+// Receive records that a case's pieces arrived and were checked.
+func (s *Store) Receive(ctx context.Context, tid uuid.UUID, id string, req ReceiveRequest, actor orders.Actor) (ReturnCase, error) {
+	var saved ReturnCase
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		c, err := loadCase(ctx, tx, tid, id)
+		if err != nil {
+			return err
+		}
+		if c.Received {
+			return &ValidationError{Fields: FieldErrors{"status": "وصلت قطع هذه الحالة وفُحصت من قبل."}}
+		}
+		items := req.Items
+		if len(items) == 0 {
+			items = c.Items
+		}
+		status := req.Status
+		if status != "closed" {
+			status = "received"
+		}
+		if err := s.receive(ctx, tx, tid, &c, items, req.Surcharge, status, actor); err != nil {
+			return err
+		}
+		saved, err = loadCase(ctx, tx, tid, id)
+		return err
+	})
+	return saved, err
+}
+
+// receive: good pieces back to the stock, damaged ones to damaged goods, a surcharge only when the
+// customer damaged a piece, and the money status follows the new balance unless already settled.
+// Same as receiveReturnCase.
+func (s *Store) receive(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c *ReturnCase, items []ReturnItem, surcharge money.Piasters, status string, actor orders.Actor) error {
+	extra := money.Piasters(0)
+	for _, it := range items {
+		if it.Condition == "customer_damaged" {
+			extra = surcharge
+		}
+	}
+	c.Items, c.Surcharge, c.Status, c.Received = items, extra, status, true
+	if c.MoneyStatus != "refunded" && c.MoneyStatus != "collected" {
+		c.MoneyStatus = DefaultMoneyStatus(c.CustomerBalance())
+	}
+	if err := updateCase(ctx, tx, tid, *c); err != nil {
+		return err
+	}
+	var good []orders.OrderItem
+	var goodPieces, damagedPieces []ReturnItem
+	today := s.now().UTC().Format("2006-01-02")
+	for _, it := range items {
+		if !IsDamaged(it.Condition) {
+			good = append(good, orders.OrderItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice})
+			goodPieces = append(goodPieces, it)
+			continue
+		}
+		damagedPieces = append(damagedPieces, it)
+		cost, err := catalog.UnitCostInTx(ctx, tx, tid, it.Name, it.Variant)
+		if err != nil {
+			return err
+		}
+		reason := c.Reason
+		if it.Condition == "customer_damaged" {
+			reason = "أتلفها العميل"
+			if c.Reason != "" {
+				reason += ": " + c.Reason
+			}
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO damaged_items (tenant_id, product_name, variant, quantity, unit_cost_piasters,
+			source, order_number, return_id, reason, item_date, status) VALUES ($1, $2, $3, $4, $5, 'return', $6, $7::uuid, $8, $9, 'pending')`,
+			tid, it.Name, it.Variant, it.Quantity, cost, c.OrderNumber, c.ID, reason, today); err != nil {
+			return err
+		}
+	}
+	text := "وصلت القطع المرتجعة وفُحصت"
+	if len(goodPieces) > 0 {
+		text += ": رجعت إلى المخزون " + PiecesText(goodPieces)
+	}
+	if len(damagedPieces) > 0 {
+		text += "، وسُجّلت تالفة " + PiecesText(damagedPieces)
+	}
+	if extra > 0 {
+		text += "، ومبلغ إضافي على العميل " + extra.Format()
+	}
+	return s.orders.ReturnPiecesToStock(ctx, tx, tid, c.OrderID, good, c.Type == "refusal", text, actor)
+}
+
+// SettleRequest settles a case's money from the returns page: collect (customer paid their share),
+// carry forward to the next order, or waive. Refunds are the order step "refund" (owner's PIN).
+type SettleRequest struct {
+	Mode      string `json:"mode"` // collect | carry_forward | waive
+	Channel   string `json:"channel"`
+	Reference string `json:"reference"`
+}
+
+// Settle records how the case's money ended.
+func (s *Store) Settle(ctx context.Context, tid uuid.UUID, id string, req SettleRequest, actor orders.Actor) (ReturnCase, error) {
+	var saved ReturnCase
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		c, err := loadCase(ctx, tx, tid, id)
+		if err != nil {
+			return err
+		}
+		if c.MoneyStatus != "collect_pending" {
+			return &ValidationError{Fields: FieldErrors{"money": "لا يوجد مبلغ مستحق على العميل في هذه الحالة."}}
+		}
+		amount := -c.CustomerBalance()
+		switch req.Mode {
+		case "collect":
+			if strings.TrimSpace(req.Channel) == "" {
+				return &ValidationError{Fields: FieldErrors{"channel": "اختر طريقة التحصيل."}}
+			}
+			if c.OrderID != "" {
+				if err := s.orders.CollectCaseCharge(ctx, tx, tid, c.OrderID, amount, req.Channel, req.Reference, actor); err != nil {
+					return err
+				}
+			}
+			c.MoneyStatus = "collected"
+		case "carry_forward":
+			c.MoneyStatus = "carried_forward"
+		case "waive":
+			c.MoneyStatus = "waived"
+		default:
+			return &ValidationError{Fields: FieldErrors{"mode": "اختر طريقة تسوية المبلغ."}}
+		}
+		if err := updateCase(ctx, tx, tid, c); err != nil {
+			return err
+		}
+		saved, err = loadCase(ctx, tx, tid, id)
+		return err
+	})
+	return saved, err
+}
+
+// Delete removes a case. Stock that already came back stays; the order keeps its log.
+func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM return_cases WHERE tenant_id = $1 AND id::text = $2`, tid, id)
+		if err == nil && tag.RowsAffected() == 0 {
+			return ErrNotFound
+		}
+		return err
+	})
+}
+
+// Carried returns the amounts a customer owes from earlier cases, waiting for their next order
+// (carriedForPhone): the create page adds them as the order's previous due.
+func (s *Store) Carried(ctx context.Context, tid uuid.UUID, phone string) ([]ReturnCase, error) {
+	var list []ReturnCase
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var err error
+		list, err = queryCases(ctx, tx, `tenant_id = $1 AND money_status = 'carried_forward' AND carried_to_order = ''
+			AND regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2`, tid, customers.NormalizePhone(phone))
+		return err
+	})
+	return list, err
+}

@@ -1,0 +1,103 @@
+// The cart lives on the koko server (storefront_carts), so the merchant sees abandoned carts and
+// the server prices everything. The browser keeps only the cart id.
+
+import { useSyncExternalStore } from 'react';
+import { storageKey } from '../koko/paths';
+import { koko, KokoError } from '../koko/client';
+import type { Cart, CartPatch, CheckoutInput, OrderResult } from '../koko/types';
+
+// One cart per store: every store shares the platform domain's storage.
+const CART_ID_KEY = storageKey('koko_cart_id');
+
+let cart: Cart | null = null;
+const listeners = new Set<() => void>();
+
+function setCart(next: Cart | null) {
+  cart = next;
+  try {
+    if (next) localStorage.setItem(CART_ID_KEY, next.id);
+    else localStorage.removeItem(CART_ID_KEY);
+  } catch {
+    // Private mode: the cart still works for this visit.
+  }
+  listeners.forEach((l) => l());
+}
+
+export const getCart = () => cart;
+
+export function useCart(): Cart | null {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    getCart
+  );
+}
+
+/** Reopens the visitor's cart at start-up; a cart that is gone or already ordered is forgotten. */
+export async function restoreCart(): Promise<void> {
+  let id: string | null = null;
+  try {
+    id = localStorage.getItem(CART_ID_KEY);
+  } catch {
+    return;
+  }
+  if (!id) return;
+  try {
+    const c = await koko.get<Cart>(`/carts/${id}`);
+    setCart(c.orderNumber ? null : c);
+  } catch (err) {
+    if (err instanceof KokoError && err.status === 404) setCart(null);
+  }
+}
+
+/** Sends a change; makes the cart first when there is none, or a new one when it was ordered. */
+export async function patchCart(patch: CartPatch): Promise<Cart> {
+  if (cart) {
+    try {
+      const c = await koko.patch<Cart>(`/carts/${cart.id}`, patch);
+      setCart(c);
+      return c;
+    } catch (err) {
+      if (!(err instanceof KokoError) || (err.status !== 404 && err.code !== 'cart_ordered')) throw err;
+      setCart(null);
+    }
+  }
+  const c = await koko.post<Cart>('/carts', patch);
+  setCart(c);
+  return c;
+}
+
+const lines = () => (cart?.items || []).map((l) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity }));
+
+const MAX_QUANTITY = 99;
+
+/** Adds pieces of one variant; returns the Arabic problem when the server reports one. */
+export async function addToCart(productId: string, variantId: string, quantity: number): Promise<string | null> {
+  const items = lines();
+  const existing = items.find((i) => i.productId === productId && i.variantId === variantId);
+  if (existing) existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + quantity);
+  else items.push({ productId, variantId, quantity: Math.min(MAX_QUANTITY, quantity) });
+  const c = await patchCart({ items });
+  return c.problems.products || null;
+}
+
+export async function setLineQuantity(index: number, quantity: number): Promise<Cart> {
+  const items = lines();
+  if (!items[index]) return cart!;
+  items[index].quantity = Math.max(0, Math.min(MAX_QUANTITY, quantity));
+  return patchCart({ items });
+}
+
+export const removeLine = (index: number) => setLineQuantity(index, 0);
+
+export async function checkoutCart(input: CheckoutInput): Promise<OrderResult> {
+  if (!cart) throw new KokoError(422, 'validation_failed', 'السلة فارغة.', { products: 'السلة فارغة.' });
+  return koko.post<OrderResult>(`/carts/${cart.id}/checkout`, input);
+}
+
+/** After an order the cart is done; the next visit starts a new one. */
+export const forgetCart = () => setCart(null);
+
+export const cartCount = (c: Cart | null) => (c?.items || []).reduce((n, l) => n + l.quantity, 0);

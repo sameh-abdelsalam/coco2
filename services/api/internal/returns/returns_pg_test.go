@@ -1,0 +1,203 @@
+package returns
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/testdb"
+)
+
+// Return cases against a real PostgreSQL. Skipped without TEST_DATABASE_URL.
+
+var owner = orders.Actor{Name: "المالك"}
+
+type fixture struct {
+	t      *testing.T
+	ctx    context.Context
+	tid    uuid.UUID
+	orders *orders.Store
+	cases  *Store
+}
+
+func setup(t *testing.T) fixture {
+	t.Helper()
+	pool := testdb.Open(t)
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(context.Background(), "متجر", "rt-"+suffix, "المالك", "rt-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	os := orders.NewStore(pool)
+	f := fixture{t: t, ctx: context.Background(), tid: u.TenantID, orders: os, cases: NewStore(pool, os)}
+	f.product("قميص", 5, 28000)
+	f.product("بنطلون", 5, 40000)
+	return f
+}
+
+func (f fixture) product(name string, stock int, price int64) {
+	err := db.WithTenantTx(f.ctx, f.cases.pool, f.tid, func(tx pgx.Tx) error {
+		var pid string
+		if err := tx.QueryRow(f.ctx, `INSERT INTO products (tenant_id, name, code) VALUES ($1, $2, $3) RETURNING id::text`,
+			f.tid, name, "P-"+uuid.NewString()[:8]).Scan(&pid); err != nil {
+			return err
+		}
+		_, err := tx.Exec(f.ctx, `INSERT INTO product_variants (tenant_id, product_id, name, sku, price_piasters, stock)
+			VALUES ($1, $2::uuid, '', $3, $4, $5)`, f.tid, pid, "S-"+uuid.NewString()[:8], price, stock)
+		return err
+	})
+	if err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f fixture) stock(name string) int {
+	var n int
+	_ = db.WithTenantTx(f.ctx, f.cases.pool, f.tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(f.ctx, `SELECT v.stock FROM product_variants v JOIN products p ON p.id = v.product_id WHERE p.tenant_id = $1 AND p.name = $2`, f.tid, name).Scan(&n)
+	})
+	return n
+}
+
+func (f fixture) step(id, action string, in orders.ActionInput) orders.OrderView {
+	f.t.Helper()
+	v, err := f.orders.RunAction(f.ctx, f.tid, id, action, in, owner)
+	if err != nil {
+		f.t.Fatalf("%s: %v", action, err)
+	}
+	return v
+}
+
+// shipped makes a cash order for two shirts and takes it to "shipped" (stock held: 3 left).
+func (f fixture) shipped() orders.OrderView {
+	f.t.Helper()
+	o, err := f.orders.Create(f.ctx, f.tid, orders.CreateRequest{
+		CustomerName: "محمد", CustomerPhone: "01001234567", CustomerGovernorate: "القاهرة", CustomerAddress: "الدقي",
+		Items: []orders.OrderItem{{Name: "قميص", Quantity: 2, UnitPrice: 28000}}, Total: 56000, Carrier: "bosta", CarrierLabel: "بوسطة", PaymentPlan: "cod",
+	}, "المالك")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	f.step(o.ID, "confirm", orders.ActionInput{})
+	f.step(o.ID, "process", orders.ActionInput{})
+	return f.step(o.ID, "ship", orders.ActionInput{Carrier: "bosta", CarrierLabel: "بوسطة"})
+}
+
+func shirts(n int, condition string) []ReturnItem {
+	return []ReturnItem{{Name: "قميص", Quantity: n, UnitPrice: 28000, Condition: condition}}
+}
+
+func TestRefusalThenPiecesArrive(t *testing.T) {
+	f := setup(t)
+	o := f.shipped()
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "refusal", OrderID: o.ID, Items: shirts(2, "good"),
+		FaultBy: "customer", ShippingCost: 4500, CustomerShare: 4500, Status: "in_transit"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.MoneyStatus != "collect_pending" || c.OrderNumber != o.OrderNumber {
+		t.Fatalf("refusal case: %s %s", c.MoneyStatus, c.OrderNumber)
+	}
+	got, _ := f.orders.Get(f.ctx, f.tid, o.ID)
+	if got.DeliveryStatus != "delivery_refused" || f.stock("قميص") != 3 {
+		t.Fatalf("after refusal: %s stock %d (pieces come back only on arrival)", got.DeliveryStatus, f.stock("قميص"))
+	}
+	c, err = f.cases.Receive(f.ctx, f.tid, c.ID, ReceiveRequest{}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ = f.orders.Get(f.ctx, f.tid, o.ID)
+	if !c.Received || f.stock("قميص") != 5 || got.StockHeld {
+		t.Fatalf("after arrival: received %v stock %d held %v", c.Received, f.stock("قميص"), got.StockHeld)
+	}
+	c, err = f.cases.Settle(f.ctx, f.tid, c.ID, SettleRequest{Mode: "collect", Channel: "كاش"}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ = f.orders.Get(f.ctx, f.tid, o.ID)
+	if c.MoneyStatus != "collected" || got.MoneySummary.Charges != 4500 {
+		t.Fatalf("collect: %s charges %v", c.MoneyStatus, got.MoneySummary.Charges)
+	}
+}
+
+func TestReturnRefundAndNoPieceTwice(t *testing.T) {
+	f := setup(t)
+	o := f.shipped()
+	o = f.step(o.ID, "deliver", orders.ActionInput{})
+	if o.PaymentStatus != "collected_by_courier" {
+		t.Fatalf("delivered: %s", o.PaymentStatus)
+	}
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(1, "good"),
+		FaultBy: "customer", ShippingCost: 3600, CustomerShare: 1800, PaidByCustomer: 28000, Status: "awaiting"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := f.orders.Get(f.ctx, f.tid, o.ID)
+	if c.MoneyStatus != "refund_pending" || got.DeliveryStatus != "partial_return" || got.RefundDue != 26200 || got.NeedsActionReason != "مبلغ مستحق للعميل" {
+		t.Fatalf("return: %s %s due %v %q", c.MoneyStatus, got.DeliveryStatus, got.RefundDue, got.NeedsActionReason)
+	}
+	// Two more shirts than are left in the order are refused.
+	_, err = f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(2, "good"),
+		FaultBy: "customer", Status: "awaiting"}}, owner)
+	var ve *ValidationError
+	if !errors.As(err, &ve) || ve.Fields["items"] != "قميص: المتبقي في الطلب 1 فقط." {
+		t.Fatalf("over-return: %v", err)
+	}
+	got = f.step(o.ID, "refund", orders.ActionInput{Channel: "فودافون كاش", To: "01001234567"})
+	c, _ = f.cases.Get(f.ctx, f.tid, c.ID)
+	if c.MoneyStatus != "refunded" || got.RefundDue != 0 || got.MoneySummary.Refunded != 26200 {
+		t.Fatalf("after refund: %s due %v refunded %v", c.MoneyStatus, got.RefundDue, got.MoneySummary.Refunded)
+	}
+}
+
+func TestExchangeCreatesReplacementOrder(t *testing.T) {
+	f := setup(t)
+	o := f.shipped()
+	f.step(o.ID, "deliver", orders.ActionInput{})
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{
+		Case: ReturnCase{Type: "exchange", OrderID: o.ID, Items: shirts(1, "good"), FaultBy: "customer",
+			ShippingCost: 8500, CustomerShare: 4000, Status: "awaiting"},
+		Replacements: []orders.ReplacementItem{{Name: "بنطلون", Quantity: 1, UnitPrice: 40000}},
+	}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ExchangeOrderID == "" {
+		t.Fatal("exchange must create the replacement order")
+	}
+	r, _ := f.orders.Get(f.ctx, f.tid, c.ExchangeOrderID)
+	// Replacement 400 + share 40 = 440, minus the returned shirt's 280 credit: 160 to collect.
+	if r.Total != 44000 || r.MoneySummary.DueOnDelivery != 16000 || r.DeliveryStatus != "confirmed" || !r.StockHeld || f.stock("بنطلون") != 4 {
+		t.Fatalf("replacement: total %v due %v %s held %v", r.Total, r.MoneySummary.DueOnDelivery, r.DeliveryStatus, r.StockHeld)
+	}
+	orig, _ := f.orders.Get(f.ctx, f.tid, o.ID)
+	if orig.DeliveryStatus != "exchanged" {
+		t.Fatalf("original: %s", orig.DeliveryStatus)
+	}
+	last := orig.History[len(orig.History)-1]
+	if last.Text != "أُنشئ طلب الاستبدال "+r.OrderNumber {
+		t.Fatalf("link line: %q", last.Text)
+	}
+}
+
+func TestRefusalBlockedBeforeShipping(t *testing.T) {
+	f := setup(t)
+	o, err := f.orders.Create(f.ctx, f.tid, orders.CreateRequest{
+		CustomerName: "سارة", CustomerPhone: "01112345678", CustomerGovernorate: "الجيزة", CustomerAddress: "الهرم",
+		Items: []orders.OrderItem{{Name: "قميص", Quantity: 1, UnitPrice: 28000}}, Total: 28000, Carrier: "bosta", PaymentPlan: "cod",
+	}, "المالك")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "refusal", OrderID: o.ID, Items: shirts(1, "good"), FaultBy: "customer", Status: "awaiting"}}, owner)
+	var ve *ValidationError
+	if !errors.As(err, &ve) || ve.Fields["type"] != "رفض الاستلام يكون بعد خروج الشحنة. الطلب الآن «جديد»، ويمكنك إلغاؤه من صفحة الطلب." {
+		t.Fatalf("refusal before shipping: %v", err)
+	}
+}

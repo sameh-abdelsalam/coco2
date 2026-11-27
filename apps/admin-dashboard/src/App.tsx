@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
@@ -10,6 +10,9 @@ import { useActivePage } from '@/hooks/use-active-page';
 import { PAGE_METADATA } from '@/lib/page-metadata';
 import { useTransferWatcher } from '@/lib/order-flow/transfers';
 import { Toaster } from '@/components/ui/toaster';
+import { ApprovalPrompt } from '@/components/common/ApprovalPrompt';
+import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
+import { isApiMode } from '@/lib/api/client';
 
 /**
  * App shell: sidebar on the right, sticky header, and the current page below it.
@@ -17,12 +20,18 @@ import { Toaster } from '@/components/ui/toaster';
  */
 export function App() {
   const navigate = useNavigate();
+  // A number opened from another page (?q=CU-1001) opens the list again with that search.
+  const location = useLocation();
   const route = useActivePage();
   const { activePage } = route;
   // Lives here, not in the home page, so the chosen sub-tab survives leaving the home page.
   const [homeSubTab, setHomeSubTab] = useState<HomeSubTab>('overview');
   // Wallet transfers are matched and timed out while the dashboard is open.
   useTransferWatcher();
+  // Whether protected actions take the owner's PIN or a manager's code (the PIN window's label).
+  useEffect(() => {
+    if (isApiMode) loadManagerAuthStatus().catch(() => {});
+  }, []);
 
   const handleNavigate = (pageId: string) => navigate(pageId === 'home' ? '/' : `/${pageId}`);
   const currentMeta = PAGE_METADATA[activePage] || PAGE_METADATA.home;
@@ -35,12 +44,14 @@ export function App() {
 
       <SidebarInset className="bg-[#E9EDF2] flex flex-col flex-1 min-w-0 font-['flat-jooza']">
         <AppHeader meta={currentMeta} onBack={handleNavigate} />
-        <div key={activePage} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
+        <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
           <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
         </div>
       </SidebarInset>
       {/* Every notification of the dashboard (saves, errors, deletes, automatic events), bottom left. */}
       <Toaster />
+      {/* Asks for the owner's PIN or a manager's code whenever the server needs approval. */}
+      <ApprovalPrompt />
     </SidebarProvider>
   );
 }

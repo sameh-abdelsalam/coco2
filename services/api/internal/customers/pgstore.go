@@ -21,12 +21,12 @@ type PGStore struct {
 func NewPGStore(pool *pgxpool.Pool) *PGStore { return &PGStore{pool: pool} }
 
 const columns = `id, name, phone, alt_phone, has_whatsapp, governorate, address,
-	delivered_orders, refused_orders, returned_orders, open_orders, notes`
+	delivered_orders, refused_orders, returned_orders, open_orders, notes, number`
 
 func scan(row pgx.Row) (Customer, error) {
 	var c Customer
 	err := row.Scan(&c.ID, &c.Name, &c.Phone, &c.AltPhone, &c.HasWhatsApp, &c.Governorate, &c.Address,
-		&c.DeliveredOrders, &c.RefusedOrders, &c.ReturnedOrders, &c.OpenOrders, &c.Notes)
+		&c.DeliveredOrders, &c.RefusedOrders, &c.ReturnedOrders, &c.OpenOrders, &c.Notes, &c.Number)
 	return c, err
 }
 

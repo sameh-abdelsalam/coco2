@@ -1,0 +1,147 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// What the phone read and where each receipt stands, kept on the phone (shared by the background
+/// reader, which writes, and the screens, which read). Two lists: receipts that were read (sent,
+/// waiting for the internet, matched to an order...) and messages from a chosen sender that no
+/// template could read («مطلوب تحديد النصوص»).
+
+enum ReceiptState {
+  /// Read, waiting for the internet to be sent.
+  waiting,
+
+  /// Sent; no waiting order has this number and amount yet (it matches when the customer enters it).
+  sent,
+
+  /// Sent and matched to an order, which is now paid.
+  matched,
+
+  /// The API refused it (incomplete message).
+  failed,
+}
+
+class Receipt {
+  const Receipt({
+    required this.sender,
+    required this.channel,
+    required this.amount,
+    required this.reference,
+    required this.receivedAt,
+    required this.state,
+    this.orderId,
+    this.phone = '',
+    this.number = '',
+  });
+
+  /// The transfer's number in the unified numbering (TR-1001), given by the API once sent.
+  final String number;
+
+  /// The mobile the money came from (01...), when the template reads it.
+  final String phone;
+  final String sender;
+  final String channel;
+  final double amount;
+  final String reference;
+  final DateTime receivedAt;
+  final ReceiptState state;
+  final String? orderId;
+
+  String get key => '$channel|$reference';
+
+  Receipt copyWith({ReceiptState? state, String? orderId, String? number}) => Receipt(
+        sender: sender,
+        channel: channel,
+        amount: amount,
+        reference: reference,
+        receivedAt: receivedAt,
+        state: state ?? this.state,
+        orderId: orderId ?? this.orderId,
+        phone: phone,
+        number: number ?? this.number,
+      );
+
+  Map<String, Object?> toJson() => {
+        'sender': sender,
+        'channel': channel,
+        'amount': amount,
+        'reference': reference,
+        'receivedAt': receivedAt.toIso8601String(),
+        'state': state.name,
+        'orderId': orderId,
+        'phone': phone,
+        'number': number,
+      };
+
+  factory Receipt.fromJson(Map m) => Receipt(
+        sender: '${m['sender']}',
+        channel: '${m['channel']}',
+        amount: (m['amount'] as num).toDouble(),
+        reference: '${m['reference']}',
+        receivedAt: DateTime.parse('${m['receivedAt']}'),
+        state: ReceiptState.values.byName('${m['state']}'),
+        orderId: m['orderId'] as String?,
+        phone: '${m['phone'] ?? ''}',
+        number: '${m['number'] ?? ''}',
+      );
+}
+
+/// A message from a chosen sender that no template reads (the wording is new or changed).
+class Unread {
+  const Unread({required this.sender, required this.body, required this.receivedAt});
+  final String sender;
+  final String body;
+  final DateTime receivedAt;
+
+  Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String()};
+  factory Unread.fromJson(Map m) => Unread(sender: '${m['sender']}', body: '${m['body']}', receivedAt: DateTime.parse('${m['receivedAt']}'));
+}
+
+class ReceiptLog {
+  static const _receiptsKey = 'koko_receipts';
+  static const _unreadKey = 'koko_unread';
+  static const _max = 300;
+
+  List<Receipt> receipts = [];
+  List<Unread> unread = [];
+
+  /// Reads both lists fresh from the phone (the other isolate may have written them).
+  static Future<ReceiptLog> load() async {
+    final p = await SharedPreferences.getInstance();
+    await p.reload();
+    final log = ReceiptLog();
+    final r = p.getString(_receiptsKey);
+    final u = p.getString(_unreadKey);
+    if (r != null) log.receipts = (jsonDecode(r) as List).map((m) => Receipt.fromJson(m as Map)).toList();
+    if (u != null) log.unread = (jsonDecode(u) as List).map((m) => Unread.fromJson(m as Map)).toList();
+    return log;
+  }
+
+  Future<void> save() async {
+    final p = await SharedPreferences.getInstance();
+    receipts.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
+    if (receipts.length > _max) receipts = receipts.sublist(0, _max);
+    if (unread.length > _max) unread = unread.sublist(unread.length - _max);
+    await p.setString(_receiptsKey, jsonEncode(receipts.map((x) => x.toJson()).toList()));
+    await p.setString(_unreadKey, jsonEncode(unread.map((x) => x.toJson()).toList()));
+  }
+
+  static Future<void> clear() async {
+    final p = await SharedPreferences.getInstance();
+    await p.remove(_receiptsKey);
+    await p.remove(_unreadKey);
+  }
+}
+
+/// An amount as shown in the app: 450 or 450.50 (then ج.م).
+String formatAmount(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+
+/// The payment app a sender belongs to (the API's integration id), from its name.
+String channelOf(String sender, {String fallback = 'vodafone_cash'}) {
+  final s = sender.toLowerCase();
+  if (s.contains('insta')) return 'instapay';
+  if (s.contains('etisalat') || s.contains('e&')) return 'etisalat_cash';
+  if (s.contains('orange')) return 'orange_money';
+  if (s.contains('vf') || s.contains('vodafone')) return 'vodafone_cash';
+  return fallback.isEmpty ? 'vodafone_cash' : fallback;
+}

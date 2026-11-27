@@ -33,7 +33,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
 
   const currentOrder = order || {
     id: 'ord_sample',
-    orderNumber: '#ORD-10412',
+    orderNumber: 'OR-10412',
     customerName: 'محمد عبد الرحمن',
     customerEmail: '01001234567',
     total: 1060,

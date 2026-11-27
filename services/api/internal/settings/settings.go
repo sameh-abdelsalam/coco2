@@ -1,0 +1,118 @@
+// Package settings serves the store's settings page: store details, style, tracking pixels,
+// order confirmation and the order and payment rules. They are kept as the same JSON sections the
+// dashboard uses (settings-store.ts), one row per store in store_settings; the order steps read
+// confirmation and order_flow from there (internal/orders/settings.go). The owner's PIN is not
+// part of this: it has its own route (PUT /admin/pin) and is stored hashed.
+package settings
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/httpx"
+)
+
+// Settings are the page's sections, each kept as the dashboard sends it.
+type Settings struct {
+	Store        json.RawMessage `json:"store"`
+	Style        json.RawMessage `json:"style"`
+	Tracking     json.RawMessage `json:"tracking"`
+	Confirmation json.RawMessage `json:"confirmation"`
+	OrderFlow    json.RawMessage `json:"orderFlow"`
+}
+
+// Store reads and writes a store's settings row.
+type Store struct{ pool *pgxpool.Pool }
+
+func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+// Get returns the store's settings; a store that saved none gets empty sections.
+func (s *Store) Get(ctx context.Context, tid uuid.UUID) (Settings, error) {
+	out := Settings{Store: json.RawMessage("{}"), Style: json.RawMessage("{}"), Tracking: json.RawMessage("{}"), Confirmation: json.RawMessage("{}"), OrderFlow: json.RawMessage("{}")}
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `SELECT store, style, tracking, confirmation, order_flow FROM store_settings WHERE tenant_id = $1`, tid).
+			Scan(&out.Store, &out.Style, &out.Tracking, &out.Confirmation, &out.OrderFlow)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	})
+	return out, err
+}
+
+// Save replaces the sections that were sent; a missing section is kept as it was.
+func (s *Store) Save(ctx context.Context, tid uuid.UUID, in Settings) (Settings, error) {
+	section := func(raw json.RawMessage) any {
+		if len(raw) == 0 || string(raw) == "null" {
+			return nil
+		}
+		return string(raw)
+	}
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO store_settings (tenant_id) VALUES ($1) ON CONFLICT (tenant_id) DO NOTHING`, tid)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `UPDATE store_settings SET
+				store = COALESCE($2::jsonb, store),
+				style = COALESCE($3::jsonb, style),
+				tracking = COALESCE($4::jsonb, tracking),
+				confirmation = COALESCE($5::jsonb, confirmation),
+				order_flow = COALESCE($6::jsonb, order_flow),
+				updated_at = NOW()
+			WHERE tenant_id = $1`,
+			tid, section(in.Store), section(in.Style), section(in.Tracking), section(in.Confirmation), section(in.OrderFlow))
+		return err
+	})
+	if err != nil {
+		return Settings{}, err
+	}
+	return s.Get(ctx, tid)
+}
+
+// Handler serves GET /admin/settings (anyone signed in) and PUT /admin/settings (the owner).
+type Handler struct{ store *Store }
+
+func NewHandler(store *Store) *Handler { return &Handler{store: store} }
+
+// Routes mounts reading; SaveRoute mounts saving and goes inside the owner-only group.
+func (h *Handler) Routes(r chi.Router)    { r.Get("/settings", h.Get) }
+func (h *Handler) SaveRoute(r chi.Router) { r.Put("/settings", h.Save) }
+
+func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
+	s, err := h.store.Get(r.Context(), auth.TenantID(r))
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": s})
+}
+
+func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
+	var in Settings
+	if err := httpx.DecodeJSON(r, &in, 256<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
+		return
+	}
+	for _, raw := range []json.RawMessage{in.Store, in.Style, in.Tracking, in.Confirmation, in.OrderFlow} {
+		if len(raw) > 0 && string(raw) != "null" && raw[0] != '{' {
+			httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
+			return
+		}
+	}
+	s, err := h.store.Save(r.Context(), auth.TenantID(r), in)
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": s, "message": "تم حفظ الإعدادات"})
+}

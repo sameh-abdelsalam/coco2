@@ -1,0 +1,351 @@
+package orders
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/customers"
+	"koko/services/api/internal/db"
+)
+
+// Confirming new orders on WhatsApp, same as confirmation.ts: the message goes out through the
+// outbox (sent by koko-worker through Koko Done), the customer's reply moves the order, no reply
+// after the reply time needs the merchant, and an optional auto cancel closes unconfirmed orders.
+
+// whatsappReady: the store's number is linked and confirmation by WhatsApp is on.
+func whatsappReady(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSettings) (bool, error) {
+	if !fs.WhatsAppEnabled {
+		return false, nil
+	}
+	var state string
+	err := tx.QueryRow(ctx, `SELECT state FROM whatsapp_links WHERE tenant_id = $1`, tid).Scan(&state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return state == "connected", err
+}
+
+// IntlPhone turns an Egyptian mobile (01...) into WhatsApp's international digits (201...).
+func IntlPhone(phone string) string {
+	d := customers.NormalizePhone(phone)
+	if strings.HasPrefix(d, "0") && len(d) == 11 {
+		return "2" + d
+	}
+	return d
+}
+
+// LocalPhone turns WhatsApp's international digits back into the stored form (01...).
+func LocalPhone(intl string) string {
+	d := customers.NormalizePhone(intl)
+	if strings.HasPrefix(d, "20") && len(d) == 12 {
+		return d[1:]
+	}
+	return d
+}
+
+// confirmationText fills the merchant's request template, or the default one (messages.go).
+func confirmationText(fs flowSettings, o FullOrder) string {
+	return renderMessage(orDefault(fs.Message, defaultRequestTemplate), fs.StoreName, o)
+}
+
+// replyAnswer is the message sent after the customer's reply (confirmed, change, cancelled).
+func replyAnswer(fs flowSettings, o FullOrder, reply Reply) string {
+	switch reply {
+	case ReplyConfirm:
+		return renderMessage(orDefault(fs.ReplyConfirmed, defaultConfirmedTemplate), fs.StoreName, o)
+	case ReplyChange:
+		return renderMessage(orDefault(fs.ReplyChange, defaultChangeTemplate), fs.StoreName, o)
+	case ReplyCancel:
+		return renderMessage(orDefault(fs.ReplyCancelled, defaultCancelledTemplate), fs.StoreName, o)
+	}
+	return ""
+}
+
+// enqueue writes a WhatsApp message to the outbox, sent by koko-worker after this transaction commits.
+func (s *step) enqueue(kind, text string) error { return s.enqueueWithPoll(kind, text, nil) }
+
+// enqueueWithPoll also sends a poll right after the text (the confirmation request's answers).
+func (s *step) enqueueWithPoll(kind, text string, poll *Poll) error {
+	var pollJSON any
+	if poll != nil {
+		raw, err := json.Marshal(poll)
+		if err != nil {
+			return err
+		}
+		pollJSON = string(raw)
+	}
+	_, err := s.tx.Exec(s.ctx, `INSERT INTO whatsapp_outbox (tenant_id, order_id, kind, phone, text, poll)
+		VALUES ($1, $2::uuid, $3, $4, $5, $6::jsonb)`, s.tid, s.order.ID, kind, IntlPhone(s.order.CustomerPhone), text, pollJSON)
+	return err
+}
+
+// setConfirmation changes the confirmation state with a log line, like set() in confirmation.ts.
+func (s *step) setConfirmation(state, text string, edit func(c *ConfirmationCheck)) {
+	c := ConfirmationCheck{Channel: "manual"}
+	if s.order.Confirmation != nil {
+		c = *s.order.Confirmation
+	}
+	c.State = state
+	if edit != nil {
+		edit(&c)
+	}
+	s.order.Confirmation = &c
+	s.note("message", text)
+}
+
+// stepSendConfirmation sends (or sends again) the WhatsApp confirmation message.
+func stepSendConfirmation(s *step, _ ActionInput) error {
+	if !s.rules.WhatsAppReady || !hasWhatsApp(s.order) {
+		s.setConfirmation("send_failed", "تعذّر إرسال رسالة التأكيد: واتساب غير مربوط أو الرقم ليس عليه واتساب", func(c *ConfirmationCheck) { c.Channel = "whatsapp" })
+		return nil
+	}
+	if err := s.enqueueWithPoll("confirmation", confirmationText(s.settings, s.order), &ReplyPoll); err != nil {
+		return err
+	}
+	sentAt := s.now.UTC().Format(time.RFC3339)
+	s.setConfirmation("waiting_reply", fmt.Sprintf("أُرسلت رسالة التأكيد عبر واتساب، ومهلة الرد %d ساعة", s.settings.ReplyHours),
+		func(c *ConfirmationCheck) { c.Channel, c.SentAt = "whatsapp", sentAt })
+	return nil
+}
+
+// Reply is what the customer answered.
+type Reply string
+
+// The replies; the message asks for 1, 2 or 3, and "إيقاف" stops messages.
+const (
+	ReplyConfirm Reply = "confirm"
+	ReplyChange  Reply = "change"
+	ReplyCancel  Reply = "cancel"
+	ReplyStop    Reply = "stop"
+)
+
+// ParseReply reads a customer's text: 1/١ confirm, 2/٢ change, 3/٣ cancel, إيقاف or stop. Any other
+// text is not a reply (it stays a normal chat message for the merchant).
+func ParseReply(text string) (Reply, bool) {
+	t := strings.ToLower(strings.TrimSpace(text))
+	switch t {
+	case "1", "١":
+		return ReplyConfirm, true
+	case "2", "٢":
+		return ReplyChange, true
+	case "3", "٣":
+		return ReplyCancel, true
+	case "إيقاف", "ايقاف", "stop":
+		return ReplyStop, true
+	}
+	return "", false
+}
+
+// CustomerReply applies a WhatsApp reply to the customer's newest new order that waits for one.
+// It returns false when no order waits for this customer's reply.
+func (s *Store) CustomerReply(ctx context.Context, tid uuid.UUID, phone string, reply Reply, note string) (bool, error) {
+	applied := false
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var id string
+		err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new'
+			AND confirmation->>'channel' = 'whatsapp' AND confirmation->>'state' IN ('waiting_reply', 'no_reply')
+			AND regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2 ORDER BY created_at DESC LIMIT 1`,
+			tid, LocalPhone(phone)).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		st, err := s.beginStep(ctx, tx, tid, id, Actor{Name: "العميل عبر واتساب"})
+		if err != nil {
+			return err
+		}
+		if err := applyReply(st, reply, note); err != nil {
+			return err
+		}
+		applied = true
+		_, err = s.finishStep(st)
+		return err
+	})
+	return applied, err
+}
+
+func applyReply(s *step, reply Reply, note string) error {
+	o := s.order
+	switch reply {
+	case ReplyConfirm:
+		if s.settings.CallAbove != nil && o.Total >= *s.settings.CallAbove {
+			s.setConfirmation("call_needed", fmt.Sprintf("أكد العميل عبر واتساب، والطلب %s يحتاج اتصالًا هاتفيًا أيضًا", o.Total.Format()), nil)
+			return nil
+		}
+		answered := false
+		err := tryStep(s, func() error {
+			if err := stepConfirm(s, ActionInput{Channel: "whatsapp"}); err != nil {
+				return err
+			}
+			answered = true
+			return nil
+		},
+			func(why string) {
+				s.setConfirmation("manual", "أكد العميل عبر واتساب، لكن "+why, nil)
+			})
+		if err != nil || !answered {
+			return err
+		}
+		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyConfirm))
+	case ReplyChange:
+		text := "طلب العميل تعديلًا عبر واتساب"
+		if note != "" {
+			text += ": " + note
+		}
+		s.setConfirmation("change_requested", text, func(c *ConfirmationCheck) { c.CustomerNote = note })
+		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyChange))
+	case ReplyCancel:
+		// The customer's own answer cancels the order automatically; if that fails the merchant decides.
+		answered := false
+		err := tryStep(s, func() error {
+			if err := stepCancel(s, ActionInput{Reason: "طلب العميل الإلغاء عبر واتساب", By: "auto"}); err != nil {
+				return err
+			}
+			answered = true
+			return nil
+		},
+			func(why string) {
+				s.setConfirmation("declined", "طلب العميل إلغاء الطلب عبر واتساب، لكن "+why, nil)
+			})
+		if err != nil || !answered {
+			return err
+		}
+		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyCancel))
+	case ReplyStop:
+		s.setConfirmation("manual", "طلب العميل إيقاف الرسائل، فلن تُرسل له رسائل أخرى", nil)
+	}
+	return nil
+}
+
+// tryStep runs a step; a refusal (StepError) goes to onRefused instead of failing the reply.
+func tryStep(s *step, run func() error, onRefused func(why string)) error {
+	err := run()
+	var se *StepError
+	if errors.As(err, &se) {
+		onRefused(se.Message)
+		return nil
+	}
+	return err
+}
+
+// expireConfirmations handles no reply after the reply time and the optional auto cancel.
+func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
+	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new'
+		AND COALESCE(confirmation->>'sentAt', '') <> ''`, tid)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		st, err := s.beginStep(ctx, tx, tid, id, Actor{Name: "النظام"})
+		if err != nil {
+			return err
+		}
+		c := st.order.Confirmation
+		sentAt, err := time.Parse(time.RFC3339, c.SentAt)
+		if err != nil {
+			continue
+		}
+		hours := now.Sub(sentAt).Hours()
+		cs := st.settings
+		waitsMerchant := ConfirmationNeedsMerchant[c.State] || c.State == "waiting_reply"
+		switch {
+		case cs.AutoCancelHours > 0 && hours >= float64(cs.AutoCancelHours) && waitsMerchant:
+			reason := fmt.Sprintf("لم يؤكد العميل خلال %d ساعة (إلغاء تلقائي)", cs.AutoCancelHours)
+			if err := tryStep(st, func() error { return stepCancel(st, ActionInput{Reason: reason, By: "auto"}) }, func(string) {}); err != nil {
+				return err
+			}
+		case c.State == "waiting_reply" && hours >= float64(cs.ReplyHours):
+			st.setConfirmation("no_reply", fmt.Sprintf("فشل التأكيد التلقائي: لم يرد العميل خلال %d ساعة", cs.ReplyHours), nil)
+		default:
+			continue
+		}
+		if _, err := s.finishStep(st); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// autoRemindTransfers sends the automatic WhatsApp reminder once per order, after the minutes set
+// in Settings, for transfers that have not arrived (autoRemindTransfers in transfers.ts).
+func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
+	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' = 'awaiting'
+		AND COALESCE(transfer->>'remindedAt', '') = ''`, tid)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		st, err := s.beginStep(ctx, tx, tid, id, Actor{Name: "النظام"})
+		if err != nil {
+			return err
+		}
+		cs := st.settings
+		missing := MoneySummary(st.order).PrepaidMissing
+		if !cs.TransferReminderAuto || !st.rules.WhatsAppReady || !hasWhatsApp(st.order) || missing <= 0 {
+			continue
+		}
+		t := *st.order.Transfer
+		deadline, err := time.Parse(time.RFC3339, t.Deadline)
+		if err != nil {
+			continue
+		}
+		startedAt := deadline.Add(-time.Duration(cs.TransferTimeoutMinutes) * time.Minute)
+		if now.Sub(startedAt) < time.Duration(cs.TransferReminderMins)*time.Minute {
+			continue
+		}
+		link, err := payLink(ctx, tx, tid, st.order.ID)
+		if err != nil {
+			return err
+		}
+		if err := st.enqueue("transfer_reminder", transferReminderText(st.order, missing.Format(), link)); err != nil {
+			return err
+		}
+		t.RemindedAt = now.UTC().Format(time.RFC3339)
+		st.order.Transfer = &t
+		st.note("message", fmt.Sprintf("أُرسل تذكير تلقائي بالتحويل للعميل عبر واتساب (%s)", missing.Format()))
+		if _, err := s.finishStep(st); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func transferReminderText(o FullOrder, missing, link string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "تذكير بطلبك رقم *%s*\n", o.OrderNumber)
+	fmt.Fprintf(&b, "لم يصل تحويل *%s* بعد.\n", missing)
+	if d := deadlineText(o); d != "" {
+		fmt.Fprintf(&b, "*آخر موعد للتحويل:* %s\n", d)
+	}
+	if link != "" {
+		fmt.Fprintf(&b, "\nلإتمام الدفع افتح الرابط:\n%s", shortLink(link))
+	} else {
+		b.WriteString("\nبعد التحويل أرسل رقم العملية ليتأكد الطلب.")
+	}
+	return b.String()
+}
+
+// MarkSendFailed records that Koko Done could not deliver the confirmation message.
+func (s *Store) MarkSendFailed(ctx context.Context, tid uuid.UUID, orderID, reason string) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		st, err := s.beginStep(ctx, tx, tid, orderID, Actor{Name: "النظام"})
+		if err != nil {
+			return err
+		}
+		if st.order.DeliveryStatus != "new" || st.order.Confirmation == nil || st.order.Confirmation.State != "waiting_reply" {
+			return nil
+		}
+		st.setConfirmation("send_failed", "تعذّر إرسال رسالة التأكيد عبر واتساب: "+reason, nil)
+		_, err = s.finishStep(st)
+		return err
+	})
+}

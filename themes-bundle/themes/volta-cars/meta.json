@@ -1,0 +1,22 @@
+{
+ "slug": "volta-cars",
+ "label": "Volta Cars",
+ "url": "",
+ "theme_id": "7d88c1dc-edcc-4f49-b8fa-2151ef55234e",
+ "thumb": "https://files.easy-orders.net/1780845120813776621.png",
+ "category_ar": "السيارات والإكسسوارات",
+ "category_en": "Automotive & Accessories",
+ "has_next_data": true,
+ "has_sections": true,
+ "theme_keys": [
+  "is_custom_theme",
+  "header_html",
+  "theme_style",
+  "theme_script",
+  "palette",
+  "theme_data",
+  "theme_config",
+  "is_description_in_details",
+  "is_breadcrumbs_in_details"
+ ]
+}

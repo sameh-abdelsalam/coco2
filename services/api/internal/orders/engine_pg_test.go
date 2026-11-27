@@ -1,0 +1,234 @@
+package orders
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/money"
+	"koko/services/api/internal/platform/testdb"
+)
+
+// Order steps against a real PostgreSQL. Skipped without TEST_DATABASE_URL.
+
+var owner = Actor{Name: "المالك"}
+
+// addProduct puts one product with one variant and its stock in the catalog.
+func addProduct(t *testing.T, s *Store, tid uuid.UUID, name string, stock int) {
+	t.Helper()
+	ctx := context.Background()
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var pid string
+		if err := tx.QueryRow(ctx, `INSERT INTO products (tenant_id, name, code, has_variants) VALUES ($1, $2, $3, false) RETURNING id::text`,
+			tid, name, "P-"+uuid.NewString()[:8]).Scan(&pid); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO product_variants (tenant_id, product_id, name, sku, price_piasters, stock)
+			VALUES ($1, $2::uuid, '', $3, 20000, $4)`, tid, pid, "sku-"+uuid.NewString()[:8], stock)
+		return err
+	})
+	if err != nil {
+		t.Fatalf("add product: %v", err)
+	}
+}
+
+func stockOf(t *testing.T, s *Store, tid uuid.UUID, name string) int {
+	t.Helper()
+	var n int
+	ctx := context.Background()
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT v.stock FROM product_variants v JOIN products p ON p.id = v.product_id
+			WHERE p.tenant_id = $1 AND p.name = $2`, tid, name).Scan(&n)
+	})
+	if err != nil {
+		t.Fatalf("stock: %v", err)
+	}
+	return n
+}
+
+func newCodOrder(t *testing.T, s *Store, tid uuid.UUID, product string, qty int) OrderView {
+	t.Helper()
+	v, err := s.Create(context.Background(), tid, CreateRequest{
+		CustomerName: "منى", CustomerPhone: "01012345678", CustomerGovernorate: "القاهرة", CustomerAddress: "الدقي",
+		Items: []OrderItem{{Name: product, Quantity: qty, UnitPrice: 20000}}, Total: 20000*1 + 5000, ShippingFee: 5000,
+		Carrier: "bosta", CarrierLabel: "بوسطة", PaymentPlan: "cod",
+	}, "المالك")
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	return v
+}
+
+func run(t *testing.T, s *Store, tid uuid.UUID, id, action string, in ActionInput) OrderView {
+	t.Helper()
+	v, err := s.RunAction(context.Background(), tid, id, action, in, owner)
+	if err != nil {
+		t.Fatalf("%s: %v", action, err)
+	}
+	return v
+}
+
+func TestFullDeliveryLifecycle(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "حقيبة", 5)
+	o := newCodOrder(t, s, tid, "حقيبة", 1)
+	if o.NeedsActionReason != "بانتظار تأكيدك" || o.Confirmation == nil || o.Confirmation.State != "manual" {
+		t.Fatalf("new order should wait for the merchant: %q %+v", o.NeedsActionReason, o.Confirmation)
+	}
+
+	o = run(t, s, tid, o.ID, "confirm", ActionInput{})
+	if o.StatusView != "confirmed_manual" || !o.StockHeld || stockOf(t, s, tid, "حقيبة") != 4 {
+		t.Fatalf("after confirm: %s held=%v stock=%d", o.StatusView, o.StockHeld, stockOf(t, s, tid, "حقيبة"))
+	}
+	o = run(t, s, tid, o.ID, "process", ActionInput{})
+	o = run(t, s, tid, o.ID, "ship", ActionInput{Carrier: "bosta", CarrierLabel: "بوسطة", TrackingNumber: "BS-1"})
+	if o.StatusView != "shipped" || o.TrackingNumber != "BS-1" {
+		t.Fatalf("after ship: %s %s", o.StatusView, o.TrackingNumber)
+	}
+	var lines int
+	_ = db.WithTenantTx(context.Background(), pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(context.Background(), `SELECT COUNT(*) FROM collections WHERE order_id::text = $1 AND status = 'out_for_delivery'`, o.ID).Scan(&lines)
+	})
+	if lines != 1 {
+		t.Fatalf("ship should open one collection line, got %d", lines)
+	}
+
+	short := 200.0
+	if _, err := s.RunAction(context.Background(), tid, o.ID, "deliver", ActionInput{Collected: &short}, owner); err == nil {
+		t.Fatal("collecting less without a reason must be refused")
+	}
+	o = run(t, s, tid, o.ID, "deliver", ActionInput{})
+	if o.StatusView != "delivered" || o.PaymentStatus != "collected_by_courier" || o.MoneySummary.HeldByCarrier != 25000 {
+		t.Fatalf("after deliver: %s %s held %v", o.StatusView, o.PaymentStatus, o.MoneySummary.HeldByCarrier)
+	}
+	// Each step wrote its line; delivering also logged the payment change.
+	if n := len(o.History); n < 5 {
+		t.Fatalf("history has %d lines", n)
+	}
+}
+
+func TestConfirmRefusesShortStockAndCancelReleases(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "عباية", 1)
+	o := newCodOrder(t, s, tid, "عباية", 2)
+
+	_, err := s.RunAction(context.Background(), tid, o.ID, "confirm", ActionInput{}, owner)
+	var se *StepError
+	if !errors.As(err, &se) || se.Message != "المخزون لا يكفي: عباية: المتاح 1 والمطلوب 2" {
+		t.Fatalf("want the shortage message, got %v", err)
+	}
+	o = run(t, s, tid, o.ID, "confirm", ActionInput{AllowShortage: true})
+	if o.StockHeld || stockOf(t, s, tid, "عباية") != 1 {
+		t.Fatalf("confirming without stock must not hold it")
+	}
+
+	addProduct(t, s, tid, "شنطة", 3)
+	p := newCodOrder(t, s, tid, "شنطة", 2)
+	run(t, s, tid, p.ID, "confirm", ActionInput{})
+	if stockOf(t, s, tid, "شنطة") != 1 {
+		t.Fatal("confirm should hold 2 pieces")
+	}
+	if _, err := s.RunAction(context.Background(), tid, p.ID, "cancel", ActionInput{}, owner); err == nil {
+		t.Fatal("cancel without a reason must be refused")
+	}
+	p = run(t, s, tid, p.ID, "cancel", ActionInput{Reason: "العميل غيّر رأيه"})
+	if p.StatusView != "cancelled_manual" || stockOf(t, s, tid, "شنطة") != 3 {
+		t.Fatalf("after cancel: %s stock %d", p.StatusView, stockOf(t, s, tid, "شنطة"))
+	}
+}
+
+func TestWalletTransferThenSwitchToCash(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	req := CreateRequest{
+		CustomerName: "هالة", CustomerPhone: "01512345678", CustomerGovernorate: "الإسكندرية", CustomerAddress: "سموحة",
+		Items: []OrderItem{{Name: "ساعة", Quantity: 1, UnitPrice: 50000}}, Total: 50000, Carrier: "bosta", PaymentPlan: "wallet",
+	}
+	req.Transfer = &struct {
+		Channel   string `json:"channel"`
+		Arrived   bool   `json:"arrived"`
+		Reference string `json:"reference"`
+	}{Channel: "vodafone_cash"}
+	o, err := s.Create(context.Background(), tid, req, "المالك")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunAction(context.Background(), tid, o.ID, "confirm", ActionInput{}, owner); err == nil {
+		t.Fatal("confirm must be blocked while the transfer has not arrived")
+	}
+	o = run(t, s, tid, o.ID, "confirm_transfer", ActionInput{Amount: 200, Reference: "VF-1"})
+	if o.PaymentStatus != "awaiting_transfer" || o.MoneySummary.PrepaidMissing != 30000 {
+		t.Fatalf("partial transfer: %s missing %v", o.PaymentStatus, o.MoneySummary.PrepaidMissing)
+	}
+	if _, err := s.RunAction(context.Background(), tid, o.ID, "confirm_transfer", ActionInput{Amount: 100, Reference: "VF-1"}, owner); err == nil {
+		t.Fatal("a used transaction number must be refused")
+	}
+	o = run(t, s, tid, o.ID, "switch_cod", ActionInput{})
+	if o.PaymentPlan != "deposit" || o.DepositAmount != 20000 || o.Transfer != nil || o.MoneySummary.DueOnDelivery != 30000 {
+		t.Fatalf("switch to cash keeps the transferred 200 as a deposit: plan %s deposit %v due %v", o.PaymentPlan, o.DepositAmount, o.MoneySummary.DueOnDelivery)
+	}
+}
+
+func TestRefundAfterCancellingPaidOrder(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	req := CreateRequest{
+		CustomerName: "رنا", CustomerPhone: "01212345678", CustomerGovernorate: "الجيزة", CustomerAddress: "المهندسين",
+		Items: []OrderItem{{Name: "فستان", Quantity: 1, UnitPrice: 40000}}, Total: 40000, Carrier: "bosta", PaymentPlan: "wallet",
+	}
+	req.Transfer = &struct {
+		Channel   string `json:"channel"`
+		Arrived   bool   `json:"arrived"`
+		Reference string `json:"reference"`
+	}{Channel: "instapay", Arrived: true, Reference: "IP-9"}
+	o, err := s.Create(context.Background(), tid, req, "المالك")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.PaymentStatus != "paid" {
+		t.Fatalf("arrived transfer: %s", o.PaymentStatus)
+	}
+	o = run(t, s, tid, o.ID, "cancel", ActionInput{Reason: "نفد المنتج"})
+	if o.RefundDue != 40000 || o.NeedsActionReason != "مبلغ مستحق للعميل" {
+		t.Fatalf("cancelled paid order owes 400: due %v reason %q", o.RefundDue, o.NeedsActionReason)
+	}
+	o = run(t, s, tid, o.ID, "refund", ActionInput{Channel: "انستا باي", To: "01212345678", Reference: "R-1"})
+	if o.PaymentStatus != "refunded" || o.RefundDue != 0 {
+		t.Fatalf("after refund: %s due %v", o.PaymentStatus, o.RefundDue)
+	}
+}
+
+func TestBulkSkipsWithReasons(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قلم", 10)
+	a := newCodOrder(t, s, tid, "قلم", 1)
+	b := newCodOrder(t, s, tid, "قلم", 1)
+	run(t, s, tid, b.ID, "confirm", ActionInput{})
+
+	res, err := s.RunBulk(context.Background(), tid, []string{a.ID, b.ID}, "confirm", ActionInput{}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Succeeded) != 1 || len(res.Skipped) != 1 || res.Skipped[0].Reason != "الطلب «تم التأكيد يدويًا»، و«تأكيد الطلب» غير متاح له." {
+		t.Fatalf("bulk confirm: %+v", res)
+	}
+	res, err = s.RunBulkShip(context.Background(), tid, []string{a.ID}, "bosta", "بوسطة", owner)
+	if err != nil || len(res.Skipped) != 1 {
+		t.Fatalf("only orders being prepared can ship: %+v %v", res, err)
+	}
+}
+
+// moneyOf turns piasters written in tests into the money type.
+func moneyOf(p int64) money.Piasters { return money.Piasters(p) }

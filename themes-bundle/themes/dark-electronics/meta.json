@@ -1,0 +1,22 @@
+{
+ "slug": "dark-electronics",
+ "label": "Volta Electronics Dark",
+ "url": "",
+ "theme_id": "7d88c1dc-edcc-4f49-b8fa-2151ef55234e",
+ "thumb": "https://files.easy-orders.net/1780847835199041100.png",
+ "category_ar": "الإلكترونيات",
+ "category_en": "Electronics",
+ "has_next_data": true,
+ "has_sections": true,
+ "theme_keys": [
+  "is_custom_theme",
+  "header_html",
+  "theme_style",
+  "theme_script",
+  "palette",
+  "theme_data",
+  "theme_config",
+  "is_description_in_details",
+  "is_breadcrumbs_in_details"
+ ]
+}

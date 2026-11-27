@@ -13,6 +13,7 @@ import { Field, FieldError, FormActions, scrollToFirstError, type FieldErrors, R
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
+import { saveAppSettings } from '@/lib/api/integrations-api';
 const isMobile = isEgyptMobile;
 
 /** Settings of one installed shipping method, opened from its card in the shipping store. */
@@ -39,7 +40,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
   const set = (patch: Partial<IntegrationSettings>) => setS((prev) => ({ ...prev, ...patch }));
   const couriers = s.couriers ?? [];
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const list: FieldErrors = {};
     if (isOwn && enabled) {
       const filled = couriers.filter((c) => c.name.trim() || c.phone.trim());
@@ -63,18 +64,11 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
       scrollToFirstError();
       return;
     }
-    if (s.isDefault) {
-      integrationsStore.set((prev) =>
-        prev.map((x) => (x.kind === 'shipping' && x.id !== app.id && x.settings.isDefault ? { ...x, settings: { ...x.settings, isDefault: false } } : x)),
-      );
-    }
-    integrationsStore.update(app.id, {
-      enabled,
-      settings: {
-        ...s,
-        couriers: isOwn ? couriers.filter((c) => c.name.trim() || c.phone.trim()).map((c) => ({ name: c.name.trim(), phone: c.phone.trim() })) : s.couriers,
-      },
+    const error = await saveAppSettings(app, enabled, {
+      ...s,
+      couriers: isOwn ? couriers.filter((c) => c.name.trim() || c.phone.trim()).map((c) => ({ name: c.name.trim(), phone: c.phone.trim() })) : s.couriers,
     });
+    if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error });
     notify.success(`تم حفظ إعدادات ${app.name}`);
     navigate('/shipping');
   };
@@ -88,6 +82,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-[#17212F]">{app.name}</h2>
+              {app.number && <span dir="ltr" className="font-mono text-[11px] text-[#68778A]">{app.number}</span>}
               <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-[#F1F4F7] text-[#526174]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>

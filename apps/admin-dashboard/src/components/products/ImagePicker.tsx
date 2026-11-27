@@ -1,9 +1,11 @@
 import { useRef } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import { cn } from 'cn';
-import { IMAGE_ACCEPT, isAcceptedImage } from '@/lib/images';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { useImageUpload } from '@/hooks/use-image-upload';
+import { IMAGE_ACCEPT } from '@/lib/images';
 
-/** Small image slot (a variant's image): shows the picked image with a remove button, or a button to pick one. */
+/** Small image slot (a variant's image): shows the picked image with a remove button, or a button to pick one. The image is uploaded as soon as it is picked. */
 export function ImagePicker({
   src,
   onPick,
@@ -18,9 +20,14 @@ export function ImagePicker({
   size?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
+  const { upload, uploading } = useImageUpload();
   return (
     <div className={cn('relative shrink-0', size)}>
-      {src ? (
+      {uploading > 0 ? (
+        <div className="w-full h-full rounded-icon border border-[#C5CED9] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
+          <DotsSpinner />
+        </div>
+      ) : src ? (
         <>
           <img src={src} alt={label} className="w-full h-full object-cover rounded-icon border border-[#C5CED9]" />
           <button
@@ -50,7 +57,7 @@ export function ImagePicker({
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
-          if (file && isAcceptedImage(file)) onPick(URL.createObjectURL(file));
+          if (file) void upload([file]).then(([url]) => url && onPick(url));
         }}
       />
     </div>

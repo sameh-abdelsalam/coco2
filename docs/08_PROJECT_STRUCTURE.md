@@ -1,13 +1,13 @@
 # 08. Project structure
 
-Last updated: 2026-11-24. Describes the code as it is in `apps/admin-dashboard/src`.
+Last checked against the code: 2026-11-27. Sections 1 to 4 describe the dashboard (`apps/admin-dashboard/src`); section 5 the other apps and the Go services.
 Rules for the UI and for working are in `CLAUDE.md`; what each screen does is in `07_CURRENT_STATE.md`.
 
 ## 1. Folder map
 
 ```
 src/
-  main.tsx                 Entry: router, tatweel, renders App
+  main.tsx                 Entry: router, renders App
   App.tsx                  App shell only: sidebar, header, current page (about 40 lines)
   index.css                Design tokens: colors, radius, motion, font, scrolling
   types/index.ts           Shared types (FullOrder, LiveOrder, MetricCard, ...)
@@ -31,21 +31,28 @@ src/
 | `use-copy-to-clipboard.ts` | Copy text and show a check mark for a moment; supports a key per row |
 | `use-rows.ts` | Editable list of form rows with add, remove and update |
 | `use-mobile.ts` | Small-screen detection used by the sidebar |
+| `use-pending-counts.ts` | Red sidebar counters computed from the stores |
+| `use-image-upload.ts` | Uploads a picked image to the API in two WebP sizes (sample mode keeps a local preview) |
 
 ### 1.2 `lib/`
 
 | File | What it holds |
 | --- | --- |
-| `collection.ts` | `createCollection` and `useCollection`: the in-memory store every module uses |
+| `collection.ts` | `createCollection` and `useCollection`: the store every module uses (filled from the API in API mode) |
+| `api/` | API client and one file per area (`client.ts`, `session.ts`, `sync.ts`, `orders-api.ts`, `records.ts`, `live.ts`, ...) |
+| `order-flow/` | The order engine (`rules`, `engine`, `ledger`, `stock`, `confirmation`, `transfers`, `payment-options`, `messages`, `steps`) |
+| `order-history.ts`, `order-sources.ts`, `return-registration.ts` | `changeOrder` (activity log), order channels and ad sources, saving a return case |
 | `<module>-store.ts` | One store per module (orders, products, categories, customers, discounts, returns, damaged, collections, abandoned carts, integrations, settings) with its statuses and labels |
 | `orders-data.ts`, `products-data.ts` | Sample records and product helpers |
 | `order-catalog.ts` | Governorates and shipping prices, payment channels, known customers |
-| `payment-status.ts` | The 7 order payment statuses (labels and colors) |
+| `payment-status.ts` | The 8 order payment statuses (labels and colors) |
 | `page-metadata.ts` | `PAGE_METADATA` (header title, description, back target per page id) and `BUILT_PAGES` |
 | `money.ts` | `CURRENCY` (`ج.م`) and `formatMoney` |
 | `images.ts` | Image upload limits: JPG, PNG, WebP up to 8 MB |
 | `names.ts` | `formatTwoPartName` for short names in tables |
-| `tatweel.ts` | Automatic decorative tatweel for static Arabic text |
+| `phone.ts` | `isEgyptMobile`, `PHONE_ERROR`, `telLink` and `whatsappLink` (the one wa.me link builder) |
+| `notify.ts` | The one notification system (shown by `ui/toaster.tsx`) |
+| `record-numbers.ts` | Opens any record from its number (OR-, CU-, ...) |
 
 ### 1.3 `components/data-table/` (import from `@/components/data-table`)
 
@@ -74,10 +81,11 @@ src/
 | `GovernorateSelect.tsx` | Searchable governorate input with a floating list |
 | `delivery-rate.tsx` | Delivery-rate circle and advice text |
 | `ScrollToTop.tsx` | Scrolls to the top on every route change |
+| `ApprovalPrompt.tsx`, `PinGate.tsx` | The one approval window (manager's authenticator code) and `usePinGate` for protected steps |
 
 ### 1.5 `components/ui/`
 
-Primitives: `switch`, `modal-overlay` (every floating window), `floating-range-calendar` and `date-picker` (every date choice), `calendar`, `popover`, `dropdown-menu`, `tooltip`, `sheet`, `sidebar`, `pagination`, `tabs` and the other shadcn files.
+Primitives: `switch`, `modal-overlay` (every floating window), `floating-range-calendar` (every date choice), `calendar`, `popover`, `tooltip`, `sheet`, `sidebar`, `pagination` and the other shadcn files. Unused shadcn files are deleted, not kept.
 
 ## 2. How a module is organised
 
@@ -112,6 +120,29 @@ components/products/
   ProductCategoryStep.tsx    Step 4: category
   PriceFields.tsx, ImagePicker.tsx, RemoveRowButton.tsx   Small pieces used by the steps
 ```
+
+The customers and abandoned carts list pages follow the same split: the page keeps the state and
+the table, one row component holds a row and its accordions, and a config file holds the filters,
+tabs and CSV columns as pure functions.
+
+```
+components/customers/
+  CustomersManagementPage.tsx  Filters, tabs, table, floating bar, deletes
+  CustomerRow.tsx              One customer row and its contact, address and delivery accordions
+  CustomerPreviewDialog.tsx    The preview window (orders count, purchases, orders list)
+  customers-list-config.ts     Tiers, matchesCustomer, CSV columns
+components/abandoned-carts/
+  AbandonedCartsPage.tsx       Period, tabs, table, floating bar, deletes
+  CartsSummary.tsx             The summary card and the period picker
+  CartRow.tsx                  One cart row and its products accordion
+  RecoveryMessagesCard.tsx     WhatsApp recovery message settings
+  carts-config.ts              Periods, inPeriod, matchesCart, CSV columns, default texts
+```
+
+Products, categories, discounts, returns and collections are split the same way: `<Module>Row.tsx`
+(one row and its accordions), `<Module>PreviewDialog.tsx` where the list has a preview
+(products, categories), and `<module>-list-config.ts` (page size, labels, `matches<Module>`, CSV
+columns). Products also keep `ProductCells.tsx` (price cell and thumbnail).
 
 Settings live in `components/settings/`. `SettingsPage.tsx` holds the inner navigation, the draft,
 save and undo. Each tab has its own file: `StoreSettings.tsx`, `StoreDesignOffer.tsx` (style tab),
@@ -150,7 +181,7 @@ Example: a "suppliers" module.
 3. **Create and edit page**: `src/components/suppliers/CreateSupplierPage.tsx` taking `editId?: string`.
    Build it from `Step`, `Field`, `inputCls`, `UnitInput`, `Chips` and the shared `Switch`; show
    errors under each field (`Field error=` or `FieldError`), `FormActions` at the bottom, and `RecordNotFound` when `editId` has no record.
-   Dates use `FloatingRangeCalendar` or `DateRangePicker`; long lists use a searchable input.
+   Dates use `FloatingRangeCalendar`; long lists use a searchable input.
 4. **Route**: in `src/lib/page-metadata.ts` add `suppliers`, `suppliers/new` and `suppliers/edit`
    (the last two with `backTo: 'suppliers'`) and add the three ids to `BUILT_PAGES`. In
    `src/hooks/use-active-page.ts` add `suppliers` to `EDIT_ROUTE`. In
@@ -163,3 +194,42 @@ Example: a "suppliers" module.
 A page that is not a module (for example a report) only needs steps 4 and 5 with a single id.
 An app-store style page (like payments and shipping) reuses `AppStorePage` from
 `components/payments/PaymentAppsPage.tsx` and its data in `integrations-store.ts`.
+
+## 5. The other apps and the services
+
+### 5.1 `apps/storefront/src`
+
+```
+koko/          The only door to the API: client.ts (X-Store-Key, KokoError), types.ts, paths.ts
+               (/store/<slug>/ links), store-data.ts (start-up load used by StoreLoader), money.ts
+services/      Maps API data for the pages (no invented values)
+components/    Pages and parts; StoreLoader.tsx, cart/ (cart and checkout), order/ (order page and
+               /track), product/; the home sections are BigBoyz design content
+context/       ToastContext (store notifications)
+```
+
+### 5.2 `services/api`
+
+```
+cmd/api/main.go      Wiring only: builds every store and handler and mounts the routes
+cmd/worker/main.go   Timers, WhatsApp outbox and events, transfer sweep
+migrations/          Numbered SQL (NNNN_name.up.sql / .down.sql), embedded and run at start
+internal/<module>/   One package per module (orders, catalog, returns, ...)
+internal/platform/   Shared pieces: money (piasters), httpx, idempotency, objectstore, testdb
+testdata/orders.json The 38-order parity fixture from the dashboard engine
+```
+
+A module package usually has `handler.go` (routes and JSON), `store.go` or `pgstore.go` (SQL inside
+`db.WithTenantTx`), the rules in their own files, and `*_test.go` next to them. Adding a module:
+write its migration (next number, `tenant_id`, row-level security forced as in `0008`), its package,
+mount it in `cmd/api/main.go`, document the routes in `04_API_CONTRACTS.md` and the tables in
+`03_DATABASE_SCHEMA.md`, then run `go vet ./...` and `go test -p 1 ./...` against the local
+PostgreSQL.
+
+### 5.3 Others
+
+- `services/koko-done/`: WhatsApp service (sessions, sending with pacing, polls, events to Redis).
+- `apps/koko-pay/lib/`: `reader/` (SMS and notification reading), `templates/`, `api/`, `auth/`,
+  `screens/`, `onboarding/`, `widgets/`, `theme/`.
+- `deploy/`: `server-setup.sh` (whole server, safe to re-run), `deploy-api.sh`,
+  `deploy-storefront.sh`, `deploy-koko-done.sh`, `koko-done.service`.

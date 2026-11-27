@@ -1,0 +1,195 @@
+package storefront
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/money"
+)
+
+// CheckoutInput is what the customer types at checkout. Governorate, area, payment and plan may
+// also have been set on the cart before; what is sent here wins.
+type CheckoutInput struct {
+	Name        string  `json:"customerName"`
+	Phone       string  `json:"customerPhone"`
+	AltPhone    string  `json:"customerAltPhone"`
+	Governorate *string `json:"governorate"`
+	Area        *string `json:"area"`
+	Address     string  `json:"address"`
+	Notes       string  `json:"notes"`
+	Payment     *string `json:"payment"`
+	Plan        *string `json:"plan"`
+}
+
+// OrderResult is what the store shows after ordering: the number, the money, and what the customer
+// does next (wait for the WhatsApp confirmation, or transfer an amount to one of the accounts).
+type OrderResult struct {
+	OrderNumber   string         `json:"orderNumber"`
+	Total         money.Piasters `json:"total"`
+	PayNow        money.Piasters `json:"payNow"`
+	PayOnDelivery money.Piasters `json:"payOnDelivery"`
+	Payment       string         `json:"payment"`
+	Accounts      []string       `json:"accounts,omitempty"`
+	TransferBy    string         `json:"transferBy,omitempty"`
+	Next          string         `json:"next"` // confirmation | transfer
+}
+
+// CheckoutError carries the field messages that stop an order.
+type CheckoutError struct{ Fields FieldErrors }
+
+func (e *CheckoutError) Error() string { return "checkout refused" }
+
+// ErrStoreClosed is a checkout while the merchant turned the store off.
+var ErrStoreClosed = errors.New("store closed")
+
+// Checkout turns a cart into an order through the order engine, in one transaction with the cart
+// locked, so a double click never makes two orders: checking out an ordered cart again returns
+// the same order.
+func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in CheckoutInput) (OrderResult, error) {
+	cfg, err := s.Config(ctx, tid)
+	if err != nil {
+		return OrderResult{}, err
+	}
+	if !cfg.Store.Active {
+		return OrderResult{}, ErrStoreClosed
+	}
+	var result OrderResult
+	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		c, err := loadCart(ctx, tx, tid, cartID, true)
+		if err != nil {
+			return err
+		}
+		if c.OrderNumber != "" {
+			result, err = s.resultOf(ctx, tx, tid, c.OrderNumber)
+			return err
+		}
+		pick := func(dst *string, v *string) {
+			if v != nil {
+				*dst = strings.TrimSpace(*v)
+			}
+		}
+		pick(&c.Governorate, in.Governorate)
+		pick(&c.Area, in.Area)
+		pick(&c.Payment, in.Payment)
+		pick(&c.Plan, in.Plan)
+		if c.Payment == "" {
+			c.Payment = CODMethod
+		}
+		cart, lines, carrier, payment, err := s.priceCart(ctx, tid, c)
+		if err != nil {
+			return err
+		}
+		problems := cart.Problems
+		if len(lines) == 0 {
+			problems["products"] = "السلة فارغة."
+		}
+		if carrier == nil {
+			problems["governorate"] = "الشحن غير متاح في هذا المتجر الآن."
+		}
+		if c.Governorate == "" {
+			problems["governorate"] = "اختر المحافظة."
+		}
+		if len(problems) > 0 {
+			return &CheckoutError{Fields: problems}
+		}
+		req := orders.CreateRequest{
+			Channel:             "store",
+			CustomerName:        in.Name,
+			CustomerPhone:       in.Phone,
+			CustomerAltPhone:    in.AltPhone,
+			CustomerGovernorate: c.Governorate,
+			CustomerArea:        c.Area,
+			CustomerAddress:     in.Address,
+			Notes:               in.Notes,
+			Total:               cart.Totals.Total,
+			ShippingFee:         cart.Totals.Shipping,
+			DiscountCode:        "",
+			Carrier:             carrier.ID,
+			CarrierLabel:        carrier.Name,
+			PaymentPlan:         CODMethod,
+			PaymentChannel:      "كاش",
+		}
+		if cart.Totals.CodeDiscount > 0 {
+			req.DiscountCode = strings.ToUpper(strings.TrimSpace(c.Coupon))
+		}
+		for _, l := range lines {
+			variant := ""
+			if l.Product.HasVariants != nil && *l.Product.HasVariants {
+				variant = l.Variant.Name
+			}
+			image := l.Variant.Image
+			if image == "" {
+				image = publicProduct(l.Product).Image
+			}
+			req.Items = append(req.Items, orders.OrderItem{Name: l.Product.Name, Variant: variant, Quantity: l.Quantity, UnitPrice: l.Variant.Price, Image: image})
+		}
+		if payment != nil && payment.ID != CODMethod {
+			req.PaymentPlan = "wallet"
+			if cart.Totals.PayNow < cart.Totals.Total {
+				req.PaymentPlan = "deposit"
+				req.DepositAmount = cart.Totals.PayNow
+			}
+			req.PaymentChannel = payment.Name
+			req.Transfer = &struct {
+				Channel   string `json:"channel"`
+				Arrived   bool   `json:"arrived"`
+				Reference string `json:"reference"`
+			}{Channel: payment.ID}
+		}
+		view, err := s.orders.CreateInTx(ctx, tx, tid, req, "المتجر")
+		var ve *orders.ValidationError
+		if errors.As(err, &ve) {
+			return &CheckoutError{Fields: FieldErrors(ve.Fields)}
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE storefront_carts SET order_id = $3, order_number = $4, governorate = $5, area = $6,
+			payment_method = $7, plan = $8, customer_name = $9, customer_phone = $10, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
+			tid, cartID, view.ID, view.OrderNumber, c.Governorate, c.Area, c.Payment, c.Plan, strings.TrimSpace(in.Name), strings.TrimSpace(in.Phone)); err != nil {
+			return err
+		}
+		result = resultFrom(view.FullOrder, cfg.Payments)
+		return nil
+	})
+	return result, err
+}
+
+// resultOf rebuilds the answer for an order already placed from this cart (a retried checkout).
+func (s *Service) resultOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number string) (OrderResult, error) {
+	var id string
+	if err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND order_number = $2`, tid, number).Scan(&id); err != nil {
+		return OrderResult{}, err
+	}
+	view, err := s.orders.GetInTx(ctx, tx, tid, id)
+	if err != nil {
+		return OrderResult{}, err
+	}
+	cfg, err := s.Config(ctx, tid)
+	if err != nil {
+		return OrderResult{}, err
+	}
+	return resultFrom(view.FullOrder, cfg.Payments), nil
+}
+
+func resultFrom(o orders.FullOrder, methods []PaymentMethod) OrderResult {
+	r := OrderResult{OrderNumber: o.OrderNumber, Total: o.Total, PayOnDelivery: o.Total, Payment: o.PaymentChannel, Next: "confirmation"}
+	if o.Transfer != nil && o.Transfer.State != "matched" {
+		r.PayNow = o.Transfer.Amount
+		r.PayOnDelivery = o.Total - o.Transfer.Amount
+		r.TransferBy = o.Transfer.Deadline
+		r.Next = "transfer"
+		for _, m := range methods {
+			if m.ID == o.Transfer.Channel {
+				r.Accounts = m.Accounts
+			}
+		}
+	}
+	return r
+}

@@ -1,3 +1,5 @@
+import { RecordNo, OrderLink } from '@/components/data-table/record-no';
+import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, Layers, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -19,7 +21,8 @@ import {
 } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, FiltersCard, Stat, StatusTabs, TablePagination, rowClass } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { DAMAGE_SOURCES, DAMAGE_STATUSES, damageLoss, damagedStore, type DamageStatus, type DamagedItem } from '@/lib/damaged-store';
+import { DAMAGE_SOURCES, DAMAGE_STATUSES, damageLoss, damagedStore, deleteDamaged, setDamageStatus, type DamageStatus, type DamagedItem } from '@/lib/damaged-store';
+import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
 import { notify } from '@/lib/notify';
 
@@ -32,9 +35,10 @@ type Panel = 'loss' | 'status';
 
 export const DamagedManagementPage: React.FC = () => {
   const navigate = useNavigate();
-  const [items, setItems] = useCollection(damagedStore);
+  const [items] = useCollection(damagedStore);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [sourceFilter, setSourceFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('all');
   const { open: expanded, isOpen, toggle } = useRowAccordion<Panel>();
@@ -58,7 +62,7 @@ export const DamagedManagementPage: React.FC = () => {
     return items.filter((d) => {
       if (activeTab !== 'all' && d.status !== activeTab) return false;
       if (sourceFilter !== 'all' && d.source !== sourceFilter) return false;
-      if (q && !d.productName.toLowerCase().includes(q) && !(d.orderNumber ?? '').toLowerCase().includes(q)) return false;
+      if (q && !numberMatches(d.number, q) && !d.productName.toLowerCase().includes(q) && !(d.orderNumber ?? '').toLowerCase().includes(q)) return false;
       return true;
     });
   }, [items, activeTab, sourceFilter, searchQuery]);
@@ -158,6 +162,7 @@ export const DamagedManagementPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-1.5 align-middle">
                         <span className="block font-bold text-[#17212F]">{d.productName}</span>
+                        <RecordNo number={d.number} />
                         {d.variant && <span className="block text-[10px] text-[#526174] mt-0.5">{d.variant}</span>}
                       </td>
                       <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{d.quantity}</td>
@@ -168,7 +173,7 @@ export const DamagedManagementPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-1.5 align-middle text-[#17212F]">
                         {sourceLabel(d.source)}
-                        {d.orderNumber && <span className="block font-mono text-[10px] text-[#526174] mt-0.5">{d.orderNumber}</span>}
+                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block text-[10px] mt-0.5" />}
                       </td>
                       <td className="py-3 px-1 align-middle">
                         <AccordionCell open={isOpen(d.id, 'status')} onClick={() => toggle(d.id, 'status')} title="تغيير الحالة">
@@ -204,8 +209,10 @@ export const DamagedManagementPage: React.FC = () => {
                             )}
                             {expanded?.panel === 'status' && (
                               <StatusChanger inline title="ماذا حدث للقطع التالفة؟" options={DAMAGE_STATUSES} value={d.status} onChange={(id) => {
-                                damagedStore.update(d.id, { status: id as DamageStatus });
-                                notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
+                                void setDamageStatus(d.id, id as DamageStatus).then((error) => {
+                                  if (error) return reportFailure(error);
+                                  notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
+                                });
                               }} />
                             )}
                           </div>
@@ -239,7 +246,7 @@ export const DamagedManagementPage: React.FC = () => {
         confirmLabel={`حذف ${selection.count} سجل`}
         onConfirm={() => {
           const ids = selection.selectedIds;
-          setItems((prev) => prev.filter((d) => !ids.has(d.id)));
+          void deleteDamaged([...ids]).then(reportFailure);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -253,7 +260,7 @@ export const DamagedManagementPage: React.FC = () => {
         confirmLabel="حذف السجل"
         onConfirm={() => {
           if (!deleting) return;
-          damagedStore.remove([deleting.id]);
+          void deleteDamaged([deleting.id]).then(reportFailure);
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}

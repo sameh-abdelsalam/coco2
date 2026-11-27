@@ -78,6 +78,8 @@ export interface ReturnCase {
   type: ReturnType
   orderId?: string
   orderNumber: string
+  /** The case number in the unified numbering (RT-1001), given by the API. */
+  number?: string
   customerName: string
   customerPhone: string
   governorate: string
@@ -153,37 +155,37 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 86400_000).toISOString(
 /** Sample cases, one for each refused, returned or exchanged sample order, covering every case and money status. */
 const INITIAL: ReturnCase[] = [
   {
-    id: 'rt1', type: 'refusal', orderId: 'ord_31', orderNumber: '#ORD-10431', customerName: 'منة الله سمير', customerPhone: '01556667788', governorate: 'الدقهلية',
+    id: 'rt1', type: 'refusal', orderId: 'ord_31', orderNumber: 'OR-10431', customerName: 'منة الله سمير', customerPhone: '01556667788', governorate: 'الدقهلية',
     items: [{ name: 'حذاء جلد كاجوال', variant: 'بني / 42', quantity: 1, unitPrice: 330, condition: 'good' }],
     faultBy: 'customer', reason: 'العميل لم يرد على المندوب ثم رفض الطلب', shippingCost: 45, customerShare: 45, paidByCustomer: 0,
     status: 'in_transit', moneyStatus: 'collect_pending', date: daysAgo(3),
   },
   {
-    id: 'rt2', type: 'refusal', orderId: 'ord_32', orderNumber: '#ORD-10432', customerName: 'هبة مصطفى', customerPhone: '01145678901', governorate: 'الغربية',
+    id: 'rt2', type: 'refusal', orderId: 'ord_32', orderNumber: 'OR-10432', customerName: 'هبة مصطفى', customerPhone: '01145678901', governorate: 'الغربية',
     items: [{ name: 'عباية كريب سادة', variant: 'أسود / 54', quantity: 1, unitPrice: 890, condition: 'good' }],
     faultBy: 'customer', reason: 'غيّرت رأيها عند الاستلام', shippingCost: 45, customerShare: 45, paidByCustomer: 100,
     status: 'received', received: true, moneyStatus: 'refund_pending', date: daysAgo(2), notes: 'خُصم الشحن من الدفع الجزئي، ويُرد الباقي.',
   },
   {
-    id: 'rt3', type: 'return', orderId: 'ord_33', orderNumber: '#ORD-10433', customerName: 'محمد عبد الرحمن', customerPhone: '01001234567', governorate: 'القاهرة',
+    id: 'rt3', type: 'return', orderId: 'ord_33', orderNumber: 'OR-10433', customerName: 'محمد عبد الرحمن', customerPhone: '01001234567', governorate: 'القاهرة',
     items: [{ name: 'قميص قطن أكسفورد', variant: 'أبيض / L', quantity: 1, unitPrice: 280, condition: 'good' }],
     faultBy: 'customer', reason: 'المقاس غير مناسب', shippingCost: 36, customerShare: 18, paidByCustomer: 280,
     status: 'awaiting', moneyStatus: 'refund_pending', date: daysAgo(1),
   },
   {
-    id: 'rt4', type: 'return', orderId: 'ord_34', orderNumber: '#ORD-10434', customerName: 'نورهان طارق', customerPhone: '01098765432', governorate: 'القليوبية',
+    id: 'rt4', type: 'return', orderId: 'ord_34', orderNumber: 'OR-10434', customerName: 'نورهان طارق', customerPhone: '01098765432', governorate: 'القليوبية',
     items: [{ name: 'عطر فرنسي رجالي', variant: '50 مل', quantity: 1, unitPrice: 320, condition: 'damaged' }],
     faultBy: 'store', reason: 'الزجاجة وصلت مكسورة', shippingCost: 39, customerShare: 0, paidByCustomer: 320,
     status: 'closed', received: true, moneyStatus: 'refunded', date: daysAgo(6),
   },
   {
-    id: 'rt5', type: 'exchange', orderId: 'ord_35', orderNumber: '#ORD-10435', customerName: 'ياسمين فؤاد', customerPhone: '01067891234', governorate: 'الجيزة',
+    id: 'rt5', type: 'exchange', orderId: 'ord_35', orderNumber: 'OR-10435', customerName: 'ياسمين فؤاد', customerPhone: '01067891234', governorate: 'الجيزة',
     items: [{ name: 'طقم كتان كاجوال', variant: 'بيج / M', quantity: 1, unitPrice: 520, condition: 'good' }],
     faultBy: 'customer', reason: 'تريد اللون الأبيض مقاس L', shippingCost: 85, customerShare: 40, paidByCustomer: 0,
-    status: 'received', received: true, moneyStatus: 'none', date: daysAgo(1), exchangeOrderId: 'ord_36', exchangeOrderNumber: '#ORD-10436',
+    status: 'received', received: true, moneyStatus: 'none', date: daysAgo(1), exchangeOrderId: 'ord_36', exchangeOrderNumber: 'OR-10436',
   },
   {
-    id: 'rt6', type: 'refusal', orderNumber: '#ORD-10380', customerName: 'شيماء نبيل', customerPhone: '01011100099', governorate: 'المنوفية',
+    id: 'rt6', type: 'refusal', orderNumber: 'OR-10380', customerName: 'شيماء نبيل', customerPhone: '01011100099', governorate: 'المنوفية',
     items: [{ name: 'حقيبة ظهر ذكية', variant: 'أسود', quantity: 1, unitPrice: 310, condition: 'good' }],
     faultBy: 'customer', reason: 'طلب قديم قبل ربط الطلبات', shippingCost: 45, customerShare: 45, paidByCustomer: 0,
     status: 'closed', received: true, moneyStatus: 'collected', date: daysAgo(20),
@@ -222,3 +224,6 @@ export const recordDamagedPieces = (c: ReturnCase, unitCostOf: (name: string, va
 /** Amounts customers owe from earlier cases, waiting to be added to their next order. */
 export const carriedForPhone = (phone: string, normalize: (p: string) => string) =>
   returnsStore.getAll().filter((c) => c.moneyStatus === 'carried_forward' && !c.carriedToOrder && normalize(c.customerPhone) === normalize(phone))
+
+/** Return cases on the API (`/admin/returns`). */
+export const remoteReturns = { store: returnsStore, path: '/returns' }

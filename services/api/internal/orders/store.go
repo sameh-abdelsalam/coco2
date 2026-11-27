@@ -39,6 +39,8 @@ type Store struct {
 	// returnCases reads the open return cases the refund rules need. Return cases move to the
 	// backend in phase O6, which sets this to read them; until then there are none.
 	returnCases func(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]ReturnCaseMoney, error)
+	// billing prices shipments and charges carrier accounts (phase O5 sets the real one).
+	billing CarrierBilling
 }
 
 // NewStore returns the orders store. Days are counted in Cairo time.
@@ -48,14 +50,22 @@ func NewStore(pool *pgxpool.Pool) *Store {
 		loc = time.FixedZone("EET", 2*60*60)
 	}
 	none := func(context.Context, pgx.Tx, uuid.UUID) ([]ReturnCaseMoney, error) { return nil, nil }
-	return &Store{pool: pool, now: time.Now, loc: loc, returnCases: none}
+	return &Store{pool: pool, now: time.Now, loc: loc, returnCases: none, billing: noCarrierBilling{}}
 }
 
-// ruleContext reads what the rules need from outside the order. WhatsApp linking arrives in
-// phase O4; until then WhatsApp counts as not linked.
+// ruleContext reads what the rules need from outside the order: whether WhatsApp can be used
+// and the open return cases.
 func (s *Store) ruleContext(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (RuleContext, error) {
+	fs, err := loadFlowSettings(ctx, tx, tid)
+	if err != nil {
+		return RuleContext{}, err
+	}
+	ready, err := whatsappReady(ctx, tx, tid, fs)
+	if err != nil {
+		return RuleContext{}, err
+	}
 	cases, err := s.returnCases(ctx, tx, tid)
-	return RuleContext{ReturnCases: cases}, err
+	return RuleContext{WhatsAppReady: ready, ReturnCases: cases}, err
 }
 
 // Page is one page of the order list.
@@ -141,67 +151,112 @@ func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (OrderView, e
 	return v, err
 }
 
+// GetInTx reads one order inside the caller's transaction (locked for the rest of it).
+func (s *Store) GetInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string) (OrderView, error) {
+	o, err := loadOrder(ctx, tx, tid, id, true)
+	if err != nil {
+		return OrderView{}, err
+	}
+	rc, err := s.ruleContext(ctx, tx, tid)
+	if err != nil {
+		return OrderView{}, err
+	}
+	return viewOf(o, rc), nil
+}
+
 // Create validates and saves a new order: the order, its products, the first money line (a
 // transfer that already arrived), the discount use and the creation line of its activity log.
 func (s *Store) Create(ctx context.Context, tid uuid.UUID, req CreateRequest, actor string) (OrderView, error) {
+	var v OrderView
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var err error
+		v, err = s.CreateInTx(ctx, tx, tid, req, actor)
+		return err
+	})
+	return v, err
+}
+
+// CreateInTx is Create inside the caller's transaction (an exchange creates its replacement order
+// in the same transaction as the return case).
+func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req CreateRequest, actor string) (OrderView, error) {
 	if errs := req.Validate(); len(errs) > 0 {
 		return OrderView{}, &ValidationError{Fields: errs}
 	}
-	var v OrderView
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		now := s.now()
-		var codeDiscount money.Piasters
-		if req.DiscountCode != "" {
-			amount, blocked, err := discounts.UseInTx(ctx, tx, tid, req.DiscountCode, req.ProductsSubtotal(), now.In(s.loc).Format("2006-01-02"))
-			if err != nil {
-				return err
-			}
-			if blocked != "" {
-				return &ValidationError{Fields: FieldErrors{"coupon": blocked}}
-			}
-			codeDiscount = amount
-		}
-		timeout, err := transferTimeout(ctx, tx, tid)
+	now := s.now()
+	var codeDiscount money.Piasters
+	if req.DiscountCode != "" {
+		amount, blocked, err := discounts.UseInTx(ctx, tx, tid, req.DiscountCode, req.ProductsSubtotal(), now.In(s.loc).Format("2006-01-02"))
 		if err != nil {
-			return err
+			return OrderView{}, err
 		}
-		o := req.newOrder(codeDiscount, now.Add(timeout).UTC().Format(time.RFC3339))
-		if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
-			return err
+		if blocked != "" {
+			return OrderView{}, &ValidationError{Fields: FieldErrors{"coupon": blocked}}
 		}
-		o.Date = now.In(s.loc).Format("2006/01/02 15:04")
-		if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
-			return err
+		codeDiscount = amount
+	}
+	timeout, err := transferTimeout(ctx, tx, tid)
+	if err != nil {
+		return OrderView{}, err
+	}
+	o := req.newOrder(codeDiscount, now.Add(timeout).UTC().Format(time.RFC3339))
+	if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
+		return OrderView{}, err
+	}
+	o.Date = now.In(s.loc).Format("2006/01/02 15:04")
+	if err := fillCustomerRecord(ctx, tx, tid, &o); err != nil {
+		return OrderView{}, err
+	}
+	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
+		return OrderView{}, err
+	}
+	rc, err := s.ruleContext(ctx, tx, tid)
+	if err != nil {
+		return OrderView{}, err
+	}
+	o, d := derive(o, rc)
+	if o.ID, err = insertOrder(ctx, tx, tid, o, d); err != nil {
+		return OrderView{}, err
+	}
+	if err := replaceItems(ctx, tx, tid, o.ID, o.Items); err != nil {
+		return OrderView{}, err
+	}
+	if err := appendLedger(ctx, tx, tid, o.ID, o.Ledger, now); err != nil {
+		return OrderView{}, err
+	}
+	// The creation line itself is not stored: the dashboard draws it from the order's date and source.
+	if o.PreviousDue > 0 {
+		line := OrderEvent{Kind: "money", Text: fmt.Sprintf("أُضيف %s مستحق على العميل من مرتجع سابق", o.PreviousDue.Format())}
+		if err := appendHistory(ctx, tx, tid, o.ID, []OrderEvent{line}, now); err != nil {
+			return OrderView{}, err
 		}
-		rc, err := s.ruleContext(ctx, tx, tid)
-		if err != nil {
-			return err
+		if err := markCarriedCases(ctx, tx, tid, customers.NormalizePhone(o.CustomerPhone), o.OrderNumber); err != nil {
+			return OrderView{}, err
 		}
-		o, d := derive(o, rc)
-		if o.ID, err = insertOrder(ctx, tx, tid, o, d); err != nil {
-			return err
+	}
+	// Same as the create page: confirm by phone at once when asked (a missing transfer blocks
+	// it), otherwise start the confirmation rules.
+	st, err := s.beginStep(ctx, tx, tid, o.ID, Actor{Name: actor})
+	if err != nil {
+		return OrderView{}, err
+	}
+	st.created = true
+	confirmed := false
+	if req.StartConfirmed && CheckAction(WithDerived(st.order), "confirm", st.rules) == "" {
+		if err := stepConfirm(st, ActionInput{AllowShortage: true, Channel: "phone"}); err != nil {
+			return OrderView{}, err
 		}
-		if err := replaceItems(ctx, tx, tid, o.ID, o.Items); err != nil {
-			return err
+		confirmed = true
+	}
+	if !confirmed {
+		if err := startConfirmation(st); err != nil {
+			return OrderView{}, err
 		}
-		if err := appendLedger(ctx, tx, tid, o.ID, o.Ledger, now); err != nil {
-			return err
-		}
-		created := []OrderEvent{{Kind: "created", Text: fmt.Sprintf("أُنشئ الطلب يدويًا (%s)", actor)}}
-		if o.PreviousDue > 0 {
-			created = append(created, OrderEvent{Kind: "money", Text: fmt.Sprintf("أُضيف %s مستحق على العميل من مرتجع سابق", o.PreviousDue.Format())})
-		}
-		if err := appendHistory(ctx, tx, tid, o.ID, created, now); err != nil {
-			return err
-		}
-		saved, err := loadOrder(ctx, tx, tid, o.ID, false)
-		if err != nil {
-			return err
-		}
-		v = viewOf(saved, rc)
-		return nil
-	})
-	return v, err
+	}
+	// An order that waits for a transfer: the customer gets the payment page on WhatsApp.
+	if err := sendPaymentLink(st); err != nil {
+		return OrderView{}, err
+	}
+	return s.finishStep(st)
 }
 
 // transferTimeout is how long a wallet transfer may take (Settings > orders and payment).
@@ -215,7 +270,7 @@ func transferTimeout(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (time.Durati
 	return time.Duration(minutes) * time.Minute, err
 }
 
-// nextOrderNumber continues the store's numbering (#ORD-10401, #ORD-10402, ...). The tenant row
+// nextOrderNumber continues the store's numbering (OR-10401, OR-10402, ...; see numbering in docs). The tenant row
 // lock makes two orders created at the same moment get different numbers.
 func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, error) {
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM tenants WHERE id = $1 FOR UPDATE`, tid); err != nil {
@@ -224,7 +279,7 @@ func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, err
 	var last int
 	err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(substring(order_number FROM '[0-9]+$')::int), 10400)
 		FROM orders WHERE tenant_id = $1`, tid).Scan(&last)
-	return fmt.Sprintf("#ORD-%d", last+1), err
+	return fmt.Sprintf("OR-%d", last+1), err
 }
 
 // fillCustomerRecord copies the customer's history (by phone) onto the new order, as the
@@ -232,7 +287,7 @@ func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, err
 func fillCustomerRecord(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o *FullOrder) error {
 	var delivered, refused, open int
 	err := tx.QueryRow(ctx, `SELECT delivered_orders, refused_orders, open_orders FROM customers
-		WHERE tenant_id = $1 AND phone = $2`, tid, o.CustomerPhone).Scan(&delivered, &refused, &open)
+		WHERE tenant_id = $1 AND `+samePhone, tid, customers.NormalizePhone(o.CustomerPhone)).Scan(&delivered, &refused, &open)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}

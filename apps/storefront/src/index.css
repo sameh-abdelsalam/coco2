@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+/* Composite Vodafone Font: English letters and digits 0-9 use Vodafone English */
+@font-face {
+  font-family: 'Vodafone';
+  src: url('/fonts/vodafone-regular-en.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0000-007F, U+0080-00FF, U+0100-017F, U+0030-0039, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2100-214F;
+}
+
+/* Arabic characters use Vodafone Arabic */
+@font-face {
+  font-family: 'Vodafone';
+  src: url('/fonts/vodafone-regular-ar.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFE;
+}
+
+/* Standalone font declarations */
+@font-face {
+  font-family: 'vodafone-regular-ar';
+  src: url('/fonts/vodafone-regular-ar.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'vodafone-regular-en';
+  src: url('/fonts/vodafone-regular-en.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+.font-vodafone-en {
+  font-family: 'vodafone-regular-en', sans-serif !important;
+}
+
+.font-bricolage {
+  font-family: 'Bricolage Grotesque', sans-serif !important;
+}
+
+@layer base {
+  html {
+    /* NO scroll-behavior:smooth — it delays first-swipe response on mobile */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    direction: rtl;
+    /* touch-action: pan-y enables native momentum scroll immediately */
+    touch-action: pan-y;
+    /* overflow-x scoped at element level, not global */
+  }
+  * {
+    font-family: 'Vodafone', 'vodafone-regular-en', 'vodafone-regular-ar', system-ui, sans-serif !important;
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Vodafone', 'vodafone-regular-en', 'vodafone-regular-ar', system-ui, sans-serif !important;
+    background-color: #131314;
+    color: #f3f4f6;
+    direction: rtl;
+    width: 100%;
+    min-height: 100dvh;
+    /* Prevent horizontal scroll at body level without blocking vertical */
+    overflow-x: clip;
+  }
+  button, input, textarea, select, a, p, span, h1, h2, h3, h4, h5, h6 {
+    font-family: 'Vodafone', 'vodafone-regular-en', 'vodafone-regular-ar', system-ui, sans-serif !important;
+  }
+}
+
+.fluid-container {
+  width: min(100% - 1.5rem, 1440px);
+  margin-inline: auto;
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 20s linear infinite;
+}
+
+/* Seamless Vertical Column Marquee (Hero Gallery) */
+@keyframes marquee-vertical-up {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes marquee-vertical-down {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-marquee-up-col1 {
+  animation: marquee-vertical-up 22s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.animate-marquee-down-col2 {
+  animation: marquee-vertical-down 20s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.animate-marquee-up-col3 {
+  animation: marquee-vertical-up 24s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.animate-marquee-down-col4 {
+  animation: marquee-vertical-down 21s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Pause ALL animations for users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-up-col1,
+  .animate-marquee-down-col2,
+  .animate-marquee-up-col3,
+  .animate-marquee-down-col4,
+  .animate-marquee-flow,
+  .animate-marquee-flow-reverse,
+  .animate-spin-slow {
+    animation-play-state: paused;
+  }
+}
+
+/* 100% Continuous Zero-Gap Horizontal Marquees */
+@keyframes marquee-horizontal-infinite {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marquee-horizontal-infinite-reverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-marquee-flow {
+  animation: marquee-horizontal-infinite 30s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
+}
+
+.animate-marquee-flow-reverse {
+  animation: marquee-horizontal-infinite-reverse 32s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
+}
+
+@keyframes websiteToastIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

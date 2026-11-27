@@ -25,3 +25,9 @@ graphify-out/*
 
 # Font files (licensed; not needed to read the code)
 apps/admin-dashboard/public/fonts/
+
+# Storefront fonts (Vodafone, licensed; kept local like the dashboard fonts)
+apps/storefront/public/fonts/
+
+# Python caches
+__pycache__/

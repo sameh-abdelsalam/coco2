@@ -1,0 +1,172 @@
+package orders
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/money"
+)
+
+// Orders created from a return case, same as buildExchangeOrder and resendLostOrder in
+// return-registration.ts.
+
+// ReplacementItem is a piece sent to the customer in an exchange, at its own price.
+type ReplacementItem struct {
+	Name      string         `json:"name"`
+	Variant   string         `json:"variant,omitempty"`
+	Quantity  int            `json:"quantity"`
+	UnitPrice money.Piasters `json:"unitPrice"`
+}
+
+// CreateExchangeOrder creates the replacement order: same customer, address and carrier as the
+// original. The returned pieces' value is a credit on it, so the courier collects only the price
+// difference, the customer's shipping share and any surcharge. It starts confirmed with its stock
+// held when the stock allows; otherwise it waits for confirmation. The new order gets its link
+// line; the original gets originalLine when given (empty when the caller writes it later).
+func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, originalID string, items []ReplacementItem,
+	credit, customerShare, surcharge money.Piasters, note, originalLine, createdLine string, actor Actor) (FullOrder, error) {
+	original, err := loadOrder(ctx, tx, tid, originalID, true)
+	if err != nil {
+		return FullOrder{}, err
+	}
+	var value money.Piasters
+	orderItems := make([]OrderItem, len(items))
+	names := make([]string, len(items))
+	count := 0
+	for i, it := range items {
+		value += it.UnitPrice * money.Piasters(it.Quantity)
+		orderItems[i] = OrderItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice}
+		names[i] = it.Name
+		count += it.Quantity
+	}
+	total := value + customerShare + surcharge
+	usedCredit := min(credit, total)
+	short, err := catalog.ShortagesInTx(ctx, tx, tid, stockItems(orderItems))
+	if err != nil {
+		return FullOrder{}, err
+	}
+	held := len(short) == 0
+	o := FullOrder{
+		Source: original.Source, Channel: original.Channel, SourceLabel: original.SourceLabel, SourceColor: original.SourceColor,
+		CustomerName: original.CustomerName, CustomerPhone: original.CustomerPhone, CustomerAltPhone: original.CustomerAltPhone,
+		CustomerCity: original.CustomerCity, CustomerGovernorate: original.CustomerGovernorate, CustomerArea: original.CustomerArea,
+		CustomerAddress: original.CustomerAddress, CustomerHasWhatsApp: original.CustomerHasWhatsApp,
+		DeliverySuccessRate: original.DeliverySuccessRate,
+		Items:               orderItems, ItemsCount: count, ItemsSummary: strings.Join(names, " + "),
+		Total: total, Currency: money.Currency, PaymentMethod: "cod", PaymentChannel: "كاش",
+		PaymentPlan: "deposit", DepositAmount: usedCredit, ShippingFee: customerShare,
+		DeliveryStatus: "new", Confirmation: &ConfirmationCheck{State: "manual", Channel: "manual"},
+		StockHeld: held, Carrier: original.Carrier, CarrierLabel: original.CarrierLabel, TrackingNumber: "-", Notes: note,
+	}
+	if held {
+		if err := catalog.HoldInTx(ctx, tx, tid, stockItems(orderItems)); err != nil {
+			return FullOrder{}, err
+		}
+		o.DeliveryStatus, o.Confirmation.State = "confirmed", "confirmed"
+		o.ConfirmedBy = "manual"
+	}
+	if usedCredit > 0 {
+		o.Ledger = []MoneyEntry{{Kind: "credit", Amount: usedCredit, Note: "قيمة القطع المرتجعة من الطلب " + original.OrderNumber}}
+	}
+	if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
+		return FullOrder{}, err
+	}
+	now := s.now()
+	o.Date = now.In(s.loc).Format("2006/01/02 15:04")
+	rc, err := s.ruleContext(ctx, tx, tid)
+	if err != nil {
+		return FullOrder{}, err
+	}
+	o, d := derive(o, rc)
+	if o.ID, err = insertOrder(ctx, tx, tid, o, d); err != nil {
+		return FullOrder{}, err
+	}
+	if err := replaceItems(ctx, tx, tid, o.ID, o.Items); err != nil {
+		return FullOrder{}, err
+	}
+	if err := appendLedger(ctx, tx, tid, o.ID, o.Ledger, now); err != nil {
+		return FullOrder{}, err
+	}
+	stockText := "، وحُجزت القطع البديلة"
+	if !held {
+		stockText = "، والمخزون لا يكفي فيحتاج تأكيدًا"
+	}
+	if originalLine != "" { // "%s" is the new order's number
+		if err := s.AddOrderNote(ctx, tx, tid, original.ID, "exchange", fmt.Sprintf(originalLine, o.OrderNumber)); err != nil {
+			return FullOrder{}, err
+		}
+	}
+	if err := s.AddOrderNote(ctx, tx, tid, o.ID, "exchange", createdLine+stockText); err != nil {
+		return FullOrder{}, err
+	}
+	if err := announce(ctx, tx, tid, "order.created", o, d, createdLine+stockText); err != nil {
+		return FullOrder{}, err
+	}
+	return o, nil
+}
+
+// ChargeCarrier takes a return or exchange trip from the carrier account like any shipment and
+// returns the text for the activity log.
+func (s *Store) ChargeCarrier(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string, cost money.Piasters) (string, error) {
+	return s.billing.Charge(ctx, tx, tid, carrier, cost)
+}
+
+// markCarriedCases links the earlier cases whose amount is added to this new order (carried forward).
+func markCarriedCases(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone, orderNumber string) error {
+	_, err := tx.Exec(ctx, `UPDATE return_cases SET carried_to_order = $3 WHERE tenant_id = $1
+		AND money_status = 'carried_forward' AND carried_to_order = ''
+		AND regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2`, tid, phone, orderNumber)
+	return err
+}
+
+// ResendLost sends a lost or damaged shipment again: a new order with the same pieces, linked to the
+// original, with what the customer paid as credit. Same as resendLostOrder.
+func (s *Store) ResendLost(ctx context.Context, tid uuid.UUID, orderID string, actor Actor) (OrderView, error) {
+	var v OrderView
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		original, err := loadOrder(ctx, tx, tid, orderID, true)
+		if err != nil {
+			return err
+		}
+		if original.DeliveryStatus != "lost" {
+			return &StepError{Message: "إعادة الإرسال تكون للشحنة المفقودة أو التالفة فقط."}
+		}
+		if original.Lost != nil && original.Lost.ResendOrderID != "" {
+			return &StepError{Message: "أُنشئ طلب إعادة الإرسال لهذه الشحنة من قبل."}
+		}
+		items := make([]ReplacementItem, len(original.Items))
+		for i, it := range original.Items {
+			items[i] = ReplacementItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice}
+		}
+		paid := max(MoneySummary(original).Net, 0)
+		created, err := s.CreateExchangeOrder(ctx, tx, tid, original.ID, items, paid, 0, 0,
+			"إعادة إرسال للطلب "+original.OrderNumber+" بعد فقد الشحنة",
+			"أُنشئ طلب إعادة الإرسال %s ("+actor.Name+")", "إعادة إرسال للطلب "+original.OrderNumber, actor)
+		if err != nil {
+			return err
+		}
+		st, err := s.beginStep(ctx, tx, tid, original.ID, actor)
+		if err != nil {
+			return err
+		}
+		lost := *st.order.Lost
+		lost.ResendOrderID = created.ID
+		st.order.Lost = &lost
+		if _, err := s.finishStep(st); err != nil {
+			return err
+		}
+		saved, err := loadOrder(ctx, tx, tid, created.ID, false)
+		if err != nil {
+			return err
+		}
+		v = viewOf(saved, st.rules)
+		return nil
+	})
+	return v, err
+}

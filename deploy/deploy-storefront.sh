@@ -1,0 +1,48 @@
+#!/bin/bash
+# Build the platform store (apps/storefront) once for every merchant and upload it with koko's
+# intro page. Run from D:/koko with Git Bash:  bash deploy/deploy-storefront.sh [commit]
+#
+# Layout on the server (nginx site "koko", host kokoorders.online, root /var/www/koko/web):
+#   /                 -> web/index.html, koko's intro page (apps/landing/index.html)
+#   /store/<slug>/... -> web/store/index.html, the one store build; it reads the store's link name
+#                        from the address and gets the store's public key from GET /api/v1/stores/{slug}
+#   /api/, /pay/      -> the Go API, unchanged
+# The build comes from a clean copy of the commit (default HEAD), so uncommitted work is never
+# shipped; the previous upload is kept as web.old. The Vodafone font files (licence confirmed by the
+# owner on 2026-11-27) are kept out of git, so they are copied from this checkout; WITH_FONTS=0
+# skips them.
+set -euo pipefail
+SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
+REF="${1:-HEAD}"
+SHA="$(git rev-parse --short "$REF")"
+SRC=".build/store-$SHA"
+
+rm -rf "$SRC" && mkdir -p .build
+git worktree add --detach "$SRC" "$REF" >/dev/null
+trap 'git worktree remove --force "$SRC" >/dev/null 2>&1 || true' EXIT
+
+echo "Building the platform store ($SHA)"
+if [[ "${WITH_FONTS:-1}" == "1" ]]; then
+  ls apps/storefront/public/fonts/vodafone-regular-*.woff >/dev/null 2>&1 || { echo "Vodafone fonts missing in apps/storefront/public/fonts"; exit 1; }
+  mkdir -p "$SRC/apps/storefront/public/fonts" && cp -r apps/storefront/public/fonts/. "$SRC/apps/storefront/public/fonts/"
+fi
+# Given through a file: Git Bash would turn an environment value starting with / into a Windows path.
+# No store key: every store is found from its link name.
+printf 'VITE_KOKO_API_URL=/api/v1\nKOKO_STORE_BASE=/store/\n' >"$SRC/apps/storefront/.env.production.local"
+(cd "$SRC/apps/storefront" && npm ci --silent && npm run build --silent)
+grep -rq "Program Files" "$SRC/apps/storefront/dist" && { echo "Build has a Windows path in it, stopping"; exit 1; }
+rm -rf .build/web && mkdir -p .build/web/store
+cp -r "$SRC/apps/storefront/dist/." .build/web/store/
+cp "$SRC/apps/landing/index.html" .build/web/index.html
+tar -C .build/web -czf .build/web.tgz .
+
+echo "Uploading"
+"${SSH[@]}" 'cat > /tmp/koko-web.tgz' < .build/web.tgz
+"${SSH[@]}" "set -e
+rm -rf /var/www/koko/web.new && mkdir -p /var/www/koko/web.new
+tar -C /var/www/koko/web.new -xzf /tmp/koko-web.tgz && rm -f /tmp/koko-web.tgz
+rm -rf /var/www/koko/web.old
+if [ -d /var/www/koko/web ]; then mv /var/www/koko/web /var/www/koko/web.old; fi
+mv /var/www/koko/web.new /var/www/koko/web
+echo '$SHA' > /var/www/koko/web.RELEASE
+curl -fs -o /dev/null https://kokoorders.online/ && curl -fs -o /dev/null https://kokoorders.online/store/ && echo 'Up: https://kokoorders.online/ and /store/<slug> ($SHA)'"

@@ -6,6 +6,9 @@ import { Switch } from '@/components/ui/switch';
 import type { StoreSettings as Settings } from '@/lib/settings-store';
 import { Field, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { useImageUpload } from '@/hooks/use-image-upload';
+import { IMAGE_ACCEPT } from '@/lib/images';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SettingsCard } from './SettingsCard';
 
 type StoreData = Settings['store'];
@@ -52,6 +55,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
   const { copy, isCopied } = useCopyToClipboard();
   const copied = isCopied();
   const logoRef = useRef<HTMLInputElement>(null);
+  const { upload, uploading } = useImageUpload();
   const url = `https://${s.link}`;
   const socialCount = [s.phone, s.whatsapp, s.email, s.social.facebook, s.social.instagram, s.social.tiktok].filter((x) => x.trim()).length;
 
@@ -146,7 +150,11 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
 
       <Section id="logo" open={open} setOpen={setOpen} icon={ImagePlus} title="الشعار" hint="يظهر أعلى المتجر وفي تبويب المتصفح." status={<Status ok={!!s.logo} okText="موجود" badText="غير موجود" />}>
         <div className="flex items-center gap-3">
-          {s.logo ? (
+          {uploading > 0 ? (
+            <div className="w-24 h-24 rounded-container border border-[#C5CED9] bg-white flex items-center justify-center" aria-label="جارٍ رفع الشعار">
+              <DotsSpinner />
+            </div>
+          ) : s.logo ? (
             <div className="relative w-24 h-24">
               <img src={s.logo} alt="شعار المتجر" className="w-full h-full object-contain rounded-container border border-[#C5CED9] bg-white p-1" />
               <button type="button" onClick={() => set({ logo: undefined })} aria-label="حذف الشعار" className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#C5CED9] text-rose-600 flex items-center justify-center cursor-pointer">
@@ -159,16 +167,16 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
               أضف الشعار
             </button>
           )}
-          <span className="text-[11px] text-[#68778A]">يُفضّل PNG أو SVG بخلفية شفافة، ومربع الشكل ليظهر جيدًا في تبويب المتصفح.</span>
+          <span className="text-[11px] text-[#68778A]">يُفضّل PNG بخلفية شفافة، ومربع الشكل ليظهر جيدًا في تبويب المتصفح.</span>
           <input
             ref={logoRef}
             type="file"
-            accept="image/png,image/svg+xml,image/jpeg,image/webp"
+            accept={IMAGE_ACCEPT}
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
-              if (f) set({ logo: URL.createObjectURL(f) });
+              if (f) void upload([f]).then(([logo]) => logo && set({ logo }));
             }}
           />
         </div>

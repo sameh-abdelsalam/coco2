@@ -19,9 +19,10 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
   const [errors, setErrors] = useState<FieldErrors>({});
   const { dims, setDims, published } = form;
 
-  const handleSave = () => {
-    const list = form.save();
+  const handleSave = async () => {
+    const { errors: list, failed } = await form.save();
     setErrors(list);
+    if (failed) return void notify.error('تعذّر حفظ المنتج', { description: failed });
     if (Object.keys(list).length) {
       scrollToFirstError();
       return;

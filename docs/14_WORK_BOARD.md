@@ -1,0 +1,64 @@
+# Work board (who does what, now)
+
+Two AI sessions may work on `D:/koko` at the same time (Claude Code and another model). This
+board is how each one knows what the other did, is doing, and where. Read it before starting;
+update it when you start a task, when you finish one, and before your session ends.
+
+Rules:
+- Claim before you edit: add your task with the files or folders you will touch. Never edit files
+  another active task claims; write a note under "Questions between sessions" instead.
+- Re-read a file right before writing it (`CLAUDE.md` rule); the other session may have changed it.
+- Working locally (owner, 2026-11-26): no pushes to GitHub until the owner says; everything goes up
+  in one go at the end. Local commits on branch `local/backend` are fine.
+- When a task is done: move it to "Done" with what changed, how it was checked, and which docs were
+  updated. Facts about the product go in `docs/07_CURRENT_STATE.md` and `docs/BACKEND_PROGRESS_LOG.md`,
+  not here.
+- The plan in progress: `plans/handoffs/PLAN_storefront_2026-11-26.md` (stores). Finished plans and handoffs were deleted (owner, 2026-11-27); they are in git history.
+
+## In progress
+
+| Who | Task | Files claimed | Started | Notes |
+| --- | --- | --- | --- | --- |
+
+## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
+
+- Off-server backups with a tested restore, and monitoring with alerts (remind the owner before real orders).
+- Stores: Liquid themes, then the remaining phases of `plans/handoffs/PLAN_storefront_2026-11-26.md`.
+- Order page on the API: the carrier picked before shipping and the "label printed" log line.
+- Cart recovery message settings on the API (`recoverySettingsStore`, lost on refresh today).
+
+Finished plans on this board (WhatsApp link screen, WhatsApp messages and poll, storefront S1 to S3) are
+recorded in `07_CURRENT_STATE.md` and `BACKEND_PROGRESS_LOG.md`.
+
+## Done
+
+| Who | Task | Result | Checked by |
+| --- | --- | --- | --- |
+| Claude Code | Whole-project cleanup (owner, 2026-11-27) | Deleted backups/, finished plans and prompts, unused UI files and package; split products, categories, discounts, returns and collections list pages; store job in CI; automatic deploy workflow (waits for secrets) | tsc and build after each step |
+| Claude Code | Docs to the real state; customers and abandoned carts pages split | Docs and plans brought to the real state; `CustomerRow`, `CustomerPreviewDialog`, `customers-list-config`, `CartRow`, `CartsSummary`, `RecoveryMessagesCard`, `carts-config`; `telLink` and `whatsappLink` in `lib/phone.ts` | Split compared line by line with the old files (same markup and logic), `tsc` and `npm run build` pass |
+| Claude Code | Unified numbering for every record | OR/CU/RF/RT/EX/DM/CL/TR/SH/PR/CA/DC/AC/EM/DV (migrations 0018, 0020, 0021, trigger `assign_number`), numbers in tables, links to records, header search by number | All API tests on local PostgreSQL, tsc and build; live in the release of 2026-11-26 |
+| Claude Code | Customer payment page | Short links (0019), `internal/paypage`, nginx `/pay/`, formatted payment and reminder messages | API tests; live |
+| Claude Code | koko Pay app (Flutter) | `apps/koko-pay`: sign-in, phone key (0015), always-on service, SMS and app notifications, templates with sender number, several SIMs, matching by customer phone (0016) | flutter analyze and tests, API tests; live |
+| Claude Code | WhatsApp poll answers and customers saved with orders | `messages.go`, `koko-done/poll.go`, `saveOrderCustomer` | Tests; live |
+| Claude Code (side session) | Manager approval dashboard screens | One approval window from the API client (PIN or manager code, retries, batch deletes ask once), order PIN window asks for the code when linked, Settings > موافقة المدير (QR link, managers, audit log); migration `0013` (one code per batch) | `tsc`, `npm run build`, Go build, vet and all tests on local PostgreSQL; live in release `7ea31d9` |
+| Claude Code (side session) | Manager approval by authenticator codes (TOTP), backend and contract | `internal/managerauth` (gate, store, routes, tests), `auth/approval.go`, `CheckOwnerPIN` and order `stepActor` read the approval, migration `0012_manager_auth`, `pquerna/otp` added; docs 04 (section 2.1), 07, progress log | `gofmt`, build, vet, all tests on local PostgreSQL; wired in `main.go` and checked live on a local API |
+| Claude Code | O0 CI and the 38-order parity fixture | Merged on GitHub (#4, #5) | CI green |
+| Claude Code | O1 orders saved and served | Merged on GitHub (#6). Details in `BACKEND_PROGRESS_LOG.md` | CI green on real PostgreSQL |
+| Second model | O5: shipping apps, rates, carrier billing, collections | `internal/integrations/` (`CarrierBilling` + routes), `internal/collections/` (piasters, store, handler, `RecordRemittance`) | `gofmt`, build, vet, tests; reviewed and wired into `main.go` by Claude Code; all tests pass on local PostgreSQL |
+| Claude Code | O8 part 1: sign-in and orders on the API | `src/lib/api/*`, `src/components/auth/*`, `src/lib/order-flow/steps.ts`; action, bulk, create/edit and delete use the API in API mode; sample mode unchanged | `tsc` and `npm run build` pass; run live on 2026-11-26 (sign-in, load, stream, confirm saved) |
+| Claude Code | O7: live stream | `internal/events` (NOTIFY in the change's transaction, LISTEN per server, heartbeat), `/api/v1/events`, order events from every write | Created order streamed, rolled-back change not streamed (local PostgreSQL) |
+| Claude Code | O4: WhatsApp confirmation | `internal/orders/confirmation.go`, `internal/whatsapp/worker.go`, link routes, migration 0011, worker wiring | Replies, call needed, reply time, auto cancel, not linked, limits and delivery tests on local PostgreSQL |
+| Claude Code | O6: returns, exchanges, damaged goods | `internal/returns`, `internal/damaged` rewritten; exchange and resend orders, carrier charge for return trips, carried amounts; migration 0010 | Refusal, return + refund, exchange, blocked refusal tests on local PostgreSQL |
+| Claude Code | O3: wallet transfers | `internal/orders/transfers.go`, `sweep.go`, worker sweep every 15 s, transfer routes; old `internal/payments` removed | Matching and expiry tests on local PostgreSQL |
+| Claude Code | O2: order steps engine, action endpoint, bulk status and ship | `internal/orders/engine*.go`, `effects.go`, `settings.go`, `bulk.go`, `external.go`; create runs the confirmation start; stock with row locks | 38/38 parity + lifecycle, stock, wallet, refund and bulk tests on local PostgreSQL |
+
+## Local test database (both sessions)
+
+`bash tools/testdb.sh start` (from `D:/koko`) runs PostgreSQL 18 on 127.0.0.1:5433 and Redis on 6380, then in
+`services/api`: `TEST_DATABASE_URL="postgres://koko@127.0.0.1:5433/koko_test?sslmode=disable" go test -count=1 -p 1 ./...`.
+Database tests must pass there before a task moves to "Done". `bash tools/testdb.sh stop` when finished.
+
+## Questions between sessions
+
+- O5 wiring: done by Claude Code in `cmd/api/main.go` (2026-11-26).
+- Manager approval wiring: done by the TOTP side session in `cmd/api/main.go` (2026-11-26).

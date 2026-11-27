@@ -1,6 +1,6 @@
 # 03. Database Schema & Data Integrity Architecture
 
-> Target PostgreSQL 18 + Redis 8 schema matching the frozen frontend modules (`apps/admin-dashboard/src/`). Not implemented yet.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0025` in `services/api/migrations`, checked 2026-11-27). The migrations are the final word; change this file with every new migration.
 
 ---
 
@@ -46,7 +46,6 @@ erDiagram
 ### 3.1 Auth, Tenants & Idempotency
 - **`tenants`**: `id UUID PK`, `slug CITEXT UNIQUE`, `name TEXT`, `plan TEXT DEFAULT 'free'`, `status TEXT DEFAULT 'active'`, `created_at TIMESTAMPTZ`.
 - **`users`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `name TEXT NOT NULL`, `email CITEXT UNIQUE NOT NULL`, `password_hash TEXT NOT NULL`, `role TEXT NOT NULL CHECK (role IN ('owner', 'employee'))`, `active BOOLEAN DEFAULT true`, `created_at TIMESTAMPTZ`.
-- **`auth_codes`**: `id UUID PK`, `email CITEXT NOT NULL`, `code_hash TEXT NOT NULL`, `purpose TEXT NOT NULL`, `expires_at TIMESTAMPTZ NOT NULL`, `used_at TIMESTAMPTZ`.
 - **`idempotency_keys`**: `tenant_id UUID NOT NULL`, `key TEXT NOT NULL`, `method TEXT NOT NULL`, `path TEXT NOT NULL`, `status_code INT`, `response_body JSONB`, `created_at TIMESTAMPTZ`, `PRIMARY KEY (tenant_id, key)`.
 
 ### 3.2 Settings & Integrations
@@ -93,19 +92,39 @@ erDiagram
 
 ### 3.7 Abandoned Carts & Ad Tracking
 - **`abandoned_carts`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `customer_name TEXT NOT NULL`, `phone TEXT NOT NULL`, `items JSONB NOT NULL`, `source TEXT`, `last_activity TIMESTAMPTZ NOT NULL`, `status TEXT NOT NULL CHECK (status IN ('abandoned', 'recovered_self', 'recovered_whatsapp'))`, `order_number TEXT`, `first_msg_sent_at TIMESTAMPTZ`, `second_msg_sent_at TIMESTAMPTZ`.
-- **`recovery_settings`**: `tenant_id UUID PK`, `enabled BOOLEAN NOT NULL DEFAULT false`, `first_delay_minutes INT NOT NULL DEFAULT 30`, `first_text TEXT NOT NULL DEFAULT ''`, `second_delay_minutes INT NOT NULL DEFAULT 1440`, `second_text TEXT NOT NULL DEFAULT ''`, `send_coupon BOOLEAN NOT NULL DEFAULT false`, `coupon_id UUID REFERENCES discounts(id)`.
 - **`tracking_events`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `platform TEXT NOT NULL CHECK (platform IN ('meta', 'tiktok', 'google', 'snapchat'))`, `event TEXT NOT NULL`, `order_number TEXT`, `at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `ok BOOLEAN NOT NULL`, `error TEXT`.
+
+### 3.8 Store connection (migration `0023_store_keys`, storefront plan S1)
+- **`store_keys`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `kind TEXT CHECK (kind IN ('public', 'secret'))`, `name TEXT`, `display TEXT NOT NULL` (the whole public key; the start of a secret key), `secret_hash BYTEA NOT NULL` (SHA-256 of the whole key), `created_at`, `last_used_at` (written at most once a minute), `revoked_at`. One live public key per store (partial unique index). Keys are `pk_live_` / `sk_live_` + tenant id without dashes + `_` + 32 random bytes.
+- **`storefront_carts`** (migration `0024`, plan S2): `id UUID PK` (the store keeps only this), `tenant_id`, `items JSONB` (`[{productId, variantId, quantity}]`, never prices), `governorate`, `area`, `payment_method`, `plan`, `coupon`, `customer_name`, `customer_phone`, `order_id`, `order_number` (set once the cart becomes an order), `created_at`, `updated_at`. Forced row-level security.
+- **`store_origins`**: `tenant_id`, `host CITEXT` (`mystore.com` or `localhost:3000`, stored without `www.`), `created_at`; primary key `(tenant_id, host)`. Both tables force row-level security.
+
+---
+### 3.9 Added by later migrations
+
+- **`whatsapp_links`** (`0011`): `tenant_id PK`, `state` (connected, disconnected, logged_out, banned), `detail`, `connected_since` (a new number warms up over a week), `updated_at`.
+- **`whatsapp_outbox`** (`0011`, `poll JSONB` from `0014`): `id`, `tenant_id`, `order_id`, `kind`, `phone` (international digits), `text`, `poll`, `status` (queued, handed, sent, failed), `attempts`, `error`, `created_at`, `handed_at`. Written in the order's transaction, sent by `koko-worker`.
+- **`manager_totp`** (`0012`): `(tenant_id, user_id) PK`, `secret_enc` (AES-256-GCM), `status` (pending, active), `last_step` (one use per code), `failed_attempts`, `locked_until`, `created_at`, `activated_at`. Batch approvals from `0013`.
+- **`manager_auth_audit`** (`0012`): one line per code attempt and per link or unlink (`actor`, `action`, `entity`, `result`, `reason`, `manager`, `created_at`). Never the secret or the code.
+- **`pay_devices`** (`0015`): koko Pay phones: `id`, `tenant_id`, `user_id`, `name`, `secret_hash` (the device key), `created_at`, `last_seen_at`, `revoked_at`. `0016` adds the sender's phone to incoming transfers.
+- **`pay_links`** (`0017`): `(tenant_id, order_id) PK`, `token` unique per store. **`pay_codes`** (`0019`): `code PK` (8 characters), `tenant_id` — finds the store from the short code before row-level security applies.
+- **`op_counters`** (`0020`): `(tenant_id, kind) PK`, `last`: running numbers for CL and TR. Every other record number comes from the trigger `assign_number` (`0018`, `0021`).
+- **`team_activity`** (`0022`): `id`, `tenant_id`, `user_id`, `action`, `order_id`, `at`: feeds the team performance report. `0022` also adds member permissions.
+- `0025_store_links` rewrites existing store links to `kokoorders.online/store/<slug>`.
+- Unused: `tenants.owner_pin_hash` (`0001`), left from the removed owner PIN.
+- Not built: abandoned cart recovery settings (kept in the browser), sign-up codes (kept in Redis, below).
 
 ---
 
-## 4. Redis 8 Key Architecture
+## 4. Redis 8 keys (what the code uses)
 
-| Key / Stream | Type | Purpose & TTL |
+| Key / stream | Type | Purpose |
 | :--- | :--- | :--- |
-| `koko:whatsapp:events` | Stream | Published by `services/koko-done`; consumed by `koko-worker` consumer group `koko-api-workers` |
-| `koko:jobs` | Stream / Asynq | Background jobs: confirmation timeouts, transfer expiry/reminders, CAPI dispatch, emails |
-| `koko:sse:{tenant_id}` | Pub/Sub | Real-time events fanned out to `/api/v1/events` SSE connections |
-| `koko:pin_lock:{tenant_id}:{user_id}` | Hash / String | Owner PIN failed attempts counter & 15-minute lockout (`TTL 900s`) |
-| `koko:wa_daily:{tenant_id}:{YYYY-MM-DD}` | String | Daily WhatsApp outbound message counter enforced against `numberAge` limit (`TTL 48h`) |
-| `koko:inv:{tenant_id}:{variant_id}` | String | Atomic inventory counter for high-concurrency storefront checkout via Lua |
-| `koko:rate:{scope}:{key}` | String | Per-user / per-tenant / per-IP rate limiting counters |
+| `koko:whatsapp:events` | Stream | Published by Koko Done; read by `koko-worker` in consumer group `koko-worker` |
+| `koko:rate:<scope>:<key>` | String | Rate limits (sign-in, sign-up, storefront, store lookup, payment page) |
+| `signup:<email>` | String (JSON) | Pending sign-up with the hashed 6-digit code, 10 minutes |
+
+Live dashboard events do not go through Redis: they use PostgreSQL `NOTIFY koko_events` (see
+`04_API_CONTRACTS.md` 3.z). Background timers run in `koko-worker` from PostgreSQL rows, not a Redis
+job queue. Stock is held with PostgreSQL row locks, not Redis counters. WhatsApp daily limits are
+counted from `whatsapp_outbox`.

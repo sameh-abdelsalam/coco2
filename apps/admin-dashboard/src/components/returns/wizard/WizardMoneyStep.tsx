@@ -68,8 +68,8 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
 
       {w.type === 'exchange' && !w.existing ? (
         <div className={balanceCls(w.exchangeDue > 0 ? -1 : w.balance)}>
-          {w.difference > 0 && <span className="block">البديل أغلى بـ {formatMoney(w.difference)}</span>}
-          {w.difference < 0 && <span className="block">البديل أرخص بـ {formatMoney(-w.difference)}</span>}
+          {w.difference > 0 && <span className="block">البديل أغلى بمبلغ {formatMoney(w.difference)}</span>}
+          {w.difference < 0 && <span className="block">البديل أرخص بمبلغ {formatMoney(-w.difference)}</span>}
           {w.exchangeDue > 0 ? `يحصّل المندوب من العميل ${formatMoney(w.exchangeDue)} مع طلب الاستبدال` : w.balance > 0 ? `مستحق للعميل: ${formatMoney(w.balance)}` : 'لا يدفع العميل شيئًا مع طلب الاستبدال'}
         </div>
       ) : (

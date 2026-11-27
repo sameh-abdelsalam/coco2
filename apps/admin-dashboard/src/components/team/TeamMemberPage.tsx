@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { cn } from 'cn';
+import { Field, FormActions, RecordNotFound, Step, inputCls, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { Switch } from '@/components/ui/switch';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { RecordNo } from '@/components/data-table';
+import { ApiError, errorMessage } from '@/lib/api/client';
+import {
+  createMember,
+  loadMembers,
+  loadPermissions,
+  setMemberPassword,
+  updateMember,
+  type PermissionCatalog,
+  type TeamMember,
+} from '@/lib/api/team-api';
+import { notify } from '@/lib/notify';
+
+/**
+ * Adding or editing a team member (owner, 2026-11-26). One tap on a ready role (customer service,
+ * warehouse and shipping, accounting, supervisor) switches its permissions on; every permission can
+ * then be changed alone, each with a line saying what it allows. Edit also stops or restarts the
+ * member and sets a new password. The owner's own record keeps every permission.
+ */
+export function TeamMemberPage({ editId }: { editId?: string }) {
+  const navigate = useNavigate();
+  const [catalog, setCatalog] = useState<PermissionCatalog | null>(null);
+  const [member, setMember] = useState<TeamMember | null | undefined>(editId ? undefined : null);
+  const [form, setForm] = useState({ name: '', email: '', password: '', active: true, permissions: [] as string[] });
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    loadPermissions()
+      .then((c) => {
+        setCatalog(c);
+        if (!editId) setForm((f) => ({ ...f, permissions: c.defaults }));
+      })
+      .catch((e) => notify.error('تعذّر تحميل الصلاحيات', { description: errorMessage(e) }));
+    if (editId) {
+      loadMembers()
+        .then((list) => {
+          const m = list.find((x) => x.id === editId) ?? null;
+          setMember(m);
+          if (m) setForm({ name: m.name, email: m.email, password: '', active: m.active, permissions: m.permissions });
+        })
+        .catch((e) => {
+          notify.error('تعذّر تحميل عضو الفريق', { description: errorMessage(e) });
+          setMember(null);
+        });
+    }
+  }, [editId]);
+
+  const groups = useMemo(() => {
+    const out = new Map<string, PermissionCatalog['data']>();
+    (catalog?.data ?? []).forEach((p) => out.set(p.group, [...(out.get(p.group) ?? []), p]));
+    return [...out.entries()];
+  }, [catalog]);
+
+  const role = catalog?.roles.find((r) => r.permissions.length === form.permissions.length && r.permissions.every((p) => form.permissions.includes(p)));
+  const isOwner = member?.role === 'owner';
+
+  if (editId && member === undefined) {
+    return (
+      <div className="flex justify-center py-10">
+        <DotsSpinner />
+      </div>
+    );
+  }
+  if (editId && member === null) {
+    return <RecordNotFound message="عضو الفريق غير موجود." backLabel="العودة إلى إدارة الفريق" onBack={() => navigate('/team')} />;
+  }
+
+  const toggle = (key: string, on: boolean) =>
+    setForm((f) => ({ ...f, permissions: on ? [...new Set([...f.permissions, key])] : f.permissions.filter((p) => p !== key) }));
+
+  const save = async () => {
+    const e: FieldErrors = {};
+    if (!form.name.trim()) e.name = 'اكتب اسم عضو الفريق.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) e.email = 'اكتب بريدًا إلكترونيًا صحيحًا.';
+    if (!editId && form.password.length < 8) e.password = 'كلمة المرور 8 أحرف على الأقل.';
+    if (editId && form.password && form.password.length < 8) e.password = 'كلمة المرور 8 أحرف على الأقل.';
+    if (!isOwner && form.permissions.length === 0) e.permissions = 'اختر صلاحية واحدة على الأقل.';
+    setErrors(e);
+    if (Object.keys(e).length) {
+      scrollToFirstError();
+      return;
+    }
+    setSaving(true);
+    try {
+      const input = { name: form.name.trim(), email: form.email.trim(), active: form.active, permissions: form.permissions };
+      if (editId) {
+        await updateMember(editId, input);
+        if (form.password) await setMemberPassword(editId, form.password);
+        notify.success('تم حفظ عضو الفريق', { description: form.name });
+      } else {
+        const m = await createMember({ ...input, password: form.password });
+        notify.success('تمت إضافة عضو للفريق', { description: `${m.name} ${m.number ?? ''}` });
+      }
+      navigate('/team');
+    } catch (err) {
+      if (err instanceof ApiError && Object.keys(err.fields).length) {
+        setErrors(err.fields);
+        scrollToFirstError();
+      }
+      notify.error('تعذّر الحفظ', { description: errorMessage(err) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <Step n={1} title="بيانات الدخول" hint="يدخل بها عضو الفريق إلى لوحة التحكم وإلى تطبيق Koko Pay.">
+        {member?.number && <RecordNo number={member.number} />}
+        <div className="grid sm:grid-cols-3 gap-3">
+          <Field label="الاسم" error={errors.name}>
+            <input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className={inputCls} />
+          </Field>
+          <Field label="البريد الإلكتروني" error={errors.email}>
+            <input value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} dir="ltr" type="email" className={inputCls} />
+          </Field>
+          <Field label={editId ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'} hint="8 أحرف على الأقل." error={errors.password}>
+            <input value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} dir="ltr" type="password" autoComplete="new-password" className={inputCls} />
+          </Field>
+        </div>
+      </Step>
+
+      <Step n={2} title="ماذا يستطيع أن يفعل؟" hint="اختر دورًا جاهزًا لتفعيل صلاحياته مرة واحدة، ثم عدّل أي صلاحية كما تريد.">
+        {isOwner ? (
+          <p className="text-xs text-[#526174]">مالك المتجر لديه كل الصلاحيات دائمًا.</p>
+        ) : !catalog ? (
+          <div className="flex justify-center py-4">
+            <DotsSpinner />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {catalog.roles.map((r) => (
+                <button
+                  key={r.key}
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, permissions: r.permissions }))}
+                  className={cn(
+                    'motion-micro text-right p-3 rounded-container border cursor-pointer',
+                    role?.key === r.key ? 'border-[#00A844] bg-[#E5F5EB]' : 'border-[#C5CED9] bg-white',
+                  )}
+                >
+                  <span className="block text-sm font-bold text-[#17212F]">{r.label}</span>
+                  <span className="block text-[11px] text-[#526174] mt-0.5">{r.hint}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-[#526174]">
+              {role ? `الدور: ${role.label}` : 'صلاحيات مخصصة'} - {form.permissions.length} من {catalog.data.length} صلاحية مفعّلة.
+            </p>
+            {groups.map(([group, perms]) => (
+              <div key={group} className="rounded-container border border-[#C5CED9] p-3 space-y-3">
+                <p className="text-xs font-bold text-[#17212F]">{group}</p>
+                {perms.map((p) => (
+                  <Switch key={p.key} checked={form.permissions.includes(p.key)} onChange={(on) => toggle(p.key, on)} label={p.label} description={p.hint} />
+                ))}
+              </div>
+            ))}
+            {errors.permissions && <p data-field-error className="text-[11px] text-rose-600">{errors.permissions}</p>}
+            <p className="text-[11px] text-[#68778A]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
+          </div>
+        )}
+      </Step>
+
+      {editId && !isOwner && (
+        <Step n={3} title="الحالة" hint="العضو الموقوف لا يستطيع الدخول، ولا يعمل تطبيق Koko Pay المسجل باسمه.">
+          <Switch checked={form.active} onChange={(on) => setForm((f) => ({ ...f, active: on }))} label="نشط" description={form.active ? 'يستطيع الدخول والعمل حسب صلاحياته.' : 'موقوف حتى تعيد تفعيله.'} />
+        </Step>
+      )}
+
+      {saving ? (
+        <div className="flex justify-end">
+          <DotsSpinner />
+        </div>
+      ) : (
+        <FormActions saveLabel={editId ? 'حفظ التعديلات' : 'إضافة العضو'} onSave={() => void save()} onCancel={() => navigate('/team')} />
+      )}
+    </div>
+  );
+}

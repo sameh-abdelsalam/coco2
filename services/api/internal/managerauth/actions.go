@@ -1,0 +1,99 @@
+package managerauth
+
+// Action names one sensitive action. The list below is the only definition of what needs a
+// manager's approval; the gate (gate.go) reads it, and the audit log stores the action name.
+type Action string
+
+const (
+	ActionOrderDelete      Action = "order.delete"
+	ActionOrderReopen      Action = "order.reopen"
+	ActionOrderRefund      Action = "order.refund"
+	ActionCustomerDelete   Action = "customer.delete"
+	ActionProductDelete    Action = "product.delete"
+	ActionCategoryDelete   Action = "category.delete"
+	ActionDiscountDelete   Action = "discount.delete"
+	ActionReturnDelete     Action = "return.delete"
+	ActionDamagedDelete    Action = "damaged.delete"
+	ActionCartDelete       Action = "cart.delete"
+	ActionWhatsAppUnlink   Action = "whatsapp.unlink"
+	ActionSecuritySettings Action = "settings.security"
+
+	// Written to the audit log by the owner's own link and unlink routes; not gated.
+	ActionManagerEnable Action = "manager_auth.enable"
+	ActionManagerReset  Action = "manager_auth.reset"
+)
+
+// Labels are the Arabic names the dashboard shows in the audit log.
+var Labels = map[Action]string{
+	ActionOrderDelete:      "حذف طلب",
+	ActionOrderReopen:      "إعادة فتح طلب",
+	ActionOrderRefund:      "رد المبلغ للعميل",
+	ActionCustomerDelete:   "حذف عميل",
+	ActionProductDelete:    "حذف منتج",
+	ActionCategoryDelete:   "حذف تصنيف",
+	ActionDiscountDelete:   "حذف كود خصم",
+	ActionReturnDelete:     "حذف حالة مرتجع",
+	ActionDamagedDelete:    "حذف قطعة تالفة",
+	ActionCartDelete:       "حذف سلة متروكة",
+	ActionWhatsAppUnlink:   "فصل رقم واتساب",
+	ActionSecuritySettings: "تعديل إعدادات الأمان",
+	ActionManagerEnable:    "ربط تطبيق المصادقة",
+	ActionManagerReset:     "إلغاء ربط تطبيق المصادقة",
+}
+
+// entityOf is the kind of record each action touches, for the audit log.
+var entityOf = map[Action]string{
+	ActionOrderDelete: "order", ActionOrderReopen: "order", ActionOrderRefund: "order",
+	ActionCustomerDelete: "customer", ActionProductDelete: "product", ActionCategoryDelete: "category",
+	ActionDiscountDelete: "discount", ActionReturnDelete: "return", ActionDamagedDelete: "damaged",
+	ActionCartDelete: "cart", ActionWhatsAppUnlink: "whatsapp", ActionSecuritySettings: "settings",
+	ActionManagerEnable: "manager", ActionManagerReset: "manager",
+}
+
+// Gated reports whether a is one of the actions an employee needs approval for.
+func Gated(a Action) bool {
+	for _, p := range Protected {
+		if p.Action == a {
+			return true
+		}
+		for _, s := range p.Steps {
+			if s == a {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Route is one protected endpoint, as mounted under /api/v1/admin.
+type Route struct {
+	Method  string
+	Pattern string
+	Action  Action
+	// Steps, for the order step route: which {action} values are protected (the order steps
+	// with NeedsPin in internal/orders/rules.go, mirrored from the dashboard's rules.ts).
+	Steps map[string]Action
+	// EvenOwner: the owner must give a code too once a manager is linked (a stolen owner session
+	// alone cannot change security settings).
+	EvenOwner bool
+}
+
+// Protected is the one list of sensitive endpoints: every step with needsPin, every delete
+// endpoint, and the security settings.
+var Protected = []Route{
+	{Method: "DELETE", Pattern: "/orders/{id}", Action: ActionOrderDelete},
+	{Method: "POST", Pattern: "/orders/{id}/actions/{action}", Steps: map[string]Action{
+		"reopen": ActionOrderReopen,
+		"refund": ActionOrderRefund,
+	}},
+	{Method: "DELETE", Pattern: "/customers/{id}", Action: ActionCustomerDelete},
+	{Method: "DELETE", Pattern: "/products/{id}", Action: ActionProductDelete},
+	{Method: "DELETE", Pattern: "/categories/{id}", Action: ActionCategoryDelete},
+	{Method: "POST", Pattern: "/categories/bulk-delete", Action: ActionCategoryDelete},
+	{Method: "DELETE", Pattern: "/discounts/{id}", Action: ActionDiscountDelete},
+	{Method: "DELETE", Pattern: "/returns/{id}", Action: ActionReturnDelete},
+	{Method: "DELETE", Pattern: "/damaged/{id}", Action: ActionDamagedDelete},
+	{Method: "DELETE", Pattern: "/carts/{id}", Action: ActionCartDelete},
+	{Method: "POST", Pattern: "/carts/bulk-delete", Action: ActionCartDelete},
+	{Method: "DELETE", Pattern: "/whatsapp/link", Action: ActionWhatsAppUnlink},
+}

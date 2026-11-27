@@ -35,7 +35,7 @@ export function OrderActionsBar({ order, group, title, inline }: { order: FullOr
   };
 
   return (
-    <div data-tatweel="1" className={cn('space-y-2', inline && 'text-right')}>
+    <div className={cn('space-y-2', inline && 'text-right')}>
       <div className={cn(inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : 'space-y-2')}>
       {title && <span className={cn('block text-xs font-bold text-[#526174]', inline && 'shrink-0')}>{title}</span>}
       {actions.length === 0 ? (

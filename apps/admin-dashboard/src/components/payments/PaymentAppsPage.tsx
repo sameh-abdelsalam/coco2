@@ -1,10 +1,13 @@
+import { KokoPayDevicesCard } from '@/components/payments/KokoPayDevicesCard';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, Download, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { ConfirmDialog } from '@/components/data-table';
 import { useCollection } from '@/lib/collection';
-import { defaultSettingsOf, integrationsStore, type Integration, type IntegrationKind } from '@/lib/integrations-store';
+import { integrationsStore, type Integration, type IntegrationKind } from '@/lib/integrations-store';
+import { installApp, uninstallApp } from '@/lib/api/integrations-api';
+import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 
 /** Texts that differ between the payments and shipping stores. */
@@ -63,9 +66,11 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
       if (p >= 1) {
         window.clearInterval(timer.current!);
         timer.current = null;
-        integrationsStore.update(app.id, { installed: true });
-        notify.success(`تم تثبيت ${app.name}`, { description: 'اضبط إعداداتها من زر الإعدادات.' });
-        window.setTimeout(() => setProgress(null), 300);
+        void installApp(app).then((error) => {
+          window.setTimeout(() => setProgress(null), 300);
+          if (error) return reportFailure(error);
+          notify.success(`تم تثبيت ${app.name}`, { description: 'اضبط إعداداتها من زر الإعدادات.' });
+        });
       }
     }, 60);
   };
@@ -80,6 +85,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-[#17212F]">{app.name}</h3>
+            {app.number && <span dir="ltr" className="font-mono text-[10px] text-[#68778A]">{app.number}</span>}
             {app.installed && !installing && (
               <span
                 className={cn(
@@ -193,7 +199,7 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
         doneMessage="تم إلغاء التثبيت"
         onConfirm={() => {
           if (uninstalling) {
-            integrationsStore.update(uninstalling.id, { installed: false, enabled: true, settings: defaultSettingsOf(uninstalling.id) });
+            void uninstallApp(uninstalling).then(reportFailure);
           }
           setUninstalling(null);
         }}
@@ -203,8 +209,9 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
   );
 };
 
-/** Payment methods store. */
+/** Payment methods store, with the Koko Pay devices that confirm transfers under it. */
 export const PaymentAppsPage: React.FC = () => (
+  <div className="space-y-3">
   <AppStorePage
     kind="payment"
     copy={{
@@ -216,6 +223,8 @@ export const PaymentAppsPage: React.FC = () => (
       stoppedLabel: 'موقوفة',
     }}
   />
+  <KokoPayDevicesCard />
+  </div>
 );
 
 /** Shipping methods store: own couriers, a private company, or a linked shipping company. */

@@ -222,7 +222,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             <div className="space-y-2 text-xs">
               <div className="p-3 bg-[#FAFCFA] border border-slate-100 rounded-container flex items-center justify-between">
                 <span className="text-[#007E33] font-bold">مكتمل بنجاح • Purchase Event</span>
-                <span className="text-slate-600">طلب رقم #ORD-10423 • Meta CAPI + TikTok API</span>
+                <span className="text-slate-600">طلب رقم OR-10423 • Meta CAPI + TikTok API</span>
                 <span className="text-slate-500">منذ 12 ثانية</span>
               </div>
               <div className="p-3 bg-[#FAFCFA] border border-slate-100 rounded-container flex items-center justify-between">

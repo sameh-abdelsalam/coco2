@@ -30,6 +30,8 @@ export interface Actor {
   name: string
   approvedBy?: string
   reason?: string
+  /** On the API, the owner's PIN an employee typed; the server checks it. */
+  pin?: string
 }
 
 const flow = () => settingsStore.get('default')!.orderFlow
@@ -45,7 +47,7 @@ function guard(id: string, action: OrderActionId): { order?: FullOrder; error?: 
 /** Writes the change, then an approval line when an employee used the owner's PIN. */
 function commit(o: FullOrder, patch: Partial<FullOrder>, kind: OrderEvent['kind'], text: string, actor: Actor) {
   changeOrder(o.id, patch, { kind, text: `${text}${actor.reason ? ` - السبب: ${actor.reason}` : ''} (${actor.name})` })
-  if (actor.approvedBy) changeOrder(o.id, {}, { kind: 'approval', text: `وافق ${actor.approvedBy} على الإجراء بالرقم السري` })
+  if (actor.approvedBy) changeOrder(o.id, {}, { kind: 'approval', text: `وافق ${actor.approvedBy} على الإجراء بكود تطبيق المصادقة` })
 }
 
 /** The open cash-on-delivery line of an order in the collections page. */
@@ -223,12 +225,18 @@ export function markLost(id: string, input: { note: string } & Omit<LostRecord, 
   )
 }
 
-/** A closed order goes back to "new" (owner approval for employees). Stock is not touched until it is confirmed again. */
+/**
+ * A closed order goes back to "new" (owner approval for employees) and its confirmation starts over
+ * like a new order's: the old answer and send time are dropped (or the reply time would already be
+ * over), then the WhatsApp message goes out again when auto send is on. Stock is not touched until
+ * it is confirmed again.
+ */
 export function reopenOrder(id: string, actor: Actor): Result {
   const { order, error } = guard(id, 'reopen')
   if (!order) return error
   if (!actor.reason?.trim()) return 'اكتب سبب إعادة فتح الطلب.'
-  commit(order, { deliveryStatus: 'new', confirmedBy: undefined, cancelledBy: undefined }, 'delivery', 'أُعيد فتح الطلب', actor)
+  commit(order, { deliveryStatus: 'new', confirmedBy: undefined, cancelledBy: undefined, confirmation: undefined }, 'delivery', 'أُعيد فتح الطلب', actor)
+  startConfirmation(id)
 }
 
 /**

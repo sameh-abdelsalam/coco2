@@ -113,6 +113,8 @@ export interface IntegrationSettings {
 
 export interface Integration {
   id: string
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   kind: IntegrationKind
   name: string
   /** One line on the store card. */

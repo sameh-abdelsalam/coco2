@@ -88,6 +88,31 @@
   font-display: swap;
 }
 
+/* Vodafone (owner, 2026-11-27; licence confirmed): the Arabic file for Arabic letters, the English
+   file for Latin letters and digits. One weight only, so bold text is drawn bolder by the browser. */
+@font-face {
+  font-family: 'Vodafone';
+  src: url('/fonts/vodafone/vodafone-regular-ar.woff') format('woff');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: 'Vodafone';
+  src: url('/fonts/vodafone/vodafone-regular-en.woff') format('woff');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+0000-05FF, U+2000-206F, U+20A0-20CF, U+2100-214F;
+}
+
+/* The whole dashboard's font, in one place. To go back to Thmanyah, set --app-font to
+   "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif. */
+:root {
+  --app-font: "Vodafone", "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif;
+}
+
 /* Fallback & backwards-compatibility alias for flat-jooza -> Thmanyah Sans */
 @font-face {
   font-family: 'flat-jooza';
@@ -204,10 +229,16 @@ td,
 span,
 p,
 div,
+label,
+a,
+li,
+strong,
+b,
+small,
 code,
 pre,
 .font-mono {
-  font-family: "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif !important;
+  font-family: var(--app-font) !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -217,7 +248,7 @@ body {
   color: #17212F;
   min-height: 100vh;
   margin: 0;
-  font-family: "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif !important;
+  font-family: var(--app-font) !important;
 }
 
 h1,
@@ -226,13 +257,13 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: "Thmanyah Serif Text", "Thmanyah Sans", "flat-jooza", sans-serif !important;
+  font-family: var(--app-font) !important;
   color: #17212F;
   letter-spacing: -0.01em;
 }
 
 @theme inline {
-  --font-sans: 'Thmanyah Sans', 'flat-jooza', sans-serif;
+  --font-sans: var(--app-font);
   /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge */
   --radius-surface: 22px; /* large surfaces, primary cards, sections, dialogs, floating action bar */
   --radius-container: 14px; /* table containers, search fields, dropdowns, popovers */

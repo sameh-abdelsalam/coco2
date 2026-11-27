@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { integrationsStore } from '@/lib/integrations-store';
+import { saveAppSettings } from '@/lib/api/integrations-api';
 import { AppTile } from '@/components/payments/PaymentAppsPage';
 import { Field, FieldError, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, UnitInput, addRowBtnCls, inputCls } from '@/components/common/form';
 import { notify } from '@/lib/notify';
@@ -34,7 +35,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
   const isWallet = app.id === 'vodafone_cash';
   const accountsLabel = isWallet ? 'أرقام المحفظة' : 'أرقام أو عناوين انستا باي';
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const list: FieldErrors = {};
     const filled = accounts.map((a) => a.trim()).filter(Boolean);
     if (usesAccounts && enabled && filled.length === 0) (list.accounts ??= `أضف رقمًا واحدًا على الأقل في «${accountsLabel}» قبل تفعيل الطريقة.`);
@@ -45,15 +46,13 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
       scrollToFirstError();
       return;
     }
-    integrationsStore.update(app.id, {
-      enabled,
-      settings: {
-        ...(usesAccounts ? { accounts: filled.length ? filled : [''] } : {}),
-        prepaidDiscount: usesAccounts ? toNum(prepaidDiscount) : undefined,
-        extraFee: usesAccounts ? undefined : toNum(extraFee),
-        maxOrderValue: usesAccounts ? undefined : toNum(maxOrderValue),
-      },
+    const error = await saveAppSettings(app, enabled, {
+      ...(usesAccounts ? { accounts: filled.length ? filled : [''] } : {}),
+      prepaidDiscount: usesAccounts ? toNum(prepaidDiscount) : undefined,
+      extraFee: usesAccounts ? undefined : toNum(extraFee),
+      maxOrderValue: usesAccounts ? undefined : toNum(maxOrderValue),
     });
+    if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error });
     notify.success(`تم حفظ إعدادات ${app.name}`);
     navigate('/payments');
   };

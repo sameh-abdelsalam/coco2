@@ -12,6 +12,8 @@ export const CART_STATUSES: { id: CartStatus; label: string; color: string; soli
 
 export interface AbandonedCart {
   id: string
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   customerName: string
   phone: string
   items: OrderItem[]
@@ -30,7 +32,7 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString(
 
 const INITIAL_CARTS: AbandonedCart[] = [
   {
-    id: 'ac1', customerName: 'أحمد علي', phone: '01023520699', source: 'Meta Ads', lastActivity: hoursAgo(10), status: 'recovered_self', orderNumber: '#ORD-10414',
+    id: 'ac1', customerName: 'أحمد علي', phone: '01023520699', source: 'Meta Ads', lastActivity: hoursAgo(10), status: 'recovered_self', orderNumber: 'OR-10414',
     items: [{ name: 'نظارة شمسية بولارايزد', variant: 'أسود', quantity: 1, unitPrice: 690 }],
   },
   {
@@ -38,11 +40,11 @@ const INITIAL_CARTS: AbandonedCart[] = [
     items: [{ name: 'حقيبة ظهر ذكية', variant: 'رمادي', quantity: 1, unitPrice: 310 }],
   },
   {
-    id: 'ac3', customerName: 'يوسف إبراهيم', phone: '01287654321', source: 'TikTok', lastActivity: hoursAgo(1), status: 'recovered_whatsapp', orderNumber: '#ORD-10401',
+    id: 'ac3', customerName: 'يوسف إبراهيم', phone: '01287654321', source: 'TikTok', lastActivity: hoursAgo(1), status: 'recovered_whatsapp', orderNumber: 'OR-10401',
     items: [{ name: 'حقيبة ظهر ذكية', variant: 'رمادي', quantity: 1, unitPrice: 310 }],
   },
   {
-    id: 'ac4', customerName: 'رنا عادل', phone: '01033344455', source: 'Google', lastActivity: hoursAgo(5), status: 'recovered_whatsapp', orderNumber: '#ORD-10407',
+    id: 'ac4', customerName: 'رنا عادل', phone: '01033344455', source: 'Google', lastActivity: hoursAgo(5), status: 'recovered_whatsapp', orderNumber: 'OR-10407',
     items: [
       { name: 'فستان مخمل مطرز', variant: 'كحلي / M', quantity: 1, unitPrice: 2250 },
       { name: 'ساعة يد أوتوماتيك', variant: 'ذهبي', quantity: 1, unitPrice: 390 },
@@ -93,5 +95,5 @@ export const recoverySettingsStore = createCollection<RecoverySettings>([
   },
 ])
 
-/** No WhatsApp number is connected yet; the recovery switches stay off until one is. */
-export const WHATSAPP_CONNECTED = false
+/** Abandoned carts on the API (`/admin/carts`); the store front writes them. */
+export const remoteCarts = { store: abandonedCartsStore, path: '/carts' }

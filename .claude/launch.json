@@ -29,6 +29,29 @@
         "--strictPort"
       ],
       "port": 5180
+    },
+    {
+      "name": "koko-api",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "tools/dev-api.sh"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "admin-dashboard-api",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd apps/admin-dashboard && MSYS_NO_PATHCONV=1 VITE_API_URL=/api/v1 npm run dev -- --port 5190 --strictPort"
+      ],
+      "port": 5190
+    },
+    {
+      "name": "storefront",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps/storefront", "run", "dev"],
+      "port": 3000
     }
   ]
 }

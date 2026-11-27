@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log"
 	"math/rand/v2"
 	"sync"
 	"time"
@@ -22,6 +24,7 @@ type sendJob struct {
 	Phone string
 	Text  string
 	Ref   string
+	Poll  *pollSpec `json:"poll"` // optional: sent right after the text
 }
 
 // sender sends one store's messages one by one, like a person would:
@@ -31,6 +34,7 @@ type sender struct {
 	cfg  config
 	s    *session
 	pub  *publisher
+	poll func(id string, options []string, chat types.JID) // remembers a sent poll
 	jobs chan sendJob
 	done chan struct{}
 	once sync.Once
@@ -118,5 +122,29 @@ func (snd *sender) send(j sendJob) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// The answers as a poll. The text no longer lists the numbers, so if the poll fails a short line
+	// asking for 1, 2 or 3 goes instead (typed numbers are always read); the send still counts.
+	if j.Poll != nil && j.Poll.Question != "" && len(j.Poll.Options) >= 2 {
+		time.Sleep(time.Second + time.Duration(rand.Int64N(int64(time.Second))))
+		poll := cli.BuildPollCreation(j.Poll.Question, j.Poll.Options, 1)
+		if pr, err := cli.SendMessage(ctx, to, poll); err == nil {
+			if snd.poll != nil {
+				snd.poll(pr.ID, j.Poll.Options, to.ToNonAD())
+			}
+			keepPollSecret(ctx, cli, to, pr.ID, poll.GetMessageContextInfo().GetMessageSecret())
+		} else {
+			log.Printf("tenant %s: poll not sent: %v", snd.s.tenant, err)
+			_, _ = cli.SendMessage(ctx, to, &waE2E.Message{Conversation: proto.String(numbersFallback(j.Poll.Options))})
+		}
+	}
 	return resp.ID, nil
+}
+
+// numbersFallback asks for the answer by number when the poll could not be sent.
+func numbersFallback(options []string) string {
+	text := "*للرد اكتب رقمًا واحدًا:*"
+	for i, o := range options {
+		text += fmt.Sprintf("\n*%d*  %s", i+1, o)
+	}
+	return text
 }

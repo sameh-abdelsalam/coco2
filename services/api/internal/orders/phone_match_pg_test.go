@@ -1,0 +1,57 @@
+package orders
+
+import (
+	"context"
+	"testing"
+
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/testdb"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// A receipt whose sender is the customer's own mobile pays the waiting order with the exact amount,
+// without the customer typing the transaction number; another number or amount never does.
+func TestTransferMatchesByCustomerPhone(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o := newWalletOrder(t, s, tid, 21000) // customer 01098765432, 210 EGP
+
+	if in, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "vodafone_cash", Amount: 21000, Reference: "111111111111", SenderPhone: "01011111111"}); err != nil || in.OrderID != nil {
+		t.Fatalf("another number matched: %v %v", in.OrderID, err)
+	}
+	if in, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "vodafone_cash", Amount: 20000, Reference: "222222222222", SenderPhone: "+201098765432"}); err != nil || in.OrderID != nil {
+		t.Fatalf("another amount matched: %v %v", in.OrderID, err)
+	}
+	in, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "vodafone_cash", Amount: 21000, Reference: "333333333333", SenderPhone: "201098765432"})
+	if err != nil || in.OrderID == nil || *in.OrderID != o.ID {
+		t.Fatalf("customer's own number did not match: %v %v", in.OrderID, err)
+	}
+	if in.Number != "TR-1003" {
+		t.Fatalf("third transfer number: %q, want TR-1003", in.Number)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.Transfer == nil || got.Transfer.State != "matched" || got.Transfer.Reference != "333333333333" || got.PaymentStatus == "awaiting_transfer" {
+		t.Fatalf("order after match: %+v %s", got.Transfer, got.PaymentStatus)
+	}
+}
+
+// Every new order saves its customer once (by phone) and counts it as an open order.
+func TestOrderSavesItsCustomer(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	newWalletOrder(t, s, tid, 10000)
+	newWalletOrder(t, s, tid, 12000)
+	var n, open int
+	var name string
+	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COUNT(*), MAX(name), MAX(open_orders) FROM customers WHERE tenant_id = $1`, tid).Scan(&n, &name, &open)
+	})
+	if err != nil || n != 1 || name != "دينا" || open != 2 {
+		t.Fatalf("customers: count %d name %q open %d err %v", n, name, open, err)
+	}
+}

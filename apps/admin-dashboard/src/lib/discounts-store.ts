@@ -1,9 +1,12 @@
 import { createCollection } from '@/lib/collection'
+import { deleteRecords, saveRecord } from '@/lib/api/records'
 
 export type DiscountType = 'percent' | 'fixed'
 
 export interface Discount {
   id: string
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   /** What the customer types at checkout: English letters and digits, no spaces. */
   code: string
   type: DiscountType
@@ -76,3 +79,27 @@ export const countDiscountUse = (code: string) => {
   const d = discountsStore.getAll().find((x) => x.code === code)
   if (d) discountsStore.update(d.id, { used: d.used + 1 })
 }
+
+/** Discount codes on the API (`/admin/discounts`). Uses are counted by the server when an order is saved. */
+export const remoteDiscounts = { store: discountsStore, path: '/discounts' }
+
+/** Saves a new code or changes one; returns the error message, or undefined when saved. */
+export const saveDiscount = (existingId: string | undefined, data: Omit<Discount, 'id' | 'used'>) =>
+  saveRecord(remoteDiscounts, existingId, data, () => {
+    if (existingId) discountsStore.update(existingId, data)
+    else discountsStore.add({ id: `d_${Date.now()}`, used: 0, ...data })
+  })
+
+/** Turns codes on or off. */
+export async function setDiscountsActive(ids: string[], active: boolean) {
+  for (const id of ids) {
+    const d = discountsStore.get(id)
+    if (!d) continue
+    const { id: _id, used: _used, ...rest } = d
+    const error = await saveDiscount(id, { ...rest, active })
+    if (error) return error
+  }
+  return undefined
+}
+
+export const deleteDiscounts = (ids: string[]) => deleteRecords(remoteDiscounts, ids, () => discountsStore.remove(ids))

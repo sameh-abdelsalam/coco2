@@ -10,22 +10,13 @@ import (
 	"koko/services/api/internal/platform/httpx"
 )
 
-// PINChecker guards steps that need the owner's approval (auth.Handler.CheckOwnerPIN).
-type PINChecker interface {
-	CheckOwnerPIN(r *http.Request, pin string) error
-}
-
 // Handler serves the orders admin API (docs/04_API_CONTRACTS.md, section 3.1).
 type Handler struct {
 	store *Store
-	pins  PINChecker
 }
 
 // NewHandler returns the orders handler.
-func NewHandler(store *Store, pins PINChecker) *Handler { return &Handler{store: store, pins: pins} }
-
-// PINHeader carries the owner's PIN when an employee does a step that needs it.
-const PINHeader = "X-Owner-Pin"
+func NewHandler(store *Store) *Handler { return &Handler{store: store} }
 
 // Routes mounts the order endpoints under /api/v1/admin.
 func (h *Handler) Routes(r chi.Router) {
@@ -34,6 +25,13 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/orders/{id}", h.Get)
 	r.Put("/orders/{id}", h.Update)
 	r.Delete("/orders/{id}", h.Delete)
+	r.Post("/orders/{id}/actions/{action}", h.Action)
+	r.Post("/orders/bulk/status", h.BulkStatus)
+	r.Post("/orders/bulk/ship", h.BulkShip)
+	r.Post("/orders/{id}/transfer-reference", h.TransferReference)
+	r.Post("/orders/{id}/resend", h.Resend)
+	r.Get("/transfers/incoming", h.ListIncoming)
+	r.Post("/transfers/incoming", h.AddIncoming)
 }
 
 func actorName(r *http.Request) string {
@@ -43,7 +41,10 @@ func actorName(r *http.Request) string {
 
 func writeError(w http.ResponseWriter, err error) {
 	var ve *ValidationError
+	var se *StepError
 	switch {
+	case errors.As(err, &se):
+		httpx.Error(w, http.StatusUnprocessableEntity, "step_refused", se.Message, nil)
 	case errors.As(err, &ve):
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "راجع الحقول المطلوبة.", ve.Fields)
 	case errors.Is(err, ErrNotFound):
@@ -83,6 +84,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	h.record(r, "create", v.ID)
 	httpx.JSON(w, http.StatusCreated, map[string]any{"data": v, "message": "تم إنشاء الطلب"})
 }
 
@@ -101,8 +103,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	if err := h.pins.CheckOwnerPIN(r, r.Header.Get(PINHeader)); err != nil {
-		auth.WritePINError(w, err)
+	if !approvedOrOwner(w, r) {
 		return
 	}
 	if err := h.store.Delete(r.Context(), auth.TenantID(r), chi.URLParam(r, "id")); err != nil {
@@ -110,4 +111,157 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم حذف الطلب"})
+}
+
+// stepActor is who runs a step; when a team member runs a step that needs approval, the activity
+// log records the manager whose authenticator code approved it (managerauth gate).
+func (h *Handler) stepActor(w http.ResponseWriter, r *http.Request, needsPin bool) (Actor, bool) {
+	c, _ := auth.ClaimsFromContext(r.Context())
+	a := Actor{Name: c.Name}
+	if !needsPin {
+		return a, true
+	}
+	if !approvedOrOwner(w, r) {
+		return a, false
+	}
+	if c.Role != "owner" {
+		a.ApprovedBy = "المدير"
+		if ap, ok := auth.ApprovalFrom(r.Context()); ok && ap.ManagerName != "" {
+			a.ApprovedBy = ap.ManagerName // the manager whose code approved the step
+		}
+	}
+	return a, true
+}
+
+// Action runs one step on an order (POST /orders/{id}/actions/{action}).
+func (h *Handler) Action(w http.ResponseWriter, r *http.Request) {
+	action := chi.URLParam(r, "action")
+	var in ActionInput
+	if err := httpx.DecodeJSON(r, &in, 64<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	rule, _ := RuleOf(action)
+	actor, ok := h.stepActor(w, r, rule.NeedsPin)
+	if !ok {
+		return
+	}
+	v, err := h.store.RunAction(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), action, in, actor)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	h.record(r, action, v.ID)
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": v, "message": ActionDone[action]})
+}
+
+type bulkRequest struct {
+	OrderIDs     []string    `json:"orderIds"`
+	Action       string      `json:"action"`
+	Payload      ActionInput `json:"payload"`
+	Carrier      string      `json:"carrier"`
+	CarrierLabel string      `json:"carrierLabel"`
+}
+
+func decodeBulk(w http.ResponseWriter, r *http.Request) (bulkRequest, bool) {
+	var req bulkRequest
+	if err := httpx.DecodeJSON(r, &req, 256<<10); err != nil || len(req.OrderIDs) == 0 {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "اختر الطلبات أولًا.", nil)
+		return req, false
+	}
+	if len(req.OrderIDs) > 500 {
+		httpx.Error(w, http.StatusBadRequest, "too_many", "اختر 500 طلب على الأكثر في المرة الواحدة.", nil)
+		return req, false
+	}
+	return req, true
+}
+
+// BulkStatus applies one simple step to many orders (POST /orders/bulk/status).
+func (h *Handler) BulkStatus(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeBulk(w, r)
+	if !ok {
+		return
+	}
+	if !auth.Can(r.Context(), auth.StepPermission(req.Action)) {
+		auth.WriteNoPermission(w, auth.StepPermission(req.Action))
+		return
+	}
+	actor, _ := h.stepActor(w, r, false)
+	res, err := h.store.RunBulk(r.Context(), auth.TenantID(r), req.OrderIDs, req.Action, req.Payload, actor)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	h.record(r, req.Action, succeededIDs(res)...)
+	httpx.JSON(w, http.StatusOK, res)
+}
+
+// BulkShip hands many orders to one carrier (POST /orders/bulk/ship).
+func (h *Handler) BulkShip(w http.ResponseWriter, r *http.Request) {
+	req, ok := decodeBulk(w, r)
+	if !ok {
+		return
+	}
+	actor, _ := h.stepActor(w, r, false)
+	res, err := h.store.RunBulkShip(r.Context(), auth.TenantID(r), req.OrderIDs, req.Carrier, req.CarrierLabel, actor)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	h.record(r, "ship", succeededIDs(res)...)
+	httpx.JSON(w, http.StatusOK, res)
+}
+
+// TransferReference records the transaction number the customer gave (until the storefront exists,
+// the merchant types it from the customer's message).
+func (h *Handler) TransferReference(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Reference string `json:"reference"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 8<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	v, err := h.store.SubmitTransferReference(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req.Reference)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": v})
+}
+
+// AddIncoming saves a "money received" message from the merchant's phone and matches orders.
+func (h *Handler) AddIncoming(w http.ResponseWriter, r *http.Request) {
+	var in IncomingTransfer
+	if err := httpx.DecodeJSON(r, &in, 8<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	saved, err := h.store.AddIncomingTransfer(r.Context(), auth.TenantID(r), in)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{"data": saved})
+}
+
+// ListIncoming returns the phone's transfer messages, newest first.
+func (h *Handler) ListIncoming(w http.ResponseWriter, r *http.Request) {
+	list, err := h.store.ListIncomingTransfers(r.Context(), auth.TenantID(r))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+}
+
+// Resend creates the new order for a lost or damaged shipment (POST /orders/{id}/resend).
+func (h *Handler) Resend(w http.ResponseWriter, r *http.Request) {
+	actor, _ := h.stepActor(w, r, false)
+	v, err := h.store.ResendLost(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), actor)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{"data": v, "message": "أُنشئ طلب إعادة الإرسال"})
 }

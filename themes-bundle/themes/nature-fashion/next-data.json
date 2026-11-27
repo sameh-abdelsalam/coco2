@@ -1,0 +1,375 @@
+{
+ "props": {
+  "pageProps": {
+   "appSettings": {
+    "id": "71e7a36b-cbc4-4e9a-b253-9d9b222c1aa4",
+    "name": "nature-fashion",
+    "title": "BELLA FASHION",
+    "font": "Jost",
+    "primary_color": "#000000",
+    "secondary_color": "#000000",
+    "logo": "https://files.easy-orders.net/1779544436574935672.webp",
+    "icon": "https://files.easy-orders.net/1779544438416900203.webp",
+    "shipping_cost": 0,
+    "currency_symbol": "EGP",
+    "top_header_text": "",
+    "fb_pixel": "",
+    "tiktok_pixel": "",
+    "snap_pixel": "",
+    "ga": "",
+    "is_active": true,
+    "header_code": "",
+    "theme": "nature",
+    "lang": "en",
+    "meta_description": "",
+    "disable_auto_select_city": false,
+    "disable_auto_select_variant": false,
+    "max_order_items": 0,
+    "is_custom_theme": true,
+    "is_description_in_details": true,
+    "is_breadcrumbs_in_details": false
+   },
+   "currencyId": "1v4257d697z8499143jjz20288171djx07j98d95245z30jv32d1j0j6z6259x7x",
+   "hasError": false,
+   "themeSettings": {
+    "is_custom_theme": true,
+    "header_html": "\n<script type=\"application/json\" id=\"prestige-theme-runtime-config\">{\"animations\":\"1\",\"googleFontFamilies\":\"DM Sans, Almarai, Manrope, Montserrat, Nunito, Playfair Display, Instrument Sans\",\"googleFontWeights\":\"400;500;600;700\",\"fontFamilyPrimary\":\"DM Sans\",\"fontFamilyUi\":\"Manrope\",\"fontFamilyAlt\":\"Nunito\",\"fontFamilyDisplay\":\"Playfair Display\",\"fontFamilyArabic\":\"Almarai\",\"fontFamilyAnnounce\":\"DM Sans\",\"storeProductCardBackground\":\"#f7f7f7\",\"productCardSaleBadgeBg\":\"#e32c2b\",\"productCardSaleBadgeText\":\"#ffffff\",\"productCardCustomBadgeBg\":\"#4fa355\",\"productCardCustomBadgeText\":\"#ffffff\"}</script>\n\n<div class=\"ps-theme ps-theme-root\" style=\"--ps-store-sale-badge-bg: #e32c2b; --ps-store-sale-badge-text: #ffffff; --ps-store-custom-badge-bg: #4fa355; --ps-store-custom-badge-text: #ffffff;\">\n  \n  <header id=\"eo-header\" class=\"ps-header\">\n    <div class=\"ps-header-inner\">\n      <div class=\"ps-header-zone ps-header-zone--menu\" data-anim=\"fadeInRight\" data-seq=\"1\"><button id=\"eo-menu-btn\" class=\"ps-menu-btn\" type=\"button\" aria-label=\"Open menu\"><img src=\"https://files.easy-orders.net/1777884423237977559hamburger%20icon%20for%20phones%20header%20.svg\" alt=\"\" class=\"ps-menu-icon\" /></button></div>\n      <a href=\"/\" class=\"ps-logo ps-header-logo-main\" style=\"--ps-logo-img-h: 46px;\" aria-label=\"BELLA FASHION\" data-anim=\"zoomIn\" data-seq=\"0\"><img src=\"https://files.easy-orders.net/1779544190512329344.webp\" alt=\"BELLA FASHION\" /></a>\n      <nav class=\"ps-desktop-nav\" aria-label=\"Main navigation\" data-anim=\"fadeInDown\" data-seq=\"3\"><div class=\"ps-desktop-nav-inner\">\n        <a href=\"/collections/Blouses-Dresses\" class=\"ps-desktop-nav-link ps-nav-top-item\">Blouses &amp; Dresses</a><a href=\"/collections/Sports-Wear\" class=\"ps-desktop-nav-link ps-nav-top-item\">Sports Wear</a><a href=\"/collections/Hoodies\" class=\"ps-desktop-nav-link ps-nav-top-item\">Hoodies</a><a href=\"/collections/Sweatpants\" class=\"ps-desktop-nav-link ps-nav-top-item\">Sweatpants</a>\n        <div class=\"ps-nav-dropdown ps-nav-dropdown--pages ps-nav-top-item ps-nav-top-item--pages\"><button type=\"button\" class=\"ps-desktop-nav-link ps-nav-dropdown-trigger ps-nav-dropdown-trigger--btn\" aria-expanded=\"false\" aria-haspopup=\"true\" id=\"ps-header-pages-trigger\"><span>Pages</span><img src=\"https://files.easy-orders.net/1777885936858131198arrow%20down%20.svg\" alt=\"\" class=\"ps-nav-chevron ps-nav-chevron--pages\" width=\"12\" height=\"12\" /></button><div class=\"ps-nav-dropdown-panel ps-nav-dropdown-panel--pages\" role=\"menu\" aria-labelledby=\"ps-header-pages-trigger\"><ul class=\"ps-pages-dropdown-list\" role=\"none\"><li role=\"none\"><a href=\"/pages/shipping-policy\" class=\"ps-pages-dropdown-link\" role=\"menuitem\">Shipping Policy</a></li><li role=\"none\"><a href=\"/pages/refund-policy\" class=\"ps-pages-dropdown-link\" role=\"menuitem\">Return and Exchange Policy</a></li></ul></div></div>\n        <div class=\"ps-nav-dropdown ps-nav-dropdown--more ps-nav-top-item ps-nav-top-item--more\" hidden data-ps-nav-more><button type=\"button\" class=\"ps-desktop-nav-link ps-nav-dropdown-trigger ps-nav-dropdown-trigger--btn\" aria-expanded=\"false\" aria-haspopup=\"true\" id=\"ps-header-more-trigger\"><span>More</span><img src=\"https://files.easy-orders.net/1777885936858131198arrow%20down%20.svg\" alt=\"\" class=\"ps-nav-chevron ps-nav-chevron--pages\" width=\"12\" height=\"12\" /></button><div class=\"ps-nav-dropdown-panel ps-nav-dropdown-panel--more ps-nav-dropdown-panel--pages\" role=\"menu\" aria-labelledby=\"ps-header-more-trigger\"><ul class=\"ps-pages-dropdown-list ps-more-dropdown-list\" data-ps-nav-more-list role=\"none\"></ul></div></div>\n      </div></nav>\n      <div class=\"ps-header-tools\" data-anim=\"fadeInLeft\" data-seq=\"2\">\n        <a href=\"/search\" class=\"ps-icon-btn search-btn\" aria-label=\"Search\" data-eo=\"search-btn\"><img src=\"https://files.easy-orders.net/1777884423228231659search%20icon%20for%20prduct%20cards%20.svg\" alt=\"\" class=\"ps-icon-image\" width=\"22\" height=\"22\" /></a>\n        \n        <button type=\"button\" id=\"header-lang-btn\" class=\"lang-btn ps-u-visually-hidden\" onclick=\"this.dispatchEvent(new CustomEvent('lang-click',{bubbles:true,detail:{anchor:this}}))\">Language</button>\n        <button type=\"button\" class=\"ps-icon-btn cart-btn\" aria-label=\"Cart\" onclick=\"this.dispatchEvent(new CustomEvent('cart-click',{bubbles:true}))\"><img src=\"https://files.easy-orders.net/1777884423251467919cart.svg\" alt=\"\" class=\"ps-icon-image\" width=\"22\" height=\"22\" /><span id=\"header-cart-count\" class=\"ps-cart-count\" hidden aria-hidden=\"true\">0</span></button>\n      </div>\n    </div>\n  </header>\n  <div class=\"ps-theme-layout-spacer\" aria-hidden=\"true\"></div>\n  <div id=\"eo-mobile-overlay\" class=\"ps-mobile-overlay\"></div>\n  <aside id=\"eo-mobile-menu\" class=\"ps-mobile-menu\" aria-label=\"Mobile menu\"><div class=\"ps-mobile-menu__inner\"><div class=\"ps-mobile-top\"><a href=\"/\" class=\"ps-logo ps-mobile-logo\" aria-label=\"BELLA FASHION\"><img src=\"https://files.easy-orders.net/1779544190512329344.webp\" alt=\"BELLA FASHION\" /></a><button id=\"eo-mobile-close\" class=\"ps-mobile-close\" type=\"button\" aria-label=\"Close menu\"><img width=\"24\" height=\"24\" class=\"ps-close-icon\" aria-hidden=\"true\" src=\"https://files.easy-orders.net/1779102257874401432sx014.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\" /></button></div>\n    <nav class=\"ps-mobile-nav\" aria-label=\"Mobile navigation\"><div class=\"ps-mobile-nav-scroll\">\n      <a href=\"/collections/Blouses-Dresses\" class=\"ps-mobile-link\"><span>Blouses &amp; Dresses</span></a><a href=\"/collections/Sports-Wear\" class=\"ps-mobile-link\"><span>Sports Wear</span></a><a href=\"/collections/Hoodies\" class=\"ps-mobile-link\"><span>Hoodies</span></a><a href=\"/collections/Sweatpants\" class=\"ps-mobile-link\"><span>Sweatpants</span></a>\n      <div class=\"ps-mobile-accordion ps-mobile-accordion--pages\"><button class=\"ps-mobile-link ps-mobile-link--pages-row ps-accordion-trigger\" type=\"button\"><span class=\"ps-mobile-link__label\">Pages</span><img width=\"20\" height=\"20\" class=\"ps-mobile-pages-arrow\" aria-hidden=\"true\" src=\"https://files.easy-orders.net/1779102257880218891sx016.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\" /></button><div class=\"ps-accordion-panel\"><a href=\"/pages/shipping-policy\" class=\"ps-mobile-sublink\">Shipping Policy</a><a href=\"/pages/refund-policy\" class=\"ps-mobile-sublink\">Return and Exchange Policy</a></div></div>\n      <a href=\"/search\" class=\"ps-mobile-link ps-mobile-link--iconrow\" data-eo=\"search-btn\"><span>Search</span><img src=\"https://files.easy-orders.net/1777884423228231659search%20icon%20for%20prduct%20cards%20.svg\" alt=\"\" class=\"ps-mobile-row-icon\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" /></a>\n      <div id=\"header-lang-mobile\" class=\"ps-mobile-accordion ps-mobile-accordion--lang\"><button class=\"ps-mobile-link ps-mobile-link--pages-row ps-accordion-trigger\" type=\"button\"><span class=\"ps-mobile-link__label\">Language</span><img width=\"20\" height=\"20\" class=\"ps-mobile-pages-arrow\" aria-hidden=\"true\" src=\"https://files.easy-orders.net/1779102257880218891sx016.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\" /></button><div class=\"ps-accordion-panel\"><button type=\"button\" class=\"ps-mobile-sublink ps-mobile-sublink--btn lang-btn\" onclick=\"this.dispatchEvent(new CustomEvent('lang-click',{bubbles:true,detail:{anchor:this}}))\">Change language</button></div></div>\n    </div></nav></div></aside>\n</div>\n",
+    "theme_style": "https://files.easy-orders.net/1794826227823084493style.css",
+    "theme_script": "https://files.easy-orders.net/1794826228632252040script.js",
+    "palette": {
+     "ft_bg": "#EBE8E0",
+     "hd_bg": "",
+     "ann_bg": "",
+     "body_bg": "",
+     "ft_text": "#264A35",
+     "hd_text": "#264A35",
+     "ann_text": "",
+     "input_bg": "",
+     "body_text": "",
+     "buy_btn_bg": "",
+     "crt_btn_bg": "",
+     "input_text": "",
+     "buy_btn_text": "",
+     "crt_btn_text": "",
+     "input_border": "",
+     "buy_btn_border": "",
+     "crt_btn_border": "",
+     "checkout_form_bg": "",
+     "product_name_text": "",
+     "product_price_text": "",
+     "checkout_heading_text": "",
+     "product_sale_price_text": ""
+    },
+    "theme_data": {
+     "font_family_ui": "Manrope",
+     "pdp_pairs_well": [],
+     "font_family_alt": "Nunito",
+     "pdp_stock_pulse": true,
+     "pdp_trust_lines": [],
+     "header_cart_icon": "https://files.easy-orders.net/1777884423251467919cart.svg",
+     "sale_badge_label": "Save",
+     "footer_about_text": "We only carry designs we believe in ethically and aesthetically – original, authentic pieces that are made to last.",
+     "footer_contact_us": "Contact us",
+     "footer_powered_by": "Powered By",
+     "header_close_icon": "https://files.easy-orders.net/1777886670778456461close%20icon.svg",
+     "pdp_shipping_note": "",
+     "pdp_stock_message": "",
+     "font_family_arabic": "Almarai",
+     "footer_about_title": "About",
+     "footer_email_label": "Email",
+     "footer_phone_label": "Phone",
+     "footer_quick_links": "Shop",
+     "header_search_icon": "https://files.easy-orders.net/1777884423228231659search%20icon%20for%20prduct%20cards%20.svg",
+     "reviews_count_word": "reviews",
+     "font_family_display": "Playfair Display",
+     "font_family_primary": "DM Sans",
+     "font_google_weights": "400;500;600;700",
+     "footer_about_button": "Learn more",
+     "font_family_announce": "DM Sans",
+     "font_google_families": "DM Sans, Almarai, Manrope, Montserrat, Nunito, Playfair Display, Instrument Sans",
+     "footer_about_page_id": "",
+     "footer_address_label": "Address",
+     "header_hamburger_icon": "https://files.easy-orders.net/1777884423237977559hamburger%20icon%20for%20phones%20header%20.svg",
+     "reviews_empty_message": "No reviews yet.",
+     "thanks_title_fallback": "Thank you!",
+     "categories_items_label": "items",
+     "pdp_pairs_well_heading": "Pairs well with",
+     "reviews_anonymous_name": "Customer",
+     "categories_header_title": "Natural self care products",
+     "enable_theme_animations": true,
+     "footer_customer_support": "Pages",
+     "footer_subscribe_emails": "Subscribe to Our Newsletter",
+     "header_language_options": [],
+     "header_nav_chevron_icon": "https://files.easy-orders.net/1777884423218668962arrow%20for%20categories.svg",
+     "header_pages_menu_label": "Pages",
+     "reviews_load_more_label": "Load more reviews",
+     "reviews_read_more_label": "...Read more",
+     "reviews_show_less_label": "Show less",
+     "footer_email_placeholder": "Enter your email address",
+     "reviews_heading_fallback": "All Reviews",
+     "thanks_subtitle_fallback": "Your order has been received.",
+     "header_pages_chevron_icon": "https://files.easy-orders.net/1777885936858131198arrow%20down%20.svg",
+     "product_card_choose_label": "",
+     "categories_header_subtitle": "Care For Your Skin",
+     "grid_products_header_title": "",
+     "header_language_menu_label": "Language",
+     "list_products_header_title": "New Arrivals",
+     "product_card_sale_badge_bg": "#e32c2b",
+     "product_card_show_swatches": true,
+     "reviews_avatar_placeholder": "?",
+     "reviews_share_cta_fallback": "Share your review",
+     "thanks_confirmation_prefix": "The order confirmation has been sent to",
+     "footer_payment_custom_image": "",
+     "grid_products_view_all_label": "Shop All Products",
+     "list_products_card_cta_label": "Shop this product",
+     "product_card_custom_badge_bg": "#4fa355",
+     "product_card_sale_badge_text": "#ffffff",
+     "product_card_search_icon_url": "https://files.easy-orders.net/1777960580107194333search%20icon%20for%20prduct%20cards%20.svg",
+     "grid_products_header_subtitle": "",
+     "list_products_header_subtitle": "Best seller product",
+     "store_product_card_background": "#f7f7f7",
+     "categories_carousel_next_label": "Next categories",
+     "categories_carousel_prev_label": "Previous categories",
+     "categories_section_description": "Thoughtfully chosen routines and essentials to care for your skin every day.",
+     "header_language_fallback_label": "Change language",
+     "header_pages_mobile_arrow_icon": "https://files.easy-orders.net/1777886349676015118arrow%20right.svg",
+     "product_card_custom_badge_text": "#ffffff",
+     "footer_subscribe_newsletter_btn": "Subscribe to Newsletter",
+     "grid_products_quick_add_icon_url": "",
+     "grid_products_view_all_arrow_url": "https://files.easy-orders.net/1773832247629050805.webp",
+     "featured_products_header_subtitle": "Shop",
+     "grid_products_choose_options_label": "Choose options",
+     "featured_products_banner_description": "Discover our handpicked products designed for everyday style and comfort."
+    },
+    "theme_config": {
+     "footer": {
+      "logo": "https://files.easy-orders.net/1779544235770547801.webp",
+      "pages": [
+       {
+        "id": "cd04370b-3b06-473d-ae55-559670ff686f"
+       },
+       {
+        "id": "fdc0b499-b6ca-4121-93b8-0ffd7730a844"
+       },
+       {
+        "id": "0bb7aa6e-ebeb-4ba0-be26-88ae4c031d77"
+       },
+       {
+        "id": "23420bb6-8603-48c9-996b-0622538b70e9"
+       }
+      ],
+      "social": [
+       {
+        "url": "#",
+        "type": "facebook"
+       },
+       {
+        "url": "#",
+        "type": "instagram"
+       },
+       {
+        "url": "#",
+        "type": "twitter"
+       },
+       {
+        "url": "#",
+        "type": "linkedin"
+       },
+       {
+        "url": "#",
+        "type": "tiktok"
+       },
+       {
+        "url": "#",
+        "type": "youtube"
+       },
+       {
+        "url": "#",
+        "type": "snapchat"
+       },
+       {
+        "url": "#",
+        "type": "whatsapp"
+       }
+      ],
+      "categories": [
+       {
+        "id": "3a0bdb35-22fa-4dc8-b9ee-6a9095b0e3cc"
+       },
+       {
+        "id": "8103f443-3ffc-48d0-b639-6dde12ddb9a8"
+       },
+       {
+        "id": "7ba74714-bef1-49d2-bdf9-e85aefb53573"
+       },
+       {
+        "id": "bdad02de-63f6-4601-88ae-c2f6adddecb4"
+       }
+      ],
+      "payment_img": "https://files.easy-orders.net/1779544242863477871.webp",
+      "is_use_config": true
+     },
+     "header": {
+      "logo": "https://files.easy-orders.net/1779544190512329344.webp",
+      "links": [
+       {
+        "id": "3a0bdb35-22fa-4dc8-b9ee-6a9095b0e3cc",
+        "type": "category"
+       },
+       {
+        "id": "8103f443-3ffc-48d0-b639-6dde12ddb9a8",
+        "type": "category"
+       },
+       {
+        "id": "7ba74714-bef1-49d2-bdf9-e85aefb53573",
+        "type": "category"
+       },
+       {
+        "id": "bdad02de-63f6-4601-88ae-c2f6adddecb4",
+        "type": "category"
+       },
+       {
+        "id": "cd04370b-3b06-473d-ae55-559670ff686f",
+        "type": "page"
+       },
+       {
+        "id": "fdc0b499-b6ca-4121-93b8-0ffd7730a844",
+        "type": "page"
+       }
+      ],
+      "is_use_config": true
+     },
+     "palette": {
+      "ft_bg": "#EBE8E0",
+      "hd_bg": "",
+      "ann_bg": "",
+      "body_bg": "",
+      "ft_text": "#264A35",
+      "hd_text": "#264A35",
+      "ann_text": "",
+      "input_bg": "",
+      "body_text": "",
+      "buy_btn_bg": "",
+      "crt_btn_bg": "",
+      "input_text": "",
+      "buy_btn_text": "",
+      "crt_btn_text": "",
+      "input_border": "",
+      "buy_btn_border": "",
+      "crt_btn_border": "",
+      "checkout_form_bg": "",
+      "product_name_text": "",
+      "product_price_text": "",
+      "checkout_heading_text": "",
+      "product_sale_price_text": ""
+     },
+     "theme_data": {
+      "font_family_ui": "Manrope",
+      "pdp_pairs_well": [],
+      "font_family_alt": "Nunito",
+      "pdp_stock_pulse": true,
+      "pdp_trust_lines": [],
+      "header_cart_icon": "https://files.easy-orders.net/1777884423251467919cart.svg",
+      "sale_badge_label": "Save",
+      "footer_about_text": "We only carry designs we believe in ethically and aesthetically – original, authentic pieces that are made to last.",
+      "footer_contact_us": "Contact us",
+      "footer_powered_by": "Powered By",
+      "header_close_icon": "https://files.easy-orders.net/1777886670778456461close%20icon.svg",
+      "pdp_shipping_note": "",
+      "pdp_stock_message": "",
+      "font_family_arabic": "Almarai",
+      "footer_about_title": "About",
+      "footer_email_label": "Email",
+      "footer_phone_label": "Phone",
+      "footer_quick_links": "Shop",
+      "header_search_icon": "https://files.easy-orders.net/1777884423228231659search%20icon%20for%20prduct%20cards%20.svg",
+      "reviews_count_word": "reviews",
+      "font_family_display": "Playfair Display",
+      "font_family_primary": "DM Sans",
+      "font_google_weights": "400;500;600;700",
+      "footer_about_button": "Learn more",
+      "font_family_announce": "DM Sans",
+      "font_google_families": "DM Sans, Almarai, Manrope, Montserrat, Nunito, Playfair Display, Instrument Sans",
+      "footer_about_page_id": "",
+      "footer_address_label": "Address",
+      "header_hamburger_icon": "https://files.easy-orders.net/1777884423237977559hamburger%20icon%20for%20phones%20header%20.svg",
+      "reviews_empty_message": "No reviews yet.",
+      "thanks_title_fallback": "Thank you!",
+      "categories_items_label": "items",
+      "pdp_pairs_well_heading": "Pairs well with",
+      "reviews_anonymous_name": "Customer",
+      "categories_header_title": "Natural self care products",
+      "enable_theme_animations": true,
+      "footer_customer_support": "Pages",
+      "footer_subscribe_emails": "Subscribe to Our Newsletter",
+      "header_language_options": [],
+      "header_nav_chevron_icon": "https://files.easy-orders.net/1777884423218668962arrow%20for%20categories.svg",
+      "header_pages_menu_label": "Pages",
+      "reviews_load_more_label": "Load more reviews",
+      "reviews_read_more_label": "...Read more",
+      "reviews_show_less_label": "Show less",
+      "footer_email_placeholder": "Enter your email address",
+      "reviews_heading_fallback": "All Reviews",
+      "thanks_subtitle_fallback": "Your order has been received.",
+      "header_pages_chevron_icon": "https://files.easy-orders.net/1777885936858131198arrow%20down%20.svg",
+      "product_card_choose_label": "",
+      "categories_header_subtitle": "Care For Your Skin",
+      "grid_products_header_title": "",
+      "header_language_menu_label": "Language",
+      "list_products_header_title": "New Arrivals",
+      "product_card_sale_badge_bg": "#e32c2b",
+      "product_card_show_swatches": true,
+      "reviews_avatar_placeholder": "?",
+      "reviews_share_cta_fallback": "Share your review",
+      "thanks_confirmation_prefix": "The order confirmation has been sent to",
+      "footer_payment_custom_image": "",
+      "grid_products_view_all_label": "Shop All Products",
+      "list_products_card_cta_label": "Shop this product",
+      "product_card_custom_badge_bg": "#4fa355",
+      "product_card_sale_badge_text": "#ffffff",
+      "product_card_search_icon_url": "https://files.easy-orders.net/1777960580107194333search%20icon%20for%20prduct%20cards%20.svg",
+      "grid_products_header_subtitle": "",
+      "list_products_header_subtitle": "Best seller product",
+      "store_product_card_background": "#f7f7f7",
+      "categories_carousel_next_label": "Next categories",
+      "categories_carousel_prev_label": "Previous categories",
+      "categories_section_description": "Thoughtfully chosen routines and essentials to care for your skin every day.",
+      "header_language_fallback_label": "Change language",
+      "header_pages_mobile_arrow_icon": "https://files.easy-orders.net/1777886349676015118arrow%20right.svg",
+      "product_card_custom_badge_text": "#ffffff",
+      "footer_subscribe_newsletter_btn": "Subscribe to Newsletter",
+      "grid_products_quick_add_icon_url": "",
+      "grid_products_view_all_arrow_url": "https://files.easy-orders.net/1773832247629050805.webp",
+      "featured_products_header_subtitle": "Shop",
+      "grid_products_choose_options_label": "Choose options",
+      "featured_products_banner_description": "Discover our handpicked products designed for everyday style and comfort."
+     },
+     "announcement_bar": {
+      "is_use_config": false
+     }
+    },
+    "is_description_in_details": true,
+    "is_breadcrumbs_in_details": false
+   },
+   "homeSections": {
+    "slider_template": "{% comment %}\n  Hero — ديسكتوب: translate + clone loop من script.js (تصحيح موضع عند إغلاق الدورة حتى لا تقفز الشريحة عكس اتجاه التمرير). موبايل: scroll-snap + نفس شكل المؤشرات (pill / نقاط) + autoplay عبر data-autoplay.\n  Styling: `style.css` تحت SCOPE: SLIDER.\n{% endcomment %}\n{% assign hero_slides = slides %}\n{% if hero_slides == blank or hero_slides.size == 0 %}\n  {% if theme_data.hero_slides != blank and theme_data.hero_slides.size > 0 %}\n    {% assign hero_slides = theme_data.hero_slides %}\n  {% endif %}\n{% endif %}\n\n{% if hero_slides != blank and hero_slides.size > 0 %}\n<section\n  class=\"ps-slider ps-slider--under-nav ps-u-w-100 ps-u-relative ps-sr-scope\"\n  data-ps-peek-slider\n  data-autoplay=\"3000\"\n  data-anim=\"zoomIn\"\n  data-seq=\"0\"\n>\n  <div class=\"ps-slider-viewport ps-u-relative ps-u-w-100 ps-u-overflow-hidden\">\n    <div class=\"ps-slider-track ps-u-flex-row\">\n      {% for slide in hero_slides %}\n        <article\n          class=\"ps-slider-slide ps-u-flex-shrink-0 ps-u-overflow-hidden{% if forloop.first %} ps-active{% endif %}\"\n          data-ps-slide\n          aria-roledescription=\"slide\"\n          aria-label=\"{{ forloop.index }} / {{ hero_slides.size }}\"\n        >\n          <div class=\"ps-slider-slide-media\">\n            {% if slide.url != blank %}\n              <a href=\"{{ slide.url }}\" class=\"ps-slider-slide-link\">\n                <picture>\n                  {% if slide.mobile_image != blank %}\n                    <source media=\"(max-width: 768px)\" srcset=\"{{ slide.mobile_image }}\" />\n                  {% endif %}\n                  <img\n                    src=\"{{ slide.image }}\"\n                    alt=\"{{ slide.alt }}\"\n                    draggable=\"false\"\n                    loading=\"{% if forloop.first %}eager{% else %}lazy{% endif %}\"\n                    decoding=\"async\"\n                  />\n                </picture>\n              </a>\n            {% else %}\n              <div class=\"ps-slider-slide-link ps-slider-slide-link--static\">\n                <picture>\n                  {% if slide.mobile_image != blank %}\n                    <source media=\"(max-width: 768px)\" srcset=\"{{ slide.mobile_image }}\" />\n                  {% endif %}\n                  <img\n                    src=\"{{ slide.image }}\"\n                    alt=\"{{ slide.alt }}\"\n                    draggable=\"false\"\n                    loading=\"{% if forloop.first %}eager{% else %}lazy{% endif %}\"\n                    decoding=\"async\"\n                  />\n                </picture>\n              </div>\n            {% endif %}\n          </div>\n        </article>\n      {% endfor %}\n    </div>\n  </div>\n\n  {% if hero_slides.size > 1 %}\n    <div class=\"ps-slider-indicators ps-u-flex-center\" role=\"tablist\" aria-label=\"Slides\">\n      {% for slide in hero_slides %}\n        <button\n          class=\"ps-slider-indicator{% if forloop.first %} ps-active{% endif %}\"\n          type=\"button\"\n          data-slide-index=\"{{ forloop.index0 }}\"\n          aria-label=\"Go to slide {{ forloop.index }}\"\n          aria-current=\"{% if forloop.first %}true{% else %}false{% endif %}\"\n        >\n          <span class=\"ps-u-sr-only\">{{ forloop.index }} / {{ hero_slides.size }}</span>\n          <span class=\"ps-slider-ind-line\" aria-hidden=\"true\">\n            <span class=\"ps-slider-ind-progress\"></span>\n          </span>\n        </button>\n      {% endfor %}\n    </div>\n  {% endif %}\n</section>\n{% endif %}\n",
+    "categories_template": "{% if categories and categories.size > 0 %}\n{% comment %}Defaults match schema.json when theme_data keys are missing (e.g. live store before first save).{% endcomment %}\n{% assign _cat_kicker = theme_data.categories_header_subtitle | default: 'Care For Your Skin' | strip %}\n{% assign _cat_heading = theme_data.categories_header_title | default: 'Natural self care products' | strip %}\n{% assign _cat_desc = theme_data.categories_section_description | default: 'Thoughtfully chosen routines and essentials to care for your skin every day.' | strip %}\n{% assign _cat_items_word = theme_data.categories_items_label | default: 'items' | strip %}\n<div\n  class=\"category-section-wrapper ab-categories-section ps-sr-scope\"\n  data-ps-cat-showcase\n>\n  <div class=\"category-section-inner\">\n    <div class=\"category-info-col\">\n      {% if _cat_kicker != blank %}\n        <p class=\"category-info-col__kicker\" data-anim=\"fadeInDown\" data-seq=\"0\">{{ _cat_kicker }}</p>\n      {% endif %}\n      {% if _cat_heading != blank %}\n        <h2 class=\"category-info-col__title\" data-anim=\"fadeInUp\" data-seq=\"1\">{{ _cat_heading }}</h2>\n      {% endif %}\n      {% if _cat_desc != blank %}\n        <p class=\"category-info-col__desc\" data-anim=\"fadeInLeft\" data-seq=\"2\">{{ _cat_desc }}</p>\n      {% endif %}\n      <div class=\"category-info-col__nav\" data-anim=\"fadeInRight\" data-seq=\"3\">\n        <button\n          type=\"button\"\n          class=\"category-carousel-btn category-carousel-btn--prev\"\n          data-ps-cat-prev\n          aria-label=\"{{ theme_data.categories_carousel_prev_label | default: 'Previous categories' | escape }}\"\n        >\n          <img width=\"20\" height=\"20\" aria-hidden=\"true\" src=\"https://files.easy-orders.net/1779102257840307309sx002.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\" />\n\n\n        </button>\n        <button\n          type=\"button\"\n          class=\"category-carousel-btn category-carousel-btn--next\"\n          data-ps-cat-next\n          aria-label=\"{{ theme_data.categories_carousel_next_label | default: 'Next categories' | escape }}\"\n        >\n          <img width=\"20\" height=\"20\" aria-hidden=\"true\" src=\"https://files.easy-orders.net/1779102257840643640sx003.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\" />\n\n\n        </button>\n      </div>\n    </div>\n    <div class=\"category-slider-col\">\n      <div\n        class=\"category-carousel-track\"\n        data-ps-cat-carousel\n        tabindex=\"0\"\n      >\n        {% for category in categories %}\n          <article class=\"category-card\" data-anim=\"cycle\" data-cycle=\"{{ forloop.index0 }}\" data-seq=\"{{ forloop.index0 }}\">\n            <a class=\"category-card__link\" href=\"/collections/{{ category.slug }}\">\n              <div class=\"category-card__media\">\n                <img\n                  class=\"category-card__img\"\n                  src=\"{{ category.thumb }}\"\n                  alt=\"{{ category.name }}\"\n                  loading=\"lazy\"\n                  decoding=\"async\"\n                />\n              </div>\n              <div class=\"category-card__info\">\n                <h3 class=\"category-card__name\">{{ category.name }}</h3>\n                {% assign _n = category.products_count | default: category.product_count | default: category.total_products %}\n                {% if _n != blank %}\n                  <p class=\"category-card__count\">{{ _n }} {{ _cat_items_word }}</p>\n                {% endif %}\n                <span class=\"category-card__arrow\" aria-hidden=\"true\">\n                  <img width=\"24\" height=\"24\" src=\"https://files.easy-orders.net/1779102257841215142sx004.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\" />\n\n\n                </span>\n              </div>\n            </a>\n          </article>\n        {% endfor %}\n      </div>\n    </div>\n  </div>\n</div>\n{% endif %}\n",
+    "list_template": "<section class=\"ps-plist ps-plist--split-showcase ps-sr-scope{% if products and products.size > 1 %} ps-plist-split-showcase--nav{% endif %}\" data-ps-plist data-ps-plist-split data-ps-plist-showcase>\n  {% assign _pc_search = theme_data.product_card_search_icon_url | strip | default: 'https://files.easy-orders.net/1777960580107194333search%20icon%20for%20prduct%20cards%20.svg' %}\n  {% assign _pc_ch1 = theme_data.product_card_choose_label | default: '' | strip %}\n  {% if _pc_ch1 != blank %}\n    {% assign _pc_choose = _pc_ch1 %}\n  {% else %}\n    {% assign _pc_choose = theme_data.grid_products_choose_options_label | default: add | default: 'Choose options' | strip %}\n  {% endif %}\n  {% assign _plist_cta = theme_data.list_products_card_cta_label | strip %}\n  {% if _plist_cta == blank %}\n    {% assign _plist_cta = 'Shop this product' %}\n  {% endif %}\n  {% assign _plist_name_limit = 48 %}\n  {% assign plist_slide_total = 0 %}\n  {% if products %}\n    {% assign plist_slide_total = products.size %}\n    {% if plist_slide_total > 10 %}\n      {% assign plist_slide_total = 10 %}\n    {% endif %}\n  {% endif %}\n\n  {% if section_title != blank %}\n    <div class=\"ps-plist-split__title-bar\">\n      <h2 class=\"ps-plist-title ps-plist-title--split\" data-anim=\"fadeInDown\" data-seq=\"0\">{{ section_title }}</h2>\n    </div>\n  {% elsif products and products.size > 1 %}\n    <div class=\"ps-plist-split__title-bar ps-plist-split__title-bar--empty\" aria-hidden=\"true\"></div>\n  {% endif %}\n\n  <div class=\"ps-plist-carousel-col ps-plist-split__slider-col\">\n    <div class=\"ps-plist-carousel-track\" data-ps-plist-carousel tabindex=\"0\" dir=\"ltr\">\n      {% for product in products limit: 8 %}\n        {% assign color_variation = product.variations | where: \"type\", \"color\" | first %}\n        {% assign image_variation = product.variations | where: \"type\", \"image\" | first %}\n        {% assign hover_image = \"\" %}\n        {% if product.gallery and product.gallery.size > 1 %}\n          {% assign hover_image = product.gallery[1].thumbnail %}\n        {% elsif product.gallery and product.gallery.size > 0 %}\n          {% if product.gallery[0].thumbnail != product.thumb %}\n            {% assign hover_image = product.gallery[0].thumbnail %}\n          {% endif %}\n        {% endif %}\n        {% if hover_image == \"\" and product.images and product.images.size > 1 %}\n          {% assign hover_image = product.images[1] %}\n        {% elsif hover_image == \"\" and product.images and product.images.size > 0 and product.images[0] != product.thumb %}\n          {% assign hover_image = product.images[0] %}\n        {% endif %}\n        {% assign _plist_desc = product.description | strip_html | strip %}\n        {% if _plist_desc == blank %}\n          {% assign _plist_desc = product.product_theme_data.small_description | strip_html | strip %}\n        {% endif %}\n        {% if _plist_desc != blank %}\n          {% assign _plist_desc = _plist_desc | truncate: 200, '...' %}\n        {% endif %}\n\n        {% liquid\n          assign has_variations = false\n          if product.variations and product.variations.size > 0\n            assign has_variations = true\n          endif\n          assign qty = product.quantity | plus: 0\n          assign show_card_cta = false\n          assign use_quick_view = false\n          if has_variations\n            assign show_card_cta = true\n            assign use_quick_view = true\n          elsif product.disable_orders_for_no_stock\n            if qty >= 1\n              assign show_card_cta = true\n              assign use_quick_view = false\n            endif\n          else\n            assign show_card_cta = true\n            assign use_quick_view = false\n          endif\n        %}\n\n        <article class=\"ps-plist-carousel-slide ps-plist-card ps-plist-card--split ps-store-card\" data-ps-plist-card data-anim=\"cycle\" data-cycle=\"{{ forloop.index0 }}\" data-seq=\"{{ forloop.index0 }}\">\n          <a href=\"/products/{{ product.slug }}\" class=\"ps-plist-split__card-link\" draggable=\"false\">\n          <div class=\"ps-plist-split__thumbnail\">\n            {% assign _card_custom_badge = product.product_theme_data.custom_badge_title | strip %}\n            {% assign _card_on_sale = false %}\n            {% if product.sale_price and product.sale_price < product.price %}\n              {% assign _card_on_sale = true %}\n              {% assign discount = product.price | minus: product.sale_price | times: 100 | divided_by: product.price | floor %}\n            {% endif %}\n            {% if _card_on_sale or _card_custom_badge != blank %}\n              <div class=\"ps-store-card-badges\">\n                {% if _card_on_sale %}\n                  <span class=\"ps-store-card-badge ps-sale-badge\">-{{ discount }}%</span>\n                {% endif %}\n                {% if _card_custom_badge != blank %}\n                  {% assign _ptd = product.product_theme_data %}\n                  {% assign _badge_bg = _ptd.custom_badge_bg | default: _ptd.custom_badge_background | strip %}\n                  {% assign _badge_text = _ptd.custom_badge_text | default: _ptd.custom_badge_color | strip %}\n                  <span class=\"ps-store-card-badge ps-product-custom-badge\"{% if _badge_bg != blank or _badge_text != blank %} style=\"{% if _badge_bg != blank %}--ps-product-custom-badge-bg: {{ _badge_bg }};{% endif %}{% if _badge_text != blank %}--ps-product-custom-badge-text: {{ _badge_text }};{% endif %}\"{% endif %}>{{ _card_custom_badge }}</span>\n                {% endif %}\n              </div>\n            {% endif %}\n            <div class=\"ps-plist-split__media-wrapper\">\n              <div class=\"ps-plist-split__aspect\">\n                <div class=\"ps-plist-media\">\n                  <img class=\"ps-plist-img-primary\" src=\"{{ product.thumb }}\" alt=\"{{ product.name }}\" loading=\"lazy\" draggable=\"false\" />\n                  {% if hover_image != \"\" and hover_image != product.thumb %}\n                    <img class=\"ps-plist-img-hover\" src=\"{{ hover_image }}\" alt=\"{{ product.name }}\" loading=\"lazy\" draggable=\"false\" />\n                  {% endif %}\n                  {% if show_card_cta %}\n                    <button\n                      type=\"button\"\n                      class=\"ps-card-qview\"\n                      aria-label=\"Quick view\"\n                      onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                    >\n                      <img src=\"{{ _pc_search }}\" alt=\"\" class=\"ps-card-qview-img\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" />\n                    </button>\n                    {% if use_quick_view %}\n                      <button\n                        type=\"button\"\n                        class=\"ps-card-choose ps-product-quick-add\"\n                        aria-label=\"{{ _pc_choose }}\"\n                        onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                      >\n                        {{ _pc_choose }}\n                      </button>\n                      <button\n                        type=\"button\"\n                        class=\"ps-card-mcart ps-product-quick-add\"\n                        aria-label=\"Quick view\"\n                        onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                      >\n                        <img src=\"{{ theme_data.header_cart_icon | strip | default: 'https://files.easy-orders.net/1777884423251467919cart.svg' }}\" alt=\"\" class=\"ps-icon-image ps-card-mcart-icon\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" />\n                      </button>\n                    {% else %}\n                      <button\n                        type=\"button\"\n                        class=\"ps-card-choose ps-product-quick-add\"\n                        aria-label=\"{{ _pc_choose }}\"\n                        onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                      >\n                        {{ _pc_choose }}\n                      </button>\n                      <button\n                        type=\"button\"\n                        class=\"ps-card-mcart ps-product-quick-add\"\n                        aria-label=\"Add to cart\"\n                        onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                      >\n                        <img src=\"{{ theme_data.header_cart_icon | strip | default: 'https://files.easy-orders.net/1777884423251467919cart.svg' }}\" alt=\"\" class=\"ps-icon-image ps-card-mcart-icon\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" />\n                      </button>\n                    {% endif %}\n                  {% elsif product.disable_orders_for_no_stock and has_variations == false and qty < 1 %}\n                    <span class=\"ps-plist-stock-badge\" role=\"status\">{{ theme_data.out_of_stock_card_label | strip | default: \"Out of stock\" }}</span>\n                  {% endif %}\n                </div>\n              </div>\n            </div>\n          </div>\n\n          <div class=\"ps-plist-split__body\">\n          {% if category and category.name %}\n            <p class=\"ps-plist-split__type\">{{ category.name }}</p>\n          {% elsif product.type != blank %}\n            <p class=\"ps-plist-split__type\">{{ product.type }}</p>\n          {% endif %}\n          {% assign _plist_name = product.name | strip %}\n          {% assign _plist_name_len = _plist_name | size %}\n          {% if _plist_name_len > _plist_name_limit %}\n            {% assign _plist_name_chars = _plist_name_limit | minus: 3 %}\n            {% assign _plist_name = _plist_name | slice: 0, _plist_name_chars | append: '...' %}\n          {% endif %}\n          <h3 class=\"ps-plist-split__heading\">\n            <span class=\"ps-plist-name ps-plist-split__title\" title=\"{{ product.name | escape }}\">{{ _plist_name }}</span>\n          </h3>\n          <div class=\"ps-plist-split__price ps-plist-price-row ps-plist-split__prices\">\n            {% if product.sale_price and product.sale_price < product.price %}\n              <span class=\"ps-plist-price-current ps-plist-split__price-sale\">{{ product.sale_price }} {{ currency }}</span>\n              <span class=\"ps-plist-price-old\">{{ product.price }} {{ currency }}</span>\n            {% else %}\n              <span class=\"ps-plist-price-current ps-plist-split__price-regular\">{{ product.price }} {{ currency }}</span>\n            {% endif %}\n          </div>\n          {% if _plist_desc != blank %}\n            <div class=\"ps-plist-split__description rte\">\n              <div class=\"ps-plist-split__text-limit\">\n                <p class=\"ps-plist-split__desc\">{{ _plist_desc }}</p>\n              </div>\n            </div>\n          {% endif %}\n          <div class=\"ps-plist-split__view-details\">\n            <span class=\"ps-plist-split__cta ps-plist-split__btn-primary\">{{ _plist_cta }}</span>\n          </div>\n          {% unless theme_data.product_card_show_swatches == false %}\n            {% assign swatch_total = 0 %}\n            {% if color_variation and color_variation.props %}\n              {% assign swatch_total = color_variation.props.size %}\n            {% elsif image_variation and image_variation.props %}\n              {% assign swatch_total = image_variation.props.size %}\n            {% endif %}\n            {% if swatch_total > 0 %}\n            <div class=\"ps-pgrid-swatches ps-plist-split__swatches\">\n              {% if color_variation and color_variation.props %}\n                {% for prop in color_variation.props limit: 6 %}\n                  <span class=\"ps-pgrid-swatch\" style=\"background: {{ prop.value }}\" title=\"{{ prop.name }}\"></span>\n                {% endfor %}\n              {% elsif image_variation and image_variation.props %}\n                {% for prop in image_variation.props limit: 6 %}\n                  <span class=\"ps-pgrid-swatch ps-pgrid-swatch-image\" title=\"{{ prop.name }}\">\n                    <img src=\"{{ prop.value }}\" alt=\"{{ prop.name }}\" loading=\"lazy\" />\n                  </span>\n                {% endfor %}\n              {% endif %}\n              {% if swatch_total > 6 %}\n                <span class=\"ps-pgrid-swatch-more\">+{{ swatch_total | minus: 6 }}</span>\n              {% endif %}\n            </div>\n            {% endif %}\n          {% endunless %}\n          </div>\n          </a>\n        </article>\n      {% endfor %}\n    </div>\n  </div>\n\n  {% if products and products.size > 1 %}\n    <div class=\"ps-plist-split__slider-controls\" aria-label=\"{{ section_title | default: 'Products' | escape }}\">\n      <button type=\"button\" class=\"ps-plist-arrow ps-plist-arrow-prev ps-plist-split__btn\" data-ps-plist-prev aria-label=\"Slide left\">\n        <img width=\"20\" height=\"20\" class=\"ps-plist-split__icon\" aria-hidden=\"true\" src=\"https://files.easy-orders.net/1779102257902526550sx017.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\" />\n\n\n      </button>\n      <div class=\"ps-plist-split__fraction\" data-ps-plist-fraction aria-live=\"polite\">\n        <span data-ps-plist-frac-current>1</span>\n        <span class=\"ps-plist-split__fraction-sep\" aria-hidden=\"true\"> / </span>\n        <span data-ps-plist-frac-total>{{ plist_slide_total }}</span>\n      </div>\n      <button type=\"button\" class=\"ps-plist-arrow ps-plist-arrow-next ps-plist-split__btn\" data-ps-plist-next aria-label=\"Slide right\">\n        <img width=\"20\" height=\"20\" class=\"ps-plist-split__icon\" aria-hidden=\"true\" src=\"https://files.easy-orders.net/1779102257913916153sx018.svg\" alt=\"\" loading=\"lazy\" decoding=\"async\" />\n\n\n      </button>\n    </div>\n  {% endif %}\n</section>\n",
+    "home_products_grid_template": "\n<section class=\"ab-pgrid ps-pgrid-section ps-sr-scope\">\n  {% assign _pc_search = theme_data.product_card_search_icon_url | strip | default: 'https://files.easy-orders.net/1777960580107194333search%20icon%20for%20prduct%20cards%20.svg' %}\n  {% assign _pc_ch1 = theme_data.product_card_choose_label | default: '' | strip %}\n  {% if _pc_ch1 != blank %}\n    {% assign _pc_choose = _pc_ch1 %}\n  {% else %}\n    {% assign _pc_choose = theme_data.grid_products_choose_options_label | default: add | default: 'Choose options' | strip %}\n  {% endif %}\n  {% assign _hp_title = section_title | strip %}\n  {% assign _hp_show_viewall = false %}\n  {% if category and category.slug and hide_view_all != true %}\n    {% assign _hp_show_viewall = true %}\n  {% endif %}\n  {% assign _hp_viewall_text = theme_data.grid_products_view_all_label | strip %}\n  {% if _hp_viewall_text == blank %}\n    {% assign _hp_viewall_text = 'Shop All Products' %}\n  {% endif %}\n\n  <div class=\"ps-ab-pgrid-shell\">\n    {% if _hp_title != blank or _hp_show_viewall %}\n    <div class=\"ps-ab-pgrid-header\">\n      {% if _hp_title != blank %}\n        <h2 class=\"ps-ab-pgrid-header__title\" data-anim=\"fadeInDown\" data-seq=\"0\">{{ _hp_title }}</h2>\n      {% endif %}\n      {% if _hp_show_viewall %}\n        <a href=\"/collections/{{ category.slug }}\" class=\"ps-hpgrid-view-all-btn\" data-anim=\"fadeInRight\" data-seq=\"1\">\n          <span class=\"ps-hpgrid-view-all-btn__text\">{{ _hp_viewall_text }}</span>\n        </a>\n      {% endif %}\n    </div>\n    {% endif %}\n    <div class=\"ab-pgrid-wrap\">\n      {% for product in products limit: 7 %}\n        {% assign color_variation = product.variations | where: \"type\", \"color\" | first %}\n        {% assign image_variation = product.variations | where: \"type\", \"image\" | first %}\n        {% assign swatch_total = 0 %}\n        {% if color_variation and color_variation.props %}\n          {% assign swatch_total = color_variation.props.size %}\n        {% elsif image_variation and image_variation.props %}\n          {% assign swatch_total = image_variation.props.size %}\n        {% endif %}\n\n        {% assign is_on_sale = false %}\n        {% assign discount = 0 %}\n        {% if product.sale_price and product.price and product.sale_price < product.price %}\n          {% assign is_on_sale = true %}\n          {% assign discount = product.price | minus: product.sale_price | times: 100 | divided_by: product.price | floor %}\n        {% endif %}\n\n        {% assign hover_image = \"\" %}\n        {% if product.gallery and product.gallery.size > 1 %}\n          {% assign hover_image = product.gallery[1].thumbnail %}\n        {% elsif product.gallery and product.gallery.size > 0 %}\n          {% if product.gallery[0].thumbnail != product.thumb %}\n            {% assign hover_image = product.gallery[0].thumbnail %}\n          {% endif %}\n        {% endif %}\n        {% if hover_image == \"\" and product.images and product.images.size > 1 %}\n          {% assign hover_image = product.images[1] %}\n        {% elsif hover_image == \"\" and product.images and product.images.size > 0 and product.images[0] != product.thumb %}\n          {% assign hover_image = product.images[0] %}\n        {% endif %}\n\n        {% liquid\n          assign has_variations = false\n          if product.variations and product.variations.size > 0\n            assign has_variations = true\n          endif\n          assign qty = product.quantity | plus: 0\n          assign show_card_cta = false\n          assign use_quick_view = false\n          if has_variations\n            assign show_card_cta = true\n            assign use_quick_view = true\n          elsif product.disable_orders_for_no_stock\n            if qty >= 1\n              assign show_card_cta = true\n              assign use_quick_view = false\n            endif\n          else\n            assign show_card_cta = true\n            assign use_quick_view = false\n          endif\n        %}\n\n        <div data-anim=\"cycle\" data-cycle=\"{{ forloop.index0 }}\" data-seq=\"{{ forloop.index0 }}\">\n          <div class=\"ps-product-card ps-store-card ps-u-h-full\">\n            <a\n              href=\"/products/{{ product.slug }}\"\n              class=\"ps-store-card-stretch-link\"\n              aria-label=\"{{ product.name }}\"\n            ></a>\n            <div class=\"ps-product-media\">\n              {% assign _card_custom_badge = product.product_theme_data.custom_badge_title | strip %}\n              {% if is_on_sale or _card_custom_badge != blank %}\n                <div class=\"ps-store-card-badges\">\n                  {% if is_on_sale %}\n                    <span class=\"ps-store-card-badge ps-sale-badge\">-{{ discount }}%</span>\n                  {% endif %}\n                  {% if _card_custom_badge != blank %}\n                    {% assign _ptd = product.product_theme_data %}\n                    {% assign _badge_bg = _ptd.custom_badge_bg | default: _ptd.custom_badge_background | strip %}\n                    {% assign _badge_text = _ptd.custom_badge_text | default: _ptd.custom_badge_color | strip %}\n                    <span class=\"ps-store-card-badge ps-product-custom-badge\"{% if _badge_bg != blank or _badge_text != blank %} style=\"{% if _badge_bg != blank %}--ps-product-custom-badge-bg: {{ _badge_bg }};{% endif %}{% if _badge_text != blank %}--ps-product-custom-badge-text: {{ _badge_text }};{% endif %}\"{% endif %}>{{ _card_custom_badge }}</span>\n                  {% endif %}\n                </div>\n              {% endif %}\n\n              <img\n                class=\"ps-product-img-primary\"\n                src=\"{{ product.thumb }}\"\n                alt=\"{{ product.name }}\"\n                loading=\"lazy\"\n              />\n\n              {% if hover_image != \"\" and hover_image != product.thumb %}\n                <img class=\"ps-product-img-hover\" src=\"{{ hover_image }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />\n              {% endif %}\n\n              {% if show_card_cta %}\n                <button\n                  class=\"ps-card-qview ps-product-search-btn-reset\"\n                  type=\"button\"\n                  aria-label=\"Quick view\"\n                  title=\"Quick view\"\n                  onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                >\n                  <img src=\"{{ _pc_search }}\" alt=\"\" class=\"ps-card-qview-img\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" />\n                </button>\n\n                {% if use_quick_view %}\n                  <button\n                    class=\"ps-card-choose ps-product-choose-btn\"\n                    type=\"button\"\n                    aria-label=\"{{ _pc_choose }}\"\n                    onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                  >\n                    {{ _pc_choose }}\n                  </button>\n\n                  <button\n                    class=\"ps-card-mcart ps-product-quick-add\"\n                    type=\"button\"\n                    aria-label=\"Quick view\"\n                    onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                  >\n                    <img src=\"{{ theme_data.header_cart_icon | strip | default: 'https://files.easy-orders.net/1777884423251467919cart.svg' }}\" alt=\"\" class=\"ps-icon-image ps-card-mcart-icon\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" />\n                  </button>\n                {% else %}\n                  <button\n                    class=\"ps-card-choose ps-product-choose-btn\"\n                    type=\"button\"\n                    aria-label=\"{{ _pc_choose }}\"\n                    onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                  >\n                    {{ _pc_choose }}\n                  </button>\n\n                  <button\n                    class=\"ps-card-mcart ps-product-quick-add\"\n                    type=\"button\"\n                    aria-label=\"Add to cart\"\n                    onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                  >\n                    <img src=\"{{ theme_data.header_cart_icon | strip | default: 'https://files.easy-orders.net/1777884423251467919cart.svg' }}\" alt=\"\" class=\"ps-icon-image ps-card-mcart-icon\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" />\n                  </button>\n                {% endif %}\n              {% elsif product.disable_orders_for_no_stock and has_variations == false and qty < 1 %}\n                <span class=\"ps-pgrid-stock-badge\" role=\"status\">{{ theme_data.out_of_stock_card_label | strip | default: \"Out of stock\" }}</span>\n              {% endif %}\n            </div>\n\n            <div class=\"ps-product-info\">\n              {% if category and category.name %}\n                <p class=\"ps-product-category ps-store-card__cat\">{{ category.name }}</p>\n              {% elsif product.type != blank %}\n                <p class=\"ps-product-category ps-store-card__cat\">{{ product.type }}</p>\n              {% endif %}\n\n              <span class=\"ps-product-name\">\n                {{ product.name }}\n              </span>\n\n              {% unless theme_data.product_card_show_swatches == false %}\n              {% if swatch_total > 0 %}\n              <div class=\"ps-pgrid-swatches\">\n                {% if color_variation and color_variation.props %}\n                  {% for prop in color_variation.props limit: 6 %}\n                    <a\n                      href=\"/products/{{ product.slug }}\"\n                      class=\"ps-pgrid-swatch\"\n                      style=\"background: {{ prop.value }}\"\n                      title=\"{{ prop.name }}\"\n                    ></a>\n                  {% endfor %}\n                {% elsif image_variation and image_variation.props %}\n                  {% for prop in image_variation.props limit: 6 %}\n                    <a href=\"/products/{{ product.slug }}\" class=\"ps-pgrid-swatch ps-pgrid-swatch-image\" title=\"{{ prop.name }}\">\n                      <img src=\"{{ prop.value }}\" alt=\"{{ prop.name }}\" loading=\"lazy\" />\n                    </a>\n                  {% endfor %}\n                {% endif %}\n                {% if swatch_total > 6 %}\n                  <span class=\"ps-pgrid-swatch-more\">+{{ swatch_total | minus: 6 }}</span>\n                {% endif %}\n              </div>\n              {% endif %}\n              {% endunless %}\n\n              <div class=\"ps-product-price\">\n                {% if is_on_sale %}\n                  <span class=\"ps-product-price-sale\">{{ product.sale_price }} {{ currency }}</span>\n                  <span class=\"ps-product-price-original\">{{ product.price }} {{ currency }}</span>\n                {% else %}\n                  <span class=\"ps-product-price-current\">{{ product.price }} {{ currency }}</span>\n                {% endif %}\n              </div>\n            </div>\n          </div>\n        </div>\n      {% endfor %}\n    </div>\n  </div>\n</section>\n",
+    "featured_template": "{% if products and products.size > 0 %}\n{% assign _pc_search = theme_data.product_card_search_icon_url | strip | default: 'https://files.easy-orders.net/1777960580107194333search%20icon%20for%20prduct%20cards%20.svg' %}\n{% assign _pc_ch1 = theme_data.product_card_choose_label | default: '' | strip %}\n{% if _pc_ch1 != blank %}\n  {% assign _pc_choose = _pc_ch1 %}\n{% else %}\n  {% assign _pc_choose = theme_data.grid_products_choose_options_label | default: add | default: 'Choose options' | strip %}\n{% endif %}\n<section class=\"ps-featured ps-sr-scope\">\n  {% if section_title %}\n    <h2 class=\"ps-featured-section-heading\" data-anim=\"fadeInDown\" data-seq=\"0\">{{ section_title }}</h2>\n  {% endif %}\n  <div class=\"ps-featured-desktop\">\n    <div class=\"ps-featured-grid\">\n      <a\n        href=\"{% if category and category.slug %}/collections/{{ category.slug }}{% else %}#{% endif %}\"\n        class=\"ps-featured-banner ps-featured-banner--link ps-featured-hero\"\n        data-anim=\"scaleIn\"\n        data-seq=\"1\"\n      >\n        <img\n          class=\"ps-featured-banner-bg-img\"\n          src=\"{% if category and category.thumb %}{{ category.thumb }}{% elsif products and products[0] and products[0].thumb %}{{ products[0].thumb }}{% endif %}\"\n          alt=\"{% if category and category.name %}{{ category.name }}{% else %}{{ section_title }}{% endif %}\"\n          loading=\"lazy\"\n        />\n        <span class=\"ps-featured-hero-overlay\" aria-hidden=\"true\"></span>\n        <div class=\"ps-featured-hero-content\">\n          {% if category and category.name %}\n            <p class=\"ps-featured-banner-title\">{{ category.name }}</p>\n          {% endif %}\n        </div>\n        {% unless hide_view_all %}\n          <span class=\"ps-featured-banner-cta\">{{ shop_now }}</span>\n        {% endunless %}\n      </a>\n\n      {% for product in products limit: 7 %}\n        {% assign color_variation = product.variations | where: \"type\", \"color\" | first %}\n        {% assign image_variation = product.variations | where: \"type\", \"image\" | first %}\n        {% assign hover_image = \"\" %}\n        {% if product.gallery and product.gallery.size > 1 %}\n          {% assign hover_image = product.gallery[1].thumbnail %}\n        {% elsif product.gallery and product.gallery.size > 0 %}\n          {% if product.gallery[0].thumbnail != product.thumb %}\n            {% assign hover_image = product.gallery[0].thumbnail %}\n          {% endif %}\n        {% endif %}\n        {% if hover_image == \"\" and product.images and product.images.size > 1 %}\n          {% assign hover_image = product.images[1] %}\n        {% elsif hover_image == \"\" and product.images and product.images.size > 0 and product.images[0] != product.thumb %}\n          {% assign hover_image = product.images[0] %}\n        {% endif %}\n        {% liquid\n          assign has_variations = false\n          if product.variations and product.variations.size > 0\n            assign has_variations = true\n          endif\n          assign qty = product.quantity | plus: 0\n          assign show_card_cta = false\n          assign use_quick_view = false\n          if has_variations\n            assign show_card_cta = true\n            assign use_quick_view = true\n          elsif product.disable_orders_for_no_stock\n            if qty >= 1\n              assign show_card_cta = true\n              assign use_quick_view = false\n            endif\n          else\n            assign show_card_cta = true\n            assign use_quick_view = false\n          endif\n        %}\n        <a href=\"/products/{{ product.slug }}\" class=\"ps-pgrid-card ps-store-card\" data-anim=\"cycle\" data-cycle=\"{{ forloop.index0 }}\" data-seq=\"{{ forloop.index0 }}\">\n          <div class=\"ps-pgrid-media\">\n            {% assign _card_custom_badge = product.product_theme_data.custom_badge_title | strip %}\n            {% assign _card_on_sale = false %}\n            {% if product.sale_price and product.price and product.sale_price < product.price %}\n              {% assign _card_on_sale = true %}\n              {% assign discount = product.price | minus: product.sale_price | times: 100 | divided_by: product.price | floor %}\n            {% endif %}\n            {% if _card_on_sale or _card_custom_badge != blank %}\n              <div class=\"ps-store-card-badges\">\n                {% if _card_on_sale %}\n                  <span class=\"ps-store-card-badge ps-sale-badge\">-{{ discount }}%</span>\n                {% endif %}\n                {% if _card_custom_badge != blank %}\n                  {% assign _ptd = product.product_theme_data %}\n                  {% assign _badge_bg = _ptd.custom_badge_bg | default: _ptd.custom_badge_background | strip %}\n                  {% assign _badge_text = _ptd.custom_badge_text | default: _ptd.custom_badge_color | strip %}\n                  <span class=\"ps-store-card-badge ps-product-custom-badge\"{% if _badge_bg != blank or _badge_text != blank %} style=\"{% if _badge_bg != blank %}--ps-product-custom-badge-bg: {{ _badge_bg }};{% endif %}{% if _badge_text != blank %}--ps-product-custom-badge-text: {{ _badge_text }};{% endif %}\"{% endif %}>{{ _card_custom_badge }}</span>\n                {% endif %}\n              </div>\n            {% endif %}\n            <img class=\"ps-pgrid-img-primary\" src=\"{{ product.thumb }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />\n            {% if hover_image != \"\" and hover_image != product.thumb %}\n              <img class=\"ps-pgrid-img-hover\" src=\"{{ hover_image }}\" alt=\"{{ product.name }}\" loading=\"lazy\" />\n            {% endif %}\n            {% if show_card_cta %}\n              <button\n                type=\"button\"\n                class=\"ps-card-qview\"\n                aria-label=\"Quick view\"\n                onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n              >\n                <img src=\"{{ _pc_search }}\" alt=\"\" class=\"ps-card-qview-img\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" />\n              </button>\n              {% if use_quick_view %}\n                <button\n                  type=\"button\"\n                  class=\"ps-card-choose ps-product-quick-add\"\n                  aria-label=\"{{ _pc_choose }}\"\n                  onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                >\n                  {{ _pc_choose }}\n                </button>\n                <button\n                  type=\"button\"\n                  class=\"ps-card-mcart ps-product-quick-add\"\n                  aria-label=\"Quick view\"\n                  onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-view',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                >\n                  <img src=\"{{ theme_data.header_cart_icon | strip | default: 'https://files.easy-orders.net/1777884423251467919cart.svg' }}\" alt=\"\" class=\"ps-icon-image ps-card-mcart-icon\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" />\n                </button>\n              {% else %}\n                <button\n                  type=\"button\"\n                  class=\"ps-card-choose ps-product-quick-add\"\n                  aria-label=\"{{ _pc_choose }}\"\n                  onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                >\n                  {{ _pc_choose }}\n                </button>\n                <button\n                  type=\"button\"\n                  class=\"ps-card-mcart ps-product-quick-add\"\n                  aria-label=\"Add to cart\"\n                  onclick=\"event.preventDefault();event.stopPropagation();this.dispatchEvent(new CustomEvent('quick-add',{bubbles:true,detail:{productId:'{{ product.id }}'}}));\"\n                >\n                  <img src=\"{{ theme_data.header_cart_icon | strip | default: 'https://files.easy-orders.net/1777884423251467919cart.svg' }}\" alt=\"\" class=\"ps-icon-image ps-card-mcart-icon\" width=\"20\" height=\"20\" loading=\"lazy\" decoding=\"async\" />\n                </button>\n              {% endif %}\n            {% elsif product.disable_orders_for_no_stock and has_variations == false and qty < 1 %}\n              <span class=\"ps-pgrid-stock-badge\" role=\"status\">{{ theme_data.out_of_stock_card_label | strip | default: \"Out of stock\" }}</span>\n            {% endif %}\n          </div>\n\n          <div class=\"ps-pgrid-info\">\n            {% if category and category.name %}\n              <p class=\"ps-store-card__cat\">{{ category.name }}</p>\n            {% elsif product.type != blank %}\n              <p class=\"ps-store-card__cat\">{{ product.type }}</p>\n            {% endif %}\n            <span class=\"ps-pgrid-name\">{{ product.name }}</span>\n            {% unless theme_data.product_card_show_swatches == false %}\n            {% assign swatch_total = 0 %}\n            {% if color_variation and color_variation.props %}\n              {% assign swatch_total = color_variation.props.size %}\n            {% elsif image_variation and image_variation.props %}\n              {% assign swatch_total = image_variation.props.size %}\n            {% endif %}\n            {% if swatch_total > 0 %}\n            <div class=\"ps-pgrid-swatches\">\n              {% if color_variation and color_variation.props %}\n                {% for prop in color_variation.props limit: 6 %}\n                  <span class=\"ps-pgrid-swatch\" style=\"background: {{ prop.value }}\" title=\"{{ prop.name }}\"></span>\n                {% endfor %}\n              {% elsif image_variation and image_variation.props %}\n                {% for prop in image_variation.props limit: 6 %}\n                  <span class=\"ps-pgrid-swatch ps-pgrid-swatch-image\" title=\"{{ prop.name }}\">\n                    <img src=\"{{ prop.value }}\" alt=\"{{ prop.name }}\" loading=\"lazy\" />\n                  </span>\n                {% endfor %}\n              {% endif %}\n              {% if swatch_total > 6 %}\n                <span class=\"ps-pgrid-swatch-more\">+{{ swatch_total | minus: 6 }}</span>\n              {% endif %}\n            </div>\n            {% endif %}\n            {% endunless %}\n\n            <div class=\"ps-pgrid-price-row\">\n              {% if product.sale_price and product.price and product.sale_price < product.price %}\n                <span class=\"ps-pgrid-price-current\">{{ product.sale_price }} {{ currency }}</span>\n                <span class=\"ps-pgrid-price-old\">{{ product.price }} {{ currency }}</span>\n              {% else %}\n                <span class=\"ps-pgrid-price-current\">{{ product.price }} {{ currency }}</span>\n              {% endif %}\n            </div>\n          </div>\n        </a>\n      {% endfor %}\n    </div>\n  </div>\n</section>\n{% else %}\n{% comment %} No products - omit section {% endcomment %}\n{% endif %}\n"
+   }
+  },
+  "__N_SSP": true
+ },
+ "page": "/",
+ "query": {},
+ "buildId": "v4.0.73",
+ "assetPrefix": "https://cdn.easy-orders.net",
+ "isFallback": false,
+ "dynamicIds": [
+  27649
+ ],
+ "gssp": true,
+ "appGip": true,
+ "scriptLoader": []
+}

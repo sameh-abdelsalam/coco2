@@ -13,6 +13,9 @@ import (
 // shipping fee, fees and total as it does today and sends them; the API checks the rest (customer,
 // products, payment plan, deposit, transfer, discount code) with the dashboard's messages.
 type CreateRequest struct {
+	// Channel is "store" for a store checkout (set by the server, never read from JSON); empty is
+	// an order typed in the dashboard.
+	Channel     string `json:"-"`
 	Source      string `json:"source"`
 	SourceLabel string `json:"sourceLabel"`
 	SourceColor string `json:"sourceColor"`
@@ -35,6 +38,8 @@ type CreateRequest struct {
 
 	Carrier      string `json:"carrier"`
 	CarrierLabel string `json:"carrierLabel"`
+	// StartConfirmed: the merchant already confirmed with the customer by phone.
+	StartConfirmed bool `json:"startConfirmed"`
 
 	PaymentPlan    string         `json:"paymentPlan"` // cod | wallet | deposit
 	PaymentChannel string         `json:"paymentChannel"`
@@ -131,8 +136,12 @@ func (r CreateRequest) newOrder(codeDiscount money.Piasters, transferDeadline st
 	if source == "" {
 		source, label = "direct", "بدون إعلان"
 	}
+	channel := "manual"
+	if r.Channel == "store" {
+		channel = "store"
+	}
 	o := FullOrder{
-		Channel:             "manual",
+		Channel:             channel,
 		Source:              source,
 		SourceLabel:         label,
 		SourceColor:         color,
@@ -161,7 +170,6 @@ func (r CreateRequest) newOrder(codeDiscount money.Piasters, transferDeadline st
 		CarrierLabel:        r.CarrierLabel,
 		TrackingNumber:      "-",
 		Notes:               strings.TrimSpace(r.Notes),
-		Confirmation:        &ConfirmationCheck{State: "manual", Channel: "manual"},
 	}
 	if codeDiscount > 0 {
 		o.DiscountCode = r.DiscountCode

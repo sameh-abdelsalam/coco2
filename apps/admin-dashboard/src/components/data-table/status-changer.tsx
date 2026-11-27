@@ -11,11 +11,11 @@ export interface StatusOption {
 /**
  * Status buttons: the selected one is filled with its color and white text, the others are plain
  * white. `inline` (table accordions) puts the text on the right and the buttons beside it;
- * otherwise (floating windows) the title sits above the buttons. Its text gets tatweel in tables too.
+ * otherwise (floating windows) the title sits above the buttons.
  */
 export function StatusChanger({ title, options, value, onChange, inline }: { title: string; options: StatusOption[]; value: string; onChange: (id: string) => void; inline?: boolean }) {
   return (
-    <div data-tatweel="1" className={cn('motion-enter w-full text-xs', inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2 text-right' : 'text-center')}>
+    <div className={cn('motion-enter w-full text-xs', inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2 text-right' : 'text-center')}>
       <p className={inline ? 'shrink-0 text-xs font-bold text-[#526174]' : 'text-[11px] text-[#526174] pb-1.5 mb-2.5 border-b border-[#00A844]/30'}>{title}</p>
       <div role="radiogroup" aria-label={title} className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
         {options.map((o) => {

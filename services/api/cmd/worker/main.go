@@ -11,7 +11,9 @@ import (
 
 	"koko/services/api/internal/config"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/logger"
+	"koko/services/api/internal/whatsapp"
 )
 
 func main() {
@@ -44,17 +46,27 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Background job loops (transfers, confirmations, WhatsApp stream) are wired in Phases 5-6.
-	ticker := time.NewTicker(30 * time.Second)
-	defer ticker.Stop()
+	// Timed order jobs (transfers, reminders, confirmation timers) and WhatsApp delivery every tick;
+	// Koko Done's events (link state, customer replies, results) are read continuously.
+	ordersStore := orders.NewStore(pool)
+	wa := whatsapp.NewWorker(pool, rdb, whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), ordersStore, log)
+	host, _ := os.Hostname()
+	go wa.ReadEvents(ctx, "worker-"+host)
 
+	ticker := time.NewTicker(orders.SweepEvery)
+	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			log.Info("shutting down koko-worker")
 			return
 		case <-ticker.C:
-			log.Debug("worker heartbeat")
+			if err := ordersStore.Sweep(ctx); err != nil && ctx.Err() == nil {
+				log.Error("order sweep failed", "error", err)
+			}
+			if err := wa.Deliver(ctx); err != nil && ctx.Err() == nil {
+				log.Error("whatsapp delivery failed", "error", err)
+			}
 		}
 	}
 }

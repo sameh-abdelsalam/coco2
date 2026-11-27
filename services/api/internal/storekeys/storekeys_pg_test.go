@@ -1,0 +1,117 @@
+package storekeys
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/platform/testdb"
+)
+
+// The public key is made on first view and recognized; rotating stops the old one; a secret key is
+// shown once, recognized, and stops when revoked; another store's id or a tampered key never
+// passes; allowed addresses are cleaned and returned with the caller.
+func TestStoreKeyLifecycle(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "keys-"+suffix, "المالك", "keys-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+
+	conn, err := s.Connection(ctx, u.TenantID)
+	if err != nil || !strings.HasPrefix(conn.PublicKey.Display, "pk_live_") || len(conn.SecretKeys) != 0 {
+		t.Fatalf("connection: %+v %v", conn, err)
+	}
+	again, _ := s.Connection(ctx, u.TenantID)
+	if again.PublicKey.ID != conn.PublicKey.ID {
+		t.Fatal("a second view made another public key")
+	}
+	pk := conn.PublicKey.Display
+	c, err := s.Verify(ctx, pk)
+	if err != nil || c.TenantID != u.TenantID || c.Kind != Public {
+		t.Fatalf("verify public: %+v %v", c, err)
+	}
+
+	rotated, err := s.RotatePublic(ctx, u.TenantID)
+	if err != nil || rotated.Display == pk {
+		t.Fatalf("rotate: %+v %v", rotated, err)
+	}
+	if _, err := s.Verify(ctx, pk); !errors.Is(err, ErrInvalidKey) {
+		t.Fatalf("old public key still passes: %v", err)
+	}
+
+	k, sk, err := s.CreateSecret(ctx, u.TenantID, "خادم المتجر")
+	if err != nil || !strings.HasPrefix(sk, "sk_live_") || strings.Contains(k.Display, sk[len(sk)-10:]) {
+		t.Fatalf("create secret: %+v %v", k, err)
+	}
+	if c, err := s.Verify(ctx, sk); err != nil || c.Kind != Secret {
+		t.Fatalf("verify secret: %+v %v", c, err)
+	}
+	if _, err := s.Verify(ctx, sk[:len(sk)-2]+"xx"); !errors.Is(err, ErrInvalidKey) {
+		t.Fatalf("tampered key passed: %v", err)
+	}
+	other := strings.Replace(sk, strings.ReplaceAll(u.TenantID.String(), "-", ""), strings.ReplaceAll(uuid.NewString(), "-", ""), 1)
+	if _, err := s.Verify(ctx, other); !errors.Is(err, ErrInvalidKey) {
+		t.Fatalf("key with another store passed: %v", err)
+	}
+	if ok, err := s.RevokeSecret(ctx, u.TenantID, k.ID); !ok || err != nil {
+		t.Fatalf("revoke: %v %v", ok, err)
+	}
+	if _, err := s.Verify(ctx, sk); !errors.Is(err, ErrInvalidKey) {
+		t.Fatalf("revoked secret passed: %v", err)
+	}
+
+	list, err := s.SetOrigins(ctx, u.TenantID, []string{"https://www.MyStore.com/shop", "mystore.com", "localhost:3000", ""})
+	if err != nil || len(list) != 2 || list[0] != "mystore.com" || list[1] != "localhost:3000" {
+		t.Fatalf("origins: %v %v", list, err)
+	}
+	if _, err := s.SetOrigins(ctx, u.TenantID, []string{"not a host"}); !errors.Is(err, ErrBadHost) {
+		t.Fatalf("bad host accepted: %v", err)
+	}
+	c, err = s.Verify(ctx, rotated.Display)
+	if err != nil || len(c.Origins) != 2 {
+		t.Fatalf("caller origins: %+v %v", c, err)
+	}
+	if info, err := s.Info(ctx, u.TenantID); err != nil || info.Slug != "keys-"+suffix {
+		t.Fatalf("info: %+v %v", info, err)
+	}
+}
+
+// The platform store opens a store from its link name: the lookup makes the public key the first
+// time and returns the same one after; an unknown name is not found; the platform address is
+// accepted for every store next to its own addresses.
+func TestStoreBySlug(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	slug := "slug-" + suffix
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, slug, "المالك", slug+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	s.AllowPlatform("https://www.KokoOrders.online/store/")
+
+	p, err := s.BySlug(ctx, strings.ToUpper(slug))
+	if err != nil || p.Slug != slug || !strings.HasPrefix(p.PublicKey, "pk_live_") {
+		t.Fatalf("by slug: %+v %v", p, err)
+	}
+	again, _ := s.BySlug(ctx, slug)
+	if again.PublicKey != p.PublicKey {
+		t.Fatal("a second lookup made another public key")
+	}
+	if _, err := s.BySlug(ctx, "no-such-"+suffix); !errors.Is(err, ErrStoreNotFound) {
+		t.Fatalf("unknown slug: %v", err)
+	}
+	c, err := s.Verify(ctx, p.PublicKey)
+	if err != nil || c.TenantID != u.TenantID || !Allowed("https://kokoorders.online", c.Origins) || Allowed("https://evil.example", c.Origins) {
+		t.Fatalf("platform origin: %+v %v", c, err)
+	}
+}

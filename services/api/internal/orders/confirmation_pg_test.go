@@ -1,0 +1,202 @@
+package orders
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/testdb"
+)
+
+// linkWhatsApp marks the store's number linked and sets the confirmation settings (JSON as the dashboard saves it).
+func linkWhatsApp(t *testing.T, s *Store, tid uuid.UUID, confirmation string) {
+	t.Helper()
+	ctx := context.Background()
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO whatsapp_links (tenant_id, state, connected_since) VALUES ($1, 'connected', NOW())
+			ON CONFLICT (tenant_id) DO UPDATE SET state = 'connected'`, tid); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `UPDATE store_settings SET confirmation = $2::jsonb WHERE tenant_id = $1`, tid, confirmation)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func outboxCount(t *testing.T, s *Store, tid uuid.UUID, kind string) int {
+	t.Helper()
+	var n int
+	ctx := context.Background()
+	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COUNT(*) FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = $2`, tid, kind).Scan(&n)
+	})
+	return n
+}
+
+func TestWhatsAppConfirmationReplies(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "حقيبة", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 0, "callAbove": 1000}`)
+	ctx := context.Background()
+
+	o := newCodOrder(t, s, tid, "حقيبة", 1)
+	if o.Confirmation.State != "waiting_reply" || o.Confirmation.Channel != "whatsapp" || outboxCount(t, s, tid, "confirmation") != 1 {
+		t.Fatalf("auto send: %+v outbox %d", o.Confirmation, outboxCount(t, s, tid, "confirmation"))
+	}
+	if ok, err := s.CustomerReply(ctx, tid, "201012345678", ReplyConfirm, ""); err != nil || !ok {
+		t.Fatalf("reply 1: %v %v", ok, err)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.StatusView != "confirmed_auto" || !got.StockHeld {
+		t.Fatalf("after reply 1: %s held %v", got.StatusView, got.StockHeld)
+	}
+
+	b := newCodOrder(t, s, tid, "حقيبة", 1)
+	if _, err := s.CustomerReply(ctx, tid, "201012345678", ReplyCancel, ""); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.Get(ctx, tid, b.ID)
+	if got.StatusView != "cancelled_auto" {
+		t.Fatalf("after reply 3: %s", got.StatusView)
+	}
+
+	c := newCodOrder(t, s, tid, "حقيبة", 1)
+	if _, err := s.CustomerReply(ctx, tid, "201012345678", ReplyChange, ""); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.Get(ctx, tid, c.ID)
+	if got.Confirmation.State != "change_requested" || got.NeedsActionReason != "العميل طلب تعديلًا" {
+		t.Fatalf("after reply 2: %s %q", got.Confirmation.State, got.NeedsActionReason)
+	}
+	// Each reply got its answer (confirmed, cancelled, change), and each request carried the poll.
+	if n := outboxCount(t, s, tid, "reply"); n != 3 {
+		t.Fatalf("reply answers queued: %d, want 3", n)
+	}
+	var withPoll int
+	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COUNT(*) FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'confirmation'
+			AND poll->'options'->>0 = 'تأكيد الطلب'`, tid).Scan(&withPoll)
+	})
+	if withPoll != 3 {
+		t.Fatalf("requests with the poll: %d, want 3", withPoll)
+	}
+	// No order waits for this customer any more.
+	if ok, _ := s.CustomerReply(ctx, tid, "201012345678", ReplyConfirm, ""); ok {
+		t.Fatal("a reply with no waiting order must do nothing")
+	}
+}
+
+func TestBigOrderNeedsCallAndNoReplyTimer(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "ساعة", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 0, "callAbove": 200}`)
+	ctx := context.Background()
+
+	o := newCodOrder(t, s, tid, "ساعة", 1) // total 250 >= call amount 200
+	if _, err := s.CustomerReply(ctx, tid, "01012345678", ReplyConfirm, ""); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.Confirmation.State != "call_needed" || got.DeliveryStatus != "new" {
+		t.Fatalf("big order: %s %s", got.Confirmation.State, got.DeliveryStatus)
+	}
+
+	p := newCodOrder(t, s, tid, "ساعة", 1)
+	s.now = func() time.Time { return time.Now().Add(7 * time.Hour) }
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.Get(ctx, tid, p.ID)
+	if got.StatusView != "confirmation_failed" || got.NeedsActionReason != "لم يرد العميل" {
+		t.Fatalf("after reply time: %s %q", got.StatusView, got.NeedsActionReason)
+	}
+}
+
+func TestAutoCancelUnconfirmed(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قلم", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 24}`)
+	o := newCodOrder(t, s, tid, "قلم", 1)
+	s.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
+	if err := s.Sweep(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(context.Background(), tid, o.ID)
+	if got.StatusView != "cancelled_auto" {
+		t.Fatalf("auto cancel: %s", got.StatusView)
+	}
+}
+
+// A cancelled order that is reopened starts its confirmation over: the message goes out again, it
+// shows "قيد التأكيد التلقائي", the old send time no longer cancels it, and the customer's answer works.
+func TestReopenStartsConfirmationAgain(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قلم", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 24}`)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "قلم", 1)
+	if o.StatusView != "awaiting_confirmation" || o.DeliveryStatusLabel != "قيد التأكيد التلقائي" {
+		t.Fatalf("after send: %s %q", o.StatusView, o.DeliveryStatusLabel)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "cancel", ActionInput{Reason: "تجربة"}, Actor{Name: "sam"}); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(25 * time.Hour)
+	s.now = func() time.Time { return later }
+	re, err := s.RunAction(ctx, tid, o.ID, "reopen", ActionInput{Reason: "العميل طلبه مرة أخرى"}, Actor{Name: "sam"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if re.StatusView != "awaiting_confirmation" || re.Confirmation.State != "waiting_reply" || outboxCount(t, s, tid, "confirmation") != 2 {
+		t.Fatalf("after reopen: %s %+v outbox %d", re.StatusView, re.Confirmation, outboxCount(t, s, tid, "confirmation"))
+	}
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Get(ctx, tid, o.ID); got.DeliveryStatus != "new" {
+		t.Fatalf("reopened order cancelled again by the old send time: %s", got.StatusView)
+	}
+	if ok, err := s.CustomerReply(ctx, tid, "201012345678", ReplyConfirm, ""); err != nil || !ok {
+		t.Fatalf("vote after reopen: %v %v", ok, err)
+	}
+	if got, _ := s.Get(ctx, tid, o.ID); got.StatusView != "confirmed_auto" {
+		t.Fatalf("after the vote: %s", got.StatusView)
+	}
+}
+
+func TestNotLinkedWaitsForMerchant(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "قلم", 10)
+	o := newCodOrder(t, s, tid, "قلم", 1)
+	if o.Confirmation.State != "manual" || outboxCount(t, s, tid, "confirmation") != 0 || hasAction(o.Actions, "send_confirmation") {
+		t.Fatalf("without WhatsApp: %+v", o.Confirmation)
+	}
+}
+
+func TestParseReply(t *testing.T) {
+	cases := map[string]Reply{"1": ReplyConfirm, " ١ ": ReplyConfirm, "2": ReplyChange, "٣": ReplyCancel, "إيقاف": ReplyStop, "STOP": ReplyStop}
+	for in, want := range cases {
+		if got, ok := ParseReply(in); !ok || got != want {
+			t.Errorf("%q: got %q %v", in, got, ok)
+		}
+	}
+	if _, ok := ParseReply("شكرًا"); ok {
+		t.Error("ordinary text is not a reply")
+	}
+}

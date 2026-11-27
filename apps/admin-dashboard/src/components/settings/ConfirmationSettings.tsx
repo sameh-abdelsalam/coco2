@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
+import { whatsappLink } from '@/lib/phone';
+import React, { useCallback, useEffect, useState } from 'react';
 import { CONFIRMATION_NEEDS_MERCHANT } from '@/lib/order-flow/confirmation';
-import { AlertTriangle, CheckCircle2, Info, Lightbulb, QrCode, ShieldCheck, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Lightbulb, ShieldCheck, Unlink, XCircle } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
-import { ModalOverlay } from '@/components/ui/modal-overlay';
-import { usePresence } from '@/hooks/use-presence';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
-import { WHATSAPP_CONNECTED } from '@/lib/abandoned-carts-store';
+import { ConfirmDialog } from '@/components/data-table';
+import { refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
+import { reportFailure } from '@/lib/api/records';
+import { notify } from '@/lib/notify';
+import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
+import { MessageTemplates } from './whatsapp/MessageTemplates';
 import type { StoreSettings } from '@/lib/settings-store';
 import { FieldError, inputCls, type FieldErrors } from '@/components/common/form';
 import { SettingsCard } from './SettingsCard';
@@ -62,18 +66,19 @@ const Bubble: React.FC<{ from: 'customer' | 'store'; text: string }> = ({ from, 
   </div>
 );
 
-const waLink = (phone: string, text: string) => {
-  const d = phone.replace(/\D/g, '');
-  const intl = d.startsWith('0') && d.length === 11 ? '2' + d : d;
-  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
-};
-
 /** Order confirmation over WhatsApp: link the number, sending rules, how it works, and limits. */
 export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; storeName: string; errors: FieldErrors }> = ({ c, set, storeName, errors }) => {
   const [orders] = useCollection(ordersStore);
   const [qrOpen, setQrOpen] = useState(false);
-  const qr = usePresence(qrOpen || null);
-  const connected = WHATSAPP_CONNECTED;
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const wa = useWhatsApp();
+  const connected = whatsappReady(wa);
+  const closeQr = useCallback(() => setQrOpen(false), []);
+
+  // The number's status is read when the page opens and again after the QR window closes.
+  useEffect(() => {
+    if (!qrOpen) void refreshWhatsApp();
+  }, [qrOpen]);
 
   // Orders waiting for a manual confirmation
   const waiting = orders.filter((o) => o.deliveryStatus === 'new' && CONFIRMATION_NEEDS_MERCHANT.includes(o.confirmation?.state ?? 'manual'));
@@ -118,7 +123,7 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
           className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#00A844] text-white text-sm font-bold hover:bg-[#008F3A] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <SiWhatsapp className="w-4 h-4" />
-          اربط الرقم
+          {wa.linked ? 'اربط رقمًا آخر' : 'اربط الرقم'}
         </button>
         {!c.numberAge && <p className="text-[11px] text-[#68778A] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
 
@@ -129,11 +134,24 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
           aside={
             <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold', connected ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-[#F1F4F7] text-[#526174]')}>
               {connected ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-              {connected ? 'مربوط' : 'غير مربوط'}
+              {connected ? 'مربوط' : wa.linked ? 'مربوط وغير متصل' : 'غير مربوط'}
             </span>
           }
         >
-          {!connected && <p className="text-xs text-[#526174]">اربط الرقم أولًا ليعمل التأكيد.</p>}
+          {!wa.linked && <p className="text-xs text-[#526174]">اربط الرقم أولًا ليعمل التأكيد.</p>}
+          {wa.linked && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[#526174]">
+                الرقم: <span dir="ltr" className="font-bold text-[#17212F]">{wa.phone ? `+${wa.phone}` : '-'}</span>
+                {' '}· رسائل في الانتظار: <span className="font-bold text-[#17212F]">{wa.queued}</span>
+                {!wa.connected && <span className="block text-amber-600 mt-1">الهاتف غير متصل الآن. تأكد أن الهاتف يعمل وعليه إنترنت.</span>}
+              </span>
+              <button type="button" onClick={() => setConfirmUnlink(true)} className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-white border border-rose-200 text-rose-600 font-bold cursor-pointer">
+                <Unlink className="w-3.5 h-3.5" />
+                فصل الرقم
+              </button>
+            </div>
+          )}
         </Box>
 
         <Box title="إذا توقف الإرسال" icon={<AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />}>
@@ -159,7 +177,7 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
                   <span className="text-[#17212F]">{o.customerName}</span>
                   <span className="text-[#526174]">{o.total.toLocaleString('en-US')} ج.م</span>
                   <a
-                    href={waLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${o.total} ج.م. هل تؤكد الطلب؟`)}
+                    href={whatsappLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${o.total} ج.م. هل تؤكد الطلب؟`)}
                     target="_blank"
                     rel="noreferrer"
                     className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#00A844]/30 bg-[#E5F5EB] text-[#007E33] font-bold hover:bg-[#D6F0DE]"
@@ -214,19 +232,7 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
             <p className="text-xs text-[#526174]">اختر في الخطوة 1 هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
           )}
         </Box>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#526174]">نص رسالة التأكيد (اختياري)</span>
-          <textarea
-            value={c.message}
-            onChange={(e) => set({ message: e.target.value })}
-            rows={3}
-            placeholder={`مرحبًا {name}، شكرًا لطلبك من ${storeName}. طلبك رقم {order} بقيمة {total}. أرسل 1 لتأكيده.`}
-            className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')}
-          />
-          <span className="text-[11px] text-[#68778A]">
-            اتركه فارغًا لاستخدام النص الجاهز. يمكنك استخدام: <span dir="ltr" className="font-mono">{'{name} {store} {order} {total}'}</span>
-          </span>
-        </label>
+        <MessageTemplates c={c} set={set} storeName={storeName} />
       </SettingsCard>
 
       {/* Step 3: how it works */}
@@ -338,31 +344,22 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
         />
       </SettingsCard>
 
-      {/* QR dialog: linking needs the backend */}
-      {qr.mounted && (
-        <ModalOverlay>
-          <div data-state={qr.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
-            <div role="dialog" aria-modal="true" aria-labelledby="qr-title" data-state={qr.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-sm w-full overflow-hidden">
-              <div className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center justify-between">
-                <h3 id="qr-title" className="text-sm font-bold text-[#17212F]">امسح الكود من واتساب</h3>
-                <button type="button" disabled={qr.state === 'closed'} onClick={() => setQrOpen(false)} aria-label="إغلاق" className="w-8 h-8 rounded-icon bg-white border border-[#C5CED9] flex items-center justify-center cursor-pointer">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="p-5 space-y-3 text-center">
-                <div className="mx-auto w-44 h-44 rounded-container border-2 border-dashed border-[#C5CED9] bg-[#F7F9FB] flex flex-col items-center justify-center gap-2 text-[#68778A]">
-                  <QrCode className="w-10 h-10" />
-                  <span className="text-[11px] px-3">يظهر الكود هنا بعد تشغيل خادم الربط.</span>
-                </div>
-                <Bullets
-                  ordered
-                  items={['افتح واتساب على الهاتف الذي عليه الرقم.', 'اضغط «الأجهزة المرتبطة» ثم «ربط جهاز».', 'وجّه الكاميرا إلى الكود.']}
-                />
-              </div>
-            </div>
-          </div>
-        </ModalOverlay>
-      )}
+      <WhatsAppQrDialog open={qrOpen} onClose={closeQr}>
+        <Bullets ordered items={['افتح واتساب على الهاتف الذي عليه الرقم.', 'اضغط «الأجهزة المرتبطة» ثم «ربط جهاز».', 'وجّه الكاميرا إلى الكود.']} />
+      </WhatsAppQrDialog>
+      <ConfirmDialog
+        open={confirmUnlink}
+        destructive
+        title="فصل رقم واتساب"
+        description={<>تتوقف رسائل التأكيد والتذكير من هذا الرقم حتى تربط رقمًا من جديد.</>}
+        confirmLabel="فصل الرقم"
+        doneMessage={false}
+        onConfirm={() => {
+          setConfirmUnlink(false);
+          void unlinkWhatsApp().then((error) => (error ? reportFailure(error) : notify.success('تم فصل رقم واتساب')));
+        }}
+        onCancel={() => setConfirmUnlink(false)}
+      />
     </div>
   );
 };

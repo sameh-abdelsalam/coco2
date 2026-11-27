@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { ImagePlus, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
-import { categoriesStore, renameCategory, slugify } from '@/lib/categories-store';
+import { addCategory, categoriesStore, renameCategory, slugify } from '@/lib/categories-store';
 import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, inputCls } from '@/components/common/form';
-import { IMAGE_ACCEPT, MAX_IMAGE_MB, isAcceptedImage } from '@/lib/images';
+import { IMAGE_ACCEPT, MAX_IMAGE_MB } from '@/lib/images';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { useImageUpload } from '@/hooks/use-image-upload';
 import { notify } from '@/lib/notify';
 
 /** Create a category, or edit one when `editId` is given. */
@@ -20,6 +22,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const [published, setPublished] = useState(existing ? existing.status === 'published' : true);
   const [errors, setErrors] = useState<FieldErrors>({});
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const { upload, uploading } = useImageUpload();
 
   if (editId && !existing) {
     return (
@@ -27,7 +30,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
     );
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const list: FieldErrors = {};
     const trimmed = name.trim();
     if (!trimmed) (list.name ??= 'اكتب اسم الفئة.');
@@ -44,8 +47,8 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
       image,
       status: published ? ('published' as const) : ('hidden' as const),
     };
-    if (editId) renameCategory(editId, data);
-    else categoriesStore.add({ id: `c_${Date.now()}`, ...data });
+    const error = editId ? await renameCategory(editId, data) : await addCategory(data);
+    if (error) return void notify.error('تعذّر حفظ الفئة', { description: error });
     notify.success(editId ? 'تم حفظ تعديلات الفئة' : 'تمت إضافة الفئة', { description: trimmed });
     navigate('/categories');
   };
@@ -75,7 +78,11 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
 
       <Step n={2} title="صورة الفئة" hint={`صيغة JPG أو PNG أو WebP، بحد أقصى ${MAX_IMAGE_MB} ميجابايت. تظهر في المتجر بجانب اسم الفئة.`}>
         <div className="flex items-center gap-3">
-          {image ? (
+          {uploading > 0 ? (
+            <div className="w-24 h-24 rounded-container border border-[#C5CED9] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
+              <DotsSpinner />
+            </div>
+          ) : image ? (
             <div className="relative w-24 h-24">
               <img src={image} alt="صورة الفئة" className="w-full h-full object-cover rounded-container border border-[#C5CED9]" />
               <button
@@ -105,7 +112,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
-              if (file && isAcceptedImage(file)) setImage(URL.createObjectURL(file));
+              if (file) void upload([file]).then(([url]) => url && setImage(url));
             }}
           />
         </div>

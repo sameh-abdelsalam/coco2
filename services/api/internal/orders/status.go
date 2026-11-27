@@ -18,26 +18,28 @@ var DeliveryStatusLabels = map[string]string{
 
 // Labels of the shown statuses, same as STATUS_VIEW_LABELS in order-statuses.ts.
 var StatusViewLabels = map[string]string{
-	"new":                 "جديد",
-	"confirmation_failed": "فشل التأكيد التلقائي",
-	"payment_failed":      "فشل الدفع الإلكتروني من المتجر",
-	"confirmed_manual":    "تم التأكيد يدويًا",
-	"confirmed_auto":      "تم التأكيد تلقائيًا",
-	"cancelled_manual":    "إلغاء يدوي قبل الشحن",
-	"cancelled_auto":      "إلغاء تلقائي قبل الشحن",
-	"processing":          "قيد التجهيز",
-	"shipped":             "تم الشحن",
-	"delivered":           "تم التوصيل",
-	"delivery_refused":    "تم الرفض",
-	"full_return":         "مرتجع كامل",
-	"partial_return":      "مرتجع جزئي",
-	"exchanged":           "تم الاستبدال",
-	"lost":                "شحنة مفقودة أو تالفة",
+	"new":                   "جديد",
+	"awaiting_confirmation": "قيد التأكيد التلقائي",
+	"confirmation_failed":   "فشل التأكيد التلقائي",
+	"payment_failed":        "فشل الدفع الإلكتروني من المتجر",
+	"confirmed_manual":      "تم التأكيد يدويًا",
+	"confirmed_auto":        "تم التأكيد تلقائيًا",
+	"cancelled_manual":      "إلغاء يدوي قبل الشحن",
+	"cancelled_auto":        "إلغاء تلقائي قبل الشحن",
+	"processing":            "قيد التجهيز",
+	"shipped":               "تم الشحن",
+	"delivered":             "تم التوصيل",
+	"delivery_refused":      "تم الرفض",
+	"full_return":           "مرتجع كامل",
+	"partial_return":        "مرتجع جزئي",
+	"exchanged":             "تم الاستبدال",
+	"lost":                  "شحنة مفقودة أو تالفة",
 }
 
 // OrderStatusView is the status shown for an order, same as orderStatusView in order-statuses.ts:
 // confirmed and cancelled split by who did it; a new order whose transfer failed or whose
-// WhatsApp confirmation got no reply shows its own failure status.
+// WhatsApp confirmation got no reply shows its own failure status, and one whose message went out
+// and waits for the customer's answer shows "قيد التأكيد التلقائي".
 func OrderStatusView(o FullOrder) string {
 	switch o.DeliveryStatus {
 	case "new":
@@ -46,6 +48,9 @@ func OrderStatusView(o FullOrder) string {
 		}
 		if o.Confirmation != nil && o.Confirmation.State == "no_reply" {
 			return "confirmation_failed"
+		}
+		if o.Confirmation != nil && o.Confirmation.State == "waiting_reply" {
+			return "awaiting_confirmation"
 		}
 		return "new"
 	case "confirmed":

@@ -1,0 +1,48 @@
+// Published categories from the koko catalog, with the real count of their products.
+
+import { apiCategories } from '../koko/store-data';
+import { getLiveWebsiteProducts } from './productService';
+
+export interface WebsiteCategory {
+  id: string;
+  name: string;
+  /** Short label shown above the name (the category name; koko has no second name). */
+  tag: string;
+  itemsCount: string;
+  image: string;
+  description: string;
+  slug: string;
+}
+
+let mapped: WebsiteCategory[] | null = null;
+let mappedFrom: unknown = null;
+
+export function getLiveWebsiteCategories(): WebsiteCategory[] {
+  const source = apiCategories();
+  const products = getLiveWebsiteProducts();
+  if (mapped === null || mappedFrom !== source) {
+    mapped = source.map((c) => {
+      const count = products.filter((p) => p.category === c.name).length;
+      return {
+        id: c.id,
+        name: c.name,
+        tag: c.name,
+        itemsCount: `${count} منتج`,
+        image: c.image || products.find((p) => p.category === c.name)?.images[0] || '',
+        description: c.description || '',
+        slug: c.slug || c.id,
+      };
+    });
+    mappedFrom = source;
+  }
+  return mapped;
+}
+
+export function getWebsiteCategoryById(id: string): WebsiteCategory | undefined {
+  const key = id.toLowerCase();
+  return getLiveWebsiteCategories().find((c) => c.id === id || c.slug.toLowerCase() === key);
+}
+
+export function productsOfCategory(category: WebsiteCategory) {
+  return getLiveWebsiteProducts().filter((p) => p.category === category.name);
+}

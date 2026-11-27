@@ -1,10 +1,14 @@
 import { createCollection, useCollection } from '@/lib/collection'
 import { productsStore } from '@/lib/products-store'
+import { isApiMode } from '@/lib/api/client'
+import { deleteRecords, loadRecords, saveRecord } from '@/lib/api/records'
 
 export type CategoryStatus = 'published' | 'hidden'
 
 export interface Category {
   id: string
+  /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
+  number?: string
   name: string
   /** Code used in the store link, for example men-clothing. */
   slug: string
@@ -33,27 +37,47 @@ export const UNCATEGORIZED = 'بدون تصنيف'
 
 export const useCategories = () => useCollection(categoriesStore)[0]
 
+/** Categories on the API (`/admin/categories`). */
+export const remoteCategories = { store: categoriesStore, path: '/categories' }
+
+/** Reloads products after a category change on the API, where the server moved them. */
+const reloadProducts = async () => {
+  if (isApiMode) await loadRecords({ store: productsStore, path: '/products' }).catch(() => undefined)
+}
+
+/** Saves a new category; returns the error message, or undefined when saved. */
+export const addCategory = (data: Omit<Category, 'id'>) =>
+  saveRecord(remoteCategories, undefined, data, () => categoriesStore.add({ id: `c_${Date.now()}`, ...data }))
+
 /** Renames a category and moves its products to the new name. */
-export const renameCategory = (id: string, patch: Partial<Category>) => {
+export const renameCategory = async (id: string, patch: Partial<Category>) => {
   const before = categoriesStore.get(id)
-  categoriesStore.update(id, patch)
-  if (before && patch.name && patch.name !== before.name) {
-    productsStore.set((prev) => prev.map((p) => (p.category === before.name ? { ...p, category: patch.name! } : p)))
-  }
+  const error = await saveRecord(remoteCategories, id, { ...before, ...patch }, () => {
+    categoriesStore.update(id, patch)
+    if (before && patch.name && patch.name !== before.name) {
+      productsStore.set((prev) => prev.map((p) => (p.category === before.name ? { ...p, category: patch.name! } : p)))
+    }
+  })
+  if (!error) await reloadProducts()
+  return error
 }
 
 /** Deletes categories; their products become uncategorized. */
-export const deleteCategories = (ids: string[]) => {
+export const deleteCategories = async (ids: string[]) => {
   const names = new Set(ids.map((id) => categoriesStore.get(id)?.name).filter(Boolean))
-  categoriesStore.remove(ids)
-  productsStore.set((prev) => prev.map((p) => (names.has(p.category) ? { ...p, category: UNCATEGORIZED } : p)))
+  const error = await deleteRecords(remoteCategories, ids, () => {
+    categoriesStore.remove(ids)
+    productsStore.set((prev) => prev.map((p) => (names.has(p.category) ? { ...p, category: UNCATEGORIZED } : p)))
+  })
+  await reloadProducts()
+  return error
 }
 
 /** Adds a category by name if it does not exist yet (used when a product gets a new category). */
-export const ensureCategory = (name: string) => {
+export const ensureCategory = async (name: string) => {
   const trimmed = name.trim()
-  if (!trimmed || categoriesStore.getAll().some((x) => x.name === trimmed)) return
-  categoriesStore.add({ id: `c_${Date.now()}`, name: trimmed, slug: slugify(trimmed), status: 'published' })
+  if (!trimmed || categoriesStore.getAll().some((x) => x.name === trimmed)) return undefined
+  return addCategory({ name: trimmed, slug: slugify(trimmed), status: 'published' })
 }
 
 /** Builds a link code; Arabic names fall back to a short generated code. */

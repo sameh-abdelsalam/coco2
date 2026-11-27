@@ -23,6 +23,30 @@ type Config struct {
 	WAAddr      string
 	WAToken     string
 	JWTTTL      time.Duration
+	// PublicURL is the dashboard's public address (fonts used by emails).
+	PublicURL string
+	// PayURL is where customers open their payment page (orders.SetPayURL).
+	PayURL string
+	// StoreHost serves every store at <host>/store/<slug> (the platform's own store build); the
+	// store routes accept browser calls from it for any store without per-store setup.
+	StoreHost string
+	// Images is the object storage for product and category images (Cloudflare R2, storefront
+	// plan S1b). Uploads answer "not set up" while it is empty.
+	Images ImagesConfig
+}
+
+// ImagesConfig points at the public R2 bucket that holds the stores' images.
+type ImagesConfig struct {
+	Endpoint  string // https://<account>.r2.cloudflarestorage.com
+	AccessKey string
+	SecretKey string
+	Bucket    string
+	PublicURL string // where browsers read the images, such as https://pub-....r2.dev
+}
+
+// Ready reports whether every value needed to upload is set.
+func (c ImagesConfig) Ready() bool {
+	return c.Endpoint != "" && c.AccessKey != "" && c.SecretKey != "" && c.Bucket != "" && c.PublicURL != ""
 }
 
 // Load reads configuration from environment variables and validates required values.
@@ -40,6 +64,16 @@ func Load() (Config, error) {
 		WAAddr:      envOr("WA_ADDR", "127.0.0.1:8090"),
 		WAToken:     os.Getenv("WA_TOKEN"),
 		JWTTTL:      envDuration("JWT_TTL", 24*time.Hour),
+		PublicURL:   envOr("PUBLIC_URL", "https://dashboard.kokoorders.online"),
+		PayURL:      envOr("PAY_URL", "https://kokoorders.online/pay/"),
+		StoreHost:   strings.ToLower(envOr("STORE_HOST", "kokoorders.online")),
+		Images: ImagesConfig{
+			Endpoint:  strings.TrimRight(envOr("R2_ENDPOINT", ""), "/"),
+			AccessKey: envOr("R2_IMAGES_ACCESS_KEY_ID", ""),
+			SecretKey: envOr("R2_IMAGES_SECRET_ACCESS_KEY", ""),
+			Bucket:    envOr("R2_IMAGES_BUCKET", ""),
+			PublicURL: strings.TrimRight(envOr("R2_IMAGES_PUBLIC_URL", ""), "/"),
+		},
 	}
 
 	var errs []string
@@ -93,5 +127,5 @@ func envDuration(key string, fallback time.Duration) time.Duration {
 
 // String redacts secrets for safe logging.
 func (c Config) String() string {
-	return fmt.Sprintf("env=%s addr=%s smtp=%s:%d wa=%s", c.AppEnv, c.AppAddr, c.SMTPHost, c.SMTPPort, c.WAAddr)
+	return fmt.Sprintf("env=%s addr=%s smtp=%s:%d wa=%s images=%t", c.AppEnv, c.AppAddr, c.SMTPHost, c.SMTPPort, c.WAAddr, c.Images.Ready())
 }

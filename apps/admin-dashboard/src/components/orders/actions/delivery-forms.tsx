@@ -6,10 +6,9 @@ import { AccordionFields, StatusChanger } from '@/components/data-table';
 import { formatMoney } from '@/lib/money';
 import { moneySummary } from '@/lib/order-flow/ledger';
 import { piecesCost, stockShortages } from '@/lib/order-flow/stock';
-import { resendLostOrder } from '@/lib/return-registration';
 import { shippingQuote } from '@/lib/order-flow/payment-options';
-import * as engine from '@/lib/order-flow/engine';
-import { CONFIRMATION_LABELS, sendConfirmation } from '@/lib/order-flow/confirmation';
+import * as engine from '@/lib/order-flow/steps';
+import { CONFIRMATION_LABELS } from '@/lib/order-flow/confirmation';
 import { useCarrierOptions } from '../order-carriers';
 import { errorsOrNone, type ActionFormProps } from './action-form';
 
@@ -193,11 +192,11 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
   const [note, setNote] = useState('');
   const goods = piecesCost(order.items ?? []);
   const loss = goods + (Number(shipping) || 0);
-  runRef.current = (actor) => {
+  runRef.current = async (actor) => {
     const amount = Number(carrierAmount) || 0;
     if (bearer === 'split' && !(amount > 0 && amount < loss)) return { carrierAmount: `اكتب مبلغًا بين صفر و${formatMoney(loss)}.` };
-    const error = engine.markLost(order.id, { kind, bearer, carrierAmount: amount, shippingCost: Number(shipping) || 0, resolution: paid > 0 ? resolution : undefined, note }, actor);
-    if (!error && paid > 0 && resolution === 'resend') resendLostOrder(order.id, actor);
+    const error = await engine.markLost(order.id, { kind, bearer, carrierAmount: amount, shippingCost: Number(shipping) || 0, resolution: paid > 0 ? resolution : undefined, note }, actor);
+    if (!error && paid > 0 && resolution === 'resend') return engine.resendLostOrder(order.id, actor);
     return error;
   };
   return (
@@ -254,7 +253,7 @@ export function ReopenForm({ order, errors, runRef }: ActionFormProps) {
   runRef.current = (actor) => (actor.reason || reason.trim() ? engine.reopenOrder(order.id, { ...actor, reason: actor.reason || reason.trim() }) : { reason: 'اكتب السبب.' });
   return (
     <div className="space-y-3 text-xs">
-      <p className="text-[#526174]">يعود الطلب إلى «جديد» لتؤكده من جديد. تُسجَّل الإعادة في سجل الطلب.</p>
+      <p className="text-[#526174]">يعود الطلب إلى «جديد» ويبدأ تأكيده من جديد، فتُرسل رسالة التأكيد عبر واتساب إذا كان الإرسال التلقائي مفعّلًا. تُسجَّل الإعادة في سجل الطلب.</p>
       <Field label="السبب" error={errors.reason}>
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: العميل اتصل وطلب الطلب مرة أخرى" className={inputCls} />
       </Field>
@@ -264,12 +263,10 @@ export function ReopenForm({ order, errors, runRef }: ActionFormProps) {
 }
 
 export function SendConfirmationForm({ order, errors, runRef }: ActionFormProps) {
-  runRef.current = () => {
-    sendConfirmation(order.id);
-  };
+  runRef.current = (actor) => engine.sendConfirmation(order.id, actor);
   return (
     <div className="space-y-2 text-xs">
-      <p className="text-[#526174]">تُرسل للعميل رسالة واتساب فيها تفاصيل الطلب وأزرار: تأكيد، أو تعديل، أو إلغاء. ويتأكد الطلب تلقائيًا عندما يضغط العميل تأكيد.</p>
+      <p className="text-[#526174]">تُرسل للعميل رسالة واتساب فيها تفاصيل الطلب، ثم تصويت باختيار واحد: تأكيد، أو تعديل، أو إلغاء. ويتأكد الطلب تلقائيًا عندما يختار العميل تأكيد.</p>
       <FieldError message={errors.form} />
     </div>
   );

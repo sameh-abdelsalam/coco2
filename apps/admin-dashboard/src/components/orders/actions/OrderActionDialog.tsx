@@ -42,13 +42,16 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
   const order = orders.find((o) => o.id === request.orderId);
   const rule = ruleOf(request.action);
   const Form = FORMS[request.action];
-  const runRef = useRef<((actor: Actor) => ActionOutcome) | null>(null);
+  const runRef = useRef<((actor: Actor) => ActionOutcome | Promise<ActionOutcome>) | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [busy, setBusy] = useState(false);
   const pin = usePinGate();
 
   const save = () =>
-    pin.guard(rule.needsPin, rule.label, (actor) => {
-      const out = runRef.current?.(actor);
+    pin.guard(rule.needsPin, rule.label, async (actor) => {
+      setBusy(true);
+      const out = await runRef.current?.(actor);
+      setBusy(false);
       if (!out) {
         notify.success(ACTION_DONE[request.action], { description: order?.orderNumber });
         return onClose();
@@ -76,7 +79,7 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
         <button
           type="button"
           onClick={save}
-          disabled={closing || !order}
+          disabled={closing || !order || busy}
           className={
             rule.tone === 'danger'
               ? 'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-rose-600 text-white cursor-pointer'

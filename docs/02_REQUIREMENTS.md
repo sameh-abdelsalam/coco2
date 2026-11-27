@@ -1,12 +1,12 @@
 # 02. Functional & Non-Functional Requirements Specification
 
-> Grounded in the frozen merchant admin dashboard (`apps/admin-dashboard/src/`), `docs/11_ORDER_LIFECYCLE.md`, and `docs/12_BACKEND_BUILD_PROMPT.md`. No backend is built yet (see `docs/07_CURRENT_STATE.md`).
+> Grounded in the frozen merchant admin dashboard (`apps/admin-dashboard/src/`), `docs/11_ORDER_LIFECYCLE.md`, and the owner's decisions. The backend is built and live; what is done and what is not is in `docs/07_CURRENT_STATE.md` (checked 2026-11-27).
 
 ---
 
 ## 1. Business Vision & Platform Scope
 
-**koko** is a multi-tenant e-commerce platform for Egyptian merchants (`ج.م` / EGP). Every merchant gets a bespoke storefront (hand-built by the koko team on request on top of the central Storefront API) and a unified Merchant Admin Dashboard managing:
+**koko** is a multi-tenant e-commerce platform for Egyptian merchants (`ج.م` / EGP). Every merchant gets a store at `kokoorders.online/store/<slug>` on the central Storefront API (themes the merchant can edit are planned; hand-made designs on request), can connect their own site with store keys, and a unified Merchant Admin Dashboard managing:
 - Orders and the full order lifecycle engine (confirmation, preparation, shipping, delivery, refusal, return, exchange, lost/damaged shipments).
 - Immutable financial money ledger per order, wallet transfer matching, COD collections, and shipping company accounting.
 - Automatic WhatsApp confirmation and transfer reminders via **Koko Done** (`services/koko-done`).
@@ -19,12 +19,12 @@
 ### 2.1 Multi-Tenancy, Auth & Security
 - Every table carries `tenant_id` with PostgreSQL Row-Level Security (RLS) or mandatory tenant filtering on every query.
 - **Accounts & Roles:** `owner` and `employee` accounts per tenant.
-- **Owner PIN Gate:** Protected actions (`refund`, `reopen`, order deletion, and sensitive return refunds) require the owner's 4–6 digit PIN when performed by an employee. Failed attempts are rate-limited and locked in Redis (5 wrong tries -> 15-minute lockout).
+- **Manager approval:** Protected actions (`refund`, `reopen`, and the deletes) need a 6-digit code from a manager's authenticator app when a team member performs them; with no app linked only the owner may do them (the owner PIN was removed on 2026-11-26). Wrong codes lock approvals for 10 minutes after 5 tries.
 - **Rate Limiting & Idempotency:** Per-user and per-tenant rate limits in Redis; `Idempotency-Key` support on retriable writes (payments, webhooks, remittances, refunds).
 
 ### 2.2 Orders & State Machine (`lib/order-flow/`)
 - **Stored Delivery Statuses (`DeliveryStatusId`):** `new`, `confirmed`, `processing`, `shipped`, `delivered`, `cancelled_before_ship`, `delivery_refused`, `partial_return`, `full_return`, `exchanged`, `lost`.
-- **Derived Shown Statuses (`OrderStatusViewId`):** Splits `confirmed` into `confirmed_manual` / `confirmed_auto` (`confirmedBy`) and `cancelled_before_ship` into `cancelled_manual` / `cancelled_auto` (`cancelledBy`), and surfaces `confirmation_failed` (`confirmation.state === 'no_reply'`) and `payment_failed` (`transfer.state === 'failed'`) for `new` orders.
+- **Derived Shown Statuses (`OrderStatusViewId`):** Splits `confirmed` into `confirmed_manual` / `confirmed_auto` (`confirmedBy`) and `cancelled_before_ship` into `cancelled_manual` / `cancelled_auto` (`cancelledBy`), and surfaces `awaiting_confirmation` (قيد التأكيد التلقائي, `confirmation.state === 'waiting_reply'`), `confirmation_failed` (`confirmation.state === 'no_reply'`) and `payment_failed` (`transfer.state === 'failed'`) for `new` orders.
 - **Computed Tabs:** `all`, `needs_action` (driven by `needsActionReason`), and `waiting_payment` (`awaiting_transfer` or `awaiting_confirmation`).
 - **Allowed Actions (`rules.ts` & `engine.ts`):** `confirm`, `send_confirmation`, `process`, `ship`, `deliver`, `cancel`, `refuse`, `return`, `exchange`, `lost`, `reopen`, `confirm_transfer`, `remind_transfer`, `switch_cod`, `refund`, `compensation`.
 - **Bulk Operations:** Bulk status change (`confirm`, `send_confirmation`, `remind_transfer`, `process`, `deliver`, `cancel`) and bulk shipping (`ship`), returning per-order success/skip reasons.
@@ -82,7 +82,7 @@
 | **Stack** | Go (single module producing `koko-api` and `koko-worker`), PostgreSQL 18, Redis 8 |
 | **Stateless Design** | No in-memory session/order state in API processes; horizontal scaling by adding nodes |
 | **Financial Precision** | Integer piasters (`BIGINT`) in DB; immutable ledger; transactional updates |
-| **Inventory Safety** | Transactional stock hold/release in PostgreSQL (and atomic Redis Lua reservation for storefront flash-sale checkout) |
-| **Background Work** | Redis Streams / Asynq workers for WhatsApp, transfer matching/expiry, confirmations, ad CAPI, and emails |
+| **Inventory Safety** | Transactional stock hold and release in PostgreSQL with row locks (a Redis reservation for flash sales is a later option) |
+| **Background Work** | `koko-worker` for WhatsApp (outbox and Redis stream), transfer matching and expiry, confirmation timers; ad events are not built |
 | **Parity** | 100% behavioral & Arabic copy parity with `apps/admin-dashboard/src/` |
 | **Observability & Backups** | Structured JSON logs, `/healthz`, off-server backups with tested restore, and uptime/resource alerts before going live |

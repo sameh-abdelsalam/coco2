@@ -35,6 +35,8 @@ export interface CollectionItem {
   remittedAt?: string
   /** Remittance reference (transfer number or receipt). */
   remittanceRef?: string
+  /** The remittance number in the unified numbering (CL-1001), the same for orders handed over together. */
+  remittanceNumber?: string
   /** Money missing from the remittance that the store claims from the carrier (status short). */
   shortAmount?: number
 }
@@ -74,3 +76,6 @@ const INITIAL: CollectionItem[] = fromOrders()
 
 /** COD collections for this session. Replace with API data when the backend is connected. */
 export const collectionsStore = createCollection<CollectionItem>(INITIAL)
+
+/** Collections on the API (`/admin/collections`); lines are written by the order steps on the server. */
+export const remoteCollections = { store: collectionsStore, path: '/collections' }

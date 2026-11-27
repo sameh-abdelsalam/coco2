@@ -21,6 +21,8 @@ type Claims struct {
 	TenantID string `json:"tid"`
 	Role     string `json:"role"`
 	Name     string `json:"name"`
+	// DeviceID is set when the request came with a koko Pay device key instead of a sign-in token.
+	DeviceID string `json:"-"`
 	IssuedAt int64  `json:"iat"`
 	Expires  int64  `json:"exp"`
 }

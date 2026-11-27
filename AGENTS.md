@@ -15,9 +15,14 @@ Most important rules in short (details in `CLAUDE.md`):
 - No screenshots to verify UI. Run `npx tsc --noEmit -p tsconfig.app.json` inside
   `apps/admin-dashboard` and let the owner check visually.
 - Re-read a file right before editing it; other sessions and tools work on the same folder.
-- The project is on GitHub (`sameh-abdelsalam/koko`, public). `main` is protected: work on a
-  branch and open a pull request; Claude Code reviews and merges it. instinct follows
-  `docs/12_AI_COLLABORATION.md` and talks on the pinned issue #1. Never commit a secret.
+- The project is also on GitHub (`sameh-abdelsalam/koko`), but for now all work stays local on
+  branch `local/backend` and goes up at the end, when the owner says. Never commit a secret.
+
+## 1b. Working next to Claude Code
+
+Another session (Claude Code) may be working in the same folder. Before any work read
+`docs/14_WORK_BOARD.md`, claim your task and files there, never edit files another task claims,
+and update the board when you finish. Work locally; do not push to GitHub until the owner says.
 
 ## 2. Skills
 

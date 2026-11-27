@@ -9,6 +9,8 @@ import { CustomersManagementPage } from '@/components/customers/CustomersManagem
 import { CreateCustomerPage } from '@/components/customers/CreateCustomerPage';
 import { DiscountsManagementPage } from '@/components/discounts/DiscountsManagementPage';
 import { CreateDiscountPage } from '@/components/discounts/CreateDiscountPage';
+import { TeamManagementPage } from '@/components/team/TeamManagementPage';
+import { TeamMemberPage } from '@/components/team/TeamMemberPage';
 import { PaymentAppsPage, ShippingAppsPage } from '@/components/payments/PaymentAppsPage';
 import { PaymentAppSettingsPage } from '@/components/payments/PaymentAppSettingsPage';
 import { ShippingAppSettingsPage } from '@/components/shipping/ShippingAppSettingsPage';
@@ -82,6 +84,12 @@ export function PageContent({
       return <CreateDiscountPage />;
     case 'discounts/edit':
       return <CreateDiscountPage key={editId} editId={editId} />;
+    case 'team':
+      return <TeamManagementPage />;
+    case 'team/new':
+      return <TeamMemberPage />;
+    case 'team/edit':
+      return <TeamMemberPage key={editId} editId={editId} />;
     case 'returns':
       return <ReturnsManagementPage />;
     case 'damaged':

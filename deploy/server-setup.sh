@@ -156,6 +156,17 @@ location /api/ {
     proxy_read_timeout 60s;
 }
 location = /healthz { proxy_pass http://koko_api; }
+# The customer's payment page (internal/paypage), served by the API.
+location /pay/ {
+    limit_req zone=koko_api burst=30 nodelay;
+    proxy_pass http://koko_api;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
 EOF
 cat > /etc/nginx/snippets/koko-headers.conf <<'EOF'
 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
@@ -170,7 +181,8 @@ server {
     location /.well-known/acme-challenge/ { root /var/www/html; }
     location / { return 301 https://$host$request_uri; }
 }
-# Central API (storefronts and integrations use kokoorders.online/api/)
+# Central API (storefronts and integrations use kokoorders.online/api/), koko's intro page at /,
+# and the one platform store for every merchant at /store/<slug>/ (deploy/deploy-storefront.sh).
 server {
     listen 443 ssl; listen [::]:443 ssl; http2 on;
     server_name kokoorders.online www.kokoorders.online;
@@ -179,6 +191,10 @@ server {
     include /etc/letsencrypt/options-ssl-nginx.conf;
     include /etc/nginx/snippets/koko-headers.conf;
     include /etc/nginx/snippets/koko-api.conf;
+    root /var/www/koko/web;
+    location ^~ /store/assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/koko-headers.conf; }
+    location ^~ /store/ { try_files $uri /store/index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+    location = / { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
     location / { return 404; }
 }
 # Merchant dashboard (static Vite build) + the same API

@@ -28,6 +28,7 @@ export const deliveryLabel = (id: DeliveryStatusId) => DELIVERY_STATUS_LABELS[id
 /** Labels of the statuses shown in tables, tabs and filters, in display order. */
 export const STATUS_VIEW_LABELS: Record<OrderStatusViewId, string> = {
   new: 'جديد',
+  awaiting_confirmation: 'قيد التأكيد التلقائي',
   confirmation_failed: 'فشل التأكيد التلقائي',
   payment_failed: 'فشل الدفع الإلكتروني من المتجر',
   confirmed_manual: 'تم التأكيد يدويًا',
@@ -47,13 +48,15 @@ export const STATUS_VIEW_LABELS: Record<OrderStatusViewId, string> = {
 /**
  * The status shown for an order. Confirmed and cancelled are one stored status each, split here
  * by who did it; a new order whose WhatsApp confirmation got no reply, or whose wallet transfer
- * did not arrive in time, shows its own failure status.
+ * did not arrive in time, shows its own failure status, and one whose message went out and waits
+ * for the customer's answer shows "قيد التأكيد التلقائي" (its own tab: who has not answered yet).
  */
 export function orderStatusView(o: FullOrder): OrderStatusViewId {
   switch (o.deliveryStatus) {
     case 'new':
       if (o.transfer?.state === 'failed') return 'payment_failed';
       if (o.confirmation?.state === 'no_reply') return 'confirmation_failed';
+      if (o.confirmation?.state === 'waiting_reply') return 'awaiting_confirmation';
       return 'new';
     case 'confirmed':
       return o.confirmedBy === 'auto' ? 'confirmed_auto' : 'confirmed_manual';
@@ -81,6 +84,7 @@ export const ORDER_STATUS_DEFINITIONS: OrderStatusDef[] = [
 /** Solid color of each shown status (selected button; text color in the table). */
 export const STATUS_VIEW_SOLID: Record<OrderStatusViewId, string> = {
   new: 'bg-sky-600',
+  awaiting_confirmation: 'bg-cyan-600',
   confirmation_failed: 'bg-amber-600',
   payment_failed: 'bg-orange-600',
   confirmed_manual: 'bg-emerald-600',

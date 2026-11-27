@@ -31,7 +31,7 @@ The binding rules live in `CLAUDE.md` (repository root) and the current state in
 - **No dead code, no commented-out code.** Delete what you replace; confirm something is unused with a grep before deleting it.
 - **TypeScript strict, no `any`.**
 - **UI**: follow `CLAUDE.md` sections 3 to 5 exactly (colors, radius tokens, motion utilities, `ModalOverlay`, floating calendar, `Switch`, table rules). `lucide-react` icons, the official `SiWhatsapp` for WhatsApp, no emoji anywhere.
-- **Copy**: simple Modern Standard Arabic, currency `ج.م`, never type the tatweel character by hand.
+- **Copy**: simple Modern Standard Arabic, currency `ج.م`, no tatweel (ـ) anywhere, never typed by hand (owner, 2026-11-27).
 - **Data**: pages read stores with `useCollection`; they never keep their own copy in `useState`.
 - Never put secrets, tokens or keys in code or docs.
 
@@ -49,7 +49,7 @@ The binding rules live in `CLAUDE.md` (repository root) and the current state in
 1. `npx tsc --noEmit -p tsconfig.app.json` inside `apps/admin-dashboard` passes; for larger changes `npm run build` too. Say plainly if something could not run. Never say "done" or "fixed" without the command output from this turn; re-check that the change answers every point the owner asked for.
 2. Verify with text only (typecheck, page text, console). **No screenshots**: the owner checks the look himself.
 3. Docs updated in the same change: `docs/07_CURRENT_STATE.md` (and `CLAUDE.md` when a new rule was agreed). A fact that became untrue is edited or deleted.
-4. The project is not under git and deletions cannot be undone: back files up before deleting them.
+4. Git history is the only backup: commit before deleting, then delete old code outright (no `backups/` folder, no `.bak` copies).
 
 ## 6. When unsure
 Ask the owner one short question in Arabic instead of guessing, and write the decision into `CLAUDE.md` or the state doc so the next session does not ask again.
