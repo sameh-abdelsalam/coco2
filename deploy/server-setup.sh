@@ -7,6 +7,11 @@ id koko >/dev/null 2>&1 || useradd --system --home /opt/koko --shell /usr/sbin/n
 install -d -o deploy -g deploy -m 755 /opt/koko /opt/koko/bin /opt/koko/releases
 install -d -o root -g koko -m 750 /etc/koko
 install -d -o koko -g koko -m 750 /var/lib/koko /var/log/koko
+# Certificates of the stores' own domains, written by koko-worker (internal/domains) and read by
+# nginx by name; nginx joins the koko group to read them.
+install -d -o koko -g koko -m 750 /var/lib/koko/certs
+chmod 751 /var/lib/koko
+usermod -aG koko www-data
 install -d -o deploy -g deploy -m 755 /var/www/koko /var/www/koko/dashboard
 
 # --- secrets (generated once, kept only in /etc/koko/koko.env)
@@ -211,6 +216,33 @@ server {
     location / { try_files $uri /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
 }
 EOF
+# Stores on their own domains (custom domains, 2026-11-28). Any host that is not one of koko's own
+# lands here: port 80 answers Let's Encrypt's check through the API and sends the rest to https;
+# port 443 reads the certificate named after the host from /var/lib/koko/certs (written by
+# koko-worker, no reload needed) and serves the same store build at the root of the domain.
+cat > /etc/nginx/sites-available/koko-domains <<'EOF'
+server {
+    listen 80 default_server; listen [::]:80 default_server;
+    server_name _;
+    location /.well-known/acme-challenge/ { proxy_pass http://koko_api; proxy_set_header Host $host; }
+    location / { return 301 https://$host$request_uri; }
+}
+server {
+    listen 443 ssl default_server; listen [::]:443 ssl default_server; http2 on;
+    server_name _;
+    ssl_certificate /var/lib/koko/certs/$ssl_server_name.crt;
+    ssl_certificate_key /var/lib/koko/certs/$ssl_server_name.key;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    include /etc/nginx/snippets/koko-headers.conf;
+    include /etc/nginx/snippets/koko-api.conf;
+    root /var/www/koko/web;
+    location ^~ /store/assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/koko-headers.conf; }
+    location ^~ /store/ { try_files $uri =404; include /etc/nginx/snippets/koko-headers.conf; }
+    location / { try_files /store/index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+}
+EOF
+ln -sf /etc/nginx/sites-available/koko-domains /etc/nginx/sites-enabled/koko-domains
+rm -f /etc/nginx/sites-enabled/default
 sed -i 's/^\(\s*server_tokens build;.*\)$/\t# server_tokens set in conf.d\/koko-http.conf/' /etc/nginx/nginx.conf
 nginx -t
 systemctl reload nginx

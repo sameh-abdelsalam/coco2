@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { StatusPill } from '@/components/common/StatusPill';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { errorMessage, isApiMode } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
 import { loadManagerAuthStatus, type ManagerAuthStatus } from '@/lib/api/manager-auth-api';
 import { notify } from '@/lib/notify';
@@ -14,7 +14,6 @@ import { AuditLogCard } from './AuditLogCard';
 let cached: ManagerAuthStatus | null = null;
 
 export async function prefetchApprovalStatus() {
-  if (!isApiMode) return;
   try {
     cached = await loadManagerAuthStatus();
   } catch {
@@ -57,16 +56,9 @@ export function ManagerApprovalSettings() {
   }, []);
 
   useEffect(() => {
-    if (isApiMode) void reload();
+    void reload();
   }, [reload]);
 
-  if (!isApiMode) {
-    return (
-      <SettingsCard title="تطبيق المصادقة">
-        <p className="text-xs text-[#555555] leading-relaxed">ربط تطبيق المصادقة وسجل الموافقات يعملان عند تشغيل اللوحة على الخادم.</p>
-      </SettingsCard>
-    );
-  }
   if (!status) {
     return (
       <SettingsCard title="تطبيق المصادقة">

@@ -22,6 +22,8 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const [governorate, setGovernorate] = useState(existing?.governorate ?? '');
   const [address, setAddress] = useState(existing?.address ?? '');
   const [notes, setNotes] = useState(existing?.notes ?? '');
+  const [blocked, setBlocked] = useState(existing?.blocked ?? false);
+  const [blockedReason, setBlockedReason] = useState(existing?.blockedReason ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
 
   if (editId && !existing) {
@@ -33,7 +35,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const handleSave = async () => {
     const list: FieldErrors = {};
     if (!name.trim()) (list.name ??= 'اكتب اسم العميل.');
-    // Existing sample customers may have non-Egyptian numbers; only new or changed numbers are checked.
+    // Only new or changed numbers are checked, so an old record with an unusual number can still be saved.
     if (phone !== existing?.phone && !isEgyptMobile(phone)) (list.phone ??= PHONE_ERROR);
     if (altPhone.trim() && altPhone !== existing?.altPhone && !isEgyptMobile(altPhone)) (list.altPhone ??= PHONE_ERROR);
     if (customersStore.getAll().some((c) => c.id !== editId && normalizePhone(c.phone) === normalizePhone(phone))) (list.phone ??= 'يوجد عميل آخر بنفس رقم الموبايل.');
@@ -51,6 +53,8 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
       governorate,
       address: address.trim(),
       notes: notes.trim() || undefined,
+      blocked,
+      blockedReason: blocked ? blockedReason.trim() : '',
     };
     const error = await saveCustomer(existing?.id, data);
     if (error) return void notify.error('تعذّر حفظ العميل', { description: error });
@@ -85,7 +89,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
       <Step n={2} className="z-20" title="العنوان" hint="المحافظة والعنوان بالتفصيل لتوصيل الطلبات.">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field error={errors.governorate} label="المحافظة">
-            <GovernorateSelect value={governorate} onChange={setGovernorate} showShipping={false} />
+            <GovernorateSelect value={governorate} onChange={setGovernorate} />
           </Field>
           <Field label="العنوان بالتفصيل" className="sm:col-span-2">
             <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="المنطقة، الشارع، رقم العمارة، الدور، الشقة" className={inputCls} />
@@ -95,6 +99,21 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
 
       <Step n={3} title="ملاحظات" hint="اختياري. تظهر لك وحدك في بيانات تواصل العميل.">
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="مثل: يفضّل الاتصال بعد الخامسة مساءً" className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')} />
+      </Step>
+
+      <Step n={4} title="حظر العميل" hint="العميل المحظور لا يستطيع الطلب من المتجر برقمه الأساسي أو الإضافي، وتظهر علامة عليه في الطلبات.">
+        <Switch
+          checked={blocked}
+          onChange={setBlocked}
+          label="حظر هذا العميل"
+          description="يُرفض أي طلب جديد منه في المتجر، من أي رقم من أرقامه المسجلة."
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+        />
+        {blocked && (
+          <Field label="سبب الحظر (اختياري)" className="max-w-xl">
+            <input value={blockedReason} onChange={(e) => setBlockedReason(e.target.value)} placeholder="مثل: رفض الاستلام أكثر من مرة" className={inputCls} />
+          </Field>
+        )}
       </Step>
 
       <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ العميل'} onSave={handleSave} onCancel={() => navigate('/customers')} />

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
 import { Chips, Field, FieldError, decimalDigits, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
-import { currentActor } from '@/components/common/PinGate';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { integrationsStore } from '@/lib/integrations-store';
 import { recordCarrierAccount } from '@/lib/api/carrier-account-api';
@@ -64,7 +63,7 @@ function Body({ appId, kind, closing, onClose }: { appId: string; kind: Kind; cl
     setErrors(e);
     if (Object.keys(e).length) return;
     setSaving(true);
-    const error = await recordCarrierAccount(appId, { kind, amount: value, channel: channel || undefined, reference: reference.trim(), note: note.trim() }, currentActor().name);
+    const error = await recordCarrierAccount(appId, { kind, amount: value, channel: channel || undefined, reference: reference.trim(), note: note.trim() });
     setSaving(false);
     if (error) return void notify.error('تعذّر تسجيل الحركة', { description: error });
     if (kind === 'topup') notify.success(`تمت إضافة ${formatMoney(value)} إلى رصيد ${name}`, { description: `الرصيد الآن ${formatMoney(after)}` });

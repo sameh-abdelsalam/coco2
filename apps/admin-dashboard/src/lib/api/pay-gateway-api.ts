@@ -1,12 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { api, isApiMode } from '@/lib/api/client';
+import { api } from '@/lib/api/client';
 
 /**
  * Whether the koko Pay app (the payment confirmation app on the merchant's phone) is connected:
  * a phone registered to the store, not revoked, and seen by the API in the last 3 minutes (the
  * app checks in every minute). While connected, a wallet transfer is matched automatically by the
- * transaction number or by the customer's own number and the exact amount. Without the API
- * (sample data) the app is never connected.
+ * transaction number or by the customer's own number and the exact amount.
  */
 
 export interface PayDevice {
@@ -29,7 +28,6 @@ let state: PayGateway = { connected: false, devices: [] };
 const listeners = new Set<() => void>();
 
 async function refresh() {
-  if (!isApiMode) return;
   try {
     const res = await api<{ data: PayDevice[] }>('GET', '/admin/pay-devices');
     const devices = res.data ?? [];

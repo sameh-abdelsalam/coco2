@@ -23,8 +23,6 @@ import { COLLECTION_STATUSES, collectionsStore, netAmount, type CollectionItem }
 import { resolveShort } from '@/lib/api/collections-api';
 import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
-import { currentActor } from '@/components/common/PinGate';
-import { recordRemittance } from '@/lib/order-flow/engine';
 import { COLLECTION_CSV_COLUMNS, PAGE_SIZE, matchesCollection, type CollectionPanel } from './collections-list-config';
 import { CollectionRow } from './CollectionRow';
 
@@ -91,17 +89,7 @@ export const CollectionsManagementPage: React.FC = () => {
 
   /** Closes a short remittance: the missing money arrived (a remittance line), or it becomes the holder's fees. */
   const settleShort = (c: CollectionItem, arrived: boolean) =>
-    void resolveShort(c.id, arrived, () => {
-      const short = c.shortAmount ?? 0;
-      const actor = currentActor();
-      if (arrived) {
-        collectionsStore.update(c.id, { status: 'remitted', shortAmount: undefined });
-        if (c.orderId) recordRemittance(c.orderId, { amount: short, fee: 0, reference: c.remittanceRef }, actor);
-      } else {
-        collectionsStore.update(c.id, { status: 'remitted', fees: c.fees + short, shortAmount: undefined });
-        if (c.orderId) recordRemittance(c.orderId, { amount: short, fee: short, reference: c.remittanceRef }, actor);
-      }
-    }).then(reportFailure);
+    void resolveShort(c.id, arrived).then(reportFailure);
   const selectionActions: TableAction[] = [
     { id: 'remit', label: `تسجيل توريد (${remittable.length})`, icon: HandCoins, variant: 'primary', hidden: remittable.length === 0, onRun: () => setRemitItems(remittable) },
     { id: 'export', label: 'تصدير المحدد', icon: Download, onRun: () => exportToCsv(selection.selectedRows, csv, `collections-selected-${stamp()}`) },

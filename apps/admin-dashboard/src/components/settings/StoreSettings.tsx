@@ -11,6 +11,8 @@ import { useImageUpload } from '@/hooks/use-image-upload';
 import { IMAGE_ACCEPT } from '@/lib/images';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SettingsCard } from './SettingsCard';
+import { CustomDomainPanel } from './CustomDomainPanel';
+import { useStoreDomain } from '@/lib/api/domain-api';
 
 type StoreData = Settings['store'];
 
@@ -53,6 +55,8 @@ const Status: React.FC<{ ok: boolean; okText: string; badText: string }> = ({ ok
 /** Store settings tab: storefront on/off and its fixed link, then collapsible sections. */
 export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>) => void; errors?: FieldErrors }> = ({ s, set, errors = {} }) => {
   const [open, setOpen] = useState<string | null>(null);
+  // The store's own domain is saved through its own route (custom domains), not the page's button.
+  const { domain, setDomain } = useStoreDomain();
   const { copy, isCopied } = useCopyToClipboard();
   const copied = isCopied();
   const logoRef = useRef<HTMLInputElement>(null);
@@ -234,29 +238,9 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
         icon={Globe}
         title="نطاق خاص (اختياري)"
         hint="إذا كان لديك نطاق خاص بك، يمكنك أن تجعل متجرك يفتح عليه."
-        status={<Status ok={!!s.customDomain.trim()} okText="مضاف" badText="غير مضاف" />}
+        status={<Status ok={domain?.status === 'active'} okText="يعمل" badText={domain ? 'قيد التفعيل' : 'غير مضاف'} />}
       >
-        <Field label="النطاق" hint="اكتب النطاق دون https، مثل shop.example.com.">
-          <input value={s.customDomain} onChange={(e) => set({ customDomain: e.target.value.toLowerCase().replace(/^https?:\/\//, '').replace(/\s|\/.*/g, '') })} dir="ltr" placeholder="shop.example.com" className={cn(ltr, 'font-mono max-w-md')} />
-        </Field>
-        {s.customDomain.trim() && (
-          <div className="motion-enter rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2 text-xs">
-            <span className="block font-bold text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">أضف هذا السجل في لوحة النطاق لدى مزوّدك</span>
-            <div className="grid grid-cols-3 gap-2 text-center" dir="ltr">
-              {[
-                ['Type', 'CNAME'],
-                ['Name', s.customDomain.split('.').length > 2 ? s.customDomain.split('.')[0] : '@'],
-                ['Value', s.link.split('/')[0]],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <span className="block text-[11px] text-[#555555]">{k}</span>
-                  <span className="block font-bold font-mono text-[#333333]">{v}</span>
-                </div>
-              ))}
-            </div>
-            <p className="text-[11px] text-[#737373]">قد يستغرق تفعيل النطاق حتى 24 ساعة بعد إضافة السجل. يبقى رابط المتجر الأساسي يعمل دائمًا.</p>
-          </div>
-        )}
+        <CustomDomainPanel domain={domain} setDomain={setDomain} />
       </Section>
     </div>
   );

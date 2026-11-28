@@ -6,7 +6,7 @@ import { Field, FieldError, addRowBtnCls, inputCls } from '@/components/common/f
 import { ConfirmDialog } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SecretKeysCard } from '@/components/settings/store-connection/SecretKeysCard';
-import { errorMessage, isApiMode } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
 import { loadStoreConnection, rotatePublicKey, saveOrigins, testStoreKey, type StoreConnection } from '@/lib/api/store-connection-api';
 import { notify } from '@/lib/notify';
@@ -33,13 +33,13 @@ export function StoreConnectionSettings() {
   }, []);
 
   useEffect(() => {
-    if (isApiMode && isOwner) void reload();
+    if (isOwner) void reload();
   }, [reload, isOwner]);
 
-  if (!isApiMode || !isOwner) {
+  if (!isOwner) {
     return (
       <SettingsCard title="ربط المتجر">
-        <p className="text-xs text-[#555555]">{isApiMode ? 'ربط المتجر متاح لمالك المتجر فقط.' : 'ربط المتجر يعمل عند تشغيل اللوحة على الخادم.'}</p>
+        <p className="text-xs text-[#555555]">ربط المتجر متاح لمالك المتجر فقط.</p>
       </SettingsCard>
     );
   }

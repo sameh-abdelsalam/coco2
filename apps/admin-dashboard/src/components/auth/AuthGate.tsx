@@ -1,56 +1,94 @@
 import { useEffect, useState } from 'react';
+import { RotateCw } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Toaster } from '@/components/ui/toaster';
 import { SignInPage } from '@/components/auth/SignInPage';
 import { SignUpPage } from '@/components/auth/SignUpPage';
-import { errorMessage, isApiMode } from '@/lib/api/client';
-import { restoreSession, useSession } from '@/lib/api/session';
+import { errorMessage } from '@/lib/api/client';
+import { restoreSession, signOut, useSession } from '@/lib/api/session';
 import { loadAllData } from '@/lib/api/sync';
 import { startLiveStream } from '@/lib/api/live';
 import { notify } from '@/lib/notify';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 
 /**
- * On the API, the dashboard opens only for a signed-in user: it checks a saved session, shows the
- * sign-in screen otherwise, then loads the store's data and opens the live stream. Without the API
- * (sample data) it shows the dashboard directly.
+ * The dashboard opens only for a signed-in user: it checks a saved session, shows the sign-in
+ * screen otherwise, then loads the store's data and opens the live stream. A failed load shows
+ * the reason with a retry button instead of waiting forever.
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const session = useSession();
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   // koko's intro page links to the dashboard with ?signup=1 to open the sign-up screen first.
   const [signingUp, setSigningUp] = useState(() => new URLSearchParams(window.location.search).has('signup'));
   const signedIn = session.status === 'signedIn';
   // Before the dashboard opens, the tab names the sign-in or sign-up screen; App.tsx names every page after that.
-  const signedOut = isApiMode && session.status === 'signedOut';
+  const signedOut = session.status === 'signedOut';
   useDocumentTitle(signedOut ? (signingUp ? 'إنشاء حساب' : 'تسجيل الدخول') : null);
 
   useEffect(() => {
-    if (isApiMode) void restoreSession();
+    void restoreSession();
   }, []);
 
   useEffect(() => {
-    if (!isApiMode || !signedIn) return;
+    if (!signedIn) return;
     let stop = () => {};
+    let alive = true;
+    setLoadError(null);
     loadAllData()
       .then(() => {
+        if (!alive) return;
         setReady(true);
         stop = startLiveStream();
       })
-      .catch((e) => notify.error('تعذّر تحميل بيانات المتجر', { description: errorMessage(e) }));
+      .catch((e) => {
+        if (!alive) return;
+        const message = errorMessage(e);
+        setLoadError(message);
+        notify.error('تعذّر تحميل بيانات المتجر', { description: message });
+      });
     return () => {
+      alive = false;
       stop();
       setReady(false);
     };
-  }, [signedIn]);
+  }, [signedIn, attempt]);
 
-  if (!isApiMode) return <>{children}</>;
-  if (session.status === 'signedOut')
+  if (signedOut)
     return (
       <>
         {signingUp ? <SignUpPage onSignIn={() => setSigningUp(false)} /> : <SignInPage onSignUp={() => setSigningUp(true)} />}
         <Toaster />
       </>
+    );
+  if (loadError)
+    return (
+      <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center p-4">
+        <div className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-6 max-w-sm w-full text-center space-y-3">
+          <h1 className="text-base text-[#333333]">تعذّر تحميل بيانات المتجر</h1>
+          <p className="text-xs text-[#555555] leading-relaxed">{loadError}</p>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAttempt((n) => n + 1)}
+              className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control bg-[#0F9D58] text-white text-sm hover:bg-[#0B5E3B] cursor-pointer"
+            >
+              <RotateCw className="w-4 h-4" />
+              إعادة المحاولة
+            </button>
+            <button
+              type="button"
+              onClick={signOut}
+              className="motion-micro motion-press px-4 py-2 rounded-control border border-[#A8A8A8] bg-white text-sm text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+            >
+              تسجيل الخروج
+            </button>
+          </div>
+        </div>
+        <Toaster />
+      </div>
     );
   if (!signedIn || !ready)
     return (

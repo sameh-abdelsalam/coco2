@@ -23,7 +23,6 @@ import { InspectReturnDialog, type InspectRequest } from './InspectReturnDialog'
 import { CaseMoneyDialog, type CaseMoneyRequest } from './CaseMoneyDialog';
 import { deleteReturnCase, settleReturnCase } from '@/lib/api/returns-api';
 import { reportFailure } from '@/lib/api/records';
-import { currentActor } from '@/components/common/PinGate';
 import { PAGE_SIZE, RETURN_CSV_COLUMNS, matchesReturn, money, type ReturnPanel } from './returns-list-config';
 import { ReturnRow } from './ReturnRow';
 
@@ -231,7 +230,7 @@ export const ReturnsManagementPage: React.FC = () => {
         confirmLabel="تنازل عن المبلغ"
         doneMessage="تم التنازل عن المبلغ"
         onConfirm={() => {
-          if (waiving) void settleReturnCase(waiving, 'waive', undefined, currentActor()).then(reportFailure);
+          if (waiving) void settleReturnCase(waiving, 'waive', undefined).then(reportFailure);
           setWaiving(null);
         }}
         onCancel={() => setWaiving(null)}

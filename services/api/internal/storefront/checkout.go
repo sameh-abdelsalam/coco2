@@ -2,12 +2,14 @@ package storefront
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/money"
@@ -94,6 +96,11 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		}
 		if c.Governorate == "" {
 			problems["governorate"] = "اختر المحافظة."
+		}
+		if blocked, err := s.customerBlocked(ctx, tx, tid, in.Phone, in.AltPhone); err != nil {
+			return err
+		} else if blocked {
+			problems["phone"] = customers.BlockedMessage
 		}
 		if len(problems) > 0 {
 			return &CheckoutError{Fields: problems}
@@ -195,4 +202,42 @@ func resultFrom(o orders.FullOrder, methods []PaymentMethod) OrderResult {
 		}
 	}
 	return r
+}
+
+// customerBlocked reports a customer the store refuses (owner, 2026-11-28: the customer is blocked,
+// not one number): any saved customer whose main or extra number is one of the numbers typed at
+// checkout, blocked by the merchant or with at least the orderFlow setting autoBlockRefusals
+// refused orders.
+func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phones ...string) (bool, error) {
+	var nums []string
+	for _, p := range phones {
+		if n := customers.NormalizePhone(p); n != "" {
+			nums = append(nums, n)
+		}
+	}
+	if len(nums) == 0 {
+		return false, nil
+	}
+	st, err := s.settings.Get(ctx, tid)
+	if err != nil {
+		return false, err
+	}
+	var f rawFlow
+	_ = json.Unmarshal(st.OrderFlow, &f)
+	rows, err := tx.Query(ctx, `SELECT blocked, refused_orders FROM customers
+		WHERE tenant_id = $1 AND (phone = ANY($2) OR (alt_phone <> '' AND alt_phone = ANY($2)))`, tid, nums)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c customers.Customer
+		if err := rows.Scan(&c.Blocked, &c.RefusedOrders); err != nil {
+			return false, err
+		}
+		if customers.IsBlocked(c, f.AutoBlockRefusals) {
+			return true, nil
+		}
+	}
+	return false, rows.Err()
 }

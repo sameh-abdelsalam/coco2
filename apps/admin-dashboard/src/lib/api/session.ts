@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { api, isApiMode, setUnauthorizedHandler, tokenStore } from '@/lib/api/client';
+import { api, setUnauthorizedHandler, tokenStore } from '@/lib/api/client';
 
 /** The signed-in user, as the API returns it. */
 export interface SessionUser {
@@ -15,7 +15,7 @@ export interface SessionUser {
 /** signedOut: show the sign-in screen; checking: a saved token is being verified; signedIn: ready. */
 type SessionState = { status: 'signedOut' } | { status: 'checking' } | { status: 'signedIn'; user: SessionUser };
 
-let state: SessionState = !isApiMode ? { status: 'signedOut' } : tokenStore.get() ? { status: 'checking' } : { status: 'signedOut' };
+let state: SessionState = tokenStore.get() ? { status: 'checking' } : { status: 'signedOut' };
 const listeners = new Set<() => void>();
 const setState = (next: SessionState) => {
   state = next;
@@ -52,11 +52,9 @@ export async function signIn(email: string, password: string) {
 
 /**
  * Whether the signed-in member may do something (team permissions, owner 2026-11-26). The owner may
- * do everything; sample data has no accounts, so everything is allowed. The API checks every
- * request too: hiding a page or button is only for clarity.
+ * do everything. The API checks every request too: hiding a page or button is only for clarity.
  */
 export function can(permission: string): boolean {
-  if (!isApiMode) return true;
   const u = currentUser();
   if (!u) return false;
   return u.role === 'owner' || (u.permissions ?? []).includes(permission);

@@ -51,6 +51,9 @@ type Customer struct {
 	ReturnedOrders  int    `json:"returnedOrders,omitempty"`
 	OpenOrders      int    `json:"openOrders"`
 	Notes           string `json:"notes,omitempty"`
+	// Blocked by the merchant: the store refuses new orders from this number (migration 0030).
+	Blocked       bool   `json:"blocked,omitempty"`
+	BlockedReason string `json:"blockedReason,omitempty"`
 }
 
 // DeliveryRateOf is the delivery rate in percent; a customer without history counts as 100%.
@@ -60,6 +63,16 @@ func DeliveryRateOf(c Customer) int {
 		return 100
 	}
 	return int(math.Round(float64(c.DeliveredOrders) / float64(done) * 100))
+}
+
+// BlockedMessage is what the store shows a blocked number at checkout (neutral, in the store's name).
+const BlockedMessage = "لا يمكن إتمام الطلب من هذا الرقم. تواصل مع المتجر لإتمام طلبك."
+
+// IsBlocked reports a number the store refuses: blocked by hand, or refused at least
+// autoBlockRefusals orders (0 turns the automatic block off). Same rule as isCustomerBlocked in
+// the dashboard (src/lib/customers-store.ts).
+func IsBlocked(c Customer, autoBlockRefusals int) bool {
+	return c.Blocked || (autoBlockRefusals > 0 && c.RefusedOrders >= autoBlockRefusals)
 }
 
 // Validate returns one message per field for the create and edit forms.

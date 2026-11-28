@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Store } from 'lucide-react';
 import { findStore, hasStoreKey, KokoError } from '../koko/client';
-import { bySlug, storeSlug } from '../koko/paths';
+import { bySlug, onOwnDomain, storeSlug } from '../koko/paths';
 import { loadStoreData, storeConfig } from '../koko/store-data';
 import { restoreCart } from '../services/cartService';
 import { captureAttribution } from '../koko/attribution';
@@ -16,7 +16,7 @@ type State =
   | { kind: 'error'; message: string };
 
 /**
- * Finds the store (its link name in the address, or the build's fixed key), then loads its
+ * Finds the store (its own domain, its link name in the address, or the build's fixed key), then loads its
  * settings, catalog and the visitor's cart before the pages render.
  */
 export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -25,7 +25,10 @@ export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
     try {
-      if (bySlug) {
+      if (onOwnDomain) {
+        // The merchant's own domain: the store is the one this host is connected to.
+        await findStore(window.location.hostname, true);
+      } else if (bySlug) {
         if (!storeSlug) return setState({ kind: 'missing' });
         await findStore(storeSlug);
       } else if (!hasStoreKey()) {

@@ -18,7 +18,7 @@ const MESSAGES: { key: MessageKey; title: string; hint: string; reply?: string }
   { key: 'replyCancelled', title: 'بعد الإلغاء', hint: 'تُرسل عندما يختار العميل إلغاء الطلب ويُلغى فعلًا.', reply: '3' },
 ];
 
-/** An order to fill the preview with: the newest one, or a sample when the store has none. */
+/** An order to fill the preview with: the newest one, or this example while the store has no orders yet. */
 const SAMPLE: FullOrder = {
   id: 'preview',
   orderNumber: 'OR-10452',
@@ -47,7 +47,7 @@ function WaText({ text }: { text: string }) {
 const storeBubble = 'max-w-[90%] px-3 py-2 text-xs leading-relaxed bg-white border border-[#C8C8C8] rounded-container rounded-tr-badge shadow-xs';
 const customerBubble = 'px-3 py-2 text-xs font-bold bg-[#DCF8C6] text-[#333333] rounded-container rounded-tl-badge shadow-xs';
 
-/** How the message looks on the customer's phone, filled with a real or sample order. */
+/** How the message looks on the customer's phone, filled with a real order (or the example). */
 function Preview({ k, text, reply }: { k: MessageKey; text: string; reply?: string }) {
   return (
     <div className="rounded-container bg-[#ECE5DD] p-3 space-y-2 min-h-full">

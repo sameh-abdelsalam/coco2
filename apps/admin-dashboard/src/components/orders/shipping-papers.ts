@@ -29,7 +29,7 @@ export async function printOrderWaybills(orders: FullOrder[]): Promise<ActionRes
   await printWaybills(ready, storeName(), paper);
   const actor = currentActor();
   for (const o of ready) {
-    const error = await labelPrinted(o.id, o.carrierLabel, actor);
+    const error = await labelPrinted(o.id, actor);
     if (error) result.failed.push({ id: o.id, label: o.orderNumber, reason: error });
     else result.succeeded.push({ id: o.id, label: `${o.orderNumber} - ${o.carrierLabel}` });
   }

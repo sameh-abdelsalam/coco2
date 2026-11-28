@@ -1,5 +1,4 @@
 import { createCollection } from '@/lib/collection'
-import { damagedStore } from '@/lib/damaged-store'
 import { integrationsStore, type CostPolicy } from '@/lib/integrations-store'
 import { ratesFor } from '@/lib/order-flow/payment-options'
 
@@ -152,76 +151,10 @@ export const suggestShipping = (type: ReturnType, governorate: string, faultBy: 
   return { cost, customerShare, methodName: method?.name }
 }
 
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400_000).toISOString().slice(0, 10)
 
-/** Sample cases, one for each refused, returned or exchanged sample order, covering every case and money status. */
-const INITIAL: ReturnCase[] = [
-  {
-    id: 'rt1', type: 'refusal', orderId: 'ord_31', orderNumber: 'OR-10431', customerName: 'منة الله سمير', customerPhone: '01556667788', governorate: 'الدقهلية',
-    items: [{ name: 'حذاء جلد كاجوال', variant: 'بني / 42', quantity: 1, unitPrice: 330, condition: 'good' }],
-    faultBy: 'customer', reason: 'العميل لم يرد على المندوب ثم رفض الطلب', shippingCost: 45, customerShare: 45, paidByCustomer: 0,
-    status: 'in_transit', moneyStatus: 'collect_pending', date: daysAgo(3),
-  },
-  {
-    id: 'rt2', type: 'refusal', orderId: 'ord_32', orderNumber: 'OR-10432', customerName: 'هبة مصطفى', customerPhone: '01145678901', governorate: 'الغربية',
-    items: [{ name: 'عباية كريب سادة', variant: 'أسود / 54', quantity: 1, unitPrice: 890, condition: 'good' }],
-    faultBy: 'customer', reason: 'غيّرت رأيها عند الاستلام', shippingCost: 45, customerShare: 45, paidByCustomer: 100,
-    status: 'received', received: true, moneyStatus: 'refund_pending', date: daysAgo(2), notes: 'خُصم الشحن من الدفع الجزئي، ويُرد الباقي.',
-  },
-  {
-    id: 'rt3', type: 'return', orderId: 'ord_33', orderNumber: 'OR-10433', customerName: 'محمد عبد الرحمن', customerPhone: '01001234567', governorate: 'القاهرة',
-    items: [{ name: 'قميص قطن أكسفورد', variant: 'أبيض / L', quantity: 1, unitPrice: 280, condition: 'good' }],
-    faultBy: 'customer', reason: 'المقاس غير مناسب', shippingCost: 36, customerShare: 18, paidByCustomer: 280,
-    status: 'awaiting', moneyStatus: 'refund_pending', date: daysAgo(1),
-  },
-  {
-    id: 'rt4', type: 'return', orderId: 'ord_34', orderNumber: 'OR-10434', customerName: 'نورهان طارق', customerPhone: '01098765432', governorate: 'القليوبية',
-    items: [{ name: 'عطر فرنسي رجالي', variant: '50 مل', quantity: 1, unitPrice: 320, condition: 'damaged' }],
-    faultBy: 'store', reason: 'الزجاجة وصلت مكسورة', shippingCost: 39, customerShare: 0, paidByCustomer: 320,
-    status: 'closed', received: true, moneyStatus: 'refunded', date: daysAgo(6),
-  },
-  {
-    id: 'rt5', type: 'exchange', orderId: 'ord_35', orderNumber: 'OR-10435', customerName: 'ياسمين فؤاد', customerPhone: '01067891234', governorate: 'الجيزة',
-    items: [{ name: 'طقم كتان كاجوال', variant: 'بيج / M', quantity: 1, unitPrice: 520, condition: 'good' }],
-    faultBy: 'customer', reason: 'تريد اللون الأبيض مقاس L', shippingCost: 85, customerShare: 40, paidByCustomer: 0,
-    status: 'received', received: true, moneyStatus: 'none', date: daysAgo(1), exchangeOrderId: 'ord_36', exchangeOrderNumber: 'OR-10436',
-  },
-  {
-    id: 'rt6', type: 'refusal', orderNumber: 'OR-10380', customerName: 'شيماء نبيل', customerPhone: '01011100099', governorate: 'المنوفية',
-    items: [{ name: 'حقيبة ظهر ذكية', variant: 'أسود', quantity: 1, unitPrice: 310, condition: 'good' }],
-    faultBy: 'customer', reason: 'طلب قديم قبل ربط الطلبات', shippingCost: 45, customerShare: 45, paidByCustomer: 0,
-    status: 'closed', received: true, moneyStatus: 'collected', date: daysAgo(20),
-  },
-]
 
-/** Refusals, returns and exchanges for this session. Replace with API data when the backend is connected. */
-export const returnsStore = createCollection<ReturnCase>(INITIAL)
-
-/** Saves a case. Stock and damaged goods move only when the pieces arrive (`receiveReturnCase`). */
-export const saveReturnCase = (c: ReturnCase, isNew: boolean) => {
-  if (isNew) returnsStore.add(c)
-  else returnsStore.update(c.id, c)
-}
-
-/** Adds the damaged pieces of a case that just arrived to the damaged goods page. */
-export const recordDamagedPieces = (c: ReturnCase, unitCostOf: (name: string, variant?: string) => number) =>
-  c.items
-    .filter((i) => isDamaged(i.condition))
-    .forEach((i, k) =>
-      damagedStore.add({
-        id: `dm_${Date.now()}_${k}`,
-        productName: i.name,
-        variant: i.variant,
-        quantity: i.quantity,
-        unitCost: unitCostOf(i.name, i.variant),
-        source: 'return',
-        orderNumber: c.orderNumber,
-        returnId: c.id,
-        reason: i.condition === 'customer_damaged' ? `أتلفها العميل${c.reason ? `: ${c.reason}` : ''}` : c.reason,
-        date: new Date().toISOString().slice(0, 10),
-        status: 'pending',
-      }),
-    )
+/** Refusals, returns and exchanges, loaded from the API after sign-in. */
+export const returnsStore = createCollection<ReturnCase>([])
 
 /** Amounts customers owe from earlier cases, waiting to be added to their next order. */
 export const carriedForPhone = (phone: string, normalize: (p: string) => string) =>

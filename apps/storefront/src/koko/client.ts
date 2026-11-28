@@ -56,10 +56,10 @@ export const koko = {
 export const hasStoreKey = () => storeKey !== '';
 
 /** The store's name and public key from its link name (GET /api/v1/stores/{slug}, no key needed). */
-export async function findStore(slug: string): Promise<{ name: string; slug: string; publicKey: string }> {
+export async function findStore(slug: string, byHost = false): Promise<{ name: string; slug: string; publicKey: string }> {
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}/stores/${encodeURIComponent(slug)}`);
+    res = await fetch(`${BASE_URL}/stores/${byHost ? 'by-host/' : ''}${encodeURIComponent(slug)}`);
   } catch {
     throw new KokoError(0, 'network', NETWORK_ERROR);
   }

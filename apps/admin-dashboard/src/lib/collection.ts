@@ -1,9 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react'
 
 /**
- * Minimal in-memory collection shared by list pages and their create/edit pages.
- * Data lives for the browser session only. Replace with API calls when the
- * backend is connected.
+ * In-memory collection shared by list pages and their create/edit pages. Every store is filled
+ * from the API after sign-in (`lib/api/sync.ts`) and kept current by the live stream.
  */
 export interface Collection<T extends { id: string }> {
   getAll: () => T[]

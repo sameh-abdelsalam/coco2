@@ -29,7 +29,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
   <div className="space-y-2">
     <span className="block text-sm font-bold text-[#333333]">هل هذا الرقم قديم أم جديد؟</span>
     <span className="block text-xs text-[#555555] leading-relaxed">
-      نسأل لنعرف حد الاستخدام المناسب لرقمك على واتساب: الرقم القديم الذي عليه محادثات حقيقية يُسمح له بعدد رسائل أكبر، والرقم الجديد نبدأ معه بعدد أقل ونزيده تدريجيًا، ليبقى رقمك يعمل بثبات.
+      يحدد عمر الرقم حد الرسائل اليومي على واتساب: الرقم القديم الذي عليه محادثات حقيقية يُسمح له بعدد رسائل أكبر، والرقم الجديد يبدأ بعدد أقل يزيد تدريجيًا، ليبقى الرقم يعمل بثبات.
     </span>
     <div role="radiogroup" aria-label="عمر الرقم" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
       {(

@@ -26,7 +26,7 @@ Every feature or engineering change must pass 6 automated gates:
 
 ## 3. Current verification (checked 2026-11-27)
 
-- API: `go vet ./...` and `go test -count=1 -p 1 ./...` in `services/api`, with `TEST_DATABASE_URL` pointing at the local PostgreSQL (`bash tools/testdb.sh start`, use 127.0.0.1:5433). Tests that need the database are skipped without it. They cover the order engine against the 38-order parity fixture (`testdata/orders.json`, regenerated with `node scripts/export-order-fixtures.mjs` in `apps/admin-dashboard` when the sample orders or the engine change), stock, wallet transfers, refunds, bulk steps, returns, WhatsApp confirmation, manager approval, store keys and the storefront.
+- API: `go vet ./...` and `go test -count=1 -p 1 ./...` in `services/api`, with `TEST_DATABASE_URL` pointing at the local PostgreSQL (`bash tools/testdb.sh start`, use 127.0.0.1:5433). Tests that need the database are skipped without it. They cover the order engine against the 38-order parity fixture (`testdata/orders.json`, frozen since the dashboard's sample data was deleted on 2026-11-28; change it by hand with the Go engine), stock, wallet transfers, refunds, bulk steps, returns, WhatsApp confirmation, manager approval, store keys and the storefront.
 - Koko Done: `go build`, `go vet` and its tests in `services/koko-done`.
 - Dashboard: `npx tsc --noEmit -p tsconfig.app.json` in `apps/admin-dashboard`, and `npm run build` for larger changes. No frontend unit tests.
 - Store: `npx tsc --noEmit` and `npm run build` in `apps/storefront`.

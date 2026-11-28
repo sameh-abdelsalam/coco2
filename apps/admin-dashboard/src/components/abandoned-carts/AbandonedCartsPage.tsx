@@ -25,7 +25,7 @@ import { CartRow } from './CartRow';
 import { RecoveryMessagesCard } from './RecoveryMessagesCard';
 
 export const AbandonedCartsPage: React.FC = () => {
-  const [carts, setCarts] = useCollection(abandonedCartsStore);
+  const [carts] = useCollection(abandonedCartsStore);
 
   const [period, setPeriod] = useState<PeriodId>('all');
   const [customRange, setCustomRange] = useState<DateRange | undefined>();
@@ -150,7 +150,7 @@ export const AbandonedCartsPage: React.FC = () => {
         confirmLabel={`حذف ${selection.count} سلة`}
         onConfirm={() => {
           const ids = selection.selectedIds;
-          void deleteRecords(remoteCarts, [...ids], () => setCarts((prev) => prev.filter((c) => !ids.has(c.id)))).then(reportFailure);
+          void deleteRecords(remoteCarts, [...ids]).then(reportFailure);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -165,7 +165,7 @@ export const AbandonedCartsPage: React.FC = () => {
         onConfirm={() => {
           if (!deleting) return;
           const id = deleting.id;
-          void deleteRecords(remoteCarts, [id], () => setCarts((prev) => prev.filter((c) => c.id !== id))).then(reportFailure);
+          void deleteRecords(remoteCarts, [id]).then(reportFailure);
           if (selection.isSelected(id)) selection.toggle(id);
           setDeleting(null);
         }}

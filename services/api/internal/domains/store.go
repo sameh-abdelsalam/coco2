@@ -1,0 +1,231 @@
+package domains
+
+import (
+	"context"
+	"crypto"
+	"crypto/x509"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Store keeps the domains, the HTTP check answers and the ACME account in PostgreSQL. These are
+// platform tables (like tenants): every query names the store itself.
+type Store struct {
+	pool *pgxpool.Pool
+	seal *sealer
+}
+
+// NewStore needs APP_SECRET to seal the private keys.
+func NewStore(pool *pgxpool.Pool, appSecret string) (*Store, error) {
+	s, err := newSealer(appSecret)
+	if err != nil {
+		return nil, err
+	}
+	return &Store{pool: pool, seal: s}, nil
+}
+
+// row is a domain as stored, with what the worker needs.
+type row struct {
+	TenantID      uuid.UUID
+	Domain        string
+	Status        string
+	Message       string
+	WithWWW       bool
+	Attempts      int
+	NextCheckAt   time.Time
+	CheckedAt     *time.Time
+	CertPEM       string
+	KeySealed     []byte
+	CertExpiresAt *time.Time
+	UpdatedAt     time.Time
+}
+
+const rowColumns = `tenant_id, domain, status, message, with_www, attempts, next_check_at, checked_at,
+	cert_pem, key_sealed, cert_expires_at, updated_at`
+
+func scanRow(r pgx.Row) (row, error) {
+	var d row
+	err := r.Scan(&d.TenantID, &d.Domain, &d.Status, &d.Message, &d.WithWWW, &d.Attempts, &d.NextCheckAt, &d.CheckedAt,
+		&d.CertPEM, &d.KeySealed, &d.CertExpiresAt, &d.UpdatedAt)
+	return d, err
+}
+
+func (r row) public() Domain {
+	return Domain{Domain: r.Domain, Status: r.Status, Message: r.Message, WithWWW: r.WithWWW, CheckedAt: r.CheckedAt,
+		NextCheckAt: r.NextCheckAt, CertExpiresAt: r.CertExpiresAt}
+}
+
+func (s *Store) get(ctx context.Context, tid uuid.UUID) (row, error) {
+	d, err := scanRow(s.pool.QueryRow(ctx, `SELECT `+rowColumns+` FROM store_domains WHERE tenant_id = $1`, tid))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return row{}, ErrNotFound
+	}
+	return d, err
+}
+
+// set saves the store's domain. A new domain starts again from the DNS check (the old certificate
+// is dropped); saving the same domain only asks for a check now.
+func (s *Store) set(ctx context.Context, tid uuid.UUID, domain string, withWWW bool) (row, error) {
+	d, err := scanRow(s.pool.QueryRow(ctx, `
+		INSERT INTO store_domains (tenant_id, domain, with_www) VALUES ($1, $2, $3)
+		ON CONFLICT (tenant_id) DO UPDATE SET
+			status = CASE WHEN store_domains.domain = EXCLUDED.domain THEN store_domains.status ELSE 'pending' END,
+			message = CASE WHEN store_domains.domain = EXCLUDED.domain THEN store_domains.message ELSE '' END,
+			cert_pem = CASE WHEN store_domains.domain = EXCLUDED.domain AND store_domains.with_www = EXCLUDED.with_www THEN store_domains.cert_pem ELSE '' END,
+			key_sealed = CASE WHEN store_domains.domain = EXCLUDED.domain AND store_domains.with_www = EXCLUDED.with_www THEN store_domains.key_sealed ELSE NULL END,
+			cert_expires_at = CASE WHEN store_domains.domain = EXCLUDED.domain AND store_domains.with_www = EXCLUDED.with_www THEN store_domains.cert_expires_at ELSE NULL END,
+			domain = EXCLUDED.domain, with_www = EXCLUDED.with_www,
+			attempts = 0, next_check_at = NOW(), updated_at = NOW()
+		RETURNING `+rowColumns, tid, domain, withWWW))
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return row{}, ErrTaken
+	}
+	return d, err
+}
+
+func (s *Store) delete(ctx context.Context, tid uuid.UUID) error {
+	tag, err := s.pool.Exec(ctx, `DELETE FROM store_domains WHERE tenant_id = $1`, tid)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+// claimDue takes up to n domains whose check is due and moves their next check ten minutes on,
+// so two workers never work on the same domain; the result of the check sets the real time.
+func (s *Store) claimDue(ctx context.Context, n int) ([]row, error) {
+	rows, err := s.pool.Query(ctx, `
+		UPDATE store_domains SET next_check_at = NOW() + INTERVAL '10 minutes'
+		WHERE tenant_id IN (SELECT tenant_id FROM store_domains WHERE next_check_at <= NOW()
+			ORDER BY next_check_at LIMIT $1 FOR UPDATE SKIP LOCKED)
+		RETURNING `+rowColumns, n)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) { return scanRow(r) })
+}
+
+// result is what one check decided.
+type result struct {
+	Status    string
+	Message   string
+	Attempts  int
+	Next      time.Time
+	CertPEM   []byte // set when a new certificate was made
+	KeyPEM    []byte
+	ExpiresAt time.Time
+}
+
+// saveResult writes a check's result, unless the merchant changed or removed the domain meanwhile.
+func (s *Store) saveResult(ctx context.Context, d row, res result) error {
+	if res.CertPEM != nil {
+		sealed, err := s.seal.seal(d.Domain, res.KeyPEM)
+		if err != nil {
+			return err
+		}
+		_, err = s.pool.Exec(ctx, `UPDATE store_domains SET status = $3, message = $4, attempts = $5, next_check_at = $6,
+			checked_at = NOW(), cert_pem = $7, key_sealed = $8, cert_expires_at = $9, updated_at = NOW()
+			WHERE tenant_id = $1 AND domain = $2`, d.TenantID, d.Domain, res.Status, res.Message, res.Attempts, res.Next,
+			string(res.CertPEM), sealed, res.ExpiresAt)
+		return err
+	}
+	_, err := s.pool.Exec(ctx, `UPDATE store_domains SET status = $3, message = $4, attempts = $5, next_check_at = $6,
+		checked_at = NOW(), updated_at = NOW() WHERE tenant_id = $1 AND domain = $2`,
+		d.TenantID, d.Domain, res.Status, res.Message, res.Attempts, res.Next)
+	return err
+}
+
+// markIssuing shows "issuing" while the certificate is being made.
+func (s *Store) markIssuing(ctx context.Context, d row) error {
+	_, err := s.pool.Exec(ctx, `UPDATE store_domains SET status = 'issuing', message = '', updated_at = NOW()
+		WHERE tenant_id = $1 AND domain = $2 AND status <> 'active'`, d.TenantID, d.Domain)
+	return err
+}
+
+// withCerts lists the domains that have a certificate, changed after `since` (zero time: all).
+func (s *Store) withCerts(ctx context.Context, since time.Time) ([]row, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+rowColumns+` FROM store_domains
+		WHERE cert_pem <> '' AND updated_at > $1 ORDER BY updated_at`, since)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) { return scanRow(r) })
+}
+
+// keyPEM opens a domain's sealed private key.
+func (s *Store) keyPEM(d row) ([]byte, error) { return s.seal.open(d.Domain, d.KeySealed) }
+
+// ByHost finds the store whose active domain is this host (with or without www).
+func (s *Store) ByHost(ctx context.Context, host string) (uuid.UUID, error) {
+	var tid uuid.UUID
+	err := s.pool.QueryRow(ctx, `SELECT d.tenant_id FROM store_domains d JOIN tenants t ON t.id = d.tenant_id
+		WHERE d.status = 'active' AND t.status = 'active'
+		AND (d.domain = $1 OR (d.with_www AND 'www.' || d.domain = $1))`, host).Scan(&tid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, ErrNotFound
+	}
+	return tid, err
+}
+
+// PutChallenge keeps an HTTP check answer for ten minutes.
+func (s *Store) PutChallenge(ctx context.Context, token, keyAuth string) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO acme_challenges (token, key_auth, expires_at) VALUES ($1, $2, NOW() + INTERVAL '10 minutes')
+		ON CONFLICT (token) DO UPDATE SET key_auth = EXCLUDED.key_auth, expires_at = EXCLUDED.expires_at`, token, keyAuth)
+	if err == nil {
+		_, err = s.pool.Exec(ctx, `DELETE FROM acme_challenges WHERE expires_at < NOW()`)
+	}
+	return err
+}
+
+func (s *Store) DeleteChallenge(ctx context.Context, token string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM acme_challenges WHERE token = $1`, token)
+	return err
+}
+
+// Challenge returns the answer for a token, or ErrNotFound.
+func (s *Store) Challenge(ctx context.Context, token string) (string, error) {
+	var v string
+	err := s.pool.QueryRow(ctx, `SELECT key_auth FROM acme_challenges WHERE token = $1 AND expires_at > NOW()`, token).Scan(&v)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return v, err
+}
+
+// AccountKey returns the platform's ACME account key, making it the first time.
+func (s *Store) AccountKey(ctx context.Context) (crypto.Signer, error) {
+	var sealed []byte
+	err := s.pool.QueryRow(ctx, `SELECT key_sealed FROM acme_account WHERE id = 1`).Scan(&sealed)
+	if errors.Is(err, pgx.ErrNoRows) {
+		key, der, err := newAccountKey()
+		if err != nil {
+			return nil, err
+		}
+		enc, err := s.seal.seal("acme-account", der)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := s.pool.Exec(ctx, `INSERT INTO acme_account (id, key_sealed) VALUES (1, $1) ON CONFLICT (id) DO NOTHING`, enc); err != nil {
+			return nil, err
+		}
+		if err := s.pool.QueryRow(ctx, `SELECT key_sealed FROM acme_account WHERE id = 1`).Scan(&sealed); err != nil {
+			return nil, err
+		}
+		if string(sealed) == string(enc) {
+			return key, nil
+		}
+	} else if err != nil {
+		return nil, err
+	}
+	der, err := s.seal.open("acme-account", sealed)
+	if err != nil {
+		return nil, err
+	}
+	return x509.ParseECPrivateKey(der)
+}

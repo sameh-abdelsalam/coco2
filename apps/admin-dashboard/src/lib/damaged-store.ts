@@ -42,19 +42,10 @@ export interface DamagedItem {
 
 export const damageLoss = (d: DamagedItem) => (d.status === 'repaired' || d.status === 'claimed' ? 0 : d.quantity * d.unitCost)
 
-const today = (daysAgo = 0) => new Date(Date.now() - daysAgo * 86400_000).toISOString().slice(0, 10)
 
-const INITIAL: DamagedItem[] = [
-  { id: 'dm1', productName: 'عطر فرنسي رجالي', variant: '50 مل', quantity: 1, unitCost: 150, source: 'return', orderNumber: 'OR-10434', returnId: 'rt4', reason: 'الزجاجة وصلت مكسورة', date: today(6), status: 'pending' },
-  { id: 'dm2', productName: 'حذاء جلد كاجوال', variant: 'بني / 42', quantity: 1, unitCost: 180, source: 'warehouse', reason: 'خدوش في الجلد', date: today(6), status: 'written_off' },
-  { id: 'dm3', productName: 'ساعة يد أوتوماتيك', variant: 'ذهبي', quantity: 1, unitCost: 185, source: 'shipping', orderNumber: 'OR-10438', reason: 'فقدتها شركة الشحن', date: today(12), status: 'claimed' },
-  { id: 'dm4', productName: 'نظارة شمسية بولارايزد', variant: 'أسود', quantity: 2, unitCost: 350, source: 'shipping', orderNumber: 'OR-10437', reason: 'الشحنة مفقودة لدى أرامكس، وطُلب التعويض', date: today(4), status: 'pending' },
-  { id: 'dm5', productName: 'طقم كتان كاجوال', variant: 'بيج / M', quantity: 1, unitCost: 260, source: 'warehouse', reason: 'بقعة صغيرة أُزيلت بالتنظيف', date: today(15), status: 'repaired' },
-  { id: 'dm6', productName: 'شنطة يد حريمي', variant: 'أسود', quantity: 3, unitCost: 360, source: 'warehouse', reason: 'عيب في السوستة من المصنع', date: today(9), status: 'to_supplier' },
-]
 
-/** Damaged goods for this session. Replace with API data when the backend is connected. */
-export const damagedStore = createCollection<DamagedItem>(INITIAL)
+/** Damaged goods, loaded from the API after sign-in. */
+export const damagedStore = createCollection<DamagedItem>([])
 
 /** Damaged goods on the API (`/admin/damaged`). */
 export const remoteDamaged = { store: damagedStore, path: '/damaged' }
@@ -63,13 +54,10 @@ type DamagedInput = Omit<DamagedItem, 'id' | 'date'>
 
 /** Saves a new damaged record or changes one; returns the error message, or undefined when saved. */
 export const saveDamaged = (existingId: string | undefined, data: DamagedInput) =>
-  saveRecord(remoteDamaged, existingId, data, () => {
-    if (existingId) damagedStore.update(existingId, data)
-    else damagedStore.add({ id: `dm_${Date.now()}`, date: new Date().toISOString().slice(0, 10), ...data })
-  })
+  saveRecord(remoteDamaged, existingId, data)
 
 /** Records what happened to the damaged pieces. */
 export const setDamageStatus = (id: string, status: DamageStatus) =>
-  recordAction(remoteDamaged, 'PUT', `${id}/status`, { status }, () => damagedStore.update(id, { status }))
+  recordAction(remoteDamaged, 'PUT', `${id}/status`, { status })
 
-export const deleteDamaged = (ids: string[]) => deleteRecords(remoteDamaged, ids, () => damagedStore.remove(ids))
+export const deleteDamaged = (ids: string[]) => deleteRecords(remoteDamaged, ids)

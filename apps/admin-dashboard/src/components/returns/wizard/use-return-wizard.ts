@@ -174,7 +174,7 @@ export function useReturnWizard(request: ReturnWizardRequest) {
       date: existing?.date ?? new Date().toISOString().slice(0, 10),
     };
     const replacements = chosen.map((l) => ({ name: l.newName, variant: l.newVariant.trim() || undefined, quantity: l.quantity, unitPrice: l.newPrice }));
-    const { newOrder, error } = await saveReturnCaseRemote(c, !existing, replacements, actor);
+    const { newOrder, error } = await saveReturnCaseRemote(c, !existing, replacements);
     if (error) return void notify.error('تعذّر حفظ الحالة', { description: error });
     const refundError = refundChosen && c.orderId ? await refundCustomer(c.orderId, { channel: refund.channel || refundChannels()[0], to: refund.to || order?.customerPhone || '', reference: refund.reference }, actor) : undefined;
     setSaved({ caseId: c.id, newOrder, refundError });

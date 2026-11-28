@@ -18,7 +18,6 @@ export function NavUser({ user, onLogout }: { user: { name: string }; onLogout?:
         <span className="min-w-0 flex-1 truncate text-right text-xs font-bold text-[#333333] group-data-[collapsible=icon]:hidden" title={user.name}>
           {name}
         </span>
-        {/* Only with real accounts (API); sample data has nobody to sign out. */}
         {onLogout && (
           <button
             type="button"

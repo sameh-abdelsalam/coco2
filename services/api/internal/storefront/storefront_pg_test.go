@@ -10,6 +10,7 @@ import (
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/integrations"
@@ -77,6 +78,21 @@ func TestCartToOrder(t *testing.T) {
 	var ce *CheckoutError
 	if !errors.As(err, &ce) || ce.Fields["phone"] == "" || ce.Fields["name"] == "" {
 		t.Fatalf("bad checkout: %v", err)
+	}
+
+	// A blocked customer cannot order, even from their extra number (migration 0030); unblocking lets them order again.
+	blockedCustomers := customers.NewPGStore(pool)
+	bc, err := blockedCustomers.Create(ctx, tid, customers.Customer{Name: "أحمد علي", Phone: "01099990000", AltPhone: "01012345678", Governorate: gov, Blocked: true, BlockedReason: "رفض متكرر"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.Checkout(ctx, tid, cid, CheckoutInput{Name: "أحمد علي", Phone: "01012345678", Address: "شارع النيل"})
+	if !errors.As(err, &ce) || ce.Fields["phone"] != customers.BlockedMessage {
+		t.Fatalf("blocked number ordered: %v", err)
+	}
+	bc.Blocked = false
+	if _, err := blockedCustomers.Update(ctx, tid, bc.ID, bc); err != nil {
+		t.Fatal(err)
 	}
 
 	in := CheckoutInput{Name: "أحمد علي", Phone: "01012345678", Address: "شارع النيل، المعادي"}

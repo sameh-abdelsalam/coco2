@@ -119,7 +119,7 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   orders: {
     title: 'إدارة الطلبات',
-    description: 'متابعة وتأكيد كافة الطلبات، مصادر الحملات الإعلانية، ونسب الاستلام وبوالص الشحن.',
+    description: 'متابعة الطلبات وتأكيدها وشحنها، ومصادرها ونسب الاستلام.',
   },
   'abandoned-carts': {
     title: 'السلات المتروكة',
@@ -127,19 +127,19 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   products: {
     title: 'إدارة المنتجات',
-    description: 'متابعة المخزون، الأسعار، والمتغيرات في كافة المستودعات.',
+    description: 'المنتجات وأسعارها ومتغيراتها ومخزونها.',
   },
   categories: {
     title: 'إدارة الفئات',
-    description: 'تنظيم تصنيفات الكتالوج والأقسام الرئيسية والفرعية.',
+    description: 'فئات المنتجات وظهورها في المتجر.',
   },
   customers: {
     title: 'إدارة العملاء',
-    description: 'بيانات العملاء، القيمة الدائمة للعميل، وسجل المشتريات التراكمي.',
+    description: 'بيانات العملاء ونسبة الاستلام وسجل مشترياتهم.',
   },
   discounts: {
     title: 'أكواد الخصم',
-    description: 'إنشاء حملات الخصم، الكوبونات الترويجية، والعروض التنافسية.',
+    description: 'أكواد الخصم وشروطها ومدتها.',
   },
   payments: {
     title: 'إدارة الدفع',

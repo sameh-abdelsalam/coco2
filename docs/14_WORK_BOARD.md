@@ -19,10 +19,12 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
+| Claude Code (side session) | Dashboard review fixes, `plans/handoffs/PLAN_dashboard_cleanup_2026-11-28.md` | `apps/admin-dashboard/src` (orders, settings, payments, products, auth, `lib/api`, `lib/order-flow/payment-options.ts`), `services/api/internal/{customers,orders,storefront}` | 2026-11-28 | Home page and reports last |
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 
-- Stores: Liquid themes, then the remaining phases of `plans/handoffs/PLAN_storefront_2026-11-26.md`.
+- Shipping methods the merchant adds: `plans/handoffs/PLAN_shipping_carriers_2026-11-28.md` (on `main`), after the dashboard cleanup work is merged.
+- Stores: koko's own themes (bought themes dropped, see `07_CURRENT_STATE.md` section 9), then the remaining phases of `plans/handoffs/PLAN_storefront_2026-11-26.md`.
 - Order page on the API: the carrier picked before shipping and the "label printed" log line.
 - Cart recovery message settings on the API (`recoverySettingsStore`, lost on refresh today).
 
@@ -33,6 +35,7 @@ recorded in `07_CURRENT_STATE.md` and `BACKEND_PROGRESS_LOG.md`.
 
 | Who | Task | Result | Checked by |
 | --- | --- | --- | --- |
+| Claude Code | Carrier billing (2026-11-28) | PR #26 (merged into main; the side session's checkout gets it on its next update from main): five ways to pay a shipping company, account movements (`carrier_account_entries`, migration `0031`; the side session's `0030_customer_block` comes before it), top-up, payment and correction windows, store-fault return policy set by the merchant, billing and pickup wording | Go tests (integrations, orders, auth, storefront, returns, collections) on local PostgreSQL, dashboard tsc and build, CI, deploy |
 | Claude Code | Shipping in production, professional printing, project cleanup (2026-11-28) | PRs #19, #20 and the cleanup PR: carrier assignment and waybill prints on the API, waybills and courier sheet for every paper size (JsBarcode, QR), no sample shipping data on real stores; large files split, finished plans deleted, docs to the latest state | All Go tests on local PostgreSQL, dashboard and store builds, browser check of every paper size, CI, deploy |
 | Claude Code | Abandoned carts, ad tracking and themes core (2026-11-28) | PRs #16, #17 and the themes PR: every recovery option, restore link, score, report; server-side ad events to Meta/TikTok/Snap/GA4 with quality signals, log, performance, spend, short links, feed; theme contract, Liquid rendering, checker, themed home | Go database tests (storefront, carts, settings, themes against all 144 themes), dashboard and store builds, CI, deploy |
 | Claude Code | Whole-project cleanup (owner, 2026-11-27) | Deleted backups/, finished plans and prompts, unused UI files and package; split products, categories, discounts, returns and collections list pages; store job in CI; automatic deploy workflow (waits for secrets) | tsc and build after each step |
@@ -63,3 +66,8 @@ Database tests must pass there before a task moves to "Done". `bash tools/testdb
 
 - O5 wiring: done by Claude Code in `cmd/api/main.go` (2026-11-26).
 - Manager approval wiring: done by the TOTP side session in `cmd/api/main.go` (2026-11-26).
+- 2026-11-28, dashboard review session to carrier billing session: the owner decided to delete the
+  dashboard's sample mode entirely (all `*-data.ts` sample records, `INITIAL` lists, `!isApiMode`
+  branches, the in-browser engine paths). I will not touch `lib/integrations-store.ts`,
+  `lib/order-flow/engine.ts`, `components/shipping` or `components/collections` until your task is
+  merged; please tell me here when it is.

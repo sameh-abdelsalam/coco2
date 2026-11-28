@@ -128,25 +128,34 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 // kokoorders.online/store/<slug> reads the store's name and public key from its link name, then
 // calls the storefront routes with that key. Limited per visitor address so names are not crawled.
 func (h *Handler) LookupRoute(r chi.Router, limiter ratelimit.Limiter) {
-	r.Get("/stores/{slug}", func(w http.ResponseWriter, r *http.Request) {
-		// Public data (a name and a public key), readable by any site.
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		if limiter != nil {
-			if ok, _, retry, err := limiter.Allow(r.Context(), "store-lookup:"+r.RemoteAddr, 120, time.Minute); err == nil && !ok {
-				w.Header().Set("Retry-After", retryAfter(retry))
-				httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة، حاول بعد قليل.", nil)
+	lookup := func(find func(r *http.Request) (PublicStore, error)) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			// Public data (a name and a public key), readable by any site.
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			if limiter != nil {
+				if ok, _, retry, err := limiter.Allow(r.Context(), "store-lookup:"+r.RemoteAddr, 120, time.Minute); err == nil && !ok {
+					w.Header().Set("Retry-After", retryAfter(retry))
+					httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة، حاول بعد قليل.", nil)
+					return
+				}
+			}
+			p, err := find(r)
+			if errors.Is(err, ErrStoreNotFound) {
+				httpx.Error(w, http.StatusNotFound, "store_not_found", "هذا المتجر غير موجود.", nil)
 				return
 			}
+			if err != nil {
+				httpx.Internal(w)
+				return
+			}
+			httpx.JSON(w, http.StatusOK, p)
 		}
-		p, err := h.store.BySlug(r.Context(), chi.URLParam(r, "slug"))
-		if errors.Is(err, ErrStoreNotFound) {
-			httpx.Error(w, http.StatusNotFound, "store_not_found", "هذا المتجر غير موجود.", nil)
-			return
-		}
-		if err != nil {
-			httpx.Internal(w)
-			return
-		}
-		httpx.JSON(w, http.StatusOK, p)
-	})
+	}
+	r.Get("/stores/{slug}", lookup(func(r *http.Request) (PublicStore, error) {
+		return h.store.BySlug(r.Context(), chi.URLParam(r, "slug"))
+	}))
+	// A store opened on its own domain asks which store the domain is (custom domains, 0032).
+	r.Get("/stores/by-host/{host}", lookup(func(r *http.Request) (PublicStore, error) {
+		return h.store.ByHost(r.Context(), chi.URLParam(r, "host"))
+	}))
 }

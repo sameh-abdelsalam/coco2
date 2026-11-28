@@ -1,6 +1,5 @@
 import { createCollection } from '@/lib/collection'
 import { deleteRecords, saveRecord } from '@/lib/api/records'
-import { SAMPLE_CUSTOMERS } from '@/lib/orders-data'
 import { normalizePhone } from '@/lib/order-catalog'
 import type { FullOrder } from '@/types'
 
@@ -21,6 +20,9 @@ export interface Customer {
   returnedOrders?: number
   openOrders: number
   notes?: string
+  /** Blocked by the merchant: the store refuses new orders from this customer (any of their numbers). */
+  blocked?: boolean
+  blockedReason?: string
 }
 
 /** Delivery rate in percent; a customer without history counts as 100%. */
@@ -29,28 +31,25 @@ export const deliveryRateOf = (c: Customer) => {
   return done ? Math.round((c.deliveredOrders / done) * 100) : 100
 }
 
-/** Sample customers; their delivery record starts from the history and changes with their orders. */
-const fromSamples: Customer[] = SAMPLE_CUSTOMERS.map((c, i) => ({
-  id: `cu_${i + 1}`,
-  name: c.name,
-  phone: c.phone,
-  altPhone: c.altPhone,
-  hasWhatsApp: c.hasWhatsApp,
-  governorate: c.governorate,
-  address: c.address,
-  deliveredOrders: c.delivered,
-  refusedOrders: c.refused,
-  openOrders: 0,
-}))
-
-/** All customers for this session. Replace with API data when the backend is connected. */
-export const customersStore = createCollection<Customer>(fromSamples)
+/** The store's customers, loaded from the API after sign-in. */
+export const customersStore = createCollection<Customer>([])
 
 /** The store's orders that belong to a customer (matched by mobile number). */
 export const ordersOfCustomer = (c: Customer, orders: FullOrder[]) => {
   const phone = normalizePhone(c.phone)
   return orders.filter((o) => normalizePhone(o.customerPhone) === phone)
 }
+
+/**
+ * True when the store refuses this customer: blocked by hand, or refused at least
+ * `autoBlockRefusals` orders (0 turns it off). Same rule as customers.IsBlocked on the API.
+ */
+export const isCustomerBlocked = (c: Pick<Customer, 'blocked' | 'refusedOrders'>, autoBlockRefusals: number) =>
+  !!c.blocked || (autoBlockRefusals > 0 && c.refusedOrders >= autoBlockRefusals)
+
+/** Why the customer is blocked, in one line for the dashboard. */
+export const blockedText = (c: Pick<Customer, 'blocked' | 'blockedReason' | 'refusedOrders'>) =>
+  c.blocked ? (c.blockedReason?.trim() ? `عميل محظور: ${c.blockedReason.trim()}` : 'عميل محظور') : `عميل محظور تلقائيًا بعد رفض ${c.refusedOrders} طلبات`
 
 /** The saved customer with this mobile number, used to fill the create-order page. */
 export const findKnownCustomer = (phone: string) => {
@@ -65,9 +64,6 @@ type CustomerInput = Omit<Customer, 'id' | 'deliveredOrders' | 'refusedOrders' |
 
 /** Saves a new customer or changes one; returns the error message, or undefined when saved. */
 export const saveCustomer = (existingId: string | undefined, data: CustomerInput) =>
-  saveRecord(remoteCustomers, existingId, data, () => {
-    if (existingId) customersStore.update(existingId, data)
-    else customersStore.add({ id: `cu_${Date.now()}`, deliveredOrders: 0, refusedOrders: 0, openOrders: 0, ...data })
-  })
+  saveRecord(remoteCustomers, existingId, data)
 
-export const deleteCustomers = (ids: string[]) => deleteRecords(remoteCustomers, ids, () => customersStore.remove(ids))
+export const deleteCustomers = (ids: string[]) => deleteRecords(remoteCustomers, ids)

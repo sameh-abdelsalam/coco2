@@ -12,7 +12,7 @@ src/
   index.css                Design tokens: colors, radius, motion, font, scrolling
   types/index.ts           Shared types (FullOrder, LiveOrder, MetricCard, ...)
   hooks/                   Generic React hooks (no module knowledge)
-  lib/                     Data stores, sample data and pure helpers (no JSX)
+  lib/                     Data stores (filled from the API) and pure helpers (no JSX)
   components/
     layout/                App shell pieces: AppHeader, PageContent (page switch), NotBuiltPage
     ui/                    Low-level primitives (shadcn/Radix based, plus our own)
@@ -32,7 +32,7 @@ src/
 | `use-rows.ts` | Editable list of form rows with add, remove and update |
 | `use-mobile.ts` | Small-screen detection used by the sidebar |
 | `use-pending-counts.ts` | Red sidebar counters computed from the stores |
-| `use-image-upload.ts` | Uploads a picked image to the API in two WebP sizes (sample mode keeps a local preview) |
+| `use-image-upload.ts` | Uploads a picked image to the API in two WebP sizes |
 
 ### 1.2 `lib/`
 
@@ -40,11 +40,14 @@ src/
 | --- | --- |
 | `collection.ts` | `createCollection` and `useCollection`: the store every module uses (filled from the API in API mode) |
 | `api/` | API client and one file per area (`client.ts`, `session.ts`, `sync.ts`, `orders-api.ts`, `records.ts`, `live.ts`, ...) |
-| `order-flow/` | The order engine (`rules`, `engine`, `ledger`, `stock`, `confirmation`, `transfers`, `payment-options`, `messages`, `steps`) |
-| `order-history.ts`, `order-sources.ts`, `return-registration.ts` | `changeOrder` (activity log), order channels and ad sources, saving a return case |
+| `order-flow/` | `steps` (every order step sent to the server, `Actor`, `StepInputs`), and the checks the screens show: `rules`, `ledger`, `stock`, `confirmation`, `payment-options`, `messages`, `derive` |
+| `order-history.ts`, `order-sources.ts`, `return-registration.ts` | The activity log lines of an order, order channels and ad sources, pieces already returned and the replacement item type |
 | `<module>-store.ts` | One store per module (orders, products, categories, customers, discounts, returns, damaged, collections, abandoned carts, integrations, settings) with its statuses and labels |
-| `orders-data.ts`, `products-data.ts` | Sample records and product helpers |
-| `order-catalog.ts` | Governorates and shipping prices, payment channels, known customers |
+| `products-data.ts` | Product types and helpers (stock, price range, codes) |
+| `order-dates.ts` | The order date format of the API ("YYYY/MM/DD HH:mm"), formatted and parsed for the period filter |
+| `order-flags.ts` | Orders from one number within a day (duplicates) and blocked numbers, shown under the customer |
+| `csv.ts` | Reading uploaded CSV files (BOM, quotes, comma/semicolon/tab, Arabic digits) and the template download |
+| `order-catalog.ts` | Governorates and the product catalog helpers (no prices: prices are the merchant's own) |
 | `payment-status.ts` | The 8 order payment statuses (labels and colors) |
 | `page-metadata.ts` | `PAGE_METADATA` (header title, description, back target per page id) and `BUILT_PAGES` |
 | `money.ts` | `CURRENCY` (`ج.م`) and `formatMoney` |
@@ -89,6 +92,7 @@ the merchant: `src/lib/attention.ts`.
 | `delivery-rate.tsx` | Delivery-rate circle and advice text |
 | `ScrollToTop.tsx` | Scrolls to the top on every route change |
 | `ApprovalPrompt.tsx`, `PinGate.tsx` | The one approval window (manager's authenticator code) and `usePinGate` for protected steps |
+| `ImportDialog.tsx` | `ImportDialog` and `ImportButton`: import from a CSV file (template, review by line, save one by one); specs in `products/product-import.ts` and `orders/order-import.ts` |
 
 ### 1.5 `components/ui/`
 

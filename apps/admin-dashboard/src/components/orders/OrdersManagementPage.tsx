@@ -1,10 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { ImportButton } from '@/components/common/ImportDialog';
+import { ORDER_IMPORT } from './order-import';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { AlertCircle, Download, Plus, Printer, ListChecks, Trash2, Truck, ClipboardList } from 'lucide-react';
 import type { FullOrder } from '@/types';
 import { ordersStore } from '@/lib/orders-store';
 import { useCollection } from '@/lib/collection';
+import { customersStore } from '@/lib/customers-store';
+import { settingsStore } from '@/lib/settings-store';
+import { orderFlags } from '@/lib/order-flags';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { usePinGate } from '@/components/common/PinGate';
 import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/ModulePage';
@@ -36,7 +41,7 @@ import { needsActionReason } from '@/lib/order-flow/rules';
 import { BulkShipDialog } from './actions/BulkShipDialog';
 import { BulkStatusDialog } from './actions/BulkStatusDialog';
 import { notify } from '@/lib/notify';
-import { errorMessage, isApiMode } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/client';
 import { printOrderWaybills, printOrdersCourierSheet } from './shipping-papers';
 import { assignCarrier } from '@/lib/order-flow/steps';
 import { currentActor } from '@/components/common/PinGate';
@@ -63,7 +68,7 @@ const stamp = () => format(new Date(), 'yyyy-MM-dd');
 /** Orders list page: toolbar, filters card, status tabs, the orders table and its dialogs. */
 export const OrdersManagementPage: React.FC = () => {
   const navigate = useNavigate();
-  const [orders, setOrders] = useCollection(ordersStore);
+  const [orders] = useCollection(ordersStore);
   const [currentPage, setCurrentPage] = useState(1);
   const filters = useOrderFilters();
   const accordion = useRowAccordion<OrderPanel>();
@@ -76,9 +81,15 @@ export const OrdersManagementPage: React.FC = () => {
   const [changingStatus, setChangingStatus] = useState<FullOrder[] | null>(null);
   const pin = usePinGate();
 
+  const [customers] = useCollection(customersStore);
+  const [settings] = useCollection(settingsStore);
+  const autoBlock = settings[0]?.orderFlow.autoBlockRefusals ?? 0;
+  // Duplicate orders from one number within a day, and blocked customers (shown under the customer).
+  const flags = useMemo(() => orderFlags(orders, customers, autoBlock), [orders, customers, autoBlock]);
+
   const filteredOrders = useMemo(
-    () => orders.filter((o) => matchesOrderFilters(o, filters.values)),
-    [orders, filters.values],
+    () => orders.filter((o) => matchesOrderFilters(o, filters.values, flags.get(o.id))),
+    [orders, filters.values, flags],
   );
 
   // The page is clamped when the filtered result shrinks.
@@ -105,9 +116,8 @@ export const OrdersManagementPage: React.FC = () => {
   // The owner's PIN typed for a delete; on the API it goes with the request.
   const deletePin = useRef<string | undefined>(undefined);
 
-  /** On the API the server deletes (and releases held stock); a refusal keeps the orders. */
+  /** The server deletes (and releases held stock); a refusal keeps the orders. */
   const removeOrders = async (ids: string[]) => {
-    if (!isApiMode) return setOrders((prev) => prev.filter((o) => !ids.includes(o.id)));
     try {
       await deleteOrders(ids, deletePin.current);
     } catch (e) {
@@ -178,11 +188,13 @@ export const OrdersManagementPage: React.FC = () => {
         onSearchChange={filters.setSearch}
         searchPlaceholder="ابحث برقم الطلب، اسم العميل، الهاتف، أو كود التتبع..."
         primaryAction={{ label: 'إنشاء طلب', icon: Plus, onClick: () => navigate('/orders/new') }}
-      />
+      >
+        <ImportButton spec={ORDER_IMPORT} />
+      </DataTableToolbar>
 
       <FiltersCard
-        title="فلاتر الطلبات المتقدمة"
-        hint="تصفية فورية دقيقة بدون قوائم منسدلة منبثقة عبر بار الخيارات المدمج داخل الكارت."
+        title="فلاتر الطلبات"
+        hint="صفِّ الطلبات حسب الفترة وحالة الدفع وطريقة الدفع وحالة العميل."
         filters={filters.filterDefs}
         hasActive={filters.hasActive}
         onReset={filters.reset}
@@ -223,6 +235,7 @@ export const OrdersManagementPage: React.FC = () => {
                   <React.Fragment key={order.id}>
                     <OrderRow
                       order={order}
+                      flags={flags.get(order.id)}
                       selected={selection.isSelected(order.id)}
                       onToggleSelect={() => selection.toggle(order.id)}
                       isOpen={(panel) => accordion.isOpen(order.id, panel)}

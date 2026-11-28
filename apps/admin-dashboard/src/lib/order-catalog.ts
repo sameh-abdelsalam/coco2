@@ -1,43 +1,39 @@
 import type { Product } from '@/lib/products-data'
 
 /**
- * Static data for creating orders: Egyptian governorates with their default
- * shipping price, the product catalog, payment channels and known customers.
- * Replace with API data when the backend is connected.
+ * Fixed lists for creating orders: Egypt's governorates (names only; prices are always the
+ * merchant's own, see shippingQuote) and the product catalog helpers.
  */
 
-export const GOVERNORATES: { name: string; shipping: number }[] = [
-  { name: 'القاهرة', shipping: 60 },
-  { name: 'الجيزة', shipping: 60 },
-  { name: 'الإسكندرية', shipping: 70 },
-  { name: 'القليوبية', shipping: 65 },
-  { name: 'الشرقية', shipping: 75 },
-  { name: 'الدقهلية', shipping: 75 },
-  { name: 'الغربية', shipping: 75 },
-  { name: 'المنوفية', shipping: 75 },
-  { name: 'البحيرة', shipping: 75 },
-  { name: 'كفر الشيخ', shipping: 80 },
-  { name: 'دمياط', shipping: 80 },
-  { name: 'بورسعيد', shipping: 80 },
-  { name: 'الإسماعيلية', shipping: 80 },
-  { name: 'السويس', shipping: 80 },
-  { name: 'الفيوم', shipping: 85 },
-  { name: 'بني سويف', shipping: 85 },
-  { name: 'المنيا', shipping: 90 },
-  { name: 'أسيوط', shipping: 95 },
-  { name: 'سوهاج', shipping: 100 },
-  { name: 'قنا', shipping: 100 },
-  { name: 'الأقصر', shipping: 105 },
-  { name: 'أسوان', shipping: 110 },
-  { name: 'البحر الأحمر', shipping: 115 },
-  { name: 'مطروح', shipping: 115 },
-  { name: 'شمال سيناء', shipping: 120 },
-  { name: 'جنوب سيناء', shipping: 120 },
-  { name: 'الوادي الجديد', shipping: 125 },
+export const GOVERNORATES: { name: string }[] = [
+  { name: 'القاهرة' },
+  { name: 'الجيزة' },
+  { name: 'الإسكندرية' },
+  { name: 'القليوبية' },
+  { name: 'الشرقية' },
+  { name: 'الدقهلية' },
+  { name: 'الغربية' },
+  { name: 'المنوفية' },
+  { name: 'البحيرة' },
+  { name: 'كفر الشيخ' },
+  { name: 'دمياط' },
+  { name: 'بورسعيد' },
+  { name: 'الإسماعيلية' },
+  { name: 'السويس' },
+  { name: 'الفيوم' },
+  { name: 'بني سويف' },
+  { name: 'المنيا' },
+  { name: 'أسيوط' },
+  { name: 'سوهاج' },
+  { name: 'قنا' },
+  { name: 'الأقصر' },
+  { name: 'أسوان' },
+  { name: 'البحر الأحمر' },
+  { name: 'مطروح' },
+  { name: 'شمال سيناء' },
+  { name: 'جنوب سيناء' },
+  { name: 'الوادي الجديد' },
 ]
-
-export const getShippingPrice = (governorate: string) =>
-  GOVERNORATES.find((g) => g.name === governorate)?.shipping ?? 0
 
 export interface CatalogProduct {
   id: string
@@ -55,16 +51,6 @@ export const toCatalog = (products: Product[]): CatalogProduct[] => products.map
   price: Math.min(...p.variants.map((x) => x.price)),
   image: p.image,
 }))
-
-export const PAYMENT_CHANNELS = [
-  { id: 'cash', label: 'كاش' },
-  { id: 'vodafone_cash', label: 'فودافون كاش' },
-  { id: 'etisalat_cash', label: 'اتصالات كاش' },
-  { id: 'orange_money', label: 'أورانج موني' },
-  { id: 'instapay', label: 'انستا باي' },
-] as const
-
-export type PaymentChannel = (typeof PAYMENT_CHANNELS)[number]['id']
 
 /** Normalizes Egyptian mobile numbers: digits only, without the +20 / 0020 prefix. */
 export const normalizePhone = (phone: string) => {

@@ -2,22 +2,15 @@ import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
-import { settingsStore } from '@/lib/settings-store';
 import { Field, inputCls } from '@/components/common/form';
-import type { Actor } from '@/lib/order-flow/engine';
+import type { Actor } from '@/lib/order-flow/steps';
 import { notify } from '@/lib/notify';
-import { isApiMode } from '@/lib/api/client';
 import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
 import { APPROVAL_COPY } from '@/components/common/ApprovalPrompt';
 import { currentUser } from '@/lib/api/session';
 
-/** The account using the dashboard now (sample mode: chosen in settings). */
-export const currentActor = (): Actor => {
-  const user = currentUser();
-  if (isApiMode && user) return { name: user.name };
-  const s = settingsStore.get('default')!.security;
-  return { name: s.currentName || (s.currentRole === 'owner' ? 'صاحب المتجر' : 'عضو الفريق') };
-};
+/** The signed-in account, written in the activity log. */
+export const currentActor = (): Actor => ({ name: currentUser()?.name ?? '' });
 
 type Pending = { title: string; run: (actor: Actor) => void };
 
@@ -34,9 +27,8 @@ export function usePinGate() {
   const [pending, setPending] = useState<Pending | null>(null);
 
   const guard = (needsApproval: boolean | undefined, title: string, run: (actor: Actor) => void) => {
-    const role = isApiMode ? currentUser()?.role : settingsStore.get('default')!.security.currentRole;
+    const role = currentUser()?.role;
     if (!needsApproval || role === 'owner') return run(currentActor());
-    if (!isApiMode) return void notify.error('يحتاج موافقة المدير', { description: APPROVAL_NEEDED_MESSAGE });
     void loadManagerAuthStatus()
       .then((s) => (s.enabled ? setPending({ title, run }) : notify.error('يحتاج موافقة المدير', { description: APPROVAL_NEEDED_MESSAGE })))
       .catch(() => setPending({ title, run }));

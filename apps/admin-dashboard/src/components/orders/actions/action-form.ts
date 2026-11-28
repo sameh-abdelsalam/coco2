@@ -1,5 +1,5 @@
 import type { FieldErrors } from '@/components/common/form';
-import type { Actor } from '@/lib/order-flow/engine';
+import type { Actor } from '@/lib/order-flow/steps';
 import type { FullOrder } from '@/types';
 
 /** What a form returns when saved: field errors, an engine error message, or undefined on success. */

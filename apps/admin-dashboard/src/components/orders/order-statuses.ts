@@ -23,7 +23,6 @@ export const DELIVERY_STATUS_LABELS: Record<DeliveryStatusId, string> = {
   lost: 'مفقودة أو تالفة',
 };
 
-export const deliveryLabel = (id: DeliveryStatusId) => DELIVERY_STATUS_LABELS[id] ?? id;
 
 /** Labels of the statuses shown in tables, tabs and filters, in display order. */
 export const STATUS_VIEW_LABELS: Record<OrderStatusViewId, string> = {

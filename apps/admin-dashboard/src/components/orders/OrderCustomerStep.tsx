@@ -8,6 +8,7 @@ import type { ReturnCase } from '@/lib/returns-store';
 import { formatMoney } from '@/lib/money';
 import { AD_SOURCES, type AdSourceId } from '@/lib/order-sources';
 import type { OrderCustomer } from './use-order-customer';
+import { PhoneWarnings } from './PhoneWarnings';
 
 type Props = {
   c: OrderCustomer;
@@ -40,6 +41,8 @@ export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, o
           <input value={c.name} onChange={(e) => c.setName(e.target.value)} placeholder="محمد أحمد" className={inputCls} />
         </Field>
       </div>
+
+      <PhoneWarnings phone={c.phone} excludeId={existing?.id} />
 
       {c.knownCustomer && (
         <p className="motion-enter flex items-center gap-1.5 text-xs font-bold text-[#0B5E3B]">

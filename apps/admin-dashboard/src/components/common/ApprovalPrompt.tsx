@@ -3,7 +3,7 @@ import { ShieldCheck, Smartphone } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
 import { Field, inputCls } from '@/components/common/form';
-import { isApiMode, setApprover, type ApprovalRequest } from '@/lib/api/client';
+import { setApprover, type ApprovalRequest } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
 type Pending = ApprovalRequest & { resolve: (value: string | null) => void };
@@ -29,7 +29,6 @@ export function ApprovalPrompt() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!isApiMode) return;
     setApprover(
       (req) =>
         new Promise<string | null>((resolve) => {

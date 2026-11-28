@@ -59,6 +59,7 @@ export function useOrderPayment(existing: FullOrder | undefined, governorate: st
   const validate = (e: FieldErrors) => {
     if (existing) return;
     if (!carrier) e.carrier = 'ثبّت طريقة شحن من إدارة الشحن أولًا، ثم اخترها هنا.';
+    else if (quote.missing && !(shippingEdited && shipping.trim() !== '')) e.shipping = `لا يوجد سعر شحن لهذه المحافظة عند ${quote.appName ?? 'طريقة الشحن'}. اكتب السعر هنا، أو أضفه من إدارة الشحن.`;
     if (isWallet && terms.overLimit) e.method = `هذه الطريقة متاحة للطلبات حتى ${formatMoney(terms.max ?? 0)} فقط.`;
     if (effPlan === 'deposit' && !(depositAmount > 0)) e.deposit = 'اكتب مبلغ الدفع الجزئي.';
     if (effPlan === 'deposit' && depositAmount >= total) e.deposit = 'الدفع الجزئي أقل من إجمالي الطلب. اختر «تحويل المبلغ كاملًا» إذا كان سيحوّل الكل.';
@@ -109,7 +110,7 @@ export function useOrderPayment(existing: FullOrder | undefined, governorate: st
     setReference,
     carrier,
     setCarrier,
-    shipping: shippingEdited ? shipping : String(quote.price),
+    shipping: shippingEdited ? shipping : quote.missing ? '' : String(quote.price),
     setShipping: (v: string) => {
       setShipping(v);
       setShippingEdited(true);

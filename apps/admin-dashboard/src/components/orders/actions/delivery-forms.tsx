@@ -196,7 +196,7 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
     const amount = Number(carrierAmount) || 0;
     if (bearer === 'split' && !(amount > 0 && amount < loss)) return { carrierAmount: `اكتب مبلغًا بين صفر و${formatMoney(loss)}.` };
     const error = await engine.markLost(order.id, { kind, bearer, carrierAmount: amount, shippingCost: Number(shipping) || 0, resolution: paid > 0 ? resolution : undefined, note }, actor);
-    if (!error && paid > 0 && resolution === 'resend') return engine.resendLostOrder(order.id, actor);
+    if (!error && paid > 0 && resolution === 'resend') return engine.resendLostOrder(order.id);
     return error;
   };
   return (

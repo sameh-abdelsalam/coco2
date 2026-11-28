@@ -97,6 +97,8 @@ type rawFlow struct {
 	DepositEnabled *bool    `json:"depositEnabled"`
 	DepositRule    string   `json:"depositRule"`
 	DepositValue   *float64 `json:"depositValue"`
+	// Refusals after which a number is blocked at checkout (0 or missing: off).
+	AutoBlockRefusals int `json:"autoBlockRefusals"`
 }
 
 // depositRule reads the deposit setting (dashboard defaults: on, the shipping price). The

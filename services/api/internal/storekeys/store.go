@@ -91,6 +91,28 @@ type PublicStore struct {
 	PublicKey string `json:"publicKey"`
 }
 
+// ByHost finds the active store whose own domain is this host (with or without www), for a store
+// opened at https://<domain>/ (custom domains, migration 0032).
+func (s *Store) ByHost(ctx context.Context, host string) (PublicStore, error) {
+	h := strings.ToLower(strings.TrimSpace(host))
+	var tid uuid.UUID
+	p := PublicStore{}
+	err := s.pool.QueryRow(ctx, `SELECT t.id, t.name, t.slug FROM store_domains d JOIN tenants t ON t.id = d.tenant_id
+		WHERE d.status = 'active' AND t.status = 'active' AND (d.domain = $1 OR (d.with_www AND 'www.' || d.domain = $1))`, h).Scan(&tid, &p.Name, &p.Slug)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return PublicStore{}, ErrStoreNotFound
+	}
+	if err != nil {
+		return PublicStore{}, err
+	}
+	c, err := s.Connection(ctx, tid)
+	if err != nil {
+		return PublicStore{}, err
+	}
+	p.PublicKey = c.PublicKey.Display
+	return p, nil
+}
+
 // ErrStoreNotFound is a link name that is no active store.
 var ErrStoreNotFound = errors.New("store not found")
 
@@ -322,7 +344,19 @@ func (s *Store) Verify(ctx context.Context, key string) (Caller, error) {
 			return err
 		}
 		c.Origins, err = origins(ctx, tx, tid)
+		if err != nil {
+			return err
+		}
 		c.Origins = append(c.Origins, s.platformHosts...)
+		// The store's own domain once it works (store_domains, migration 0032); www is allowed with it.
+		var domain string
+		err = tx.QueryRow(ctx, `SELECT domain FROM store_domains WHERE tenant_id = $1 AND status = 'active'`, tid).Scan(&domain)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err == nil {
+			c.Origins = append(c.Origins, domain)
+		}
 		return err
 	})
 	return c, err

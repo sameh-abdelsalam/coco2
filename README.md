@@ -34,7 +34,7 @@ koko/
 ```
 bash tools/testdb.sh start          # PostgreSQL on 5433, Redis on 6380
 bash tools/dev-api.sh               # API on 8080 (or the koko-api launch config)
-npm --prefix apps/admin-dashboard run dev   # sample mode; set VITE_API_URL=/api/v1 for the API
+npm --prefix apps/admin-dashboard run dev   # dashboard on the local API (proxied /api/v1)
 ```
 
 Checks: dashboard `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`; store

@@ -1,13 +1,9 @@
-import { changeOrder } from '@/lib/order-history';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { FullOrder } from '@/types';
 import { withDerived } from '@/lib/order-flow/derive';
-import { confirmOrder } from '@/lib/order-flow/engine';
-import { startConfirmation } from '@/lib/order-flow/confirmation';
 import { isShipped } from '@/lib/order-flow/rules';
 import { holdStock, releaseStock, stockShortages } from '@/lib/order-flow/stock';
-import { currentActor } from '@/components/common/PinGate';
 import { useOrderPayment } from './use-order-payment';
 import { OrderPaymentSteps } from './OrderPaymentSteps';
 import { useOrderCustomer } from './use-order-customer';
@@ -17,15 +13,15 @@ import { normalizePhone, toCatalog } from '@/lib/order-catalog';
 import { ordersStore } from '@/lib/orders-store';
 import { productsStore } from '@/lib/products-store';
 import { useCollection } from '@/lib/collection';
+import { formatOrderDate } from '@/lib/order-dates';
 import { FormActions, RecordNotFound, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
-import { CURRENCY, formatMoney } from '@/lib/money';
+import { CURRENCY } from '@/lib/money';
 import { sourceFields } from '@/lib/order-sources';
 import { shippingAreas } from '@/lib/order-flow/payment-options';
-import { countDiscountUse } from '@/lib/discounts-store';
-import { carriedForPhone, customerBalance, returnsStore } from '@/lib/returns-store';
+import { carriedForPhone, customerBalance } from '@/lib/returns-store';
 import { notify } from '@/lib/notify';
-import { ApiError, errorMessage, isApiMode } from '@/lib/api/client';
+import { ApiError, errorMessage } from '@/lib/api/client';
 import { createOrder, updateOrder } from '@/lib/api/orders-api';
 
 /** Create an order, or edit one when `editId` is given. */
@@ -99,7 +95,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       ...existing,
       id: existing?.id ?? `ord_${now.getTime()}`,
       orderNumber: existing?.orderNumber ?? `OR-${String(now.getTime()).slice(-5)}`,
-      date: existing?.date ?? now.toLocaleString('ar-EG-u-nu-latn'),
+      date: existing?.date ?? formatOrderDate(now),
       channel: existing?.channel ?? 'manual',
       ...(existing?.channel === 'store' ? { source: existing.source, sourceLabel: existing.sourceLabel, sourceColor: existing.sourceColor } : sourceFields(c.adSource)),
       customerName: c.name.trim(),
@@ -126,27 +122,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       carrierLabel: existing?.carrierLabel ?? '',
       ...pay.build(),
     });
-    if (isApiMode) return void saveOnApi(order);
-    if (existing) {
-      if (existing.stockHeld && itemsChanged) {
-        releaseStock(existing.items ?? []);
-        holdStock(items);
-      }
-      changeOrder(existing.id, order, { kind: 'edit', text: `تم تعديل بيانات الطلب (${currentActor().name})` });
-      notify.success('تم حفظ تعديلات الطلب', { description: existing.orderNumber });
-      navigate(`/orders/${existing.id}`);
-      return;
-    }
-    ordersStore.add(order);
-    if (order.discountCode) countDiscountUse(order.discountCode);
-    if (order.previousDue) {
-      owedCases.forEach((c) => returnsStore.update(c.id, { carriedToOrder: order.orderNumber }));
-      changeOrder(order.id, {}, { kind: 'money', text: `أُضيف ${formatMoney(order.previousDue)} مستحق على العميل من مرتجع سابق (${owedCases.map((c) => c.orderNumber).join('، ')})` });
-    }
-    // A transfer that has not arrived yet holds the confirmation until it does.
-    if (!pay.startConfirmed || confirmOrder(order.id, { allowShortage: true, channel: 'phone' }, currentActor())) startConfirmation(order.id);
-    notify.success('تم إنشاء الطلب', { description: `${order.orderNumber} - ${order.customerName}` });
-    navigate(`/orders/${order.id}`);
+    void saveOnApi(order);
   };
 
   /** On the API the server checks the order again, numbers it, holds stock and starts its confirmation. */

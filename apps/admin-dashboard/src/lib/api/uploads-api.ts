@@ -1,11 +1,10 @@
-import { api, isApiMode } from '@/lib/api/client';
+import { api } from '@/lib/api/client';
 
 /**
  * Product and category images (services/api internal/uploads, storefront plan S1b). The browser
  * makes two sizes before sending (large for product pages, small for lists), as WebP, or JPEG on
  * a white background where the browser cannot make WebP; the server checks and stores them in
- * Cloudflare R2 and returns their addresses. With sample data there is no server, so the picked
- * file stays a local preview as before.
+ * Cloudflare R2 and returns their addresses.
  */
 
 const LARGE_SIDE = 1600;
@@ -33,7 +32,6 @@ async function resized(bitmap: ImageBitmap, maxSide: number): Promise<Blob> {
 
 /** Uploads one picked image and returns the address to save on the product or category. */
 export async function uploadImage(file: File): Promise<string> {
-  if (!isApiMode) return URL.createObjectURL(file);
   const bitmap = await createImageBitmap(file);
   try {
     const [large, small] = await Promise.all([resized(bitmap, LARGE_SIDE), resized(bitmap, SMALL_SIDE)]);

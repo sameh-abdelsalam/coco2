@@ -4,13 +4,12 @@ import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
 import { Chips, Field, FieldError, inputCls } from '@/components/common/form';
 import { usePinGate } from '@/components/common/PinGate';
-import type { Actor } from '@/lib/order-flow/engine';
+import type { Actor } from '@/lib/order-flow/steps';
 import { refundCustomer } from '@/lib/order-flow/steps';
 import { settleReturnCase } from '@/lib/api/returns-api';
-import { isApiMode } from '@/lib/api/client';
 import { refundChannels } from '@/lib/order-flow/payment-options';
 import { formatMoney } from '@/lib/money';
-import { customerBalance, returnsStore, type ReturnCase } from '@/lib/returns-store';
+import { customerBalance, type ReturnCase } from '@/lib/returns-store';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { notify } from '@/lib/notify';
 
@@ -34,12 +33,11 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
 
   const run = async (actor: Actor) => {
     // A case linked to an order records the money in the order's ledger, so every page shows the same numbers.
-    // A refund is the order step (on the API it also marks the order's cases refunded).
+    // A refund is the order step (it also marks the order's cases refunded).
     let failed: string | undefined;
     if (refund) {
       if (c.orderId) failed = await refundCustomer(c.orderId, { channel, to, reference, fee }, actor);
-      if (!failed && !isApiMode) returnsStore.update(c.id, { moneyStatus: 'refunded' });
-    } else failed = await settleReturnCase(c, 'collect', { amount, channel, reference }, actor);
+    } else failed = await settleReturnCase(c, 'collect', { amount, channel, reference });
     if (failed) return setError(failed);
     notify.success(refund ? 'تم رد المبلغ للعميل' : 'تم التحصيل من العميل', { description: `${formatMoney(amount)} - ${c.orderNumber}` });
     onClose();

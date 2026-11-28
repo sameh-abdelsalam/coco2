@@ -4,7 +4,6 @@ import { cn } from 'cn';
 import { AccordionFields, SelectionCheckbox, StatusChanger, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
-import { currentActor } from '@/components/common/PinGate';
 import { CONDITION_LABELS, RETURN_STATUSES, customerBalance, isDamaged, itemsValue, type ReturnCase, type ReturnStatus } from '@/lib/returns-store';
 import { setReturnStatus, settleReturnCase } from '@/lib/api/returns-api';
 import { reportFailure } from '@/lib/api/records';
@@ -144,7 +143,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                     سجّل أن العميل دفع
                   </button>
                   <button type="button" onClick={() => {
-                      void settleReturnCase(c, 'carry_forward', undefined, currentActor()).then((error) => {
+                      void settleReturnCase(c, 'carry_forward', undefined).then((error) => {
                         if (error) return reportFailure(error);
                         notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
                       });

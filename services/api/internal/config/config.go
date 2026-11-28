@@ -30,6 +30,12 @@ type Config struct {
 	// StoreHost serves every store at <host>/store/<slug> (the platform's own store build); the
 	// store routes accept browser calls from it for any store without per-store setup.
 	StoreHost string
+	// Custom domains (internal/domains): where the worker writes each domain's certificate for
+	// nginx, the ACME directory (Let's Encrypt by default; its staging directory for trials) and the
+	// contact email of the platform's ACME account.
+	CertDir       string
+	ACMEDirectory string
+	ACMEEmail     string
 	// Images is the object storage for product and category images (Cloudflare R2, storefront
 	// plan S1b). Uploads answer "not set up" while it is empty.
 	Images ImagesConfig
@@ -52,21 +58,24 @@ func (c ImagesConfig) Ready() bool {
 // Load reads configuration from environment variables and validates required values.
 func Load() (Config, error) {
 	cfg := Config{
-		AppEnv:      envOr("APP_ENV", "development"),
-		AppAddr:     envOr("APP_ADDR", "127.0.0.1:8080"),
-		AppSecret:   os.Getenv("APP_SECRET"),
-		DatabaseURL: os.Getenv("DATABASE_URL"),
-		RedisURL:    os.Getenv("REDIS_URL"),
-		SMTPHost:    envOr("SMTP_HOST", "127.0.0.1"),
-		SMTPPort:    envInt("SMTP_PORT", 25),
-		MailFrom:    envOr("MAIL_FROM", "no-reply@kokoorders.online"),
-		MailName:    envOr("MAIL_FROM_NAME", "koko"),
-		WAAddr:      envOr("WA_ADDR", "127.0.0.1:8090"),
-		WAToken:     os.Getenv("WA_TOKEN"),
-		JWTTTL:      envDuration("JWT_TTL", 24*time.Hour),
-		PublicURL:   envOr("PUBLIC_URL", "https://dashboard.kokoorders.online"),
-		PayURL:      envOr("PAY_URL", "https://kokoorders.online/pay/"),
-		StoreHost:   strings.ToLower(envOr("STORE_HOST", "kokoorders.online")),
+		AppEnv:        envOr("APP_ENV", "development"),
+		AppAddr:       envOr("APP_ADDR", "127.0.0.1:8080"),
+		AppSecret:     os.Getenv("APP_SECRET"),
+		DatabaseURL:   os.Getenv("DATABASE_URL"),
+		RedisURL:      os.Getenv("REDIS_URL"),
+		SMTPHost:      envOr("SMTP_HOST", "127.0.0.1"),
+		SMTPPort:      envInt("SMTP_PORT", 25),
+		MailFrom:      envOr("MAIL_FROM", "no-reply@kokoorders.online"),
+		MailName:      envOr("MAIL_FROM_NAME", "koko"),
+		WAAddr:        envOr("WA_ADDR", "127.0.0.1:8090"),
+		WAToken:       os.Getenv("WA_TOKEN"),
+		JWTTTL:        envDuration("JWT_TTL", 24*time.Hour),
+		PublicURL:     envOr("PUBLIC_URL", "https://dashboard.kokoorders.online"),
+		PayURL:        envOr("PAY_URL", "https://kokoorders.online/pay/"),
+		StoreHost:     strings.ToLower(envOr("STORE_HOST", "kokoorders.online")),
+		CertDir:       envOr("CERT_DIR", "/var/lib/koko/certs"),
+		ACMEDirectory: envOr("ACME_DIRECTORY", ""),
+		ACMEEmail:     envOr("ACME_EMAIL", ""),
 		Images: ImagesConfig{
 			Endpoint:  strings.TrimRight(envOr("R2_ENDPOINT", ""), "/"),
 			AccessKey: envOr("R2_IMAGES_ACCESS_KEY_ID", ""),

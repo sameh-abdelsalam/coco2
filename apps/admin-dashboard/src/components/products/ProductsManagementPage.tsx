@@ -1,4 +1,6 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { ImportButton } from '@/components/common/ImportDialog';
+import { PRODUCT_IMPORT } from './product-import';
 import React, { useMemo, useState } from 'react';
 import { Download, Layers, Plus, Tag, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -119,7 +121,9 @@ export const ProductsManagementPage: React.FC = () => {
         onSearchChange={setSearchQuery}
         searchPlaceholder="ابحث باسم المنتج أو كود المنتج أو كود المتغير..."
         primaryAction={{ label: 'إضافة منتج', icon: Plus, onClick: () => navigate('/products/new') }}
-      />
+      >
+        <ImportButton spec={PRODUCT_IMPORT} />
+      </DataTableToolbar>
 
       {/* Filters card with in-card options panel */}
       <FiltersCard

@@ -75,13 +75,13 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
         {!existing && <Chips label="مع من يُشحن الطلب؟" options={p.shipApps.map((a) => ({ id: a.id, label: a.name }))} value={p.carrier} onChange={p.setCarrier} />}
         {existing && <p className="text-xs text-[#555555]">يُغيَّر المسؤول عن الشحنة من صفحة الطلب. الحالي: {existing.carrierLabel}</p>}
         <FieldError message={errors.carrier} />
-        <Field label="سعر الشحن للعميل" className="max-w-xs">
+        <Field label="سعر الشحن للعميل" className="max-w-xs" error={errors.shipping}>
           <div className="relative">
             <input value={p.shipping} onChange={(e) => p.setShipping(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="0" className={cn(inputCls, 'pl-12')} />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{CURRENCY}</span>
           </div>
           <span className="text-[11px] text-[#737373]">
-            {p.quote.isFree ? 'شحن مجاني حسب سياسة الشحن.' : p.quote.fromApp ? `من أسعار ${p.quote.appName} للمحافظة.` : 'من الأسعار العامة للمحافظة.'}
+            {p.quote.isFree ? 'شحن مجاني حسب سياسة الشحن.' : p.quote.fromApp ? `من أسعار ${p.quote.appName} للمحافظة.` : p.quote.missing ? 'لا يوجد سعر لهذه المحافظة في إدارة الشحن.' : ''}
             {p.shippingEdited && (
               <button type="button" onClick={p.resetShipping} className="mr-1 font-bold text-[#0B5E3B] cursor-pointer">
                 رجوع للسعر المحسوب

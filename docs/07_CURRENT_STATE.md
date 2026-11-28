@@ -38,10 +38,12 @@ is tested every Friday, and a 5-minute monitor emails the owner on any failure. 
 | Server setup and deploy | `deploy/` | Bash, systemd, nginx |
 | Local tools | `tools/` | `testdb.sh` (local PostgreSQL and Redis), `dev-api.sh`, `graphify.py` |
 
-The dashboard has two modes. With `VITE_API_URL` set (production, and the `admin-dashboard-api`
-launch config) every page loads and saves through the API. Without it, it runs on the sample data in
-`src/lib/*-data.ts` and the in-browser engine, which is kept identical to the Go engine by the parity
-fixture (`services/api/testdata/orders.json`, 38 orders). Changes in sample mode are lost on reload.
+The dashboard runs only on the API (owner, 2026-11-28: the sample-data mode was deleted). `VITE_API_URL`
+defaults to `/api/v1`; locally the `admin-dashboard-api` launch config proxies it to the local API.
+Nothing in the dashboard is a fixed sample: every list, price, payment method and company comes from
+the store's own data. The in-browser order engine, the sample apps and the transfer watcher were
+deleted: every step, transfer match and confirmation runs on the server, and the dashboard sends
+the step and shows the server's answer (`lib/order-flow/steps.ts`).
 
 ## 3. Dashboard
 
@@ -104,13 +106,16 @@ fixture (`services/api/testdata/orders.json`, 38 orders). Changes in sample mode
 The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules are in `CLAUDE.md`
 ("Orders", "Order flow").
 
-- List (`OrdersManagementPage`): five filters (period, payment status, payment method, assignee,
-  customer status), status tabs computed from the orders, table with number, source, customer,
+- List (`OrdersManagementPage`): four filters (period, applied on the order date; payment status;
+  payment method, listing only the installed and enabled payment apps; customer status: high
+  delivery, new, risky, duplicate orders, blocked numbers), status tabs computed from the orders, table with number, source, customer,
   delivery rate, products, total, payment status, delivery status, carrier, actions. Accordions:
   customer, delivery rate, products, payment, delivery status (next steps), carrier
   (`OrderCarrierPanel`). Floating bar: bulk status (`BulkStatusDialog`, simple steps only, each order
   through the engine, skipped ones listed with the reason), bulk shipping (`BulkShipDialog`), export,
-  delete.
+  delete. Under the customer: "رقم محظور" and "طلب مكرر" (another order from the same mobile within a
+  day, `lib/order-flags.ts`). "استيراد من ملف" imports orders from CSV (one line per product, lines
+  with the same file number make one order, cash on delivery with the default shipping method).
 - Details page (`OrderDetailsPage`): header tiles (status, payment, confirmation, total, the
   needs-action reason), products, money (`OrderMoneyPanel`: plan, required transfer or الدفع الجزئي,
   received, due on delivery, held by the carrier, refunded, every ledger line and the money actions),
@@ -140,7 +145,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   request is sent (when linked and auto send is on) and followed by a poll (تأكيد / تعديل / إلغاء);
   a vote or the reply 1, 2, 3 confirms, asks for a change or cancels, and the matching answer is
   sent. Orders at or above the call amount still need a call; optional auto cancel.
-- Wallet transfers (`transfers.ts` in the dashboard, `internal/orders/transfers.go` on the API): the
+- Wallet transfers (`internal/orders/transfers.go` on the API): the
   customer's transaction number or own mobile is matched with koko Pay's receipts on the exact
   amount; after the waiting time (default 10 minutes) the payment fails, with actions (remind, switch
   to cash on delivery, confirm by hand, cancel). An automatic reminder can go out once after N
@@ -148,6 +153,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 ### 3.3 Catalog, customers and discounts
 
+- Products import (2026-11-28): "استيراد من ملف" reads a CSV (one line per variant, same name = one
+  product, missing categories added), reviewed line by line before saving.
 - Products (`src/components/products/`): image, name, code (PR-), category, price (one piece, with
   the old price struck through, or "لكل متغير سعر"), stock, variants accordion. Create/edit: images
   uploaded at once to R2 in two WebP sizes (`useImageUpload`), variants switch (main variants with
@@ -158,6 +165,11 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Customers: delivery-rate tabs (trusted 90% and up, average 75 to 89%, risky below 75%), contact
   links (call, WhatsApp), address accordion, orders count, purchases and last order computed from the
   orders. Every saved order saves or updates its customer. Mobile numbers: `isEgyptMobile`, unique.
+  Blocking (2026-11-28, migration `0030`): the customer page blocks a number with a reason; numbers
+  with at least `autoBlockRefusals` refusals are blocked automatically (`customers.IsBlocked`, same
+  rule in `isCustomerBlocked`); the store refuses their checkout; the customers list has a
+  "محظورون" tab; the create-order page warns about a blocked number or an order from the same number
+  in the last day (`PhoneWarnings`) but lets the merchant save.
 - Discount codes: percent or fixed, minimum products value, maximum uses, period, on/off; applied
   on the create-order page and in the store cart (checked by the server).
 
@@ -180,6 +192,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   sizes scaled to the paper; a Code 128 barcode (JsBarcode, MIT) for courier scanners and a QR code for
   phones; printed through a hidden frame (never blocked) with the browser's print, so any installed
   printer or "Save as PDF" works.
+- Shipping prices are only the merchant's (2026-11-28): with no price for a governorate the store
+  does not ship there and the create-order page asks for the price; there is no fixed general list
+  (`egypt.Governorates` holds names only).
 - Shipping settings: delivery days, default method, policies (free shipping from, COD fee, who pays a
   refusal, a return, an exchange, and a return or exchange that is the store's fault: each merchant
   decides, the store pays by default), prices per governorate and area (`ShippingRatesTable`), and
@@ -222,9 +237,19 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only):
 - Store (`StoreSettings`): store link (set at sign-up, `kokoorders.online/store/<slug>`), storefront
-  on/off, store info, policies, logo, contact and social, custom domain (CNAME shown, not served yet).
+  on/off, store info, policies, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
 - Store style (`StoreDesignOffer`): a free design offer for paid plans; disabled because every store
   is on the free plan (`IS_FREE_PLAN`).
+- Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain
+  (and whether www opens too); the screen shows the DNS record to add (CNAME to kokoorders.online for
+  a sub domain, A to the server's addresses for a bare domain) and the live status (waiting for DNS,
+  issuing, working, not yet). koko-worker checks the DNS every few minutes, gets a free Let's Encrypt
+  certificate by itself (HTTP check answered by any API server from `acme_challenges`), keeps it in
+  the database with its key sealed by APP_SECRET, writes it to `/var/lib/koko/certs/<host>.crt|key`
+  on every server and renews it 30 days before it ends. nginx's default server reads the certificate
+  by the host name (no reload) and serves the same store build at the root of the domain; the store
+  finds itself with `GET /api/v1/stores/by-host/{host}`, and the domain is allowed to call the store
+  API. Blocked customers are blocked on all their numbers (main and extra).
 - Store connection (`store-connection/`): public key, secret keys, allowed addresses.
 - Ad tracking (`TrackingSettings` and `tracking/`, on the API since 2026-11-28): platforms (pixel id,
   server key kept on the server and shown only as saved, test code, server sending on/off, test
@@ -237,8 +262,9 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Order confirmation (`ConfirmationSettings`, `whatsapp/`): WhatsApp link with a live QR from Koko
   Done, number status, the four message templates with a live preview, confirmation rules.
 - Orders and payment (`OrderFlowSettings`): transfer waiting time, الدفع الجزئي rule, return window
-  days, and who uses the dashboard (sample mode only). The automatic transfer reminder is in the
-  confirmation tab.
+  days, and the automatic block of numbers with many refusals (`autoBlockRefusals`, 0 = off). The
+  automatic transfer reminder is in the confirmation tab. Settings are the owner's: hidden from team
+  members in the menu, and the page says so if opened.
 - Manager approval (`manager-auth/`): link an authenticator app with a QR code, linked managers,
   audit log.
 
@@ -248,7 +274,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 | --- | --- |
 | Stores (`createCollection`, filled from the API by `src/lib/api/sync.ts` in API mode) | `src/lib/*-store.ts` |
 | API client | `src/lib/api/` (`client.ts`: token, `Idempotency-Key`, approval retry, Arabic errors; one file per area; `live.ts` reads `/api/v1/events`) |
-| Order engine | `src/lib/order-flow/` (`rules`, `engine`, `ledger`, `stock`, `confirmation`, `transfers`, `payment-options`, `messages`, `steps`) |
+| Order steps and checks | `src/lib/order-flow/` (`steps` sends each step to the server; `rules`, `ledger`, `stock`, `confirmation`, `payment-options`, `messages`, `derive` show and check) |
 | Helpers | `money.ts`, `phone.ts`, `images.ts`, `names.ts`, `notify.ts`, `record-numbers.ts`, `order-catalog.ts` |
 | Data tables | `src/components/data-table/` |
 | Page pieces | `src/components/common/` (`ModulePage`, `form`, `ApprovalPrompt`, `PinGate`, `StatusPill`, `CopyField`, `GovernorateSelect`) |
@@ -272,7 +298,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Data rules: every tenant table has `tenant_id` with forced row-level security (`db.WithTenantTx`),
   money in integer piasters, `Idempotency-Key` on every admin write, stock held with row locks,
   every record number from the database (`assign_number` trigger and `op_counters`).
-- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0025` in
+- Contracts: `04_API_CONTRACTS.md`. Tables: `03_DATABASE_SCHEMA.md`. Migrations `0001` to `0032` in
   `services/api/migrations` (embedded, run at start).
 - Tests: `go test -p 1 ./...` with a real PostgreSQL (`TEST_DATABASE_URL`; database tests are
   skipped without it), including the 38-order parity test. GitHub Actions (`.github/workflows/ci.yml`)
@@ -322,16 +348,15 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   commit), `bash deploy/deploy-storefront.sh` (store and intro page), `bash deploy/deploy-koko-done.sh`.
   Details in `10_SERVER_ACCESS.md`.
 
-## 8. Known gaps (checked 2026-11-27)
+## 8. Known gaps (checked 2026-11-28)
 
-- The orders period filter is shown but not applied to the list.
 - Linked shipping companies are not connected to the companies' systems (shown as "قريبًا");
   delivery statuses of own couriers and private companies are moved by hand on the order.
 - WhatsApp has not been tried with a real linked number yet. Real buttons need the official Cloud API.
 - Ad tracking (built 2026-11-28, `internal/ads`, store `koko/tracking.ts`) is not tried with a
   merchant's real platform keys yet; the event log shows each platform's real answer. The weekly
   report card and the home page ad and shipping sub-tabs still show figures from the dashboard data.
-- Custom domains are shown in Settings but not served.
+- Custom domains (built 2026-11-28) need the server step in `deploy/server-setup.sh` (the `koko-domains` nginx site and the certs folder) and a first trial with a real domain.
 - The products table does not show draft or published.
 - Themes core (2026-11-28, `internal/themes`): the theme contract (every identifier, served at
   `/api/v1/themes/spec`), Liquid rendered on the server (open-source `osteele/liquid`, with the
@@ -360,7 +385,7 @@ printing for every paper size.
    by koko with the quality of the current store (the owner said up to 5), plus the paid custom design by
    the koko team. Not decided yet: how many to start with and whether they are built in React or Liquid
    (the Liquid themes core stays for the AI tools, S3c).
-3. Remaining storefront phases: developer guide, `koko.js`, webhooks, custom domains, WooCommerce and
+3. Remaining storefront phases: developer guide, `koko.js`, webhooks, WooCommerce and
    Shopify plugins, the AI tools' MCP server: `plans/handoffs/PLAN_storefront_2026-11-26.md` (S3c, S6
    to S8, then S0).
 4. Owner trials: ad tracking with a merchant's real platform keys, printing on real thermal and

@@ -1,6 +1,5 @@
 import { integrationsStore, type Integration, type ShippingPrices } from '@/lib/integrations-store'
 import { settingsStore } from '@/lib/settings-store'
-import { getShippingPrice } from '@/lib/order-catalog'
 
 /**
  * What an order may use, read from the payment and shipping apps the merchant installed:
@@ -55,17 +54,17 @@ export function carrierCharges(appId: string, governorate: string, area: string 
 
 /**
  * Shipping price for the customer from the chosen shipping method's governorate (or area) price,
- * with its free-shipping threshold and cash-on-delivery fee. Falls back to the general price list
- * when the method has no price for that governorate.
+ * with its free-shipping threshold and cash-on-delivery fee. There is no fixed fallback price
+ * (owner, 2026-11-28): with no price for the governorate, `missing` is true and the merchant writes it.
  */
 export function shippingQuote(appId: string | undefined, governorate: string, productsTotal: number, payOnDelivery: boolean, area?: string) {
   const app = integrationsStore.getAll().find((a) => a.id === appId)
   const rate = ratesFor(appId, governorate, area)
-  const base = rate?.price ?? (governorate ? getShippingPrice(governorate) : 0)
+  const fromApp = rate?.price !== undefined
   const free = app?.settings.policies?.freeShippingFrom
   const isFree = !!free && productsTotal >= free
   const codFee = payOnDelivery ? app?.settings.policies?.codFee ?? 0 : 0
-  return { price: isFree ? 0 : base, codFee, isFree, fromApp: rate?.price !== undefined, appName: app?.name }
+  return { price: isFree ? 0 : rate?.price ?? 0, codFee, isFree, fromApp, missing: !!governorate && !fromApp && !isFree, appName: app?.name }
 }
 
 /** Discount and extra fee of a payment method, and whether the order is above its limit. */
@@ -83,7 +82,5 @@ export function suggestedDeposit(total: number, shipping: number) {
   return Math.min(Math.max(raw, 0), total)
 }
 
-const OTHER_REFUND_CHANNELS = ['فودافون كاش', 'اتصالات كاش', 'أورانج موني', 'انستا باي', 'كاش باليد', 'تحويل بنكي']
-
-/** Ways to pay a customer back: the store's installed wallets first, then the usual channels. */
-export const refundChannels = () => [...new Set([...activeWallets().map((w) => w.name), ...OTHER_REFUND_CHANNELS])]
+/** Ways to pay a customer back: the store's installed wallets, or cash by hand. */
+export const refundChannels = () => [...activeWallets().map((w) => w.name), 'كاش باليد']

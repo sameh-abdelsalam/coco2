@@ -103,12 +103,6 @@ export function validateBilling(b: ShippingBilling): FieldErrors {
   return e
 }
 
-/** A settings save keeps the account amounts the movements produced (the API does the same). */
-export function keepAccount(saved: ShippingBilling | undefined, current: ShippingBilling | undefined): ShippingBilling | undefined {
-  if (!saved) return saved
-  return { ...saved, balance: current?.balance, owed: current?.owed }
-}
-
 export type AccountEntryKind = 'charge' | 'paid' | 'topup' | 'payment' | 'adjust'
 
 export const ENTRY_LABELS: Record<AccountEntryKind, string> = {
@@ -153,21 +147,3 @@ export function applyAccountAction(b: ShippingBilling, a: AccountAction): { bill
   return 'هذه الحركة لا تناسب طريقة الدفع لهذه الشركة.'
 }
 
-/**
- * Charges one shipment to the account: taken from a balance or a deposit, added to what is owed,
- * or recorded as paid on pickup. Undefined when the company takes its price from the collections.
- */
-export function chargeShipment(b: ShippingBilling, name: string, cost: number): { billing: ShippingBilling; kind: AccountEntryKind; after: number; text: string } | undefined {
-  if (cost <= 0) return undefined
-  if (usesBalance(b)) {
-    const after = (b.balance ?? 0) - cost
-    return { billing: { ...b, balance: after }, kind: 'charge', after, text: `. خُصم ${formatMoney(cost)} من رصيد ${name}، والمتبقي ${formatMoney(after)}` }
-  }
-  if (b.mode === 'per_shipment' && b.payTiming === 'at_pickup')
-    return { billing: b, kind: 'paid', after: 0, text: `. دُفع ${formatMoney(cost)} إلى ${name} عند استلام الشحنة` }
-  if (usesOwed(b)) {
-    const after = (b.owed ?? 0) + cost
-    return { billing: { ...b, owed: after }, kind: 'charge', after, text: `. أُضيف ${formatMoney(cost)} إلى المبلغ المستحق إلى ${name}، والإجمالي ${formatMoney(after)}` }
-  }
-  return undefined
-}

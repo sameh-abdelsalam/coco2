@@ -3,7 +3,6 @@ import { MousePointerClick, Plus, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/data-table';
 import { CopyField } from '@/components/common/CopyField';
 import { FieldError } from '@/components/common/form';
-import { isApiMode } from '@/lib/api/client';
 import { createLink, deleteLink, loadLinks, shortLinkUrl, type ShortLink } from '@/lib/api/ads-api';
 
 /**
@@ -19,7 +18,6 @@ export const ShortLinks: React.FC<{ name: string; url: string; platform: string 
     loadLinks().then(setLinks, () => setLinks([]));
   }, []);
 
-  if (!isApiMode) return <p className="text-xs text-[#737373]">الروابط المختصرة وعدد النقرات تعمل بعد ربط اللوحة بالخادم.</p>;
 
   const create = async () => {
     const res = await createLink(name.trim() || 'رابط حملة', url, platform);

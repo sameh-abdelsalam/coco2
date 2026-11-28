@@ -31,13 +31,15 @@ export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; 
   { id: 'style', label: 'ستايل المتجر', hint: 'تصميم متجرك مجانًا مع أي باقة', icon: Palette },
   { id: 'tracking', label: 'تتبع الإعلانات', hint: <TrackingPlatformIcons />, icon: Megaphone },
   { id: 'confirmation', label: 'تأكيد الطلبات', hint: 'ربط واتساب ورسائل التأكيد وقواعده', icon: MessageSquareCheck },
-  { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي', icon: ListChecks },
+  { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي وحظر العملاء', icon: ListChecks },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
   { id: 'store-connection', label: 'ربط المتجر', hint: 'مفاتيح ربط أي متجر بالمنصة وعناوينه', icon: PlugZap },
 ];
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
+import { currentUser } from '@/lib/api/session';
+import { SettingsCard } from '@/components/settings/SettingsCard';
 const isMobile = (v: string) => !v.trim() || isEgyptMobile(v);
 
 /* ------------------------------ Tabs ------------------------------ */
@@ -58,6 +60,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   const [errors, setErrors] = useState<FieldErrors>({});
   const active = SETTINGS_TABS.find((t) => t.id === tab) ?? SETTINGS_TABS[0];
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const isOwner = currentUser()?.role === 'owner';
 
   const save = async () => {
     const e: FieldErrors = {};
@@ -83,6 +86,14 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
     setNote('تم حفظ الإعدادات.');
     setTimeout(() => setNote(''), 2500);
   };
+
+  // The API lets only the owner save settings; a team member opening the link sees why.
+  if (!isOwner)
+    return (
+      <SettingsCard title="الإعدادات">
+        <p className="text-xs text-[#555555]">الإعدادات متاحة لمالك المتجر فقط.</p>
+      </SettingsCard>
+    );
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
@@ -124,8 +135,6 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
             errors={errors}
             f={draft.orderFlow}
             setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))}
-            sec={draft.security}
-            setSec={(p) => setDraft((d) => ({ ...d, security: { ...d.security, ...p } }))}
           />
         )}
         {active.id === 'confirmation' && (

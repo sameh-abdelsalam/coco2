@@ -1,6 +1,4 @@
 import { createCollection } from '@/lib/collection'
-import { isApiMode } from '@/lib/api/client'
-import { GOVERNORATES } from '@/lib/order-catalog'
 
 export type IntegrationKind = 'payment' | 'shipping'
 
@@ -146,28 +144,11 @@ export interface Integration {
   settings: IntegrationSettings
 }
 
-/** Sample prices for every governorate: price for the customer, cost to the store, return and exchange prices. */
-const sampleRates = (extra: number, only?: string[]): Record<string, GovernorateRate> =>
-  Object.fromEntries(
-    GOVERNORATES.map((g) => [
-      g.name,
-      {
-        ships: !only || only.includes(g.name),
-        price: g.shipping + extra,
-        cost: g.shipping + extra - 15,
-        returnPrice: Math.round((g.shipping + extra) * 0.6),
-        exchangePrice: g.shipping + extra + 25,
-        areas:
-          g.name === 'القاهرة'
-            ? [{ name: 'التجمع الخامس', price: g.shipping + extra + 10, cost: g.shipping + extra }, { name: 'مدينة نصر' }, { name: 'حلوان', price: g.shipping + extra + 15, cost: g.shipping + extra + 5 }]
-            : g.name === 'الجيزة'
-              ? [{ name: '6 أكتوبر', price: g.shipping + extra + 10, cost: g.shipping + extra - 5 }, { name: 'الدقي' }]
-              : [],
-      },
-    ]),
-  )
-
-const INITIAL: Integration[] = [
+/**
+ * The apps the platform offers: names, logos and texts. Whether each is installed, turned on and
+ * its settings come only from the store's data on the API (`loadIntegrations`).
+ */
+const CATALOG: Integration[] = [
   {
     id: 'cod',
     kind: 'payment',
@@ -176,7 +157,7 @@ const INITIAL: Integration[] = [
     howItWorks: 'يختار العميل الدفع عند الاستلام، ويحصّل المندوب المبلغ ويحوّله لك مع شركة الشحن.',
     mark: 'نقدًا',
     tile: 'bg-[#EAF7F0] text-[#0B5E3B]',
-    installed: true,
+    installed: false,
     enabled: true,
     settings: {},
   },
@@ -189,9 +170,9 @@ const INITIAL: Integration[] = [
     mark: 'VF',
     tile: 'bg-[#0F9D58] text-white',
     logo: '/icons/payments/vodafone_cash.png',
-    installed: true,
+    installed: false,
     enabled: true,
-    settings: { accounts: ['01012345678', '01198765432'], maxOrderValue: 10000 },
+    settings: {},
   },
   {
     id: 'instapay',
@@ -202,9 +183,9 @@ const INITIAL: Integration[] = [
     mark: 'IP',
     tile: 'bg-[#4B1E78] text-white',
     logo: '/icons/payments/instapay.png',
-    installed: true,
+    installed: false,
     enabled: true,
-    settings: { accounts: ['koko.store@instapay'], prepaidDiscount: 5 },
+    settings: {},
   },
 
   // Shipping
@@ -216,15 +197,9 @@ const INITIAL: Integration[] = [
     howItWorks: 'تسند كل طلب إلى أحد مناديبك، فيوصله ويحصّل المبلغ ويسلّمه لك.',
     mark: 'مندوب',
     tile: 'bg-[#EAF7F0] text-[#0B5E3B]',
-    installed: true,
+    installed: false,
     enabled: true,
-    settings: {
-      couriers: [{ name: 'محمود علي', phone: '01055566677' }, { name: 'أحمد سعيد', phone: '01266677788' }],
-      deliveryDays: '1-2',
-      collectsCash: true,
-      rates: sampleRates(-20, ['القاهرة', 'الجيزة']),
-      policies: { refusal: { rule: 'customer_full' }, returns: { rule: 'customer_half' }, exchange: { rule: 'store' } },
-    },
+    settings: {},
   },
   {
     id: 'private_company',
@@ -234,9 +209,9 @@ const INITIAL: Integration[] = [
     howItWorks: 'تسلّم الطلبات للشركة التي تتعامل معها، وتحدّث حالة كل طلب يدويًا من صفحة الطلبات.',
     mark: 'شركة',
     tile: 'bg-[#EAF7F0] text-[#333333]',
-    installed: true,
+    installed: false,
     enabled: true,
-    settings: { companyName: 'سريع للشحن', contactPhone: '01144455566', deliveryDays: '2-4', collectsCash: true, rates: sampleRates(5) },
+    settings: {},
   },
   {
     id: 'bosta',
@@ -246,19 +221,9 @@ const INITIAL: Integration[] = [
     howItWorks: 'تُرسل طلباتك إلى بوسطة، فيستلمها المندوب من عنوانك ويوصلها ويحصّل المبلغ، وتتحدّث حالة الطلب تلقائيًا.',
     mark: 'BO',
     tile: 'bg-[#E30613] text-white',
-    installed: true,
+    installed: false,
     enabled: true,
-    settings: {
-      accountNumber: 'BST-204871',
-      pickupAddress: 'القاهرة، مدينة نصر، شارع مكرم عبيد، عمارة 12',
-      deliveryDays: '2-4',
-      collectsCash: true,
-      isDefault: true,
-      rates: sampleRates(0),
-      billing: { mode: 'deduct' },
-      fees: { pickupMode: 'none', collectionPercent: 1 },
-      policies: { freeShippingFrom: 2500, codFee: 10, refusal: { rule: 'customer_full' }, returns: { rule: 'customer_half' }, exchange: { rule: 'customer_fixed', fixedAmount: 40 } },
-    },
+    settings: {},
   },
   {
     id: 'aramex',
@@ -268,9 +233,9 @@ const INITIAL: Integration[] = [
     howItWorks: 'تُرسل طلباتك إلى أرامكس وتُطبع البوليصة من صفحة الطلبات، ويستلم المندوب الشحنة من عنوانك.',
     mark: 'AX',
     tile: 'bg-[#DC291E] text-white',
-    installed: true,
+    installed: false,
     enabled: true,
-    settings: { accountNumber: 'AX-77310', pickupAddress: 'القاهرة، مدينة نصر', deliveryDays: '1-3', collectsCash: true, billing: { mode: 'prepaid', balance: 1200, lowBalanceAt: 1500 }, fees: { pickupMode: 'per_shipment', pickupFee: 5, collectionFixed: 5 }, rates: sampleRates(15), policies: { refusal: { rule: 'customer_full' }, returns: { rule: 'customer_full' }, exchange: { rule: 'customer_half' } } },
+    settings: {},
   },
   {
     id: 'mylerz',
@@ -280,15 +245,15 @@ const INITIAL: Integration[] = [
     howItWorks: 'تُرسل طلباتك إلى مايلرز، فتوصلها في نفس اليوم داخل القاهرة والجيزة، وخلال أيام لباقي المحافظات.',
     mark: 'MY',
     tile: 'bg-[#1F2A44] text-white',
-    installed: true,
-    enabled: false,
-    settings: { accountNumber: 'MY-11902', pickupAddress: 'الجيزة، الدقي', deliveryDays: '1-3', collectsCash: true, billing: { mode: 'invoice', owed: 640 }, fees: { pickupMode: 'per_visit', pickupFee: 30, collectionPercent: 1.5 }, rates: sampleRates(-5, ['القاهرة', 'الجيزة']) },
+    installed: false,
+    enabled: true,
+    settings: {},
   },
 ]
 
 /**
- * What an app starts with on a real store (API mode): no sample couriers, company names or prices.
- * A shipping method with no price list uses the general governorate prices.
+ * What an app starts with when installed: no couriers, company names or prices (the merchant
+ * adds them; a governorate without a price is not shipped to).
  */
 const PRODUCTION_DEFAULTS: Record<string, IntegrationSettings> = {
   own_couriers: { couriers: [], deliveryDays: '1-2', collectsCash: true, policies: { refusal: { rule: 'customer_full' }, returns: { rule: 'customer_half' }, exchange: { rule: 'store' } } },
@@ -297,7 +262,7 @@ const PRODUCTION_DEFAULTS: Record<string, IntegrationSettings> = {
 
 /** Settings an app starts with (used again when it is uninstalled). */
 export const defaultSettingsOf = (id: string): IntegrationSettings =>
-  structuredClone((isApiMode ? PRODUCTION_DEFAULTS[id] : undefined) ?? INITIAL.find((a) => a.id === id)?.settings ?? {})
+  structuredClone(PRODUCTION_DEFAULTS[id] ?? {})
 
 /** Shipping methods that are linked to a company system (status updates come automatically). */
 export const LINKED_SHIPPING = ['bosta', 'aramex', 'mylerz']
@@ -306,7 +271,7 @@ export const LINKED_SHIPPING = ['bosta', 'aramex', 'mylerz']
  * Linked companies are not connected to their systems yet (owner, 2026-11-27): on a real store they
  * show as coming soon and cannot be installed, so nothing pretends to work.
  */
-export const isComingSoon = (app: Pick<Integration, 'id'>) => isApiMode && LINKED_SHIPPING.includes(app.id)
+export const isComingSoon = (app: Pick<Integration, 'id'>) => LINKED_SHIPPING.includes(app.id)
 
-/** Payment and shipping apps for this session. Replace with API data when the backend is connected. */
-export const integrationsStore = createCollection<Integration>(structuredClone(INITIAL))
+/** The platform's apps with the store's installed state and settings (filled from the API after sign-in). */
+export const integrationsStore = createCollection<Integration>(structuredClone(CATALOG))

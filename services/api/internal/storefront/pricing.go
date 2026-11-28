@@ -7,7 +7,6 @@ import (
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/money"
 )
 
@@ -81,12 +80,11 @@ type Totals struct {
 // FieldErrors maps a checkout field to its message.
 type FieldErrors map[string]string
 
-// shippingPrice is the governorate or area price of the store's shipping method, falling back to
-// the general list when the method has no price list at all; ok is false where it does not ship.
+// shippingPrice is the governorate or area price the store set on its shipping method; ok is false
+// where the store set no price (no fixed fallback prices: owner, 2026-11-28).
 func shippingPrice(carrier *integrations.Integration, governorate, area string) (money.Piasters, bool) {
-	if carrier == nil || len(carrier.Settings.Rates) == 0 {
-		p := egypt.DefaultShipping(governorate)
-		return p, p > 0
+	if carrier == nil {
+		return 0, false
 	}
 	r, ok := integrations.RatesFor(carrier.Settings.Rates, governorate, area)
 	if !ok || r.Price == nil {

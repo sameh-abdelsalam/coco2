@@ -2,16 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { cn } from 'cn';
 import { GOVERNORATES } from '@/lib/order-catalog';
-import { formatMoney as money } from '@/lib/money';
 
 const inputCls =
   'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
 
 /**
  * Searchable governorate picker (same style as the product search): type to
- * filter, pick from the floating list. The shipping price is shown next to each.
+ * filter, pick from the floating list. Prices are never shown here: the shipping step shows the
+ * price the merchant set on the chosen shipping method.
  */
-export function GovernorateSelect({ value, onChange, showShipping = true }: { value: string; onChange: (v: string) => void; showShipping?: boolean }) {
+export function GovernorateSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [query, setQuery] = useState(value);
   const [open, setOpen] = useState(false);
 
@@ -59,7 +59,6 @@ export function GovernorateSelect({ value, onChange, showShipping = true }: { va
                 )}
               >
                 <span className="font-bold text-[#333333]">{g.name}</span>
-                {showShipping && <span className="text-[#555555]">شحن {money(g.shipping)}</span>}
               </button>
             </li>
           ))}

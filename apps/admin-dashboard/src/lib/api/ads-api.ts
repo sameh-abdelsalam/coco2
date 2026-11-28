@@ -1,13 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import { API_URL, api, errorMessage, isApiMode } from '@/lib/api/client';
-import { RECENT_TRACKING_EVENTS, type AdPlatform, type TrackingEvent } from '@/lib/settings-store';
+import { API_URL, api, errorMessage } from '@/lib/api/client';
+import type { AdPlatform, TrackingEvent } from '@/lib/settings-store';
 import { notify } from '@/lib/notify';
 
 /**
  * Ad tracking on the API (`/admin/ads/*`, owner, 2026-11-28, A3): the log of events
  * sent from the server, a test event per platform, retrying failed events, performance per
- * campaign, ad spend, short campaign links and the product feed. Without the API the log shows
- * the sample events and the rest is empty.
+ * campaign, ad spend, short campaign links and the product feed.
  */
 
 export interface AdHealth {
@@ -28,12 +27,7 @@ interface LogState {
   loaded: boolean;
 }
 
-const sampleEvents: AdEvent[] = RECENT_TRACKING_EVENTS.map((e) => ({ ...e, status: e.ok ? 'sent' : 'failed', attempts: 1 }));
-let log: LogState = {
-  events: isApiMode ? [] : sampleEvents,
-  health: { sent: sampleEvents.filter((e) => e.ok).length, pending: 0, failed: sampleEvents.filter((e) => !e.ok).length },
-  loaded: !isApiMode,
-};
+let log: LogState = { events: [], health: { sent: 0, pending: 0, failed: 0 }, loaded: false };
 const listeners = new Set<() => void>();
 const setLog = (next: LogState) => {
   log = next;
@@ -52,7 +46,6 @@ export function useAdLog(): LogState {
 }
 
 export async function loadAdLog(): Promise<void> {
-  if (!isApiMode) return;
   try {
     const res = await api<{ data: AdEvent[]; health: AdHealth }>('GET', '/admin/ads/events?limit=50');
     setLog({ events: res.data, health: res.health, loaded: true });
@@ -63,10 +56,6 @@ export async function loadAdLog(): Promise<void> {
 
 /** Sends a test event to one platform; its answer shows in the log a few seconds later. */
 export async function testPlatform(platform: AdPlatform): Promise<void> {
-  if (!isApiMode) {
-    notify.info('التجربة تعمل بعد ربط اللوحة بالخادم');
-    return;
-  }
   try {
     const res = await api<{ message: string }>('POST', `/admin/ads/test/${platform}`);
     notify.success(res.message);
@@ -78,7 +67,6 @@ export async function testPlatform(platform: AdPlatform): Promise<void> {
 
 /** Puts the last week's failed events back in the queue (after fixing a key). */
 export async function retryFailed(): Promise<void> {
-  if (!isApiMode) return;
   try {
     const res = await api<{ data: { queued: number } }>('POST', '/admin/ads/events/retry');
     notify.success(`أُعيد ${res.data.queued} حدث إلى قائمة الإرسال`);
@@ -106,14 +94,12 @@ export interface CampaignRow {
 }
 
 export async function loadPerformance(from: string, to: string): Promise<CampaignRow[]> {
-  if (!isApiMode) return [];
   const res = await api<{ data: CampaignRow[] }>('GET', `/admin/ads/performance?from=${from}&to=${to}`);
   return res.data;
 }
 
 /** Saves a month's spend for a platform and campaign (0 removes it). */
 export async function saveSpend(month: string, platform: string, campaign: string, amount: number): Promise<boolean> {
-  if (!isApiMode) return false;
   try {
     await api('PUT', '/admin/ads/spend', { month, platform, campaign, amount });
     notify.success('تم حفظ الإنفاق');
@@ -136,7 +122,6 @@ export interface ShortLink {
 }
 
 export async function loadLinks(): Promise<ShortLink[]> {
-  if (!isApiMode) return [];
   const res = await api<{ data: ShortLink[] }>('GET', '/admin/ads/links');
   return res.data;
 }

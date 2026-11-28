@@ -2,16 +2,13 @@ import { useState } from 'react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
 import { Chips, Field, FieldError, inputCls, type FieldErrors } from '@/components/common/form';
-import { currentActor } from '@/components/common/PinGate';
-import { collectionsStore, type CollectionItem } from '@/lib/collections-store';
-import { recordRemittance } from '@/lib/order-flow/engine';
+import { type CollectionItem } from '@/lib/collections-store';
 import { formatMoney } from '@/lib/money';
 import { ordersStore } from '@/lib/orders-store';
 import { carrierCharges } from '@/lib/order-flow/payment-options';
 import { notify } from '@/lib/notify';
 import { remitCollections } from '@/lib/api/collections-api';
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Records money handed over by a carrier for the selected orders: what arrived, the fees, and the
@@ -50,18 +47,8 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
     if (r + f > gross) e.received = `المبلغ والرسوم أكبر من المحصَّل (${formatMoney(gross)}).`;
     setErrors(e);
     if (Object.keys(e).length) return;
-    const actor = currentActor();
     const totalFees = gapIs === 'fees' ? f + Math.max(gap, 0) : f;
-    const error = await remitCollections(items.map((c) => c.id), r, totalFees, ref.trim(), () => {
-      for (const c of items) {
-        // Fees and any missing money are split over the orders by their amount.
-        const share = gross ? c.amount / gross : 0;
-        const fee = Math.round(totalFees * share);
-        const short = gapIs === 'claim' && gap > 0 ? Math.round(gap * share) : 0;
-        collectionsStore.update(c.id, { status: short > 0 ? 'short' : 'remitted', fees: fee, shortAmount: short || undefined, remittedAt: today(), remittanceRef: ref.trim() || undefined })
-        if (c.orderId) recordRemittance(c.orderId, { amount: c.amount - short, fee, reference: ref.trim() || undefined }, actor);
-      }
-    });
+    const error = await remitCollections(items.map((c) => c.id), r, totalFees, ref.trim());
     if (error) return void notify.error('تعذّر تسجيل التوريد', { description: error });
     if (gapIs === 'claim' && gap > 0) notify.warning(`تم التوريد، وينقص ${formatMoney(gap)}`, { description: 'المبلغ الناقص قيد المطالبة في صفحة التحصيلات.' });
     else notify.success(`تم تسجيل توريد ${items.length} طلب`, { description: `وصل ${formatMoney(r)}` });

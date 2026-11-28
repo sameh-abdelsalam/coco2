@@ -1,0 +1,48 @@
+import { AlertTriangle, Ban } from 'lucide-react';
+import { useCollection } from '@/lib/collection';
+import { blockedText, customersStore, isCustomerBlocked } from '@/lib/customers-store';
+import { settingsStore } from '@/lib/settings-store';
+import { ordersStore } from '@/lib/orders-store';
+import { normalizePhone } from '@/lib/order-catalog';
+import { parseOrderDate } from '@/lib/order-dates';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Warnings under the mobile number on the create-order page: a blocked customer, and orders from the
+ * same number in the last day (a likely duplicate). The merchant may still save the order.
+ */
+export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?: string }) {
+  const [customers] = useCollection(customersStore);
+  const [settings] = useCollection(settingsStore);
+  const [orders] = useCollection(ordersStore);
+  const p = normalizePhone(phone);
+  if (p.length < 11) return null;
+
+  const customer = customers.find((c) => normalizePhone(c.phone) === p || (!!c.altPhone && normalizePhone(c.altPhone) === p));
+  const blocked = customer && isCustomerBlocked(customer, settings[0]?.orderFlow.autoBlockRefusals ?? 0) ? blockedText(customer) : '';
+  const now = Date.now();
+  const recent = orders.filter((o) => {
+    if (o.id === excludeId || o.deliveryStatus === 'cancelled_before_ship' || normalizePhone(o.customerPhone) !== p) return false;
+    const at = parseOrderDate(o.date)?.getTime();
+    return at !== undefined && now - at <= DAY_MS;
+  });
+
+  if (!blocked && recent.length === 0) return null;
+  return (
+    <div className="motion-enter space-y-1">
+      {blocked && (
+        <p className="flex items-center gap-1.5 text-xs text-rose-700">
+          <Ban className="w-4 h-4 shrink-0" />
+          {blocked}. المتجر يرفض طلباته، ويمكنك إنشاء الطلب من هنا إذا أردت.
+        </p>
+      )}
+      {recent.length > 0 && (
+        <p className="flex items-center gap-1.5 text-xs text-amber-700">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          لهذا الرقم طلب خلال آخر يوم: {recent.map((o) => o.orderNumber).join('، ')}. تأكد أنه ليس طلبًا مكررًا.
+        </p>
+      )}
+    </div>
+  );
+}

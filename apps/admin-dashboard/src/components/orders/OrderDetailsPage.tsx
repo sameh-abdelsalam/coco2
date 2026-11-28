@@ -10,7 +10,8 @@ import { RecordNotFound, Step } from '@/components/common/form';
 import { getDeliveryAdvice } from '@/components/common/delivery-rate';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
-import { changeOrder } from '@/lib/order-history';
+import { assignCarrier } from '@/lib/order-flow/steps';
+import { currentActor } from '@/components/common/PinGate';
 import { getPaymentStatus } from '@/lib/payment-status';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { getStatusTextColor } from './order-statuses';
@@ -25,7 +26,7 @@ import { OrderActionsBar } from './actions/OrderActionsBar';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
 import { orderSourceText } from '@/lib/order-sources';
 import { notify } from '@/lib/notify';
-import { errorMessage, isApiMode } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/client';
 import { printOrderWaybills } from './shipping-papers';
 import { deleteOrders } from '@/lib/api/orders-api';
 
@@ -139,7 +140,11 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 { label: 'رقم التتبع', value: order.trackingNumber, ltr: true },
               ]}
             />
-            {!isShipped(order) && <OrderCarrierPanel order={order} onAssign={(c) => changeOrder(order.id, { carrier: c.id, carrierLabel: c.label })} />}
+            {!isShipped(order) && <OrderCarrierPanel order={order} onAssign={async (c) => {
+                  const error = await assignCarrier(order.id, c.id, c.label, currentActor());
+                  if (error) notify.error('تعذّر إسناد الطلب', { description: error });
+                  else notify.success(`أُسند الطلب إلى ${c.label}`);
+                }} />}
             <OrderActionsBar inline order={order} group="delivery" title="الخطوة التالية" />
           </Step>
         </div>
@@ -212,8 +217,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         confirmLabel="حذف الطلب"
         onConfirm={async () => {
           try {
-            if (isApiMode) await deleteOrders([order.id], deletePin.current);
-            else ordersStore.remove([order.id]);
+            await deleteOrders([order.id], deletePin.current);
             navigate('/orders');
           } catch (e) {
             notify.error('تعذّر حذف الطلب', { description: errorMessage(e) });

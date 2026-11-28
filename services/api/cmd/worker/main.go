@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"koko/services/api/internal/ads"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
@@ -14,6 +15,7 @@ import (
 	"koko/services/api/internal/config"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/discounts"
+	"koko/services/api/internal/domains"
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/logger"
@@ -63,6 +65,15 @@ func main() {
 	// are in minutes and each pass reads every store's catalog.
 	shop := storefront.NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), ordersStore)
 	adsWorker := ads.NewWorker(pool, ads.NewSender())
+	// Custom domains: DNS checks, Let's Encrypt certificates and renewals, and the certificate files
+	// nginx reads by name, once a minute.
+	domainStore, err := domains.NewStore(pool, cfg.AppSecret)
+	if err != nil {
+		log.Error("domains setup failed", "error", err)
+		os.Exit(1)
+	}
+	issuer := &domains.ACMEIssuer{Directory: cfg.ACMEDirectory, Email: cfg.ACMEEmail, Keys: domainStore, Challenges: domainStore}
+	domainsWorker := domains.NewWorker(domainStore, net.DefaultResolver, issuer, cfg.StoreHost, cfg.CertDir, log)
 	lastCartSweep := time.Time{}
 
 	ticker := time.NewTicker(orders.SweepEvery)
@@ -84,6 +95,9 @@ func main() {
 				lastCartSweep = time.Now()
 				if err := shop.SweepCarts(ctx, cfg.StoreHost); err != nil && ctx.Err() == nil {
 					log.Error("cart recovery sweep failed", "error", err)
+				}
+				if err := domainsWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
+					log.Error("domains sweep failed", "error", err)
 				}
 			}
 			if err := wa.Deliver(ctx); err != nil && ctx.Err() == nil {

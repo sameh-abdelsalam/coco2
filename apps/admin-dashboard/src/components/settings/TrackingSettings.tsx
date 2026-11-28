@@ -64,7 +64,7 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
       {section === 'reports' ? (
         <div className="space-y-3" role="tabpanel">
           <TrackingOverviewCard t={t} set={set} />
-          <CampaignPerformanceCard t={t} set={set} orders={orders} />
+          <CampaignPerformanceCard t={t} set={set} />
           <AdReturnsCard t={t} set={set} orders={orders} />
           <AudiencesCard customers={customers} />
           <OrderSourcesCard orders={orders} />

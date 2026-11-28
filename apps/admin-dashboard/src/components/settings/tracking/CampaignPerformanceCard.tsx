@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Field, UnitInput, chipCls, inputCls } from '@/components/common/form';
-import { isApiMode } from '@/lib/api/client';
 import { loadPerformance, saveSpend, type CampaignRow } from '@/lib/api/ads-api';
 import { formatMoney } from '@/lib/money';
-import type { FullOrder } from '@/types';
 import { SettingsCard } from '../SettingsCard';
 import { PLATFORMS, type TrackingCardProps } from './tracking-config';
 
@@ -18,43 +16,21 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 const platformName = (id: string) => PLATFORMS.find((p) => p.key === id)?.name.split(' ')[0] ?? (id === 'direct' ? 'بدون إعلان' : id);
 const platformIcon = (id: string) => PLATFORMS.find((p) => p.key === id)?.icon;
 
-/** Without the API: the orders on screen grouped by platform and campaign. */
-function fromOrders(orders: FullOrder[]): CampaignRow[] {
-  const map = new Map<string, CampaignRow>();
-  for (const o of orders) {
-    const campaign = o.attribution?.campaign ?? '';
-    const k = `${o.source}|${campaign}`;
-    const r = map.get(k) ?? { platform: o.source, campaign, orders: 0, confirmed: 0, delivered: 0, refused: 0, cancelled: 0, revenue: 0, deliveredRevenue: 0, spend: 0, costPerDelivered: 0, returnOnSpend: 0, abandonedCarts: 0 };
-    r.orders += 1;
-    r.revenue += o.total;
-    if (['confirmed', 'processing', 'shipped', 'delivered', 'partial_return', 'full_return', 'exchanged'].includes(o.deliveryStatus)) r.confirmed += 1;
-    if (['delivered', 'partial_return', 'full_return', 'exchanged'].includes(o.deliveryStatus)) {
-      r.delivered += 1;
-      r.deliveredRevenue += o.total;
-    }
-    if (o.deliveryStatus === 'delivery_refused') r.refused += 1;
-    if (o.deliveryStatus === 'cancelled_before_ship') r.cancelled += 1;
-    map.set(k, r);
-  }
-  return [...map.values()].sort((a, b) => b.orders - a.orders);
-}
-
 /**
  * Performance per platform and campaign: orders, confirmed, delivered and refused, delivered
  * revenue, spend, cost per delivered order and return on spend. For cash on delivery the delivered
  * order is the real result, so the cost is counted on it.
  */
-export function CampaignPerformanceCard({ orders }: TrackingCardProps & { orders: FullOrder[] }) {
+export function CampaignPerformanceCard(_: TrackingCardProps) {
   const [days, setDays] = useState(30);
   const [rows, setRows] = useState<CampaignRow[]>([]);
   const [spend, setSpend] = useState({ platform: 'meta', campaign: '', amount: '' });
 
   const reload = useCallback(() => {
-    if (!isApiMode) return setRows(fromOrders(orders));
     const to = new Date();
     const from = new Date(Date.now() - (days - 1) * 86400000);
     loadPerformance(day(from), day(to)).then(setRows, () => setRows([]));
-  }, [days, orders]);
+  }, [days]);
   useEffect(reload, [reload]);
 
   const addSpend = async () => {
@@ -117,7 +93,7 @@ export function CampaignPerformanceCard({ orders }: TrackingCardProps & { orders
           </tbody>
         </table>
       </div>
-      {isApiMode && (
+      {(
         <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
           <h3 className="text-xs font-bold text-[#333333]">إنفاق هذا الشهر</h3>
           <p className="text-[11px] text-[#737373]">اكتب ما أنفقته على المنصة أو على حملة بعينها (اسم الحملة كما في رابطها). الكتابة على نفس الحملة تستبدل المبلغ، و0 يحذفه.</p>

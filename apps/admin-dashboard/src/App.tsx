@@ -9,12 +9,10 @@ import type { HomeSubTab } from '@/components/dashboard/HomePage';
 import { useActivePage } from '@/hooks/use-active-page';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PAGE_METADATA } from '@/lib/page-metadata';
-import { useTransferWatcher } from '@/lib/order-flow/transfers';
 import { Toaster } from '@/components/ui/toaster';
 import { ApprovalPrompt } from '@/components/common/ApprovalPrompt';
 import { PrintPaperPrompt } from '@/components/common/PrintPaperPrompt';
 import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
-import { isApiMode } from '@/lib/api/client';
 
 /**
  * App shell: sidebar on the right, sticky header, and the current page below it.
@@ -28,11 +26,9 @@ export function App() {
   const { activePage } = route;
   // Lives here, not in the home page, so the chosen sub-tab survives leaving the home page.
   const [homeSubTab, setHomeSubTab] = useState<HomeSubTab>('overview');
-  // Wallet transfers are matched and timed out while the dashboard is open.
-  useTransferWatcher();
   // Whether protected actions take the owner's PIN or a manager's code (the PIN window's label).
   useEffect(() => {
-    if (isApiMode) loadManagerAuthStatus().catch(() => {});
+    loadManagerAuthStatus().catch(() => {});
   }, []);
 
   const handleNavigate = (pageId: string) => navigate(pageId === 'home' ? '/' : `/${pageId}`);

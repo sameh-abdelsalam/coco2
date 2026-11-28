@@ -21,12 +21,12 @@ type PGStore struct {
 func NewPGStore(pool *pgxpool.Pool) *PGStore { return &PGStore{pool: pool} }
 
 const columns = `id, name, phone, alt_phone, has_whatsapp, governorate, address,
-	delivered_orders, refused_orders, returned_orders, open_orders, notes, number`
+	delivered_orders, refused_orders, returned_orders, open_orders, notes, number, blocked, blocked_reason`
 
 func scan(row pgx.Row) (Customer, error) {
 	var c Customer
 	err := row.Scan(&c.ID, &c.Name, &c.Phone, &c.AltPhone, &c.HasWhatsApp, &c.Governorate, &c.Address,
-		&c.DeliveredOrders, &c.RefusedOrders, &c.ReturnedOrders, &c.OpenOrders, &c.Notes, &c.Number)
+		&c.DeliveredOrders, &c.RefusedOrders, &c.ReturnedOrders, &c.OpenOrders, &c.Notes, &c.Number, &c.Blocked, &c.BlockedReason)
 	return c, err
 }
 
@@ -67,16 +67,16 @@ func (s *PGStore) Create(ctx context.Context, tid uuid.UUID, c Customer) (Custom
 		var err error
 		c, err = scan(tx.QueryRow(ctx,
 			`INSERT INTO customers (tenant_id, name, phone, alt_phone, has_whatsapp, governorate, address,
-			   delivered_orders, refused_orders, returned_orders, open_orders, notes)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING `+columns,
+			   delivered_orders, refused_orders, returned_orders, open_orders, notes, blocked, blocked_reason)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING `+columns,
 			tid, c.Name, c.Phone, c.AltPhone, c.HasWhatsApp, c.Governorate, c.Address,
-			c.DeliveredOrders, c.RefusedOrders, c.ReturnedOrders, c.OpenOrders, c.Notes))
+			c.DeliveredOrders, c.RefusedOrders, c.ReturnedOrders, c.OpenOrders, c.Notes, c.Blocked, blockReason(c)))
 		return err
 	})
 	return c, mapErr(err)
 }
 
-// Update changes the contact details only; the order counters move with the orders, never from the form.
+// Update changes the contact details and the block; the order counters move with the orders, never from the form.
 func (s *PGStore) Update(ctx context.Context, tid uuid.UUID, id string, c Customer) (Customer, error) {
 	c.Phone = NormalizePhone(c.Phone)
 	c.AltPhone = NormalizePhone(c.AltPhone)
@@ -84,12 +84,20 @@ func (s *PGStore) Update(ctx context.Context, tid uuid.UUID, id string, c Custom
 		var err error
 		c, err = scan(tx.QueryRow(ctx,
 			`UPDATE customers SET name = $3, phone = $4, alt_phone = $5, has_whatsapp = $6,
-			   governorate = $7, address = $8, notes = $9
+			   governorate = $7, address = $8, notes = $9, blocked = $10, blocked_reason = $11
 			 WHERE tenant_id = $1 AND id::text = $2 RETURNING `+columns,
-			tid, id, c.Name, c.Phone, c.AltPhone, c.HasWhatsApp, c.Governorate, c.Address, c.Notes))
+			tid, id, c.Name, c.Phone, c.AltPhone, c.HasWhatsApp, c.Governorate, c.Address, c.Notes, c.Blocked, blockReason(c)))
 		return err
 	})
 	return c, mapErr(err)
+}
+
+// blockReason keeps a reason only while the number is blocked.
+func blockReason(c Customer) string {
+	if !c.Blocked {
+		return ""
+	}
+	return c.BlockedReason
 }
 
 func (s *PGStore) Delete(ctx context.Context, tid uuid.UUID, id string) error {

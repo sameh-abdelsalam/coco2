@@ -1,6 +1,5 @@
 import { createCollection, useCollection } from '@/lib/collection'
 import { productsStore } from '@/lib/products-store'
-import { isApiMode } from '@/lib/api/client'
 import { deleteRecords, loadRecords, saveRecord } from '@/lib/api/records'
 
 export type CategoryStatus = 'published' | 'hidden'
@@ -17,20 +16,10 @@ export interface Category {
   status: CategoryStatus
 }
 
-const c = (id: string, name: string, slug: string): Category => ({ id, name, slug, status: 'published' })
 
-const INITIAL_CATEGORIES: Category[] = [
-  c('c1', 'ملابس رجالي', 'men-clothing'),
-  c('c2', 'ملابس حريمي', 'women-clothing'),
-  c('c3', 'ملابس أطفال', 'kids-clothing'),
-  c('c4', 'أحذية', 'shoes'),
-  c('c5', 'إكسسوارات', 'accessories'),
-  c('c6', 'عطور', 'perfumes'),
-  c('c7', 'حقائب', 'bags'),
-]
 
 /** Categories are the single source for the category lists on every page. */
-export const categoriesStore = createCollection<Category>(INITIAL_CATEGORIES)
+export const categoriesStore = createCollection<Category>([])
 
 /** Products whose category was deleted are moved here. */
 export const UNCATEGORIZED = 'بدون تصنيف'
@@ -42,33 +31,24 @@ export const remoteCategories = { store: categoriesStore, path: '/categories' }
 
 /** Reloads products after a category change on the API, where the server moved them. */
 const reloadProducts = async () => {
-  if (isApiMode) await loadRecords({ store: productsStore, path: '/products' }).catch(() => undefined)
+  await loadRecords({ store: productsStore, path: '/products' }).catch(() => undefined)
 }
 
 /** Saves a new category; returns the error message, or undefined when saved. */
 export const addCategory = (data: Omit<Category, 'id'>) =>
-  saveRecord(remoteCategories, undefined, data, () => categoriesStore.add({ id: `c_${Date.now()}`, ...data }))
+  saveRecord(remoteCategories, undefined, data)
 
 /** Renames a category and moves its products to the new name. */
 export const renameCategory = async (id: string, patch: Partial<Category>) => {
   const before = categoriesStore.get(id)
-  const error = await saveRecord(remoteCategories, id, { ...before, ...patch }, () => {
-    categoriesStore.update(id, patch)
-    if (before && patch.name && patch.name !== before.name) {
-      productsStore.set((prev) => prev.map((p) => (p.category === before.name ? { ...p, category: patch.name! } : p)))
-    }
-  })
+  const error = await saveRecord(remoteCategories, id, { ...before, ...patch })
   if (!error) await reloadProducts()
   return error
 }
 
 /** Deletes categories; their products become uncategorized. */
 export const deleteCategories = async (ids: string[]) => {
-  const names = new Set(ids.map((id) => categoriesStore.get(id)?.name).filter(Boolean))
-  const error = await deleteRecords(remoteCategories, ids, () => {
-    categoriesStore.remove(ids)
-    productsStore.set((prev) => prev.map((p) => (names.has(p.category) ? { ...p, category: UNCATEGORIZED } : p)))
-  })
+  const error = await deleteRecords(remoteCategories, ids)
   await reloadProducts()
   return error
 }

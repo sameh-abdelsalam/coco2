@@ -5,7 +5,9 @@ import { cn } from 'cn';
 import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import { renderRateCircle, getDeliveryAdvice } from '@/components/common/delivery-rate';
-import { deliveryRateOf, type Customer } from '@/lib/customers-store';
+import { blockedText, deliveryRateOf, isCustomerBlocked, type Customer } from '@/lib/customers-store';
+import { useCollection } from '@/lib/collection';
+import { settingsStore } from '@/lib/settings-store';
 import { formatMoney as money } from '@/lib/money';
 import { telLink, whatsappLink } from '@/lib/phone';
 import type { FullOrder } from '@/types';
@@ -33,6 +35,8 @@ type Props = {
 export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, onSelect, isOpen, openPanel, onToggle, onEdit, onView, onDelete }) => {
   const rate = deliveryRateOf(c);
   const open = isOpen();
+  const [settings] = useCollection(settingsStore);
+  const autoBlockRefusals = settings[0]?.orderFlow.autoBlockRefusals ?? 0;
   return (
     <>
       <tr
@@ -45,7 +49,11 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.name}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{c.name}<RecordNo number={c.number} /></td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">
+          {c.name}
+          <RecordNo number={c.number} />
+          {isCustomerBlocked(c, autoBlockRefusals) && <span className="block text-[10px] text-rose-700" title={blockedText(c)}>عميل محظور</span>}
+        </td>
 
         {/* Contact: call and WhatsApp icons, details in the accordion */}
         <td className="py-3 px-1 align-middle whitespace-nowrap">

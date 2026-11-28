@@ -18,7 +18,6 @@ import {
 
 import { can, currentUser as sessionUser, signOut, useSession } from "@/lib/api/session"
 import { notify } from "@/lib/notify"
-import { isApiMode } from "@/lib/api/client"
 import { NavMain, type NavSection } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
 import { PlatformBrand } from "@/components/platform-brand"
@@ -29,9 +28,6 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar"
-
-/** Shown with sample data, where there are no accounts. */
-const SAMPLE_USER = { name: "طارق عبد الرحمن" }
 
 /** Ends the session; the sign-in screen opens in its place (AuthGate). */
 const logout = () => {
@@ -108,12 +104,14 @@ const PAGE_PERMISSIONS: Record<string, string[] | "owner"> = {
   shipping: ["settings.manage"],
   collections: ["money.collections"],
   team: "owner",
+  // Only the owner can save settings (the API refuses others), so team members do not see the page.
+  settings: "owner",
 }
 
 const allowed = (id: string) => {
   const need = PAGE_PERMISSIONS[id]
   if (!need) return true
-  if (need === "owner") return !isApiMode || sessionUser()?.role === "owner"
+  if (need === "owner") return sessionUser()?.role === "owner"
   return need.some((p) => can(p))
 }
 
@@ -135,7 +133,7 @@ export function AppSidebar({ activeId = "home", onNavigateTab, ...props }: AppSi
         <NavMain sections={sections} activeId={activeId} onSelect={handleSelect} />
       </SidebarContent>
       <SidebarFooter className="border-t border-[#C8C8C8] p-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
-        <NavUser user={isApiMode ? (sessionUser() ?? SAMPLE_USER) : SAMPLE_USER} onLogout={isApiMode ? logout : undefined} />
+        <NavUser user={sessionUser() ?? { name: "" }} onLogout={logout} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

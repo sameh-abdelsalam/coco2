@@ -1,0 +1,153 @@
+package domains
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// Worker checks the domains whose turn came (DNS, certificate, renewal) and writes the
+// certificates where nginx reads them by name: <CertDir>/<host>.crt and .key. Every server runs
+// one, so each server has the files of every store.
+type Worker struct {
+	store        *Store
+	resolver     Resolver
+	issuer       Issuer
+	platformHost string
+	certDir      string
+	log          *slog.Logger
+
+	lastSync time.Time
+	lastFull time.Time
+}
+
+// NewWorker builds the domains worker. certDir empty turns the file writing off (tests).
+func NewWorker(store *Store, resolver Resolver, issuer Issuer, platformHost, certDir string, log *slog.Logger) *Worker {
+	return &Worker{store: store, resolver: resolver, issuer: issuer, platformHost: platformHost, certDir: certDir, log: log}
+}
+
+// RunOnce checks up to five due domains, then writes any new or changed certificate.
+func (w *Worker) RunOnce(ctx context.Context) error {
+	due, err := w.store.claimDue(ctx, 5)
+	if err != nil {
+		return err
+	}
+	for _, d := range due {
+		res := w.check(ctx, d)
+		if err := w.store.saveResult(ctx, d, res); err != nil {
+			return err
+		}
+	}
+	return w.syncFiles(ctx)
+}
+
+// check decides one domain: is the DNS right, does it need a certificate (new or renewal).
+func (w *Worker) check(ctx context.Context, d row) result {
+	now := time.Now()
+	retry := func(status, msg string) result {
+		return result{Status: status, Message: msg, Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
+	}
+	platform := platformIPs(ctx, w.resolver, w.platformHost)
+	if len(platform) == 0 {
+		return result{Status: d.Status, Message: d.Message, Attempts: d.Attempts, Next: now.Add(5 * time.Minute)}
+	}
+	ok, why := pointsAt(ctx, w.resolver, d.Domain, platform)
+	if !ok {
+		if d.Status == StatusActive {
+			// The store keeps working on its certificate until it ends; the merchant is told why.
+			return result{Status: StatusActive, Message: why, Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
+		}
+		return retry(StatusPending, why)
+	}
+	if d.Status == StatusActive && d.CertExpiresAt != nil && time.Until(*d.CertExpiresAt) > renewBefore {
+		return result{Status: StatusActive, Attempts: 0, Next: d.CertExpiresAt.Add(-renewBefore)}
+	}
+	names := []string{d.Domain}
+	if d.WithWWW {
+		if www, _ := pointsAt(ctx, w.resolver, "www."+d.Domain, platform); www {
+			names = append(names, "www."+d.Domain)
+		}
+	}
+	if err := w.store.markIssuing(ctx, d); err != nil {
+		return retry(StatusFailed, "تعذّر حفظ حالة النطاق، ستُعاد المحاولة.")
+	}
+	cert, key, notAfter, err := w.issuer.Issue(ctx, names)
+	if err != nil {
+		w.log.Warn("certificate failed", "domain", d.Domain, "error", err)
+		if d.Status == StatusActive {
+			return result{Status: StatusActive, Message: "تعذّر تجديد الشهادة، ستُعاد المحاولة تلقائيًا.", Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
+		}
+		return retry(StatusFailed, "تعذّر إصدار شهادة الأمان الآن، ستُعاد المحاولة تلقائيًا. تأكد أن السجل يشير إلى المنصة مباشرة.")
+	}
+	return result{Status: StatusActive, Attempts: 0, Next: notAfter.Add(-renewBefore), CertPEM: cert, KeyPEM: key, ExpiresAt: notAfter}
+}
+
+// syncFiles writes the certificates changed since the last pass, and once an hour all of them
+// (removing the files of domains that were deleted).
+func (w *Worker) syncFiles(ctx context.Context) error {
+	if w.certDir == "" {
+		return nil
+	}
+	full := time.Since(w.lastFull) > time.Hour
+	since := w.lastSync
+	if full {
+		since = time.Time{}
+	}
+	if err := os.MkdirAll(w.certDir, 0o750); err != nil {
+		return err
+	}
+	start := time.Now()
+	list, err := w.store.withCerts(ctx, since)
+	if err != nil {
+		return err
+	}
+	keep := map[string]bool{}
+	for _, d := range list {
+		key, err := w.store.keyPEM(d)
+		if err != nil {
+			w.log.Error("certificate key unreadable", "domain", d.Domain, "error", err)
+			continue
+		}
+		hosts := []string{d.Domain}
+		if d.WithWWW {
+			hosts = append(hosts, "www."+d.Domain)
+		}
+		for _, h := range hosts {
+			keep[h] = true
+			if err := writeFile(filepath.Join(w.certDir, h+".crt"), []byte(d.CertPEM)); err != nil {
+				return err
+			}
+			if err := writeFile(filepath.Join(w.certDir, h+".key"), key); err != nil {
+				return err
+			}
+		}
+	}
+	if full {
+		entries, _ := os.ReadDir(w.certDir)
+		for _, e := range entries {
+			host := strings.TrimSuffix(strings.TrimSuffix(e.Name(), ".crt"), ".key")
+			if !keep[host] && (strings.HasSuffix(e.Name(), ".crt") || strings.HasSuffix(e.Name(), ".key")) {
+				_ = os.Remove(filepath.Join(w.certDir, e.Name()))
+			}
+		}
+		w.lastFull = start
+	}
+	w.lastSync = start.Add(-time.Second)
+	return nil
+}
+
+// writeFile replaces a file in one step (nginx never reads half a certificate); readable by the
+// group, so nginx can read it when it shares the koko group.
+func writeFile(path string, data []byte) error {
+	if old, err := os.ReadFile(path); err == nil && string(old) == string(data) {
+		return nil
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o640); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}

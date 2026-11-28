@@ -1,5 +1,6 @@
 import { Check, Copy, Eye, Pencil, Trash2 } from 'lucide-react';
 import type { FullOrder } from '@/types';
+import type { OrderFlags } from '@/lib/order-flags';
 import { SelectionCheckbox, StableBadge, selectedRowClass, textColorOf } from '@/components/data-table';
 import { AccordionCell, rowClass } from '@/components/common/ModulePage';
 import { renderRateCircle } from '@/components/common/delivery-rate';
@@ -20,6 +21,7 @@ const actionButton = 'motion-micro p-1.5 rounded-icon bg-white border cursor-poi
 /** One order line in the orders table: cells, accordion toggles and row actions. */
 export function OrderRow({
   order,
+  flags,
   selected,
   onToggleSelect,
   isOpen,
@@ -31,6 +33,8 @@ export function OrderRow({
   onDelete,
 }: {
   order: FullOrder;
+  /** Duplicate order or blocked customer, shown under the customer. */
+  flags?: OrderFlags;
   selected: boolean;
   onToggleSelect: () => void;
   /** Without a panel: whether any accordion of this row is open. */
@@ -76,6 +80,8 @@ export function OrderRow({
         <AccordionCell open={isOpen('customer')} onClick={() => onTogglePanel('customer')} controls={detailsId} title="عرض بيانات العميل">
           <span className="text-right">
             <span className="font-bold text-[#333333] text-xs block">{formatTwoPartName(order.customerName)}</span>
+            {flags?.blocked && <span className="text-[10px] text-rose-700 block" title={flags.blocked}>عميل محظور</span>}
+            {flags?.duplicateOf && <span className="text-[10px] text-amber-700 block" title={`طلبات من نفس الرقم خلال يوم: ${flags.duplicateOf.join('، ')}`}>طلب مكرر</span>}
           </span>
         </AccordionCell>
       </td>

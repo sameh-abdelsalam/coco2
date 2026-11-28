@@ -1,18 +1,33 @@
-import { api, errorMessage, isApiMode } from '@/lib/api/client';
+import { api, errorMessage } from '@/lib/api/client';
 import { putOrder } from '@/lib/api/orders-api';
 import { refreshSideData } from '@/lib/api/sync';
-import * as local from '@/lib/order-flow/engine';
-import type { Actor } from '@/lib/order-flow/engine';
-import { resendLostOrder as localResend } from '@/lib/return-registration';
-import { sendConfirmation as localSend } from '@/lib/order-flow/confirmation';
-import { changeOrder } from '@/lib/order-history';
-import type { FullOrder } from '@/types';
+import type { FullOrder, LostRecord, StatusActor } from '@/types';
+
+/** Who did it, and who approved it (a manager's authenticator code for a team member). */
+export interface Actor {
+  name: string;
+  approvedBy?: string;
+  reason?: string;
+  /** The manager's code a team member typed; the server checks it. */
+  pin?: string;
+}
+
+/** What each step sends to the server (the same fields as the Go engine's actions). */
+export interface StepInputs {
+  confirmOrder: { allowShortage: boolean; channel?: NonNullable<FullOrder['confirmation']>['channel'] };
+  handToCourier: { carrier: string; carrierLabel: string; trackingNumber: string };
+  markDelivered: { collected: number; shortReason?: string };
+  cancelOrder: { reason: string; by?: StatusActor };
+  markLost: { note: string } & Omit<LostRecord, 'goodsCost' | 'resendOrderId'>;
+  confirmTransfer: { amount: number; reference: string };
+  refundCustomer: { channel: string; to: string; reference: string; fee?: number };
+  recordCompensation: { amount: number; reference: string };
+}
 
 /**
- * The order steps the screens run, with the engine's names and inputs. On the API each step is
- * sent to the server (which checks it again and saves it), and the server's copy of the order
- * replaces the local one; without the API the local engine runs as before. Each returns the
- * error message to show, or undefined when it succeeded.
+ * The order steps the screens run, with the engine's names and inputs. Each step is sent to the
+ * server (which checks it again and saves it), and the server's copy of the order replaces the one
+ * in the store. Each returns the error message to show, or undefined when it succeeded.
  */
 
 type Result = string | undefined;
@@ -29,55 +44,35 @@ async function remote(id: string, action: string, body: object, actor: Actor): P
   }
 }
 
-export const confirmOrder = (id: string, input: Parameters<typeof local.confirmOrder>[1], actor: Actor) =>
-  isApiMode ? remote(id, 'confirm', input, actor) : Promise.resolve(local.confirmOrder(id, input, actor));
+export const confirmOrder = (id: string, input: StepInputs['confirmOrder'], actor: Actor) => remote(id, 'confirm', input, actor);
 
-export const startProcessing = (id: string, actor: Actor) =>
-  isApiMode ? remote(id, 'process', {}, actor) : Promise.resolve(local.startProcessing(id, actor));
+export const startProcessing = (id: string, actor: Actor) => remote(id, 'process', {}, actor);
 
-export const handToCourier = (id: string, input: Parameters<typeof local.handToCourier>[1], actor: Actor) =>
-  isApiMode ? remote(id, 'ship', input, actor) : Promise.resolve(local.handToCourier(id, input, actor));
+export const handToCourier = (id: string, input: StepInputs['handToCourier'], actor: Actor) => remote(id, 'ship', input, actor);
 
-export const markDelivered = (id: string, input: Parameters<typeof local.markDelivered>[1], actor: Actor) =>
-  isApiMode ? remote(id, 'deliver', input, actor) : Promise.resolve(local.markDelivered(id, input, actor));
+export const markDelivered = (id: string, input: StepInputs['markDelivered'], actor: Actor) => remote(id, 'deliver', input, actor);
 
-export const cancelOrder = (id: string, input: Parameters<typeof local.cancelOrder>[1], actor: Actor) =>
-  isApiMode ? remote(id, 'cancel', input, actor) : Promise.resolve(local.cancelOrder(id, input, actor));
+export const cancelOrder = (id: string, input: StepInputs['cancelOrder'], actor: Actor) => remote(id, 'cancel', input, actor);
 
-export const markLost = (id: string, input: Parameters<typeof local.markLost>[1], actor: Actor) =>
-  isApiMode ? remote(id, 'lost', input, actor) : Promise.resolve(local.markLost(id, input, actor));
+export const markLost = (id: string, input: StepInputs['markLost'], actor: Actor) => remote(id, 'lost', input, actor);
 
-export const reopenOrder = (id: string, actor: Actor) =>
-  isApiMode ? remote(id, 'reopen', { reason: actor.reason }, actor) : Promise.resolve(local.reopenOrder(id, actor));
+export const reopenOrder = (id: string, actor: Actor) => remote(id, 'reopen', { reason: actor.reason }, actor);
 
-export const confirmTransfer = (id: string, input: Parameters<typeof local.confirmTransfer>[1], actor: Actor) =>
-  isApiMode ? remote(id, 'confirm_transfer', input, actor) : Promise.resolve(local.confirmTransfer(id, input, actor));
+export const confirmTransfer = (id: string, input: StepInputs['confirmTransfer'], actor: Actor) => remote(id, 'confirm_transfer', input, actor);
 
-export const remindTransfer = (id: string, actor: Actor) =>
-  isApiMode ? remote(id, 'remind_transfer', {}, actor) : Promise.resolve(local.remindTransfer(id, actor));
+export const remindTransfer = (id: string, actor: Actor) => remote(id, 'remind_transfer', {}, actor);
 
-export const switchToCod = (id: string, actor: Actor) =>
-  isApiMode ? remote(id, 'switch_cod', {}, actor) : Promise.resolve(local.switchToCod(id, actor));
+export const switchToCod = (id: string, actor: Actor) => remote(id, 'switch_cod', {}, actor);
 
-export const refundCustomer = (id: string, input: Parameters<typeof local.refundCustomer>[1], actor: Actor) =>
-  isApiMode ? remote(id, 'refund', input, actor) : Promise.resolve(local.refundCustomer(id, input, actor));
+export const refundCustomer = (id: string, input: StepInputs['refundCustomer'], actor: Actor) => remote(id, 'refund', input, actor);
 
-export const recordCompensation = (id: string, input: Parameters<typeof local.recordCompensation>[1], actor: Actor) =>
-  isApiMode ? remote(id, 'compensation', input, actor) : Promise.resolve(local.recordCompensation(id, input, actor));
+export const recordCompensation = (id: string, input: StepInputs['recordCompensation'], actor: Actor) => remote(id, 'compensation', input, actor);
 
 /** Sends (or sends again) the WhatsApp confirmation message. */
-export async function sendConfirmation(id: string, actor: Actor): Promise<Result> {
-  if (isApiMode) return remote(id, 'send_confirmation', {}, actor);
-  localSend(id);
-  return undefined;
-}
+export const sendConfirmation = (id: string, actor: Actor) => remote(id, 'send_confirmation', {}, actor);
 
 /** A lost shipment sent again as a new order. */
-export async function resendLostOrder(id: string, actor: Actor): Promise<Result> {
-  if (!isApiMode) {
-    localResend(id, actor);
-    return undefined;
-  }
+export async function resendLostOrder(id: string): Promise<Result> {
   try {
     const res = await api<{ data: FullOrder }>('POST', `/admin/orders/${id}/resend`, {});
     putOrder(res.data);
@@ -89,12 +84,9 @@ export async function resendLostOrder(id: string, actor: Actor): Promise<Result>
   }
 }
 
-/** Assigns the shipment to a company or courier before shipping (saved on the API with a history line). */
+/** Assigns the shipment to a company or courier before shipping (saved with a history line). */
 export const assignCarrier = (id: string, carrier: string, carrierLabel: string, actor: Actor): Promise<Result> =>
-  isApiMode
-    ? remote(id, 'assign_carrier', { carrier, carrierLabel }, actor)
-    : Promise.resolve(changeOrder(id, { carrier, carrierLabel }, { kind: 'carrier', text: `أُسند الطلب إلى ${carrierLabel}` }) as undefined);
+  remote(id, 'assign_carrier', { carrier, carrierLabel }, actor);
 
 /** Records that the order's waybill was printed (a line in its activity log). */
-export const labelPrinted = (id: string, carrierLabel: string, actor: Actor): Promise<Result> =>
-  isApiMode ? remote(id, 'label_printed', {}, actor) : Promise.resolve(changeOrder(id, {}, { kind: 'label', text: `طُبعت بوليصة الشحن مع ${carrierLabel}` }) as undefined);
+export const labelPrinted = (id: string, actor: Actor): Promise<Result> => remote(id, 'label_printed', {}, actor);

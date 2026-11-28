@@ -42,8 +42,6 @@ export const holdStock = (items: OrderItem[]) => move(items, -1)
 /** Puts the pieces back into the available stock. */
 export const releaseStock = (items: OrderItem[]) => move(items, 1)
 
-/** Short text of the pieces for log lines ("2 فستان، 1 حذاء"). */
-export const piecesText = (items: OrderItem[]) => items.map((i) => `${i.quantity} ${i.name}`).join('، ')
 
 /** Purchase cost of one piece (EGP), used to value damaged and lost goods. */
 export const unitCostOf = (name: string, variant?: string) => {

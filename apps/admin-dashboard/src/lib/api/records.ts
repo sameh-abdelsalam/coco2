@@ -1,12 +1,12 @@
-import { api, errorMessage, isApiMode, withSharedApproval } from '@/lib/api/client';
+import { api, errorMessage, withSharedApproval } from '@/lib/api/client';
 import type { Collection } from '@/lib/collection';
 import { notify } from '@/lib/notify';
 
 /**
  * Saving the simple modules (categories, products, customers, discount codes, damaged goods).
- * On the API each write goes to the server and its answer replaces the local copy in the store;
- * without the API the store is changed directly, as before. Every function returns the error
- * message to show, or undefined when it succeeded, like the order steps in `order-flow/steps.ts`.
+ * Each write goes to the server and its answer replaces the copy in the store. Every function
+ * returns the error message to show, or undefined when it succeeded, like the order steps in
+ * `order-flow/steps.ts`.
  */
 
 type Result = string | undefined;
@@ -43,15 +43,8 @@ async function attempt(run: () => Promise<void>): Promise<Result> {
   }
 }
 
-/**
- * Saves a new record (`existingId` empty) or changes one. `local` is what sample mode does with
- * the store; on the API the server's answer goes into the store instead.
- */
-export function saveRecord<T extends { id: string }>(r: RemoteResource<T>, existingId: string | undefined, body: Partial<T>, local: () => void): Promise<Result> {
-  if (!isApiMode) {
-    local();
-    return Promise.resolve(undefined);
-  }
+/** Saves a new record (`existingId` empty) or changes one; the server's answer goes into the store. */
+export function saveRecord<T extends { id: string }>(r: RemoteResource<T>, existingId: string | undefined, body: Partial<T>): Promise<Result> {
   return attempt(async () => {
     const res = existingId ? await api<{ data: T }>('PUT', `/admin${r.path}/${existingId}`, body) : await api<{ data: T }>('POST', `/admin${r.path}`, body);
     putRecord(r.store, res.data);
@@ -62,11 +55,7 @@ export function saveRecord<T extends { id: string }>(r: RemoteResource<T>, exist
  * Deletes records one by one (the server has one delete per record), then from the store. An
  * employee is asked once for the approval (owner's PIN or manager's code) for the whole batch.
  */
-export function deleteRecords<T extends { id: string }>(r: RemoteResource<T>, ids: string[], local: () => void): Promise<Result> {
-  if (!isApiMode) {
-    local();
-    return Promise.resolve(undefined);
-  }
+export function deleteRecords<T extends { id: string }>(r: RemoteResource<T>, ids: string[]): Promise<Result> {
   return attempt(async () => {
     try {
       await withSharedApproval(async () => {
@@ -80,11 +69,7 @@ export function deleteRecords<T extends { id: string }>(r: RemoteResource<T>, id
 }
 
 /** Any other write on one record (toggle, status) that answers with the record. */
-export function recordAction<T extends { id: string }>(r: RemoteResource<T>, method: 'POST' | 'PUT', subPath: string, body: unknown, local: () => void): Promise<Result> {
-  if (!isApiMode) {
-    local();
-    return Promise.resolve(undefined);
-  }
+export function recordAction<T extends { id: string }>(r: RemoteResource<T>, method: 'POST' | 'PUT', subPath: string, body: unknown): Promise<Result> {
   return attempt(async () => {
     const res = await api<{ data: T }>(method, `/admin${r.path}/${subPath}`, body);
     putRecord(r.store, res.data);

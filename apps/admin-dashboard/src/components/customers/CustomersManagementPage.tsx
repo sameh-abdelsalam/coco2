@@ -15,12 +15,13 @@ import {
 } from '@/components/data-table';
 import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { customersStore, deleteCustomers, deliveryRateOf, type Customer } from '@/lib/customers-store';
+import { customersStore, deleteCustomers, type Customer } from '@/lib/customers-store';
 import { reportFailure } from '@/lib/api/records';
 import { ordersStore } from '@/lib/orders-store';
 import { normalizePhone } from '@/lib/order-catalog';
 import type { FullOrder } from '@/types';
-import { PAGE_SIZE, TIERS, customerCsvColumns, getCustomerId, matchesCustomer, tierOf, type CustomerPanel, type Tier } from './customers-list-config';
+import { BLOCKED_TAB, PAGE_SIZE, TIERS, customerCsvColumns, getCustomerId, matchesCustomer, type CustomerPanel, type CustomerTab } from './customers-list-config';
+import { settingsStore } from '@/lib/settings-store';
 import { CustomerRow } from './CustomerRow';
 import { CustomerPreviewDialog } from './CustomerPreviewDialog';
 
@@ -32,7 +33,9 @@ export const CustomersManagementPage: React.FC = () => {
   // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [governorateFilter, setGovernorateFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState<'all' | Tier>('all');
+  const [activeTab, setActiveTab] = useState<CustomerTab>('all');
+  const [settings] = useCollection(settingsStore);
+  const autoBlockRefusals = settings[0]?.orderFlow.autoBlockRefusals ?? 0;
   const { open: expanded, isOpen, toggle } = useRowAccordion<CustomerPanel>();
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -67,8 +70,8 @@ export const CustomersManagementPage: React.FC = () => {
   };
 
   const filtered = useMemo(
-    () => customers.filter((c) => matchesCustomer(c, { tab: activeTab, governorate: governorateFilter, search: searchQuery })),
-    [customers, activeTab, governorateFilter, searchQuery],
+    () => customers.filter((c) => matchesCustomer(c, { tab: activeTab, governorate: governorateFilter, search: searchQuery, autoBlockRefusals })),
+    [customers, activeTab, governorateFilter, searchQuery, autoBlockRefusals],
   );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -99,7 +102,7 @@ export const CustomersManagementPage: React.FC = () => {
     },
   ];
 
-  const tabCount = (id: 'all' | Tier) => (id === 'all' ? customers.length : customers.filter((c) => tierOf(deliveryRateOf(c)) === id).length);
+  const tabCount = (id: CustomerTab) => customers.filter((c) => matchesCustomer(c, { tab: id, governorate: 'all', search: '', autoBlockRefusals })).length;
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
@@ -131,7 +134,7 @@ export const CustomersManagementPage: React.FC = () => {
 
       {/* Delivery-rate tabs */}
       <StatusTabs
-        tabs={[{ id: 'all' as const, label: 'الكل' }, ...TIERS].map((t) => ({ id: t.id, label: t.label, count: tabCount(t.id) }))}
+        tabs={[{ id: 'all' as const, label: 'الكل' }, ...TIERS, BLOCKED_TAB].map((t) => ({ id: t.id, label: t.label, count: tabCount(t.id) }))}
         value={activeTab}
         onChange={setActiveTab}
       />

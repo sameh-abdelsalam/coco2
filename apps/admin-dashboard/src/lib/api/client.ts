@@ -1,16 +1,12 @@
 /**
- * The one way the dashboard talks to the koko API (services/api).
- *
- * The API is used only when VITE_API_URL is set (for example `/api/v1` behind nginx, or
- * `http://localhost:8080/api/v1` locally). Without it the dashboard keeps running on its sample
- * data, so the screens can still be previewed with no server.
+ * The one way the dashboard talks to the koko API (services/api). The dashboard always runs on
+ * the API; there is no sample-data mode (owner, 2026-11-28). VITE_API_URL may point elsewhere
+ * (for example http://localhost:8080/api/v1); by default it is /api/v1 on the same host.
  */
 
-/** Base address of the API, without a trailing slash; empty means sample-data mode. */
-export const API_URL = String(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+/** Base address of the API, without a trailing slash. */
+export const API_URL = String(import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
 
-/** True when the dashboard reads and writes through the API. */
-export const isApiMode = API_URL !== '';
 
 const TOKEN_KEY = 'koko.token';
 

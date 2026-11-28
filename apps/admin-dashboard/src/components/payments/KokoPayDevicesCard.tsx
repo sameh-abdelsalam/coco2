@@ -4,7 +4,7 @@ import { SettingsCard } from '@/components/settings/SettingsCard';
 import { StatusPill } from '@/components/common/StatusPill';
 import { ConfirmDialog, RecordNo } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { errorMessage, isApiMode } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
 import { isDeviceOnline, loadPayDevices, stopPayDevice } from '@/lib/api/team-api';
 import type { PayDevice } from '@/lib/api/pay-gateway-api';
@@ -30,13 +30,10 @@ export function KokoPayDevicesCard() {
   }, []);
 
   useEffect(() => {
-    if (!isApiMode) return;
     void reload();
     const t = window.setInterval(() => void reload(), 30_000);
     return () => window.clearInterval(t);
   }, [reload]);
-
-  if (!isApiMode) return null;
 
   const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
 

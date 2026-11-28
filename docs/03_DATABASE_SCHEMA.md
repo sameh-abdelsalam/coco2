@@ -59,7 +59,7 @@ erDiagram
 - **`discounts`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `code TEXT NOT NULL`, `type TEXT NOT NULL CHECK (type IN ('percent', 'fixed'))`, `value BIGINT NOT NULL` (percent 1..100 or piasters), `min_subtotal_piasters BIGINT`, `max_uses INT`, `used INT NOT NULL DEFAULT 0`, `active BOOLEAN NOT NULL DEFAULT true`, `starts_at DATE`, `ends_at DATE`, `created_at TIMESTAMPTZ`, `UNIQUE (tenant_id, code)`.
 
 ### 3.4 Customers
-- **`customers`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `name TEXT NOT NULL`, `phone TEXT NOT NULL`, `alt_phone TEXT`, `has_whatsapp BOOLEAN NOT NULL DEFAULT true`, `governorate TEXT NOT NULL`, `address TEXT NOT NULL DEFAULT ''`, `delivered_orders INT NOT NULL DEFAULT 0`, `refused_orders INT NOT NULL DEFAULT 0`, `returned_orders INT NOT NULL DEFAULT 0`, `open_orders INT NOT NULL DEFAULT 0`, `notes TEXT`, `created_at TIMESTAMPTZ`, `UNIQUE (tenant_id, phone)`.
+- **`customers`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `name TEXT NOT NULL`, `phone TEXT NOT NULL`, `alt_phone TEXT`, `has_whatsapp BOOLEAN NOT NULL DEFAULT true`, `governorate TEXT NOT NULL`, `address TEXT NOT NULL DEFAULT ''`, `delivered_orders INT NOT NULL DEFAULT 0`, `refused_orders INT NOT NULL DEFAULT 0`, `returned_orders INT NOT NULL DEFAULT 0`, `open_orders INT NOT NULL DEFAULT 0`, `notes TEXT`, `blocked BOOLEAN NOT NULL DEFAULT false` and `blocked_reason TEXT NOT NULL DEFAULT ''` (migration 0030: the store refuses orders from a blocked number), `created_at TIMESTAMPTZ`, `UNIQUE (tenant_id, phone)`.
 
 ### 3.5 Orders, Ledger, Transfers & History
 - **`orders`**:
@@ -97,6 +97,7 @@ erDiagram
 ### 3.8 Store connection (migration `0023_store_keys`, storefront plan S1)
 - **`store_keys`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `kind TEXT CHECK (kind IN ('public', 'secret'))`, `name TEXT`, `display TEXT NOT NULL` (the whole public key; the start of a secret key), `secret_hash BYTEA NOT NULL` (SHA-256 of the whole key), `created_at`, `last_used_at` (written at most once a minute), `revoked_at`. One live public key per store (partial unique index). Keys are `pk_live_` / `sk_live_` + tenant id without dashes + `_` + 32 random bytes.
 - **`storefront_carts`** (migration `0024`, plan S2): `id UUID PK` (the store keeps only this), `tenant_id`, `items JSONB` (`[{productId, variantId, quantity}]`, never prices), `governorate`, `area`, `payment_method`, `plan`, `coupon`, `customer_name`, `customer_phone`, `order_id`, `order_number` (set once the cart becomes an order), `created_at`, `updated_at`. Forced row-level security.
+- **`store_domains`** (migration 0032, platform table without row security, like `tenants`): `tenant_id UUID PK`, `domain CITEXT UNIQUE`, `status` (`pending`, `issuing`, `active`, `failed`), `message`, `with_www`, `attempts`, `next_check_at` (indexed), `checked_at`, `cert_pem`, `key_sealed BYTEA` (AES-GCM with a key from APP_SECRET), `cert_expires_at`, `created_at`, `updated_at`. **`acme_challenges`**: `token PK`, `key_auth`, `expires_at`. **`acme_account`**: one row, `key_sealed`.
 - **`store_origins`**: `tenant_id`, `host CITEXT` (`mystore.com` or `localhost:3000`, stored without `www.`), `created_at`; primary key `(tenant_id, host)`. Both tables force row-level security.
 
 ---

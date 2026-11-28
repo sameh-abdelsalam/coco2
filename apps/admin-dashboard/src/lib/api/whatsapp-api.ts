@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import { api, errorMessage, isApiMode } from '@/lib/api/client';
+import { api, errorMessage } from '@/lib/api/client';
 
 /**
  * The store's WhatsApp number (Settings > تأكيد الطلبات). The API passes these to Koko Done, the
  * WhatsApp service on the server: link returns a QR text to scan (it changes about every 20 s and
  * lasts up to 50 s, so the screen asks again while it is open) or `linked` once the phone scanned
  * it; status says whether the number is linked and connected now, its number and how many
- * messages wait to be sent. Without the API (sample data) the number is never linked.
+ * messages wait to be sent.
  */
 
 export interface WhatsAppStatus {
@@ -43,7 +43,6 @@ export const isWhatsAppReady = () => whatsappReady(status);
 
 /** Reads the status again (on page open and while linking). A failed read keeps the last one. */
 export async function refreshWhatsApp(): Promise<WhatsAppStatus> {
-  if (!isApiMode) return status;
   try {
     const res = await api<{ data: Partial<WhatsAppStatus> }>('GET', '/admin/whatsapp/status');
     setStatus({ ...NOT_LINKED, ...res.data });
@@ -55,7 +54,6 @@ export async function refreshWhatsApp(): Promise<WhatsAppStatus> {
 
 /** Starts (or continues) linking: a QR text to draw, or linked when the phone already scanned. */
 export async function startWhatsAppLink(): Promise<{ qr?: string; linked?: boolean; error?: string }> {
-  if (!isApiMode) return { error: 'ربط واتساب يعمل بعد تشغيل الخادم.' };
   try {
     const res = await api<{ data: { qr?: string; linked?: boolean } }>('POST', '/admin/whatsapp/link', {});
     if (res.data.linked) await refreshWhatsApp();
@@ -67,7 +65,6 @@ export async function startWhatsAppLink(): Promise<{ qr?: string; linked?: boole
 
 /** Unlinks the number; returns the error message, or undefined when done. */
 export async function unlinkWhatsApp(): Promise<string | undefined> {
-  if (!isApiMode) return undefined;
   try {
     await api('DELETE', '/admin/whatsapp/link');
     setStatus(NOT_LINKED);

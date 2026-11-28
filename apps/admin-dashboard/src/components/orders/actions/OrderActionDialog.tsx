@@ -8,7 +8,7 @@ import { ordersStore } from '@/lib/orders-store';
 import { useCollection } from '@/lib/collection';
 import { ACTION_DONE, ruleOf, type OrderActionId } from '@/lib/order-flow/rules';
 import { notify } from '@/lib/notify';
-import type { Actor } from '@/lib/order-flow/engine';
+import type { Actor } from '@/lib/order-flow/steps';
 import type { ActionFormProps, ActionOutcome } from './action-form';
 import * as D from './delivery-forms';
 import * as M from './money-forms';

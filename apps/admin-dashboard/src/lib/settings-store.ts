@@ -79,8 +79,6 @@ export interface StoreSettings {
     email: string
     address: string
     social: { facebook: string; instagram: string; tiktok: string }
-    /** Merchant's own domain, optional (for example shop.example.com). */
-    customDomain: string
   }
   style: {
     font: 'vodafone'
@@ -138,8 +136,6 @@ export interface StoreSettings {
   }
   /** Rules of the order flow: transfers, deposits, delivery attempts and stock. */
   orderFlow: OrderFlowSettings
-  /** Approvals: the owner's PIN and who is using the dashboard now. */
-  security: SecuritySettings
 }
 
 /** How the deposit amount is set for orders paid with a deposit. */
@@ -155,28 +151,20 @@ export interface OrderFlowSettings {
   depositRule: DepositRule
   /** Fixed amount (EGP) or percent of the order, depending on the rule. */
   depositValue: number
-}
-
-/** Until accounts exist, the dashboard is used by the owner or by an employee (chosen in settings). */
-export type AccountRole = 'owner' | 'employee'
-
-/** Sample data only: who uses the dashboard (on the API the signed-in account decides). */
-export interface SecuritySettings {
-  currentRole: AccountRole
-  /** Name written in the activity log for the current account. */
-  currentName: string
+  /** Refused orders after which a customer is blocked at checkout (0 = off). */
+  autoBlockRefusals: number
 }
 
 const pixel = (): PixelSetting => ({ enabled: false, id: '', serverEvents: true })
 
-/** Store settings (one record). Replace with API data when the backend is connected. */
+/** Store settings (one record): empty defaults, filled from the API after sign-in (`loadSettings`). */
 export const settingsStore = createCollection<StoreSettings>([
   {
     id: 'default',
     store: {
       active: true,
-      name: 'متجر النور للأزياء',
-      link: 'kokoorders.online/store/shop-jinhyt',
+      name: '',
+      link: '',
       bio: '',
       announcementEnabled: false,
       announcement: '',
@@ -187,7 +175,6 @@ export const settingsStore = createCollection<StoreSettings>([
       email: '',
       address: '',
       social: { facebook: '', instagram: '', tiktok: '' },
-      customDomain: '',
     },
     style: { font: 'vodafone', corners: 'round', buttonStyle: 'filled' },
     tracking: {
@@ -205,18 +192,7 @@ export const settingsStore = createCollection<StoreSettings>([
       eventsPrioritized: false,
     },
     confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, autoCancelHours: 0, transferReminderAuto: true, transferReminderMinutes: 5 },
-    orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0 },
-    security: { currentRole: 'owner', currentName: 'صاحب المتجر' },
+    orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0, autoBlockRefusals: 0 },
   },
 ])
 
-const minutesAgo = (m: number) => new Date(Date.now() - m * 60000).toISOString()
-
-/** Recent events sent from the platform's server (sample until the backend exists). */
-export const RECENT_TRACKING_EVENTS: TrackingEvent[] = [
-  { id: 'ev1', platform: 'meta', event: 'Purchase', orderNumber: 'OR-10423', at: minutesAgo(12), ok: true },
-  { id: 'ev2', platform: 'tiktok', event: 'CompletePayment', orderNumber: 'OR-10423', at: minutesAgo(12), ok: true },
-  { id: 'ev3', platform: 'meta', event: 'Purchase', orderNumber: 'OR-10424', at: minutesAgo(95), ok: false, error: 'رمز الوصول (Access Token) منتهي الصلاحية. أنشئ رمزًا جديدًا من مدير الأحداث في ميتا والصقه هنا.' },
-  { id: 'ev4', platform: 'google', event: 'purchase', orderNumber: 'OR-10426', at: minutesAgo(180), ok: true },
-  { id: 'ev5', platform: 'snapchat', event: 'PURCHASE', orderNumber: 'OR-10414', at: minutesAgo(300), ok: false, error: 'معرّف البكسل غير صحيح. انسخه من مدير الإعلانات في سناب شات.' },
-]

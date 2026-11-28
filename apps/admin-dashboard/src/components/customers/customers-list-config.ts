@@ -1,5 +1,5 @@
 import type { CsvColumn } from '@/components/data-table';
-import { deliveryRateOf, type Customer } from '@/lib/customers-store';
+import { deliveryRateOf, isCustomerBlocked, type Customer } from '@/lib/customers-store';
 import { numberMatches } from '@/lib/record-numbers';
 
 export const PAGE_SIZE = 10;
@@ -17,11 +17,17 @@ export const tierOf = (rate: number): Tier => (rate >= 90 ? 'trusted' : rate >= 
 /** The accordion panels of a customer row. */
 export type CustomerPanel = 'contact' | 'address' | 'delivery';
 
-export type CustomerFilters = { tab: 'all' | Tier; governorate: string; search: string };
+/** The blocked tab: customers blocked by hand or by the refusals rule. */
+export const BLOCKED_TAB = { id: 'blocked' as const, label: 'محظورون' };
+export type CustomerTab = 'all' | Tier | 'blocked';
+
+export type CustomerFilters = { tab: CustomerTab; governorate: string; search: string; autoBlockRefusals: number };
 
 /** Whether a customer passes the tab, the governorate filter and the search (number, name, phones, address). */
 export function matchesCustomer(c: Customer, f: CustomerFilters): boolean {
-  if (f.tab !== 'all' && tierOf(deliveryRateOf(c)) !== f.tab) return false;
+  if (f.tab === 'blocked') {
+    if (!isCustomerBlocked(c, f.autoBlockRefusals)) return false;
+  } else if (f.tab !== 'all' && tierOf(deliveryRateOf(c)) !== f.tab) return false;
   if (f.governorate !== 'all' && c.governorate !== f.governorate) return false;
   const q = f.search.trim().toLowerCase();
   if (!q) return true;

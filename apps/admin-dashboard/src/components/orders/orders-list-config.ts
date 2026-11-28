@@ -1,6 +1,9 @@
 import type { DateRange } from 'react-day-picker';
 import { needsActionReason, waitsForTransfer } from '@/lib/order-flow/rules';
-import { subDays, startOfMonth, endOfMonth } from 'date-fns';
+import { subDays, startOfMonth, endOfMonth, startOfDay, endOfDay } from 'date-fns';
+import { parseOrderDate } from '@/lib/order-dates';
+import type { OrderFlags } from '@/lib/order-flags';
+import { activePaymentApps, getIntegrationName } from '@/lib/order-flow/payment-options';
 import type { FullOrder, LiveOrder } from '@/types';
 import type { CsvColumn } from '@/components/data-table';
 import { PAYMENT_STATUSES, getPaymentStatus, isPaymentReceived } from '@/lib/payment-status';
@@ -77,54 +80,31 @@ export const PAYMENT_STATUS_FILTER_OPTIONS: Option[] = [
   ...PAYMENT_STATUSES.map((p) => ({ id: p.id, label: p.label })),
 ];
 
-export const PAYMENT_METHOD_FILTER_OPTIONS: Option[] = [
-  { id: 'all', label: 'الكل' },
-  { id: 'cod', label: 'الدفع عند الاستلام (COD)' },
-  { id: 'online', label: 'الدفع الإلكتروني (مدى / فيزا)' },
-  { id: 'apple_pay', label: 'Apple Pay' },
-  { id: 'tamara', label: 'تمارا تقسيط' },
-  { id: 'bank_transfer', label: 'تحويل بنكي' },
-];
+/** Payment methods of the filter: only the ones the merchant installed and turned on. */
+export const paymentMethodFilterOptions = (): Option[] => [{ id: 'all', label: 'الكل' }, ...activePaymentApps().map((a) => ({ id: a.id, label: a.name }))];
 
-/** Shorter payment-method labels shown on the filter button itself. */
-export const PAYMENT_METHOD_BUTTON_LABELS: Record<string, string> = {
-  cod: 'عند الاستلام (COD)',
-  online: 'إلكتروني (مدى/فيزا)',
-  apple_pay: 'Apple Pay',
-  tamara: 'تمارا',
-  bank_transfer: 'تحويل بنكي',
-};
-
-export const ASSIGNEE_FILTER_OPTIONS: Option[] = [
-  { id: 'all', label: 'كل المسؤولين' },
-  { id: 'ops_team', label: 'فريق العمليات والتأكيد' },
-  { id: 'tariq', label: 'طارق عبد الله' },
-  { id: 'mona', label: 'منى القحطاني' },
-  { id: 'unassigned', label: 'غير مسند لأحد' },
-];
-
-/** Shorter assignee labels shown on the filter button itself. */
-export const ASSIGNEE_BUTTON_LABELS: Record<string, string> = {
-  ops_team: 'فريق العمليات',
-  tariq: 'طارق عبد الله',
-  mona: 'منى القحطاني',
-  unassigned: 'غير مسند',
+/** True when the order uses that payment method: cash on delivery, or a transfer through that wallet. */
+const usesPaymentMethod = (o: FullOrder, id: string) => {
+  if (id === 'cod') return o.paymentPlan !== 'wallet' && o.paymentMethod === 'cod';
+  return o.transfer?.channel === id || o.paymentChannel === getIntegrationName(id);
 };
 
 export const CUSTOMER_STATUS_FILTER_OPTIONS: Option[] = [
   { id: 'all', label: 'كل الحالات' },
   { id: 'high_delivery', label: 'نسبة استلام عالية (90%+)' },
-  { id: 'vip', label: 'عميل VIP متكرر' },
-  { id: 'new', label: 'عميل جديد' },
-  { id: 'risky', label: 'مخاطرة مرتفعة' },
+  { id: 'new', label: 'عميل جديد (بلا طلبات سابقة)' },
+  { id: 'risky', label: 'مخاطرة مرتفعة (أقل من 75%)' },
+  { id: 'duplicate', label: 'طلبات مكررة من نفس الرقم' },
+  { id: 'blocked', label: 'عملاء محظورون' },
 ];
 
 /** Shorter customer-status labels shown on the filter button itself. */
 export const CUSTOMER_STATUS_BUTTON_LABELS: Record<string, string> = {
   high_delivery: 'استلام عالي (90%+)',
-  vip: 'عميل VIP',
   new: 'عميل جديد',
   risky: 'مخاطرة مرتفعة',
+  duplicate: 'طلبات مكررة',
+  blocked: 'عملاء محظورون',
 };
 
 export interface OrderFilterValues {
@@ -133,26 +113,37 @@ export interface OrderFilterValues {
   paymentMethod: string;
   customerStatus: string;
   search: string;
+  /** Period range (inclusive days); undefined means every period. */
+  range?: DateRange;
 }
 
 /** Status tabs: computed tabs (needs action, waiting for transfer) and one tab per delivery status. */
 export const orderMatchesTab = (order: FullOrder, tabId: string) =>
   tabId === 'all' ? true : tabId === 'needs_action' ? !!needsActionReason(order) : tabId === 'waiting_payment' ? waitsForTransfer(order) : (order.statusView ?? order.deliveryStatus) === tabId;
 
-/**
- * True when the order passes the list filters. The period and assignee filters are
- * shown but not applied yet: sample orders have no real dates or assignees.
- */
-export const matchesOrderFilters = (order: FullOrder, f: OrderFilterValues): boolean => {
+/** True when the order passes the list filters. */
+/** True when the order was placed inside the range (whole days, in the store's time). */
+const inRange = (o: FullOrder, r: DateRange) => {
+  const d = parseOrderDate(o.date);
+  if (!d || !r.from) return true;
+  const to = endOfDay(r.to ?? r.from);
+  return d >= startOfDay(r.from) && d <= to;
+};
+
+export const matchesOrderFilters = (order: FullOrder, f: OrderFilterValues, flags?: OrderFlags): boolean => {
   if (!orderMatchesTab(order, f.statusId)) return false;
 
   if (f.paymentStatus !== 'all' && order.paymentStatus !== f.paymentStatus) return false;
 
-  if (f.paymentMethod === 'cod' && order.paymentMethod !== 'cod') return false;
-  if (f.paymentMethod === 'online' && order.paymentMethod !== 'online') return false;
+  if (f.paymentMethod !== 'all' && !usesPaymentMethod(order, f.paymentMethod)) return false;
+
+  if (f.range?.from && !inRange(order, f.range)) return false;
 
   if (f.customerStatus === 'high_delivery' && order.deliverySuccessRate < 90) return false;
   if (f.customerStatus === 'risky' && order.deliverySuccessRate >= 75) return false;
+  if (f.customerStatus === 'duplicate' && !flags?.duplicateOf) return false;
+  if (f.customerStatus === 'blocked' && !flags?.blocked) return false;
+  if (f.customerStatus === 'new' && (order.customerDeliveredOrders ?? 0) + (order.customerRefusedOrders ?? 0) > 0) return false;
 
   if (f.search.trim()) {
     const q = f.search.toLowerCase();

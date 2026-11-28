@@ -163,7 +163,7 @@ managers with unlink, and the audit log (10 a page).
 - `GET/POST /api/v1/admin/products`, `GET/PUT/DELETE /api/v1/admin/products/{id}` — Full `Product` + `variants[]`.
 
 ### 3.3 Customers & Discounts
-- `GET/POST /api/v1/admin/customers`, `GET/PUT/DELETE /api/v1/admin/customers/{id}` — Validates Egyptian mobile (`010/011/012/015`, 11 digits) and uniqueness.
+- `GET/POST /api/v1/admin/customers`, `GET/PUT/DELETE /api/v1/admin/customers/{id}` — Validates Egyptian mobile (`010/011/012/015`, 11 digits) and uniqueness. `blocked` and `blockedReason` are saved with the record (2026-11-28); the store checkout answers a blocked number (blocked by hand, or at least `orderFlow.autoBlockRefusals` refused orders) with the field error `phone`. Store shipping prices come only from the store's shipping method: a governorate without a price is not offered and refused at checkout.
 - `GET/POST /api/v1/admin/discounts`, `PUT/DELETE /api/v1/admin/discounts/{id}`, `POST /api/v1/admin/discounts/{id}/toggle`
 
 ### 3.4 Payments, Incoming Transfers & Shipping Integrations
@@ -209,6 +209,7 @@ Every storefront request carries `X-Store-Key`:
 - Preflight `OPTIONS` (no key) is answered `204` for any origin with the allowed methods and headers (`Content-Type, X-Store-Key, Idempotency-Key`); the real request is checked as above.
 - Errors: `401 store_key_missing`, `401 store_key_invalid` (wrong or stopped key), `403 origin_not_allowed`, `429 rate_limited` with `Retry-After` (1200 requests a minute per store).
 - `GET /api/v1/storefront/ping` → `{"store": {"name", "slug"}, "keyKind": "public" | "secret"}`: lets a store, or the dashboard's test button, check its key.
+- `GET /api/v1/stores/by-host/{host}` (2026-11-28): the same answer for a store opened on its own active domain (with or without www). `GET /.well-known/acme-challenge/{token}` (outside `/api/v1`) answers Let's Encrypt. Owner routes: `GET /admin/domain` (`{data: null}` or the domain with `status`, `message`, `withWww`, `checkedAt`, `nextCheckAt`, `certExpiresAt`, `dns: [{type, name, value}]`), `PUT /admin/domain` `{domain, withWww}` (`422 invalid_domain`, `409 domain_taken`, field `domain`), `DELETE /admin/domain`.
 - `GET /api/v1/stores/{slug}` (no key, no login; implemented 2026-11-27) → `{"name", "slug", "publicKey"}`: the platform store at `kokoorders.online/store/<slug>` finds the store from its link name and then calls the routes above with that key. The public key is made the first time. `404 store_not_found` for an unknown name or a store that is not active (`tenants.status`); 120 requests a minute per visitor address; readable by any site (`Access-Control-Allow-Origin: *`).
 
 Owner-only admin routes:

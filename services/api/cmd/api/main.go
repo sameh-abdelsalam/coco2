@@ -27,6 +27,7 @@ import (
 	"koko/services/api/internal/damaged"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/discounts"
+	"koko/services/api/internal/domains"
 	"koko/services/api/internal/events"
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/mail"
@@ -125,6 +126,13 @@ func main() {
 	storeKeys := storekeys.NewStore(pool)
 	storeKeys.AllowPlatform(cfg.StoreHost) // every store is served at <StoreHost>/store/<slug>
 	storeKeysHandler := storekeys.NewHandler(storeKeys)
+	// The merchant's own domain for the store (custom domains, migration 0031).
+	domainStore, err := domains.NewStore(pool, cfg.AppSecret)
+	if err != nil {
+		log.Error("domains setup failed", "error", err)
+		os.Exit(1)
+	}
+	domainsHandler := domains.NewHandler(domainStore, cfg.StoreHost)
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
 	themeDesigns := themes.NewDesigns(pool)
 	themesHandler := themes.NewHandler(themeDesigns)
@@ -164,6 +172,8 @@ func main() {
 	})
 
 	payPage.PageRoute(r) // the customer's payment page, no login
+	// Let's Encrypt's check for a store's own domain (nginx sends it here from every domain).
+	domainsHandler.ChallengeRoute(r)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		payPage.Routes(r)
@@ -232,6 +242,7 @@ func main() {
 					whatsappHandler.Routes(r)       // linking the store's number is the owner's
 					teamHandler.Routes(r)           // team members, permissions and performance
 					storeKeysHandler.AdminRoutes(r) // store keys and allowed addresses open the store's data
+					domainsHandler.Routes(r)        // the store's own domain
 				})
 			})
 		})

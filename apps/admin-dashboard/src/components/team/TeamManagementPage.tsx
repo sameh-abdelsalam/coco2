@@ -6,7 +6,7 @@ import { DataTableToolbar, RecordNo } from '@/components/data-table';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { Chips } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { errorMessage, isApiMode } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/client';
 import { loadMembers, loadPerformance, PERFORMANCE_ACTIONS, type MemberPerformance, type TeamMember } from '@/lib/api/team-api';
 import { notify } from '@/lib/notify';
 import { numberMatches, urlSearch } from '@/lib/record-numbers';
@@ -41,21 +41,13 @@ export function TeamManagementPage() {
   }, []);
 
   useEffect(() => {
-    if (isApiMode) void reload();
+    void reload();
   }, [reload]);
 
   const shown = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return (members ?? []).filter((m) => !q || numberMatches(m.number, q) || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q));
   }, [members, searchQuery]);
-
-  if (!isApiMode) {
-    return (
-      <SettingsCard title="إدارة الفريق">
-        <p className="text-xs text-[#555555]">أعضاء الفريق وصلاحياتهم يعملون عند تشغيل اللوحة على الخادم.</p>
-      </SettingsCard>
-    );
-  }
 
   return (
     <div className="space-y-3">
