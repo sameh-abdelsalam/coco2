@@ -1,11 +1,11 @@
 import React from 'react';
 import { MessageSquareText } from 'lucide-react';
-import { FieldError, UnitInput, textareaCls, type FieldErrors } from '@/components/common/form';
+import { FieldError, UnitInput, chipCls, textareaCls, type FieldErrors } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
 import type { RecoveryMessage } from '@/lib/abandoned-carts-store';
 import { discountValueLabel, type Discount } from '@/lib/discounts-store';
-import { DEFAULT_TEXTS, MESSAGE_TITLES, chipCls } from './carts-config';
+import { DEFAULT_TEXTS, MESSAGE_TITLES } from './carts-config';
 
 /** One recovery message: on/off, its delay, its text and an optional discount code. */
 export const RecoveryMessageBlock: React.FC<{

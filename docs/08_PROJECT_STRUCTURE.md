@@ -106,7 +106,11 @@ components/orders/
   use-order-filters.tsx      Filter state, FiltersCard definitions, reset and active count
   OrderRow.tsx               One table row (cells, accordion toggles, row actions)
   OrderDetailsRow.tsx        The accordion row under an order (customer, delivery rate, products, payment, delivery)
-  OrderProductsPanel.tsx     Products accordion with the order notes
+  OrderProductsPanel.tsx     Products accordion with the order notes (colored StatusNote)
+  OrderMoneyPanel.tsx        Payment accordion: money fields and the transfer note
+  order-status-notes.ts      The full explanation of every delivery status (deliveryStatusNote)
+  OrderCarrierPanel.tsx, order-carriers.ts   Assigning a company or courier (assignCarrier)
+  shipping-papers.ts         Prints waybills and the courier sheet and logs each print
   OrderPreviewDialog.tsx     Preview dialog (label printing, register a return, WhatsApp confirmation)
   OrderSourceIcon.tsx        Brand icon of the order source
   OrderPeriodPanel.tsx       Period presets plus the floating calendar inside the filters card
@@ -145,9 +149,12 @@ components/customers/
 components/abandoned-carts/
   AbandonedCartsPage.tsx       Period, tabs, table, floating bar, deletes
   CartsSummary.tsx             The summary card and the period picker
-  CartRow.tsx                  One cart row and its products accordion
-  RecoveryMessagesCard.tsx     WhatsApp recovery message settings
-  carts-config.ts              Periods, inPeriod, matchesCart, CSV columns, default texts
+  CartRow.tsx                  One cart row (step, source, score, messages) and its products accordion
+  CartsInsights.tsx            "Why customers leave": step, products, source, governorate
+  RecoveryMessagesCard.tsx     Abandoned carts settings, composed of the two below
+  RecoveryOptions.tsx          Wait, weekly limit, quiet hours, low delivery rate, low stock line
+  RecoveryMessageBlock.tsx     One of the 3 messages (switch, delay, text, discount code)
+  carts-config.ts              Periods, inPeriod, matchesCart, CSV columns, default texts, labels
 ```
 
 Products, categories, discounts, returns and collections are split the same way: `<Module>Row.tsx`
@@ -161,7 +168,12 @@ save and undo. Each tab has its own file: `StoreSettings.tsx`, `StoreDesignOffer
 confirmation tab (`ConfirmationSettings.tsx`, cards in `settings/confirmation/`: `LinkNumberCard`,
 `ConfirmationMessagesCard`, `HowItWorksCards`, `ConfirmationRulesCards`, shared `confirmation-parts`)
 only compose one file per card. Tracking cards are in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
-fields, `trackingIssues`). Every plain settings card (tracking, confirmation, and the "store running" card) uses `SettingsCard`; collapsible store sections use the `Section` in `StoreSettings.tsx`.
+fields, event switches, `trackingIssues`), `ShortLinks.tsx` (short links and clicks); the API calls
+are in `lib/api/ads-api.ts` (event log, test, retry, performance, spend, links, feed URL).
+
+Printing is in `src/lib/print/`: `paper.ts` (paper sizes, remembered per device), `frame.ts`
+(print through a hidden frame), `waybill.ts` (JsBarcode Code 128 and QR) and `courier-sheet.ts`; the
+paper window is `components/common/PrintPaperPrompt.tsx` (`choosePaper`), mounted once in `App.tsx`. Every plain settings card (tracking, confirmation, and the "store running" card) uses `SettingsCard`; collapsible store sections use the `Section` in `StoreSettings.tsx`.
 
 Rules that keep it this way:
 - One job per file. When a file grows past a few hundred lines, split it by responsibility.
@@ -214,10 +226,12 @@ An app-store style page (like payments and shipping) reuses `AppStorePage` from
 
 ```
 koko/          The only door to the API: client.ts (X-Store-Key, KokoError), types.ts, paths.ts
-               (/store/<slug>/ links), store-data.ts (start-up load used by StoreLoader), money.ts
+               (/store/<slug>/ links), store-data.ts (start-up load used by StoreLoader), money.ts,
+               attribution.ts (the visit's ad source), tracking.ts (pixels and events with one id)
 services/      Maps API data for the pages (no invented values)
 components/    Pages and parts; StoreLoader.tsx, cart/ (cart and checkout), order/ (order page and
-               /track), product/; the home sections are BigBoyz design content
+               /track), product/; ThemedHome.tsx shows the theme's home from the server (data-koko-* actions),
+               otherwise the built-in BigBoyz home sections
 context/       ToastContext (store notifications)
 ```
 
@@ -225,12 +239,19 @@ context/       ToastContext (store notifications)
 
 ```
 cmd/api/main.go      Wiring only: builds every store and handler and mounts the routes
-cmd/worker/main.go   Timers, WhatsApp outbox and events, transfer sweep
+cmd/worker/main.go   Timers, WhatsApp outbox and events, transfer sweep, abandoned carts, ad events
 migrations/          Numbered SQL (NNNN_name.up.sql / .down.sql), embedded and run at start
 internal/<module>/   One package per module (orders, catalog, returns, ...)
 internal/platform/   Shared pieces: money (piasters), httpx, idempotency, objectstore, testdb
 testdata/orders.json The 38-order parity fixture from the dashboard engine
 ```
+
+Packages added on 2026-11-28: `internal/ads` (config, events, send to each platform, signals, worker,
+report, links, handler), `internal/themes` (spec: the contract; bindings: store data to identifiers;
+engine: Liquid, checker; expand: the `{% liquid %}` block; store: designs; handler), and in
+`internal/storefront`: `attribution.go`, `events.go`, `feed.go`, `home.go`, `recovery.go` (register),
+`recovery_send.go` (messages), `recovery_settings.go`; `internal/carts/stats.go`;
+`internal/orders/engine_carrier.go` (assign_carrier, label_printed).
 
 A module package usually has `handler.go` (routes and JSON), `store.go` or `pgstore.go` (SQL inside
 `db.WithTenantTx`), the rules in their own files, and `*_test.go` next to them. Adding a module:

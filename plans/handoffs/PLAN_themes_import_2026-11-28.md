@@ -1,7 +1,7 @@
 # Plan: ready themes in the merchant's hands (2026-11-28)
 
 > **Status:** Paused 2026-11-28 by the owner (shipping first). Waiting for the yes to copy the themes CSS and images.
-> Follows the themes core (`PLAN_carts_ads_2026-11-28.md`, phase T, done).
+> Follows the themes core (done 2026-11-28, `internal/themes`, see `docs/07_CURRENT_STATE.md`).
 
 ## Goal
 

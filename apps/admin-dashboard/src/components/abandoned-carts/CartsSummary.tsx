@@ -5,7 +5,8 @@ import { Stat } from '@/components/common/ModulePage';
 import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating-range-calendar';
 import { cartValue, type AbandonedCart } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
-import { PERIODS, chipCls, type PeriodId } from './carts-config';
+import { PERIODS, type PeriodId } from './carts-config';
+import { chipCls } from '@/components/common/form';
 
 type Props = {
   carts: AbandonedCart[];

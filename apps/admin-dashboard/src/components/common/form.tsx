@@ -16,6 +16,13 @@ export const textareaCls = cn(inputCls, 'h-auto py-2 resize-y leading-relaxed');
 export const smallInputCls = cn(inputCls, 'h-9 text-xs');
 
 /** Dashed green "add a row" button under editable lists (variants, numbers, couriers, areas). */
+/** A choice chip (period, coupon, size...), filled green when chosen. */
+export const chipCls = (active: boolean) =>
+  cn(
+    'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
+    active ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+  );
+
 export const addRowBtnCls =
   'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#0F9D58] text-[#0B5E3B] bg-[#EAF7F0]/50 hover:bg-[#EAF7F0] cursor-pointer';
 

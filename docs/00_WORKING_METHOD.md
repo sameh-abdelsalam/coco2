@@ -16,7 +16,6 @@ to understand the project from its files, without relying on earlier conversatio
 | `docs/03_DATABASE_SCHEMA.md` | Tables, keys and Redis use |
 | `docs/04_API_CONTRACTS.md` | Every API route, its body, answers and errors |
 | `docs/06_TESTING_AND_QUALITY.md` | Checks before "done" and the targets for load tests |
-| `docs/09_ADS_CENTER_NEXT_PHASE.md` | What the ads center still needs (Arabic) |
 | `docs/10_SERVER_ACCESS.md` | Server access, what runs there, releases, deploy commands |
 | `docs/11_ORDER_LIFECYCLE.md` | The order lifecycle agreed with the owner |
 | `docs/12_AI_COLLABORATION.md` | How Claude Code and instinct work together through GitHub |

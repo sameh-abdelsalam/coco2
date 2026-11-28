@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Field, UnitInput, inputCls } from '@/components/common/form';
+import { Field, UnitInput, chipCls, inputCls } from '@/components/common/form';
 import { isApiMode } from '@/lib/api/client';
 import { loadPerformance, saveSpend, type CampaignRow } from '@/lib/api/ads-api';
 import { formatMoney } from '@/lib/money';
 import type { FullOrder } from '@/types';
 import { SettingsCard } from '../SettingsCard';
 import { PLATFORMS, type TrackingCardProps } from './tracking-config';
-import { chipCls } from '@/components/abandoned-carts/carts-config';
 
 const RANGES = [
   { days: 7, label: 'آخر 7 أيام' },

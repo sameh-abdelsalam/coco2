@@ -1,5 +1,5 @@
 /**
- * Paper sizes for shipping papers (plan PLAN_printing_2026-11-28). The merchant picks one per
+ * Paper sizes for shipping papers (owner, 2026-11-28). The merchant picks one per
  * device, since the printer belongs to the device; the choice is remembered on that device.
  */
 

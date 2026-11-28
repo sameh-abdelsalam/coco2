@@ -2,8 +2,8 @@ package settings
 
 import "encoding/json"
 
-// The ad platforms' server keys in Settings > tracking never go back to the browser (plan
-// PLAN_carts_ads_2026-11-28): reading replaces each saved key with "" and sets "<key>Saved": true;
+// The ad platforms' server keys in Settings > tracking never go back to the browser (owner,
+// 2026-11-28): reading replaces each saved key with "" and sets "<key>Saved": true;
 // saving an empty key with "<key>Saved": true keeps the stored one, and "<key>Saved": false (or no
 // flag) with an empty key removes it.
 var trackingSecrets = [][2]string{

@@ -4,7 +4,7 @@ import { RECENT_TRACKING_EVENTS, type AdPlatform, type TrackingEvent } from '@/l
 import { notify } from '@/lib/notify';
 
 /**
- * Ad tracking on the API (`/admin/ads/*`, plan PLAN_carts_ads_2026-11-28, A3): the log of events
+ * Ad tracking on the API (`/admin/ads/*`, owner, 2026-11-28, A3): the log of events
  * sent from the server, a test event per platform, retrying failed events, performance per
  * campaign, ad spend, short campaign links and the product feed. Without the API the log shows
  * the sample events and the rest is empty.

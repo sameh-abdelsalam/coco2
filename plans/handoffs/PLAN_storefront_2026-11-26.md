@@ -1,6 +1,6 @@
 # Plan: the central API for stores (any store, any language, fully connected)
 
-> **Status (checked 2026-11-27):** In progress. S1, S1b, S2 and S3 are live; next are the themes (S3b, S3c), then S4 to S8; S0 (backups, alerts, limits) moved to the end.
+> **Status (checked 2026-11-28):** In progress. S1, S1b, S2, S3, S4 (abandoned carts) and S5 (ads and tracking) are live, and the themes core of S3b (contract, server-side Liquid, checker, themed home). Next: ready themes in the stores (`PLAN_themes_import_2026-11-28.md`, paused), S3c, S6 to S8; S0 (backups, alerts, limits) at the end.
 
 Owner's request (2026-11-26): koko's base is a complete store for every merchant, built on one
 central API, so that any store, written in any language, works on the platform and is fully
@@ -245,7 +245,7 @@ the whole order flow work for every store without any extra work on the store's 
   saved in Settings > تتبع الإعلانات, keeps a success or failure log with retries, and shows it in
   the dashboard's "recent events".
 - Quality signals: confirmed, paid online and delivered are sent only when the order really
-  reaches that status (from the order engine), as `09_ADS_CENTER_NEXT_PHASE.md` requires.
+  reaches that status (from the order engine), as agreed with the owner.
 - Then, in this order: performance per campaign, short links with click counts, product feeds for
   Meta, TikTok and Google, the weekly report.
 

@@ -83,6 +83,8 @@ All motion tokens and utilities live in the "MOTION SYSTEM" section of `src/inde
 - Choosing from a long list (governorate, product) uses a searchable input with a floating list below it, not a native `<select>`. A card that holds an open list sits above the cards after it (`relative z-*` on the card), so the list is never hidden.
 - Pages use the full content width; do not center them in a narrow `max-w-*` column.
 - On/off choices (variants, publishing) use the shared `Switch` (`src/components/ui/switch.tsx`).
+- A full-sentence explanation of a status inside an accordion (payment, delivery, order notes) uses `StatusNote` (`src/components/data-table/status-note.tsx`): right aligned, an icon, a background in the status tone (owner, 2026-11-28). The explanation must match the order's real situation.
+- Printing shipping papers (waybills, courier sheet) goes only through `src/lib/print/` and `choosePaper` (`PrintPaperPrompt`): the merchant picks the paper (thermal labels, A6, A5, A4 four per page, 80 mm roll), exact page sizes, black only, Code 128 (JsBarcode) and QR codes, a hidden print frame (owner, 2026-11-28). Never open a popup window to print.
 - Filter panels start closed every time a page opens, and close on an outside click unless one of their filters is applied.
 
 ## 5. Data tables
