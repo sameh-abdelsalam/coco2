@@ -65,13 +65,13 @@
     --ring: #5B21D9;
 
     /* Sidebar Theme */
-    --sidebar: #FFFFFF;
-    --sidebar-foreground: #333333;
+    --sidebar: #5B21D9;
+    --sidebar-foreground: #FFFFFF;
     --sidebar-primary: #5B21D9;
     --sidebar-primary-foreground: #FFFFFF;
     --sidebar-accent: #F3EEFF;
     --sidebar-accent-foreground: #4A12B8;
-    --sidebar-border: #E6E6E6;
+    --sidebar-border: rgba(255, 255, 255, 0.16);
     --sidebar-ring: #5B21D9;
   }
 }

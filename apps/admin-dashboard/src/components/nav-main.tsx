@@ -38,7 +38,7 @@ export function NavMain({
     <>
       {sections.map((section) => (
         <SidebarGroup key={section.label} className="py-1">
-          <SidebarGroupLabel className="text-[11.5px] font-bold text-[#555555] uppercase tracking-wider px-2">
+          <SidebarGroupLabel className="text-[11.5px] font-bold text-white/70 uppercase tracking-wider px-2">
             {section.label}
           </SidebarGroupLabel>
           <SidebarMenu className="space-y-0.5">
@@ -51,7 +51,7 @@ export function NavMain({
                   <SidebarMenuButton
                     asChild
                     isActive={isActive}
-                    className="relative text-xs text-[#333333] hover:text-[#4A12B8] hover:bg-[#F3EEFF] rounded-control transition font-medium data-[active=true]:bg-[#F3EEFF] data-[active=true]:text-[#4A12B8] data-[active=true]:font-bold"
+                    className="group/item relative text-xs text-white/90 hover:text-white hover:bg-white/12 rounded-control transition font-medium data-[active=true]:bg-white data-[active=true]:text-[#4A12B8] data-[active=true]:font-bold"
                   >
                     <a
                       href={item.url}
@@ -61,7 +61,7 @@ export function NavMain({
                         onSelect(item.id)
                       }}
                     >
-                      <item.icon className="w-4 h-4 text-[#5B21D9] shrink-0" />
+                      <item.icon className="w-4 h-4 text-white group-data-[active=true]/item:text-[#5B21D9] shrink-0" />
                       <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                       {pending > 0 && (
                         <Tooltip>

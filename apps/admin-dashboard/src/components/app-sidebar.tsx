@@ -127,14 +127,14 @@ export function AppSidebar({ activeId = "home", onNavigateTab, ...props }: AppSi
   }
 
   return (
-    <Sidebar collapsible="icon" side="right" className="border-l border-slate-200 bg-white" {...props}>
-      <SidebarHeader className="h-16 border-b border-slate-200 px-3 flex justify-center bg-white group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+    <Sidebar collapsible="icon" side="right" className="border-l border-white/15" {...props}>
+      <SidebarHeader className="h-16 border-b border-white/15 px-3 flex justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
         <PlatformBrand />
       </SidebarHeader>
-      <SidebarContent className="bg-white px-2 py-2 group-data-[collapsible=icon]:px-0">
+      <SidebarContent className="px-2 py-2 group-data-[collapsible=icon]:px-0">
         <NavMain sections={sections} activeId={activeId} onSelect={handleSelect} />
       </SidebarContent>
-      <SidebarFooter className="border-t border-slate-100 p-3 bg-white group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+      <SidebarFooter className="border-t border-white/15 p-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
         <NavUser user={isApiMode ? (sessionUser() ?? SAMPLE_USER) : SAMPLE_USER} onLogout={isApiMode ? logout : undefined} />
       </SidebarFooter>
       <SidebarRail />
