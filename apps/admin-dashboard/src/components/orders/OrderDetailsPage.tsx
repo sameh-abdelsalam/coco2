@@ -29,8 +29,11 @@ import { notify } from '@/lib/notify';
 import { errorMessage, isApiMode } from '@/lib/api/client';
 import { deleteOrders } from '@/lib/api/orders-api';
 
-const actionBtn =
-  'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control border border-[#E6E6E6] bg-white text-xs font-bold text-[#333333] cursor-pointer';
+/** Header buttons: clear on white (owner, 2026-11-28). Edit is the main one; delete is red. */
+const actionBtn = 'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3.5 rounded-control border text-xs cursor-pointer';
+const primaryBtn = cn(actionBtn, 'bg-[#0F9D58] border-[#0F9D58] text-white hover:bg-[#0B5E3B] hover:border-[#0B5E3B]');
+const secondaryBtn = cn(actionBtn, 'bg-[#EAF7F0] border-[#0F9D58]/40 text-[#0B5E3B] hover:bg-[#D9F2E4]');
+const dangerBtn = cn(actionBtn, 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100');
 
 /**
  * Full page of one order at /orders/<id>: the order, its statuses and how to change them,
@@ -87,15 +90,15 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => navigate(`/orders/${order.id}/edit`)} className={actionBtn}>
+            <button type="button" onClick={() => navigate(`/orders/${order.id}/edit`)} className={primaryBtn}>
               <Pencil className="w-3.5 h-3.5" />
               تعديل الطلب
             </button>
-            <button type="button" onClick={printLabel} className={actionBtn}>
+            <button type="button" onClick={printLabel} className={secondaryBtn}>
               <Printer className="w-3.5 h-3.5" />
               طباعة البوليصة
             </button>
-            <button type="button" onClick={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setConfirmDelete(true); })} className={cn(actionBtn, 'border-rose-200 text-rose-600')}>
+            <button type="button" onClick={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setConfirmDelete(true); })} className={dangerBtn}>
               <Trash2 className="w-3.5 h-3.5" />
               حذف
             </button>
