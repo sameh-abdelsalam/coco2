@@ -74,12 +74,23 @@
    name and phone; collections list the cash each courier holds (`holderType: 'courier'`) and its remittance;
    refusal, return and exchange pickups by a courier; the couriers' prices and governorates in the store (step 3
    rule applies). Add a Go test for shipping to a courier and remitting its cash if none exists.
-6. **Finish.** `npx tsc --noEmit -p tsconfig.app.json` and `npm run build` in `apps/admin-dashboard`, Go tests of
+6. **The company account without "save first" (owner, 2026-11-28).** Today `CarrierAccountPanel` shows
+   "احفظ الإعدادات أولًا، ثم يظهر هنا حساب الشركة وحركاته." when the chosen mode is not saved yet, so the
+   merchant saves, comes back and saves again. Instead, the account and its movements show at once for the chosen
+   mode, and "إضافة رصيد" / "تسجيل دفع للشركة" / "تصحيح المبلغ" work right away: choosing a mode card saves the
+   billing mode and its settings by itself (only `settings.billing`, through a new
+   `PUT /admin/integrations/{id}/billing` that validates it and keeps the balance and the amount owed, with a
+   notification), and the rest of the page keeps its normal save. If the mode settings are not complete yet (for
+   example a deposit with no amount), the field error shows under the field and the account waits for that field
+   only, never for the whole page. The movements table is always shown, empty with its explanation when there is
+   none. Remove the "save first" message.
+7. **Finish.** `npx tsc --noEmit -p tsconfig.app.json` and `npm run build` in `apps/admin-dashboard`, Go tests of
    `integrations`, `orders`, `storefront`, `collections`, `returns` on the local PostgreSQL
    (`bash tools/testdb.sh start`), docs (`07_CURRENT_STATE.md`, `04_API_CONTRACTS.md`, `11_ORDER_LIFECYCLE.md`
    section 4, `CLAUDE.md` if a rule changed), PR, merge after CI, check the deploy. Mark this plan done.
 
 ## Progress log (updated after every step; read this first when resuming)
 
-- 2026-11-28: plan written with the owner's decisions; nothing built yet. Carrier billing is live (PRs #26, #27).
+- 2026-11-28: plan written with the owner's decisions; nothing built yet. Step 6 (account without "save first") added
+  by the owner the same day. Carrier billing is live (PRs #26, #27).
   Next: wait for the dashboard cleanup work to be merged into `main`, then step 1.
