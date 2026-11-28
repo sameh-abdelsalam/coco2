@@ -327,7 +327,8 @@ h6 {
 .motion-toast[data-swiping="true"] { transition: none; }
 
 /* Sidebar: dark green with a soft gradient (trial, owner 2026-11-28). */
-[data-slot="sidebar-inner"] { background: linear-gradient(180deg, #0E5A3F 0%, #0B3D2E 55%, #0A3325 100%); }
+[data-slot="sidebar-inner"], [data-slot="sidebar-wrapper"] { background: linear-gradient(180deg, #0E5A3F 0%, #0B3D2E 55%, #0A3325 100%); }
+/* The content meets the sidebar with slightly rounded corners; the wrapper shows the green behind them. */
 
 /* Accordion rows (AccordionRow): open and close smoothly, height and opacity together
    (owner, 2026-11-28). The inner wrapper clips while the grid row grows from 0 to its content. */
