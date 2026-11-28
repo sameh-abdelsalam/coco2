@@ -1,6 +1,6 @@
 # Plan: abandoned carts and ad tracking, complete (2026-11-28)
 
-> **Status:** In progress (Claude Code, branch `local/backend`). Owner: build all of it, full
+> **Status:** Done 2026-11-28 (carts, ads and the themes core merged and deployed). Owner: build all of it, full
 > freedom for the merchant (every feature can be turned on, off and edited), works with the central
 > storefront API so every store and theme gets it with no extra work, no questions, push and merge
 > when done. Replaces S4 and S5 of `PLAN_storefront_2026-11-26.md`.
@@ -123,3 +123,8 @@ Real platform keys are tried by the owner; until then the log shows each platfor
   test button), signals + event switches, real log/health/retry, performance + spend, short links,
   feed URL. Docs 03, 04, 07 updated. Pushing ads as PR. Next: merge and check the deploy, then
   phase T (themes core) if there is room.
+- 2026-11-28: C and A DONE. PR #16 (carts) and PR #17 (ads) merged and deployed (deploy success;
+  /api/v1/go and /api/v1/feeds answer on the server). Next: phase T (themes core): read S3b in
+  `PLAN_storefront_2026-11-26.md` and `themes-bundle/`, write the theme identifiers and API spec,
+  then server-side Liquid rendering (open-source `github.com/osteele/liquid`).
+- 2026-11-28: T (themes core) done: `internal/themes` (contract at /api/v1/themes/spec, Liquid engine with `{% liquid %}` expansion and `where`/`money`, checker, designs in `store_themes` 0029, /admin/theme, /storefront/home), store `ThemedHome`. All 720 bundle templates render in tests. Left for later: importing bundle themes (images to R2), theme picker in the dashboard, MCP server (S3c).

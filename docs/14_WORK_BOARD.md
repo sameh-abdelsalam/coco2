@@ -19,7 +19,6 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code | Abandoned carts and ad tracking, complete (`plans/handoffs/PLAN_carts_ads_2026-11-28.md`) | `services/api/internal/{storefront,carts,ads}`, migrations 0027-0028, `cmd/worker`, `apps/storefront/src/{koko,services,components/cart}`, dashboard `components/{abandoned-carts,settings/tracking}`, `lib/{abandoned-carts-store,settings-store,api}` | 2026-11-28 | Owner: build all, no questions |
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 
@@ -34,6 +33,7 @@ recorded in `07_CURRENT_STATE.md` and `BACKEND_PROGRESS_LOG.md`.
 
 | Who | Task | Result | Checked by |
 | --- | --- | --- | --- |
+| Claude Code | Abandoned carts, ad tracking and themes core (2026-11-28) | PRs #16, #17 and the themes PR: every recovery option, restore link, score, report; server-side ad events to Meta/TikTok/Snap/GA4 with quality signals, log, performance, spend, short links, feed; theme contract, Liquid rendering, checker, themed home | Go database tests (storefront, carts, settings, themes against all 144 themes), dashboard and store builds, CI, deploy |
 | Claude Code | Whole-project cleanup (owner, 2026-11-27) | Deleted backups/, finished plans and prompts, unused UI files and package; split products, categories, discounts, returns and collections list pages; store job in CI; automatic deploy workflow (waits for secrets) | tsc and build after each step |
 | Claude Code | Docs to the real state; customers and abandoned carts pages split | Docs and plans brought to the real state; `CustomerRow`, `CustomerPreviewDialog`, `customers-list-config`, `CartRow`, `CartsSummary`, `RecoveryMessagesCard`, `carts-config`; `telLink` and `whatsappLink` in `lib/phone.ts` | Split compared line by line with the old files (same markup and logic), `tsc` and `npm run build` pass |
 | Claude Code | Unified numbering for every record | OR/CU/RF/RT/EX/DM/CL/TR/SH/PR/CA/DC/AC/EM/DV (migrations 0018, 0020, 0021, trigger `assign_number`), numbers in tables, links to records, header search by number | All API tests on local PostgreSQL, tsc and build; live in the release of 2026-11-26 |

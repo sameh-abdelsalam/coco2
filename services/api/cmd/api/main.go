@@ -1,6 +1,7 @@
 package main
 
 import (
+	"koko/services/api/internal/themes"
 	"strings"
 
 	"context"
@@ -125,7 +126,9 @@ func main() {
 	storeKeys.AllowPlatform(cfg.StoreHost) // every store is served at <StoreHost>/store/<slug>
 	storeKeysHandler := storekeys.NewHandler(storeKeys)
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
-	storefrontHandler := storefront.NewHandler(storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore), limiter)
+	themeDesigns := themes.NewDesigns(pool)
+	themesHandler := themes.NewHandler(themeDesigns)
+	storefrontHandler := storefront.NewHandler(storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore).WithThemes(themeDesigns, cfg.StoreHost), limiter)
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
 	var imageStore uploads.Putter
 	if cfg.Images.Ready() {
@@ -166,6 +169,7 @@ func main() {
 		payPage.Routes(r)
 		// Ad tracking: short campaign links and the product feed the ad platforms read (no login).
 		adsHandler.PublicRoutes(r)
+		themesHandler.SpecRoute(r) // the theme contract: every identifier a theme can use
 		storefrontHandler.FeedRoute(r, func(ctx context.Context, slug string) (uuid.UUID, string, error) {
 			var id uuid.UUID
 			var name string
@@ -213,6 +217,7 @@ func main() {
 				damagedHandler.Routes(r)
 				cartsHandler.Routes(r)
 				adsHandler.Routes(r) // ad tracking: events log, tests, performance, spend, links
+				themesHandler.Routes(r)
 				attentionHandler.Routes(r)
 				settingsHandler.Routes(r)
 				payDevicesHandler.Routes(r) // koko Pay phones: register, list, revoke (owner)
@@ -223,6 +228,7 @@ func main() {
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
 					settingsHandler.SaveRoute(r)    // the store's rules are the owner's
+					themesHandler.PutRoute(r)       // the store design: templates checked before saving
 					whatsappHandler.Routes(r)       // linking the store's number is the owner's
 					teamHandler.Routes(r)           // team members, permissions and performance
 					storeKeysHandler.AdminRoutes(r) // store keys and allowed addresses open the store's data

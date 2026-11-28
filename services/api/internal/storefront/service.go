@@ -7,6 +7,7 @@ package storefront
 import (
 	"context"
 	"errors"
+	"koko/services/api/internal/themes"
 	"strings"
 	"time"
 
@@ -32,6 +33,8 @@ type Service struct {
 	discounts    *discounts.PGStore
 	orders       *orders.Store
 	loc          *time.Location
+	designs      *themes.Designs
+	storeHost    string
 }
 
 func NewService(pool *pgxpool.Pool, cat catalog.Store, set *settings.Store, apps *integrations.PGStore, disc *discounts.PGStore, ord *orders.Store) *Service {

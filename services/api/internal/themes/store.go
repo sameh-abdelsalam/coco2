@@ -1,0 +1,93 @@
+package themes
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/db"
+)
+
+// Design is a store's theme: the home section templates, the merchant's settings and the CSS.
+type Design struct {
+	Slug      string            `json:"slug"`
+	Sections  map[string]string `json:"sections"`
+	ThemeData map[string]any    `json:"themeData"`
+	Style     string            `json:"style"`
+	Trusted   bool              `json:"trusted"`
+}
+
+// MaxStyle is the largest CSS accepted.
+const MaxStyle = 400 << 10
+
+// Validate checks every template and the CSS; keys are the section ids of the contract.
+func (d Design) Validate(trust Trust) map[string]string {
+	f := map[string]string{}
+	known := map[string]bool{}
+	for _, s := range SectionOrder {
+		known[s] = true
+	}
+	for key, src := range d.Sections {
+		if !known[key] {
+			f["sections."+key] = fmt.Sprintf("قسم غير معروف. الأقسام: %s", strings.Join(SectionOrder, "، "))
+			continue
+		}
+		if err := Check(src, trust); err != nil {
+			f["sections."+key] = strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": ")
+		}
+	}
+	if len(d.Style) > MaxStyle {
+		f["style"] = "ملف التنسيق أكبر من 400 كيلوبايت."
+	} else if trust == Untrusted && (scriptTag.MatchString(d.Style) || jsURL.MatchString(d.Style) || strings.Contains(strings.ToLower(d.Style), "expression(")) {
+		f["style"] = "ملف التنسيق يحتوي على سكربت غير مسموح."
+	}
+	if raw, _ := json.Marshal(d.ThemeData); len(raw) > 200<<10 {
+		f["themeData"] = "إعدادات الثيم كبيرة جدًا."
+	}
+	return f
+}
+
+// Designs reads and saves designs.
+type Designs struct{ pool *pgxpool.Pool }
+
+func NewDesigns(pool *pgxpool.Pool) *Designs { return &Designs{pool: pool} }
+
+// Get returns the store's design (empty when none was saved: the store shows its built-in home).
+func (s *Designs) Get(ctx context.Context, tid uuid.UUID) (Design, error) {
+	d := Design{Sections: map[string]string{}, ThemeData: map[string]any{}}
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var sections, data []byte
+		err := tx.QueryRow(ctx, `SELECT slug, sections, theme_data, style, trusted FROM store_themes WHERE tenant_id = $1`, tid).
+			Scan(&d.Slug, &sections, &data, &d.Style, &d.Trusted)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		_ = json.Unmarshal(sections, &d.Sections)
+		_ = json.Unmarshal(data, &d.ThemeData)
+		return nil
+	})
+	return d, err
+}
+
+// Save replaces the store's design (the caller validated it).
+func (s *Designs) Save(ctx context.Context, tid uuid.UUID, d Design) error {
+	sections, _ := json.Marshal(d.Sections)
+	data, _ := json.Marshal(d.ThemeData)
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO store_themes (tenant_id, slug, sections, theme_data, style, trusted, updated_at)
+			VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6, NOW())
+			ON CONFLICT (tenant_id) DO UPDATE SET slug = EXCLUDED.slug, sections = EXCLUDED.sections, theme_data = EXCLUDED.theme_data,
+				style = EXCLUDED.style, trusted = EXCLUDED.trusted, updated_at = NOW()`,
+			tid, d.Slug, string(sections), string(data), d.Style, d.Trusted)
+		return err
+	})
+}

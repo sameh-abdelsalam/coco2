@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { track } from './koko/tracking';
+import { ThemedHome } from './components/ThemedHome';
 import { BackgroundGlows } from './components/BackgroundGlows';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -239,8 +240,8 @@ export default function App() {
           ) : viewMode === 'not_found' ? (
             <NotFoundPage onGoHome={navigateToHome} />
           ) : (
-            /* Standard Home Page View */
-            <>
+            /* Home: the store theme when it has one, otherwise the built-in home */
+            <ThemedHome onSelectProduct={navigateToProductDetails} onOpenCart={navigateToCart}>
               <Hero
                 onGetStarted={navigateToCart}
                 onLearnMore={navigateToCategories}
@@ -266,7 +267,7 @@ export default function App() {
               />
 
               <ArtistSection />
-            </>
+            </ThemedHome>
           )}
 
           {/* 100% Full-Width Edge-to-Edge Payment & E-Wallet Marquee Ribbon */}
