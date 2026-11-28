@@ -286,8 +286,8 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   with the transaction number field for transfers. A build with `VITE_KOKO_STORE_KEY` opens one fixed
   store (local work).
 - The home sections (hero, marquees, partners, gallery) are still fixed BigBoyz design content.
-  Merchants will shape stores through themes they can fully edit (Liquid); the theme work and the
-  144 bought themes in `themes-bundle/` are planned in `plans/handoffs/PLAN_storefront_2026-11-26.md`.
+  The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is
+  koko's own fixed template in Liquid, made from this home, rendered by the themes core.
 - `apps/landing-site`: koko's intro site at `kokoorders.online/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only koko's content: features koko has today, plans "announced soon", sign-up and login on dashboard.kokoorders.online, a contact section (WhatsApp, the owner's email). The name is written «كوكو أوردرز» and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Vodafone only, never bold, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html` and `web/privacy.html`, which nginx serves at `/` and `/privacy`, so nginx was not changed; fonts come from the live store release. Run locally with the `landing-site` launch entry (port 3001).
 - Fonts: Vodafone everywhere (dashboard, store, intro page, sign-up email), licence confirmed by the
   owner; font files stay out of git and the deploy scripts upload them.
@@ -342,8 +342,8 @@ Done on 2026-11-28 and live: abandoned carts complete, ad tracking complete, the
 shipping management in production (carrier assignment, waybills, courier sheet) and professional
 printing for every paper size.
 
-1. Ready themes in the merchant's hands: `plans/handoffs/PLAN_themes_import_2026-11-28.md` (paused by
-   the owner; waiting for the yes to copy the themes' CSS and images from the other platform to R2).
+1. koko's own store template: the current store home rewritten as one fixed Liquid template on the
+   themes core (the bought themes were dropped by the owner on 2026-11-28).
 2. Remaining storefront phases: developer guide, `koko.js`, webhooks, custom domains, WooCommerce and
    Shopify plugins, the AI tools' MCP server: `plans/handoffs/PLAN_storefront_2026-11-26.md` (S3c, S6
    to S8, then S0).

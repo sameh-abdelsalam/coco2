@@ -13,9 +13,30 @@
     <meta name="twitter:card" content="summary_large_image" />
 
 
-    <!-- Preload the two critical local Vodafone fonts (woff = smallest format) -->
-    <link rel="preload" href="/fonts/vodafone-regular-en.woff" as="font" type="font/woff" crossorigin />
-    <link rel="preload" href="/fonts/vodafone-regular-ar.woff" as="font" type="font/woff" crossorigin />
+    <!-- Vodafone, koko's one font. %BASE_URL% is the path the store is served under (/store/ live),
+         so the files are found wherever the store runs. -->
+    <link rel="preload" href="%BASE_URL%fonts/vodafone-regular-en.woff" as="font" type="font/woff" crossorigin />
+    <link rel="preload" href="%BASE_URL%fonts/vodafone-regular-ar.woff" as="font" type="font/woff" crossorigin />
+    <style>
+      /* English letters and digits 0-9 use Vodafone English */
+      @font-face {
+        font-family: 'Vodafone';
+        src: url('%BASE_URL%fonts/vodafone-regular-en.woff') format('woff');
+        font-weight: 400;
+        font-style: normal;
+        font-display: block;
+        unicode-range: U+0000-007F, U+0080-00FF, U+0100-017F, U+0030-0039, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2100-214F;
+      }
+      /* Arabic characters use Vodafone Arabic */
+      @font-face {
+        font-family: 'Vodafone';
+        src: url('%BASE_URL%fonts/vodafone-regular-ar.woff') format('woff');
+        font-weight: 400;
+        font-style: normal;
+        font-display: block;
+        unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFE;
+      }
+    </style>
   </head>
   <body class="bg-[#121213] text-white antialiased selection:bg-[#d8f946] selection:text-black" dir="rtl">
     <div id="root"></div>

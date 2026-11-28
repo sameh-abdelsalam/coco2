@@ -1,6 +1,6 @@
 # Plan: ready themes in the merchant's hands (2026-11-28)
 
-> **Status:** Paused 2026-11-28 by the owner (shipping first). Waiting for the yes to copy the themes CSS and images.
+> **Status:** Cancelled 2026-11-28 by the owner: the bought themes are not used. koko builds its own fixed Liquid template from the current store home instead.
 > Follows the themes core (done 2026-11-28, `internal/themes`, see `docs/07_CURRENT_STATE.md`).
 
 ## Goal
@@ -32,3 +32,6 @@ one, edits its texts, colors and slides, and the store shows it at once.
   owner's explicit yes to download them (download rule). Chosen first 5: avyro-elite (fashion),
   blast-gamers (electronics), convert-perfumes (perfumes), elite-furniture (furniture),
   prime-foods (food).
+- 2026-11-28: the owner looked through all 144 themes in a local preview and dropped them (not
+  good enough). Decision: one koko template, fixed, written in Liquid, made from the current store
+  home (`apps/storefront`). This plan ends here; nothing was imported or downloaded.

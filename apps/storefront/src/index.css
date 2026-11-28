@@ -1,24 +1,7 @@
 @import "tailwindcss";
 
-/* Composite Vodafone Font: English letters and digits 0-9 use Vodafone English */
-@font-face {
-  font-family: 'Vodafone';
-  src: url('/fonts/vodafone-regular-en.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: block;
-  unicode-range: U+0000-007F, U+0080-00FF, U+0100-017F, U+0030-0039, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2100-214F;
-}
-
-/* Arabic characters use Vodafone Arabic */
-@font-face {
-  font-family: 'Vodafone';
-  src: url('/fonts/vodafone-regular-ar.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: block;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFE;
-}
+/* The Vodafone @font-face rules live in index.html, so their URLs carry the path the store is
+   served under (%BASE_URL%, for example /store/); a fixed /fonts/ URL is not found there. */
 
 @layer base {
   html {
