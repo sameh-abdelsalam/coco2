@@ -128,7 +128,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
               onClick={() => onUninstall(app)}
               title="إلغاء التثبيت"
               aria-label={`إلغاء تثبيت ${app.name}`}
-              className="motion-micro w-9 h-9 rounded-control border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+              className="motion-micro w-9 h-9 rounded-control border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
             </button>

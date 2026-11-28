@@ -129,7 +129,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
                   onClick={() => set({ couriers: couriers.filter((_, j) => j !== i) })}
                   disabled={couriers.length === 1}
                   aria-label={`حذف المندوب ${i + 1}`}
-                  className="motion-micro w-10 h-10 rounded-icon border border-rose-200 bg-white text-rose-600 flex items-center justify-center cursor-pointer hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="motion-micro w-10 h-10 rounded-icon border border-rose-300 bg-white text-rose-700 flex items-center justify-center cursor-pointer hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

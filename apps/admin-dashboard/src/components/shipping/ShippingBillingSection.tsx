@@ -62,7 +62,7 @@ export function ShippingBillingSection({
             مستحق للشركة منذ آخر سداد: <b>{formatMoney(billing.owed ?? 0)}</b>
           </span>
           {(billing.owed ?? 0) > 0 && (
-            <button type="button" onClick={() => onBilling({ ...billing, owed: 0 })} className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#C8C8C8] text-[#333333] cursor-pointer">
+            <button type="button" onClick={() => onBilling({ ...billing, owed: 0 })} className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
               سجّل سداد الفاتورة
             </button>
           )}

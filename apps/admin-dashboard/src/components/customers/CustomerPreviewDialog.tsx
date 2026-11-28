@@ -34,7 +34,7 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
               type="button"
               onClick={onClose}
               aria-label="إغلاق"
-              className="w-8 h-8 rounded-icon bg-white hover:bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center text-[#333333] cursor-pointer"
+              className="w-8 h-8 rounded-icon bg-white hover:bg-[#EAF7F0] border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -90,7 +90,7 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
           <div className="p-4 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#C8C8C8] font-bold rounded-control cursor-pointer"
+              className="px-4 py-2 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#A8A8A8] font-bold rounded-control cursor-pointer"
             >
               إغلاق
             </button>

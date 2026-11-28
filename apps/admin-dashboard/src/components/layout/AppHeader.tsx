@@ -22,7 +22,7 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
             onClick={() => onBack(meta.backTo!)}
             aria-label="العودة"
             title="العودة"
-            className="motion-micro motion-press w-9 h-9 shrink-0 rounded-icon border border-[#C8C8C8] bg-white hover:bg-[#EAF7F0] text-[#333333] flex items-center justify-center cursor-pointer"
+            className="motion-micro motion-press w-9 h-9 shrink-0 rounded-icon border border-[#A8A8A8] bg-white hover:bg-[#EAF7F0] text-[#333333] flex items-center justify-center cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
           </button>
@@ -59,7 +59,7 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
         </div>
         <button
           aria-label="التنبيهات"
-          className="p-2 text-[#333333] hover:text-black bg-white hover:bg-[#EAF7F0] rounded-icon transition border border-[#C8C8C8] shadow-2xs cursor-pointer"
+          className="p-2 text-[#333333] hover:text-black bg-white hover:bg-[#EAF7F0] rounded-icon transition border border-[#A8A8A8] shadow-2xs cursor-pointer"
         >
           <Bell className="w-4 h-4" />
         </button>

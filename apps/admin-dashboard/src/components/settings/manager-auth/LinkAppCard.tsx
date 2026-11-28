@@ -140,7 +140,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
                 {busy && <DotsSpinner />}
                 تأكيد الربط
               </button>
-              <button type="button" onClick={() => setLink(null)} disabled={busy} className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#C8C8C8] text-[#333333] hover:bg-[#EAF7F0] text-sm font-bold cursor-pointer">
+              <button type="button" onClick={() => setLink(null)} disabled={busy} className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] text-sm font-bold cursor-pointer">
                 إلغاء
               </button>
             </div>
@@ -163,7 +163,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
                 <button
                   type="button"
                   onClick={() => setUnlinking(m)}
-                  className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-rose-200 bg-white text-rose-600 text-xs font-bold hover:bg-rose-50 cursor-pointer"
+                  className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-rose-300 bg-white text-rose-700 text-xs font-bold hover:bg-rose-50 cursor-pointer"
                 >
                   <Link2Off className="w-3.5 h-3.5" />
                   إلغاء الربط

@@ -96,7 +96,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               onClick={onEdit}
               title="تعديل الكود"
               aria-label={`تعديل ${d.code}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer shrink-0"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -105,7 +105,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               onClick={onDelete}
               title="حذف الكود"
               aria-label={`حذف ${d.code}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>

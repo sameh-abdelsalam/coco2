@@ -84,7 +84,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
             <button
               type="button"
               onClick={() => copy(url)}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] h-10 cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] h-10 cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'تم النسخ' : 'انسخ'}
@@ -157,7 +157,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           ) : s.logo ? (
             <div className="relative w-24 h-24">
               <img src={s.logo} alt="شعار المتجر" className="w-full h-full object-contain rounded-container border border-[#C8C8C8] bg-white p-1" />
-              <button type="button" onClick={() => set({ logo: undefined })} aria-label="حذف الشعار" className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#C8C8C8] text-rose-600 flex items-center justify-center cursor-pointer">
+              <button type="button" onClick={() => set({ logo: undefined })} aria-label="حذف الشعار" className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#A8A8A8] text-rose-600 flex items-center justify-center cursor-pointer">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>

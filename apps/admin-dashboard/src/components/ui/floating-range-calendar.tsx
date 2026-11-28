@@ -76,7 +76,7 @@ export function FloatingRangeCalendar({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="px-3 py-1 text-xs font-bold rounded-control border border-[#C8C8C8] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              className="px-3 py-1 text-xs font-bold rounded-control border border-[#A8A8A8] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
             >
               إلغاء
             </button>

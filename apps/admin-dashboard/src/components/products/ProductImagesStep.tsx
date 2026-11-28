@@ -27,7 +27,7 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
               <button
                 type="button"
                 onClick={() => setImages((prev) => [src, ...prev.filter((x) => x !== src)])}
-                className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-white/90 text-[#333333] text-[10px] font-bold border border-[#C8C8C8] cursor-pointer"
+                className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-white/90 text-[#333333] text-[10px] font-bold border border-[#A8A8A8] cursor-pointer"
               >
                 اجعلها الرئيسية
               </button>
@@ -36,7 +36,7 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
               type="button"
               onClick={() => setImages((prev) => prev.filter((x) => x !== src))}
               aria-label={`حذف الصورة ${i + 1}`}
-              className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#C8C8C8] text-rose-600 flex items-center justify-center cursor-pointer"
+              className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#A8A8A8] text-rose-600 flex items-center justify-center cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>

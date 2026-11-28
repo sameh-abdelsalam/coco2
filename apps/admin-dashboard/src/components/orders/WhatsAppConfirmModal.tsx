@@ -77,7 +77,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-icon bg-white hover:bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center text-[#333333] transition cursor-pointer"
+            className="w-8 h-8 rounded-icon bg-white hover:bg-[#EAF7F0] border border-[#A8A8A8] flex items-center justify-center text-[#333333] transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

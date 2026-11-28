@@ -103,7 +103,7 @@ function Editor({ k, title, hint, reply, value, onChange, storeName, order }: { 
           <span className="block text-xs text-[#555555] mt-0.5">{hint}</span>
         </div>
         {custom && (
-          <button type="button" onClick={() => onChange('')} className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-white border border-[#C8C8C8] text-xs font-bold text-[#333333] cursor-pointer">
+          <button type="button" onClick={() => onChange('')} className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-white border border-[#A8A8A8] text-xs font-bold text-[#333333] cursor-pointer">
             <RotateCcw className="w-3.5 h-3.5" />
             النص الجاهز
           </button>
@@ -114,7 +114,7 @@ function Editor({ k, title, hint, reply, value, onChange, storeName, order }: { 
           <textarea ref={ref} value={text} onChange={(e) => onChange(e.target.value === DEFAULT_MESSAGES[k] ? '' : e.target.value)} rows={k === 'message' ? 14 : 5} className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')} />
           <div className="flex flex-wrap gap-1.5">
             {PLACEHOLDERS.map((p) => (
-              <button key={p.token} type="button" onClick={() => insert(p.token)} className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#C8C8C8] text-[11px] font-bold text-[#555555] hover:text-[#0B5E3B] cursor-pointer">
+              <button key={p.token} type="button" onClick={() => insert(p.token)} className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#A8A8A8] text-[11px] font-bold text-[#555555] hover:text-[#0B5E3B] cursor-pointer">
                 {p.label}
               </button>
             ))}

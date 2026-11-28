@@ -177,7 +177,7 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
                 type="button"
                 onClick={() => onUpdate({ areas: rate.areas.filter((_, j) => j !== i) })}
                 aria-label={`حذف المنطقة ${a.name || i + 1}`}
-                className="motion-micro w-10 h-10 rounded-icon border border-rose-200 bg-white text-rose-600 flex items-center justify-center cursor-pointer"
+                className="motion-micro w-10 h-10 rounded-icon border border-rose-300 bg-white text-rose-700 flex items-center justify-center cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

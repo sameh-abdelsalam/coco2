@@ -99,7 +99,7 @@ export const ShippingPricingSection: React.FC<{
               key={src.id}
               type="button"
               onClick={() => onChange(withAllGovernorates(structuredClone(src.rates ?? {})))}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#C8C8C8] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#A8A8A8] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
             >
               <Copy className="w-3.5 h-3.5 text-[#0F9D58]" />
               {src.name}

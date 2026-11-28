@@ -24,7 +24,7 @@ export function WhatsAppQrDialog({ open, onClose, children }: { open: boolean; o
         <div role="dialog" aria-modal="true" aria-labelledby="qr-title" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden">
           <div className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between">
             <h3 id="qr-title" className="text-sm font-bold text-[#333333]">امسح الكود من واتساب</h3>
-            <button type="button" disabled={presence.state === 'closed'} onClick={onClose} aria-label="إغلاق" className="w-8 h-8 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center cursor-pointer">
+            <button type="button" disabled={presence.state === 'closed'} onClick={onClose} aria-label="إغلاق" className="w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>

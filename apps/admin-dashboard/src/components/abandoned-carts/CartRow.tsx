@@ -69,7 +69,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
               onClick={onDelete}
               title="حذف السلة"
               aria-label={`حذف سلة ${c.customerName}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>

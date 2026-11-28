@@ -34,7 +34,7 @@ export function ImagePicker({
             type="button"
             onClick={onClear}
             aria-label={`إزالة ${label}`}
-            className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-white border border-[#C8C8C8] text-rose-600 flex items-center justify-center cursor-pointer"
+            className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-white border border-[#A8A8A8] text-rose-600 flex items-center justify-center cursor-pointer"
           >
             <X className="w-3 h-3" />
           </button>

@@ -85,7 +85,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
           {' '}· رسائل في الانتظار: <span className="font-bold text-[#333333]">{wa.queued}</span>
           {!wa.connected && <span className="block text-amber-600 mt-1">الهاتف غير متصل الآن. تأكد أن الهاتف يعمل وعليه إنترنت.</span>}
         </span>
-        <button type="button" onClick={onUnlink} className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-white border border-rose-200 text-rose-600 font-bold cursor-pointer">
+        <button type="button" onClick={onUnlink} className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-white border border-rose-300 text-rose-700 font-bold cursor-pointer">
           <Unlink className="w-3.5 h-3.5" />
           فصل الرقم
         </button>

@@ -79,7 +79,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
             <button
               type="button"
               onClick={() => setCode(generateDiscountCode())}
-              className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               كود جديد
@@ -137,7 +137,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
             <FloatingRangeCalendar value={period} onApply={setPeriod} title="اختر بداية ونهاية مدة الكود" allowFuture>
               <button
                 type="button"
-                className="motion-micro h-10 px-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] hover:bg-[#EAF7F0] inline-flex items-center gap-2 cursor-pointer"
+                className="motion-micro h-10 px-3 rounded-control border border-[#A8A8A8] bg-white text-sm text-[#333333] hover:bg-[#EAF7F0] inline-flex items-center gap-2 cursor-pointer"
               >
                 <CalendarDays className="w-4 h-4 text-[#0F9D58]" />
                 {period?.from ? formatDateRange(period, 'd MMM yyyy') : 'اختر المدة'}
@@ -148,7 +148,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
                 type="button"
                 onClick={() => setPeriod(undefined)}
                 aria-label="إلغاء المدة"
-                className="motion-micro w-10 h-10 rounded-icon border border-[#C8C8C8] bg-white text-[#555555] hover:bg-[#EAF7F0] flex items-center justify-center cursor-pointer"
+                className="motion-micro w-10 h-10 rounded-icon border border-[#A8A8A8] bg-white text-[#555555] hover:bg-[#EAF7F0] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

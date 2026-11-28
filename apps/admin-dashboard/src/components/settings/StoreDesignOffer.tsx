@@ -75,7 +75,7 @@ export const StoreDesignOffer: React.FC = () => {
                 type="button"
                 onClick={() => setShots((prev) => prev.filter((x) => x !== src))}
                 aria-label={`حذف اللقطة ${i + 1}`}
-                className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#C8C8C8] text-rose-600 flex items-center justify-center cursor-pointer"
+                className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#A8A8A8] text-rose-600 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

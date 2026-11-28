@@ -54,7 +54,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
               <button
                 type="button"
                 onClick={() => form.setCode(generateProductCode())}
-                className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+                className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 كود جديد

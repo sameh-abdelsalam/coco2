@@ -11,7 +11,7 @@ import { currentUser } from '@/lib/api/session';
 import { loadStoreConnection, rotatePublicKey, saveOrigins, testStoreKey, type StoreConnection } from '@/lib/api/store-connection-api';
 import { notify } from '@/lib/notify';
 
-const btnCls = 'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#C8C8C8] bg-white text-[#333333] text-xs font-bold cursor-pointer disabled:opacity-60';
+const btnCls = 'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#A8A8A8] bg-white text-[#333333] text-xs font-bold cursor-pointer disabled:opacity-60';
 
 /**
  * Settings > ربط المتجر (storefront plan S1, owner only): the keys any store uses to reach koko,
@@ -153,7 +153,7 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
               <button
                 type="button"
                 onClick={() => setRows(rows.filter((_, j) => j !== i))}
-                className="motion-micro self-end h-10 px-3 rounded-control border border-rose-200 bg-white text-rose-600 text-xs font-bold cursor-pointer"
+                className="motion-micro self-end h-10 px-3 rounded-control border border-rose-300 bg-white text-rose-700 text-xs font-bold cursor-pointer"
               >
                 حذف
               </button>

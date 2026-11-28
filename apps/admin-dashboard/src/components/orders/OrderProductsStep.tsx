@@ -105,7 +105,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   type="button"
                   onClick={() => updateLine(i, { quantity: Math.max(1, l.quantity - 1) })}
                   aria-label="تقليل الكمية"
-                  className="motion-micro w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
+                  className="motion-micro w-8 h-8 rounded-icon border border-[#A8A8A8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -114,7 +114,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   type="button"
                   onClick={() => updateLine(i, { quantity: l.quantity + 1 })}
                   aria-label="زيادة الكمية"
-                  className="motion-micro w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
+                  className="motion-micro w-8 h-8 rounded-icon border border-[#A8A8A8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -124,7 +124,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                 type="button"
                 onClick={() => setLines((prev) => prev.filter((_, j) => j !== i))}
                 aria-label={`حذف ${l.name}`}
-                className="motion-micro w-8 h-8 rounded-icon border border-rose-200 bg-white text-rose-600 flex items-center justify-center cursor-pointer hover:bg-rose-50"
+                className="motion-micro w-8 h-8 rounded-icon border border-rose-300 bg-white text-rose-700 flex items-center justify-center cursor-pointer hover:bg-rose-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

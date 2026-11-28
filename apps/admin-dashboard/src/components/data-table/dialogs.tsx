@@ -108,7 +108,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           type="button"
           disabled={closing}
           onClick={onCancel}
-          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C8C8C8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
         >
           إلغاء
         </button>
@@ -158,7 +158,7 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
           type="button"
           autoFocus
           onClick={onClose}
-          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C8C8C8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
         >
           إغلاق
         </button>

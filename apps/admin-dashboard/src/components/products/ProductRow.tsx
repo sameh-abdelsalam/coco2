@@ -68,7 +68,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
               onClick={onEdit}
               title="تعديل المنتج"
               aria-label={`تعديل ${p.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer shrink-0"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -77,7 +77,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
               onClick={onView}
               title="معاينة المنتج"
               aria-label={`معاينة ${p.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer shrink-0"
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
@@ -86,7 +86,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
               onClick={onDelete}
               title="حذف المنتج"
               aria-label={`حذف ${p.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>

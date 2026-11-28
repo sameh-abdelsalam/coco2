@@ -106,7 +106,7 @@ export function TeamManagementPage() {
                       onClick={() => navigate(`/team/${m.id}/edit`)}
                       title="تعديل"
                       aria-label={`تعديل ${m.name}`}
-                      className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer"
+                      className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>

@@ -103,7 +103,7 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
     <>
       <header className="p-4 sm:p-5 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[#333333]">{title}</h3>
-        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center text-[#333333] cursor-pointer">
+        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </header>

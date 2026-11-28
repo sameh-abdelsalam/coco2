@@ -52,7 +52,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
           onClick={() => void load(page)}
           disabled={loading}
           aria-label="تحديث السجل"
-          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#C8C8C8] bg-white text-[#555555] hover:bg-[#EAF7F0] cursor-pointer"
+          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#A8A8A8] bg-white text-[#555555] hover:bg-[#EAF7F0] cursor-pointer"
         >
           {loading ? <DotsSpinner /> : <RefreshCw className="w-4 h-4" />}
         </button>

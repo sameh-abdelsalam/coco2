@@ -90,7 +90,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
             </Field>
           </div>
           <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
-            <button type="button" onClick={close} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C8C8C8] text-[#333333] cursor-pointer">
+            <button type="button" onClick={close} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
               إلغاء
             </button>
             <button type="button" onClick={submit} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">

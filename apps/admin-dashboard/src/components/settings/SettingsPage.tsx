@@ -146,7 +146,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               setErrors({});
             }}
             disabled={!dirty}
-            className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#C8C8C8] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#A8A8A8] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             تراجع عن التغييرات
           </button>

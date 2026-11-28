@@ -120,7 +120,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
               onClick={onEdit}
               title="تعديل العميل"
               aria-label={`تعديل ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer shrink-0"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -129,7 +129,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
               onClick={onView}
               title="معاينة العميل"
               aria-label={`معاينة ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer shrink-0"
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
@@ -138,7 +138,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
               onClick={onDelete}
               title="حذف العميل"
               aria-label={`حذف ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
