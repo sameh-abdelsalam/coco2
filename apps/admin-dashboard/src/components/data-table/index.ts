@@ -15,4 +15,5 @@ export * from './accordion-row';
 export * from './attention-strip';
 export * from './status-note';
 export * from './table-card';
+export * from './details-table';
 export * from './empty-table-row';

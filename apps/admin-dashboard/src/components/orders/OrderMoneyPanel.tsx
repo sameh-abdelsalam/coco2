@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import { AccordionFields, StatusNote } from '@/components/data-table';
+import { AccordionFields, DetailsTable, NotAvailable, StatusNote } from '@/components/data-table';
 import { formatMoney } from '@/lib/money';
 import { MONEY_KIND_LABELS, moneySummary } from '@/lib/order-flow/ledger';
 import { refundDue } from '@/lib/order-flow/rules';
@@ -41,21 +41,21 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
       })()}
       {due > 0 && <p className="rounded-container bg-amber-50 text-amber-800 p-2 text-xs font-bold text-center">مستحق للعميل {formatMoney(due)}</p>}
       {!compact && (order.ledger ?? []).length > 0 && (
-        <ul className="text-xs">
-          {(order.ledger ?? []).map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-[#0F9D58]/15 last:border-b-0">
-              <span className="font-bold text-[#333333]">{MONEY_KIND_LABELS[e.kind]}</span>
-              <span className={e.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-[#0B5E3B]'}>
-                {e.kind === 'refund' ? '-' : ''}
-                {formatMoney(e.amount)}
-                {e.fee ? ` (رسوم ${formatMoney(e.fee)})` : ''}
-              </span>
-              <span className="text-[#737373]">
-                {[e.channel && getIntegrationName(e.channel), e.reference, e.by === 'auto' ? 'تلقائي' : e.by, when(e.at)].filter(Boolean).join(' - ')}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <DetailsTable
+          headers={['الحركة', 'المبلغ', 'الوسيلة', 'رقم العملية', 'بواسطة', 'الوقت']}
+          rows={(order.ledger ?? []).map((e) => [
+            <span className="font-bold">{MONEY_KIND_LABELS[e.kind]}</span>,
+            <span className={e.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-[#0B5E3B]'}>
+              {e.kind === 'refund' ? '-' : ''}
+              {formatMoney(e.amount)}
+              {e.fee ? ` (رسوم ${formatMoney(e.fee)})` : ''}
+            </span>,
+            e.channel ? getIntegrationName(e.channel) : <NotAvailable />,
+            e.reference ? <span dir="ltr">{e.reference}</span> : <NotAvailable />,
+            e.by === 'auto' ? 'تلقائي' : e.by || <NotAvailable />,
+            <span className="text-[#555555]">{when(e.at)}</span>,
+          ])}
+        />
       )}
       <OrderActionsBar inline order={order} group="money" />
     </div>

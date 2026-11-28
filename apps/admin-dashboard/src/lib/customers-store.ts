@@ -1,7 +1,6 @@
 import { createCollection } from '@/lib/collection'
 import { deleteRecords, saveRecord } from '@/lib/api/records'
 import { normalizePhone } from '@/lib/order-catalog'
-import type { FullOrder } from '@/types'
 
 export interface Customer {
   id: string
@@ -23,6 +22,10 @@ export interface Customer {
   /** Blocked by the merchant: the store refuses new orders from this customer (any of their numbers). */
   blocked?: boolean
   blockedReason?: string
+  /** Totals of the customer's orders (same phone), read-only, counted by the server. */
+  ordersCount?: number
+  totalSpent?: number
+  lastOrderDate?: string
 }
 
 /** Delivery rate in percent; a customer without history counts as 100%. */
@@ -33,12 +36,6 @@ export const deliveryRateOf = (c: Customer) => {
 
 /** The store's customers, loaded from the API after sign-in. */
 export const customersStore = createCollection<Customer>([])
-
-/** The store's orders that belong to a customer (matched by mobile number). */
-export const ordersOfCustomer = (c: Customer, orders: FullOrder[]) => {
-  const phone = normalizePhone(c.phone)
-  return orders.filter((o) => normalizePhone(o.customerPhone) === phone)
-}
 
 /**
  * True when the store refuses this customer: blocked by hand, or refused at least

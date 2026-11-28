@@ -151,20 +151,15 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
 
         <div className="space-y-3">
           <Step title="العميل" hint="بيانات التواصل والتوصيل.">
-            <dl className="space-y-2 text-xs">
-              {[
-                ['الاسم', order.customerName],
-                ['الموبايل', order.customerPhone],
-                ['موبايل إضافي', order.customerAltPhone],
-                ['المحافظة', order.customerGovernorate ?? order.customerCity],
-                ['العنوان', order.customerAddress],
-              ].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-3 border-b border-[#0F9D58]/15 pb-1.5 last:border-b-0">
-                  <dt className="text-[#555555]">{label}</dt>
-                  <dd className="font-bold text-[#333333] text-left">{value || '-'}</dd>
-                </div>
-              ))}
-            </dl>
+            <AccordionFields
+              fields={[
+                { label: 'الاسم', value: order.customerName },
+                { label: 'الموبايل', value: order.customerPhone, ltr: true },
+                { label: 'موبايل إضافي', value: order.customerAltPhone, ltr: true },
+                { label: 'المحافظة', value: order.customerGovernorate ?? order.customerCity },
+                { label: 'العنوان', value: order.customerAddress },
+              ]}
+            />
             {/* The customer's file, by their number (unified numbering). */}
             {(() => {
               const c = customerOfPhone(order.customerPhone);

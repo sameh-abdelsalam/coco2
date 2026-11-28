@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { useOrderSearch } from '@/components/orders/use-order-search';
 import { Search } from 'lucide-react';
 import { cn } from 'cn';
 import { FieldError, inputCls } from '@/components/common/form';
@@ -31,11 +32,7 @@ export function OrderSummary({ w }: { w: ReturnWizard }) {
 /** Step 1: find the order by number, customer name or phone. */
 export function WizardOrderStep({ w }: { w: ReturnWizard }) {
   const [query, setQuery] = useState('');
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return w.orders.filter((o) => o.orderNumber.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.customerPhone.includes(q)).slice(0, 6);
-  }, [query, w.orders]);
+  const results = useOrderSearch(query);
 
   return (
     <div className="space-y-3">

@@ -1,4 +1,5 @@
 import type React from 'react';
+import { DetailsTable, NotAvailable } from './details-table';
 
 export interface AccordionField {
   label: string;
@@ -8,28 +9,25 @@ export interface AccordionField {
 }
 
 /**
- * Details inside a table accordion: all labels in one row, one straight divider
- * across the full width under them, then the values in the same columns.
+ * Label/value details (inside table accordions and on record pages): one bordered table with the
+ * labels in its header row and the values under them (`DetailsTable`).
  */
 export function AccordionFields({ fields }: { fields: AccordionField[] }) {
-  const columns = { gridTemplateColumns: `repeat(${fields.length}, minmax(0, 1fr))` };
   const empty = (v: React.ReactNode) => v === undefined || v === null || v === '';
   return (
-    <div className="motion-enter w-full text-center text-xs">
-      <div className="grid gap-x-4 pb-1.5 mb-2 border-b border-[#0F9D58]/30 text-[11px] text-[#555555]" style={columns}>
-        {fields.map((f) => (
-          <span key={f.label} className="min-w-0">
-            {f.label}
-          </span>
-        ))}
-      </div>
-      <div className="grid gap-x-4 items-start" style={columns}>
-        {fields.map((f) => (
-          <span key={f.label} className="min-w-0 font-bold text-[#333333] whitespace-normal break-words" dir={f.ltr && !empty(f.value) ? 'ltr' : undefined}>
-            {empty(f.value) ? <span className="font-normal text-[#737373]">غير متوفر</span> : f.value}
-          </span>
-        ))}
-      </div>
-    </div>
+    <DetailsTable
+      headers={fields.map((f) => f.label)}
+      rows={[
+        fields.map((f) =>
+          empty(f.value) ? (
+            <NotAvailable key={f.label} />
+          ) : (
+            <span key={f.label} className="font-bold" dir={f.ltr ? 'ltr' : undefined}>
+              {f.value}
+            </span>
+          ),
+        ),
+      ]}
+    />
   );
 }

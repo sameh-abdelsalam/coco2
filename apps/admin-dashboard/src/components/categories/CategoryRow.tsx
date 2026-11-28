@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronDown, Eye, FolderTree, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
-import { SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
+import { SelectionCheckbox, selectedRowClass, AccordionRow, DetailsTable } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import type { Category } from '@/lib/categories-store';
 import { STOCK_TEXT_COLOR, productStock, stockStatusOf, type Product } from '@/lib/products-data';
@@ -108,26 +108,20 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
           {items.length === 0 ? (
             <p className="py-2 text-[#737373]">لا توجد منتجات في هذه الفئة.</p>
           ) : (
-            <>
-              <div className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
-                {['الصورة', 'المنتج', 'كود المنتج', 'سعر البيع', 'المخزون'].map((h) => (
-                  <span key={h} className="whitespace-nowrap">{h}</span>
-                ))}
-              </div>
-              {items.map((p) => {
+            <DetailsTable
+              headers={['الصورة', 'المنتج', 'كود المنتج', 'سعر البيع', 'المخزون']}
+              rows={items.map((p) => {
                 const st = productStock(p);
                 const ss = stockStatusOf(st);
-                return (
-                  <div key={p.id} className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#0F9D58]/15 last:border-b-0">
-                    <Thumb src={p.image} alt={p.name} />
-                    <span className="font-bold text-[#333333]">{p.name}</span>
-                    <span className="font-mono text-[11px] text-[#555555] break-all">{p.code}</span>
-                    <span className="font-bold text-[#333333] whitespace-nowrap">{priceLabel(p)}</span>
-                    <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[ss])}>{ss === 'out_of_stock' ? 'نفد' : st}</span>
-                  </div>
-                );
+                return [
+                  <Thumb src={p.image} alt={p.name} />,
+                  <span className="font-bold">{p.name}</span>,
+                  <span className="font-mono text-[11px] text-[#555555] break-all">{p.code}</span>,
+                  <span className="font-bold whitespace-nowrap">{priceLabel(p)}</span>,
+                  <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[ss])}>{ss === 'out_of_stock' ? 'نفد' : st}</span>,
+                ];
               })}
-            </>
+            />
           )}
         </div>
       </div>

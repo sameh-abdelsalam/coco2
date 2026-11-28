@@ -111,7 +111,11 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   payment method, listing only the installed and enabled payment apps; customer status: high
   delivery, new, risky, duplicate orders, blocked numbers), all applied by the server: the page reads
   only its page from `GET /admin/orders` (`orderListQuery`, `use-orders-page.ts`, 2026-11-29), with
-  the server's tab counters and flags, and reads it again on a live event; status tabs, table with number, source, customer,
+  the server's tab counters and flags, and reads it again on a live event; the dashboard never loads every
+  order: `ordersStore` is a cache, each screen asks the server for what it shows (one order through
+  `OrderGate`, searches through `use-order-search.ts`, small sets through `use-orders-matching.ts`,
+  the sidebar counter from `/admin/attention`; Settings > التتبع still reads all orders while open,
+  until the reports move to the server); status tabs, table with number, source, customer,
   delivery rate, products, total, payment status, delivery status, carrier, actions. Accordions:
   customer, delivery rate, products, payment, delivery status (next steps), carrier
   (`OrderCarrierPanel`). Floating bar: bulk status (`BulkStatusDialog`, simple steps only, each order
@@ -283,6 +287,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 | Page pieces | `src/components/common/` (`ModulePage`, `form`, `ApprovalPrompt`, `PinGate`, `StatusPill`, `CopyField`, `GovernorateSelect`) |
 | Floating save buttons (2026-11-29) | `FormActions` in `src/components/common/form.tsx`: save and cancel floating on their own on the left, no bar behind them (`ui/floating-bar.ts`, 15px, dark shadow), drawn with the table bar at the very bottom of the screen through `layout/BottomBars.tsx`; a spacer keeps the end of the page visible above it. Used by every create and edit page (orders, products, categories, customers, discounts, damaged goods, team, payment and shipping app settings), the settings tabs, the store addresses card (ربط المتجر) and the abandoned carts settings card (stacked above the table bar) |
 | Tables (2026-11-29) | `TABLE_CARD` and `TABLE_PAGE_SIZE` in `src/components/data-table/table-card.ts`: a border on every side, at most 30 rows per page, as tall as its rows. `EmptyTableRow` (`data-table/empty-table-row.tsx`): "مطابقة للبحث أو الفلاتر" only with a filter applied, otherwise "مضافة بعد". No empty-then-full jump: the first orders page is read at sign-in and every orders query opens on its last answer (`cachedOrdersPage` in `lib/api/orders-api.ts`); the approvals log keeps its last page too. Floating bars use `rounded-bar` (15px) |
+| Details tables (2026-11-29) | `DetailsTable` in `src/components/data-table/details-table.tsx`: outer border, light green header row, a line between every column and row. `AccordionFields` is one `DetailsTable`; product, variant, return and cart items, money movements, carrier account movements, remittance fees and the order page customer use it |
 | Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`) |
 | Design tokens (colors, radius, motion, font `--app-font` = Vodafone) | `src/index.css` |
 

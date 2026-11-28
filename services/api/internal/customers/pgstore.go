@@ -23,6 +23,15 @@ func NewPGStore(pool *pgxpool.Pool) *PGStore { return &PGStore{pool: pool} }
 const columns = `id, name, phone, alt_phone, has_whatsapp, governorate, address,
 	delivered_orders, refused_orders, returned_orders, open_orders, notes, number, blocked, blocked_reason`
 
+// scanWithTotals reads a list row: the customer and the totals of their orders.
+func scanWithTotals(row pgx.Row) (Customer, error) {
+	var c Customer
+	err := row.Scan(&c.ID, &c.Name, &c.Phone, &c.AltPhone, &c.HasWhatsApp, &c.Governorate, &c.Address,
+		&c.DeliveredOrders, &c.RefusedOrders, &c.ReturnedOrders, &c.OpenOrders, &c.Notes, &c.Number, &c.Blocked, &c.BlockedReason,
+		&c.OrdersCount, &c.TotalSpent, &c.LastOrderDate)
+	return c, err
+}
+
 func scan(row pgx.Row) (Customer, error) {
 	var c Customer
 	err := row.Scan(&c.ID, &c.Name, &c.Phone, &c.AltPhone, &c.HasWhatsApp, &c.Governorate, &c.Address,
@@ -43,13 +52,19 @@ func (s *PGStore) Get(ctx context.Context, tid uuid.UUID, id string) (Customer, 
 func (s *PGStore) List(ctx context.Context, tid uuid.UUID) ([]Customer, error) {
 	out := []Customer{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT `+columns+` FROM customers WHERE tenant_id = $1 ORDER BY created_at DESC`, tid)
+		rows, err := tx.Query(ctx, `SELECT `+columns+`, COALESCE(s.n, 0), COALESCE(s.total, 0)::bigint, COALESCE(s.last, '')
+			FROM customers c LEFT JOIN LATERAL (
+				SELECT COUNT(*) AS n, SUM(o.total_piasters) AS total, (array_agg(o.order_date ORDER BY o.created_at DESC))[1] AS last
+				FROM orders o WHERE o.tenant_id = c.tenant_id
+				  AND regexp_replace(o.customer_phone, '[^0-9]', '', 'g') = regexp_replace(c.phone, '[^0-9]', '', 'g')
+			) s ON true
+			WHERE c.tenant_id = $1 ORDER BY c.created_at DESC`, tid)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
-			c, err := scan(rows)
+			c, err := scanWithTotals(rows)
 			if err != nil {
 				return err
 			}

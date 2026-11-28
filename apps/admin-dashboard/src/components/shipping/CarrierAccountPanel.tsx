@@ -1,3 +1,4 @@
+import { DetailsTable, NotAvailable } from '@/components/data-table';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Pencil, Plus, Wallet } from 'lucide-react';
 import { cn } from 'cn';
@@ -95,26 +96,17 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
         {list.length === 0 ? (
           <p className="text-xs text-[#737373] pt-2">لا توجد حركات بعد. تظهر هنا كل شحنة وكل دفع أو إضافة رصيد.</p>
         ) : (
-          <ul>
-            {list.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-2 text-xs border-b border-[#0F9D58]/15 last:border-b-0">
-                <span className="min-w-0">
-                  <span className="text-[#333333]">{ENTRY_LABELS[e.kind]}</span>
-                  {(e.channel || e.reference || e.note) && (
-                    <span className="text-[#737373]"> · {[payMethodLabel(e.channel), e.reference, e.note].filter(Boolean).join(' · ')}</span>
-                  )}
-                  <span className="block text-[#737373]">
-                    {dateFmt.format(new Date(e.createdAt))}
-                    {e.by ? ` · ${e.by}` : ''}
-                  </span>
-                </span>
-                <span className="text-left whitespace-nowrap">
-                  <span className="block text-[#333333]">{e.kind === 'adjust' && e.amount > 0 ? '+' : ''}{formatMoney(e.amount)}</span>
-                  {e.kind !== 'paid' && <span className="block text-[#737373]">بعدها: {formatMoney(e.after)}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <DetailsTable
+            className="mt-2"
+            headers={['الحركة', 'التفاصيل', 'الوقت', 'المبلغ', 'الرصيد بعدها']}
+            rows={list.map((e) => [
+              ENTRY_LABELS[e.kind],
+              [payMethodLabel(e.channel), e.reference, e.note].filter(Boolean).join(' · ') || <NotAvailable />,
+              <span className="text-[#555555]">{dateFmt.format(new Date(e.createdAt))}{e.by ? ` · ${e.by}` : ''}</span>,
+              <span className="whitespace-nowrap">{e.kind === 'adjust' && e.amount > 0 ? '+' : ''}{formatMoney(e.amount)}</span>,
+              e.kind !== 'paid' ? <span className="whitespace-nowrap">{formatMoney(e.after)}</span> : <NotAvailable />,
+            ])}
+          />
         )}
       </div>
 

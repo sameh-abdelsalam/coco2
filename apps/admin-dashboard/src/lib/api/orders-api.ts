@@ -5,7 +5,7 @@ import type { FullOrder } from '@/types';
 /**
  * Orders on the API. The server answers each order with its derived fields already computed
  * (statusView, paymentStatus, labels), the same ones `withDerived` gives, so the answer goes into
- * `ordersStore` as is and every page keeps reading the store.
+ * the `ordersStore` cache as is.
  */
 
 interface OrdersPage {
@@ -48,27 +48,28 @@ export async function fetchOrdersPage(query: string): Promise<OrdersListPage> {
 const pageCache = new Map<string, OrdersListPage>();
 export const cachedOrdersPage = (query: string) => pageCache.get(query) ?? null;
 
-/** Every order matching a list query, page by page (the export of all filtered results). */
+/** Every order matching a list query, page by page, also put in the cache (export, small sets a screen needs whole). */
 export async function fetchAllOrders(queryOfPage: (page: number) => string): Promise<FullOrder[]> {
   const all: FullOrder[] = [];
   for (let page = 1; ; page++) {
     const res = await api<OrdersPage>('GET', `/admin/orders?${queryOfPage(page)}`);
     all.push(...res.orders);
-    if (all.length >= res.total || res.orders.length === 0) return all;
+    if (all.length >= res.total || res.orders.length === 0) {
+      putOrders(all);
+      return all;
+    }
   }
 }
 
-const PAGE = 200;
-
-/** Loads all of the store's orders into `ordersStore`, newest first. */
-export async function loadOrders() {
-  const all: FullOrder[] = [];
-  for (let page = 1; ; page++) {
-    const res = await api<OrdersPage>('GET', `/admin/orders?limit=${PAGE}&page=${page}`);
-    all.push(...res.orders);
-    if (all.length >= res.total || res.orders.length < PAGE) break;
-  }
-  ordersStore.set(all);
+/**
+ * After sign-in and after the stream reconnects: the orders list as it first opens (`firstPageQuery`)
+ * into the cache, so the list opens full and the home page and message previews have the newest
+ * orders, then every open list reads its page again. The whole list
+ * is never loaded: each screen asks the server for what it shows.
+ */
+export async function loadOrders(firstPageQuery: string) {
+  await fetchOrdersPage(firstPageQuery);
+  ordersChanged.emit();
 }
 
 /** Puts the server's copy of one order into the store (added at the top when new). */

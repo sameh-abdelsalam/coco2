@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BarChart3, Settings2 } from 'lucide-react';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
-import { ordersStore } from '@/lib/orders-store';
+import { useOrdersMatching } from '@/components/orders/use-orders-matching';
 import { customersStore } from '@/lib/customers-store';
 import type { Tracking } from './tracking/tracking-config';
 import type { AdPlatform } from '@/lib/settings-store';
@@ -24,7 +24,9 @@ import { WeeklyReportCard } from './tracking/WeeklyReportCard';
 
 /** The ads center separates performance reporting from the controls that configure tracking. */
 export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking>) => void; storeLink: string; errors?: FieldErrors }> = ({ t, set, storeLink, errors }) => {
-  const [orders] = useCollection(ordersStore);
+  // Every order, read only while this page is open, until the reports are counted on the server
+  // (dashboard cleanup plan, step 10).
+  const orders = useOrdersMatching('');
   const [customers] = useCollection(customersStore);
   const [section, setSection] = useState<'reports' | 'settings'>('reports');
   const [platformToEdit, setPlatformToEdit] = useState<AdPlatform | null>(null);

@@ -43,14 +43,14 @@ export function matchesCustomer(c: Customer, f: CustomerFilters): boolean {
   );
 }
 
-/** CSV columns; orders count and purchases come from the orders list. */
-export const customerCsvColumns = (ordersCount: (c: Customer) => number, totalSpent: (c: Customer) => number): CsvColumn<Customer>[] => [
+/** CSV columns; orders count and purchases are the server's totals of the customer. */
+export const CUSTOMER_CSV_COLUMNS: CsvColumn<Customer>[] = [
   { header: 'العميل', value: (c) => c.name },
   { header: 'الموبايل', value: (c) => c.phone },
   { header: 'موبايل إضافي', value: (c) => c.altPhone ?? '' },
   { header: 'المحافظة', value: (c) => c.governorate },
   { header: 'العنوان', value: (c) => c.address },
   { header: 'نسبة الاستلام', value: (c) => `${deliveryRateOf(c)}%` },
-  { header: 'الطلبات', value: (c) => ordersCount(c) },
-  { header: 'إجمالي المشتريات', value: (c) => totalSpent(c) },
+  { header: 'الطلبات', value: (c) => c.ordersCount ?? 0 },
+  { header: 'إجمالي المشتريات', value: (c) => c.totalSpent ?? 0 },
 ];

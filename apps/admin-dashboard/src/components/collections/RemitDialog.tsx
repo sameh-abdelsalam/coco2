@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { DetailsTable } from '@/components/data-table';
+import { useEffect, useState } from 'react';
+import { useCollection } from '@/lib/collection';
+import { refreshOrder } from '@/lib/api/orders-api';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
 import { Chips, Field, FieldError, inputCls, type FieldErrors } from '@/components/common/form';
@@ -108,10 +111,16 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
  * collection fee. Store couriers have no fees unless the merchant types them.
  */
 function FeesBreakdown({ items }: { items: CollectionItem[] }) {
+  // The fees need each order's carrier and place: read the orders the dashboard has not read yet.
+  const [orders] = useCollection(ordersStore);
+  const ids = items.map((c) => c.orderId).filter((id): id is string => !!id).join('|');
+  useEffect(() => {
+    for (const id of ids ? ids.split('|') : []) if (!ordersStore.get(id)) void refreshOrder(id);
+  }, [ids]);
   const parts = { shipping: 0, pickup: 0, collection: 0 };
   let deducts = false;
   for (const c of items) {
-    const o = c.orderId ? ordersStore.get(c.orderId) : undefined;
+    const o = c.orderId ? orders.find((x) => x.id === c.orderId) : undefined;
     if (!o || c.holderType !== 'company') continue;
     const ch = carrierCharges(o.carrier, o.customerGovernorate ?? o.customerCity, o.customerArea, c.amount);
     parts.collection += ch.collection;
@@ -128,17 +137,12 @@ function FeesBreakdown({ items }: { items: CollectionItem[] }) {
   ].filter((r) => r.value > 0);
   if (rows.length === 0) return <p className="text-[11px] text-[#737373]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
   return (
-    <div className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3 space-y-1.5">
-      <span className="block text-[11px] font-bold text-[#555555] pb-1 border-b border-[#0F9D58]/30">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
-      {rows.map((r) => (
-        <div key={r.label} className="flex items-start justify-between gap-3 border-b border-[#0F9D58]/15 last:border-b-0 pb-1.5 last:pb-0">
-          <span>
-            <span className="block font-bold text-[#333333]">{r.label}</span>
-            <span className="block text-[10px] text-[#737373]">{r.note}</span>
-          </span>
-          <span className="font-bold text-[#333333] whitespace-nowrap">{formatMoney(r.value)}</span>
-        </div>
-      ))}
+    <div className="space-y-1.5">
+      <span className="block text-[11px] text-[#555555]">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
+      <DetailsTable
+        headers={['الرسم', 'سببه', 'المبلغ']}
+        rows={rows.map((r) => [<span className="font-bold">{r.label}</span>, <span className="text-[11px] text-[#555555]">{r.note}</span>, <span className="font-bold whitespace-nowrap">{formatMoney(r.value)}</span>])}
+      />
       {!deducts && <p className="text-[10px] text-[#737373]">مصاريف الشحن لا تُخصم هنا، لأنها تُدفع للشركة بطريقة أخرى (حسب المحاسبة مع الشركة في إدارة الشحن).</p>}
     </div>
   );

@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
-import { SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
+import { SelectionCheckbox, selectedRowClass, AccordionRow, DetailsTable } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import { CART_STEPS, cartValue, type AbandonedCart } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
@@ -86,21 +86,17 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
       </tr>
       <AccordionRow open={expanded} colSpan={11} className="bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]">
         <div className="w-0 min-w-full">
-          <div className="motion-enter w-full text-xs text-center">
-            <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
-              {['المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي'].map((h) => (
-                <span key={h}>{h}</span>
-              ))}
-            </div>
-            {c.items.map((it, i) => (
-              <div key={i} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#0F9D58]/15 last:border-b-0">
-                <span className="font-bold text-[#333333]">{it.name}</span>
-                <span className="text-[#555555]">{it.variant || '-'}</span>
-                <span className="font-bold">{it.quantity}</span>
-                <span>{money(it.unitPrice)}</span>
-                <span className="font-bold text-[#0B5E3B]">{money(it.unitPrice * it.quantity)}</span>
-              </div>
-            ))}
+          <div className="w-full text-xs text-center">
+            <DetailsTable
+              headers={['المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي']}
+              rows={c.items.map((it) => [
+                <span className="font-bold">{it.name}</span>,
+                <span className="text-[#555555]">{it.variant || '-'}</span>,
+                <span className="font-bold">{it.quantity}</span>,
+                money(it.unitPrice),
+                <span className="font-bold text-[#0B5E3B]">{money(it.unitPrice * it.quantity)}</span>,
+              ])}
+            />
             {c.orderNumber && (
               <p className="mt-2 text-[#555555]">
                 تحوّلت إلى الطلب <span className="font-bold font-mono text-[#333333]">{c.orderNumber}</span>

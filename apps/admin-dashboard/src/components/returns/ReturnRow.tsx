@@ -1,7 +1,7 @@
 import React from 'react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
-import { AccordionFields, SelectionCheckbox, StatusChanger, selectedRowClass, AccordionRow } from '@/components/data-table';
+import { AccordionFields, SelectionCheckbox, StatusChanger, selectedRowClass, AccordionRow, DetailsTable } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
 import { CONDITION_LABELS, RETURN_STATUSES, customerBalance, isDamaged, itemsValue, type ReturnCase, type ReturnStatus } from '@/lib/returns-store';
@@ -92,21 +92,17 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
       <AccordionRow open={isOpen()} colSpan={10} className={DETAILS_ROW}>
         <div className="w-0 min-w-full">
           {openPanel === 'items' && (
-            <div className="motion-enter w-full text-xs text-center">
-              <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
-                {['المنتج', 'المتغير', 'الكمية', 'السعر', 'الحالة'].map((h) => (
-                  <span key={h}>{h}</span>
-                ))}
-              </div>
-              {c.items.map((i, k) => (
-                <div key={k} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#0F9D58]/15 last:border-b-0">
-                  <span className="font-bold text-[#333333]">{i.name}</span>
-                  <span className="text-[#555555]">{i.variant || '-'}</span>
-                  <span className="font-bold">{i.quantity}</span>
-                  <span>{money(i.unitPrice * i.quantity)}</span>
-                  <span className={cn('font-bold', isDamaged(i.condition) ? 'text-rose-600' : 'text-[#0B5E3B]')}>{CONDITION_LABELS[i.condition]}</span>
-                </div>
-              ))}
+            <div className="w-full text-xs text-center">
+              <DetailsTable
+                headers={['المنتج', 'المتغير', 'الكمية', 'السعر', 'الحالة']}
+                rows={c.items.map((i) => [
+                  <span className="font-bold">{i.name}</span>,
+                  <span className="text-[#555555]">{i.variant || '-'}</span>,
+                  <span className="font-bold">{i.quantity}</span>,
+                  money(i.unitPrice * i.quantity),
+                  <span className={cn('font-bold', isDamaged(i.condition) ? 'text-rose-600' : 'text-[#0B5E3B]')}>{CONDITION_LABELS[i.condition]}</span>,
+                ])}
+              />
               {c.reason && (
                 <p className="mt-2 text-[#555555]">
                   السبب: <span className="font-bold text-[#333333]">{c.reason}</span>

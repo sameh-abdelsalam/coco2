@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CONFIRMATION_NEEDS_MERCHANT } from '@/lib/order-flow/confirmation';
-import { useCollection } from '@/lib/collection';
-import { ordersStore } from '@/lib/orders-store';
+import { useOrdersMatching } from '@/components/orders/use-orders-matching';
 import { ConfirmDialog } from '@/components/data-table';
 import { refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
 import { reportFailure } from '@/lib/api/records';
@@ -19,7 +18,8 @@ type Confirmation = StoreSettings['confirmation'];
 
 /** Order confirmation over WhatsApp: link the number, sending rules, how it works, and limits. */
 export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; storeName: string; errors: FieldErrors }> = ({ c, set, storeName, errors }) => {
-  const [orders] = useCollection(ordersStore);
+  // New orders, read from the server (the dashboard holds only the orders it has read).
+  const newOrders = useOrdersMatching('deliveryStatus=new');
   const [qrOpen, setQrOpen] = useState(false);
   const [confirmUnlink, setConfirmUnlink] = useState(false);
   const wa = useWhatsApp();
@@ -32,7 +32,7 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
   }, [qrOpen]);
 
   // Orders waiting for a manual confirmation
-  const waiting = orders.filter((o) => o.deliveryStatus === 'new' && CONFIRMATION_NEEDS_MERCHANT.includes(o.confirmation?.state ?? 'manual'));
+  const waiting = newOrders.filter((o) => o.deliveryStatus === 'new' && CONFIRMATION_NEEDS_MERCHANT.includes(o.confirmation?.state ?? 'manual'));
 
   return (
     <div className="space-y-3">

@@ -27,6 +27,7 @@ type ListParams struct {
 	PaymentStatus  string
 	PaymentMethod  string // cod, or the id of an installed wallet app
 	CustomerStatus string // high_delivery | risky | new | duplicate | blocked
+	Delivery       string // one delivery status id (new, shipped...), the stored status
 	Number         string // one order number (OR-10401), exact
 	Customer       string // a customer's phone: the orders of that number (main or extra)
 	Page, Limit    int
@@ -41,6 +42,7 @@ func ParseListParams(q url.Values, now time.Time, loc *time.Location) ListParams
 		PaymentStatus:  orAll(q.Get("paymentStatus")),
 		PaymentMethod:  orAll(q.Get("paymentMethod")),
 		CustomerStatus: orAll(q.Get("customerStatus")),
+		Delivery:       strings.TrimSpace(q.Get("deliveryStatus")),
 		Number:         strings.ToUpper(strings.TrimSpace(q.Get("number"))),
 		Customer:       customers.NormalizePhone(q.Get("customer")),
 		Page:           atoiOr(q.Get("page"), 1),
@@ -120,6 +122,9 @@ func (p ListParams) whereClause() (string, []any) {
 		conds = append(conds, isDuplicateSQL)
 	case "blocked":
 		conds = append(conds, isBlockedSQL)
+	}
+	if p.Delivery != "" {
+		add("delivery_status = $%d", p.Delivery)
 	}
 	if p.Number != "" {
 		add("order_number = $%d", p.Number)

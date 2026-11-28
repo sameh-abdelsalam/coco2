@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { refreshOrder } from '@/lib/api/orders-api';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
@@ -41,6 +42,10 @@ export function useReturnWizard(request: ReturnWizardRequest) {
 
   const [orderId, setOrderId] = useState<string | undefined>(existing?.orderId ?? request.orderId);
   const order = orders.find((o) => o.id === orderId);
+  // A case opened from the returns page may belong to an order the dashboard has not read yet.
+  useEffect(() => {
+    if (orderId && !ordersStore.get(orderId)) void refreshOrder(orderId);
+  }, [orderId]);
   const governorate = existing?.governorate ?? order?.customerGovernorate ?? order?.customerCity ?? '';
 
   const [type, setType] = useState<CaseType>(existing?.type ?? request.type ?? 'refusal');
@@ -186,7 +191,6 @@ export function useReturnWizard(request: ReturnWizardRequest) {
     existing,
     notFound: Boolean(request.editId && !existing),
     order,
-    orders,
     governorate,
     type,
     changeType,

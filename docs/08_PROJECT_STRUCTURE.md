@@ -106,7 +106,10 @@ Every module folder follows the same shape. The orders module is the reference:
 components/orders/
   OrdersManagementPage.tsx   List page: composes the pieces below, owns dialogs and bulk actions
   order-statuses.ts          Delivery statuses (tabs), their badge and solid colors, changer options
-  orders-list-config.ts      Page size, CSV columns, filter options, matchesOrderFilters, toLiveOrder
+  orders-list-config.ts      Page size, CSV columns, filter options, orderListQuery (filters as the API query), toLiveOrder
+  use-orders-page.ts         One page of the list from GET /admin/orders (rows from the ordersStore cache)
+  use-order-search.ts, use-orders-matching.ts   Server search, and small whole sets (new orders)
+  OrderGate.tsx              Reads a missing order before its page or edit page renders
   use-order-filters.tsx      Filter state, FiltersCard definitions, reset and active count
   OrderRow.tsx               One table row (cells, accordion toggles, row actions)
   OrderDetailsRow.tsx        The accordion row under an order (customer, delivery rate, products, payment, delivery)

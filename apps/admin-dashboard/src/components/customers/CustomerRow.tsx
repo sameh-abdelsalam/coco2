@@ -10,7 +10,6 @@ import { useCollection } from '@/lib/collection';
 import { settingsStore } from '@/lib/settings-store';
 import { formatMoney as money } from '@/lib/money';
 import { telLink, whatsappLink } from '@/lib/phone';
-import type { FullOrder } from '@/types';
 import type { CustomerPanel } from './customers-list-config';
 
 const chevron = (open: boolean) => (
@@ -19,8 +18,6 @@ const chevron = (open: boolean) => (
 
 type Props = {
   c: Customer;
-  orders: FullOrder[];
-  totalSpent: number;
   selected: boolean;
   onSelect: () => void;
   isOpen: (panel?: CustomerPanel) => boolean;
@@ -32,7 +29,7 @@ type Props = {
 };
 
 /** One customer row and, when a panel is open, its details row. */
-export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, onSelect, isOpen, openPanel, onToggle, onEdit, onView, onDelete }) => {
+export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, openPanel, onToggle, onEdit, onView, onDelete }) => {
   const rate = deliveryRateOf(c);
   const open = isOpen();
   const [settings] = useCollection(settingsStore);
@@ -118,9 +115,9 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
           </button>
         </td>
 
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{orders.length}</td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{money(totalSpent)}</td>
-        <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{orders[0]?.date ?? 'لا يوجد'}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{c.ordersCount ?? 0}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{money(c.totalSpent ?? 0)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{c.lastOrderDate || 'لا يوجد'}</td>
         <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
           <div className="inline-flex items-center justify-center gap-1">
             <button

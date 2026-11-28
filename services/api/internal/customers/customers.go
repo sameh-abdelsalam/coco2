@@ -6,6 +6,8 @@ import (
 	"math"
 	"regexp"
 	"strings"
+
+	"koko/services/api/internal/platform/money"
 )
 
 // PhoneError is the one wrong-number message, identical to PHONE_ERROR in the dashboard (src/lib/phone.ts).
@@ -55,6 +57,11 @@ type Customer struct {
 	// Blocked by the merchant: the store refuses new orders from this number (migration 0030).
 	Blocked       bool   `json:"blocked,omitempty"`
 	BlockedReason string `json:"blockedReason,omitempty"`
+	// Read-only totals of the customer's orders (same phone), filled by the list (2026-11-29), so
+	// the customers page needs no copy of every order.
+	OrdersCount   int            `json:"ordersCount"`
+	TotalSpent    money.Piasters `json:"totalSpent"`
+	LastOrderDate string         `json:"lastOrderDate,omitempty"`
 }
 
 // DeliveryRateOf is the delivery rate in percent; a customer without history counts as 100%.

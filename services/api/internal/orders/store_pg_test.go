@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/auth"
+	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/money"
 	"koko/services/api/internal/platform/testdb"
@@ -330,6 +331,16 @@ func TestListCustomerFiltersAndFlags(t *testing.T) {
 	for _, v := range blocked.Orders {
 		if v.Flags == nil || v.Flags.Blocked != "عميل محظور: كثير الرفض" {
 			t.Errorf("%s blocked flag: %+v", v.OrderNumber, v.Flags)
+		}
+	}
+	// The customers list carries the totals of the customer's orders.
+	all, err := customers.NewPGStore(pool).List(ctx, tid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range all {
+		if c.Name == "Test" && (c.OrdersCount != 2 || c.TotalSpent != pair[0].Total+pair[1].Total || c.LastOrderDate != pair[0].Date) {
+			t.Errorf("customer totals: %d orders, %v spent, last %q", c.OrdersCount, c.TotalSpent, c.LastOrderDate)
 		}
 	}
 	one, err := s.Get(ctx, tid, pair[0].ID)
