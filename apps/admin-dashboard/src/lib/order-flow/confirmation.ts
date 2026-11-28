@@ -100,8 +100,8 @@ export function expireConfirmations(now = Date.now()) {
       continue
     }
     if (c.state === 'waiting_reply' && hours >= r.replyHours) {
-      set(o, 'no_reply', `فشل التأكيد التلقائي: لم يرد العميل خلال ${r.replyHours} ساعة`)
-      notify.warning('فشل التأكيد التلقائي', { description: `${o.orderNumber}: لم يرد العميل خلال ${r.replyHours} ساعة`, group: 'wa-no-reply' })
+      set(o, 'no_reply', `فشل التأكيد: لم يرد العميل خلال ${r.replyHours} ساعة`)
+      notify.warning('فشل التأكيد', { description: `${o.orderNumber}: لم يرد العميل خلال ${r.replyHours} ساعة`, group: 'wa-no-reply' })
     }
   }
 }

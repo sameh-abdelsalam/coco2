@@ -13,19 +13,19 @@ var DeliveryStatusLabels = map[string]string{
 	"partial_return":        "مرتجع جزئي",
 	"full_return":           "مرتجع كامل",
 	"exchanged":             "تم الاستبدال",
-	"lost":                  "شحنة مفقودة أو تالفة",
+	"lost":                  "مفقودة أو تالفة",
 }
 
 // Labels of the shown statuses, same as STATUS_VIEW_LABELS in order-statuses.ts.
 var StatusViewLabels = map[string]string{
 	"new":                   "جديد",
-	"awaiting_confirmation": "قيد التأكيد التلقائي",
-	"confirmation_failed":   "فشل التأكيد التلقائي",
-	"payment_failed":        "فشل الدفع الإلكتروني من المتجر",
+	"awaiting_confirmation": "قيد التأكيد",
+	"confirmation_failed":   "فشل التأكيد",
+	"payment_failed":        "فشل التحويل",
 	"confirmed_manual":      "تم التأكيد يدويًا",
 	"confirmed_auto":        "تم التأكيد تلقائيًا",
-	"cancelled_manual":      "إلغاء يدوي قبل الشحن",
-	"cancelled_auto":        "إلغاء تلقائي قبل الشحن",
+	"cancelled_manual":      "ملغي يدويًا",
+	"cancelled_auto":        "ملغي تلقائيًا",
 	"processing":            "قيد التجهيز",
 	"shipped":               "تم الشحن",
 	"delivered":             "تم التوصيل",
@@ -33,13 +33,13 @@ var StatusViewLabels = map[string]string{
 	"full_return":           "مرتجع كامل",
 	"partial_return":        "مرتجع جزئي",
 	"exchanged":             "تم الاستبدال",
-	"lost":                  "شحنة مفقودة أو تالفة",
+	"lost":                  "مفقودة أو تالفة",
 }
 
 // OrderStatusView is the status shown for an order, same as orderStatusView in order-statuses.ts:
 // confirmed and cancelled split by who did it; a new order whose transfer failed or whose
 // WhatsApp confirmation got no reply shows its own failure status, and one whose message went out
-// and waits for the customer's answer shows "قيد التأكيد التلقائي".
+// and waits for the customer's answer shows "قيد التأكيد".
 func OrderStatusView(o FullOrder) string {
 	switch o.DeliveryStatus {
 	case "new":

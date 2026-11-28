@@ -9,14 +9,14 @@ import (
 )
 
 var PaymentStatusLabels = map[string]string{
-	"unpaid":                "الدفع عند الاستلام",
-	"awaiting_transfer":     "في انتظار التحويل من المتجر",
-	"awaiting_confirmation": "جارٍ التحقق من تحويل المتجر",
+	"unpaid":                "عند الاستلام",
+	"awaiting_transfer":     "انتظار التحويل",
+	"awaiting_confirmation": "فحص التحويل",
 	"partially_paid":        "مدفوع جزئيًا",
 	"paid":                  "مدفوع بالكامل",
-	"collected_by_courier":  "تم التحصيل عبر المندوب",
-	"payment_issue":         "فشل الدفع من المتجر",
-	"refunded":              "تم استرداد المبلغ للعميل",
+	"collected_by_courier":  "حصّله المندوب",
+	"payment_issue":         "فشل التحويل",
+	"refunded":              "تم رد المبلغ",
 }
 
 // Labels of the money movements, same as MONEY_KIND_LABELS in the dashboard's ledger.ts.

@@ -259,7 +259,7 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 				return err
 			}
 		case c.State == "waiting_reply" && hours >= float64(cs.ReplyHours):
-			st.setConfirmation("no_reply", fmt.Sprintf("فشل التأكيد التلقائي: لم يرد العميل خلال %d ساعة", cs.ReplyHours), nil)
+			st.setConfirmation("no_reply", fmt.Sprintf("فشل التأكيد: لم يرد العميل خلال %d ساعة", cs.ReplyHours), nil)
 		default:
 			continue
 		}

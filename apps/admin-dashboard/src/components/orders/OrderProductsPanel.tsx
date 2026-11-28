@@ -1,15 +1,15 @@
-import { Package } from 'lucide-react';
+import { Package, StickyNote } from 'lucide-react';
 import type { FullOrder } from '@/types';
-import { VariantTag } from '@/components/data-table';
+import { StatusNote, VariantTag } from '@/components/data-table';
 
 const PRODUCT_COLUMNS = ['الصورة', 'المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي'];
 const GRID = 'grid grid-cols-[4rem_2fr_1fr_1fr_1fr_1fr] gap-x-4';
 
 /**
- * Products of an order: one line per item, then the order notes below the list. In the table the
- * notes are centered like every accordion; on the order page (`notesRight`) they sit on the right.
+ * Products of an order: one line per item, then the order notes below the list, as a colored
+ * note on the right (owner, 2026-11-28).
  */
-export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; notesRight?: boolean }) {
+export function OrderProductsPanel({ order }: { order: FullOrder }) {
   return (
     <div className="motion-enter w-full text-xs text-center">
       {/* Same layout as the other accordions: labels on top, values below, spread over the full width */}
@@ -36,11 +36,12 @@ export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; no
       ))}
       {!order.items?.length && <p className="py-2 text-[#737373]">لا توجد تفاصيل منتجات</p>}
       {/* Notes sit under the product list, not inside its grid */}
-      <div className={notesRight ? 'mt-3 text-right' : 'mt-3'}>
-        <span className="block text-[11px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#0F9D58]/30">ملاحظات الطلب</span>
-        <p className="mt-0.5 font-bold text-[#333333] whitespace-pre-line break-words">
-          {order.notes || <span className="font-normal text-[#737373]">لا توجد ملاحظات</span>}
-        </p>
+      <div className="mt-3">
+        {order.notes?.trim() ? (
+          <StatusNote tone="waiting" icon={StickyNote} text={`ملاحظات الطلب: ${order.notes.trim()}`} />
+        ) : (
+          <StatusNote tone="neutral" icon={StickyNote} text="لا توجد ملاحظات على هذا الطلب." />
+        )}
       </div>
     </div>
   );

@@ -120,6 +120,13 @@ body {
   background: transparent !important;
 }
 
+/* Data tables: the free width is shared out equally between the columns, so every column
+   gets the same space around its content (owner, 2026-11-28). Without it the browser gives
+   wide columns (statuses) large gaps and leaves narrow ones tight. Columns stay content-sized. */
+table.even-cols > thead > tr > th {
+  width: 1%;
+}
+
 /* GLOBAL DEFAULT FONT CONFIGURATION */
 html,
 body,

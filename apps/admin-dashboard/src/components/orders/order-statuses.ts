@@ -20,7 +20,7 @@ export const DELIVERY_STATUS_LABELS: Record<DeliveryStatusId, string> = {
   partial_return: 'مرتجع جزئي',
   full_return: 'مرتجع كامل',
   exchanged: 'تم الاستبدال',
-  lost: 'شحنة مفقودة أو تالفة',
+  lost: 'مفقودة أو تالفة',
 };
 
 export const deliveryLabel = (id: DeliveryStatusId) => DELIVERY_STATUS_LABELS[id] ?? id;
@@ -28,13 +28,13 @@ export const deliveryLabel = (id: DeliveryStatusId) => DELIVERY_STATUS_LABELS[id
 /** Labels of the statuses shown in tables, tabs and filters, in display order. */
 export const STATUS_VIEW_LABELS: Record<OrderStatusViewId, string> = {
   new: 'جديد',
-  awaiting_confirmation: 'قيد التأكيد التلقائي',
-  confirmation_failed: 'فشل التأكيد التلقائي',
-  payment_failed: 'فشل الدفع الإلكتروني من المتجر',
+  awaiting_confirmation: 'قيد التأكيد',
+  confirmation_failed: 'فشل التأكيد',
+  payment_failed: 'فشل التحويل',
   confirmed_manual: 'تم التأكيد يدويًا',
   confirmed_auto: 'تم التأكيد تلقائيًا',
-  cancelled_manual: 'إلغاء يدوي قبل الشحن',
-  cancelled_auto: 'إلغاء تلقائي قبل الشحن',
+  cancelled_manual: 'ملغي يدويًا',
+  cancelled_auto: 'ملغي تلقائيًا',
   processing: 'قيد التجهيز',
   shipped: 'تم الشحن',
   delivered: 'تم التوصيل',
@@ -42,14 +42,14 @@ export const STATUS_VIEW_LABELS: Record<OrderStatusViewId, string> = {
   full_return: 'مرتجع كامل',
   partial_return: 'مرتجع جزئي',
   exchanged: 'تم الاستبدال',
-  lost: 'شحنة مفقودة أو تالفة',
+  lost: 'مفقودة أو تالفة',
 };
 
 /**
  * The status shown for an order. Confirmed and cancelled are one stored status each, split here
  * by who did it; a new order whose WhatsApp confirmation got no reply, or whose wallet transfer
  * did not arrive in time, shows its own failure status, and one whose message went out and waits
- * for the customer's answer shows "قيد التأكيد التلقائي" (its own tab: who has not answered yet).
+ * for the customer's answer shows "قيد التأكيد" (its own tab: who has not answered yet).
  */
 export function orderStatusView(o: FullOrder): OrderStatusViewId {
   switch (o.deliveryStatus) {
@@ -77,7 +77,7 @@ const VIEW_IDS = Object.keys(STATUS_VIEW_LABELS) as OrderStatusViewId[];
 export const ORDER_STATUS_DEFINITIONS: OrderStatusDef[] = [
   { id: 'all', label: 'الكل' },
   { id: 'needs_action', label: 'تحتاج تدخّلك' },
-  { id: 'waiting_payment', label: 'في انتظار التحويل من المتجر' },
+  { id: 'waiting_payment', label: 'انتظار التحويل' },
   ...VIEW_IDS.map((id) => ({ id, label: STATUS_VIEW_LABELS[id] })),
 ];
 

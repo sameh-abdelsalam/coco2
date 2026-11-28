@@ -24,7 +24,7 @@
 
 ### 2.2 Orders & State Machine (`lib/order-flow/`)
 - **Stored Delivery Statuses (`DeliveryStatusId`):** `new`, `confirmed`, `processing`, `shipped`, `delivered`, `cancelled_before_ship`, `delivery_refused`, `partial_return`, `full_return`, `exchanged`, `lost`.
-- **Derived Shown Statuses (`OrderStatusViewId`):** Splits `confirmed` into `confirmed_manual` / `confirmed_auto` (`confirmedBy`) and `cancelled_before_ship` into `cancelled_manual` / `cancelled_auto` (`cancelledBy`), and surfaces `awaiting_confirmation` (قيد التأكيد التلقائي, `confirmation.state === 'waiting_reply'`), `confirmation_failed` (`confirmation.state === 'no_reply'`) and `payment_failed` (`transfer.state === 'failed'`) for `new` orders.
+- **Derived Shown Statuses (`OrderStatusViewId`):** Splits `confirmed` into `confirmed_manual` / `confirmed_auto` (`confirmedBy`) and `cancelled_before_ship` into `cancelled_manual` / `cancelled_auto` (`cancelledBy`), and surfaces `awaiting_confirmation` (قيد التأكيد, `confirmation.state === 'waiting_reply'`), `confirmation_failed` (`confirmation.state === 'no_reply'`) and `payment_failed` (`transfer.state === 'failed'`) for `new` orders.
 - **Computed Tabs:** `all`, `needs_action` (driven by `needsActionReason`), and `waiting_payment` (`awaiting_transfer` or `awaiting_confirmation`).
 - **Allowed Actions (`rules.ts` & `engine.ts`):** `confirm`, `send_confirmation`, `process`, `ship`, `deliver`, `cancel`, `refuse`, `return`, `exchange`, `lost`, `reopen`, `confirm_transfer`, `remind_transfer`, `switch_cod`, `refund`, `compensation`.
 - **Bulk Operations:** Bulk status change (`confirm`, `send_confirmation`, `remind_transfer`, `process`, `deliver`, `cancel`) and bulk shipping (`ship`), returning per-order success/skip reasons.

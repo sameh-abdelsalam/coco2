@@ -51,7 +51,8 @@ fixture (`services/api/testdata/orders.json`, 38 orders). Changes in sample mode
   (`ar-EG-u-nu-latn` or `en-US` for every date and number). Other fonts (Thmanyah, Bricolage) are deleted.
 - Colors after several trials: white page and white sidebar, brand green `#0F9D58`, light green
   highlights, borders `#C8C8C8`, text `#333333`; success statuses their own green; needs-attention amber.
-  Cards stand out by a clear shadow; tables have no side borders.
+  Cards stand out by a clear shadow; tables have no side borders,
+  and their columns share the free width equally (`even-cols`), so the spacing is even.
 - Every rounded corner is 7px. Text sizes are Tailwind's own.
 - Every accordion and in-place panel opens and closes smoothly (`AccordionRow` for table rows,
   `Collapse` for the rest: filters panel, store settings sections, option blocks).
@@ -122,7 +123,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Statuses: stored `DeliveryStatusId` (new, confirmed, processing, shipped, delivered, cancelled
   before shipping, refused, partial return, full return, exchanged, lost); the shown status
   (`orderStatusView`) splits confirmed and cancelled into manual and automatic, and shows
-  قيد التأكيد التلقائي, فشل التأكيد التلقائي and فشل الدفع الإلكتروني from the store for new orders.
+  قيد التأكيد, فشل التأكيد and فشل التحويل for new orders.
   Payment status is computed from the ledger (`src/lib/payment-status.ts`).
 - Steps (`rules.ts`), each in its floating window: confirm, send the WhatsApp confirmation, start
   preparing, hand to a carrier, delivered (full or a lower amount), cancel before shipping, refusal /

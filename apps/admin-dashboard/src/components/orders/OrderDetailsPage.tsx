@@ -130,7 +130,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
         <div className="lg:col-span-2 space-y-3">
           <Step title="المنتجات" hint="ما طلبه العميل، وملاحظات الطلب.">
-            <OrderProductsPanel order={order} notesRight />
+            <OrderProductsPanel order={order} />
           </Step>
 
           <Step title="الدفع" hint="كل مبلغ دخل أو خرج لهذا الطلب، وحالة الدفع محسوبة منه تلقائيًا.">
