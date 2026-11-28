@@ -20,6 +20,7 @@ import { CART_STATUSES, abandonedCartsStore, remoteCarts, type AbandonedCart, ty
 import { deleteRecords, reportFailure } from '@/lib/api/records';
 import { CART_CSV_COLUMNS, getCartId, inPeriod, matchesCart, type PeriodId } from './carts-config';
 import { CartsSummary } from './CartsSummary';
+import { CartsInsights } from './CartsInsights';
 import { CartRow } from './CartRow';
 import { RecoveryMessagesCard } from './RecoveryMessagesCard';
 
@@ -50,7 +51,11 @@ export const AbandonedCartsPage: React.FC = () => {
     setSearchQuery('');
   };
 
-  const filtered = useMemo(() => periodCarts.filter((c) => (activeTab === ATTENTION_TAB ? !!cartAttention(c) : true) && matchesCart(c, activeTab === ATTENTION_TAB ? 'all' : activeTab, searchQuery)), [periodCarts, activeTab, searchQuery]);
+  // Carts still waiting are listed by follow-up score (worth a call first); the rest by last activity.
+  const filtered = useMemo(() => {
+    const list = periodCarts.filter((c) => (activeTab === ATTENTION_TAB ? !!cartAttention(c) : true) && matchesCart(c, activeTab === ATTENTION_TAB ? 'all' : activeTab, searchQuery));
+    return activeTab === 'abandoned' || activeTab === ATTENTION_TAB ? [...list].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)) : list;
+  }, [periodCarts, activeTab, searchQuery]);
 
   const selection = useRowSelection({ pageRows: filtered, availableRows: filtered, getId: getCartId });
 
@@ -90,7 +95,7 @@ export const AbandonedCartsPage: React.FC = () => {
               <th className="py-3 px-1 text-center">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل السلات" />
               </th>
-              {['العميل', 'الموبايل', 'القيمة', 'المصدر', 'آخر نشاط', 'الحالة', 'إجراءات'].map((h) => (
+              {['العميل', 'الموبايل', 'القيمة', 'وصل إلى', 'المصدر', 'الأولوية', 'آخر نشاط', 'الرسائل', 'الحالة', 'إجراءات'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-bold leading-tight">
                   {h}
                 </th>
@@ -100,7 +105,7 @@ export const AbandonedCartsPage: React.FC = () => {
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-[#555555]">
+                <td colSpan={11} className="py-12 text-center text-[#555555]">
                   لا توجد سلات متروكة في هذه الفترة.
                 </td>
               </tr>
@@ -115,13 +120,15 @@ export const AbandonedCartsPage: React.FC = () => {
                   onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
                   onDelete={() => setDeleting(c)}
                 />
-                {activeTab === ATTENTION_TAB && <AttentionStrip reason={cartAttention(c)} colSpan={8} />}
+                {activeTab === ATTENTION_TAB && <AttentionStrip reason={cartAttention(c)} colSpan={11} />}
                 </React.Fragment>
               ))
             )}
           </tbody>
         </table>
       </div>
+
+      <CartsInsights carts={periodCarts} />
 
       <RecoveryMessagesCard />
 

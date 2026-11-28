@@ -4,10 +4,10 @@ import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
 import { SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
-import { cartValue, type AbandonedCart } from '@/lib/abandoned-carts-store';
+import { CART_STEPS, cartValue, type AbandonedCart } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
 import { whatsappLink } from '@/lib/phone';
-import { activityLabel, statusOf } from './carts-config';
+import { activityLabel, scoreColor, sourceLabel, statusOf } from './carts-config';
 
 type Props = {
   c: AbandonedCart;
@@ -49,8 +49,16 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] transition-transform duration-200', expanded && 'rotate-180 text-[#0F9D58]')} />
           </button>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#555555]">{c.source ?? 'غير معروف'}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555]">{c.step ? CART_STEPS[c.step] : '-'}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555]" title={c.attribution?.campaign ? `الحملة: ${c.attribution.campaign}` : undefined}>
+          {sourceLabel(c)}
+          {c.attribution?.campaign && <span className="block text-[10px] text-[#737373]">{c.attribution.campaign}</span>}
+        </td>
+        <td className={cn('py-3 px-1.5 align-middle font-bold', scoreColor(c.score ?? 0))} title="الأولوية من 100: نسبة استلام العميل وقيمة السلة ومرحلة توقفه">
+          {c.score ?? '-'}
+        </td>
         <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{activityLabel(c.lastActivity)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555]">{c.messagesSent ?? 0}</td>
         <td className={cn('py-3 px-1.5 align-middle font-bold leading-tight', st.color)}>{st.label}</td>
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           <div className="inline-flex items-center gap-1">
@@ -76,7 +84,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
           </div>
         </td>
       </tr>
-      <AccordionRow open={expanded} colSpan={8} className="bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]">
+      <AccordionRow open={expanded} colSpan={11} className="bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]">
         <div className="w-0 min-w-full">
           <div className="motion-enter w-full text-xs text-center">
             <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
@@ -96,6 +104,8 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             {c.orderNumber && (
               <p className="mt-2 text-[#555555]">
                 تحوّلت إلى الطلب <span className="font-bold font-mono text-[#333333]">{c.orderNumber}</span>
+                {!!c.recoveredTotal && <> بقيمة <span className="font-bold text-[#0B5E3B]">{money(c.recoveredTotal / 100)}</span></>}
+                {c.couponCode && <> باستخدام كود الخصم <span className="font-mono" dir="ltr">{c.couponCode}</span></>}
               </p>
             )}
           </div>

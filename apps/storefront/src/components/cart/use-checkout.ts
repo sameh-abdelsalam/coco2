@@ -22,8 +22,8 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const depositEnabled = !!config?.deposit.enabled;
 
   const [step, setStep] = useState<Step>(initialStep);
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [fullName, setFullName] = useState(cart?.customerName || '');
+  const [phone, setPhone] = useState(cart?.customerPhone || '');
   const [address, setAddress] = useState('');
   const [governorate, setGovernorateState] = useState(cart?.governorate || '');
   const [area, setAreaState] = useState(cart?.area || '');
@@ -46,6 +46,19 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart?.id]);
 
+  // Name and phone reach the cart as soon as the phone is valid, so a customer who leaves before
+  // pressing any button still shows in the abandoned carts and can get the recovery message.
+  useEffect(() => {
+    if (!cart || !validateEgyptianPhone(phone).isValid) return;
+    if (cart.customerPhone === phone.trim() && cart.customerName === fullName.trim()) return;
+    const t = window.setTimeout(() => {
+      patchCart({ customerName: fullName.trim(), customerPhone: phone.trim(), step: 'details' }).catch(() => undefined);
+    }, 800);
+    return () => window.clearTimeout(t);
+    // Only the typed details matter here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone, fullName]);
+
   /** Runs a cart change and turns a failure into the step's error message. */
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -66,7 +79,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     setGovernorateState(name);
     setAreaState('');
     setFieldErrors((e) => ({ ...e, governorate: '' }));
-    if (governorates.some((g) => g.name === name)) run(() => patchCart({ governorate: name, area: '' }));
+    if (governorates.some((g) => g.name === name)) run(() => patchCart({ governorate: name, area: '', step: 'shipping' }));
   };
 
   const setArea = (name: string) => {
@@ -91,7 +104,10 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const removeCoupon = () => run(() => patchCart({ coupon: '' }));
 
   const goToDelivery = () => {
-    if (cart && cart.items.length > 0) setStep(2);
+    if (cart && cart.items.length > 0) {
+      setStep(2);
+      patchCart({ step: 'details' }).catch(() => undefined);
+    }
   };
 
   const validateDelivery = (): boolean => {
@@ -110,7 +126,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     if (!validateDelivery()) return;
     setStep(3);
     // Name and phone reach the cart, so an unfinished order can be followed up from the dashboard.
-    patchCart({ customerName: fullName.trim(), customerPhone: phone.trim() }).catch(() => undefined);
+    patchCart({ customerName: fullName.trim(), customerPhone: phone.trim(), step: 'payment' }).catch(() => undefined);
   };
 
   const submitOrder = async () => {

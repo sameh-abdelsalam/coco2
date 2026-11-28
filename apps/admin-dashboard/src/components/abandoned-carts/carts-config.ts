@@ -1,7 +1,7 @@
 import type { DateRange } from 'react-day-picker';
 import { cn } from 'cn';
 import type { CsvColumn } from '@/components/data-table';
-import { CART_STATUSES, cartValue, type AbandonedCart, type CartStatus } from '@/lib/abandoned-carts-store';
+import { CART_STATUSES, CART_STEPS, cartValue, type AbandonedCart, type CartStatus } from '@/lib/abandoned-carts-store';
 import { numberMatches } from '@/lib/record-numbers';
 
 export const getCartId = (c: AbandonedCart) => c.id;
@@ -45,14 +45,28 @@ export const CART_CSV_COLUMNS: CsvColumn<AbandonedCart>[] = [
   { header: 'العميل', value: (c) => c.customerName },
   { header: 'الموبايل', value: (c) => c.phone },
   { header: 'القيمة', value: (c) => cartValue(c) },
-  { header: 'المصدر', value: (c) => c.source ?? '' },
+  { header: 'المصدر', value: (c) => sourceLabel(c) },
+  { header: 'الحملة', value: (c) => c.attribution?.campaign ?? '' },
+  { header: 'وصل إلى', value: (c) => (c.step ? CART_STEPS[c.step] : '') },
+  { header: 'الأولوية', value: (c) => c.score ?? '' },
+  { header: 'الرسائل المرسلة', value: (c) => c.messagesSent ?? 0 },
   { header: 'آخر نشاط', value: (c) => activityLabel(c.lastActivity) },
   { header: 'الحالة', value: (c) => statusOf(c.status).label },
 ];
 
+/** Order source ids (from the visit's ad) in the merchant's words. */
+const SOURCE_LABELS: Record<string, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات', whatsapp: 'واتساب', direct: 'بدون إعلان' };
+export const sourceLabel = (c: AbandonedCart) => (c.source ? SOURCE_LABELS[c.source] ?? c.source : 'بدون إعلان');
+
+/** The follow-up score's color: green worth a call, amber maybe, grey low. */
+export const scoreColor = (score: number) => (score >= 70 ? 'text-[#15803D]' : score >= 40 ? 'text-amber-700' : 'text-[#737373]');
+
 /** Default recovery texts, used when the merchant leaves a message empty. */
 export const DEFAULT_FIRST = 'مرحبًا {name}، لاحظنا أنك تركت منتجات في سلتك في {store}. أكمل طلبك من هنا: {link}';
 export const DEFAULT_SECOND = 'مرحبًا {name}، ما زالت منتجاتك محجوزة لك في {store}. أكمل طلبك الآن: {link}';
+export const DEFAULT_THIRD = 'مرحبًا {name}، هذه آخر رسالة عن سلتك في {store}. منتجاتك ما زالت في انتظارك: {link}';
+export const DEFAULT_TEXTS = [DEFAULT_FIRST, DEFAULT_SECOND, DEFAULT_THIRD];
+export const MESSAGE_TITLES = ['الرسالة الأولى', 'الرسالة الثانية', 'الرسالة الثالثة'];
 
 /** A period or coupon chip, filled green when chosen. */
 export const chipCls = (active: boolean) =>

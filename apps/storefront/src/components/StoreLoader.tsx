@@ -4,6 +4,7 @@ import { findStore, hasStoreKey, KokoError } from '../koko/client';
 import { bySlug, storeSlug } from '../koko/paths';
 import { loadStoreData, storeConfig } from '../koko/store-data';
 import { restoreCart } from '../services/cartService';
+import { captureAttribution } from '../koko/attribution';
 import { SplashScreen } from './SplashScreen';
 
 type State =
@@ -29,6 +30,7 @@ export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children 
       } else if (!hasStoreKey()) {
         return setState({ kind: 'error', message: 'مفتاح المتجر غير مضبوط في إعدادات النشر.' });
       }
+      captureAttribution();
       await loadStoreData();
       const store = storeConfig()?.store;
       if (store && !store.active) return setState({ kind: 'closed', name: store.name });

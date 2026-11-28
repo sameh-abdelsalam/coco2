@@ -97,3 +97,8 @@ Real platform keys are tried by the owner; until then the log shows each platfor
   (`apps/storefront`: save name and phone when the phone is valid, save the step, keep the visit
   source, `?cart=<token>` restores the cart and form) and dashboard (recovery settings card with
   every option, table columns score/step/source, stats report from `GET /admin/carts/stats`).
+- 2026-11-28: C2 done and committed. Store: `koko/attribution.ts` (visit source, 30 days, browser
+  ids), name and phone saved when the phone is valid, steps saved, `?cart=<token>` restores the cart
+  and form. Dashboard: `RecoveryMessagesCard` + `RecoveryOptions` + `RecoveryMessageBlock` (every
+  option), table columns step/source/score/messages, abandoned tab sorted by score, `CartsInsights`
+  (why customers leave). Next: A1 ads backend (`internal/ads`, migration 0028).
