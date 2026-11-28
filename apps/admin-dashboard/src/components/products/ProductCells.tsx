@@ -22,7 +22,7 @@ export const ProductThumb: React.FC<{ src?: string; alt: string }> = ({ src, alt
   src ? (
     <img src={src} alt={alt} className="w-9 h-9 rounded-icon object-cover border border-[#E6E6E6] mx-auto" />
   ) : (
-    <div className="w-9 h-9 rounded-icon bg-[#F3EEFF] border border-[#E6E6E6] flex items-center justify-center mx-auto" aria-hidden="true">
+    <div className="w-9 h-9 rounded-icon bg-[#EEEBFF] border border-[#E6E6E6] flex items-center justify-center mx-auto" aria-hidden="true">
       <Package className="w-4 h-4 text-[#737373]" />
     </div>
   );

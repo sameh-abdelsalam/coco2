@@ -7,7 +7,7 @@ import { PERIOD_PRESETS } from './orders-list-config';
 const chipClass = (active: boolean) =>
   cn(
     'px-2.5 py-1 text-xs font-bold rounded-control transition cursor-pointer',
-    active ? 'bg-[#5B21D9] text-white border border-[#5B21D9] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#E6E6E6]',
+    active ? 'bg-[#3A0CF0] text-white border border-[#3A0CF0] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#E6E6E6]',
   );
 
 /** Options panel of the orders period filter: preset chips plus a custom range in the floating calendar. */

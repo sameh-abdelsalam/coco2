@@ -101,7 +101,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
             type="button"
             onClick={begin}
             disabled={busy}
-            className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#5B21D9] text-white hover:bg-[#4A12B8] text-sm font-bold cursor-pointer disabled:opacity-60"
+            className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#3A0CF0] text-white hover:bg-[#2A06C4] text-sm font-bold cursor-pointer disabled:opacity-60"
           >
             {busy ? <DotsSpinner /> : <Smartphone className="w-4 h-4" />}
             ابدأ الربط
@@ -135,12 +135,12 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
                 type="button"
                 onClick={confirm}
                 disabled={busy}
-                className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#5B21D9] text-white hover:bg-[#4A12B8] text-sm font-bold cursor-pointer disabled:opacity-60"
+                className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#3A0CF0] text-white hover:bg-[#2A06C4] text-sm font-bold cursor-pointer disabled:opacity-60"
               >
                 {busy && <DotsSpinner />}
                 تأكيد الربط
               </button>
-              <button type="button" onClick={() => setLink(null)} disabled={busy} className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#E6E6E6] text-[#333333] hover:bg-[#F3EEFF] text-sm font-bold cursor-pointer">
+              <button type="button" onClick={() => setLink(null)} disabled={busy} className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#E6E6E6] text-[#333333] hover:bg-[#EEEBFF] text-sm font-bold cursor-pointer">
                 إلغاء
               </button>
             </div>

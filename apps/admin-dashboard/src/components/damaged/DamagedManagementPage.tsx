@@ -111,7 +111,7 @@ export const DamagedManagementPage: React.FC = () => {
           <Stat label="إجمالي الخسارة" value={money(totalLoss)} tone="text-rose-600" />
           <Stat label="القطع التالفة" value={pieces} />
           <Stat label="بانتظار القرار" value={pending.length} tone="text-amber-600" />
-          <Stat label="أُصلحت أو عُوّضت" value={recovered.length} tone="text-[#4A12B8]" />
+          <Stat label="أُصلحت أو عُوّضت" value={recovered.length} tone="text-[#2A06C4]" />
         </div>
       </section>
 
@@ -132,7 +132,7 @@ export const DamagedManagementPage: React.FC = () => {
       <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F3EEFF] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
+            <tr className="bg-[#EEEBFF] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل التوالف في هذه الصفحة" />
               </th>

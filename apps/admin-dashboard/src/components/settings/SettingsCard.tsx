@@ -15,10 +15,10 @@ export const SettingsCard: React.FC<{ n?: number; title: string; hint?: string; 
   children,
 }) => (
   <section className={cn('motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4', className)}>
-    <header className="flex items-start justify-between gap-3 pb-2 border-b border-[#5B21D9]/30">
+    <header className="flex items-start justify-between gap-3 pb-2 border-b border-[#3A0CF0]/30">
       <div className="flex items-start gap-3">
         {n !== undefined && (
-          <span className="w-8 h-8 shrink-0 rounded-icon bg-[#5B21D9] text-white text-sm font-bold flex items-center justify-center">{n}</span>
+          <span className="w-8 h-8 shrink-0 rounded-icon bg-[#3A0CF0] text-white text-sm font-bold flex items-center justify-center">{n}</span>
         )}
         <div>
           <h2 className="text-sm sm:text-base font-bold text-[#333333]">{title}</h2>

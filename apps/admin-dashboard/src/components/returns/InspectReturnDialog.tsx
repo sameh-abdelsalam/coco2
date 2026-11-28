@@ -36,7 +36,7 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
 
   return (
     <>
-      <header className="p-4 border-b border-[#E6E6E6] bg-[#F3EEFF] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[#E6E6E6] bg-[#EEEBFF] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">استلام القطع المرتجعة وفحصها</h3>
           <p className="text-[12.5px] text-[#555555] font-mono">{c.orderNumber}</p>
@@ -65,7 +65,7 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
                   onClick={() => setItems((prev) => prev.map((x, j) => (j === k ? { ...x, condition: cnd } : x)))}
                   className={cn(
                     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-                    i.condition === cnd ? (cnd === 'good' ? 'bg-[#5B21D9] text-white border-transparent' : 'bg-rose-600 text-white border-transparent') : 'bg-white text-[#333333] border-[#E6E6E6]',
+                    i.condition === cnd ? (cnd === 'good' ? 'bg-[#3A0CF0] text-white border-transparent' : 'bg-rose-600 text-white border-transparent') : 'bg-white text-[#333333] border-[#E6E6E6]',
                   )}
                 >
                   {CONDITION_LABELS[cnd]}
@@ -80,11 +80,11 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
           </Field>
         )}
       </div>
-      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#F3EEFF] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EEEBFF] flex justify-between gap-2">
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#5B21D9] text-white hover:bg-[#4A12B8] cursor-pointer">
+        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#3A0CF0] text-white hover:bg-[#2A06C4] cursor-pointer">
           تأكيد الاستلام
         </button>
       </footer>

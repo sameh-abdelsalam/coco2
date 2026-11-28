@@ -13,9 +13,9 @@ const SOURCE_STYLES: Record<string, SourceStyle> = {
   meta: { Icon: SiMeta, iconColor: 'text-[#0081FB]', hover: 'hover:bg-blue-50 hover:border-blue-400' },
   tiktok: { Icon: SiTiktok, iconColor: 'text-[#000000]', hover: 'hover:bg-slate-100 hover:border-[#333333]' },
   google: { Icon: SiGoogle, iconColor: 'text-[#EA4335]', hover: 'hover:bg-red-50 hover:border-red-400' },
-  whatsapp: { Icon: SiWhatsapp, iconColor: 'text-[#25D366]', hover: 'hover:bg-emerald-50 hover:border-[#5B21D9]' },
+  whatsapp: { Icon: SiWhatsapp, iconColor: 'text-[#25D366]', hover: 'hover:bg-emerald-50 hover:border-[#3A0CF0]' },
   snapchat: { Icon: SiSnapchat, iconColor: 'text-[#FFFC00]', hover: 'hover:bg-yellow-50 hover:border-yellow-400' },
-  direct: { Icon: Store, iconColor: 'text-[#5B21D9]', hover: 'hover:bg-emerald-50 hover:border-[#5B21D9]' },
+  direct: { Icon: Store, iconColor: 'text-[#3A0CF0]', hover: 'hover:bg-emerald-50 hover:border-[#3A0CF0]' },
 };
 
 /** Small tile with the brand icon of the channel an order came from (label shown as a tooltip). */
@@ -24,7 +24,7 @@ export function OrderSourceIcon({ source, label }: { source: string; label: stri
   return (
     <div
       title={label}
-      className={`w-7 h-7 rounded-icon bg-[#F3EEFF] border border-[#E6E6E6] ${hover} flex items-center justify-center mx-auto transition cursor-default shadow-2xs`}
+      className={`w-7 h-7 rounded-icon bg-[#EEEBFF] border border-[#E6E6E6] ${hover} flex items-center justify-center mx-auto transition cursor-default shadow-2xs`}
     >
       <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
     </div>

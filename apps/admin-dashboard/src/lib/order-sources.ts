@@ -15,7 +15,7 @@ export const ORDER_CHANNEL_LABELS: Record<OrderChannel, string> = {
 export type AdSourceId = 'direct' | 'meta' | 'tiktok' | 'google' | 'snapchat' | 'whatsapp'
 
 export const AD_SOURCES: { id: AdSourceId; label: string; color: string }[] = [
-  { id: 'direct', label: 'بدون إعلان', color: 'bg-[#F3EEFF] text-[#4A12B8] border-[#5B21D9]/30' },
+  { id: 'direct', label: 'بدون إعلان', color: 'bg-[#EEEBFF] text-[#2A06C4] border-[#3A0CF0]/30' },
   { id: 'meta', label: 'Meta Ads', color: 'bg-blue-50 text-blue-700 border-blue-200' },
   { id: 'tiktok', label: 'TikTok Ads', color: 'bg-stone-100 text-stone-900 border-stone-300' },
   { id: 'google', label: 'Google Ads', color: 'bg-amber-50 text-amber-800 border-amber-200' },

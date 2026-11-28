@@ -57,7 +57,7 @@ export function ShippingBillingSection({
       )}
 
       {billing.mode === 'invoice' && (
-        <div className="flex flex-wrap items-center gap-3 rounded-container bg-[#FAF7FF] border border-[#E6E6E6] p-3 max-w-2xl">
+        <div className="flex flex-wrap items-center gap-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6] p-3 max-w-2xl">
           <span className="text-xs text-[#333333]">
             مستحق للشركة منذ آخر سداد: <b>{formatMoney(billing.owed ?? 0)}</b>
           </span>

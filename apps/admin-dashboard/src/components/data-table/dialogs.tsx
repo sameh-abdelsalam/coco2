@@ -81,7 +81,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         <div
           className={cn(
             'w-9 h-9 rounded-icon flex items-center justify-center shrink-0',
-            destructive ? 'bg-rose-50 text-rose-600' : 'bg-[#F3EEFF] text-[#5B21D9]',
+            destructive ? 'bg-rose-50 text-rose-600' : 'bg-[#EEEBFF] text-[#3A0CF0]',
           )}
         >
           <AlertTriangle className="w-4 h-4" />
@@ -91,7 +91,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <div className="text-xs text-[#555555] leading-relaxed">{description}</div>
         </div>
       </div>
-      <div className="px-5 py-3 bg-[#F3EEFF] border-t border-[#E6E6E6] flex justify-start gap-2">
+      <div className="px-5 py-3 bg-[#EEEBFF] border-t border-[#E6E6E6] flex justify-start gap-2">
         <button
           type="button"
           autoFocus
@@ -99,7 +99,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           onClick={confirm}
           className={cn(
             'px-4 py-2 rounded-control text-xs font-bold text-white cursor-pointer',
-            destructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#5B21D9] hover:bg-[#4A12B8]',
+            destructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#3A0CF0] hover:bg-[#2A06C4]',
           )}
         >
           {confirmLabel}
@@ -108,7 +108,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           type="button"
           disabled={closing}
           onClick={onCancel}
-          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] hover:bg-[#F3EEFF] cursor-pointer"
+          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] hover:bg-[#EEEBFF] cursor-pointer"
         >
           إلغاء
         </button>
@@ -140,7 +140,7 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
       </div>
       <div className="p-5 space-y-2 max-h-72 overflow-y-auto text-xs">
         {result.succeeded.map((s) => (
-          <div key={s.id} className="flex items-center gap-2 text-[#4A12B8]">
+          <div key={s.id} className="flex items-center gap-2 text-[#2A06C4]">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span className="font-bold">{s.label}</span>
           </div>
@@ -153,12 +153,12 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
           </div>
         ))}
       </div>
-      <div className="px-5 py-3 bg-[#F3EEFF] border-t border-[#E6E6E6] flex justify-start">
+      <div className="px-5 py-3 bg-[#EEEBFF] border-t border-[#E6E6E6] flex justify-start">
         <button
           type="button"
           autoFocus
           onClick={onClose}
-          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] hover:bg-[#F3EEFF] cursor-pointer"
+          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] hover:bg-[#EEEBFF] cursor-pointer"
         >
           إغلاق
         </button>

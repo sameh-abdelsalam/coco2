@@ -32,7 +32,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
         />
       )}
       {w.lines.map((l, i) => (
-        <div key={i} className={cn('p-2.5 rounded-container border space-y-2', l.include ? 'bg-[#FAF7FF] border-[#5B21D9]/30' : 'bg-[#FAF7FF] border-[#E6E6E6]')}>
+        <div key={i} className={cn('p-2.5 rounded-container border space-y-2', l.include ? 'bg-[#F7F6FF] border-[#3A0CF0]/30' : 'bg-[#F7F6FF] border-[#E6E6E6]')}>
           <div className="grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_6rem_auto] gap-3 items-center">
             <input
               type="checkbox"
@@ -40,7 +40,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
               disabled={refusal}
               onChange={(e) => w.updateLine(i, { include: e.target.checked })}
               aria-label={`إرجاع ${l.name}`}
-              className="w-4 h-4 accent-[#5B21D9] cursor-pointer disabled:cursor-not-allowed"
+              className="w-4 h-4 accent-[#3A0CF0] cursor-pointer disabled:cursor-not-allowed"
             />
             <span className="text-xs">
               <span className="font-bold text-[#333333]">{l.name}</span>
@@ -53,7 +53,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
               disabled={!l.include || refusal}
               inputMode="numeric"
               aria-label={`الكمية الراجعة من ${l.name}`}
-              className={cn(smallInputCls, 'disabled:bg-[#F3EEFF]')}
+              className={cn(smallInputCls, 'disabled:bg-[#EEEBFF]')}
             />
             <div role="radiogroup" aria-label={`حالة ${l.name}`} className="flex flex-wrap gap-1">
               {conditions.map((cnd) => (
@@ -66,7 +66,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
                   onClick={() => w.updateLine(i, { condition: cnd })}
                   className={cn(
                     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-                    l.condition === cnd ? (cnd === 'good' ? 'bg-[#5B21D9] text-white border-transparent' : 'bg-rose-600 text-white border-transparent') : 'bg-white text-[#333333] border-[#E6E6E6]',
+                    l.condition === cnd ? (cnd === 'good' ? 'bg-[#3A0CF0] text-white border-transparent' : 'bg-rose-600 text-white border-transparent') : 'bg-white text-[#333333] border-[#E6E6E6]',
                   )}
                 >
                   {CONDITION_LABELS[cnd]}
@@ -78,7 +78,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
             <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
               <span className="text-[12.5px] font-bold text-[#555555] shrink-0">يُرسل بدلًا منها</span>
               <ReplacementPicker value={`${l.newName}${l.newVariant ? ` - ${l.newVariant}` : ''}`} onPick={(p) => w.updateLine(i, { newName: p.name, newVariant: p.variant, newPrice: p.price })} />
-              <span className={cn('text-[12.5px] font-bold shrink-0', l.newPrice > l.unitPrice ? 'text-amber-700' : l.newPrice < l.unitPrice ? 'text-[#4A12B8]' : 'text-[#555555]')}>
+              <span className={cn('text-[12.5px] font-bold shrink-0', l.newPrice > l.unitPrice ? 'text-amber-700' : l.newPrice < l.unitPrice ? 'text-[#2A06C4]' : 'text-[#555555]')}>
                 {l.newPrice === l.unitPrice ? 'نفس السعر' : l.newPrice > l.unitPrice ? `أغلى بمبلغ ${formatMoney((l.newPrice - l.unitPrice) * l.quantity)}` : `أرخص بمبلغ ${formatMoney((l.unitPrice - l.newPrice) * l.quantity)}`}
               </span>
             </div>

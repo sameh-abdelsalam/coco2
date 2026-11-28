@@ -11,7 +11,7 @@ export const balanceText = (balance: number) =>
   balance > 0 ? `مستحق للعميل: ${formatMoney(Math.abs(balance))}` : balance < 0 ? `مستحق على العميل: ${formatMoney(Math.abs(balance))}` : 'لا توجد مبالغ بين المتجر والعميل';
 
 export const balanceCls = (balance: number) =>
-  cn('rounded-container p-3 text-center text-sm font-bold', balance > 0 ? 'bg-amber-50 text-amber-800' : balance < 0 ? 'bg-rose-50 text-rose-700' : 'bg-[#F3EEFF] text-[#555555]');
+  cn('rounded-container p-3 text-center text-sm font-bold', balance > 0 ? 'bg-amber-50 text-amber-800' : balance < 0 ? 'bg-rose-50 text-rose-700' : 'bg-[#EEEBFF] text-[#555555]');
 
 /**
  * Step 4: the shipping cost and who pays it, money already paid, a surcharge for pieces the

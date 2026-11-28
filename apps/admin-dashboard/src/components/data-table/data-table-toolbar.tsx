@@ -29,7 +29,7 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder={searchPlaceholder}
-        className="w-full h-9 pr-10 pl-4 rounded-container bg-white border border-[#E6E6E6] text-xs text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#5B21D9] focus:ring-1 focus:ring-[#5B21D9] shadow-2xs"
+        className="w-full h-9 pr-10 pl-4 rounded-container bg-white border border-[#E6E6E6] text-xs text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#3A0CF0] focus:ring-1 focus:ring-[#3A0CF0] shadow-2xs"
       />
     </div>
     <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0 justify-end">
@@ -38,7 +38,7 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
         <button
           type="button"
           onClick={primaryAction.onClick}
-          className="w-full md:w-auto justify-center bg-[#5B21D9] hover:bg-[#4A12B8] text-white text-xs font-bold px-4 py-2 rounded-control flex items-center gap-1.5 cursor-pointer shadow-xs"
+          className="w-full md:w-auto justify-center bg-[#3A0CF0] hover:bg-[#2A06C4] text-white text-xs font-bold px-4 py-2 rounded-control flex items-center gap-1.5 cursor-pointer shadow-xs"
         >
           <primaryAction.icon className="w-3.5 h-3.5" />
           <span>{primaryAction.label}</span>

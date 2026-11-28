@@ -17,7 +17,7 @@ export const ConfirmationMessagesCard: React.FC<{ c: Confirmation; set: (p: Part
     disabled={!connected}
     label="تأكيد الطلبات عبر واتساب"
     description="يصل للعميل الذي يطلب من المتجر رسالة، وبرد واحد (1) يتأكد الطلب."
-    className="p-3 rounded-container bg-[#FAF7FF] border border-[#E6E6E6]"
+    className="p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]"
   />
   <Switch
     checked={c.autoSend}
@@ -25,9 +25,9 @@ export const ConfirmationMessagesCard: React.FC<{ c: Confirmation; set: (p: Part
     disabled={!connected}
     label="إرسال الرسالة تلقائيًا مع كل طلب جديد"
     description="إذا أوقفته فسترسل أنت من صفحة الطلب. تُرسل الرسائل واحدة تلو الأخرى بفاصل بسيط، ولا تُرسل أي رسالة لعميل لم يوافق عليها."
-    className="p-3 rounded-container bg-[#FAF7FF] border border-[#E6E6E6]"
+    className="p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]"
   />
-  <Box title="حد الاستخدام لرقمك" icon={<Info className="w-4 h-4 text-[#5B21D9] shrink-0 mt-0.5" />}>
+  <Box title="حد الاستخدام لرقمك" icon={<Info className="w-4 h-4 text-[#3A0CF0] shrink-0 mt-0.5" />}>
     {c.numberAge === 'new' ? (
       <Bullets
         items={[

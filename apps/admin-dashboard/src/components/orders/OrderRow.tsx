@@ -60,7 +60,7 @@ export function OrderRow({
             title="نسخ رقم الطلب"
             className="p-0.5 text-[#737373] hover:text-[#333333] rounded-icon transition cursor-pointer"
           >
-            {copied ? <Check className="w-3 h-3 text-[#5B21D9]" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="w-3 h-3 text-[#3A0CF0]" /> : <Copy className="w-3 h-3" />}
           </button>
         </div>
         <span className="text-[11.5px] text-[#555555] block text-center">{order.date}</span>

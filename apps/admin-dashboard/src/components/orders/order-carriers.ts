@@ -9,7 +9,7 @@ export interface CarrierOption extends StatusOption {
 }
 
 const COURIERS_APP = 'own_couriers';
-const COMPANY_SOLID = 'bg-[#5B21D9]';
+const COMPANY_SOLID = 'bg-[#3A0CF0]';
 const COURIER_SOLID = 'bg-[#333333]';
 
 /** Couriers id prefix, so a courier name never collides with a company id. */

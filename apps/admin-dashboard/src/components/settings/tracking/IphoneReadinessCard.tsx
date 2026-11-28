@@ -4,7 +4,7 @@ import { StatusPill } from '@/components/common/StatusPill';
 import { SettingsCard } from '../SettingsCard';
 import type { TrackingCardProps } from './tracking-config';
 
-const switchBox = 'p-3 rounded-container bg-[#FAF7FF] border border-[#E6E6E6]';
+const switchBox = 'p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]';
 
 /**
  * Card 8: iPhone readiness reminders (domain verification and event priority in Meta).

@@ -144,7 +144,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                   onClick={() => setForm((f) => ({ ...f, permissions: r.permissions }))}
                   className={cn(
                     'motion-micro text-right p-3 rounded-container border cursor-pointer',
-                    role?.key === r.key ? 'border-[#5B21D9] bg-[#F3EEFF]' : 'border-[#E6E6E6] bg-white',
+                    role?.key === r.key ? 'border-[#3A0CF0] bg-[#EEEBFF]' : 'border-[#E6E6E6] bg-white',
                   )}
                 >
                   <span className="block text-sm font-bold text-[#333333]">{r.label}</span>

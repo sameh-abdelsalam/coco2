@@ -37,9 +37,9 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
 <div data-state={presence.state} className="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 motion-backdrop z-[100] backdrop-blur-sm">
       <div className="bg-white rounded-surface border border-[#E6E6E6] shadow-2xl max-w-lg w-full overflow-hidden motion-dialog" data-state={presence.state}>
         {/* Header */}
-        <div className="p-5 border-b border-[#E6E6E6] flex items-center justify-between bg-[#F3EEFF]">
+        <div className="p-5 border-b border-[#E6E6E6] flex items-center justify-between bg-[#EEEBFF]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-icon bg-[#F3EEFF] border border-[#5B21D9]/30 flex items-center justify-center text-[#5B21D9]">
+            <div className="w-10 h-10 rounded-icon bg-[#EEEBFF] border border-[#3A0CF0]/30 flex items-center justify-center text-[#3A0CF0]">
               <Truck className="w-5 h-5" />
             </div>
             <div>
@@ -53,7 +53,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-icon bg-white hover:bg-[#F3EEFF] border border-[#E6E6E6] flex items-center justify-center text-[#333333] transition cursor-pointer"
+            className="w-8 h-8 rounded-icon bg-white hover:bg-[#EEEBFF] border border-[#E6E6E6] flex items-center justify-center text-[#333333] transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -71,11 +71,11 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
                 onClick={() => setSelectedCarrier('bosta')}
                 className={`p-3 rounded-control border text-center transition cursor-pointer ${
                   selectedCarrier === 'bosta'
-                    ? 'border-[#5B21D9] bg-[#F3EEFF] text-[#333333] font-bold'
-                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#F3EEFF]'
+                    ? 'border-[#3A0CF0] bg-[#EEEBFF] text-[#333333] font-bold'
+                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EEEBFF]'
                 }`}
               >
-                <Package className="w-5 h-5 mx-auto mb-1 text-[#5B21D9]" />
+                <Package className="w-5 h-5 mx-auto mb-1 text-[#3A0CF0]" />
                 <span className="text-xs font-bold block">بوسطة</span>
                 <span className="text-[11.5px] text-[#555555]">Bosta</span>
               </button>
@@ -85,11 +85,11 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
                 onClick={() => setSelectedCarrier('aramex')}
                 className={`p-3 rounded-control border text-center transition cursor-pointer ${
                   selectedCarrier === 'aramex'
-                    ? 'border-[#5B21D9] bg-[#F3EEFF] text-[#333333] font-bold'
-                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#F3EEFF]'
+                    ? 'border-[#3A0CF0] bg-[#EEEBFF] text-[#333333] font-bold'
+                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EEEBFF]'
                 }`}
               >
-                <Truck className="w-5 h-5 mx-auto mb-1 text-[#5B21D9]" />
+                <Truck className="w-5 h-5 mx-auto mb-1 text-[#3A0CF0]" />
                 <span className="text-xs font-bold block">أرامكس</span>
                 <span className="text-[11.5px] text-[#555555]">Aramex</span>
               </button>
@@ -99,21 +99,21 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
                 onClick={() => setSelectedCarrier('smsa')}
                 className={`p-3 rounded-control border text-center transition cursor-pointer ${
                   selectedCarrier === 'smsa'
-                    ? 'border-[#5B21D9] bg-[#F3EEFF] text-[#333333] font-bold'
-                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#F3EEFF]'
+                    ? 'border-[#3A0CF0] bg-[#EEEBFF] text-[#333333] font-bold'
+                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EEEBFF]'
                 }`}
               >
-                <Package className="w-5 h-5 mx-auto mb-1 text-[#5B21D9]" />
+                <Package className="w-5 h-5 mx-auto mb-1 text-[#3A0CF0]" />
                 <span className="text-xs font-bold block">سمسا</span>
                 <span className="text-[11.5px] text-[#555555]">SMSA</span>
               </button>
             </div>
           </div>
 
-          <div className="bg-[#F3EEFF] border border-[#E6E6E6] rounded-container p-4 text-xs space-y-2 text-[#333333] leading-relaxed">
+          <div className="bg-[#EEEBFF] border border-[#E6E6E6] rounded-container p-4 text-xs space-y-2 text-[#333333] leading-relaxed">
             <div className="flex justify-between font-bold text-[#333333]">
               <span>عدد الطلبات المحددة:</span>
-              <span className="text-[#4A12B8]">12 طلب</span>
+              <span className="text-[#2A06C4]">12 طلب</span>
             </div>
             <div className="flex justify-between">
               <span className="text-[#555555]">نوع البوليصة:</span>
@@ -127,7 +127,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-[#E6E6E6] bg-[#F3EEFF] flex items-center justify-between">
+        <div className="p-5 border-t border-[#E6E6E6] bg-[#EEEBFF] flex items-center justify-between">
           <button
             onClick={onClose}
             className="text-xs font-bold text-[#555555] hover:text-[#333333] px-4 py-2 cursor-pointer"
@@ -137,7 +137,7 @@ export const ShippingCarriersModal: React.FC<ShippingCarriersModalProps> = ({
           <button
             onClick={handleGenerateAWBs}
             disabled={isGenerating || done}
-            className="bg-[#5B21D9] hover:bg-[#4A12B8] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-md shadow-[#5B21D9]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            className="bg-[#3A0CF0] hover:bg-[#2A06C4] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-md shadow-[#3A0CF0]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {done ? (
               <>

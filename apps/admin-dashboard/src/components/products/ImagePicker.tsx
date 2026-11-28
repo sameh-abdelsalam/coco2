@@ -44,7 +44,7 @@ export function ImagePicker({
           type="button"
           onClick={() => ref.current?.click()}
           aria-label={label}
-          className="motion-micro w-full h-full rounded-icon border border-dashed border-[#CCCCCC] bg-white text-[#737373] hover:bg-[#F3EEFF] flex items-center justify-center cursor-pointer"
+          className="motion-micro w-full h-full rounded-icon border border-dashed border-[#CCCCCC] bg-white text-[#737373] hover:bg-[#EEEBFF] flex items-center justify-center cursor-pointer"
         >
           <ImagePlus className="w-4 h-4" />
         </button>

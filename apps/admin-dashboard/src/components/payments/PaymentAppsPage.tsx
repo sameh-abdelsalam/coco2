@@ -90,7 +90,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
               <span
                 className={cn(
                   'shrink-0 px-2 py-0.5 rounded-badge text-[12.5px] font-bold',
-                  app.enabled ? 'bg-[#F3EEFF] text-[#4A12B8]' : 'bg-[#F3EEFF] text-[#555555]',
+                  app.enabled ? 'bg-[#EEEBFF] text-[#2A06C4]' : 'bg-[#EEEBFF] text-[#555555]',
                 )}
               >
                 {app.enabled ? copy.activeLabel : copy.stoppedLabel}
@@ -104,13 +104,13 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
       <div className="mt-auto">
         {installing ? (
           <div className="space-y-1.5" role="status" aria-live="polite">
-            <div className="flex items-center justify-between text-[12.5px] font-bold text-[#4A12B8]">
+            <div className="flex items-center justify-between text-[12.5px] font-bold text-[#2A06C4]">
               <span>{stepLabel}</span>
               <span>{Math.round(progress! * 100)}%</span>
             </div>
-            <div className="h-2 rounded-full bg-[#F3EEFF] overflow-hidden">
+            <div className="h-2 rounded-full bg-[#EEEBFF] overflow-hidden">
               {/* transform-only progress, per the motion rules */}
-              <div className="h-full w-full bg-[#5B21D9] origin-right transition-transform duration-100" style={{ transform: `scaleX(${progress})` }} />
+              <div className="h-full w-full bg-[#3A0CF0] origin-right transition-transform duration-100" style={{ transform: `scaleX(${progress})` }} />
             </div>
           </div>
         ) : app.installed ? (
@@ -118,7 +118,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
             <button
               type="button"
               onClick={() => navigate(`${copy.basePath}/${app.id}`)}
-              className="motion-micro motion-press flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-control bg-[#5B21D9] text-white text-xs font-bold hover:bg-[#4A12B8] cursor-pointer"
+              className="motion-micro motion-press flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-control bg-[#3A0CF0] text-white text-xs font-bold hover:bg-[#2A06C4] cursor-pointer"
             >
               <Settings2 className="w-4 h-4" />
               الإعدادات
@@ -137,7 +137,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
           <button
             type="button"
             onClick={install}
-            className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#5B21D9] text-[#4A12B8] bg-[#F3EEFF]/50 hover:bg-[#F3EEFF] text-xs font-bold cursor-pointer"
+            className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#3A0CF0] text-[#2A06C4] bg-[#EEEBFF]/50 hover:bg-[#EEEBFF] text-xs font-bold cursor-pointer"
           >
             <Download className="w-4 h-4" />
             تثبيت
@@ -160,7 +160,7 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
     <div className="space-y-4 pb-4">
       <section className="space-y-2">
         <h2 className="text-sm font-bold text-[#333333] flex items-center gap-1.5">
-          <CheckCircle2 className="w-4 h-4 text-[#5B21D9]" />
+          <CheckCircle2 className="w-4 h-4 text-[#3A0CF0]" />
           {copy.installedTitle} ({installed.length})
         </h2>
         {installed.length === 0 ? (
@@ -179,7 +179,7 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
       {available.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-sm font-bold text-[#333333] flex items-center gap-1.5">
-            <Download className="w-4 h-4 text-[#5B21D9]" />
+            <Download className="w-4 h-4 text-[#3A0CF0]" />
             متاحة للتثبيت ({available.length})
           </h2>
           <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">

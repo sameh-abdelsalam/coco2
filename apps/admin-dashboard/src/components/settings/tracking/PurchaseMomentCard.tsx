@@ -17,9 +17,9 @@ export function PurchaseMomentCard({ t, set }: TrackingCardProps) {
               role="radio"
               aria-checked={active}
               onClick={() => set({ purchaseAt: id })}
-              className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', active ? 'bg-[#F3EEFF] border-[#5B21D9]' : 'bg-white border-[#E6E6E6] hover:bg-[#FAF7FF]')}
+              className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', active ? 'bg-[#EEEBFF] border-[#3A0CF0]' : 'bg-white border-[#E6E6E6] hover:bg-[#F7F6FF]')}
             >
-              <span className={cn('block text-sm font-bold', active ? 'text-[#4A12B8]' : 'text-[#333333]')}>{label}</span>
+              <span className={cn('block text-sm font-bold', active ? 'text-[#2A06C4]' : 'text-[#333333]')}>{label}</span>
               <span className="block text-xs text-[#555555] mt-1">{hint}</span>
             </button>
           );
@@ -30,7 +30,7 @@ export function PurchaseMomentCard({ t, set }: TrackingCardProps) {
         onChange={(on) => set({ serverSide: on })}
         label={`الإرسال من المنصة (${PLATFORM_NAME})`}
         description={t.serverSide ? 'مفعّل: يُرسل الشراء من الخادم أيضًا، فلا يضيع مع مانعات الإعلانات.' : 'متوقف: يُرسل الشراء من متصفح العميل فقط.'}
-        className="p-3 rounded-container bg-[#FAF7FF] border border-[#E6E6E6]"
+        className="p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]"
       />
     </SettingsCard>
   );

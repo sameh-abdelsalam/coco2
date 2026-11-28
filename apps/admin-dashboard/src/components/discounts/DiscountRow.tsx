@@ -34,7 +34,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
           selected
             ? selectedRowClass
             : expanded
-              ? 'bg-[#F3EEFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#5B21D9]'
+              ? 'bg-[#EEEBFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#3A0CF0]'
               : '',
         )}
       >
@@ -52,12 +52,12 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               aria-label={`نسخ الكود ${d.code}`}
               className="motion-micro w-6 h-6 rounded-icon text-[#555555] flex items-center justify-center cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#5B21D9]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-[#3A0CF0]" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </span>
         </td>
         <td className="py-3 px-1.5 align-middle text-[#333333]">{typeLabel(d.type)}</td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#4A12B8] whitespace-nowrap">{discountValueLabel(d)}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#2A06C4] whitespace-nowrap">{discountValueLabel(d)}</td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <button
             type="button"
@@ -69,7 +69,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
             <span className="font-bold text-[#333333]">
               {d.used} {d.maxUses !== undefined ? `من ${d.maxUses}` : 'مرة'}
             </span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#5B21D9]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#3A0CF0]')} />
           </button>
         </td>
         <td className="py-3 px-1.5 align-middle text-[#555555]">{periodLabel(d)}</td>
@@ -113,7 +113,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
         </td>
       </tr>
 
-      <AccordionRow open={expanded} colSpan={9} className="bg-[#FAF7FF] [&>td]:shadow-[inset_-3px_0_0_#5B21D9]">
+      <AccordionRow open={expanded} colSpan={9} className="bg-[#F7F6FF] [&>td]:shadow-[inset_-3px_0_0_#3A0CF0]">
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           <AccordionFields

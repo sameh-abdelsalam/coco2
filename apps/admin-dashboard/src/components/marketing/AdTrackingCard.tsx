@@ -6,7 +6,7 @@ export const AdTrackingCard: React.FC = () => {
     <div className="bg-white border border-[#DCE8DF] rounded-surface p-6 sm:p-7 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-icon bg-[#EBF7EE] border border-[#BCE4C7] flex items-center justify-center text-[#5B21D9]">
+          <div className="w-10 h-10 rounded-icon bg-[#EBF7EE] border border-[#BCE4C7] flex items-center justify-center text-[#3A0CF0]">
             <Share2 className="w-5 h-5" />
           </div>
           <div>
@@ -20,8 +20,8 @@ export const AdTrackingCard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 bg-[#EBF7EE] border border-[#BCE4C7] px-3.5 py-1.5 rounded-full self-start sm:self-auto">
-          <Activity className="w-3.5 h-3.5 text-[#5B21D9]" />
-          <span className="text-[12.5px] font-bold text-[#4A12B8]">
+          <Activity className="w-3.5 h-3.5 text-[#3A0CF0]" />
+          <span className="text-[12.5px] font-bold text-[#2A06C4]">
             معدل المطابقة (EMQ): 9.4 / 10
           </span>
         </div>
@@ -30,10 +30,10 @@ export const AdTrackingCard: React.FC = () => {
       {/* Grid of Ad Platforms */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
         {/* Meta / Facebook CAPI */}
-        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#5B21D9] transition-all">
+        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#3A0CF0] transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-900">ميتا (Meta & IG)</span>
-            <span className="text-[11.5px] bg-[#EBF7EE] text-[#4A12B8] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
+            <span className="text-[11.5px] bg-[#EBF7EE] text-[#2A06C4] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
               نشط CAPI
             </span>
           </div>
@@ -44,8 +44,8 @@ export const AdTrackingCard: React.FC = () => {
             </div>
             <div className="flex justify-between text-slate-600">
               <span>حالة الربط:</span>
-              <span className="text-[#4A12B8] font-bold flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3 text-[#5B21D9]" />
+              <span className="text-[#2A06C4] font-bold flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 text-[#3A0CF0]" />
                 متصل سيرفر
               </span>
             </div>
@@ -53,10 +53,10 @@ export const AdTrackingCard: React.FC = () => {
         </div>
 
         {/* TikTok Events API */}
-        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#5B21D9] transition-all">
+        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#3A0CF0] transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-900">تيك توك (TikTok)</span>
-            <span className="text-[11.5px] bg-[#EBF7EE] text-[#4A12B8] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
+            <span className="text-[11.5px] bg-[#EBF7EE] text-[#2A06C4] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
               Events API
             </span>
           </div>
@@ -67,8 +67,8 @@ export const AdTrackingCard: React.FC = () => {
             </div>
             <div className="flex justify-between text-slate-600">
               <span>التكرار:</span>
-              <span className="text-[#4A12B8] font-bold flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3 text-[#5B21D9]" />
+              <span className="text-[#2A06C4] font-bold flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3 text-[#3A0CF0]" />
                 Deduplication OK
               </span>
             </div>
@@ -76,10 +76,10 @@ export const AdTrackingCard: React.FC = () => {
         </div>
 
         {/* Google Enhanced Conversions */}
-        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#5B21D9] transition-all">
+        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#3A0CF0] transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-900">إعلانات جوجل</span>
-            <span className="text-[11.5px] bg-[#EBF7EE] text-[#4A12B8] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
+            <span className="text-[11.5px] bg-[#EBF7EE] text-[#2A06C4] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
               Enhanced V2
             </span>
           </div>
@@ -90,16 +90,16 @@ export const AdTrackingCard: React.FC = () => {
             </div>
             <div className="flex justify-between text-slate-600">
               <span>شفرة SHA-256:</span>
-              <span className="text-[#4A12B8] font-bold">مفعلة</span>
+              <span className="text-[#2A06C4] font-bold">مفعلة</span>
             </div>
           </div>
         </div>
 
         {/* Snapchat Conversions API */}
-        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#5B21D9] transition-all">
+        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#3A0CF0] transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-900">سناب شات</span>
-            <span className="text-[11.5px] bg-[#EBF7EE] text-[#4A12B8] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
+            <span className="text-[11.5px] bg-[#EBF7EE] text-[#2A06C4] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
               CAPI Live
             </span>
           </div>
@@ -110,8 +110,8 @@ export const AdTrackingCard: React.FC = () => {
             </div>
             <div className="flex justify-between text-slate-600">
               <span>الأحداث:</span>
-              <span className="text-[#4A12B8] font-bold flex items-center gap-1">
-                <Zap className="w-3 h-3 text-[#5B21D9]" />
+              <span className="text-[#2A06C4] font-bold flex items-center gap-1">
+                <Zap className="w-3 h-3 text-[#3A0CF0]" />
                 Purchase + AddToCart
               </span>
             </div>

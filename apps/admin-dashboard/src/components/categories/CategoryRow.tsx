@@ -12,7 +12,7 @@ export const Thumb: React.FC<{ src?: string; alt: string }> = ({ src, alt }) =>
   src ? (
     <img src={src} alt={alt} className="w-9 h-9 rounded-icon object-cover border border-[#E6E6E6] mx-auto" />
   ) : (
-    <div className="w-9 h-9 rounded-icon bg-[#F3EEFF] border border-[#E6E6E6] flex items-center justify-center mx-auto" aria-hidden="true">
+    <div className="w-9 h-9 rounded-icon bg-[#EEEBFF] border border-[#E6E6E6] flex items-center justify-center mx-auto" aria-hidden="true">
       <FolderTree className="w-4 h-4 text-[#737373]" />
     </div>
   );
@@ -40,7 +40,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
         selected
           ? selectedRowClass
           : expanded
-            ? 'bg-[#F3EEFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#5B21D9]'
+            ? 'bg-[#EEEBFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#3A0CF0]'
             : '',
       )}
     >
@@ -64,7 +64,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
           className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
         >
           <span className="font-bold text-[#333333]">{items.length} منتج</span>
-          <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#5B21D9]')} />
+          <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#3A0CF0]')} />
         </button>
       </td>
       <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', statusOf(c.status).color)}>{statusOf(c.status).label}</td>
@@ -101,7 +101,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
       </td>
     </tr>
 
-    <AccordionRow open={expanded} colSpan={7} id={'cat-products-' + c.id} className="bg-[#FAF7FF] [&>td]:shadow-[inset_-3px_0_0_#5B21D9]">
+    <AccordionRow open={expanded} colSpan={7} id={'cat-products-' + c.id} className="bg-[#F7F6FF] [&>td]:shadow-[inset_-3px_0_0_#3A0CF0]">
       {/* w-0 + min-w-full: the details never widen the table columns */}
       <div className="w-0 min-w-full">
         <div className="motion-enter w-full text-xs text-center">
@@ -109,7 +109,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
             <p className="py-2 text-[#737373]">لا توجد منتجات في هذه الفئة.</p>
           ) : (
             <>
-              <div className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#5B21D9]/30">
+              <div className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#3A0CF0]/30">
                 {['الصورة', 'المنتج', 'كود المنتج', 'سعر البيع', 'المخزون'].map((h) => (
                   <span key={h} className="whitespace-nowrap">{h}</span>
                 ))}
@@ -118,7 +118,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
                 const st = productStock(p);
                 const ss = stockStatusOf(st);
                 return (
-                  <div key={p.id} className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#5B21D9]/15 last:border-b-0">
+                  <div key={p.id} className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#3A0CF0]/15 last:border-b-0">
                     <Thumb src={p.image} alt={p.name} />
                     <span className="font-bold text-[#333333]">{p.name}</span>
                     <span className="font-mono text-[12.5px] text-[#555555] break-all">{p.code}</span>

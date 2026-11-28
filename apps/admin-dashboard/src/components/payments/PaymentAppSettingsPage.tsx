@@ -66,7 +66,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
-              <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', enabled ? 'bg-[#F3EEFF] text-[#4A12B8]' : 'bg-[#F3EEFF] text-[#555555]')}>
+              <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', enabled ? 'bg-[#EEEBFF] text-[#2A06C4]' : 'bg-[#EEEBFF] text-[#555555]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
             </div>
@@ -134,7 +134,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
           onChange={setEnabled}
           label="هذه الطريقة ظاهرة لعملائك"
           description="أوقفها إذا كنت لا تريد أن يختارها العميل في صفحة الدفع."
-          className="p-3 rounded-container bg-[#FAF7FF] border border-[#E6E6E6]"
+          className="p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]"
         />
       </section>
 

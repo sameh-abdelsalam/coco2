@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
-@source inline("text-[#555555] text-amber-500 text-sky-600 text-[#5B21D9] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
+@source inline("text-[#555555] text-amber-500 text-sky-600 text-[#3A0CF0] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
 
 /* The one font of koko (owner, 2026-11-27): Vodafone for everything, Arabic, English and digits.
    The Arabic file draws Arabic letters, the English file Latin letters and digits. One weight only,
@@ -35,10 +35,10 @@
 
 /* -------------------------------------------------------------------------
    THEME PALETTE: HIGH-CONTRAST GLOBAL COLOR SYSTEM & DESIGN TOKENS
-   Main background: #FFFFFF | Primary surfaces: #FFFFFF | Secondary surfaces: #F3EEFF
+   Main background: #FFFFFF | Primary surfaces: #FFFFFF | Secondary surfaces: #EEEBFF
    Primary borders: #E6E6E6 | Strong borders: #CCCCCC
    Primary text: #333333 | Secondary text: #555555 | Muted: #737373
-   Brand color: #5B21D9 | Light brand background: #F3EEFF
+   Brand color: #3A0CF0 | Light brand background: #EEEBFF
    ------------------------------------------------------------------------- */
 @layer base {
   :root {
@@ -49,30 +49,30 @@
     --card-foreground: #333333;
     --popover: #FFFFFF;
     --popover-foreground: #333333;
-    --primary: #5B21D9;
+    --primary: #3A0CF0;
     --primary-foreground: #FFFFFF;
-    --secondary: #F3EEFF;
+    --secondary: #EEEBFF;
     --secondary-foreground: #333333;
-    --muted: #F3EEFF;
+    --muted: #EEEBFF;
     --muted-foreground: #555555;
-    --accent: #F3EEFF;
-    --accent-foreground: #4A12B8;
+    --accent: #EEEBFF;
+    --accent-foreground: #2A06C4;
     --destructive: #EF4444;
     --destructive-foreground: #FFFFFF;
     --border: #E6E6E6;
     --border-strong: #CCCCCC;
     --input: #E6E6E6;
-    --ring: #5B21D9;
+    --ring: #3A0CF0;
 
     /* Sidebar Theme */
-    --sidebar: #5B21D9;
+    --sidebar: #3A0CF0;
     --sidebar-foreground: #FFFFFF;
-    --sidebar-primary: #5B21D9;
+    --sidebar-primary: #3A0CF0;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #F3EEFF;
-    --sidebar-accent-foreground: #4A12B8;
+    --sidebar-accent: #EEEBFF;
+    --sidebar-accent-foreground: #2A06C4;
     --sidebar-border: rgba(255, 255, 255, 0.16);
-    --sidebar-ring: #5B21D9;
+    --sidebar-ring: #3A0CF0;
   }
 }
 
@@ -191,11 +191,11 @@ h6 {
   --radius-3xl: var(--radius-surface);
   --color-canvas: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-secondary: #F3EEFF;
+  --color-surface-secondary: #EEEBFF;
   --color-border-subtle: #E6E6E6;
   --color-border-strong: #CCCCCC;
-  --color-brand: #5B21D9;
-  --color-brand-light: #F3EEFF;
+  --color-brand: #3A0CF0;
+  --color-brand-light: #EEEBFF;
   --color-text-primary: #333333;
   --color-text-secondary: #555555;
   --color-text-muted: #737373;
