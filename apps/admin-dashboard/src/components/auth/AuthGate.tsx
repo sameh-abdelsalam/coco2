@@ -8,6 +8,7 @@ import { restoreSession, useSession } from '@/lib/api/session';
 import { loadAllData } from '@/lib/api/sync';
 import { startLiveStream } from '@/lib/api/live';
 import { notify } from '@/lib/notify';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 
 /**
  * On the API, the dashboard opens only for a signed-in user: it checks a saved session, shows the
@@ -20,6 +21,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   // koko's intro page links to the dashboard with ?signup=1 to open the sign-up screen first.
   const [signingUp, setSigningUp] = useState(() => new URLSearchParams(window.location.search).has('signup'));
   const signedIn = session.status === 'signedIn';
+  // Before the dashboard opens, the tab names the sign-in or sign-up screen; App.tsx names every page after that.
+  const signedOut = isApiMode && session.status === 'signedOut';
+  useDocumentTitle(signedOut ? (signingUp ? 'إنشاء حساب' : 'تسجيل الدخول') : null);
 
   useEffect(() => {
     if (isApiMode) void restoreSession();

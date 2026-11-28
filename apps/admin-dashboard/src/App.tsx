@@ -7,6 +7,7 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { PageContent } from '@/components/layout/PageContent';
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 import { useActivePage } from '@/hooks/use-active-page';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PAGE_METADATA } from '@/lib/page-metadata';
 import { useTransferWatcher } from '@/lib/order-flow/transfers';
 import { Toaster } from '@/components/ui/toaster';
@@ -36,6 +37,7 @@ export function App() {
 
   const handleNavigate = (pageId: string) => navigate(pageId === 'home' ? '/' : `/${pageId}`);
   const currentMeta = PAGE_METADATA[activePage] || PAGE_METADATA.home;
+  useDocumentTitle(currentMeta.title);
 
   return (
     <SidebarProvider defaultOpen={true}>
