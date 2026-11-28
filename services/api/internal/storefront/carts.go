@@ -49,6 +49,10 @@ type Cart struct {
 	Totals      Totals      `json:"totals"`
 	Problems    FieldErrors `json:"problems"`
 	OrderNumber string      `json:"orderNumber,omitempty"`
+	// The customer's details typed so far, so a reopened cart fills the checkout form again.
+	CustomerName  string `json:"customerName,omitempty"`
+	CustomerPhone string `json:"customerPhone,omitempty"`
+	Step          string `json:"step"`
 }
 
 // CartPatch changes a cart; a missing field is kept as it was.
@@ -61,7 +65,14 @@ type CartPatch struct {
 	Coupon      *string     `json:"coupon"`
 	Name        *string     `json:"customerName"`
 	Phone       *string     `json:"customerPhone"`
+	// Step is how far the customer got: cart, details, shipping or payment (it never goes back).
+	Step *string `json:"step"`
+	// Attribution is the visit's source; an ad visit replaces an earlier one (last ad click wins).
+	Attribution *Attribution `json:"attribution"`
 }
+
+// checkoutSteps in order; a cart keeps the furthest one.
+var checkoutSteps = map[string]int{"cart": 0, "details": 1, "shipping": 2, "payment": 3}
 
 const maxCartLines = 50
 const maxLineQuantity = 99
@@ -71,6 +82,8 @@ type cartRow struct {
 	Items                                          []CartItem
 	Governorate, Area, Payment, Plan, Coupon, Name string
 	Phone, OrderNumber                             string
+	Step                                           string
+	Attribution                                    Attribution
 }
 
 // ErrInvalidCart is a patch with too many lines or a quantity out of range.
@@ -94,14 +107,14 @@ func cleanItems(in []CartItem) ([]CartItem, error) {
 }
 
 func loadCart(ctx context.Context, tx pgx.Tx, tid, id uuid.UUID, lock bool) (cartRow, error) {
-	q := `SELECT id, items, governorate, area, payment_method, plan, coupon, customer_name, customer_phone, order_number
+	q := `SELECT id, items, governorate, area, payment_method, plan, coupon, customer_name, customer_phone, order_number, step, attribution
 		FROM storefront_carts WHERE tenant_id = $1 AND id = $2`
 	if lock {
 		q += ` FOR UPDATE`
 	}
 	var c cartRow
-	var raw []byte
-	err := tx.QueryRow(ctx, q, tid, id).Scan(&c.ID, &raw, &c.Governorate, &c.Area, &c.Payment, &c.Plan, &c.Coupon, &c.Name, &c.Phone, &c.OrderNumber)
+	var raw, attr []byte
+	err := tx.QueryRow(ctx, q, tid, id).Scan(&c.ID, &raw, &c.Governorate, &c.Area, &c.Payment, &c.Plan, &c.Coupon, &c.Name, &c.Phone, &c.OrderNumber, &c.Step, &attr)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return cartRow{}, ErrNotFound
 	}
@@ -109,6 +122,7 @@ func loadCart(ctx context.Context, tx pgx.Tx, tid, id uuid.UUID, lock bool) (car
 		return cartRow{}, err
 	}
 	_ = json.Unmarshal(raw, &c.Items)
+	_ = json.Unmarshal(attr, &c.Attribution)
 	return c, nil
 }
 
@@ -190,7 +204,8 @@ func (s *Service) priceCart(ctx context.Context, tid uuid.UUID, c cartRow) (Cart
 		problems[k] = v
 	}
 	cart := Cart{ID: c.ID.String(), Items: view, Governorate: c.Governorate, Area: c.Area, Payment: c.Payment, Plan: c.Plan,
-		Coupon: c.Coupon, Totals: totals, Problems: problems, OrderNumber: c.OrderNumber}
+		Coupon: c.Coupon, Totals: totals, Problems: problems, OrderNumber: c.OrderNumber,
+		CustomerName: c.Name, CustomerPhone: c.Phone, Step: c.Step}
 	return cart, lines, carrier, payment, nil
 }
 
@@ -256,10 +271,22 @@ func (s *Service) UpdateCart(ctx context.Context, tid, id uuid.UUID, p CartPatch
 		set(&c.Coupon, p.Coupon, 40)
 		set(&c.Name, p.Name, 120)
 		set(&c.Phone, p.Phone, 20)
+		if p.Step != nil {
+			if rank, ok := checkoutSteps[*p.Step]; ok && rank > checkoutSteps[c.Step] {
+				c.Step = *p.Step
+			}
+		}
+		if p.Attribution != nil {
+			if a := p.Attribution.Clean(); a.FromAd() || (c.Attribution.Empty() && !a.Empty()) {
+				c.Attribution = a
+			}
+		}
 		items, _ := json.Marshal(c.Items)
+		attr, _ := json.Marshal(c.Attribution)
 		_, err = tx.Exec(ctx, `UPDATE storefront_carts SET items = $3, governorate = $4, area = $5, payment_method = $6, plan = $7,
-			coupon = $8, customer_name = $9, customer_phone = $10, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
-			tid, id, items, c.Governorate, c.Area, c.Payment, c.Plan, c.Coupon, c.Name, c.Phone)
+			coupon = $8, customer_name = $9, customer_phone = $10, step = $11, attribution = $12::jsonb, updated_at = NOW()
+			WHERE tenant_id = $1 AND id = $2`,
+			tid, id, items, c.Governorate, c.Area, c.Payment, c.Plan, c.Coupon, c.Name, c.Phone, c.Step, string(attr))
 		return err
 	})
 	if err != nil {
@@ -267,4 +294,26 @@ func (s *Service) UpdateCart(ctx context.Context, tid, id uuid.UUID, p CartPatch
 	}
 	cart, _, _, _, err := s.priceCart(ctx, tid, c)
 	return cart, err
+}
+
+// RestoreCart finds the cart a recovery link points to (its private token) and returns it, so the
+// store reopens the same items and checkout details. A cart that became an order is returned too
+// (OrderNumber set), so the store can say the order is already placed.
+func (s *Service) RestoreCart(ctx context.Context, tid uuid.UUID, token string) (Cart, error) {
+	token = strings.TrimSpace(token)
+	if len(token) < 16 || len(token) > 64 {
+		return Cart{}, ErrNotFound
+	}
+	var id uuid.UUID
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `UPDATE storefront_carts SET visits = visits + 1 WHERE tenant_id = $1 AND recovery_token = $2 RETURNING id`, tid, token).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	})
+	if err != nil {
+		return Cart{}, err
+	}
+	return s.GetCart(ctx, tid, id)
 }

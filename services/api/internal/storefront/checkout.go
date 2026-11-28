@@ -115,6 +115,9 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			PaymentPlan:         CODMethod,
 			PaymentChannel:      "كاش",
 		}
+		if src, label, detail := c.Attribution.OrderSource(); detail != nil {
+			req.Source, req.SourceLabel, req.Attribution = src, label, detail
+		}
 		if cart.Totals.CodeDiscount > 0 {
 			req.DiscountCode = strings.ToUpper(strings.TrimSpace(c.Coupon))
 		}
@@ -151,7 +154,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE storefront_carts SET order_id = $3, order_number = $4, governorate = $5, area = $6,
-			payment_method = $7, plan = $8, customer_name = $9, customer_phone = $10, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
+			payment_method = $7, plan = $8, customer_name = $9, customer_phone = $10, step = 'payment', updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
 			tid, cartID, view.ID, view.OrderNumber, c.Governorate, c.Area, c.Payment, c.Plan, strings.TrimSpace(in.Name), strings.TrimSpace(in.Phone)); err != nil {
 			return err
 		}

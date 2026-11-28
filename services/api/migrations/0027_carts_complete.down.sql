@@ -1,0 +1,15 @@
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS created_at;
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS recovered_at;
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS recovered_total;
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS messages_sent;
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS third_sent_at;
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS score;
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS governorate;
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS attribution;
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS step;
+ALTER TABLE abandoned_carts DROP COLUMN IF EXISTS value;
+DROP INDEX IF EXISTS uq_storefront_carts_token;
+ALTER TABLE storefront_carts DROP COLUMN IF EXISTS visits;
+ALTER TABLE storefront_carts DROP COLUMN IF EXISTS recovery_token;
+ALTER TABLE storefront_carts DROP COLUMN IF EXISTS step;
+ALTER TABLE storefront_carts DROP COLUMN IF EXISTS attribution;

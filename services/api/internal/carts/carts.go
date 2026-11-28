@@ -18,6 +18,8 @@ import (
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/platform/money"
+	"koko/services/api/internal/storefront"
 )
 
 // Cart is one abandoned cart; items are kept as the store front saved them (prices in pounds).
@@ -31,6 +33,16 @@ type Cart struct {
 	LastActivity time.Time       `json:"lastActivity"`
 	Status       string          `json:"status"` // abandoned | recovered_self | recovered_whatsapp
 	OrderNumber  string          `json:"orderNumber,omitempty"`
+	// Value of the cart, how far the customer got, where they came from, the follow-up score
+	// (0-100, higher first), the governorate, messages sent and the amount recovered.
+	Value          money.Piasters  `json:"value"`
+	Step           string          `json:"step"`
+	Attribution    json.RawMessage `json:"attribution"`
+	Governorate    string          `json:"governorate,omitempty"`
+	Score          int             `json:"score"`
+	MessagesSent   int             `json:"messagesSent"`
+	RecoveredTotal money.Piasters  `json:"recoveredTotal"`
+	CouponCode     string          `json:"couponCode,omitempty"`
 }
 
 // Store reads and deletes a store's abandoned carts.
@@ -42,7 +54,8 @@ func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Cart, error) {
 	out := []Cart{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id::text, customer_name, phone, items, source, last_activity, status, order_number, number
+		rows, err := tx.Query(ctx, `SELECT id::text, customer_name, phone, items, source, last_activity, status, order_number, number,
+				value, step, attribution, governorate, score, messages_sent, recovered_total, coupon_code
 			FROM abandoned_carts WHERE tenant_id = $1 ORDER BY last_activity DESC`, tid)
 		if err != nil {
 			return err
@@ -50,7 +63,8 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Cart, error) {
 		defer rows.Close()
 		for rows.Next() {
 			var c Cart
-			if err := rows.Scan(&c.ID, &c.CustomerName, &c.Phone, &c.Items, &c.Source, &c.LastActivity, &c.Status, &c.OrderNumber, &c.Number); err != nil {
+			if err := rows.Scan(&c.ID, &c.CustomerName, &c.Phone, &c.Items, &c.Source, &c.LastActivity, &c.Status, &c.OrderNumber, &c.Number,
+				&c.Value, &c.Step, &c.Attribution, &c.Governorate, &c.Score, &c.MessagesSent, &c.RecoveredTotal, &c.CouponCode); err != nil {
 				return err
 			}
 			out = append(out, c)
@@ -85,35 +99,15 @@ func NewHandler(store *Store) *Handler { return &Handler{store: store} }
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/carts", h.List)
 	r.Get("/carts/recovery", h.GetRecovery)
+	r.Get("/carts/stats", h.Stats)
 	r.Post("/carts/recovery", h.SaveRecovery)
 	r.Post("/carts/bulk-delete", h.BulkDelete)
 	r.Delete("/carts/{id}", h.DeleteOne)
 }
 
-// Recovery is the WhatsApp recovery messages setting (store_settings.cart_recovery), the same
-// shape as RecoverySettings in abandoned-carts-store.ts; koko-worker sends the messages
-// (storefront.SweepCarts).
-type Recovery struct {
-	Enabled    bool            `json:"enabled"`
-	First      RecoveryMessage `json:"first"`
-	Second     RecoveryMessage `json:"second"`
-	SendCoupon bool            `json:"sendCoupon"`
-	CouponID   string          `json:"couponId,omitempty"`
-}
-
-// RecoveryMessage is one message; an empty text means the default text.
-type RecoveryMessage struct {
-	DelayMinutes int    `json:"delayMinutes"`
-	Text         string `json:"text"`
-}
-
-func defaultRecovery() Recovery {
-	return Recovery{First: RecoveryMessage{DelayMinutes: 30}, Second: RecoveryMessage{DelayMinutes: 1440}}
-}
-
-// GetRecovery returns the store's recovery setting; a store that saved none gets the defaults.
-func (s *Store) GetRecovery(ctx context.Context, tid uuid.UUID) (Recovery, error) {
-	out := defaultRecovery()
+// GetRecovery returns the store's recovery settings, complete (defaults for what was never saved).
+func (s *Store) GetRecovery(ctx context.Context, tid uuid.UUID) (storefront.RecoverySettings, error) {
+	out := storefront.DefaultRecoverySettings()
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var raw []byte
 		err := tx.QueryRow(ctx, `SELECT cart_recovery FROM store_settings WHERE tenant_id = $1`, tid).Scan(&raw)
@@ -123,13 +117,14 @@ func (s *Store) GetRecovery(ctx context.Context, tid uuid.UUID) (Recovery, error
 		if err != nil {
 			return err
 		}
+		out = storefront.RecoverySettings{}
 		return json.Unmarshal(raw, &out)
 	})
-	return out, err
+	return out.Normalize(), err
 }
 
-// SaveRecovery replaces the store's recovery setting.
-func (s *Store) SaveRecovery(ctx context.Context, tid uuid.UUID, in Recovery) error {
+// SaveRecovery replaces the store's recovery settings.
+func (s *Store) SaveRecovery(ctx context.Context, tid uuid.UUID, in storefront.RecoverySettings) error {
 	raw, err := json.Marshal(in)
 	if err != nil {
 		return err
@@ -151,34 +146,21 @@ func (h *Handler) GetRecovery(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) SaveRecovery(w http.ResponseWriter, r *http.Request) {
-	var in Recovery
-	if err := httpx.DecodeJSON(r, &in, 16<<10); err != nil {
-		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات رسائل الاسترجاع غير صالحة.", nil)
+	var in storefront.RecoverySettings
+	if err := httpx.DecodeJSON(r, &in, 32<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات السلات المتروكة غير صالحة.", nil)
 		return
 	}
-	fields := map[string]string{}
-	// At least 5 minutes before the first message, and the second always after the first (up to 7 days).
-	if in.First.DelayMinutes < 5 || in.First.DelayMinutes > 7*24*60 {
-		fields["first"] = "اكتب مدة بين 5 دقائق و7 أيام."
-	}
-	if in.Second.DelayMinutes <= in.First.DelayMinutes || in.Second.DelayMinutes > 7*24*60 {
-		fields["second"] = "اكتب مدة أطول من مدة الرسالة الأولى، وبحد أقصى 7 أيام."
-	}
-	if len(in.First.Text) > 1000 || len(in.Second.Text) > 1000 {
-		fields["text"] = "نص الرسالة طويل جدًا."
-	}
-	if in.SendCoupon && in.CouponID == "" {
-		fields["coupon"] = "اختر كود الخصم."
-	}
-	if len(fields) > 0 {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع إعدادات رسائل الاسترجاع.", fields)
+	in = in.Normalize()
+	if fields := in.Validate(); len(fields) > 0 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع إعدادات السلات المتروكة.", fields)
 		return
 	}
 	if err := h.store.SaveRecovery(r.Context(), auth.TenantID(r), in); err != nil {
 		httpx.Internal(w)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": in, "message": "تم حفظ رسائل الاسترجاع"})
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": in, "message": "تم حفظ إعدادات السلات المتروكة"})
 }
 
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {

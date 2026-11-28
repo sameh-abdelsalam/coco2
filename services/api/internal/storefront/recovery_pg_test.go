@@ -98,7 +98,7 @@ func TestCartRecovery(t *testing.T) {
 	// Turn recovery on (first after 30 minutes, second after 2 hours with the code) and link WhatsApp.
 	exec(`INSERT INTO store_settings (tenant_id, cart_recovery) VALUES ($1, $2::jsonb)
 		ON CONFLICT (tenant_id) DO UPDATE SET cart_recovery = EXCLUDED.cart_recovery`,
-		`{"enabled":true,"first":{"delayMinutes":30,"text":""},"second":{"delayMinutes":120,"text":"عرض خاص يا {name}"},"sendCoupon":true,"couponId":"`+code.ID+`"}`)
+		`{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30,"text":""},{"enabled":true,"delayMinutes":120,"text":"عرض خاص يا {name} {link}","couponId":"`+code.ID+`"},{"enabled":true,"delayMinutes":600,"text":""}],"quietHours":{"enabled":false,"from":23,"to":9},"weeklyLimit":0}`)
 	exec(`INSERT INTO whatsapp_links (tenant_id, state, detail, updated_at) VALUES ($1, 'connected', '', NOW())
 		ON CONFLICT (tenant_id) DO UPDATE SET state = 'connected'`)
 
@@ -117,7 +117,7 @@ func TestCartRecovery(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(text, "سارة") || !strings.Contains(text, "https://kokoorders.online/store/rc-"+suffix) || phone != "201012345678" {
+	if !strings.Contains(text, "سارة") || !strings.Contains(text, "https://kokoorders.online/store/rc-"+suffix+"?cart=") || phone != "201012345678" {
 		t.Fatalf("first message %q to %q", text, phone)
 	}
 
@@ -129,13 +129,31 @@ func TestCartRecovery(t *testing.T) {
 		t.Fatal("second message lacks the custom text or the discount code")
 	}
 
+	// The link in the message reopens the same cart with the customer's details.
+	token := text[strings.Index(text, "?cart=")+len("?cart="):]
+	if i := strings.IndexAny(token, " \n"); i >= 0 {
+		token = token[:i]
+	}
+	restored, err := svc.RestoreCart(ctx, tid, token)
+	if err != nil || restored.ID != withPhone.ID || restored.CustomerPhone != "01012345678" || len(restored.Items) != 1 {
+		t.Fatalf("restore by the message link: %+v, %v", restored, err)
+	}
+	if _, err := svc.RestoreCart(ctx, tid, "0000000000000000000000"); err != ErrNotFound {
+		t.Fatalf("restore with a wrong token: %v", err)
+	}
+
+	sweep(start.Add(590 * time.Minute)) // 610 minutes idle: the third message
+	if messages() != 3 {
+		t.Fatalf("messages after the third delay = %d, want 3", messages())
+	}
+
 	// The same cart becomes an order: recovered after a WhatsApp message.
 	exec(`UPDATE storefront_carts SET order_id = gen_random_uuid(), order_number = 'OR-9001' WHERE tenant_id = $1 AND id = $2`, withPhone.ID)
 	sweep(start.Add(2 * time.Hour))
 	if n := count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1 AND status = 'recovered_whatsapp' AND order_number = 'OR-9001'`); n != 1 {
 		t.Fatal("the ordered cart was not marked recovered after WhatsApp")
 	}
-	if messages() != 2 {
+	if messages() != 3 {
 		t.Fatal("a recovered cart got another message")
 	}
 

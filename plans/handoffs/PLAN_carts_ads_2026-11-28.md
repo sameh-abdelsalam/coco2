@@ -68,6 +68,14 @@ A3 Dashboard (`components/settings/tracking/`)
 - Every card reads and saves on the API: platforms and keys, events to send, purchase moment,
   recent events (real), test button, campaign performance, spend, links, feeds, health.
 
+## T. After C and A, if there is still room (owner, 2026-11-28)
+
+The core of the themes (S3b of `PLAN_storefront_2026-11-26.md`), complete (owner): a stable identifier
+for everything a theme can show or call (sections, blocks, settings, every store object and field:
+store, product, variant, category, cart, line, checkout fields, order, customer, discount, shipping,
+payment, tracking events), one documented theme API (objects, filters, tags and actions exposed to
+Liquid and to JSON), server-side Liquid rendering, and a theme schema the server checks.
+
 ## Done means
 
 Go build, vet and tests (with the database tests in CI), dashboard and store typecheck and build,
@@ -78,3 +86,14 @@ Real platform keys are tried by the owner; until then the log shows each platfor
 
 - 2026-11-28: plan written, work board claimed. Next: C1 (migration 0027, recovery settings v2,
   restore link, score, stats). Local test DB: `bash tools/testdb.sh start`.
+- 2026-11-28: C1 mostly written (not committed): migration 0027, `storefront/recovery_settings.go`
+  (settings v2, Normalize, Validate), `recovery.go` rewritten (3 messages, quiet hours, weekly limit,
+  low rate skip, low stock line, link `?cart=<token>`, score, recovered total), `attribution.go`,
+  cart step/attribution/restore (`GET /storefront/carts/restore/{token}`), order source from the
+  cart, `carts/stats.go` (`GET /admin/carts/stats`). Go build OK. Next: fix the string at line ~134
+  of `recovery_pg_test.go` (the `strings.IndexAny(token, " \n")` literal), run the database tests,
+  commit, then C2 (store + dashboard).
+- 2026-11-28: C1 done and committed. Database tests pass (storefront, orders). Next: C2 store
+  (`apps/storefront`: save name and phone when the phone is valid, save the step, keep the visit
+  source, `?cart=<token>` restores the cart and form) and dashboard (recovery settings card with
+  every option, table columns score/step/source, stats report from `GET /admin/carts/stats`).
