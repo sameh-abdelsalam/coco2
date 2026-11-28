@@ -55,7 +55,7 @@ All paths below are inside `apps/admin-dashboard/`.
 
 ### Radius
 
-Every rounded corner is 10px (owner, 2026-11-28): cards, sections, dialogs, tables, fields, buttons, chips, badges and the sidebar. The tokens stay (defined once in the `@theme` block of `src/index.css`: `rounded-surface`, `rounded-container`, `rounded-control`, `rounded-icon`, `rounded-badge`, and the shadcn `--radius`), and all of them are 10px. Never write `rounded-[Npx]` or a raw `border-radius`. `rounded-full` is only for true circles (avatars, dots, switches).
+Every rounded corner is 7px (owner, 2026-11-28): cards, sections, dialogs, tables, fields, buttons, chips, badges and the sidebar. The tokens stay (defined once in the `@theme` block of `src/index.css`: `rounded-surface`, `rounded-container`, `rounded-control`, `rounded-icon`, `rounded-badge`, and the shadcn `--radius`), and all of them are 7px. Never write `rounded-[Npx]` or a raw `border-radius`. `rounded-full` is only for true circles (avatars, dots, switches).
 
 ### Motion
 
@@ -87,7 +87,7 @@ All motion tokens and utilities live in the "MOTION SYSTEM" section of `src/inde
 ## 5. Data tables
 
 - Every data table uses the shared smart-table system in `src/components/data-table/`: `useRowSelection` (row and page select-all with indeterminate state), `useActiveFilters` (defaults such as the "today" period never count), `useRowAccordion` (the one open details panel), `DataTableToolbar` (first card after the page heading: search on the right, primary create button on the left), `FloatingActionBar`, `ConfirmDialog`, `ActionResultDialog` and `exportToCsv`.
-- Container: regular white card, `bg-white border border-[#C8C8C8] shadow-xs overflow-hidden` with a 5px radius (`rounded-[5px]`, a user-requested exception to the radius tokens). Grey header row (`bg-[#F2F2F2]`) with a bottom border, rows divided by `divide-y`.
+- Container: regular white card, `bg-white border border-[#C8C8C8] shadow-xs overflow-hidden` with the 7px radius (`rounded-icon`). Grey header row (`bg-[#F2F2F2]`) with a bottom border, rows divided by `divide-y`.
 - Columns are content-sized with `table-auto w-full` and no fixed widths (`w-[Npx]`, `table-fixed`, `min-w-*`). No horizontal scrolling: the whole table must fit on screen, so headers and long status texts may wrap to two lines. All cell content is centered.
 - No hover background anywhere inside a table body (rows, cells, accordion toggles, row buttons, accordion contents): hovering never paints a background.
 - Status cells (payment, delivery) show colored text without a badge and reserve the width of the longest possible status (`StableBadge`), so changing a status never resizes the table. Payment and delivery status texts never wrap to a second line (owner, 2026-11-28): they use `StableBadge singleLine`, one line in smaller text.

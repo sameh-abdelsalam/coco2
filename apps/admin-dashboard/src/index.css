@@ -42,7 +42,7 @@
    ------------------------------------------------------------------------- */
 @layer base {
   :root {
-    --radius: 10px; /* shadcn base; every rounded corner is 10px (owner, 2026-11-28) */
+    --radius: 7px; /* shadcn base; every rounded corner is 7px (owner, 2026-11-28) */
     --background: #FFFFFF;
     --foreground: #333333;
     --card: #FFFFFF;
@@ -171,13 +171,13 @@ h6 {
   --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
   --font-sans: var(--app-font);
   /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge */
-  --radius-surface: 10px; /* large surfaces, primary cards, sections, dialogs, floating action bar */
-  --radius-container: 10px; /* table containers, search fields, dropdowns, popovers */
-  --radius-control: 10px; /* buttons, filter chips, compact controls */
-  --radius-icon: 10px; /* small icon containers, icon buttons */
-  --radius-badge: 10px; /* badges, counters */
+  --radius-surface: 7px; /* large surfaces, primary cards, sections, dialogs, floating action bar */
+  --radius-container: 7px; /* table containers, search fields, dropdowns, popovers */
+  --radius-control: 7px; /* buttons, filter chips, compact controls */
+  --radius-icon: 7px; /* small icon containers, icon buttons */
+  --radius-badge: 7px; /* badges, counters */
   /* Default scale aliased onto the tokens so stray utilities stay on-system */
-  --radius-xs: 10px;
+  --radius-xs: 7px;
   --radius-sm: var(--radius-badge);
   --radius-md: var(--radius-icon);
   --radius-lg: var(--radius-control);
