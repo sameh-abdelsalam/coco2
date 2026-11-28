@@ -19,6 +19,8 @@ type CreateRequest struct {
 	Source      string `json:"source"`
 	SourceLabel string `json:"sourceLabel"`
 	SourceColor string `json:"sourceColor"`
+	// Attribution is the visit's ad details (store orders; set by the server from the cart).
+	Attribution *OrderAttribution `json:"-"`
 
 	CustomerName        string `json:"customerName"`
 	CustomerPhone       string `json:"customerPhone"`
@@ -170,6 +172,7 @@ func (r CreateRequest) newOrder(codeDiscount money.Piasters, transferDeadline st
 		CarrierLabel:        r.CarrierLabel,
 		TrackingNumber:      "-",
 		Notes:               strings.TrimSpace(r.Notes),
+		Attribution:         r.Attribution,
 	}
 	if codeDiscount > 0 {
 		o.DiscountCode = r.DiscountCode

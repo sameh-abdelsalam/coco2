@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import { storageKey } from '../koko/paths';
 import { koko, KokoError } from '../koko/client';
+import { currentAttribution } from '../koko/attribution';
 import type { Cart, CartPatch, CheckoutInput, OrderResult } from '../koko/types';
 
 // One cart per store: every store shares the platform domain's storage.
@@ -35,8 +36,27 @@ export function useCart(): Cart | null {
   );
 }
 
-/** Reopens the visitor's cart at start-up; a cart that is gone or already ordered is forgotten. */
+/**
+ * Reopens the visitor's cart at start-up. A recovery message link (?cart=<token>) wins: it opens
+ * the same cart on any device, with the customer's details. A cart that is gone or already ordered
+ * is forgotten.
+ */
 export async function restoreCart(): Promise<void> {
+  const url = new URL(window.location.href);
+  const token = url.searchParams.get('cart');
+  if (token) {
+    url.searchParams.delete('cart');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    try {
+      const c = await koko.get<Cart>(`/carts/restore/${encodeURIComponent(token)}`);
+      if (!c.orderNumber) {
+        setCart(c);
+        return;
+      }
+    } catch {
+      // A wrong or old link: fall back to the cart this browser already has.
+    }
+  }
   let id: string | null = null;
   try {
     id = localStorage.getItem(CART_ID_KEY);
@@ -64,7 +84,7 @@ export async function patchCart(patch: CartPatch): Promise<Cart> {
       setCart(null);
     }
   }
-  const c = await koko.post<Cart>('/carts', patch);
+  const c = await koko.post<Cart>('/carts', { ...patch, attribution: currentAttribution() });
   setCart(c);
   return c;
 }

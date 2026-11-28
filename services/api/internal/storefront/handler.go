@@ -31,6 +31,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/products", h.products)
 	r.Get("/products/{ref}", h.product)
 	r.Post("/carts", h.createCart)
+	r.With(h.limit("restore", 60, 10*time.Minute)).Get("/carts/restore/{token}", h.restoreCart)
 	r.Get("/carts/{id}", h.getCart)
 	r.Patch("/carts/{id}", h.updateCart)
 	r.With(h.limit("checkout", 20, time.Hour)).Post("/carts/{id}/checkout", h.checkout)
@@ -150,6 +151,16 @@ func (h *Handler) getCart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, err := h.svc.GetCart(r.Context(), storekeys.TenantID(r), id)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, c)
+}
+
+// restoreCart reopens the cart a recovery message links to.
+func (h *Handler) restoreCart(w http.ResponseWriter, r *http.Request) {
+	c, err := h.svc.RestoreCart(r.Context(), storekeys.TenantID(r), chi.URLParam(r, "token"))
 	if err != nil {
 		writeError(w, err)
 		return

@@ -114,6 +114,31 @@ export interface CartPatch {
   coupon?: string;
   customerName?: string;
   customerPhone?: string;
+  /** How far the customer got: cart, details, shipping, payment (the server keeps the furthest). */
+  step?: CheckoutStep;
+  /** Where the visit came from (koko/attribution.ts). */
+  attribution?: Attribution;
+}
+
+export type CheckoutStep = 'cart' | 'details' | 'shipping' | 'payment';
+
+/** Where a visit came from: campaign fields, click ids and the platforms' browser ids. */
+export interface Attribution {
+  source?: string;
+  medium?: string;
+  campaign?: string;
+  content?: string;
+  term?: string;
+  fbclid?: string;
+  ttclid?: string;
+  gclid?: string;
+  sccid?: string;
+  fbp?: string;
+  fbc?: string;
+  ttp?: string;
+  gaClientId?: string;
+  landingPage?: string;
+  referrer?: string;
 }
 
 /** cod: everything on delivery; wallet: full transfer; deposit: part now, the rest on delivery. */
@@ -156,6 +181,10 @@ export interface Cart {
   /** Field key (products, coupon, governorate, payment, plan) to an Arabic message. */
   problems: Record<string, string>;
   orderNumber?: string;
+  /** The customer's details typed so far (a reopened cart fills the checkout form again). */
+  customerName?: string;
+  customerPhone?: string;
+  step?: CheckoutStep;
 }
 
 export interface CheckoutInput {

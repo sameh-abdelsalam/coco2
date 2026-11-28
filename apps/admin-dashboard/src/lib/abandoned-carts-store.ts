@@ -24,6 +24,28 @@ export interface AbandonedCart {
   status: CartStatus
   /** Order number created when the cart was recovered. */
   orderNumber?: string
+  /** How far the customer got in the checkout. */
+  step?: CartStep
+  /** Follow-up score 0-100 (delivery rate, value, step): higher first. */
+  score?: number
+  governorate?: string
+  /** Campaign details of the visit (utm fields, click ids). */
+  attribution?: { campaign?: string; source?: string; content?: string }
+  /** Recovery messages sent to this cart. */
+  messagesSent?: number
+  /** Amount of the order the cart became (piasters, from the API). */
+  recoveredTotal?: number
+  couponCode?: string
+}
+
+export type CartStep = 'cart' | 'details' | 'shipping' | 'payment'
+
+/** Checkout steps in the merchant's words. */
+export const CART_STEPS: Record<CartStep, string> = {
+  cart: 'في السلة',
+  details: 'بيانات العميل',
+  shipping: 'الشحن',
+  payment: 'الدفع',
 }
 
 export const cartValue = (c: AbandonedCart) => c.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0)
@@ -68,32 +90,54 @@ const INITIAL_CARTS: AbandonedCart[] = [
 export const abandonedCartsStore = createCollection<AbandonedCart>(INITIAL_CARTS)
 
 export interface RecoveryMessage {
+  /** Each message can be turned on or off. */
+  enabled: boolean
   /** Minutes after the last activity. */
   delayMinutes: number
   /** Empty means the default text is used. */
   text: string
-}
-
-export interface RecoverySettings {
-  id: 'default'
-  enabled: boolean
-  first: RecoveryMessage
-  second: RecoveryMessage
-  /** Send a discount code with the second message. */
-  sendCoupon: boolean
+  /** Discount code sent with this message (empty = none). */
   couponId?: string
 }
 
-/** WhatsApp recovery messages settings (one record). */
-export const recoverySettingsStore = createCollection<RecoverySettings>([
-  {
-    id: 'default',
-    enabled: false,
-    first: { delayMinutes: 30, text: '' },
-    second: { delayMinutes: 1440, text: '' },
-    sendCoupon: false,
-  },
-])
+/** Everything the merchant controls about abandoned carts (same shape as the API's RecoverySettings). */
+export interface RecoverySettings {
+  id: 'default'
+  /** WhatsApp messages on or off (carts are registered either way). */
+  enabled: boolean
+  /** Minutes a cart with a phone stays idle before it counts as abandoned. */
+  abandonAfterMinutes: number
+  /** Up to three messages, each after the previous one. */
+  messages: RecoveryMessage[]
+  /** No messages between these hours (store time); they go when the quiet hours end. */
+  quietHours: { enabled: boolean; from: number; to: number }
+  /** Skip customers whose delivery rate is under minDeliveryRate (%). */
+  skipLowRate: boolean
+  minDeliveryRate: number
+  /** Add "only N left" when a product in the cart is really running out. */
+  lowStockLine: boolean
+  /** At most this many recovery messages to one phone in 7 days (0 = no limit). */
+  weeklyLimit: number
+}
+
+export const DEFAULT_RECOVERY: RecoverySettings = {
+  id: 'default',
+  enabled: false,
+  abandonAfterMinutes: 15,
+  messages: [
+    { enabled: true, delayMinutes: 30, text: '' },
+    { enabled: true, delayMinutes: 1440, text: '' },
+    { enabled: false, delayMinutes: 2880, text: '' },
+  ],
+  quietHours: { enabled: true, from: 23, to: 9 },
+  skipLowRate: false,
+  minDeliveryRate: 50,
+  lowStockLine: true,
+  weeklyLimit: 3,
+}
+
+/** Abandoned carts settings (one record). */
+export const recoverySettingsStore = createCollection<RecoverySettings>([DEFAULT_RECOVERY])
 
 /** Abandoned carts on the API (`/admin/carts`); the store front writes them. */
 export const remoteCarts = { store: abandonedCartsStore, path: '/carts' }
