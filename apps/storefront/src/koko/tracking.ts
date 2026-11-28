@@ -1,4 +1,4 @@
-// Ad tracking in the store (plan PLAN_carts_ads_2026-11-28, A2). Loads the pixels the merchant
+// Ad tracking in the store (owner, 2026-11-28). Loads the pixels the merchant
 // turned on (ids only; keys stay on the server), and sends every event twice with one event id:
 // to the platform's browser pixel, and to the koko API (POST /storefront/events), which sends it
 // again from the server so ad blockers and iPhone limits lose nothing. The platforms count it once.

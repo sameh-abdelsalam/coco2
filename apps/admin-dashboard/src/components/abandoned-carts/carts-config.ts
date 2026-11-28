@@ -1,5 +1,4 @@
 import type { DateRange } from 'react-day-picker';
-import { cn } from 'cn';
 import type { CsvColumn } from '@/components/data-table';
 import { CART_STATUSES, CART_STEPS, cartValue, type AbandonedCart, type CartStatus } from '@/lib/abandoned-carts-store';
 import { numberMatches } from '@/lib/record-numbers';
@@ -67,10 +66,3 @@ export const DEFAULT_SECOND = 'مرحبًا {name}، ما زالت منتجات�
 export const DEFAULT_THIRD = 'مرحبًا {name}، هذه آخر رسالة عن سلتك في {store}. منتجاتك ما زالت في انتظارك: {link}';
 export const DEFAULT_TEXTS = [DEFAULT_FIRST, DEFAULT_SECOND, DEFAULT_THIRD];
 export const MESSAGE_TITLES = ['الرسالة الأولى', 'الرسالة الثانية', 'الرسالة الثالثة'];
-
-/** A period or coupon chip, filled green when chosen. */
-export const chipCls = (active: boolean) =>
-  cn(
-    'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
-    active ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
-  );

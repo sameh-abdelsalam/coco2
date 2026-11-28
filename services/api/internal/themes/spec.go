@@ -1,4 +1,4 @@
-// Package themes is koko's theme layer (plan PLAN_carts_ads_2026-11-28, phase T; storefront plan
+// Package themes is koko's theme layer (owner, 2026-11-28; storefront plan
 // S3b and S3c): one fixed, documented set of identifiers for everything a theme can show, Liquid
 // templates rendered on the server with the store's live data, and a checker that refuses unsafe
 // or broken templates before they are saved. Every theme (the bought themes, a merchant's AI tool,

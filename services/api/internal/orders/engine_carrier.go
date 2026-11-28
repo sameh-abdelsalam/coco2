@@ -2,7 +2,7 @@ package orders
 
 import "strings"
 
-// Side steps that do not move the order's status (plan PLAN_shipping_production_2026-11-28):
+// Side steps that do not move the order's status (owner, 2026-11-28):
 // assigning the shipment to a company or courier before shipping, and recording a printed
 // waybill. They are not in ActionRules (no status button); each checks when it is allowed.
 var sideSteps = map[string]struct {

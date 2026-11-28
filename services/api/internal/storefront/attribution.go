@@ -7,7 +7,7 @@ import (
 )
 
 // Attribution is where a visit came from, as the store reads it from the landing page address and
-// the browser (plan PLAN_carts_ads_2026-11-28, A1). It is kept on the cart and saved on the order,
+// the browser (owner, 2026-11-28). It is kept on the cart and saved on the order,
 // so every order and abandoned cart knows its ad platform, campaign and click.
 type Attribution struct {
 	Source   string `json:"source,omitempty"`   // utm_source

@@ -335,14 +335,18 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 
 ## 9. Next steps
 
-1. Stores: themes the merchant can fully edit (Liquid), then the remaining storefront phases
-   (abandoned carts and ad events through the API, developer guide, `koko.js`, webhooks, custom
-   domains, WooCommerce and Shopify plugins): `plans/handoffs/PLAN_storefront_2026-11-26.md`.
-2. Cart recovery: built on `local/backend` (API settings, worker messages, migration 0026), waiting
-   for PR #11 to merge; see `plans/handoffs/HANDOFF_cart-recovery-shipping_2026-11-27.md`.
-3. Shipping (owner, 2026-11-27): the merchant's own private shipping companies and couriers must be
-   real now; integrations with carriers' own systems stay sample until the owner decides on them,
-   and the order-page carrier step waits for that.
+Done on 2026-11-28 and live: abandoned carts complete, ad tracking complete, the themes core,
+shipping management in production (carrier assignment, waybills, courier sheet) and professional
+printing for every paper size.
+
+1. Ready themes in the merchant's hands: `plans/handoffs/PLAN_themes_import_2026-11-28.md` (paused by
+   the owner; waiting for the yes to copy the themes' CSS and images from the other platform to R2).
+2. Remaining storefront phases: developer guide, `koko.js`, webhooks, custom domains, WooCommerce and
+   Shopify plugins, the AI tools' MCP server: `plans/handoffs/PLAN_storefront_2026-11-26.md` (S3c, S6
+   to S8, then S0).
+3. Owner trials: ad tracking with a merchant's real platform keys, printing on real thermal and
+   office printers (scan the barcode and QR), cart recovery messages on a linked WhatsApp number.
+4. Before real customers: off-server backups with a tested restore and monitoring with alerts (S0).
 
 Real-device trials (a linked WhatsApp number, koko Pay on a phone) are done by the owner as features
 land; problems found are reported and fixed then (owner, 2026-11-27).
@@ -350,5 +354,7 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
 ### Planned work (not started)
 
 - Financial reports view (revenue, balances, CSV export) fed by the ledger.
-- Ads center backend (`09_ADS_CENTER_NEXT_PHASE.md`).
+- Feature ideas proposed to the owner (2026-11-28, not decided): cross-store customer rating (with a
+  legal privacy review), real profit report, courier app, automatic voice-call confirmation, customer
+  wallet, staff targets, koko marketplace and dropshipping between stores.
 - Moving WhatsApp to the official Cloud API (owner's choice, later).

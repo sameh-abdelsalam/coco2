@@ -1,4 +1,4 @@
-// Where the visit came from (plan PLAN_carts_ads_2026-11-28, A2): the ad platform's click id,
+// Where the visit came from (owner, 2026-11-28): the ad platform's click id,
 // the campaign fields of the link and the platforms' browser ids. Read once when the store opens,
 // kept for 30 days, and sent with the cart so the order and the abandoned cart know their ad.
 // Any store or theme on the storefront API uses this same module.
