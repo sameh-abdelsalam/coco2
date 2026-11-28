@@ -29,5 +29,8 @@ apps/admin-dashboard/public/fonts/
 # Storefront fonts (Vodafone, licensed; kept local like the dashboard fonts)
 apps/storefront/public/fonts/
 
+# Intro site fonts (Vodafone, licensed; kept local like the other apps)
+apps/landing-site/public/fonts/
+
 # Python caches
 __pycache__/
