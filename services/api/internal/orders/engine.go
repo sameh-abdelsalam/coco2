@@ -126,6 +126,9 @@ const ErrReturnWindow = "يُسجَّل الرفض والمرتجع والاست
 // RunAction runs one step on an order and saves everything it changed. The caller has already
 // checked the owner's PIN when the step needs it.
 func (s *Store) RunAction(ctx context.Context, tid uuid.UUID, id, action string, in ActionInput, actor Actor) (OrderView, error) {
+	if side, ok := sideSteps[action]; ok {
+		return s.runSide(ctx, tid, id, side.allowed, side.run, in, actor)
+	}
 	run, ok := steps[action]
 	if !ok {
 		if action == "refuse" || action == "return" || action == "exchange" {
@@ -207,4 +210,24 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 		return OrderView{}, err
 	}
 	return viewOf(saved, st.rules), nil
+}
+
+// runSide runs a side step (engine_carrier.go) with its own check instead of the status rules.
+func (s *Store) runSide(ctx context.Context, tid uuid.UUID, id string, allowed func(FullOrder) string, run func(*step, ActionInput) error, in ActionInput, actor Actor) (OrderView, error) {
+	var v OrderView
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		st, err := s.beginStep(ctx, tx, tid, id, actor)
+		if err != nil {
+			return err
+		}
+		if why := allowed(st.order); why != "" {
+			return &StepError{Message: why}
+		}
+		if err := run(st, in); err != nil {
+			return err
+		}
+		v, err = s.finishStep(st)
+		return err
+	})
+	return v, err
 }

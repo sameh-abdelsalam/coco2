@@ -1,4 +1,5 @@
 import { createCollection } from '@/lib/collection'
+import { isApiMode } from '@/lib/api/client'
 import { GOVERNORATES } from '@/lib/order-catalog'
 
 export type IntegrationKind = 'payment' | 'shipping'
@@ -273,12 +274,27 @@ const INITIAL: Integration[] = [
   },
 ]
 
+/**
+ * What an app starts with on a real store (API mode): no sample couriers, company names or prices.
+ * A shipping method with no price list uses the general governorate prices.
+ */
+const PRODUCTION_DEFAULTS: Record<string, IntegrationSettings> = {
+  own_couriers: { couriers: [], deliveryDays: '1-2', collectsCash: true, policies: { refusal: { rule: 'customer_full' }, returns: { rule: 'customer_half' }, exchange: { rule: 'store' } } },
+  private_company: { companyName: '', contactPhone: '', deliveryDays: '2-4', collectsCash: true },
+}
+
 /** Settings an app starts with (used again when it is uninstalled). */
 export const defaultSettingsOf = (id: string): IntegrationSettings =>
-  structuredClone(INITIAL.find((a) => a.id === id)?.settings ?? {})
+  structuredClone((isApiMode ? PRODUCTION_DEFAULTS[id] : undefined) ?? INITIAL.find((a) => a.id === id)?.settings ?? {})
 
 /** Shipping methods that are linked to a company system (status updates come automatically). */
 export const LINKED_SHIPPING = ['bosta', 'aramex', 'mylerz']
+
+/**
+ * Linked companies are not connected to their systems yet (owner, 2026-11-27): on a real store they
+ * show as coming soon and cannot be installed, so nothing pretends to work.
+ */
+export const isComingSoon = (app: Pick<Integration, 'id'>) => isApiMode && LINKED_SHIPPING.includes(app.id)
 
 /** Payment and shipping apps for this session. Replace with API data when the backend is connected. */
 export const integrationsStore = createCollection<Integration>(structuredClone(INITIAL))
