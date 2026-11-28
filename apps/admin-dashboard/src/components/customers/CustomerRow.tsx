@@ -12,7 +12,7 @@ import type { FullOrder } from '@/types';
 import type { CustomerPanel } from './customers-list-config';
 
 const chevron = (open: boolean) => (
-  <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
+  <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#5B21D9]')} />
 );
 
 type Props = {
@@ -39,7 +39,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
         aria-selected={selected}
         className={cn(
           'transition-colors group cursor-default',
-          selected ? selectedRowClass : open ? 'bg-[#F2F2F2] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]' : '',
+          selected ? selectedRowClass : open ? 'bg-[#F3EEFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#5B21D9]' : '',
         )}
       >
         <td className="py-3 px-1 text-center align-middle">
@@ -65,7 +65,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
                 rel="noreferrer"
                 title="مراسلة عبر واتساب"
                 aria-label={`مراسلة ${c.name} عبر واتساب`}
-                className="motion-micro w-7 h-7 rounded-icon border border-[#E60000]/30 bg-[#F2F2F2] text-[#BD0000] flex items-center justify-center"
+                className="motion-micro w-7 h-7 rounded-icon border border-[#5B21D9]/30 bg-[#F3EEFF] text-[#4A12B8] flex items-center justify-center"
               >
                 <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
               </a>
@@ -146,7 +146,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
         </td>
       </tr>
 
-      <AccordionRow open={open} colSpan={9} className="bg-[#F8F8F8] [&>td]:shadow-[inset_-3px_0_0_#E60000]">
+      <AccordionRow open={open} colSpan={9} className="bg-[#FAF7FF] [&>td]:shadow-[inset_-3px_0_0_#5B21D9]">
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           {openPanel === 'contact' && (
@@ -174,7 +174,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
                           rel="noreferrer"
                           title="واتساب"
                           aria-label={`مراسلة ${c.name} عبر واتساب`}
-                          className="motion-micro w-8 h-8 rounded-icon border border-[#E60000]/30 bg-[#F2F2F2] text-[#BD0000] flex items-center justify-center"
+                          className="motion-micro w-8 h-8 rounded-icon border border-[#5B21D9]/30 bg-[#F3EEFF] text-[#4A12B8] flex items-center justify-center"
                         >
                           <SiWhatsapp className="w-4 h-4 text-[#25D366]" />
                         </a>

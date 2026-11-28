@@ -4,7 +4,7 @@
  * (src/lib/order-flow/ledger.ts); it is never picked by hand.
  */
 export const PAYMENT_STATUSES = [
-  { id: 'unpaid', label: 'الدفع عند الاستلام', badge: 'bg-[#F2F2F2] text-[#333333] border border-[#E6E6E6]', solid: 'bg-[#555555]' },
+  { id: 'unpaid', label: 'الدفع عند الاستلام', badge: 'bg-[#F3EEFF] text-[#333333] border border-[#E6E6E6]', solid: 'bg-[#555555]' },
   { id: 'awaiting_transfer', label: 'في انتظار التحويل من المتجر', badge: 'bg-orange-50 text-orange-900 border border-orange-300', solid: 'bg-orange-500' },
   { id: 'awaiting_confirmation', label: 'جارٍ التحقق من تحويل المتجر', badge: 'bg-amber-50 text-amber-900 border border-amber-300', solid: 'bg-amber-500' },
   { id: 'partially_paid', label: 'مدفوع جزئيًا', badge: 'bg-sky-50 text-sky-900 border border-sky-300', solid: 'bg-sky-600' },

@@ -65,7 +65,7 @@ function Preview({ k, text, reply }: { k: MessageKey; text: string; reply?: stri
         <div className="flex justify-start">
           <div className={cn(storeBubble, 'w-64 space-y-1.5')}>
             <span className="flex items-center gap-1.5 font-bold">
-              <BarChart3 className="w-3.5 h-3.5 text-[#E60000]" />
+              <BarChart3 className="w-3.5 h-3.5 text-[#5B21D9]" />
               {REPLY_POLL.question}
             </span>
             {REPLY_POLL.options.map((o) => (
@@ -96,7 +96,7 @@ function Editor({ k, title, hint, reply, value, onChange, storeName, order }: { 
   };
 
   return (
-    <div className="rounded-container border border-[#E6E6E6] bg-[#F8F8F8] p-3 space-y-2">
+    <div className="rounded-container border border-[#E6E6E6] bg-[#FAF7FF] p-3 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div>
           <span className="block text-sm font-bold text-[#333333]">{title}</span>
@@ -114,7 +114,7 @@ function Editor({ k, title, hint, reply, value, onChange, storeName, order }: { 
           <textarea ref={ref} value={text} onChange={(e) => onChange(e.target.value === DEFAULT_MESSAGES[k] ? '' : e.target.value)} rows={k === 'message' ? 14 : 5} className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')} />
           <div className="flex flex-wrap gap-1.5">
             {PLACEHOLDERS.map((p) => (
-              <button key={p.token} type="button" onClick={() => insert(p.token)} className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#E6E6E6] text-[12.5px] font-bold text-[#555555] hover:text-[#BD0000] cursor-pointer">
+              <button key={p.token} type="button" onClick={() => insert(p.token)} className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#E6E6E6] text-[12.5px] font-bold text-[#555555] hover:text-[#4A12B8] cursor-pointer">
                 {p.label}
               </button>
             ))}

@@ -28,12 +28,12 @@ const when = (e: OrderEvent) => {
 export function OrderHistoryCard({ order }: { order: FullOrder }) {
   const events = orderEvents(order);
   return (
-    <ol className="relative space-y-3 pr-4 before:absolute before:right-[0.6rem] before:top-1 before:bottom-1 before:w-px before:bg-[#E60000]/30">
+    <ol className="relative space-y-3 pr-4 before:absolute before:right-[0.6rem] before:top-1 before:bottom-1 before:w-px before:bg-[#5B21D9]/30">
       {events.map((e, i) => {
         const Icon = ICONS[e.kind];
         return (
           <li key={i} className="relative flex items-start gap-3">
-            <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-full bg-[#F2F2F2] text-[#BD0000] ring-2 ring-white">
+            <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-full bg-[#F3EEFF] text-[#4A12B8] ring-2 ring-white">
               <Icon className="h-3 w-3" />
             </span>
             <div className="pr-4">

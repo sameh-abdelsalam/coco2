@@ -99,9 +99,9 @@ export const ShippingPricingSection: React.FC<{
               key={src.id}
               type="button"
               onClick={() => onChange(withAllGovernorates(structuredClone(src.rates ?? {})))}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#F2F2F2] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#F3EEFF] cursor-pointer"
             >
-              <Copy className="w-3.5 h-3.5 text-[#E60000]" />
+              <Copy className="w-3.5 h-3.5 text-[#5B21D9]" />
               {src.name}
             </button>
           ))}
@@ -109,8 +109,8 @@ export const ShippingPricingSection: React.FC<{
       )}
 
       {/* Bulk fill */}
-      <div className="rounded-container border border-[#E6E6E6] bg-[#F8F8F8] p-3 space-y-3">
-        <div className="pb-1.5 border-b border-[#E60000]/30">
+      <div className="rounded-container border border-[#E6E6E6] bg-[#FAF7FF] p-3 space-y-3">
+        <div className="pb-1.5 border-b border-[#5B21D9]/30">
           <span className="block text-xs font-bold text-[#333333]">املأ الكل مرة واحدة</span>
           <span className="block text-[12.5px] text-[#737373] mt-0.5">إذا كانت الأسعار واحدة في كل المحافظات فاكتبها هنا مرة واحدة، ثم عدّل المختلف فقط.</span>
         </div>
@@ -127,7 +127,7 @@ export const ShippingPricingSection: React.FC<{
               aria-pressed={target === t.id}
               className={cn(
                 'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-                target === t.id ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#F2F2F2]',
+                target === t.id ? 'bg-[#5B21D9] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#F3EEFF]',
               )}
             >
               {t.label}
@@ -136,11 +136,11 @@ export const ShippingPricingSection: React.FC<{
         </div>
         <div className="flex flex-col gap-1.5 text-xs text-[#333333]">
           <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} className="w-4 h-4 accent-[#E60000]" />
+            <input type="checkbox" checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} className="w-4 h-4 accent-[#5B21D9]" />
             الخانات الفارغة فقط (لا تغيّر ما فيه رقم)
           </label>
           <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={resetAreas} onChange={(e) => setResetAreas(e.target.checked)} className="w-4 h-4 accent-[#E60000]" />
+            <input type="checkbox" checked={resetAreas} onChange={(e) => setResetAreas(e.target.checked)} className="w-4 h-4 accent-[#5B21D9]" />
             المناطق تتبع سعر محافظتها (يُحذف أي سعر خاص بمنطقة)
           </label>
         </div>
@@ -149,12 +149,12 @@ export const ShippingPricingSection: React.FC<{
             type="button"
             onClick={applyBulk}
             disabled={(bulkEmpty && !resetAreas) || (target === 'selected' && selected.size === 0)}
-            className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control text-xs font-bold bg-[#E60000] text-white hover:bg-[#BD0000] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control text-xs font-bold bg-[#5B21D9] text-white hover:bg-[#4A12B8] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Wand2 className="w-3.5 h-3.5" />
             طبّق
           </button>
-          {appliedNote && <span className="motion-enter text-xs font-bold text-[#BD0000]">{appliedNote}</span>}
+          {appliedNote && <span className="motion-enter text-xs font-bold text-[#4A12B8]">{appliedNote}</span>}
         </div>
       </div>
 
@@ -166,7 +166,7 @@ export const ShippingPricingSection: React.FC<{
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ابحث في المحافظات والمناطق"
-            className="motion-micro h-10 w-full pr-9 pl-3 rounded-container border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#E60000]"
+            className="motion-micro h-10 w-full pr-9 pl-3 rounded-container border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#5B21D9]"
           />
         </div>
         <ShippingRatesTable

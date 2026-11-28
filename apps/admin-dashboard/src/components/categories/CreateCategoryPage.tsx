@@ -98,7 +98,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#E60000] bg-[#F2F2F2]/40 hover:bg-[#F2F2F2] text-[#BD0000] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+              className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#5B21D9] bg-[#F3EEFF]/40 hover:bg-[#F3EEFF] text-[#4A12B8] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
             >
               <ImagePlus className="w-5 h-5" />
               أضف صورة
@@ -124,7 +124,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
           onChange={setPublished}
           label={published ? 'ظاهرة في المتجر' : 'مخفية'}
           description={published ? 'سيرى عملاؤك هذه الفئة في متجرك.' : 'لن تظهر هذه الفئة لعملائك حتى تجعلها ظاهرة.'}
-          className="p-3 rounded-container bg-[#F8F8F8] border border-[#E6E6E6]"
+          className="p-3 rounded-container bg-[#FAF7FF] border border-[#E6E6E6]"
         />
       </Step>
 

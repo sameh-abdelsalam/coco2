@@ -51,7 +51,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (!signedIn || !ready)
     return (
       <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center">
-        <DotsSpinner className="text-[#E60000]" />
+        <DotsSpinner className="text-[#5B21D9]" />
         <Toaster />
       </div>
     );

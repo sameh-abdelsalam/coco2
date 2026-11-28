@@ -22,7 +22,7 @@ export function WhatsAppQrDialog({ open, onClose, children }: { open: boolean; o
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
         <div role="dialog" aria-modal="true" aria-labelledby="qr-title" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E6E6E6] shadow-2xl max-w-sm w-full overflow-hidden">
-          <div className="p-4 border-b border-[#E6E6E6] bg-[#F2F2F2] flex items-center justify-between">
+          <div className="p-4 border-b border-[#E6E6E6] bg-[#F3EEFF] flex items-center justify-between">
             <h3 id="qr-title" className="text-sm font-bold text-[#333333]">امسح الكود من واتساب</h3>
             <button type="button" disabled={presence.state === 'closed'} onClick={onClose} aria-label="إغلاق" className="w-8 h-8 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center cursor-pointer">
               <X className="w-4 h-4" />
@@ -41,8 +41,8 @@ export function WhatsAppQrDialog({ open, onClose, children }: { open: boolean; o
 
 function Placeholder({ text, busy }: { text: string; busy?: boolean }) {
   return (
-    <div className="mx-auto w-52 h-52 rounded-container border-2 border-dashed border-[#E6E6E6] bg-[#F8F8F8] flex flex-col items-center justify-center gap-2 text-[#737373]">
-      {busy ? <DotsSpinner className="text-[#E60000]" /> : <QrCode className="w-10 h-10" />}
+    <div className="mx-auto w-52 h-52 rounded-container border-2 border-dashed border-[#E6E6E6] bg-[#FAF7FF] flex flex-col items-center justify-center gap-2 text-[#737373]">
+      {busy ? <DotsSpinner className="text-[#5B21D9]" /> : <QrCode className="w-10 h-10" />}
       {text && <span className="text-[12.5px] px-3">{text}</span>}
     </div>
   );

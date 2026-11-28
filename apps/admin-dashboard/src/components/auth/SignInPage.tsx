@@ -39,7 +39,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
       <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#E6E6E6] rounded-surface shadow-xs p-6 space-y-4">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-extrabold">
-            <span className="text-[#E60000]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
+            <span className="text-[#5B21D9]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
           </h1>
           <p className="text-xs text-[#555555]">سجّل الدخول لإدارة متجرك</p>
         </div>
@@ -52,13 +52,13 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
         <button
           type="submit"
           disabled={busy}
-          className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#E60000] text-white hover:bg-[#BD0000] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer"
+          className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#5B21D9] text-white hover:bg-[#4A12B8] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer"
         >
           {busy ? <DotsSpinner /> : 'تسجيل الدخول'}
         </button>
         <p className="text-center text-xs text-[#555555]">
           ليس لديك حساب؟{' '}
-          <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#BD0000] hover:text-[#E60000] cursor-pointer">
+          <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#4A12B8] hover:text-[#5B21D9] cursor-pointer">
             أنشئ متجرك
           </button>
         </p>

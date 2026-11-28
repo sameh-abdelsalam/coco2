@@ -8,7 +8,7 @@ export const statusOf = (id: CollectionStatus) => COLLECTION_STATUSES.find((s) =
 
 /** A small action button inside the status accordion; the primary one is green. */
 export const actionBtn = (primary: boolean) =>
-  cn('motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer', primary ? 'bg-[#E60000] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6]');
+  cn('motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer', primary ? 'bg-[#5B21D9] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6]');
 export const dateLabel = (iso?: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' }) : '');
 
 /** The accordion panels of a collection row. */

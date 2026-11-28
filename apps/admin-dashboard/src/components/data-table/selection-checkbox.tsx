@@ -27,10 +27,10 @@ export const SelectionCheckbox: React.FC<SelectionCheckboxProps> = ({ state, onC
       checked={checked}
       onChange={onChange}
       onClick={(e) => e.stopPropagation()}
-      className="w-4 h-4 rounded-badge accent-[#E60000] cursor-pointer align-middle"
+      className="w-4 h-4 rounded-badge accent-[#5B21D9] cursor-pointer align-middle"
     />
   );
 };
 
 /** Class to add on a selected <tr>. */
-export const selectedRowClass = 'bg-[#F2F2F2]';
+export const selectedRowClass = 'bg-[#F3EEFF]';

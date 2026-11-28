@@ -76,8 +76,8 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[110] backdrop-blur-sm" role="presentation">
         <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E6E6E6] shadow-2xl max-w-sm w-full overflow-hidden">
-          <header className="p-4 border-b border-[#E6E6E6] bg-[#F2F2F2] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#E60000]" />
+          <header className="p-4 border-b border-[#E6E6E6] bg-[#F3EEFF] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#5B21D9]" />
             <h3 className="text-sm font-bold text-[#333333]">{copy.title}</h3>
           </header>
           <div className="p-4 space-y-3">
@@ -89,11 +89,11 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: العميل اتصل وطلب إعادة الطلب" className={inputCls} />
             </Field>
           </div>
-          <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#F2F2F2] flex justify-between gap-2">
+          <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#F3EEFF] flex justify-between gap-2">
             <button type="button" onClick={close} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
               إلغاء
             </button>
-            <button type="button" onClick={submit} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#E60000] text-white hover:bg-[#BD0000] cursor-pointer">
+            <button type="button" onClick={submit} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#5B21D9] text-white hover:bg-[#4A12B8] cursor-pointer">
               موافقة
             </button>
           </footer>

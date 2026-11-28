@@ -83,7 +83,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
           <span className="text-[12.5px] text-[#737373]">
             {p.quote.isFree ? 'شحن مجاني حسب سياسة الشحن.' : p.quote.fromApp ? `من أسعار ${p.quote.appName} للمحافظة.` : 'من الأسعار العامة للمحافظة.'}
             {p.shippingEdited && (
-              <button type="button" onClick={p.resetShipping} className="mr-1 font-bold text-[#BD0000] cursor-pointer">
+              <button type="button" onClick={p.resetShipping} className="mr-1 font-bold text-[#4A12B8] cursor-pointer">
                 رجوع للسعر المحسوب
               </button>
             )}
@@ -140,9 +140,9 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
                 <dd className={cn('font-bold text-[#333333]', row.strong && 'text-base')}>{money(row.value)}</dd>
               </div>
             ))}
-          <div className="flex items-center justify-between px-3 py-3 bg-[#F2F2F2] rounded-b-container">
-            <dt className="font-bold text-[#BD0000]">يحصّله المندوب عند الاستلام</dt>
-            <dd className="font-bold text-lg text-[#BD0000]">{money(existing ? p.dueOnDelivery : p.plan === 'wallet' ? 0 : p.total - p.depositAmount)}</dd>
+          <div className="flex items-center justify-between px-3 py-3 bg-[#F3EEFF] rounded-b-container">
+            <dt className="font-bold text-[#4A12B8]">يحصّله المندوب عند الاستلام</dt>
+            <dd className="font-bold text-lg text-[#4A12B8]">{money(existing ? p.dueOnDelivery : p.plan === 'wallet' ? 0 : p.total - p.depositAmount)}</dd>
           </div>
         </dl>
       </Step>
@@ -158,9 +158,9 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
 function PayGatewayNote() {
   const { connected } = usePayGateway();
   return (
-    <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[#E60000]/40 bg-[#F2F2F2]' : 'border-amber-300 bg-amber-50')}>
+    <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[#5B21D9]/40 bg-[#F3EEFF]' : 'border-amber-300 bg-amber-50')}>
       <div className="flex items-center gap-2 font-bold text-[#333333]">
-        <Smartphone size={15} className={connected ? 'text-[#E60000]' : 'text-amber-600'} />
+        <Smartphone size={15} className={connected ? 'text-[#5B21D9]' : 'text-amber-600'} />
         {connected ? 'تطبيق koko Pay متصل' : 'تطبيق koko Pay غير متصل'}
       </div>
       <p className="text-[#555555]">

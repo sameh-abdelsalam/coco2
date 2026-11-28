@@ -14,7 +14,7 @@ function Block({ title, onEdit, children }: { title: string; onEdit: () => void;
     <div className="rounded-container border border-[#E6E6E6] p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-[#555555]">{title}</span>
-        <button type="button" onClick={onEdit} className="motion-micro inline-flex items-center gap-1 text-[12.5px] font-bold text-[#BD0000] cursor-pointer">
+        <button type="button" onClick={onEdit} className="motion-micro inline-flex items-center gap-1 text-[12.5px] font-bold text-[#4A12B8] cursor-pointer">
           <Pencil className="w-3 h-3" />
           تعديل
         </button>
@@ -40,10 +40,10 @@ export function WizardReviewStep({ w }: { w: ReturnWizard }) {
       </Block>
       <Block title={`القطع (${formatMoney(w.chosenValue)})`} onEdit={() => jump('items')}>
         {w.chosen.map((l, i) => (
-          <div key={i} className="flex flex-wrap items-center gap-2 border-b border-[#E60000]/15 last:border-b-0 pb-1.5 last:pb-0">
+          <div key={i} className="flex flex-wrap items-center gap-2 border-b border-[#5B21D9]/15 last:border-b-0 pb-1.5 last:pb-0">
             <span className="font-bold text-[#333333]">{l.quantity} × {l.name}</span>
             {l.variant && <VariantTag name={l.variant} />}
-            <span className={isDamaged(l.condition) ? 'text-rose-600 font-bold' : 'text-[#BD0000] font-bold'}>{CONDITION_LABELS[l.condition]}</span>
+            <span className={isDamaged(l.condition) ? 'text-rose-600 font-bold' : 'text-[#4A12B8] font-bold'}>{CONDITION_LABELS[l.condition]}</span>
             {w.type === 'exchange' && !w.existing && <span className="text-[#555555]">يُرسل بدلًا منها: {l.newName} {l.newVariant} ({formatMoney(l.newPrice)})</span>}
           </div>
         ))}
@@ -60,7 +60,7 @@ export function WizardReviewStep({ w }: { w: ReturnWizard }) {
       </Block>
       <Chips label="أين القطع الآن؟" options={RETURN_STATUSES} value={w.status} onChange={(v) => w.setStatus(v as ReturnStatus)} />
       {w.type === 'exchange' && !w.existing && (
-        <p className="rounded-container bg-[#F2F2F2] text-[#BD0000] p-3 font-bold">عند الحفظ سيُنشأ طلب جديد بالقطع البديلة، مرتبط بالطلب {w.order?.orderNumber}.</p>
+        <p className="rounded-container bg-[#F3EEFF] text-[#4A12B8] p-3 font-bold">عند الحفظ سيُنشأ طلب جديد بالقطع البديلة، مرتبط بالطلب {w.order?.orderNumber}.</p>
       )}
     </div>
   );

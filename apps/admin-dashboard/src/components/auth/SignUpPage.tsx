@@ -9,8 +9,8 @@ import { notify } from '@/lib/notify';
 const RESEND_AFTER = 60;
 
 const primaryBtn =
-  'motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#E60000] text-white hover:bg-[#BD0000] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer';
-const linkBtn = 'motion-micro text-xs font-bold text-[#BD0000] hover:text-[#E60000] disabled:text-[#737373] cursor-pointer';
+  'motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#5B21D9] text-white hover:bg-[#4A12B8] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer';
+const linkBtn = 'motion-micro text-xs font-bold text-[#4A12B8] hover:text-[#5B21D9] disabled:text-[#737373] cursor-pointer';
 
 /** The fields the API names in its answer, shown under their own inputs. */
 const fieldsOf = (e: unknown): FieldErrors => (e instanceof ApiError ? e.fields : {});
@@ -91,7 +91,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
       <form onSubmit={step === 'details' ? submitDetails : submitCode} noValidate className="motion-enter w-full max-w-3xl bg-white border border-[#E6E6E6] rounded-surface shadow-xs p-6 space-y-5">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-extrabold">
-            <span className="text-[#E60000]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
+            <span className="text-[#5B21D9]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
           </h1>
           <p className="text-xs text-[#555555]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
         </div>
@@ -100,7 +100,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           <>
             <div className="grid gap-5 md:grid-cols-2 md:gap-6">
               <section className="space-y-4">
-                <h2 className="text-sm font-extrabold text-[#333333] border-b border-[#E60000]/30 pb-2">بيانات المتجر</h2>
+                <h2 className="text-sm font-extrabold text-[#333333] border-b border-[#5B21D9]/30 pb-2">بيانات المتجر</h2>
                 <Field label="اسم المتجر" error={errors.storeName}>
                   <input value={details.storeName} onChange={set('storeName')} autoComplete="organization" className={inputCls} />
                 </Field>
@@ -109,7 +109,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
                 </Field>
               </section>
               <section className="space-y-4">
-                <h2 className="text-sm font-extrabold text-[#333333] border-b border-[#E60000]/30 pb-2">بيانات حسابك</h2>
+                <h2 className="text-sm font-extrabold text-[#333333] border-b border-[#5B21D9]/30 pb-2">بيانات حسابك</h2>
                 <Field label="اسمك" error={errors.name}>
                   <input value={details.name} onChange={set('name')} autoComplete="name" className={inputCls} />
                 </Field>

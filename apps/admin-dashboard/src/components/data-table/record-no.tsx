@@ -32,7 +32,7 @@ export function OrderLink({ orderNumber, className }: { orderNumber?: string; cl
         openPage(page);
       }}
       title={`فتح الطلب ${orderNumber}`}
-      className={`motion-micro font-mono font-bold text-[#BD0000] underline underline-offset-2 cursor-pointer ${className ?? ''}`}
+      className={`motion-micro font-mono font-bold text-[#4A12B8] underline underline-offset-2 cursor-pointer ${className ?? ''}`}
     >
       {orderNumber}
     </button>

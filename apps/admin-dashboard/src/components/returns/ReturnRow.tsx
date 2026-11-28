@@ -94,18 +94,18 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         <div className="w-0 min-w-full">
           {openPanel === 'items' && (
             <div className="motion-enter w-full text-xs text-center">
-              <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#E60000]/30">
+              <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#5B21D9]/30">
                 {['المنتج', 'المتغير', 'الكمية', 'السعر', 'الحالة'].map((h) => (
                   <span key={h}>{h}</span>
                 ))}
               </div>
               {c.items.map((i, k) => (
-                <div key={k} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#E60000]/15 last:border-b-0">
+                <div key={k} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#5B21D9]/15 last:border-b-0">
                   <span className="font-bold text-[#333333]">{i.name}</span>
                   <span className="text-[#555555]">{i.variant || '-'}</span>
                   <span className="font-bold">{i.quantity}</span>
                   <span>{money(i.unitPrice * i.quantity)}</span>
-                  <span className={cn('font-bold', isDamaged(i.condition) ? 'text-rose-600' : 'text-[#BD0000]')}>{CONDITION_LABELS[i.condition]}</span>
+                  <span className={cn('font-bold', isDamaged(i.condition) ? 'text-rose-600' : 'text-[#4A12B8]')}>{CONDITION_LABELS[i.condition]}</span>
                 </div>
               ))}
               {c.reason && (
@@ -134,13 +134,13 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 {customerBalance(c) !== 0 && <> ({money(Math.abs(customerBalance(c)))})</>}
               </span>
               {c.moneyStatus === 'refund_pending' && (
-                <button type="button" onClick={() => onMoney('refund')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#E60000] text-white font-bold cursor-pointer">
+                <button type="button" onClick={() => onMoney('refund')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#5B21D9] text-white font-bold cursor-pointer">
                   رد المبلغ للعميل
                 </button>
               )}
               {c.moneyStatus === 'collect_pending' && (
                 <>
-                  <button type="button" onClick={() => onMoney('collect')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#E60000] text-white font-bold cursor-pointer">
+                  <button type="button" onClick={() => onMoney('collect')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#5B21D9] text-white font-bold cursor-pointer">
                     سجّل أن العميل دفع
                   </button>
                   <button type="button" onClick={() => {

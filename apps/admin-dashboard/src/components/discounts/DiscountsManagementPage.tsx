@@ -130,7 +130,7 @@ export const DiscountsManagementPage: React.FC = () => {
       <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F2F2F2] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
+            <tr className="bg-[#F3EEFF] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1 text-center">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل أكواد هذه الصفحة" />
               </th>

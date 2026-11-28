@@ -64,7 +64,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
     <div ref={ref} className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#E6E6E6] shadow-xs space-y-2.5">
       <div className="flex items-center justify-between pb-2 border-b border-[#E6E6E6]">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-icon bg-[#F2F2F2] text-[#E60000] flex items-center justify-center">
+          <div className="w-7 h-7 rounded-icon bg-[#F3EEFF] text-[#5B21D9] flex items-center justify-center">
             <Filter className="w-3.5 h-3.5" />
           </div>
           <div>
@@ -94,11 +94,11 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               className={cn(
                 'p-2 rounded-control border text-xs font-bold transition flex items-center justify-between gap-1.5 cursor-pointer text-right',
                 f.className,
-                isOpen ? 'bg-[#F2F2F2] border-[#E60000] text-[#BD0000] shadow-xs' : 'bg-white hover:bg-[#F2F2F2] border-[#E6E6E6] text-[#333333]',
+                isOpen ? 'bg-[#F3EEFF] border-[#5B21D9] text-[#4A12B8] shadow-xs' : 'bg-white hover:bg-[#F3EEFF] border-[#E6E6E6] text-[#333333]',
               )}
             >
               <div className="flex items-center gap-1.5 truncate">
-                <Icon className="w-3.5 h-3.5 text-[#E60000] shrink-0" />
+                <Icon className="w-3.5 h-3.5 text-[#5B21D9] shrink-0" />
                 <span className="truncate">
                   {f.label}:{' '}
                   <span className="font-normal text-[12.5px] text-[#555555]">
@@ -106,13 +106,13 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
                   </span>
                 </span>
               </div>
-              <ChevronDown className={cn('w-3.5 h-3.5 transition-transform shrink-0', isOpen && 'rotate-180 text-[#E60000]')} />
+              <ChevronDown className={cn('w-3.5 h-3.5 transition-transform shrink-0', isOpen && 'rotate-180 text-[#5B21D9]')} />
             </button>
           );
         })}
       </div>
       {current && (
-        <div key={current.id} className="motion-enter p-2.5 rounded-container bg-[#F2F2F2] border border-[#E6E6E6] flex flex-wrap items-center gap-1.5">
+        <div key={current.id} className="motion-enter p-2.5 rounded-container bg-[#F3EEFF] border border-[#E6E6E6] flex flex-wrap items-center gap-1.5">
           {current.renderPanel ? current.renderPanel() : <>
           <span className="text-[12.5px] font-bold text-[#555555] ml-1">{current.panelLabel ?? current.label}:</span>
           {current.options.map((o) => (
@@ -122,7 +122,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               onClick={() => current.onChange(o.id)}
               className={cn(
                 'px-3 py-1 text-xs font-bold rounded-control transition cursor-pointer',
-                current.value === o.id ? 'bg-[#E60000] text-white border border-[#E60000] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#E6E6E6]',
+                current.value === o.id ? 'bg-[#5B21D9] text-white border border-[#5B21D9] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#E6E6E6]',
               )}
             >
               {o.label}
@@ -155,14 +155,14 @@ export const StatusTabs = <Id extends string>({
           onClick={() => onChange(t.id)}
           className={cn(
             'px-2.5 py-1 rounded-control text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs border',
-            sel ? 'bg-[#E60000] text-white border-[#E60000] shadow-xs' : 'bg-white text-[#333333] hover:bg-[#F2F2F2] border-[#E6E6E6] hover:border-[#CCCCCC]',
+            sel ? 'bg-[#5B21D9] text-white border-[#5B21D9] shadow-xs' : 'bg-white text-[#333333] hover:bg-[#F3EEFF] border-[#E6E6E6] hover:border-[#CCCCCC]',
           )}
         >
           <span>{t.label}</span>
           <span
             className={cn(
               'text-[11.5px] min-w-[17px] h-[17px] px-1 rounded-badge flex items-center justify-center font-bold',
-              sel ? 'bg-white/25 text-white' : t.count > 0 ? 'bg-[#F2F2F2] text-[#BD0000] border border-[#E60000]/30' : 'bg-[#F2F2F2] text-[#555555]',
+              sel ? 'bg-white/25 text-white' : t.count > 0 ? 'bg-[#F3EEFF] text-[#4A12B8] border border-[#5B21D9]/30' : 'bg-[#F3EEFF] text-[#555555]',
             )}
           >
             {t.count}
@@ -184,7 +184,7 @@ export const TablePagination: React.FC<{
   suffix?: React.ReactNode;
   summaryClassName?: string;
 }> = ({ page, totalPages, onPage, shown, total, noun, suffix, summaryClassName }) => (
-  <div className="p-3.5 border-t border-[#CCCCCC] bg-[#F2F2F2] flex flex-col sm:flex-row items-center justify-between text-xs text-[#555555] gap-3">
+  <div className="p-3.5 border-t border-[#CCCCCC] bg-[#F3EEFF] flex flex-col sm:flex-row items-center justify-between text-xs text-[#555555] gap-3">
     <span className={summaryClassName}>
       عرض {shown} من أصل {total} {noun}
       {suffix}
@@ -262,7 +262,7 @@ export const AccordionCell: React.FC<{
   >
     {children}
     {!chevronInside && (
-      <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#E60000]')} />
+      <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#5B21D9]')} />
     )}
   </button>
 );
@@ -271,15 +271,15 @@ export const AccordionCell: React.FC<{
 export const rowClass = (selected: boolean, expanded: boolean, selectedClass: string) =>
   cn(
     'transition-colors cursor-default',
-    selected ? selectedClass : expanded ? 'bg-[#F2F2F2] [&>td:first-child]:shadow-[inset_-3px_0_0_#E60000]' : '',
+    selected ? selectedClass : expanded ? 'bg-[#F3EEFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#5B21D9]' : '',
   );
 
-export const DETAILS_ROW = 'bg-[#F8F8F8] [&>td]:shadow-[inset_-3px_0_0_#E60000]';
+export const DETAILS_ROW = 'bg-[#FAF7FF] [&>td]:shadow-[inset_-3px_0_0_#5B21D9]';
 
 /** Summary tile: label, a divider, then the figure. */
 export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: string; tone?: string }> = ({ label, value, sub, tone }) => (
-  <div className="rounded-container bg-[#F8F8F8] border border-[#E6E6E6] p-3 text-center">
-    <span className="block text-[12.5px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#E60000]/20">{label}</span>
+  <div className="rounded-container bg-[#FAF7FF] border border-[#E6E6E6] p-3 text-center">
+    <span className="block text-[12.5px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#5B21D9]/20">{label}</span>
     <span className={cn('block text-lg font-bold text-[#333333]', tone)}>{value}</span>
     {sub && <span className="block text-[12.5px] font-bold text-[#555555] mt-0.5">{sub}</span>}
   </div>

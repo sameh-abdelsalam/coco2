@@ -70,7 +70,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
 
   return (
     <>
-      <header className="p-4 border-b border-[#E6E6E6] bg-[#F2F2F2]">
+      <header className="p-4 border-b border-[#E6E6E6] bg-[#F3EEFF]">
         <h3 className="text-sm font-bold text-[#333333]">تسجيل توريد {items.length} طلب</h3>
         <p className="text-[12.5px] text-[#555555]">
           من {[...new Set(items.map((c) => c.holder))].join('، ')}، والمحصَّل من العملاء {formatMoney(gross)}
@@ -103,11 +103,11 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
         </Field>
         <FieldError message={errors.form} />
       </div>
-      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#F2F2F2] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#F3EEFF] flex justify-between gap-2">
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#E60000] text-white hover:bg-[#BD0000] cursor-pointer">
+        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#5B21D9] text-white hover:bg-[#4A12B8] cursor-pointer">
           تأكيد التوريد
         </button>
       </footer>
@@ -141,10 +141,10 @@ function FeesBreakdown({ items }: { items: CollectionItem[] }) {
   ].filter((r) => r.value > 0);
   if (rows.length === 0) return <p className="text-[12.5px] text-[#737373]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
   return (
-    <div className="rounded-container bg-[#F8F8F8] border border-[#E6E6E6] p-3 space-y-1.5">
-      <span className="block text-[12.5px] font-bold text-[#555555] pb-1 border-b border-[#E60000]/30">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
+    <div className="rounded-container bg-[#FAF7FF] border border-[#E6E6E6] p-3 space-y-1.5">
+      <span className="block text-[12.5px] font-bold text-[#555555] pb-1 border-b border-[#5B21D9]/30">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
       {rows.map((r) => (
-        <div key={r.label} className="flex items-start justify-between gap-3 border-b border-[#E60000]/15 last:border-b-0 pb-1.5 last:pb-0">
+        <div key={r.label} className="flex items-start justify-between gap-3 border-b border-[#5B21D9]/15 last:border-b-0 pb-1.5 last:pb-0">
           <span>
             <span className="block font-bold text-[#333333]">{r.label}</span>
             <span className="block text-[11.5px] text-[#737373]">{r.note}</span>

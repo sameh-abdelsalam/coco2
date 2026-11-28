@@ -25,8 +25,8 @@ const areasLabel = (n: number) => (n === 0 ? 'بدون مناطق' : n === 1 ? '
 const priceText = (n?: number) => (n === undefined ? '-' : formatMoney(n));
 
 /** Divider styles shared with the other accordions: header line, then light lines between rows. */
-const HEAD_LINE = 'border-b border-[#E60000]/30';
-const ROW_LINE = 'border-b border-[#E60000]/15 last:border-b-0';
+const HEAD_LINE = 'border-b border-[#5B21D9]/30';
+const ROW_LINE = 'border-b border-[#5B21D9]/15 last:border-b-0';
 
 /**
  * Governorates as a data table: each row has the "we ship there" switch, its prices and areas
@@ -55,7 +55,7 @@ export function ShippingRatesTable({
     <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
       <table className="w-full text-center table-auto border-collapse">
         <thead>
-          <tr className="bg-[#F2F2F2] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
+          <tr className="bg-[#F3EEFF] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
             <th className="py-3 px-1">
               <SelectionCheckbox state={allState} onChange={onToggleAll} label="تحديد كل المحافظات الظاهرة" />
             </th>
@@ -162,7 +162,7 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
                 onChange={(e) => setArea(i, { name: e.target.value })}
                 placeholder="مثل: مدينة نصر"
                 aria-label={`اسم المنطقة ${i + 1} في ${name}`}
-                className="motion-micro h-10 w-full px-3 rounded-control border border-[#E6E6E6] bg-white text-sm focus:outline-none focus:border-[#E60000]"
+                className="motion-micro h-10 w-full px-3 rounded-control border border-[#E6E6E6] bg-white text-sm focus:outline-none focus:border-[#5B21D9]"
               />
               {PRICE_FIELDS.map((f) => (
                 <MoneyInput
