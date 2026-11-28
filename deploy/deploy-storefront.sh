@@ -3,7 +3,8 @@
 # intro page. Run from D:/koko with Git Bash:  bash deploy/deploy-storefront.sh [commit]
 #
 # Layout on the server (nginx site "koko", host kokoorders.online, root /var/www/koko/web):
-#   /                 -> web/index.html, koko's intro page (apps/landing/index.html)
+#   /, /privacy       -> web/index.html and web/privacy.html, both the built page of koko's intro site
+#                        (apps/landing-site); its files are under web/store/_intro/
 #   /store/<slug>/... -> web/store/index.html, the one store build; it reads the store's link name
 #                        from the address and gets the store's public key from GET /api/v1/stores/{slug}
 #   /api/, /pay/      -> the Go API, unchanged
@@ -25,6 +26,7 @@ echo "Building the platform store ($SHA)"
 if [[ "${WITH_FONTS:-1}" == "1" ]]; then
   ls apps/storefront/public/fonts/vodafone-regular-*.woff >/dev/null 2>&1 || { echo "Vodafone fonts missing in apps/storefront/public/fonts"; exit 1; }
   mkdir -p "$SRC/apps/storefront/public/fonts" && cp -r apps/storefront/public/fonts/. "$SRC/apps/storefront/public/fonts/"
+  mkdir -p "$SRC/apps/landing-site/public/fonts" && cp -r apps/storefront/public/fonts/. "$SRC/apps/landing-site/public/fonts/"
 fi
 # Given through a file: Git Bash would turn an environment value starting with / into a Windows path.
 # No store key: every store is found from its link name.
@@ -33,8 +35,11 @@ printf 'VITE_KOKO_API_URL=/api/v1\nKOKO_STORE_BASE=/store/\n' >"$SRC/apps/storef
 grep -rq "Program Files" "$SRC/apps/storefront/dist" && { echo "Build has a Windows path in it, stopping"; exit 1; }
 rm -rf .build/web && mkdir -p .build/web/store
 cp -r "$SRC/apps/storefront/dist/." .build/web/store/
-cp "$SRC/apps/landing/index.html" .build/web/index.html
-cp "$SRC/apps/landing/privacy.html" .build/web/privacy.html
+(cd "$SRC/apps/landing-site" && npm ci --silent && npm run build --silent)
+mkdir -p .build/web/store/_intro
+cp -r "$SRC/apps/landing-site/dist/." .build/web/store/_intro/
+cp "$SRC/apps/landing-site/dist/index.html" .build/web/index.html
+cp "$SRC/apps/landing-site/dist/index.html" .build/web/privacy.html
 tar -C .build/web -czf .build/web.tgz .
 
 echo "Uploading"

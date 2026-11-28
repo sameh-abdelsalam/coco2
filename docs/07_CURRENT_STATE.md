@@ -10,7 +10,7 @@ Server details and deploy commands: `10_SERVER_ACCESS.md`. History of how the ba
 | Address | What it serves | Built from |
 | --- | --- | --- |
 | `https://dashboard.kokoorders.online` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
-| `https://kokoorders.online/` | koko intro page | `apps/landing/index.html` |
+| `https://kokoorders.online/` | Intro site (and `/privacy`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
 | `https://kokoorders.online/store/<slug>/` | The platform store, one build for every merchant | `apps/storefront` |
 | `https://kokoorders.online/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
@@ -31,7 +31,7 @@ is tested every Friday, and a 5-minute monitor emails the owner on any failure. 
 | --- | --- | --- |
 | Dashboard | `apps/admin-dashboard` | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui on Radix, react-router-dom, date-fns, lucide-react, react-icons, qrcode |
 | Store | `apps/storefront` | React 19, Vite, Tailwind 4; the owner's BigBoyz store rewired to the storefront API |
-| Intro page | `apps/landing` | One static HTML page |
+| Intro site | `apps/landing-site` | React 19, Vite, Tailwind 4, motion, react-router-dom, react-icons; live at `/` and `/privacy` |
 | koko Pay | `apps/koko-pay` | Flutter (Android) |
 | API and worker | `services/api` (`cmd/api`, `cmd/worker`) | Go, chi, pgx, go-redis, pquerna/otp |
 | WhatsApp service | `services/koko-done` | Go on whatsmeow |
@@ -285,7 +285,7 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 - The home sections (hero, marquees, partners, gallery) are still fixed BigBoyz design content.
   Merchants will shape stores through themes they can fully edit (Liquid); the theme work and the
   144 bought themes in `themes-bundle/` are planned in `plans/handoffs/PLAN_storefront_2026-11-26.md`.
-- `apps/landing/index.html`: a simple koko intro page at `kokoorders.online/`.
+- `apps/landing-site`: koko's intro site at `kokoorders.online/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only koko's content: features koko has today, plans "announced soon", sign-up and login on dashboard.kokoorders.online, a contact section (WhatsApp, the owner's email). The name is written «كوكو أوردرز» and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Vodafone only, never bold, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html` and `web/privacy.html`, which nginx serves at `/` and `/privacy`, so nginx was not changed; fonts come from the live store release. Run locally with the `landing-site` launch entry (port 3001).
 - Fonts: Vodafone everywhere (dashboard, store, intro page, sign-up email), licence confirmed by the
   owner; font files stay out of git and the deploy scripts upload them.
 

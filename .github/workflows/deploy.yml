@@ -76,7 +76,7 @@ jobs:
           npm run build
           tar -C dist -czf "$GITHUB_WORKSPACE/out/dashboard.tgz" .
 
-      - name: Build store and intro page
+      - name: Build store
         working-directory: apps/storefront
         run: |
           printf 'VITE_KOKO_API_URL=/api/v1\nKOKO_STORE_BASE=/store/\n' > .env.production.local
@@ -84,8 +84,19 @@ jobs:
           npm run build
           mkdir -p "$RUNNER_TEMP/web/store"
           cp -r dist/. "$RUNNER_TEMP/web/store/"
-          cp "$GITHUB_WORKSPACE/apps/landing/index.html" "$RUNNER_TEMP/web/index.html"
-          cp "$GITHUB_WORKSPACE/apps/landing/privacy.html" "$RUNNER_TEMP/web/privacy.html"
+
+      # The intro site (apps/landing-site): its files under /store/_intro/ (served by the /store/
+      # block of nginx), its one page at / and /privacy (nginx serves web/index.html and
+      # web/privacy.html there). Its fonts come from the live release, like the store's.
+      - name: Build intro site
+        working-directory: apps/landing-site
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p "$RUNNER_TEMP/web/store/_intro"
+          cp -r dist/. "$RUNNER_TEMP/web/store/_intro/"
+          cp dist/index.html "$RUNNER_TEMP/web/index.html"
+          cp dist/index.html "$RUNNER_TEMP/web/privacy.html"
           tar -C "$RUNNER_TEMP/web" -czf "$GITHUB_WORKSPACE/out/web.tgz" .
 
       - name: SSH access
@@ -124,7 +135,7 @@ jobs:
           # Store and intro page, with the fonts of the live release.
           rm -rf $W/web.new && mkdir -p $W/web.new
           tar -C $W/web.new -xzf /tmp/koko-web.tgz && rm -f /tmp/koko-web.tgz
-          [ -d $W/web/store/fonts ] && cp -r $W/web/store/fonts $W/web.new/store/
+          [ -d $W/web/store/fonts ] && cp -r $W/web/store/fonts $W/web.new/store/ && cp -r $W/web/store/fonts $W/web.new/store/_intro/
           rm -rf $W/web.old && { [ -d $W/web ] && mv $W/web $W/web.old || true; } && mv $W/web.new $W/web
           echo $SHA > /opt/koko/RELEASE && echo $SHA > $W/web.RELEASE
           # Restart and check health; a failed start fails the run with the service log.

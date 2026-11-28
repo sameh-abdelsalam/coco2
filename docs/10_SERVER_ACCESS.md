@@ -61,8 +61,9 @@ names: `APP_ENV`, `APP_ADDR`, `APP_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_H
 - On both hosts: `/api/` to the API (30 requests a second per address with bursts, 20 MB uploads),
   `/api/v1/events` the live stream (no buffering, 1 hour), `/healthz`, and `/pay/` the customer
   payment page.
-- `kokoorders.online`: root `/var/www/koko/web`. `/` is the intro page, `/privacy` the privacy policy
-  (`apps/landing/privacy.html`, linked from Google's OAuth branding for the backup app), `/store/` the platform store
+- `kokoorders.online`: root `/var/www/koko/web`. `/` (`web/index.html`) and `/privacy` (`web/privacy.html`, linked from
+  Google's OAuth branding for the backup app) are both the built page of the intro site `apps/landing-site`, whose files
+  are under `/store/_intro/`; `/store/` the platform store
   (any path falls back to `/store/index.html`), `/store/assets/` cached a year, anything else 404.
 - `dashboard.kokoorders.online`: root `/var/www/koko/dashboard`, assets cached a year, `index.html`
   never cached.

@@ -99,3 +99,20 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx tsc --noEmit -p tsconfig.json
       - run: npm run build
+
+  landing-site:
+    name: Intro site typecheck and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/landing-site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/landing-site/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npm run build

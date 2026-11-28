@@ -52,6 +52,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "apps/storefront", "run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "landing-site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps/landing-site", "run", "dev"],
+      "port": 3001
     }
   ]
 }
