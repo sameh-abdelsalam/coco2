@@ -55,18 +55,7 @@ All paths below are inside `apps/admin-dashboard/`.
 
 ### Radius
 
-Radius tokens are defined once in the `@theme` block (RADIUS SYSTEM) of `src/index.css`. Use only these utilities; never write `rounded-[Npx]` or raw `border-radius` values (the only exception is the orders table container, see section 5).
-
-| Utility | Value | Use for |
-| --- | --- | --- |
-| `rounded-surface` | 22px | Large surfaces: primary cards, main sections, filter bars, dialogs and modals, the floating table action bar |
-| `rounded-container` | 14px | Search fields, dropdown and popover content, tooltips, panels nested inside a surface |
-| `rounded-control` | 12px | Standard buttons, filter chips, inputs, selects, tabs, compact controls |
-| `rounded-icon` | 10px | Small icon containers and icon-only buttons (about 24-40px), calendar day cells, menu items |
-| `rounded-badge` | 8px | Badges, status pills, counters, checkboxes |
-
-- Pick by size and hierarchy: never put `rounded-surface` on a small element. Nested elements step down from the parent.
-- `rounded-full` is only for true circles (avatars, dots, switches).
+Every rounded corner is 10px (owner, 2026-11-28): cards, sections, dialogs, tables, fields, buttons, chips, badges and the sidebar. The tokens stay (defined once in the `@theme` block of `src/index.css`: `rounded-surface`, `rounded-container`, `rounded-control`, `rounded-icon`, `rounded-badge`, and the shadcn `--radius`), and all of them are 10px. Never write `rounded-[Npx]` or a raw `border-radius`. `rounded-full` is only for true circles (avatars, dots, switches).
 
 ### Motion
 

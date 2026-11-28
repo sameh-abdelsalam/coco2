@@ -72,7 +72,7 @@ export function TeamManagementPage() {
         </div>
       ) : (
       <>
-      <div className="bg-white border border-[#C8C8C8] shadow-xs overflow-hidden rounded-[5px]">
+      <div className="bg-white border border-[#C8C8C8] shadow-xs overflow-hidden rounded-icon">
         {(
           <table className="table-auto w-full text-xs">
             <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
@@ -170,7 +170,7 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
     <SettingsCard title="أداء الفريق" hint="ما أنجزه كل عضو في الفترة المختارة. تُحسب العمليات منذ تفعيل إدارة الفريق.">
       <Chips label="الفترة" options={PERIODS} value={days} onChange={choose} />
       {(
-        <div className={cn('motion-micro bg-white border border-[#C8C8C8] overflow-hidden rounded-[5px]', loading && 'opacity-60')}>
+        <div className={cn('motion-micro bg-white border border-[#C8C8C8] overflow-hidden rounded-icon', loading && 'opacity-60')}>
           <table className="table-auto w-full text-xs">
             <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
               <tr>

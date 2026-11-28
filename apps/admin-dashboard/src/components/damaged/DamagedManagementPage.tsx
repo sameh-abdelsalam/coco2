@@ -129,7 +129,7 @@ export const DamagedManagementPage: React.FC = () => {
         tabs={[{ id: 'all', label: 'الكل', count: items.length }, ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((d) => d.status === s.id).length }))]}
       />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#C8C8C8] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-icon border border-[#C8C8C8] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">

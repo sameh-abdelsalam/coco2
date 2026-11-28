@@ -191,7 +191,7 @@ export const OrdersManagementPage: React.FC = () => {
 
       <StatusTabs tabs={statusTabs} value={filters.statusId} onChange={filters.setStatusId} />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#C8C8C8] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-icon border border-[#C8C8C8] shadow-xs overflow-hidden">
         <div className="w-full">
           <table className="w-full text-center table-auto border-collapse">
             <thead>

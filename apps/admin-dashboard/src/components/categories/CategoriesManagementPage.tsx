@@ -123,7 +123,7 @@ export const CategoriesManagementPage: React.FC = () => {
       />
 
       {/* Categories table */}
-      <div className="w-full bg-white rounded-[5px] border border-[#C8C8C8] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-icon border border-[#C8C8C8] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
