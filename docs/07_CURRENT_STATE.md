@@ -181,9 +181,18 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   phones; printed through a hidden frame (never blocked) with the browser's print, so any installed
   printer or "Save as PDF" works.
 - Shipping settings: delivery days, default method, policies (free shipping from, COD fee, who pays a
-  refusal, return or exchange), prices per governorate and area (`ShippingRatesTable`), and
-  "المحاسبة مع الشركة" (deducted from collections, prepaid balance, or monthly invoice; pickup and
-  collection fees), charged when an order is handed over (`carrierCharges`).
+  refusal, a return, an exchange, and a return or exchange that is the store's fault: each merchant
+  decides, the store pays by default), prices per governorate and area (`ShippingRatesTable`), and
+  "المحاسبة مع الشركة" (2026-11-28, `lib/carrier-billing.ts`, API `internal/integrations/billing.go`):
+  five ways to pay a company: taken from the collections (remitted daily, weekly or every N days),
+  paid per shipment (wallet, InstaPay, cash to the courier or at the branch; at pickup or later), a
+  prepaid balance, a fixed deposit (with what it lacks), or a monthly invoice; plus pickup and
+  collection fees in plain wording. Each shipment is charged when the order is handed over
+  (`carrierCharges`, `chargeCarrierAccount`). The account (`CarrierAccountPanel`) shows the balance
+  or the amount owed and the latest movements (table `carrier_account_entries`, migration `0031`);
+  top-ups, payments and corrections (with a reason) go through `CarrierAccountDialog` and
+  `/admin/integrations/{id}/account`. A settings save never changes the balance or the amount owed.
+  The collections page lists every account that holds money or a debt (`CarrierAccountsCard`).
 - Under the payment apps, "أجهزة Koko Pay" (`KokoPayDevicesCard`) lists the phones (DV- numbers,
   last contact) and stops one after a confirmation.
 - Team (`src/components/team/`): members with EM- numbers, ready roles, one switch per permission,

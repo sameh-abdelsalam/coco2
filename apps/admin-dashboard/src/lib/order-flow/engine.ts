@@ -5,7 +5,6 @@ import { returnsStore } from '@/lib/returns-store'
 import { settingsStore } from '@/lib/settings-store'
 import { formatMoney } from '@/lib/money'
 import { carrierCharges, getIntegrationName } from '@/lib/order-flow/payment-options'
-import { integrationsStore } from '@/lib/integrations-store'
 import { moneySummary, newEntry } from '@/lib/order-flow/ledger'
 import { checkAction, refundDue, type OrderActionId } from '@/lib/order-flow/rules'
 import { holdStock, piecesCost, releaseStock, stockShortages, unitCostOf } from '@/lib/order-flow/stock'
@@ -16,6 +15,7 @@ import { customersStore } from '@/lib/customers-store'
 import { normalizePhone } from '@/lib/order-catalog'
 import type { DeliveryStatusId, FullOrder, LostRecord, OrderEvent, StatusActor } from '@/types'
 import { notify, openPage } from '@/lib/notify'
+import { chargeCarrierLocally } from '@/lib/api/carrier-account-api'
 
 /**
  * The only place that moves an order between statuses or records money for it. Every function
@@ -126,24 +126,11 @@ export function handToCourier(id: string, input: { carrier: string; carrierLabel
 }
 
 /**
- * Takes a shipment from the carrier account: from the prepaid balance, or added to the month's
- * invoice. Returns the text for the activity log (empty when the carrier is paid from collections).
+ * Charges a shipment to the carrier account (balance, deposit, amount owed, or paid on pickup, by
+ * the company's billing mode in lib/carrier-billing.ts). Returns the text for the activity log
+ * (empty when the company takes its price from the collections).
  */
-export function chargeCarrierAccount(appId: string, cost: number): string {
-  const app = integrationsStore.get(appId)
-  const b = app?.settings.billing
-  if (!app || !b || cost <= 0) return ''
-  if (b.mode === 'prepaid') {
-    const balance = (b.balance ?? 0) - cost
-    integrationsStore.update(app.id, { settings: { ...app.settings, billing: { ...b, balance } } })
-    return `. خُصم ${formatMoney(cost)} من رصيد ${app.name}، والمتبقي ${formatMoney(balance)}`
-  }
-  if (b.mode === 'invoice') {
-    integrationsStore.update(app.id, { settings: { ...app.settings, billing: { ...b, owed: (b.owed ?? 0) + cost } } })
-    return `. أُضيف ${formatMoney(cost)} إلى فاتورة ${app.name}`
-  }
-  return ''
-}
+export const chargeCarrierAccount = (appId: string, cost: number): string => chargeCarrierLocally(appId, cost)
 
 /** Delivered: records what the courier collected (less than due only with a reason). */
 export function markDelivered(id: string, input: { collected: number; shortReason?: string }, actor: Actor): Result {

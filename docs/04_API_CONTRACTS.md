@@ -169,7 +169,8 @@ managers with unlink, and the audit log (10 a page).
 ### 3.4 Payments, Incoming Transfers & Shipping Integrations
 - `GET /api/v1/admin/integrations?kind=payment|shipping` — All payment and shipping apps.
 - `POST /api/v1/admin/integrations/{id}/install`, `POST .../uninstall`, `PUT .../settings` — Updates `enabled` and `settings` (`accounts`, `prepaidDiscount`, `extraFee`, `maxOrderValue`, `billing`, `fees`, `policies`, `rates`, `isDefault`, `couriers`, ...). Saving `isDefault: true` clears it on the other shipping apps; uninstalling resets the settings.
-- `POST /api/v1/admin/integrations/{id}/settle-invoice` — Records a monthly invoice settlement.
+- `GET /api/v1/admin/integrations/{id}/account` — The latest 100 movements on the store's account with a shipping company, newest first: `{id, kind: charge | paid | topup | payment | adjust, amount, after, channel, reference, note, by, createdAt}` (settings.manage or money.collections).
+- `POST /api/v1/admin/integrations/{id}/account` `{kind: topup | payment | adjust, amount, channel, reference, note}` — A top-up (prepaid, deposit), a payment against what is owed (not above it), or a correction to `amount` with a reason in `note`. `422` when the action does not fit the billing mode. A `PUT .../settings` keeps `billing.balance` and `billing.owed` as the movements left them and checks `billing` (mode `deduct | per_shipment | prepaid | deposit | invoice`, `settlement`, `settleDays`, `payMethod`, `payTiming`, `depositAmount`).
 - `GET /api/v1/admin/shipping/quote?carrier=&governorate=&area=&payOnDelivery=&productsTotal=` — Shipping price, fees and billing mode for the create-order page.
 - koko Pay phones (`internal/paydevices`): `POST /api/v1/admin/pay-devices` (the app registers and gets its device key), `GET /api/v1/admin/pay-devices`, `DELETE /api/v1/admin/pay-devices/{id}` (owner). Incoming transfers: 3.1.
 

@@ -26,7 +26,8 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/integrations/{id}/install", h.Install)
 	r.Post("/integrations/{id}/uninstall", h.Uninstall)
 	r.Put("/integrations/{id}/settings", h.UpdateSettings)
-	r.Post("/integrations/{id}/settle-invoice", h.SettleInvoice)
+	r.Get("/integrations/{id}/account", h.Account)
+	r.Post("/integrations/{id}/account", h.RecordAccount)
 	r.Get("/shipping/quote", h.ShippingQuote)
 }
 
@@ -86,6 +87,12 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
 		return
 	}
+	if req.Settings.Billing != nil {
+		if errs := req.Settings.Billing.Validate(); len(errs) > 0 {
+			httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع طريقة الدفع لشركة الشحن.", errs)
+			return
+		}
+	}
 	it, err := h.store.UpdateSettings(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Enabled, req.Settings)
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
@@ -98,17 +105,39 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": it})
 }
 
-func (h *Handler) SettleInvoice(w http.ResponseWriter, r *http.Request) {
-	it, err := h.store.SettleInvoice(r.Context(), tenantFrom(r), chi.URLParam(r, "id"))
-	if errors.Is(err, ErrNotFound) {
-		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
-		return
-	}
+// Account lists the latest movements on a shipping company's account.
+func (h *Handler) Account(w http.ResponseWriter, r *http.Request) {
+	list, err := h.store.Account(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), 100)
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": it})
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+}
+
+// RecordAccount records a top-up, a payment or a correction on a shipping company's account.
+func (h *Handler) RecordAccount(w http.ResponseWriter, r *http.Request) {
+	var req AccountAction
+	if err := httpx.DecodeJSON(r, &req, 8<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الحركة غير صالحة.", nil)
+		return
+	}
+	if len(req.Reference) > 120 || len(req.Note) > 500 || len(req.Channel) > 40 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "النص أطول من المسموح.", nil)
+		return
+	}
+	c, _ := auth.ClaimsFromContext(r.Context())
+	it, err := h.store.RecordAccount(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req, c.Name)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
+	case errors.Is(err, ErrAccount):
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "هذه الحركة لا تناسب طريقة الدفع لهذه الشركة، أو المبلغ غير صحيح.", nil)
+	case err != nil:
+		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
+	default:
+		httpx.JSON(w, http.StatusOK, map[string]any{"data": it})
+	}
 }
 
 func (h *Handler) ShippingQuote(w http.ResponseWriter, r *http.Request) {

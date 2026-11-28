@@ -152,7 +152,7 @@ function FeesBreakdown({ items }: { items: CollectionItem[] }) {
           <span className="font-bold text-[#333333] whitespace-nowrap">{formatMoney(r.value)}</span>
         </div>
       ))}
-      {!deducts && <p className="text-[10px] text-[#737373]">مصاريف الشحن لا تُخصم هنا، لأن الشركة تُحاسَب من الرصيد المدفوع مقدمًا أو بفاتورة الشهر.</p>}
+      {!deducts && <p className="text-[10px] text-[#737373]">مصاريف الشحن لا تُخصم هنا، لأنها تُدفع للشركة بطريقة أخرى (حسب المحاسبة مع الشركة في إدارة الشحن).</p>}
     </div>
   );
 }

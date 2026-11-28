@@ -121,7 +121,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 { label: 'تكلفة الشحن على المتجر', value: money(c.shippingCost) },
                 { label: 'يدفعها العميل', value: money(c.customerShare) },
                 { label: 'يتحملها المتجر', value: money(c.shippingCost - c.customerShare) },
-                { label: 'المسؤولية', value: c.faultBy === 'store' ? 'خطأ من المتجر (مجاني للعميل)' : 'على العميل' },
+                { label: 'المسؤولية', value: c.faultBy === 'store' ? 'خطأ من المتجر' : 'على العميل' },
                 { label: 'رقم تتبع الرجوع', value: c.returnTracking ?? 'غير مسجل', ltr: !!c.returnTracking },
                 { label: 'قيمة القطع', value: money(itemsValue(c.items)) },
               ]}

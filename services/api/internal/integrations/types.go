@@ -37,13 +37,26 @@ type ShippingPolicies struct {
 	Refusal          CostPolicy      `json:"refusal"`
 	Returns          CostPolicy      `json:"returns"`
 	Exchange         CostPolicy      `json:"exchange"`
+	// StoreFault: who pays a return or an exchange when the fault is the store's; nil = the store.
+	StoreFault *CostPolicy `json:"storeFault,omitempty"`
 }
 
+// ShippingBilling is how the store pays a shipping company (billing.go has the modes and rules).
+// Balance and Owed are kept by the server from the account movements; a settings save never
+// changes them.
 type ShippingBilling struct {
-	Mode         string         `json:"mode"` // deduct | prepaid | invoice
-	Balance      money.Piasters `json:"balance,omitempty"`
-	LowBalanceAt money.Piasters `json:"lowBalanceAt,omitempty"`
-	Owed         money.Piasters `json:"owed,omitempty"`
+	Mode string `json:"mode"` // deduct | per_shipment | prepaid | deposit | invoice
+	// deduct: how often the company remits the cash it collected, less its fees.
+	Settlement string `json:"settlement,omitempty"` // daily | weekly | every_days
+	SettleDays int    `json:"settleDays,omitempty"` // every_days only
+	// per_shipment: how and when the store pays each shipment.
+	PayMethod string `json:"payMethod,omitempty"` // wallet | instapay | cash_courier | cash_branch
+	PayTiming string `json:"payTiming,omitempty"` // at_pickup | later
+	// deposit: the fixed amount the company holds.
+	DepositAmount money.Piasters `json:"depositAmount,omitempty"`
+	Balance       money.Piasters `json:"balance,omitempty"`      // prepaid and deposit
+	LowBalanceAt  money.Piasters `json:"lowBalanceAt,omitempty"` // prepaid and deposit
+	Owed          money.Piasters `json:"owed,omitempty"`         // invoice, and per_shipment paid later
 }
 
 type CarrierFees struct {

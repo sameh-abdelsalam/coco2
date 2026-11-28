@@ -49,7 +49,7 @@
 
 ### 2.5 Shipping, Carrier Billing & COD Collections (`integrations-store.ts`, `collections-store.ts`)
 - **Payment & Shipping Apps:** App-store model (`cod`, `vodafone_cash`, `instapay`; `own_couriers`, `private_company`, `bosta`, `aramex`, `mylerz`) with per-governorate and per-area pricing (`price`, `cost`, `returnPrice`, `exchangePrice`, `ships`), free shipping threshold, COD fee, and who-pays policies (`store`, `customer_full`, `customer_half`, `customer_fixed`).
-- **Carrier Billing Modes:** `deduct` (fees deducted from COD collections), `prepaid` (balance decremented on shipment/return with `lowBalanceAt` warning), `invoice` (monthly `owed` balance settled manually).
+- **Carrier Billing Modes:** `deduct` (fees deducted from COD collections, remitted daily, weekly or every N days), `per_shipment` (paid by wallet, InstaPay or cash, at pickup or later into `owed`), `prepaid` (balance decremented on shipment/return with `lowBalanceAt` warning), `deposit` (fixed `depositAmount` drawn down and topped back up), `invoice` (monthly `owed`). Every change to a balance or `owed` is a movement in `carrier_account_entries`.
 - **Carrier Fees:** `pickupMode` (`none`, `per_visit`, `per_shipment`) + `collectionPercent` / `collectionFixed`.
 - **Collections:** Tracks COD cash held by companies or store couriers (`out_for_delivery`, `held`, `remitted`, `short`). Supports single and bulk remittance, recording fees, and resolving short amounts (recorded as payment or written off as carrier fees).
 

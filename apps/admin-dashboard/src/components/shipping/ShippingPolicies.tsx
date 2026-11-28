@@ -88,10 +88,16 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
         </label>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <PolicyChoice title="من يدفع رفض الاستلام؟" hint="رفض العميل الطلب عندما وصل إليه المندوب." value={value.refusal} onChange={(v) => set({ refusal: v })} />
-        <PolicyChoice title="من يدفع المرتجع؟" hint="استلم العميل الطلب ثم أرجع قطعًا. إذا كان العيب من المتجر يكون مجانيًا دائمًا." value={value.returns} onChange={(v) => set({ returns: v })} />
-        <PolicyChoice title="من يدفع الاستبدال؟" hint="ذهابًا وإيابًا. إذا كان العيب من المتجر يكون مجانيًا دائمًا." value={value.exchange} onChange={(v) => set({ exchange: v })} />
+        <PolicyChoice title="من يدفع المرتجع؟" hint="استلم العميل الطلب ثم أرجع قطعًا لسبب من جهته، مثل تغيير رأيه." value={value.returns} onChange={(v) => set({ returns: v })} />
+        <PolicyChoice title="من يدفع الاستبدال؟" hint="استبدال قطعة لسبب من جهة العميل، ويشمل الشحن ذهابًا وإيابًا." value={value.exchange} onChange={(v) => set({ exchange: v })} />
+        <PolicyChoice
+          title="من يدفع إذا كان العيب من المتجر؟"
+          hint="قطعة تالفة، أو مقاس أو لون غير المطلوب، أو منتج آخر. يُطبَّق على المرتجع والاستبدال."
+          value={value.storeFault ?? { rule: 'store' }}
+          onChange={(v) => set({ storeFault: v })}
+        />
       </div>
     </section>
   );

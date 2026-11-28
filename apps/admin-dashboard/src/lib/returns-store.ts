@@ -138,15 +138,17 @@ export const applyCostPolicy = (policy: CostPolicy | undefined, cost: number) =>
 
 /**
  * Shipping cost and customer share suggested from the default shipping method:
- * its return or exchange price for the governorate (or the area inside it), and its who-pays policy.
+ * its return or exchange price for the governorate (or the area inside it), and its who-pays policy
+ * (the store-fault policy when the fault is the store's).
  */
 export const suggestShipping = (type: ReturnType, governorate: string, faultBy: 'customer' | 'store', area?: string) => {
   const method = integrationsStore.getAll().find((a) => a.kind === 'shipping' && a.installed && a.settings.isDefault)
   const rate = ratesFor(method?.id, governorate, area)
   const policies = method?.settings.policies
   const cost = (type === 'exchange' ? rate?.exchangePrice : rate?.returnPrice) ?? 0
-  const policy = type === 'refusal' ? policies?.refusal : type === 'return' ? policies?.returns : policies?.exchange
-  const customerShare = faultBy === 'store' && type !== 'refusal' ? 0 : applyCostPolicy(policy, cost)
+  const storeFault = faultBy === 'store' && type !== 'refusal'
+  const policy = storeFault ? policies?.storeFault ?? { rule: 'store' as const } : type === 'refusal' ? policies?.refusal : type === 'return' ? policies?.returns : policies?.exchange
+  const customerShare = applyCostPolicy(policy, cost)
   return { cost, customerShare, methodName: method?.name }
 }
 

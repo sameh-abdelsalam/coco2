@@ -1,0 +1,134 @@
+package integrations
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/money"
+	"koko/services/api/internal/platform/testdb"
+)
+
+// Every billing mode charges a shipment the right way, movements are logged, a settings save
+// never resets the account, and actions that do not fit the mode are refused.
+func TestCarrierAccount(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ca-"+suffix, "المالك", "ca-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	s := NewPGStore(pool)
+	egp := money.FromEGP
+
+	charge := func(id string, cost float64) string {
+		var text string
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			var err error
+			text, err = s.Charge(ctx, tx, tid, id, egp(cost))
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return text
+	}
+	install := func(id string, b ShippingBilling) {
+		b.Balance = egp(9999) // ignored: a new install starts empty
+		if _, err := s.Install(ctx, tid, id, "shipping", id, IntegrationSettings{Billing: &b}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	billing := func(id string) ShippingBilling {
+		it, err := s.Get(ctx, tid, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return *it.Settings.Billing
+	}
+
+	// Deposit: shipments come out of it, a top-up brings it back, a save keeps the balance.
+	install("dep", ShippingBilling{Mode: ModeDeposit, DepositAmount: egp(1000)})
+	if _, err := s.RecordAccount(ctx, tid, "dep", AccountAction{Kind: EntryTopUp, Amount: egp(1000), Channel: "instapay"}, "المالك"); err != nil {
+		t.Fatal(err)
+	}
+	if text := charge("dep", 60); text == "" || billing("dep").Balance != egp(940) {
+		t.Fatalf("deposit charge: %q %v", text, billing("dep").Balance)
+	}
+	if _, err := s.UpdateSettings(ctx, tid, "dep", true, IntegrationSettings{Billing: &ShippingBilling{Mode: ModeDeposit, DepositAmount: egp(1000), Balance: 0}}); err != nil {
+		t.Fatal(err)
+	}
+	if billing("dep").Balance != egp(940) {
+		t.Fatalf("a save reset the balance: %v", billing("dep").Balance)
+	}
+
+	// Per shipment, paid later: owed grows, a payment lowers it, paying more than owed is refused.
+	install("later", ShippingBilling{Mode: ModePerShipment, PayMethod: "wallet", PayTiming: "later"})
+	charge("later", 50)
+	charge("later", 70)
+	if billing("later").Owed != egp(120) {
+		t.Fatalf("owed: %v", billing("later").Owed)
+	}
+	if _, err := s.RecordAccount(ctx, tid, "later", AccountAction{Kind: EntryPay, Amount: egp(200)}, "المالك"); !errors.Is(err, ErrAccount) {
+		t.Fatalf("overpay: %v", err)
+	}
+	if _, err := s.RecordAccount(ctx, tid, "later", AccountAction{Kind: EntryPay, Amount: egp(120), Reference: "TX1"}, "المالك"); err != nil || billing("later").Owed != 0 {
+		t.Fatalf("pay: %v %v", err, billing("later").Owed)
+	}
+	if _, err := s.RecordAccount(ctx, tid, "later", AccountAction{Kind: EntryTopUp, Amount: egp(10)}, "المالك"); !errors.Is(err, ErrAccount) {
+		t.Fatalf("top-up on an owed account: %v", err)
+	}
+
+	// Per shipment at pickup: logged as paid, nothing owed. Deduct: nothing charged here.
+	install("pickup", ShippingBilling{Mode: ModePerShipment, PayMethod: "cash_courier", PayTiming: "at_pickup"})
+	if text := charge("pickup", 40); text == "" || billing("pickup").Owed != 0 {
+		t.Fatalf("paid at pickup: %q %v", text, billing("pickup").Owed)
+	}
+	install("ded", ShippingBilling{Mode: ModeDeduct, Settlement: "weekly"})
+	if text := charge("ded", 40); text != "" {
+		t.Fatalf("deduct charged: %q", text)
+	}
+
+	// A correction needs a reason and sets the amount.
+	if _, err := s.RecordAccount(ctx, tid, "dep", AccountAction{Kind: EntryAdjust, Amount: egp(900)}, "المالك"); !errors.Is(err, ErrAccount) {
+		t.Fatalf("adjust without reason: %v", err)
+	}
+	if _, err := s.RecordAccount(ctx, tid, "dep", AccountAction{Kind: EntryAdjust, Amount: egp(900), Note: "كشف حساب الشركة"}, "المالك"); err != nil || billing("dep").Balance != egp(900) {
+		t.Fatalf("adjust: %v %v", err, billing("dep").Balance)
+	}
+
+	entries, err := s.Account(ctx, tid, "dep", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 3 || entries[0].Kind != EntryAdjust || entries[0].Amount != egp(-40) || entries[0].After != egp(900) || entries[2].Kind != EntryTopUp {
+		t.Fatalf("entries: %+v", entries)
+	}
+	if got, _ := s.Account(ctx, tid, "pickup", 10); len(got) != 1 || got[0].Kind != EntryPaid || got[0].Channel != "cash_courier" {
+		t.Fatalf("paid entry: %+v", got)
+	}
+}
+
+func TestBillingValidate(t *testing.T) {
+	cases := map[string]ShippingBilling{
+		"mode":          {Mode: "x"},
+		"payMethod":     {Mode: ModePerShipment, PayTiming: "later"},
+		"payTiming":     {Mode: ModePerShipment, PayMethod: "wallet"},
+		"depositAmount": {Mode: ModeDeposit},
+		"settleDays":    {Mode: ModeDeduct, Settlement: "every_days", SettleDays: 0},
+	}
+	for field, b := range cases {
+		if _, ok := b.Validate()[field]; !ok {
+			t.Fatalf("%s not reported for %+v", field, b)
+		}
+	}
+	if errs := (ShippingBilling{Mode: ModeDeduct}).Validate(); len(errs) != 0 {
+		t.Fatalf("plain deduct: %v", errs)
+	}
+}

@@ -102,6 +102,8 @@ var rules = []rule{
 	ruleOf("POST", "/discounts(/.*)?", "discounts.manage"),
 	ruleOf("PUT", "/discounts(/.*)?", "discounts.manage"),
 	ruleOf("DELETE", "/discounts(/.*)?", "discounts.manage"),
+	ruleOf("GET", "/integrations"+idSeg+"/account", "settings.manage", "money.collections"),
+	ruleOf("POST", "/integrations"+idSeg+"/account", "settings.manage", "money.collections"),
 	ruleOf("POST", "/integrations(/.*)?", "settings.manage"),
 	ruleOf("PUT", "/integrations(/.*)?", "settings.manage"),
 	ruleOf("GET", "/collections(/.*)?", "money.collections"),

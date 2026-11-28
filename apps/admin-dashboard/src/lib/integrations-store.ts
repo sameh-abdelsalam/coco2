@@ -43,28 +43,40 @@ export interface ShippingPolicies {
   refusal: CostPolicy
   returns: CostPolicy
   exchange: CostPolicy
+  /**
+   * Who pays a return or an exchange when the fault is the store's (wrong or damaged piece).
+   * Each merchant decides (owner, 2026-11-28); not set means the store pays, as before.
+   */
+  storeFault?: CostPolicy
 }
 
 export const defaultPolicies = (): ShippingPolicies => ({
   refusal: { rule: 'customer_full' },
   returns: { rule: 'customer_full' },
   exchange: { rule: 'customer_full' },
+  storeFault: { rule: 'store' },
 })
 
-/**
- * How the store pays a shipping company. deduct: the company takes its fees from the cash it
- * collected; prepaid: the store tops up a balance and each shipment is taken from it; invoice: the
- * fees are owed and settled at the end of the month.
- */
-export type BillingMode = 'deduct' | 'prepaid' | 'invoice'
+/** How the store pays a shipping company; the modes and their rules are in `lib/carrier-billing.ts`. */
+export type BillingMode = 'deduct' | 'per_shipment' | 'prepaid' | 'deposit' | 'invoice'
 
 export interface ShippingBilling {
   mode: BillingMode
-  /** prepaid: what is left in the balance (EGP). */
+  /** deduct: how often the company remits the collected cash, less its fees. */
+  settlement?: 'daily' | 'weekly' | 'every_days'
+  /** deduct with every_days: the number of days. */
+  settleDays?: number
+  /** per_shipment: how the store pays each shipment. */
+  payMethod?: 'wallet' | 'instapay' | 'cash_courier' | 'cash_branch'
+  /** per_shipment: paid when the company picks the shipment up, or later. */
+  payTiming?: 'at_pickup' | 'later'
+  /** deposit: the fixed amount agreed with the company (EGP). */
+  depositAmount?: number
+  /** prepaid and deposit: what is left (EGP). Changed only by account movements. */
   balance?: number
-  /** prepaid: warn when the balance goes below this amount (EGP). */
+  /** prepaid and deposit: warn when the balance goes below this amount (EGP). */
   lowBalanceAt?: number
-  /** invoice: fees owed since the last settlement (EGP). */
+  /** invoice, and per_shipment paid later: what is owed (EGP). Changed only by account movements. */
   owed?: number
 }
 

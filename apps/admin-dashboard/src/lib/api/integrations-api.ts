@@ -1,5 +1,6 @@
 import { api, errorMessage, isApiMode } from '@/lib/api/client';
 import { defaultSettingsOf, integrationsStore, type Integration, type IntegrationSettings } from '@/lib/integrations-store';
+import { keepAccount } from '@/lib/carrier-billing';
 
 /**
  * Payment and shipping apps on the API (`/admin/integrations`). The app catalog (names, logos,
@@ -55,9 +56,13 @@ export function uninstallApp(app: Integration): Promise<Result> {
   return attempt(() => api('POST', `/admin/integrations/${app.id}/uninstall`, {}));
 }
 
-/** Saves an app's on/off and settings. A new default carrier clears the old one (the server does the same). */
+/**
+ * Saves an app's on/off and settings. A new default carrier clears the old one, and a carrier's
+ * balance and amount owed stay as the account movements left them (the server does the same).
+ */
 export function saveAppSettings(app: Integration, enabled: boolean, settings: IntegrationSettings): Promise<Result> {
   if (!isApiMode) {
+    settings = { ...settings, billing: keepAccount(settings.billing, integrationsStore.get(app.id)?.settings.billing) };
     if (app.kind === 'shipping' && settings.isDefault) {
       integrationsStore.set((prev) => prev.map((x) => (x.kind === 'shipping' && x.id !== app.id && x.settings.isDefault ? { ...x, settings: { ...x.settings, isDefault: false } } : x)));
     }

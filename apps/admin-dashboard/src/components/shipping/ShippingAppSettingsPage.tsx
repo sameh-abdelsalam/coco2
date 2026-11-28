@@ -14,6 +14,7 @@ import { Field, FieldError, FormActions, scrollToFirstError, type FieldErrors, R
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
 import { saveAppSettings } from '@/lib/api/integrations-api';
+import { validateBilling } from '@/lib/carrier-billing';
 const isMobile = isEgyptMobile;
 
 /** Settings of one installed shipping method, opened from its card in the shipping store. */
@@ -59,6 +60,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
       if (!s.accountNumber?.trim()) (list.accountNumber ??= `اكتب رقم حسابك لدى ${app.name}.`);
       if (!s.pickupAddress?.trim()) (list.pickupAddress ??= 'اكتب عنوان استلام الشحنات.');
     }
+    if (!isOwn) Object.assign(list, validateBilling(s.billing ?? { mode: 'deduct' }));
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
@@ -201,8 +203,10 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
 
       {!isOwn && (
         <ShippingBillingSection
+          appId={app.id}
           billing={s.billing ?? { mode: 'deduct' }}
           fees={s.fees ?? { pickupMode: 'none' }}
+          errors={errors}
           onBilling={(billing) => set({ billing })}
           onFees={(fees) => set({ fees })}
         />

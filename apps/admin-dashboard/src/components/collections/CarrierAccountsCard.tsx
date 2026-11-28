@@ -3,17 +3,18 @@ import { AlertTriangle, Wallet } from 'lucide-react';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
 import { integrationsStore } from '@/lib/integrations-store';
+import { BILLING_MODES, depositShortfall, isLowBalance, usesBalance, usesOwed } from '@/lib/carrier-billing';
 import { formatMoney } from '@/lib/money';
 
 /**
- * Shipping companies paid by a prepaid balance or a monthly invoice: what is left or owed, with a
- * warning when a balance goes below its alert amount. Companies paid from their collections are
- * shown in the table instead, so they are not listed here.
+ * The store's accounts with shipping companies that hold money or a debt: a prepaid balance, a
+ * deposit, a monthly invoice, or shipments paid later. Each opens the company's settings, where
+ * top-ups and payments are recorded. Companies paid from their collections are in the table.
  */
 export function CarrierAccountsCard() {
   const navigate = useNavigate();
   const [apps] = useCollection(integrationsStore);
-  const accounts = apps.filter((a) => a.kind === 'shipping' && a.installed && a.settings.billing && a.settings.billing.mode !== 'deduct');
+  const accounts = apps.filter((a) => a.kind === 'shipping' && a.installed && (usesBalance(a.settings.billing) || usesOwed(a.settings.billing)));
   if (accounts.length === 0) return null;
   return (
     <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3">
@@ -22,32 +23,36 @@ export function CarrierAccountsCard() {
           <Wallet className="w-4 h-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-[#333333]">حساباتك لدى شركات الشحن</h2>
-          <p className="text-xs text-[#555555] mt-0.5">الرصيد المدفوع مقدمًا يُخصم منه ثمن كل شحنة، والفاتورة الشهرية تُجمع فيها مصاريف الشحنات.</p>
+          <h2 className="text-sm sm:text-base text-[#333333]">حساباتك لدى شركات الشحن</h2>
+          <p className="text-xs text-[#555555] mt-0.5">الرصيد المتبقي أو المبلغ المستحق لكل شركة. اضغط على الشركة لإضافة رصيد أو تسجيل دفع.</p>
         </div>
       </header>
       <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         {accounts.map((a) => {
           const b = a.settings.billing!;
-          const prepaid = b.mode === 'prepaid';
-          const value = prepaid ? b.balance ?? 0 : b.owed ?? 0;
-          const low = prepaid && b.lowBalanceAt !== undefined && value < b.lowBalanceAt;
+          const balance = usesBalance(b);
+          const value = balance ? b.balance ?? 0 : b.owed ?? 0;
+          const low = isLowBalance(b);
+          const shortfall = depositShortfall(b);
           return (
             <button
               key={a.id}
               type="button"
               onClick={() => navigate(`/shipping/${a.id}`)}
-              className={cn('motion-micro motion-press text-right rounded-container border p-3 cursor-pointer', low ? 'bg-rose-50 border-rose-300' : 'bg-[#F4FBF7] border-[#C8C8C8]')}
+              className={cn('motion-micro motion-press text-right rounded-container border p-3 cursor-pointer', low ? 'bg-amber-50 border-amber-300' : 'bg-[#F4FBF7] border-[#C8C8C8]')}
             >
-              <span className="block text-xs font-bold text-[#333333]">{a.name}</span>
-              <span className="block text-[11px] text-[#555555]">{prepaid ? 'الرصيد المتبقي' : 'مستحق في فاتورة الشهر'}</span>
-              <span className={cn('block text-base font-bold mt-1', low ? 'text-rose-700' : prepaid ? 'text-[#0B5E3B]' : 'text-amber-700')}>{formatMoney(value)}</span>
+              <span className="block text-xs text-[#333333]">{a.name}</span>
+              <span className="block text-xs text-[#555555]">
+                {BILLING_MODES.find((m) => m.id === b.mode)?.label}: {balance ? 'الرصيد المتبقي' : 'المستحق للشركة'}
+              </span>
+              <span className={cn('block text-base mt-1', balance && value < 0 ? 'text-rose-700' : low ? 'text-amber-800' : balance ? 'text-[#0B5E3B]' : 'text-amber-700')}>{formatMoney(value)}</span>
               {low && (
-                <span className="mt-1 flex items-center gap-1 text-[11px] font-bold text-rose-700">
+                <span className="mt-1 flex items-center gap-1 text-xs text-amber-800">
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  أقل من {formatMoney(b.lowBalanceAt!)}، اشحن رصيدًا
+                  أقل من {formatMoney(b.lowBalanceAt!)}، أضف رصيدًا
                 </span>
               )}
+              {!low && shortfall > 0 && <span className="mt-1 block text-xs text-amber-800">ينقص التأمين {formatMoney(shortfall)}</span>}
             </button>
           );
         })}
