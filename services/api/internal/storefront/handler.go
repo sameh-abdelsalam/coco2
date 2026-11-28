@@ -30,6 +30,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/categories", h.categories)
 	r.Get("/products", h.products)
 	r.Get("/products/{ref}", h.product)
+	r.With(h.limit("events", 600, 10*time.Minute)).Post("/events", h.event)
 	r.Post("/carts", h.createCart)
 	r.With(h.limit("restore", 60, 10*time.Minute)).Get("/carts/restore/{token}", h.restoreCart)
 	r.Get("/carts/{id}", h.getCart)
@@ -142,6 +143,7 @@ func (h *Handler) createCart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, clientIP(r), r.UserAgent())
 	httpx.JSON(w, http.StatusCreated, c)
 }
 
@@ -183,6 +185,7 @@ func (h *Handler) updateCart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	h.svc.setCartClient(r.Context(), storekeys.TenantID(r), c.ID, clientIP(r), r.UserAgent())
 	httpx.JSON(w, http.StatusOK, c)
 }
 

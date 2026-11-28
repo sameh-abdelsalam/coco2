@@ -102,3 +102,14 @@ Real platform keys are tried by the owner; until then the log shows each platfor
   and form. Dashboard: `RecoveryMessagesCard` + `RecoveryOptions` + `RecoveryMessageBlock` (every
   option), table columns step/source/score/messages, abandoned tab sorted by score, `CartsInsights`
   (why customers leave). Next: A1 ads backend (`internal/ads`, migration 0028).
+- 2026-11-28: carts pushed as PR #16 (CI running). A1 in progress (not committed): migration 0028
+  (ad_events, ad_signals, ad_link_codes, ad_links, ad_spend, carts client_ip/user_agent),
+  `internal/ads` config.go, events.go, send.go (Meta/TikTok/Snap/GA4), signals.go, worker.go build.
+  Next: report.go, links.go, feeds.go, handler.go, POST /storefront/events, secrets masked in
+  settings, worker + main wiring, tests.
+- 2026-11-28: A1 done and committed. `internal/ads` (config, events, send, signals, worker, report,
+  links, handler), `storefront/events.go` (POST /storefront/events, cart browser), `feed.go`
+  (GET /api/v1/feeds/{slug}.xml), public pixels in /storefront/config, keys masked in settings
+  (`settings/secrets.go`: `<key>Saved` flag), worker runs `ads.Worker.RunOnce` every tick.
+  Database tests: TestAdTracking, carts TestStats, settings secrets. Next: A2 store
+  (`koko/tracking.ts`: pixels + events with shared ids) and A3 dashboard cards on the API.

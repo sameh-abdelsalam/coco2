@@ -94,6 +94,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
+	s.Tracking = maskTracking(s.Tracking)
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": s})
 }
 
@@ -109,10 +110,19 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if len(in.Tracking) > 0 && string(in.Tracking) != "null" {
+		old, err := h.store.Get(r.Context(), auth.TenantID(r))
+		if err != nil {
+			httpx.Internal(w)
+			return
+		}
+		in.Tracking = mergeTracking(in.Tracking, old.Tracking)
+	}
 	s, err := h.store.Save(r.Context(), auth.TenantID(r), in)
 	if err != nil {
 		httpx.Internal(w)
 		return
 	}
+	s.Tracking = maskTracking(s.Tracking)
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": s, "message": "تم حفظ الإعدادات"})
 }

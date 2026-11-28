@@ -1,0 +1,149 @@
+package ads
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+// SignalWindow: only orders placed in this window get signals (so turning tracking on later never
+// floods a platform with old orders).
+const SignalWindow = 7 * 24 * time.Hour
+
+// statuses that mean the order was confirmed, or delivered (returns and exchanges were delivered first).
+var (
+	confirmedStatuses = map[string]bool{"confirmed": true, "processing": true, "shipped": true, "delivered": true, "partial_return": true, "full_return": true, "exchanged": true}
+	deliveredStatuses = map[string]bool{"delivered": true, "partial_return": true, "full_return": true, "exchanged": true}
+	failedStatuses    = map[string]bool{"delivery_refused": true, "cancelled_before_ship": true}
+)
+
+type orderRow struct {
+	id                             uuid.UUID
+	number, status, paymentStatus  string
+	plan, name, phone, governorate string
+	total                          int64
+	createdAt                      time.Time
+	attribution, landing, ip, ua   string
+	attr                           map[string]string
+}
+
+// QueueSignals queues the order signals that became true since the last run: the purchase at the
+// moment the merchant chose, and the confirmed, delivered and paid-online events they turned on.
+// Each (order, signal) is recorded in ad_signals, so it is queued once whatever moved the order.
+func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now time.Time) error {
+	active := false
+	for _, p := range Platforms {
+		active = active || cfg.SendsFromServer(p)
+	}
+	if !active {
+		return nil
+	}
+	rows, err := tx.Query(ctx, `SELECT o.id, o.order_number, o.delivery_status, o.payment_status, o.payment_plan, o.customer_name,
+			o.customer_phone, o.customer_governorate, o.total_piasters, o.created_at,
+			COALESCE(c.attribution::text, '{}'), COALESCE(c.client_ip, ''), COALESCE(c.user_agent, '')
+		FROM orders o LEFT JOIN storefront_carts c ON c.tenant_id = o.tenant_id AND c.order_id = o.id
+		WHERE o.tenant_id = $1 AND o.channel = 'store' AND o.created_at > $2`, tid, now.Add(-SignalWindow))
+	if err != nil {
+		return err
+	}
+	var list []orderRow
+	for rows.Next() {
+		var o orderRow
+		if err := rows.Scan(&o.id, &o.number, &o.status, &o.paymentStatus, &o.plan, &o.name, &o.phone, &o.governorate, &o.total, &o.createdAt,
+			&o.attribution, &o.ip, &o.ua); err != nil {
+			rows.Close()
+			return err
+		}
+		_ = json.Unmarshal([]byte(o.attribution), &o.attr)
+		list = append(list, o)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, o := range list {
+		want := map[string][]string{} // signal -> events to queue
+		want["placed"] = nil
+		if cfg.PurchaseAt == "ordered" {
+			want["placed"] = append(want["placed"], Purchase)
+		}
+		if confirmedStatuses[o.status] {
+			want["confirmed"] = nil
+			if cfg.ConfirmedOrders {
+				want["confirmed"] = append(want["confirmed"], OrderConfirmed)
+			}
+			if cfg.PurchaseAt == "confirmed" {
+				want["confirmed"] = append(want["confirmed"], Purchase)
+			}
+		}
+		if deliveredStatuses[o.status] {
+			want["delivered"] = nil
+			if cfg.DeliveredOrders {
+				want["delivered"] = append(want["delivered"], OrderDelivered)
+			}
+			if cfg.PurchaseAt == "delivered" {
+				want["delivered"] = append(want["delivered"], Purchase)
+			}
+		}
+		if o.plan == "wallet" && o.paymentStatus == "paid" && cfg.OnlinePaidOrders {
+			want["paid"] = []string{OrderPaid}
+		}
+		if failedStatuses[o.status] && cfg.PurchaseAt == "ordered" {
+			want["refund"] = []string{OrderRefund}
+		}
+		for signal, events := range want {
+			tag, err := tx.Exec(ctx, `INSERT INTO ad_signals (tenant_id, order_id, signal) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, tid, o.id, signal)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() == 0 {
+				continue
+			}
+			for _, name := range events {
+				ev, err := orderEvent(ctx, tx, tid, o, name, now)
+				if err != nil {
+					return err
+				}
+				if err := Enqueue(ctx, tx, tid, cfg, ev); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// orderEvent builds the event of an order. The purchase uses the id the store's browser pixel uses
+// ("purchase-<order number>"), so the platform counts the order once.
+func orderEvent(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orderRow, name string, now time.Time) (Event, error) {
+	id := "purchase-" + o.number
+	if name != Purchase {
+		id = name + "-" + o.number
+	}
+	fn, ln := NameHashes(o.name)
+	ev := Event{Name: name, EventID: id, Time: now, URL: o.attr["landingPage"], Value: float64(o.total) / 100, Currency: "EGP", OrderNumber: o.number,
+		User: User{PhoneHash: HashPhone(o.phone), FirstNameHash: fn, LastNameHash: ln, CityHash: Hash(o.governorate), ExternalIDHash: HashPhone(o.phone),
+			IP: o.ip, UserAgent: o.ua, Fbp: o.attr["fbp"], Fbc: o.attr["fbc"], Ttp: o.attr["ttp"], Ttclid: o.attr["ttclid"], Sccid: o.attr["sccid"],
+			Gclid: o.attr["gclid"], GaClientID: o.attr["gaClientId"]}}
+	if name == Purchase && o.createdAt.After(now.Add(-time.Hour)) {
+		ev.Time = o.createdAt
+	}
+	rows, err := tx.Query(ctx, `SELECT name, unit_price_piasters, quantity FROM order_items WHERE tenant_id = $1 AND order_id = $2 ORDER BY position`, tid, o.id)
+	if err != nil {
+		return ev, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var it Item
+		var price int64
+		if err := rows.Scan(&it.Name, &price, &it.Quantity); err != nil {
+			return ev, err
+		}
+		it.ID, it.Price = it.Name, float64(price)/100
+		ev.Items = append(ev.Items, it)
+	}
+	return ev, rows.Err()
+}

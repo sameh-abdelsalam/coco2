@@ -2,6 +2,7 @@ package storefront
 
 import (
 	"encoding/json"
+	"koko/services/api/internal/ads"
 	"math"
 	"sort"
 	"strings"
@@ -22,6 +23,8 @@ type Config struct {
 	Shipping ShippingInfo    `json:"shipping"`
 	Deposit  DepositRule     `json:"deposit"`
 	Currency string          `json:"currency"`
+	// Tracking: which pixels the store loads in the browser and which events it sends (no keys).
+	Tracking ads.PublicConfig `json:"tracking"`
 }
 
 // StoreInfo is the public part of Settings > store.
@@ -217,5 +220,17 @@ func buildConfig(s settings.Settings, slug, tenantName string, apps []integratio
 		style = json.RawMessage("{}")
 	}
 	return Config{Store: info, Style: style, Payments: paymentMethods(apps), Shipping: shippingInfo(storeCarrier(apps)),
-		Deposit: depositRule(s.OrderFlow), Currency: money.Currency}
+		Deposit: depositRule(s.OrderFlow), Currency: money.Currency, Tracking: publicTracking(s.Tracking)}
+}
+
+// publicTracking is the browser side of Settings > tracking.
+func publicTracking(raw json.RawMessage) ads.PublicConfig {
+	cfg := ads.Config{PurchaseAt: "ordered"}
+	if len(raw) > 0 {
+		_ = json.Unmarshal(raw, &cfg)
+	}
+	if cfg.PurchaseAt == "" {
+		cfg.PurchaseAt = "ordered"
+	}
+	return cfg.Public()
 }
