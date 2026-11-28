@@ -73,7 +73,7 @@ export function NavMain({
                             e.stopPropagation()
                             navigate(counter?.to ?? item.url)
                           }}
-                          aria-label={`${pending} بانتظار إجراء: ${counter?.breakdown.join('، ')}`}
+                          aria-label={`${pending} تحتاج تدخّلك`}
                           className="mr-auto min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
                         >
                           {pending > 99 ? '99+' : pending}

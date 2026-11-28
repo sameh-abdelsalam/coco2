@@ -12,3 +12,4 @@ export * from './use-row-accordion';
 export * from './variant-tag';
 export * from './record-no';
 export * from './accordion-row';
+export * from './attention-strip';

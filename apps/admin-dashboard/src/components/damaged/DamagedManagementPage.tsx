@@ -1,4 +1,6 @@
 import { RecordNo, OrderLink } from '@/components/data-table/record-no';
+import { AttentionStrip } from '@/components/data-table/attention-strip';
+import { ATTENTION_LABEL, ATTENTION_TAB, damagedAttention, openedOnAttention } from '@/lib/attention';
 import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -39,7 +41,8 @@ export const DamagedManagementPage: React.FC = () => {
   // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [sourceFilter, setSourceFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState('all');
+  // The sidebar counter opens the attention tab (?tab=attention).
+  const [activeTab, setActiveTab] = useState(() => (openedOnAttention() ? ATTENTION_TAB : 'all'));
   const { open: expanded, isOpen, toggle } = useRowAccordion<Panel>();
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<DamagedItem | null>(null);
@@ -59,7 +62,9 @@ export const DamagedManagementPage: React.FC = () => {
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((d) => {
-      if (activeTab !== 'all' && d.status !== activeTab) return false;
+      if (activeTab === ATTENTION_TAB) {
+        if (!damagedAttention(d)) return false;
+      } else if (activeTab !== 'all' && d.status !== activeTab) return false;
       if (sourceFilter !== 'all' && d.source !== sourceFilter) return false;
       if (q && !numberMatches(d.number, q) && !d.productName.toLowerCase().includes(q) && !(d.orderNumber ?? '').toLowerCase().includes(q)) return false;
       return true;
@@ -126,7 +131,7 @@ export const DamagedManagementPage: React.FC = () => {
       <StatusTabs
         value={activeTab}
         onChange={setActiveTab}
-        tabs={[{ id: 'all', label: 'الكل', count: items.length }, ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((d) => d.status === s.id).length }))]}
+        tabs={[{ id: 'all', label: 'الكل', count: items.length }, { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: items.filter((d) => !!damagedAttention(d)).length, attention: true }, ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((d) => d.status === s.id).length }))]}
       />
 
       <div className="w-full bg-white rounded-icon border border-[#C8C8C8] shadow-xs overflow-hidden">
@@ -214,6 +219,7 @@ export const DamagedManagementPage: React.FC = () => {
                         )}
                       </div>
                     </AccordionRow>
+                    {activeTab === ATTENTION_TAB && <AttentionStrip reason={damagedAttention(d)} colSpan={8} />}
                   </React.Fragment>
                 );
               })

@@ -33,7 +33,8 @@ import {
 import { useOrderFilters } from './use-order-filters';
 import { OrderRow } from './OrderRow';
 import { OrderDetailsRow, type OrderPanel } from './OrderDetailsRow';
-import { NeedsActionStrip } from './NeedsActionStrip';
+import { AttentionStrip } from '@/components/data-table/attention-strip';
+import { needsActionReason } from '@/lib/order-flow/rules';
 import { BulkShipDialog } from './actions/BulkShipDialog';
 import { BulkStatusDialog } from './actions/BulkStatusDialog';
 import { notify } from '@/lib/notify';
@@ -243,7 +244,7 @@ export const OrdersManagementPage: React.FC = () => {
                       colSpan={COLUMN_COUNT}
                       onAssignCarrier={(c) => updateOrder(order.id, { carrier: c.id, carrierLabel: c.label })}
                     />
-                    {filters.statusId === 'needs_action' && <NeedsActionStrip order={order} colSpan={COLUMN_COUNT} />}
+                    {filters.statusId === 'needs_action' && <AttentionStrip reason={needsActionReason(order)} colSpan={COLUMN_COUNT} />}
                   </React.Fragment>
                 ))
               )}

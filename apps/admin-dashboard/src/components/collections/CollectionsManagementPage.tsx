@@ -1,4 +1,6 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { AttentionStrip } from '@/components/data-table/attention-strip';
+import { ATTENTION_LABEL, ATTENTION_TAB, collectionAttention, openedOnAttention } from '@/lib/attention';
 import React, { useMemo, useState } from 'react';
 import { RemitDialog } from './RemitDialog';
 import { CarrierAccountsCard } from './CarrierAccountsCard';
@@ -38,7 +40,8 @@ export const CollectionsManagementPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [holderFilter, setHolderFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState('all');
+  // The sidebar counter opens the attention tab (?tab=attention).
+  const [activeTab, setActiveTab] = useState(() => (openedOnAttention() ? ATTENTION_TAB : 'all'));
   const { open: expanded, isOpen, toggle } = useRowAccordion<CollectionPanel>();
   const [page, setPage] = useState(1);
   /** Orders the remittance window is open for: the selected ones, or one row from its actions. */
@@ -62,7 +65,7 @@ export const CollectionsManagementPage: React.FC = () => {
   };
 
   const filtered = useMemo(
-    () => items.filter((c) => matchesCollection(c, { tab: activeTab, holder: holderFilter, type: typeFilter, search: searchQuery })),
+    () => items.filter((c) => (activeTab === ATTENTION_TAB ? !!collectionAttention(c) : true) && matchesCollection(c, { tab: activeTab === ATTENTION_TAB ? 'all' : activeTab, holder: holderFilter, type: typeFilter, search: searchQuery })),
     [items, activeTab, holderFilter, typeFilter, searchQuery],
   );
 
@@ -158,6 +161,7 @@ export const CollectionsManagementPage: React.FC = () => {
         onChange={setActiveTab}
         tabs={[
           { id: 'all', label: 'الكل', count: items.length },
+          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: items.filter((c) => !!collectionAttention(c)).length, attention: true },
           ...COLLECTION_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((c) => c.status === s.id).length })),
         ]}
       />
@@ -185,8 +189,8 @@ export const CollectionsManagementPage: React.FC = () => {
               </tr>
             ) : (
               pageRows.map((c) => (
+                <React.Fragment key={c.id}>
                 <CollectionRow
-                  key={c.id}
                   c={c}
                   selected={selection.isSelected(c.id)}
                   onSelect={() => selection.toggle(c.id)}
@@ -198,6 +202,8 @@ export const CollectionsManagementPage: React.FC = () => {
                   onRemit={() => setRemitItems([c])}
                   onSettle={(arrived) => setSettling({ c, arrived })}
                 />
+                {activeTab === ATTENTION_TAB && <AttentionStrip reason={collectionAttention(c)} colSpan={8} />}
+                </React.Fragment>
               ))
             )}
           </tbody>

@@ -1,13 +1,11 @@
 import { AlertTriangle } from 'lucide-react';
-import type { FullOrder } from '@/types';
-import { needsActionReason } from '@/lib/order-flow/rules';
 
 /**
- * A thin amber strip under an order in the "تحتاج تدخّلك" tab: why the order waits for the merchant
- * (owner, 2026-11-28). The reason comes from the order rules (`needsActionReason`), never typed by hand.
+ * A thin amber strip under a row in a "تحتاج تدخّلك" tab: why the record waits for the merchant
+ * (owner, 2026-11-28). The reason comes from the page's rule (lib/attention.ts, or
+ * needsActionReason for orders), never typed by hand.
  */
-export function NeedsActionStrip({ order, colSpan }: { order: FullOrder; colSpan: number }) {
-  const reason = needsActionReason(order);
+export function AttentionStrip({ reason, colSpan }: { reason: string | undefined; colSpan: number }) {
   if (!reason) return null;
   return (
     <tr className="bg-amber-50 border-t border-amber-200">

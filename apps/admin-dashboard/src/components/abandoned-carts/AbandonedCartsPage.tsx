@@ -1,4 +1,6 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { AttentionStrip } from '@/components/data-table/attention-strip';
+import { ATTENTION_LABEL, ATTENTION_TAB, cartAttention, openedOnAttention } from '@/lib/attention';
 import React, { useMemo, useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
@@ -28,7 +30,8 @@ export const AbandonedCartsPage: React.FC = () => {
   const [customRange, setCustomRange] = useState<DateRange | undefined>();
   // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
   const [searchQuery, setSearchQuery] = useState(urlSearch);
-  const [activeTab, setActiveTab] = useState<'all' | CartStatus>('all');
+  // The sidebar counter opens the attention tab (?tab=attention).
+  const [activeTab, setActiveTab] = useState<'all' | CartStatus | typeof ATTENTION_TAB>(() => (openedOnAttention() ? ATTENTION_TAB : 'all'));
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<AbandonedCart | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
@@ -47,7 +50,7 @@ export const AbandonedCartsPage: React.FC = () => {
     setSearchQuery('');
   };
 
-  const filtered = useMemo(() => periodCarts.filter((c) => matchesCart(c, activeTab, searchQuery)), [periodCarts, activeTab, searchQuery]);
+  const filtered = useMemo(() => periodCarts.filter((c) => (activeTab === ATTENTION_TAB ? !!cartAttention(c) : true) && matchesCart(c, activeTab === ATTENTION_TAB ? 'all' : activeTab, searchQuery)), [periodCarts, activeTab, searchQuery]);
 
   const selection = useRowSelection({ pageRows: filtered, availableRows: filtered, getId: getCartId });
 
@@ -70,7 +73,11 @@ export const AbandonedCartsPage: React.FC = () => {
 
       {/* Status tabs */}
       <StatusTabs
-        tabs={[{ id: 'all' as const, label: 'الكل' }, ...CART_STATUSES].map((t) => ({ id: t.id, label: t.label, count: tabCount(t.id) }))}
+        tabs={[
+          { id: 'all' as const, label: 'الكل', count: tabCount('all') },
+          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: periodCarts.filter((c) => !!cartAttention(c)).length, attention: true },
+          ...CART_STATUSES.map((t) => ({ id: t.id, label: t.label, count: tabCount(t.id) })),
+        ]}
         value={activeTab}
         onChange={setActiveTab}
       />
@@ -99,8 +106,8 @@ export const AbandonedCartsPage: React.FC = () => {
               </tr>
             ) : (
               filtered.map((c) => (
+                <React.Fragment key={c.id}>
                 <CartRow
-                  key={c.id}
                   c={c}
                   selected={selection.isSelected(c.id)}
                   onSelect={() => selection.toggle(c.id)}
@@ -108,6 +115,8 @@ export const AbandonedCartsPage: React.FC = () => {
                   onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
                   onDelete={() => setDeleting(c)}
                 />
+                {activeTab === ATTENTION_TAB && <AttentionStrip reason={cartAttention(c)} colSpan={8} />}
+                </React.Fragment>
               ))
             )}
           </tbody>

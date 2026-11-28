@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/redis/go-redis/v9"
 
+	"koko/services/api/internal/attention"
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/carts"
 	"koko/services/api/internal/catalog"
@@ -98,6 +99,7 @@ func main() {
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
 	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
 	cartsHandler := carts.NewHandler(carts.NewStore(pool))
+	attentionHandler := attention.NewHandler(attention.NewStore(pool)) // "تحتاج تدخّلك" counts per page
 	settingsStore := settings.NewStore(pool)
 	settingsHandler := settings.NewHandler(settingsStore)
 	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
@@ -197,6 +199,7 @@ func main() {
 				returnsHandler.Routes(r)
 				damagedHandler.Routes(r)
 				cartsHandler.Routes(r)
+				attentionHandler.Routes(r)
 				settingsHandler.Routes(r)
 				payDevicesHandler.Routes(r) // koko Pay phones: register, list, revoke (owner)
 				uploadsHandler.Routes(r)    // product and category images (catalog.manage)
