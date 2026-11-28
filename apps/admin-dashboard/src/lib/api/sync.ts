@@ -7,12 +7,12 @@ import { loadSettings } from '@/lib/api/settings-api';
 import { refreshWhatsApp } from '@/lib/api/whatsapp-api';
 import { remoteCategories } from '@/lib/categories-store';
 import { remoteProducts } from '@/lib/products-store';
-import { remoteCustomers } from '@/lib/customers-store';
+import { customersChanged } from '@/lib/customers-store';
 import { remoteDiscounts } from '@/lib/discounts-store';
 import { remoteDamaged } from '@/lib/damaged-store';
 import { remoteReturns } from '@/lib/returns-store';
 import { remoteCollections } from '@/lib/collections-store';
-import { remoteCarts } from '@/lib/abandoned-carts-store';
+import { cartsChanged } from '@/lib/abandoned-carts-store';
 
 /**
  * Loading the store's data from the API after sign-in, and reading it again after a change.
@@ -24,12 +24,10 @@ import { remoteCarts } from '@/lib/abandoned-carts-store';
 const sideData = () =>
   Promise.all([
     loadRecords(remoteProducts),
-    loadRecords(remoteCustomers),
     loadRecords(remoteDiscounts),
     loadRecords(remoteDamaged),
     loadRecords(remoteReturns),
     loadRecords(remoteCollections),
-    loadRecords(remoteCarts),
     loadIntegrations(),
   ]);
 
@@ -44,7 +42,13 @@ let timer: number | undefined;
 /** Reads the lists a change may have moved again, at most once per half second. */
 export function refreshSideData() {
   window.clearTimeout(timer);
-  timer = window.setTimeout(() => void sideData().catch(() => undefined), 500);
+  timer = window.setTimeout(() => {
+    void sideData().catch(() => undefined);
+    // Customers are read page by page: an open customers list reads its page again.
+    customersChanged.emit();
+    cartsChanged.emit();
+    void loadAttention();
+  }, 500);
 }
 
 /** After a write outside the order steps: the touched orders and the other lists. */

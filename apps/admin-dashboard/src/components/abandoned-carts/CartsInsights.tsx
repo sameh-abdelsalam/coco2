@@ -1,30 +1,14 @@
 import React from 'react';
 import { Lightbulb } from 'lucide-react';
-import { CART_STEPS, cartValue, type AbandonedCart } from '@/lib/abandoned-carts-store';
+import { CART_STEPS, type CartCount, type CartStats } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
-import { sourceLabel } from './carts-config';
+import { SOURCE_LABELS } from './carts-config';
 
-interface Row {
-  key: string;
-  carts: number;
-  recovered: number;
-  value: number;
-}
+type Row = CartCount;
 
-/** Groups carts by a key: how many, how many came back, their value; the biggest first. */
-function groupBy(carts: AbandonedCart[], keys: (c: AbandonedCart) => string[]): Row[] {
-  const map = new Map<string, Row>();
-  for (const c of carts) {
-    for (const key of keys(c)) {
-      const r = map.get(key) ?? { key, carts: 0, recovered: 0, value: 0 };
-      r.carts += 1;
-      if (c.status !== 'abandoned') r.recovered += 1;
-      r.value += cartValue(c);
-      map.set(key, r);
-    }
-  }
-  return [...map.values()].sort((a, b) => b.carts - a.carts).slice(0, 5);
-}
+/** The five biggest rows, with readable names. */
+const top = (rows: CartCount[] | undefined, label: (key: string) => string = (k) => k) =>
+  [...(rows ?? [])].filter((r) => r.key !== '-').sort((a, b) => b.carts - a.carts).slice(0, 5).map((r) => ({ ...r, key: label(r.key) }));
 
 const Breakdown: React.FC<{ title: string; hint: string; rows: Row[] }> = ({ title, hint, rows }) => (
   <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
@@ -54,10 +38,10 @@ const Breakdown: React.FC<{ title: string; hint: string; rows: Row[] }> = ({ tit
  * the products left most, the ad source and the governorate. Tells the merchant where the real
  * problem is (price, shipping, a product, a campaign).
  */
-export const CartsInsights: React.FC<{ carts: AbandonedCart[] }> = ({ carts }) => {
-  const byWhatsApp = carts.filter((c) => c.status === 'recovered_whatsapp');
-  const recoveredByMessages = byWhatsApp.reduce((s, c) => s + (c.recoveredTotal || cartValue(c)), 0);
-  const stopAtShipping = carts.filter((c) => c.step === 'shipping' && c.status === 'abandoned').length;
+export const CartsInsights: React.FC<{ stats: CartStats | null }> = ({ stats }) => {
+  const recoveredByMessages = stats?.recoveredByMessages ?? 0;
+  const byWhatsApp = stats?.recoveredWhatsapp ?? 0;
+  const stopAtShipping = stats?.stopAtShipping ?? 0;
   return (
     <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex items-start gap-3">
@@ -68,16 +52,16 @@ export const CartsInsights: React.FC<{ carts: AbandonedCart[] }> = ({ carts }) =
           <h2 className="text-sm sm:text-base font-bold text-[#333333]">لماذا يترك العملاء السلة</h2>
           <p className="text-xs text-[#555555] mt-0.5">
             رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[#0B5E3B]">{money(recoveredByMessages)}</span> من{' '}
-            {byWhatsApp.length} طلب.
+            {byWhatsApp} طلب.
             {stopAtShipping > 0 && ` توقف ${stopAtShipping} عميل عند خطوة الشحن: راجع أسعار الشحن للمحافظات الأكثر تركًا.`}
           </p>
         </div>
       </header>
       <div className="motion-stagger grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-        <Breakdown title="أين توقف العميل" hint="الخطوة الأخيرة قبل الخروج." rows={groupBy(carts, (c) => [c.step ? CART_STEPS[c.step] : 'غير معروف'])} />
-        <Breakdown title="أكثر المنتجات تركًا" hint="قد يكون السعر أو الصور أو الوصف." rows={groupBy(carts, (c) => [...new Set(c.items.map((i) => i.name))])} />
-        <Breakdown title="حسب مصدر الزيارة" hint="إعلانات تجلب زوارًا لا يكملون الشراء." rows={groupBy(carts, (c) => [c.attribution?.campaign ? `${sourceLabel(c)}: ${c.attribution.campaign}` : sourceLabel(c)])} />
-        <Breakdown title="حسب المحافظة" hint="محافظات يرى عملاؤها الشحن ثم يخرجون." rows={groupBy(carts.filter((c) => c.governorate), (c) => [c.governorate!])} />
+        <Breakdown title="أين توقف العميل" hint="الخطوة الأخيرة قبل الخروج." rows={top(stats?.bySteps, (k) => CART_STEPS[k as keyof typeof CART_STEPS] ?? 'غير معروف')} />
+        <Breakdown title="أكثر المنتجات تركًا" hint="قد يكون السعر أو الصور أو الوصف." rows={top(stats?.byProducts)} />
+        <Breakdown title="حسب مصدر الزيارة" hint="إعلانات تجلب زوارًا لا يكملون الشراء." rows={top(stats?.bySources, (k) => SOURCE_LABELS[k] ?? k)} />
+        <Breakdown title="حسب المحافظة" hint="محافظات يرى عملاؤها الشحن ثم يخرجون." rows={top(stats?.byGovernorates)} />
       </div>
     </section>
   );

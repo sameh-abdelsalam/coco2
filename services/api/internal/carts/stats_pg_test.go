@@ -2,6 +2,7 @@ package carts
 
 import (
 	"context"
+	"net/url"
 	"testing"
 	"time"
 
@@ -42,5 +43,24 @@ func TestStats(t *testing.T) {
 	}
 	if len(st.ByProducts) != 1 || st.ByProducts[0].Carts != 2 || st.ByProducts[0].Value != 45000 || len(st.BySteps) != 2 || len(st.ByGovernorates) != 2 {
 		t.Fatalf("breakdowns: %+v", st)
+	}
+
+	// The paged list: tabs, counters and search.
+	list := func(q url.Values) Page {
+		t.Helper()
+		p, err := NewStore(pool).List(ctx, tid, ParseListParams(q))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	if p := list(url.Values{}); p.Total != 2 || p.TabCounts["attention"] != 1 || p.TabCounts["recovered_whatsapp"] != 1 {
+		t.Errorf("all: %d, counters %v", p.Total, p.TabCounts)
+	}
+	if p := list(url.Values{"tab": {"attention"}}); p.Total != 1 || len(p.Carts) != 1 || p.Carts[0].Status != "abandoned" {
+		t.Errorf("attention tab: %+v", p)
+	}
+	if p := list(url.Values{"search": {"0102222"}}); p.Total != 1 || len(p.Carts) != 1 || p.Carts[0].Phone != "01022222222" {
+		t.Errorf("search by phone: total %d, rows %d", p.Total, len(p.Carts))
 	}
 }

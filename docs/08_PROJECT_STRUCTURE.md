@@ -87,6 +87,7 @@ the merchant: `src/lib/attention.ts`.
 | File | Exports |
 | --- | --- |
 | `ModulePage.tsx` | `AccordionCell`, `rowClass`, `DETAILS_ROW`, `Stat`; re-exports the three files below, so pages import everything from `ModulePage` |
+| `RecordGate.tsx` | Reads a missing record (order, customer) before its page or edit page renders |
 | `filters-card.tsx`, `status-tabs.tsx`, `table-pagination.tsx` | `FiltersCard` (filters card with in-card option panels), `StatusTabs`, `TablePagination` |
 | `form.tsx` | `Step`, `Field`, `UnitInput`, `Chips`, `FieldError`, `FormActions`, `RecordNotFound`, and the classes `inputCls`, `textareaCls`, `smallInputCls`, `addRowBtnCls` |
 | `StatusPill.tsx` | Green or grey status label with an icon ("مربوط" / "غير مربوط") |
@@ -111,9 +112,8 @@ components/orders/
   OrdersTableHead.tsx        Header row (select-all, column titles) and COLUMN_COUNT
   order-statuses.ts          Delivery statuses (tabs), their badge and solid colors, changer options
   orders-list-config.ts      Page size, CSV columns, filter options, orderListQuery (filters as the API query), toLiveOrder
-  use-orders-page.ts         One page of the list from GET /admin/orders (rows from the ordersStore cache)
+  use-orders-page.ts         One page of the list from GET /admin/orders, on the shared `hooks/use-server-page.ts` (also customers and abandoned carts)
   use-order-search.ts, use-orders-matching.ts   Server search, and small whole sets (new orders)
-  OrderGate.tsx              Reads a missing order before its page or edit page renders
   use-order-filters.tsx      Filter state, FiltersCard definitions, reset and active count
   OrderRow.tsx               One table row (cells, accordion toggles, row actions)
   OrderDetailsRow.tsx        The accordion row under an order (customer, delivery rate, products, payment, delivery)

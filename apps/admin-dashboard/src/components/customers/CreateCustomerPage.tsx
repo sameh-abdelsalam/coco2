@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { GovernorateSelect } from '@/components/common/GovernorateSelect';
-import { customersStore, saveCustomer } from '@/lib/customers-store';
-import { normalizePhone } from '@/lib/order-catalog';
+import { customersStore, findCustomerByPhone, saveCustomer } from '@/lib/customers-store';
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, inputCls } from '@/components/common/form';
 import { notify } from '@/lib/notify';
@@ -38,7 +37,9 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
     // Only new or changed numbers are checked, so an old record with an unusual number can still be saved.
     if (phone !== existing?.phone && !isEgyptMobile(phone)) (list.phone ??= PHONE_ERROR);
     if (altPhone.trim() && altPhone !== existing?.altPhone && !isEgyptMobile(altPhone)) (list.altPhone ??= PHONE_ERROR);
-    if (customersStore.getAll().some((c) => c.id !== editId && normalizePhone(c.phone) === normalizePhone(phone))) (list.phone ??= 'يوجد عميل آخر بنفس رقم الموبايل.');
+    // Another customer with this mobile, asked from the server (the dashboard holds only the customers it has read).
+    const other = !list.phone && isEgyptMobile(phone) ? await findCustomerByPhone(phone).catch(() => undefined) : undefined;
+    if (other && other.id !== editId) (list.phone ??= 'يوجد عميل آخر بنفس رقم الموبايل.');
     if (!governorate) (list.governorate ??= 'اختر المحافظة.');
     setErrors(list);
     if (Object.keys(list).length) {

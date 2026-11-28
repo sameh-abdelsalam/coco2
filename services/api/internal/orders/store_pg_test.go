@@ -334,11 +334,18 @@ func TestListCustomerFiltersAndFlags(t *testing.T) {
 		}
 	}
 	// The customers list carries the totals of the customer's orders.
-	all, err := customers.NewPGStore(pool).List(ctx, tid)
-	if err != nil {
-		t.Fatal(err)
+	cs := customers.NewPGStore(pool)
+	byPhone, err := cs.List(ctx, tid, customers.ParseListParams(url.Values{"phone": {"0109-999-9999"}}))
+	if err != nil || byPhone.Total != 1 {
+		t.Fatalf("customer by phone: %d, %v", byPhone.Total, err)
 	}
-	for _, c := range all {
+	if b, _ := cs.List(ctx, tid, customers.ParseListParams(url.Values{"tab": {"blocked"}})); b.Total != 1 || b.TabCounts["blocked"] != 1 {
+		t.Errorf("blocked tab: %d listed, counter %d", b.Total, b.TabCounts["blocked"])
+	}
+	if f, _ := cs.List(ctx, tid, customers.ParseListParams(url.Values{"search": {"Test"}})); f.Total != 1 {
+		t.Errorf("search by name: %d", f.Total)
+	}
+	for _, c := range byPhone.Customers {
 		if c.Name == "Test" && (c.OrdersCount != 2 || c.TotalSpent != pair[0].Total+pair[1].Total || c.LastOrderDate != pair[0].Date) {
 			t.Errorf("customer totals: %d orders, %v spent, last %q", c.OrdersCount, c.TotalSpent, c.LastOrderDate)
 		}

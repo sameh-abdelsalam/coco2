@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -50,28 +51,55 @@ type Store struct{ pool *pgxpool.Pool }
 
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
-// List returns the store's carts, the most recent activity first.
-func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Cart, error) {
-	out := []Cart{}
+// cartColumns are the columns of one cart, in scanCart's order.
+const cartColumns = `id::text, customer_name, phone, items, source, last_activity, status, order_number, number,
+	value, step, attribution, governorate, score, messages_sent, recovered_total, coupon_code`
+
+func scanCart(row pgx.Row) (Cart, error) {
+	var c Cart
+	err := row.Scan(&c.ID, &c.CustomerName, &c.Phone, &c.Items, &c.Source, &c.LastActivity, &c.Status, &c.OrderNumber, &c.Number,
+		&c.Value, &c.Step, &c.Attribution, &c.Governorate, &c.Score, &c.MessagesSent, &c.RecoveredTotal, &c.CouponCode)
+	return c, err
+}
+
+// List returns one page of carts matching the filters, with the tab counters of the period and search.
+func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, error) {
+	page := Page{Carts: []Cart{}, TabCounts: map[string]int{}}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id::text, customer_name, phone, items, source, last_activity, status, order_number, number,
-				value, step, attribution, governorate, score, messages_sent, recovered_total, coupon_code
-			FROM abandoned_carts WHERE tenant_id = $1 ORDER BY last_activity DESC`, tid)
+		base, args := p.periodWhere()
+		args[0] = tid
+		var all, abandoned, self, wa int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'abandoned'),
+			COUNT(*) FILTER (WHERE status = 'recovered_self'), COUNT(*) FILTER (WHERE status = 'recovered_whatsapp')
+			FROM abandoned_carts WHERE `+base, args...).Scan(&all, &abandoned, &self, &wa); err != nil {
+			return err
+		}
+		page.TabCounts = map[string]int{"all": all, "attention": abandoned, "abandoned": abandoned, "recovered_self": self, "recovered_whatsapp": wa}
+		where := base
+		if t := tabSQL(p.Tab); t != "" {
+			where += " AND " + t
+		}
+		page.Total = page.TabCounts[p.Tab]
+		if tabSQL(p.Tab) == "" {
+			page.Total = all
+		}
+		args = append(args, p.Limit, (p.Page-1)*p.Limit)
+		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT %s FROM abandoned_carts WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d`,
+			cartColumns, where, p.orderSQL(), len(args)-1, len(args)), args...)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
-			var c Cart
-			if err := rows.Scan(&c.ID, &c.CustomerName, &c.Phone, &c.Items, &c.Source, &c.LastActivity, &c.Status, &c.OrderNumber, &c.Number,
-				&c.Value, &c.Step, &c.Attribution, &c.Governorate, &c.Score, &c.MessagesSent, &c.RecoveredTotal, &c.CouponCode); err != nil {
+			c, err := scanCart(rows)
+			if err != nil {
 				return err
 			}
-			out = append(out, c)
+			page.Carts = append(page.Carts, c)
 		}
 		return rows.Err()
 	})
-	return out, err
+	return page, err
 }
 
 // Delete removes carts by id; ids of other stores or unknown ids are ignored.
@@ -164,12 +192,12 @@ func (h *Handler) SaveRecovery(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	list, err := h.store.List(r.Context(), auth.TenantID(r))
+	page, err := h.store.List(r.Context(), auth.TenantID(r), ParseListParams(r.URL.Query()))
 	if err != nil {
 		httpx.Internal(w)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+	httpx.JSON(w, http.StatusOK, page)
 }
 
 func (h *Handler) DeleteOne(w http.ResponseWriter, r *http.Request) {

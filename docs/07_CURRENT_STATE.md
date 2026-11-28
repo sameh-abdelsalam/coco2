@@ -113,9 +113,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   only its page from `GET /admin/orders` (`orderListQuery`, `use-orders-page.ts`, 2026-11-29), with
   the server's tab counters and flags, and reads it again on a live event; the dashboard never loads every
   order: `ordersStore` is a cache, each screen asks the server for what it shows (one order through
-  `OrderGate`, searches through `use-order-search.ts`, small sets through `use-orders-matching.ts`,
+  `RecordGate`, searches through `use-order-search.ts`, small sets through `use-orders-matching.ts`,
   the sidebar counter from `/admin/attention`; Settings > التتبع still reads all orders while open,
-  until the reports move to the server); status tabs, table with number, source, customer,
+  until the reports move to the server). Customers and abandoned carts are read the same way (2026-11-29): their pages from the server (`useServerPage` in `hooks/use-server-page.ts`, shared with orders), customer lookups by phone (`useCustomerOfPhone`), the carts summary and insights from `/admin/carts/stats`, and the sidebar counters from `/admin/attention`; status tabs, table with number, source, customer,
   delivery rate, products, total, payment status, delivery status, carrier, actions. Accordions:
   customer, delivery rate, products, payment, delivery status (next steps), carrier
   (`OrderCarrierPanel`). Floating bar: bulk status (`BulkStatusDialog`, simple steps only, each order

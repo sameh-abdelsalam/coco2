@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BarChart3, Settings2 } from 'lucide-react';
 import { cn } from 'cn';
-import { useCollection } from '@/lib/collection';
 import { useOrdersMatching } from '@/components/orders/use-orders-matching';
-import { customersStore } from '@/lib/customers-store';
+import { fetchAllCustomers, type Customer } from '@/lib/customers-store';
 import type { Tracking } from './tracking/tracking-config';
 import type { AdPlatform } from '@/lib/settings-store';
 import type { FieldErrors } from '@/components/common/form';
@@ -27,7 +26,17 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
   // Every order, read only while this page is open, until the reports are counted on the server
   // (dashboard cleanup plan, step 10).
   const orders = useOrdersMatching('');
-  const [customers] = useCollection(customersStore);
+  // Every customer, read only while this page is open (audience exports need them all).
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetchAllCustomers()
+      .then((list) => alive && setCustomers(list))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [section, setSection] = useState<'reports' | 'settings'>('reports');
   const [platformToEdit, setPlatformToEdit] = useState<AdPlatform | null>(null);
   const openRecentEvents = () => {

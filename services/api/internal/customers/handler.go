@@ -37,12 +37,12 @@ func writeStoreError(w http.ResponseWriter, err error) {
 }
 
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	list, err := h.store.List(r.Context(), auth.TenantID(r))
+	page, err := h.store.List(r.Context(), auth.TenantID(r), ParseListParams(r.URL.Query()))
 	if err != nil {
 		httpx.Internal(w)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+	httpx.JSON(w, http.StatusOK, page)
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {

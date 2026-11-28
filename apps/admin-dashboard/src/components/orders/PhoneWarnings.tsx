@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Ban } from 'lucide-react';
 import { fetchOrdersPage } from '@/lib/api/orders-api';
 import { useCollection } from '@/lib/collection';
-import { blockedText, customersStore, isCustomerBlocked } from '@/lib/customers-store';
+import { blockedText, isCustomerBlocked } from '@/lib/customers-store';
+import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
 import { settingsStore } from '@/lib/settings-store';
 import { ordersStore } from '@/lib/orders-store';
 import { normalizePhone } from '@/lib/order-catalog';
@@ -16,10 +17,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * save the order.
  */
 export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?: string }) {
-  const [customers] = useCollection(customersStore);
   const [settings] = useCollection(settingsStore);
   const [orders] = useCollection(ordersStore);
   const p = normalizePhone(phone);
+  const customer = useCustomerOfPhone(phone);
   // The newest orders of this number (main or extra), from the server: the cache may not hold them.
   const [sameNumber, setSameNumber] = useState<{ phone: string; ids: string[] }>({ phone: '', ids: [] });
   useEffect(() => {
@@ -34,7 +35,6 @@ export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?:
   }, [p]);
   if (p.length < 11) return null;
 
-  const customer = customers.find((c) => normalizePhone(c.phone) === p || (!!c.altPhone && normalizePhone(c.altPhone) === p));
   const blocked = customer && isCustomerBlocked(customer, settings[0]?.orderFlow.autoBlockRefusals ?? 0) ? blockedText(customer) : '';
   const now = Date.now();
   const ids = new Set(sameNumber.phone === p ? sameNumber.ids : []);

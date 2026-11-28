@@ -3,6 +3,7 @@ package customers
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -49,30 +50,66 @@ func (s *PGStore) Get(ctx context.Context, tid uuid.UUID, id string) (Customer, 
 	return c, mapErr(err)
 }
 
-func (s *PGStore) List(ctx context.Context, tid uuid.UUID) ([]Customer, error) {
-	out := []Customer{}
+// List returns one page of customers matching the filters, newest first, with the totals of
+// their orders, the tab counters and the governorates.
+func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, error) {
+	page := Page{Customers: []Customer{}, TabCounts: map[string]int{}, Governorates: []string{}}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT `+columns+`, COALESCE(s.n, 0), COALESCE(s.total, 0)::bigint, COALESCE(s.last, '')
+		where, args := p.whereClause()
+		args[0] = tid
+		if t := tabSQL(p.Tab); t != "" {
+			where += " AND " + t
+		}
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM customers c WHERE `+where, args...).Scan(&page.Total); err != nil {
+			return err
+		}
+		args = append(args, p.Limit, (p.Page-1)*p.Limit)
+		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT %s, COALESCE(s.n, 0), COALESCE(s.total, 0)::bigint, COALESCE(s.last, '')
 			FROM customers c LEFT JOIN LATERAL (
 				SELECT COUNT(*) AS n, SUM(o.total_piasters) AS total, (array_agg(o.order_date ORDER BY o.created_at DESC))[1] AS last
 				FROM orders o WHERE o.tenant_id = c.tenant_id
 				  AND regexp_replace(o.customer_phone, '[^0-9]', '', 'g') = regexp_replace(c.phone, '[^0-9]', '', 'g')
 			) s ON true
-			WHERE c.tenant_id = $1 ORDER BY c.created_at DESC`, tid)
+			WHERE %s ORDER BY c.created_at DESC, c.id LIMIT $%d OFFSET $%d`, columns, where, len(args)-1, len(args)), args...)
 		if err != nil {
 			return err
 		}
-		defer rows.Close()
 		for rows.Next() {
 			c, err := scanWithTotals(rows)
 			if err != nil {
+				rows.Close()
 				return err
 			}
-			out = append(out, c)
+			page.Customers = append(page.Customers, c)
 		}
-		return rows.Err()
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		// Tab counters over all of the store's customers, like the orders tabs.
+		var all, trusted, average, risky, blocked int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE `+tabSQL("trusted")+`),
+			COUNT(*) FILTER (WHERE `+tabSQL("average")+`), COUNT(*) FILTER (WHERE `+tabSQL("risky")+`),
+			COUNT(*) FILTER (WHERE `+tabSQL("blocked")+`) FROM customers c WHERE c.tenant_id = $1`, tid).
+			Scan(&all, &trusted, &average, &risky, &blocked); err != nil {
+			return err
+		}
+		page.TabCounts = map[string]int{"all": all, "trusted": trusted, "average": average, "risky": risky, "blocked": blocked}
+		govs, err := tx.Query(ctx, `SELECT DISTINCT governorate FROM customers WHERE tenant_id = $1 AND governorate <> '' ORDER BY 1`, tid)
+		if err != nil {
+			return err
+		}
+		defer govs.Close()
+		for govs.Next() {
+			var g string
+			if err := govs.Scan(&g); err != nil {
+				return err
+			}
+			page.Governorates = append(page.Governorates, g)
+		}
+		return govs.Err()
 	})
-	return out, err
+	return page, err
 }
 
 func (s *PGStore) Create(ctx context.Context, tid uuid.UUID, c Customer) (Customer, error) {

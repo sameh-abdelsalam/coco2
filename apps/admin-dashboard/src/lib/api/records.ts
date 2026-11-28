@@ -28,6 +28,38 @@ export function putRecord<T extends { id: string }>(store: Collection<T>, item: 
   else store.add(item);
 }
 
+/** Puts many records read from the server into a cache with one change (new ones at the top). */
+export function putRecords<T extends { id: string }>(store: Collection<T>, list: T[]) {
+  const byId = new Map(list.map((x) => [x.id, x]));
+  store.set((prev) => {
+    const known = new Set(prev.map((x) => x.id));
+    return [...list.filter((x) => !known.has(x.id)), ...prev.map((x) => byId.get(x.id) ?? x)];
+  });
+}
+
+/** A list page as the server answers it: the records, the total and the tab counters. */
+export interface RecordsPageAnswer<T> {
+  data: T[];
+  total: number;
+  tabCounts?: Record<string, number>;
+}
+
+/**
+ * Reads one page of a module's list (`query` is the list's query string) into its store. Returns the
+ * server's answer and the page for `useServerPage` (ids in order, total, tab counters).
+ */
+export async function fetchRecordsPage<T extends { id: string }, A extends RecordsPageAnswer<T>>(r: RemoteResource<T>, query: string) {
+  const res = await api<A>('GET', `/admin${r.path}?${query}`);
+  putRecords(r.store, res.data ?? []);
+  return { ...res, ids: (res.data ?? []).map((x) => x.id), tabCounts: res.tabCounts ?? {} };
+}
+
+/** Reads one record from the server into its store (a page opened from a link). */
+export async function loadRecord<T extends { id: string }>(r: RemoteResource<T>, id: string) {
+  const res = await api<{ data: T }>('GET', `/admin${r.path}/${id}`);
+  putRecord(r.store, res.data);
+}
+
 /** Loads a module's whole list from the server into its store. */
 export async function loadRecords<T extends { id: string }>(r: RemoteResource<T>) {
   const res = await api<{ data: T[] }>('GET', `/admin${r.path}`);

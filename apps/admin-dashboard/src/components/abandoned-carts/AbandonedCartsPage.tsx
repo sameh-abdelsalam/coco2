@@ -1,7 +1,7 @@
 import { urlSearch } from '@/lib/record-numbers';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, cartAttention, openedOnAttention } from '@/lib/attention';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import {
@@ -16,15 +16,24 @@ import {
   TABLE_CARD,
   EmptyTableRow,
 } from '@/components/data-table';
-import { StatusTabs } from '@/components/common/ModulePage';
+import { StatusTabs, TablePagination } from '@/components/common/ModulePage';
+import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { useCollection } from '@/lib/collection';
-import { CART_STATUSES, abandonedCartsStore, remoteCarts, type AbandonedCart, type CartStatus } from '@/lib/abandoned-carts-store';
+import { CART_STATUSES, abandonedCartsStore, cartsChanged, fetchCartStats, fetchCartsPage, remoteCarts, type AbandonedCart, type CartStats, type CartStatus, type CartsPage } from '@/lib/abandoned-carts-store';
 import { deleteRecords, reportFailure } from '@/lib/api/records';
-import { CART_CSV_COLUMNS, getCartId, inPeriod, matchesCart, type PeriodId } from './carts-config';
+import { CART_CSV_COLUMNS, cartListQuery, getCartId, periodDates, type PeriodId } from './carts-config';
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import { CartsSummary } from './CartsSummary';
 import { CartsInsights } from './CartsInsights';
 import { CartRow } from './CartRow';
 import { RecoveryMessagesCard } from './RecoveryMessagesCard';
+
+const CARTS_LIST: ServerList<AbandonedCart, CartsPage> = {
+  store: abandonedCartsStore,
+  fetchPage: fetchCartsPage,
+  changed: cartsChanged,
+  errorTitle: 'تعذّر تحميل السلات',
+};
 
 export const AbandonedCartsPage: React.FC = () => {
   const [carts] = useCollection(abandonedCartsStore);
@@ -39,7 +48,6 @@ export const AbandonedCartsPage: React.FC = () => {
   const [deleting, setDeleting] = useState<AbandonedCart | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
-  const periodCarts = useMemo(() => carts.filter((c) => inPeriod(c, period, customRange)), [carts, period, customRange]);
 
   const { activeCount: activeFilterCount } = useActiveFilters([
     { key: 'tab', value: activeTab, defaultValue: 'all' },
@@ -53,13 +61,41 @@ export const AbandonedCartsPage: React.FC = () => {
     setSearchQuery('');
   };
 
-  // Carts still waiting are listed by follow-up score (worth a call first); the rest by last activity.
-  const filtered = useMemo(() => {
-    const list = periodCarts.filter((c) => (activeTab === ATTENTION_TAB ? !!cartAttention(c) : true) && matchesCart(c, activeTab === ATTENTION_TAB ? 'all' : activeTab, searchQuery));
-    return activeTab === 'abandoned' || activeTab === ATTENTION_TAB ? [...list].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)) : list;
-  }, [periodCarts, activeTab, searchQuery]);
+  // The page number belongs to one set of filters: changing a filter goes back to page 1. The server
+  // lists carts still waiting by follow-up score (worth a call first) and the rest by last activity.
+  const filters = { tab: activeTab, period, customRange, search: searchQuery };
+  const filterKey = cartListQuery(filters, 1);
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const currentPage = pageState.key === filterKey ? pageState.page : 1;
+  const list = useServerPage(CARTS_LIST, cartListQuery(filters, currentPage), searchQuery);
+  const pageRows = list.rows;
+  const totalPages = Math.max(1, Math.ceil(list.total / TABLE_PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
 
-  const selection = useRowSelection({ pageRows: filtered, availableRows: filtered, getId: getCartId });
+  // The report of the period (summary and why customers leave), counted by the server.
+  const [stats, setStats] = useState<CartStats | null>(null);
+  const dates = periodDates(period, customRange);
+  const statsKey = dates ? `${dates.from}|${dates.to}` : 'all';
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      const d = statsKey === 'all' ? { from: '2000-01-01', to: new Date().toISOString().slice(0, 10) } : { from: statsKey.split('|')[0], to: statsKey.split('|')[1] };
+      fetchCartStats(d.from, d.to)
+        .then((st) => alive && setStats(st))
+        .catch(() => undefined);
+    };
+    load();
+    const unsubscribe = cartsChanged.subscribe(load);
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, [statsKey]);
+
+  // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
+  const selection = useRowSelection({ pageRows, availableRows: carts, getId: getCartId });
+  const clearSelection = selection.clear;
+  useEffect(() => clearSelection(), [filterKey, clearSelection]);
 
   const stamp = () => new Date().toISOString().slice(0, 10);
   const selectionActions: TableAction[] = [
@@ -67,14 +103,27 @@ export const AbandonedCartsPage: React.FC = () => {
     { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
-    { id: 'export-filtered', label: `تصدير كل النتائج (${filtered.length})`, icon: Download, onRun: () => exportToCsv(filtered, CART_CSV_COLUMNS, `carts-filtered-${stamp()}`) },
+    {
+      id: 'export-filtered',
+      label: `تصدير كل النتائج (${list.total})`,
+      icon: Download,
+      onRun: async () => {
+        const all: AbandonedCart[] = [];
+        for (let page = 1; ; page++) {
+          const res = await fetchCartsPage(cartListQuery(filters, page, 200));
+          all.push(...res.data);
+          if (all.length >= res.total || res.data.length === 0) break;
+        }
+        exportToCsv(all, CART_CSV_COLUMNS, `carts-filtered-${stamp()}`);
+      },
+    },
   ];
 
-  const tabCount = (id: 'all' | CartStatus) => (id === 'all' ? periodCarts.length : periodCarts.filter((c) => c.status === id).length);
+  const tabCount = (id: string) => list.tabCounts[id] ?? 0;
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
-      <CartsSummary carts={periodCarts} period={period} customRange={customRange} onPeriod={setPeriod} onCustomRange={setCustomRange} />
+      <CartsSummary stats={stats} period={period} customRange={customRange} onPeriod={setPeriod} onCustomRange={setCustomRange} />
 
       <DataTableToolbar search={searchQuery} onSearchChange={setSearchQuery} searchPlaceholder="ابحث باسم العميل أو رقم الموبايل..." />
 
@@ -82,7 +131,7 @@ export const AbandonedCartsPage: React.FC = () => {
       <StatusTabs
         tabs={[
           { id: 'all' as const, label: 'الكل', count: tabCount('all') },
-          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: periodCarts.filter((c) => !!cartAttention(c)).length, attention: true },
+          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: tabCount(ATTENTION_TAB), attention: true },
           ...CART_STATUSES.map((t) => ({ id: t.id, label: t.label, count: tabCount(t.id) })),
         ]}
         value={activeTab}
@@ -105,10 +154,10 @@ export const AbandonedCartsPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
-            {filtered.length === 0 ? (
-              <EmptyTableRow colSpan={11} filtered={activeFilterCount > 0} empty="لا توجد سلات متروكة بعد." noMatch="لا توجد سلات متروكة مطابقة للبحث أو الفلاتر." />
+            {list.loading || pageRows.length === 0 ? (
+              <EmptyTableRow colSpan={11} loading={list.loading} filtered={activeFilterCount > 0} empty="لا توجد سلات متروكة بعد." noMatch="لا توجد سلات متروكة مطابقة للبحث أو الفلاتر." />
             ) : (
-              filtered.map((c) => (
+              pageRows.map((c) => (
                 <React.Fragment key={c.id}>
                 <CartRow
                   c={c}
@@ -124,9 +173,18 @@ export const AbandonedCartsPage: React.FC = () => {
             )}
           </tbody>
         </table>
+        <TablePagination
+          page={safePage}
+          totalPages={totalPages}
+          onPage={(page) => setPageState({ key: filterKey, page })}
+          shown={pageRows.length}
+          total={list.total}
+          noun="سلة"
+          summaryClassName="text-center sm:text-right"
+        />
       </div>
 
-      <CartsInsights carts={periodCarts} />
+      <CartsInsights stats={stats} />
 
       <RecoveryMessagesCard />
 
@@ -137,7 +195,7 @@ export const AbandonedCartsPage: React.FC = () => {
         activeFilterCount={activeFilterCount}
         onClearFilters={handleResetFilters}
         filterActions={filterActions}
-        filteredCount={filtered.length}
+        filteredCount={list.total}
       />
 
       <ConfirmDialog
@@ -148,7 +206,10 @@ export const AbandonedCartsPage: React.FC = () => {
         confirmLabel={`حذف ${selection.count} سلة`}
         onConfirm={() => {
           const ids = selection.selectedIds;
-          void deleteRecords(remoteCarts, [...ids]).then(reportFailure);
+          void deleteRecords(remoteCarts, [...ids]).then((e) => {
+            reportFailure(e);
+            cartsChanged.emit();
+          });
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -163,7 +224,10 @@ export const AbandonedCartsPage: React.FC = () => {
         onConfirm={() => {
           if (!deleting) return;
           const id = deleting.id;
-          void deleteRecords(remoteCarts, [id]).then(reportFailure);
+          void deleteRecords(remoteCarts, [id]).then((e) => {
+            reportFailure(e);
+            cartsChanged.emit();
+          });
           if (selection.isSelected(id)) selection.toggle(id);
           setDeleting(null);
         }}

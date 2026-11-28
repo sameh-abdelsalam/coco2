@@ -1,6 +1,4 @@
 import { ordersStore } from '@/lib/orders-store';
-import { customersStore } from '@/lib/customers-store';
-import { normalizePhone } from '@/lib/order-catalog';
 
 /**
  * The unified numbering (owner, 2026-11-26): two letters per kind, a dash and a running number
@@ -67,8 +65,6 @@ export const orderPageOf = (orderNumber: string) => {
   return o ? `/orders/${o.id}` : `/orders?q=${orderNumber}`;
 };
 
-/** The customer of a phone number, to open their file from an order. */
-export const customerOfPhone = (phone: string) => customersStore.getAll().find((c) => normalizePhone(c.phone) === normalizePhone(phone));
 
 
 /** The search a page opens with: ?q= in the address (a number opened from another page). */

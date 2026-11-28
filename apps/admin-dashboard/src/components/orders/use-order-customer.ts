@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FullOrder } from '@/types';
-import { findKnownCustomer } from '@/lib/customers-store';
+import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
 import type { AdSourceId } from '@/lib/order-sources';
 
 /** The customer step of the create and edit order page: its fields, filled from the order in edit mode. */
@@ -16,18 +16,26 @@ export function useOrderCustomer(existing: FullOrder | undefined) {
   // A manual order has no ad tracking, so the user says which platform brought the customer.
   const [adSource, setAdSource] = useState<AdSourceId>(existing?.source ?? 'direct');
 
-  /** A known mobile fills the rest; changing it away from that customer clears their details. */
+  // A mobile the user types is looked up on the server; the order's own number in edit mode is not.
+  const [typedPhone, setTypedPhone] = useState(false);
+  const found = useCustomerOfPhone(typedPhone ? phone : undefined);
+
+  /** A known mobile fills the rest once the server finds it. */
+  useEffect(() => {
+    if (!found) return;
+    setName(found.name);
+    setHasWhatsApp(found.hasWhatsApp);
+    setGovernorate(found.governorate);
+    setAddress(found.address);
+    setArea('');
+    setKnownCustomer(true);
+  }, [found]);
+
+  /** Changing the mobile away from a known customer clears their details. */
   const changePhone = (value: string) => {
     setPhone(value);
-    const found = findKnownCustomer(value);
-    if (found) {
-      setName(found.name);
-      setHasWhatsApp(found.hasWhatsApp);
-      setGovernorate(found.governorate);
-      setAddress(found.address);
-      setArea('');
-      setKnownCustomer(true);
-    } else if (knownCustomer) {
+    setTypedPhone(true);
+    if (knownCustomer) {
       // The number no longer belongs to the customer who filled the form, so their details go too.
       setName('');
       setHasWhatsApp(true);

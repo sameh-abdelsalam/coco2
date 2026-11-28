@@ -10,7 +10,7 @@ import { OrderMoneyPanel } from './OrderMoneyPanel';
 import { OrderProductsPanel } from './OrderProductsPanel';
 import { OrderCarrierPanel } from './OrderCarrierPanel';
 import type { CarrierOption } from './order-carriers';
-import { findKnownCustomer } from '@/lib/customers-store';
+import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
 
 /** Accordions an order row can open; only one is open at a time. */
 export type OrderPanel = 'customer' | 'delivery' | 'products' | 'payment' | 'shipping' | 'carrier' | 'attribution';
@@ -30,6 +30,8 @@ export function OrderDetailsRow({
   colSpan: number;
   onAssignCarrier: (option: CarrierOption) => void;
 }) {
+  // Returns after delivery live on the customer record: read only while the delivery panel is open.
+  const returnedOrders = useCustomerOfPhone(open && panel === 'delivery' ? order.customerPhone : undefined)?.returnedOrders;
   return (
     <AccordionRow open={open} id={'row-details-' + order.id} className={DETAILS_ROW} colSpan={colSpan}>
         {/* w-0 + min-w-full: the details never widen the table columns */}
@@ -66,7 +68,7 @@ export function OrderDetailsRow({
                 { label: 'نسبة الاستلام', value: order.deliverySuccessRate + '%' },
                 { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
                 { label: 'رفض', value: order.customerRefusedOrders?.toString() },
-                { label: 'أرجع بعد الاستلام', value: String(findKnownCustomer(order.customerPhone)?.returnedOrders ?? 0) },
+                { label: 'أرجع بعد الاستلام', value: String(returnedOrders ?? 0) },
                 { label: 'ملغي أو قيد التنفيذ', value: order.customerOpenOrders?.toString() },
                 { label: 'نصيحة', value: getDeliveryAdvice(order.deliverySuccessRate) },
               ]}

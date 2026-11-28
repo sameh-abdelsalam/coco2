@@ -1,6 +1,6 @@
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, MapPin, Plus, Trash2 } from 'lucide-react';
 import {
@@ -17,12 +17,19 @@ import {
 } from '@/components/data-table';
 import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { customersStore, deleteCustomers, type Customer } from '@/lib/customers-store';
+import { customersChanged, customersStore, deleteCustomers, fetchCustomersPage, type Customer, type CustomersPage } from '@/lib/customers-store';
+import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { reportFailure } from '@/lib/api/records';
-import { BLOCKED_TAB, PAGE_SIZE, TIERS, CUSTOMER_CSV_COLUMNS, getCustomerId, matchesCustomer, type CustomerPanel, type CustomerTab } from './customers-list-config';
-import { settingsStore } from '@/lib/settings-store';
+import { BLOCKED_TAB, PAGE_SIZE, TIERS, CUSTOMER_CSV_COLUMNS, getCustomerId, customerListQuery, type CustomerPanel, type CustomerTab } from './customers-list-config';
 import { CustomerRow } from './CustomerRow';
 import { CustomerPreviewDialog } from './CustomerPreviewDialog';
+
+const CUSTOMERS_LIST: ServerList<Customer, CustomersPage> = {
+  store: customersStore,
+  fetchPage: fetchCustomersPage,
+  changed: customersChanged,
+  errorTitle: 'تعذّر تحميل العملاء',
+};
 
 export const CustomersManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -32,16 +39,12 @@ export const CustomersManagementPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [governorateFilter, setGovernorateFilter] = useState('all');
   const [activeTab, setActiveTab] = useState<CustomerTab>('all');
-  const [settings] = useCollection(settingsStore);
-  const autoBlockRefusals = settings[0]?.orderFlow.autoBlockRefusals ?? 0;
   const { open: expanded, isOpen, toggle } = useRowAccordion<CustomerPanel>();
-  const [currentPage, setCurrentPage] = useState(1);
 
   const [viewing, setViewing] = useState<Customer | null>(null);
   const [deleting, setDeleting] = useState<Customer | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
-  const governorates = useMemo(() => [...new Set(customers.map((c) => c.governorate).filter(Boolean))], [customers]);
 
   const { activeCount: activeFilterCount, hasActive: hasActiveFilters } = useActiveFilters([
     { key: 'tab', value: activeTab, defaultValue: 'all' },
@@ -55,16 +58,22 @@ export const CustomersManagementPage: React.FC = () => {
     setActiveTab('all');
   };
 
-  const filtered = useMemo(
-    () => customers.filter((c) => matchesCustomer(c, { tab: activeTab, governorate: governorateFilter, search: searchQuery, autoBlockRefusals })),
-    [customers, activeTab, governorateFilter, searchQuery, autoBlockRefusals],
-  );
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  // The page number belongs to one set of filters: changing a filter goes back to page 1.
+  const filters = { tab: activeTab, governorate: governorateFilter, search: searchQuery };
+  const filterKey = customerListQuery(filters, 1);
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const currentPage = pageState.key === filterKey ? pageState.page : 1;
+  const setCurrentPage = (page: number) => setPageState({ key: filterKey, page });
+  const list = useServerPage(CUSTOMERS_LIST, customerListQuery(filters, currentPage), searchQuery);
+  const pageRows = list.rows;
+  const governorates = list.page?.governorates ?? [];
+  const totalPages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
-  const pageRows = useMemo(() => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE), [filtered, safePage]);
 
-  const selection = useRowSelection({ pageRows, availableRows: filtered, getId: getCustomerId });
+  // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
+  const selection = useRowSelection({ pageRows, availableRows: customers, getId: getCustomerId });
+  const clearSelection = selection.clear;
+  useEffect(() => clearSelection(), [filterKey, clearSelection]);
 
   const stamp = () => new Date().toISOString().slice(0, 10);
 
@@ -81,13 +90,21 @@ export const CustomersManagementPage: React.FC = () => {
   const filterActions: TableAction[] = [
     {
       id: 'export-filtered',
-      label: `تصدير كل النتائج (${filtered.length})`,
+      label: `تصدير كل النتائج (${list.total})`,
       icon: Download,
-      onRun: () => exportToCsv(filtered, CUSTOMER_CSV_COLUMNS, `customers-filtered-${stamp()}`),
+      onRun: async () => {
+        const all: Customer[] = [];
+        for (let page = 1; ; page++) {
+          const res = await fetchCustomersPage(customerListQuery(filters, page, 200));
+          all.push(...res.data);
+          if (all.length >= res.total || res.data.length === 0) break;
+        }
+        exportToCsv(all, CUSTOMER_CSV_COLUMNS, `customers-filtered-${stamp()}`);
+      },
     },
   ];
 
-  const tabCount = (id: CustomerTab) => customers.filter((c) => matchesCustomer(c, { tab: id, governorate: 'all', search: '', autoBlockRefusals })).length;
+  const tabCount = (id: CustomerTab) => list.tabCounts[id] ?? 0;
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
@@ -140,8 +157,8 @@ export const CustomersManagementPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
-            {pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={9} filtered={hasActiveFilters} empty="لا يوجد عملاء مضافون بعد." noMatch="لا يوجد عملاء مطابقون للبحث أو الفلاتر." />
+            {list.loading || pageRows.length === 0 ? (
+              <EmptyTableRow colSpan={9} loading={list.loading} filtered={hasActiveFilters} empty="لا يوجد عملاء مضافون بعد." noMatch="لا يوجد عملاء مطابقون للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <CustomerRow
@@ -166,9 +183,9 @@ export const CustomersManagementPage: React.FC = () => {
           totalPages={totalPages}
           onPage={setCurrentPage}
           shown={pageRows.length}
-          total={filtered.length}
+          total={list.total}
           noun="عميل"
-          suffix={hasActiveFilters && <> (الإجمالي {customers.length})</>}
+          suffix={hasActiveFilters && <> (الإجمالي {list.tabCounts.all ?? 0})</>}
           summaryClassName="text-center sm:text-right"
         />
       </div>
@@ -180,7 +197,7 @@ export const CustomersManagementPage: React.FC = () => {
         activeFilterCount={activeFilterCount}
         onClearFilters={handleResetFilters}
         filterActions={filterActions}
-        filteredCount={filtered.length}
+        filteredCount={list.total}
       />
 
       <ConfirmDialog

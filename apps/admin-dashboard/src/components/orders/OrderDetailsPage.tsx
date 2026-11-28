@@ -1,5 +1,5 @@
 import { openPage } from '@/lib/notify';
-import { customerOfPhone } from '@/lib/record-numbers';
+import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Check, Copy, Pencil, Printer, Trash2 } from 'lucide-react';
@@ -44,6 +44,8 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
   const navigate = useNavigate();
   const [orders] = useCollection(ordersStore);
   const order = orders.find((o) => o.id === orderId);
+  // The customer's file, looked up by the order's mobile on the server (before the early return: a hook).
+  const customer = useCustomerOfPhone(order?.customerPhone);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const pin = usePinGate();
   // The owner's PIN typed for the delete; on the API it goes with the request.
@@ -162,7 +164,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             />
             {/* The customer's file, by their number (unified numbering). */}
             {(() => {
-              const c = customerOfPhone(order.customerPhone);
+              const c = customer;
               return c ? (
                 <button
                   type="button"

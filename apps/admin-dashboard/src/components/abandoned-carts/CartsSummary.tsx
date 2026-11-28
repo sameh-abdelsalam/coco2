@@ -3,28 +3,27 @@ import { CalendarDays, ShoppingCart } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { Stat } from '@/components/common/ModulePage';
 import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating-range-calendar';
-import { cartValue, type AbandonedCart } from '@/lib/abandoned-carts-store';
+import type { CartStats } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
 import { PERIODS, type PeriodId } from './carts-config';
 import { chipCls } from '@/components/common/form';
 
 type Props = {
-  carts: AbandonedCart[];
+  /** The report of the period from the server; null while it loads. */
+  stats: CartStats | null;
   period: PeriodId;
   customRange: DateRange | undefined;
   onPeriod: (p: PeriodId) => void;
   onCustomRange: (r: DateRange | undefined) => void;
 };
 
-const sum = (list: AbandonedCart[]) => list.reduce((s, c) => s + cartValue(c), 0);
-
 /** Summary of the carts registered in the chosen period, with the period picker. */
-export const CartsSummary: React.FC<Props> = ({ carts, period, customRange, onPeriod, onCustomRange }) => {
-  const stillAbandoned = carts.filter((c) => c.status === 'abandoned');
-  const byWhatsApp = carts.filter((c) => c.status === 'recovered_whatsapp');
-  const bySelf = carts.filter((c) => c.status === 'recovered_self');
-  const recovered = [...byWhatsApp, ...bySelf];
-  const recoveryRate = carts.length ? Math.round((recovered.length / carts.length) * 100) : 0;
+export const CartsSummary: React.FC<Props> = ({ stats, period, customRange, onPeriod, onCustomRange }) => {
+  const total = stats?.abandoned ?? 0;
+  const byWhatsApp = stats?.recoveredWhatsapp ?? 0;
+  const bySelf = stats?.recoveredSelf ?? 0;
+  const recovered = byWhatsApp + bySelf;
+  const recoveryRate = total ? Math.round((recovered / total) * 100) : 0;
 
   return (
     <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
@@ -59,12 +58,12 @@ export const CartsSummary: React.FC<Props> = ({ carts, period, customRange, onPe
         </div>
       </header>
       <div className="motion-stagger grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
-        <Stat label="سلات سُجّلت" value={carts.length} />
-        <Stat label="ما زالت متروكة" value={stillAbandoned.length} sub={money(sum(stillAbandoned))} tone="text-amber-600" />
-        <Stat label="عادت وتحولت إلى طلب" value={recovered.length} sub={money(sum(recovered))} tone="text-[#0B5E3B]" />
+        <Stat label="سلات سُجّلت" value={total} />
+        <Stat label="ما زالت متروكة" value={total - recovered} sub={money(stats?.stillAbandonedValue ?? 0)} tone="text-amber-600" />
+        <Stat label="عادت وتحولت إلى طلب" value={recovered} sub={money((stats?.recoveredWhatsappValue ?? 0) + (stats?.recoveredSelfValue ?? 0))} tone="text-[#0B5E3B]" />
         <Stat label="نسبة الاسترجاع" value={`${recoveryRate}%`} tone="text-[#0B5E3B]" />
-        <Stat label="عادت بعد رسالة واتساب" value={byWhatsApp.length} sub={money(sum(byWhatsApp))} />
-        <Stat label="عادت تلقائيًا" value={bySelf.length} sub={money(sum(bySelf))} />
+        <Stat label="عادت بعد رسالة واتساب" value={byWhatsApp} sub={money(stats?.recoveredWhatsappValue ?? 0)} />
+        <Stat label="عادت تلقائيًا" value={bySelf} sub={money(stats?.recoveredSelfValue ?? 0)} />
       </div>
     </section>
   );

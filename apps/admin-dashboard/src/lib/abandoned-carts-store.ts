@@ -1,4 +1,7 @@
 import { createCollection } from '@/lib/collection'
+import { api } from '@/lib/api/client'
+import { fetchRecordsPage, type RecordsPageAnswer } from '@/lib/api/records'
+import { createSignal } from '@/lib/signal'
 import type { OrderItem } from '@/types'
 
 /** Where a cart is now: still abandoned, recovered on its own, or recovered after a WhatsApp message. */
@@ -107,3 +110,41 @@ export const recoverySettingsStore = createCollection<RecoverySettings>([DEFAULT
 
 /** Abandoned carts on the API (`/admin/carts`); the store front writes them. */
 export const remoteCarts = { store: abandonedCartsStore, path: '/carts' }
+
+/** Told when the server's carts may have changed, so an open carts list reads its page again. */
+export const cartsChanged = createSignal()
+
+/** Reads one page of carts (`query` from `cartListQuery`) into the cache. */
+export const fetchCartsPage = (query: string) => fetchRecordsPage<AbandonedCart, RecordsPageAnswer<AbandonedCart>>(remoteCarts, query)
+export type CartsPage = Awaited<ReturnType<typeof fetchCartsPage>>
+
+/** One row of a report breakdown: a name, how many carts, how many came back, their value. */
+export interface CartCount {
+  key: string
+  carts: number
+  recovered: number
+  value: number
+}
+
+/** The abandoned carts report of a period, counted by the server (GET /admin/carts/stats). */
+export interface CartStats {
+  abandoned: number
+  recoveredWhatsapp: number
+  recoveredSelf: number
+  recoveryRate: number
+  abandonedValue: number
+  recoveredByMessages: number
+  stillAbandonedValue: number
+  recoveredWhatsappValue: number
+  recoveredSelfValue: number
+  stopAtShipping: number
+  bySteps: CartCount[]
+  byProducts: CartCount[]
+  bySources: CartCount[]
+  byCampaigns: CartCount[]
+  byGovernorates: CartCount[]
+}
+
+/** Reads the report for carts registered between two dates (YYYY-MM-DD, inclusive). */
+export const fetchCartStats = (from: string, to: string) =>
+  api<{ data: CartStats }>('GET', `/admin/carts/stats?from=${from}&to=${to}`).then((r) => r.data)

@@ -1,7 +1,8 @@
 import type { DateRange } from 'react-day-picker';
 import type { CsvColumn } from '@/components/data-table';
 import { CART_STATUSES, CART_STEPS, cartValue, type AbandonedCart, type CartStatus } from '@/lib/abandoned-carts-store';
-import { numberMatches } from '@/lib/record-numbers';
+import { format, subDays } from 'date-fns';
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 
 export const getCartId = (c: AbandonedCart) => c.id;
 export const statusOf = (id: CartStatus) => CART_STATUSES.find((s) => s.id === id)!;
@@ -14,27 +15,31 @@ export const PERIODS = [
 ] as const;
 export type PeriodId = (typeof PERIODS)[number]['id'] | 'custom';
 
-/** Whether a cart's last activity falls in the chosen period (or custom range). */
-export function inPeriod(c: AbandonedCart, period: PeriodId, customRange: DateRange | undefined): boolean {
-  const t = new Date(c.lastActivity).getTime();
-  if (period === 'custom') {
-    if (!customRange?.from) return true;
-    const from = new Date(customRange.from).setHours(0, 0, 0, 0);
-    const to = new Date(customRange.to ?? customRange.from).setHours(23, 59, 59, 999);
-    return t >= from && t <= to;
-  }
+const ymd = (d: Date) => format(d, 'yyyy-MM-dd');
+
+/**
+ * The dates of the chosen period (registered between, inclusive), or null for every period.
+ * The list and the report both count carts by the day they were registered.
+ */
+export function periodDates(period: PeriodId, customRange: DateRange | undefined): { from: string; to: string } | null {
+  const today = new Date();
+  if (period === 'custom') return customRange?.from ? { from: ymd(customRange.from), to: ymd(customRange.to ?? customRange.from) } : null;
   const days = PERIODS.find((p) => p.id === period)!.days;
-  if (!days) return true;
-  const start = days === 1 ? new Date().setHours(0, 0, 0, 0) : Date.now() - days * 86400_000;
-  return t >= start;
+  if (!days) return null;
+  return { from: ymd(subDays(today, days - 1)), to: ymd(today) };
 }
 
-/** Whether a cart passes the status tab and the search (number, name, phone). */
-export function matchesCart(c: AbandonedCart, tab: 'all' | CartStatus, search: string): boolean {
-  if (tab !== 'all' && c.status !== tab) return false;
-  const q = search.trim().toLowerCase();
-  if (q && !numberMatches(c.number, q) && !c.customerName.toLowerCase().includes(q) && !c.phone.includes(q.replace(/\D/g, '') || '\u0000')) return false;
-  return true;
+/** The list filters as the query of GET /admin/carts (internal/carts/list.go). */
+export function cartListQuery(f: { tab: string; period: PeriodId; customRange?: DateRange; search: string }, page: number, limit = TABLE_PAGE_SIZE): string {
+  const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (f.tab !== 'all') q.set('tab', f.tab);
+  const dates = periodDates(f.period, f.customRange);
+  if (dates) {
+    q.set('from', dates.from);
+    q.set('to', dates.to);
+  }
+  if (f.search.trim()) q.set('search', f.search.trim());
+  return q.toString();
 }
 
 export const activityLabel = (iso: string) =>
@@ -54,7 +59,7 @@ export const CART_CSV_COLUMNS: CsvColumn<AbandonedCart>[] = [
 ];
 
 /** Order source ids (from the visit's ad) in the merchant's words. */
-const SOURCE_LABELS: Record<string, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات', whatsapp: 'واتساب', direct: 'بدون إعلان' };
+export const SOURCE_LABELS: Record<string, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات', whatsapp: 'واتساب', direct: 'بدون إعلان' };
 export const sourceLabel = (c: AbandonedCart) => (c.source ? SOURCE_LABELS[c.source] ?? c.source : 'بدون إعلان');
 
 /** The follow-up score's color: green worth a call, amber maybe, grey low. */

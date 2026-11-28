@@ -1,5 +1,6 @@
 import { ApiError, api, withSharedApproval } from '@/lib/api/client';
 import { ordersChanged, ordersStore } from '@/lib/orders-store';
+import { putRecords } from '@/lib/api/records';
 import type { FullOrder } from '@/types';
 
 /**
@@ -22,20 +23,10 @@ export interface OrdersListPage {
   tabCounts: Record<string, number>;
 }
 
-/** Puts many orders read from the server into the cache with one change. */
-function putOrders(list: FullOrder[]) {
-  const byId = new Map(list.map((o) => [o.id, o]));
-  ordersStore.set((prev) => {
-    const kept = prev.map((o) => byId.get(o.id) ?? o);
-    const known = new Set(prev.map((o) => o.id));
-    return [...list.filter((o) => !known.has(o.id)), ...kept];
-  });
-}
-
 /** Reads one page of the orders list (`query` from `orderListQuery`) into the cache. */
 export async function fetchOrdersPage(query: string): Promise<OrdersListPage> {
   const res = await api<OrdersPage>('GET', `/admin/orders?${query}`);
-  putOrders(res.orders);
+  putRecords(ordersStore, res.orders);
   const page = { ids: res.orders.map((o) => o.id), total: res.total, tabCounts: res.tabCounts };
   pageCache.set(query, page);
   return page;
@@ -55,7 +46,7 @@ export async function fetchAllOrders(queryOfPage: (page: number) => string): Pro
     const res = await api<OrdersPage>('GET', `/admin/orders?${queryOfPage(page)}`);
     all.push(...res.orders);
     if (all.length >= res.total || res.orders.length === 0) {
-      putOrders(all);
+      putRecords(ordersStore, all);
       return all;
     }
   }

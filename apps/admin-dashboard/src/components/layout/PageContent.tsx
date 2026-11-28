@@ -1,7 +1,15 @@
 import { OrdersManagementPage } from '@/components/orders/OrdersManagementPage';
 import { CreateOrderPage } from '@/components/orders/CreateOrderPage';
 import { OrderDetailsPage } from '@/components/orders/OrderDetailsPage';
-import { OrderGate } from '@/components/orders/OrderGate';
+import { RecordGate } from '@/components/common/RecordGate';
+import { ordersStore } from '@/lib/orders-store';
+import { refreshOrder } from '@/lib/api/orders-api';
+import { customersStore, remoteCustomers } from '@/lib/customers-store';
+import { loadRecord } from '@/lib/api/records';
+
+/** How each record page reads a record the dashboard has not read yet. */
+const ORDER_GATE = { has: (id: string) => !!ordersStore.get(id), load: refreshOrder };
+const CUSTOMER_GATE = { has: (id: string) => !!customersStore.get(id), load: (id: string) => loadRecord(remoteCustomers, id) };
 import { ProductsManagementPage } from '@/components/products/ProductsManagementPage';
 import { CreateProductPage } from '@/components/products/CreateProductPage';
 import { CategoriesManagementPage } from '@/components/categories/CategoriesManagementPage';
@@ -58,9 +66,9 @@ export function PageContent({
     case 'orders/new':
       return <CreateOrderPage />;
     case 'orders/details':
-      return <OrderGate key={orderId} id={orderId}><OrderDetailsPage orderId={orderId} /></OrderGate>;
+      return <RecordGate key={orderId} id={orderId} {...ORDER_GATE}><OrderDetailsPage orderId={orderId} /></RecordGate>;
     case 'orders/edit':
-      return <OrderGate key={editId} id={editId}><CreateOrderPage editId={editId} /></OrderGate>;
+      return <RecordGate key={editId} id={editId} {...ORDER_GATE}><CreateOrderPage editId={editId} /></RecordGate>;
     case 'products':
       return <ProductsManagementPage />;
     case 'products/new':
@@ -78,7 +86,7 @@ export function PageContent({
     case 'customers/new':
       return <CreateCustomerPage />;
     case 'customers/edit':
-      return <CreateCustomerPage key={editId} editId={editId} />;
+      return <RecordGate key={editId} id={editId} {...CUSTOMER_GATE}><CreateCustomerPage editId={editId} /></RecordGate>;
     case 'discounts':
       return <DiscountsManagementPage />;
     case 'discounts/new':

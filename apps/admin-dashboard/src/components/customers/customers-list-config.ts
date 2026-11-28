@@ -1,7 +1,6 @@
 import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { CsvColumn } from '@/components/data-table';
-import { deliveryRateOf, isCustomerBlocked, type Customer } from '@/lib/customers-store';
-import { numberMatches } from '@/lib/record-numbers';
+import { deliveryRateOf, type Customer } from '@/lib/customers-store';
 
 export const PAGE_SIZE = TABLE_PAGE_SIZE;
 export const getCustomerId = (c: Customer) => c.id;
@@ -22,26 +21,19 @@ export type CustomerPanel = 'contact' | 'address' | 'delivery';
 export const BLOCKED_TAB = { id: 'blocked' as const, label: 'محظورون' };
 export type CustomerTab = 'all' | Tier | 'blocked';
 
-export type CustomerFilters = { tab: CustomerTab; governorate: string; search: string; autoBlockRefusals: number };
+export type CustomerFilters = { tab: CustomerTab; governorate: string; search: string };
 
-/** Whether a customer passes the tab, the governorate filter and the search (number, name, phones, address). */
-export function matchesCustomer(c: Customer, f: CustomerFilters): boolean {
-  if (f.tab === 'blocked') {
-    if (!isCustomerBlocked(c, f.autoBlockRefusals)) return false;
-  } else if (f.tab !== 'all' && tierOf(deliveryRateOf(c)) !== f.tab) return false;
-  if (f.governorate !== 'all' && c.governorate !== f.governorate) return false;
-  const q = f.search.trim().toLowerCase();
-  if (!q) return true;
-  const digits = q.replace(/\D/g, '') || '\u0000';
-  return (
-    numberMatches(c.number, q) ||
-    c.name.toLowerCase().includes(q) ||
-    c.phone.replace(/\D/g, '').includes(digits) ||
-    (c.altPhone ?? '').replace(/\D/g, '').includes(digits) ||
-    c.governorate.includes(q) ||
-    c.address.toLowerCase().includes(q)
-  );
-}
+/**
+ * The list filters as the query of GET /admin/customers. The server filters, searches, counts and
+ * pages (internal/customers/list.go), so a filter covers every customer of the store.
+ */
+export const customerListQuery = (f: CustomerFilters, page: number, limit = PAGE_SIZE): string => {
+  const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (f.tab !== 'all') q.set('tab', f.tab);
+  if (f.governorate !== 'all') q.set('governorate', f.governorate);
+  if (f.search.trim()) q.set('search', f.search.trim());
+  return q.toString();
+};
 
 /** CSV columns; orders count and purchases are the server's totals of the customer. */
 export const CUSTOMER_CSV_COLUMNS: CsvColumn<Customer>[] = [
