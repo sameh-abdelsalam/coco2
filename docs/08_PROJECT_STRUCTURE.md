@@ -58,6 +58,10 @@ src/
 
 One file per piece: `selection-checkbox.tsx`, `data-table-toolbar.tsx`, `dialogs.tsx` (confirm and
 result dialogs), `floating-action-bar.tsx`, plus the hooks and cells below; `index.ts` exports them all.
+Also `accordion-row.tsx` (`AccordionRow`, every table details row, opens and closes smoothly) and
+`attention-strip.tsx` (`AttentionStrip`, the amber reason under a row in a "تحتاج تدخّلك" tab). In-place
+panels outside tables use `src/components/ui/collapse.tsx` (`Collapse`). Reasons a record waits for
+the merchant: `src/lib/attention.ts`.
 
 | Export | Use |
 | --- | --- |

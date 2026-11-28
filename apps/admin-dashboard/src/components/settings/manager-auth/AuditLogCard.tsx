@@ -58,7 +58,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
         </button>
       }
     >
-      <div className="bg-white border border-[#C8C8C8] shadow-xs overflow-hidden rounded-icon">
+      <div className="bg-white border-y border-[#C8C8C8] shadow-xs overflow-hidden rounded-icon">
         <table className="table-auto w-full text-xs text-center">
           <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
             <tr>
