@@ -1,27 +1,11 @@
-
-import { textColorOf, type StatusOption } from '@/components/data-table';
-import type { DeliveryStatusId, FullOrder, OrderStatusViewId } from '@/types';
+import { textColorOf } from '@/components/data-table';
+import type { FullOrder, OrderStatusViewId } from '@/types';
 
 /** One order status tab. */
 export interface OrderStatusDef {
   id: string;
   label: string;
 }
-
-/** Labels of the stored statuses (used in the activity log and in the engine's messages). */
-export const DELIVERY_STATUS_LABELS: Record<DeliveryStatusId, string> = {
-  new: 'جديد',
-  confirmed: 'تم التأكيد',
-  processing: 'قيد التجهيز',
-  shipped: 'تم الشحن',
-  delivered: 'تم التوصيل',
-  cancelled_before_ship: 'ملغي قبل الشحن',
-  delivery_refused: 'تم الرفض',
-  partial_return: 'مرتجع جزئي',
-  full_return: 'مرتجع كامل',
-  exchanged: 'تم الاستبدال',
-  lost: 'مفقودة أو تالفة',
-};
 
 
 /** Labels of the statuses shown in tables, tabs and filters, in display order. */
@@ -102,9 +86,6 @@ export const STATUS_VIEW_SOLID: Record<OrderStatusViewId, string> = {
 
 /** Every shown status label, used to reserve the width of the status cell. */
 export const ORDER_STATUS_LABELS = Object.values(STATUS_VIEW_LABELS);
-
-/** Options for showing the statuses as buttons (read-only lists, filters). */
-export const DELIVERY_STATUS_OPTIONS: StatusOption[] = VIEW_IDS.map((id) => ({ id, label: STATUS_VIEW_LABELS[id], solid: STATUS_VIEW_SOLID[id] }));
 
 /** Text color class of an order's shown status. */
 export const getStatusTextColor = (o: FullOrder) => textColorOf(STATUS_VIEW_SOLID[o.statusView ?? orderStatusView(o)]);

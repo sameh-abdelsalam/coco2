@@ -75,7 +75,9 @@ the merchant: `src/lib/attention.ts`.
 | `FloatingActionBar`, `TableAction` | Bulk actions for selected rows and filtered results |
 | `ConfirmDialog`, `ActionResultDialog` | Confirmation (every delete) and per-row result of a bulk action |
 | `SelectionCheckbox`, `selectedRowClass` | Row checkbox and the selected row style |
-| `AccordionFields` | Label/value layout inside an accordion row |
+| `AccordionFields` | Label/value details as one bordered `DetailsTable` |
+| `DetailsTable`, `NotAvailable` | Every details block: bordered table, green header row, lines between columns and rows |
+| `TABLE_CARD`, `TABLE_PAGE_SIZE` | The card of every data table and its 30 rows a page |
 | `StatusChanger` | Status buttons inside an accordion (selected one filled with its color) |
 | `StableBadge`, `textColorOf` | Status text that keeps the width of the longest status |
 | `exportToCsv` | CSV download |
@@ -84,7 +86,8 @@ the merchant: `src/lib/attention.ts`.
 
 | File | Exports |
 | --- | --- |
-| `ModulePage.tsx` | `FiltersCard` (filters card with in-card option panels), `StatusTabs`, `TablePagination`, `AccordionCell`, `rowClass`, `DETAILS_ROW`, `Stat` |
+| `ModulePage.tsx` | `AccordionCell`, `rowClass`, `DETAILS_ROW`, `Stat`; re-exports the three files below, so pages import everything from `ModulePage` |
+| `filters-card.tsx`, `status-tabs.tsx`, `table-pagination.tsx` | `FiltersCard` (filters card with in-card option panels), `StatusTabs`, `TablePagination` |
 | `form.tsx` | `Step`, `Field`, `UnitInput`, `Chips`, `FieldError`, `FormActions`, `RecordNotFound`, and the classes `inputCls`, `textareaCls`, `smallInputCls`, `addRowBtnCls` |
 | `StatusPill.tsx` | Green or grey status label with an icon ("مربوط" / "غير مربوط") |
 | `CopyField.tsx` | Read-only value with a copy button |
@@ -105,6 +108,7 @@ Every module folder follows the same shape. The orders module is the reference:
 ```
 components/orders/
   OrdersManagementPage.tsx   List page: composes the pieces below, owns dialogs and bulk actions
+  OrdersTableHead.tsx        Header row (select-all, column titles) and COLUMN_COUNT
   order-statuses.ts          Delivery statuses (tabs), their badge and solid colors, changer options
   orders-list-config.ts      Page size, CSV columns, filter options, orderListQuery (filters as the API query), toLiveOrder
   use-orders-page.ts         One page of the list from GET /admin/orders (rows from the ordersStore cache)

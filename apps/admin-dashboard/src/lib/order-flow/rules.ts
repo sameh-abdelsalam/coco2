@@ -136,9 +136,6 @@ export function needsActionReason(o: FullOrder): string | undefined {
   return undefined
 }
 
-/** Orders that wait for the customer's wallet transfer. */
-export const waitsForTransfer = (o: FullOrder) => o.paymentStatus === 'awaiting_transfer' || o.paymentStatus === 'awaiting_confirmation'
-
 /** Notification shown after each step succeeds. */
 export const ACTION_DONE: Record<OrderActionId, string> = {
   confirm: 'تم تأكيد الطلب',

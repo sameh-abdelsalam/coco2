@@ -79,5 +79,3 @@ export function useRowSelection<T>({ pageRows, availableRows, getId }: UseRowSel
     clear,
   };
 }
-
-export type RowSelection<T> = ReturnType<typeof useRowSelection<T>>;

@@ -30,8 +30,6 @@ const FORMS: Partial<Record<OrderActionId, React.FC<ActionFormProps>>> = {
   compensation: M.CompensationForm,
 };
 
-export const hasActionForm = (id: OrderActionId) => id in FORMS;
-
 export interface ActionRequest {
   orderId: string;
   action: OrderActionId;

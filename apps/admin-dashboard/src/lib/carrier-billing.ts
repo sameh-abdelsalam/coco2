@@ -83,13 +83,6 @@ export const isLowBalance = (b?: ShippingBilling) => usesBalance(b) && b!.lowBal
 /** What a deposit needs to be back at the agreed amount. */
 export const depositShortfall = (b?: ShippingBilling) => (b?.mode === 'deposit' ? Math.max((b.depositAmount ?? 0) - (b.balance ?? 0), 0) : 0)
 
-/** One line on how often a company paid from its collections remits them. */
-export function settlementText(b?: ShippingBilling): string {
-  if (b?.mode !== 'deduct' || !b.settlement) return ''
-  if (b.settlement === 'every_days') return `تحوّل الشركة المبالغ كل ${b.settleDays ?? 0} يوم بعد خصم رسومها.`
-  return `تحوّل الشركة المبالغ ${b.settlement === 'daily' ? 'كل يوم' : 'كل أسبوع'} بعد خصم رسومها.`
-}
-
 /** Checks a billing setting, one message per field (the API checks the same). */
 export function validateBilling(b: ShippingBilling): FieldErrors {
   const e: FieldErrors = {}

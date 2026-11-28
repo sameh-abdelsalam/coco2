@@ -1,0 +1,76 @@
+import React from 'react';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
+
+/** Table footer: "showing x of y" (plus an optional suffix) and page numbers. */
+export const TablePagination: React.FC<{
+  page: number;
+  totalPages: number;
+  onPage: (n: number) => void;
+  shown: number;
+  total: number;
+  noun: string;
+  suffix?: React.ReactNode;
+  summaryClassName?: string;
+}> = ({ page, totalPages, onPage, shown, total, noun, suffix, summaryClassName }) => (
+  <div className="p-3.5 border-t border-[#A8A8A8] bg-[#EAF7F0] flex flex-col sm:flex-row items-center justify-between text-xs text-[#555555] gap-3">
+    <span className={summaryClassName}>
+      عرض {shown} من أصل {total} {noun}
+      {suffix}
+    </span>
+    <Pagination className="mx-0 w-auto justify-center sm:justify-end">
+      <PaginationContent>
+        <PaginationItem>
+          <PaginationPrevious
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              if (page > 1) onPage(page - 1);
+            }}
+            className={page === 1 ? 'pointer-events-none opacity-40 cursor-not-allowed' : ''}
+          />
+        </PaginationItem>
+        {Array.from({ length: totalPages }, (_, i) => i + 1)
+          .filter((n) => totalPages <= 5 || n === 1 || n === totalPages || Math.abs(n - page) <= 1)
+          .map((n, i, arr) => (
+            <React.Fragment key={n}>
+              {i > 0 && n - arr[i - 1] > 1 && (
+                <PaginationItem>
+                  <PaginationEllipsis />
+                </PaginationItem>
+              )}
+              <PaginationItem>
+                <PaginationLink
+                  href="#"
+                  isActive={page === n}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onPage(n);
+                  }}
+                >
+                  {n}
+                </PaginationLink>
+              </PaginationItem>
+            </React.Fragment>
+          ))}
+        <PaginationItem>
+          <PaginationNext
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              if (page < totalPages) onPage(page + 1);
+            }}
+            className={page === totalPages ? 'pointer-events-none opacity-40 cursor-not-allowed' : ''}
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  </div>
+);

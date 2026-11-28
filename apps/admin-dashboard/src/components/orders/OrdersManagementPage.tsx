@@ -14,7 +14,6 @@ import {
   useRowSelection,
   useRowAccordion,
   exportToCsv,
-  SelectionCheckbox,
   DataTableToolbar,
   FloatingActionBar,
   ConfirmDialog,
@@ -34,6 +33,7 @@ import {
 import { useOrdersPage } from './use-orders-page';
 import { useOrderFilters } from './use-order-filters';
 import { OrderRow } from './OrderRow';
+import { COLUMN_COUNT, OrdersTableHead } from './OrdersTableHead';
 import { OrderDetailsRow, type OrderPanel } from './OrderDetailsRow';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { needsActionReason } from '@/lib/order-flow/rules';
@@ -46,21 +46,6 @@ import { assignCarrier } from '@/lib/order-flow/steps';
 import { currentActor } from '@/components/common/PinGate';
 import { deleteOrders, fetchAllOrders } from '@/lib/api/orders-api';
 
-/** Column headers with their horizontal padding (icon-only columns are tighter). */
-const TABLE_HEADERS = [
-  { label: 'رقم الطلب', pad: 'px-1.5' },
-  { label: 'المصدر', pad: 'px-1' },
-  { label: 'العميل', pad: 'px-1.5' },
-  { label: 'نسبة الاستلام', pad: 'px-1.5' },
-  { label: 'المنتجات', pad: 'px-1.5' },
-  { label: 'الإجمالي', pad: 'px-1.5' },
-  { label: 'حالة الدفع', pad: 'px-1.5' },
-  { label: 'حالة التوصيل', pad: 'px-1.5' },
-  { label: 'شركة الشحن', pad: 'px-1.5' },
-  { label: 'إجراءات', pad: 'px-1' },
-];
-/** Columns of the table: the selection checkbox plus the headers above. */
-const COLUMN_COUNT = TABLE_HEADERS.length + 1;
 
 const stamp = () => format(new Date(), 'yyyy-MM-dd');
 
@@ -201,18 +186,7 @@ export const OrdersManagementPage: React.FC = () => {
       <div className={TABLE_CARD}>
         <div className="w-full">
           <table className="even-cols w-full text-center table-auto border-collapse">
-            <thead>
-              <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
-                <th className="py-3 px-1 text-center">
-                  <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل طلبات هذه الصفحة" />
-                </th>
-                {TABLE_HEADERS.map((h) => (
-                  <th key={h.label} className={`py-3 ${h.pad} text-center font-bold leading-tight`}>
-                    {h.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+            <OrdersTableHead state={selection.headerState} onToggle={selection.togglePage} />
             <tbody className="divide-y divide-[#C8C8C8] text-xs">
               {list.loading || pageOrders.length === 0 ? (
                 <EmptyTableRow
