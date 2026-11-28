@@ -11,6 +11,7 @@ import { PAGE_METADATA } from '@/lib/page-metadata';
 import { useTransferWatcher } from '@/lib/order-flow/transfers';
 import { Toaster } from '@/components/ui/toaster';
 import { ApprovalPrompt } from '@/components/common/ApprovalPrompt';
+import { PrintPaperPrompt } from '@/components/common/PrintPaperPrompt';
 import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
 import { isApiMode } from '@/lib/api/client';
 
@@ -52,6 +53,7 @@ export function App() {
       <Toaster />
       {/* Asks for the owner's PIN or a manager's code whenever the server needs approval. */}
       <ApprovalPrompt />
+      <PrintPaperPrompt />
     </SidebarProvider>
   );
 }

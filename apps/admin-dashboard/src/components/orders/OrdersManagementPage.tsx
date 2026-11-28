@@ -143,7 +143,10 @@ export const OrdersManagementPage: React.FC = () => {
     if (skipped) setActionResult(result);
   };
 
-  const handlePrintLabels = async () => showResult(await printOrderWaybills(selection.selectedRows));
+  const handlePrintLabels = async () => {
+    const result = await printOrderWaybills(selection.selectedRows);
+    if (result.succeeded.length || result.failed.length) showResult(result);
+  };
 
   const selectionActions: TableAction[] = [
     { id: 'status', label: 'تغيير الحالة', icon: ListChecks, variant: 'primary', onRun: () => setChangingStatus(selection.selectedRows) },

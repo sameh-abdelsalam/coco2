@@ -171,7 +171,13 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   on the API with a history line (`assign_carrier`); "طباعة البوالص" prints real A6 waybills (store,
   order number with a QR code, customer, phone, area, address, items, amount to collect, notes) and
   logs each print (`label_printed`); "كشف المندوب" prints the day's sheet per courier or company with
-  the amounts to collect and signature lines (`lib/print-shipping.ts`, `orders/shipping-papers.ts`).
+  the amounts to collect and signature lines (`orders/shipping-papers.ts`).
+- Printing (2026-11-28, `lib/print/`): before each print a window asks for the paper (thermal 4x6 in,
+  thermal 100x100 mm, A6, A5, A4 with 4 waybills per page, 80 mm roll; the sheet: A4 portrait, A4
+  landscape, 80 mm roll), remembered on the device (`PrintPaperPrompt`). Exact page sizes, black only,
+  sizes scaled to the paper; a Code 128 barcode (JsBarcode, MIT) for courier scanners and a QR code for
+  phones; printed through a hidden frame (never blocked) with the browser's print, so any installed
+  printer or "Save as PDF" works.
 - Shipping settings: delivery days, default method, policies (free shipping from, COD fee, who pays a
   refusal, return or exchange), prices per governorate and area (`ShippingRatesTable`), and
   "المحاسبة مع الشركة" (deducted from collections, prepaid balance, or monthly invoice; pickup and

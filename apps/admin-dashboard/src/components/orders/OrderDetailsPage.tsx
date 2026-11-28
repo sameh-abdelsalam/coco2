@@ -59,6 +59,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
 
   const printLabel = async () => {
     const result = await printOrderWaybills([order]);
+    if (!result.succeeded.length && !result.failed.length) return;
     setLabelResult(result);
     if (result.succeeded.length) notify.success('بوليصة الشحن جاهزة للطباعة', { description: `${order.orderNumber} - ${order.carrierLabel}` });
     else notify.warning('لا يمكن طباعة البوليصة', { description: result.failed[0]?.reason });
