@@ -140,7 +140,7 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
           <FieldError message={errors.payMethod} />
         </div>
         <div>
-          <Chips label="متى تدفع سعر الشحنة؟" options={PAY_TIMINGS} value={billing.payTiming ?? ''} onChange={(v) => set({ payTiming: v as ShippingBilling['payTiming'] })} />
+          <Chips label="متى تدفع للشركة سعر كل شحنة؟" options={PAY_TIMINGS} value={billing.payTiming ?? ''} onChange={(v) => set({ payTiming: v as ShippingBilling['payTiming'] })} />
           {timing && <p className="text-xs text-[#737373] mt-1">{timing.hint}</p>}
           <FieldError message={errors.payTiming} />
         </div>

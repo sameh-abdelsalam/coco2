@@ -54,8 +54,16 @@ export const PAY_METHODS: { id: PayMethod; label: string }[] = [
 
 export type PayTiming = NonNullable<ShippingBilling['payTiming']>
 export const PAY_TIMINGS: { id: PayTiming; label: string; hint: string }[] = [
-  { id: 'at_pickup', label: 'عند استلام الشحنة', hint: 'يُسجَّل سعر كل شحنة مدفوعًا في نفس الوقت، ولا يتبقى مبلغ مستحق.' },
-  { id: 'later', label: 'لاحقًا', hint: 'يُجمع سعر الشحنات كمبلغ مستحق للشركة، ويُسجَّل كل دفع عند حدوثه.' },
+  {
+    id: 'at_pickup',
+    label: 'فورًا عند تسليم الشحنة للمندوب',
+    hint: 'تدفع سعر كل شحنة في نفس اللحظة التي يأخذها فيها المندوب، فلا يتبقى عليك مبلغ للشركة.',
+  },
+  {
+    id: 'later',
+    label: 'بعد الشحن، على دفعات',
+    hint: 'يسلّمك المندوب الشحنات بدون دفع، ويُجمع سعرها كمبلغ مستحق عليك للشركة. كلما دفعت جزءًا منه تسجّله من زر «تسجيل دفع للشركة».',
+  },
 ]
 
 /** Where money for a top-up or a payment goes: the same channels as paying per shipment. */
