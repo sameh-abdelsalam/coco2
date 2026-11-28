@@ -8,6 +8,10 @@ export interface PixelSetting {
   serverEvents: boolean
   /** Server access token for the platform's conversions API (merchant's own). */
   token?: string
+  /** The server holds a saved key (the key itself never comes back to the browser). */
+  tokenSaved?: boolean
+  /** Meta and TikTok test event code: events go to the platform's test view. */
+  testCode?: string
   /** Google only: Ads conversion ID and Tag Manager container. */
   adsConversionId?: string
   gtmId?: string
@@ -25,6 +29,19 @@ export interface GoogleOfflineConversions {
   /** Conversion action names for confirmed and delivered orders. */
   confirmedAction: string
   deliveredAction: string
+  /** Set by the server when a secret is saved (the secret itself never comes back). */
+  developerTokenSaved?: boolean
+  oauthClientSecretSaved?: boolean
+  refreshTokenSaved?: boolean
+}
+
+/** Store events sent to the platforms; each can be turned off. */
+export interface TrackingEventSwitches {
+  pageView: boolean
+  viewContent: boolean
+  addToCart: boolean
+  initiateCheckout: boolean
+  addPaymentInfo: boolean
 }
 
 export type AdPlatform = 'meta' | 'tiktok' | 'google' | 'snapchat'
@@ -83,6 +100,10 @@ export interface StoreSettings {
     confirmedOrders: boolean
     /** Send a separate conversion for orders paid online. */
     onlinePaidOrders: boolean
+    /** Send a separate conversion when the customer really receives the order. */
+    deliveredOrders?: boolean
+    /** Which store events are sent (all on when never saved). */
+    events?: TrackingEventSwitches
     /** Ad spend per platform for the current month (EGP). */
     spend: Partial<Record<AdPlatform, number>>
     /** iPhone readiness steps. */

@@ -56,7 +56,7 @@ const Breakdown: React.FC<{ title: string; hint: string; rows: Row[] }> = ({ tit
  */
 export const CartsInsights: React.FC<{ carts: AbandonedCart[] }> = ({ carts }) => {
   const byWhatsApp = carts.filter((c) => c.status === 'recovered_whatsapp');
-  const recoveredByMessages = byWhatsApp.reduce((s, c) => s + (c.recoveredTotal ? c.recoveredTotal / 100 : cartValue(c)), 0);
+  const recoveredByMessages = byWhatsApp.reduce((s, c) => s + (c.recoveredTotal || cartValue(c)), 0);
   const stopAtShipping = carts.filter((c) => c.step === 'shipping' && c.status === 'abandoned').length;
   return (
     <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">

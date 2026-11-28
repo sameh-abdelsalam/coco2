@@ -3,6 +3,7 @@ import { Link2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Field, inputCls } from '@/components/common/form';
 import { CopyField } from '@/components/common/CopyField';
+import { ShortLinks } from './ShortLinks';
 import { SettingsCard } from '../SettingsCard';
 
 const UTM_SOURCES = [
@@ -90,7 +91,7 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
         الرابط الجاهز:
       </div>
       <CopyField value={link} label="رابط الحملة" />
-      <p className="text-xs text-[#737373]">الرابط المختصر وعدد النقرات سيظهران هنا تلقائيًا بعد تشغيل الخلفية والمتجر.</p>
+      <ShortLinks name={campaign} url={link} platform={{ facebook: 'meta', instagram: 'meta', tiktok: 'tiktok', google: 'google', snapchat: 'snapchat' }[utmSource] ?? ''} />
     </SettingsCard>
   );
 }

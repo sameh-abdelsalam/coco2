@@ -1,6 +1,6 @@
 import React from 'react';
 import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
-import { RECENT_TRACKING_EVENTS, type AdPlatform, type PixelSetting, type PurchaseMoment, type StoreSettings } from '@/lib/settings-store';
+import { type AdPlatform, type PixelSetting, type PurchaseMoment, type StoreSettings } from '@/lib/settings-store';
 
 export type Tracking = StoreSettings['tracking'];
 /** Props every tracking card receives from the settings page. */
@@ -38,6 +38,17 @@ export const PLATFORMS: PlatformDef[] = [
 /** A platform counts as connected when it is switched on and has a pixel or measurement ID. */
 export const isConnected = (p: PixelSetting) => p.enabled && !!p.id;
 
+/** Store events the merchant can turn off one by one. */
+export const EVENT_SWITCHES: [keyof NonNullable<Tracking['events']>, string, string][] = [
+  ['pageView', 'زيارة صفحة', 'كل صفحة يفتحها الزائر.'],
+  ['viewContent', 'مشاهدة منتج', 'فتح صفحة منتج.'],
+  ['addToCart', 'إضافة إلى السلة', 'إضافة منتج إلى السلة.'],
+  ['initiateCheckout', 'بدء الطلب', 'الانتقال إلى بيانات التوصيل.'],
+  ['addPaymentInfo', 'اختيار الدفع', 'الوصول إلى خطوة الدفع.'],
+];
+
+export const DEFAULT_EVENTS: NonNullable<Tracking['events']> = { pageView: true, viewContent: true, addToCart: true, initiateCheckout: true, addPaymentInfo: true };
+
 /** Fields of the Google offline conversions setup: key, label, and whether it is a secret. */
 export const GOOGLE_OFFLINE_FIELDS = [
   ['developerToken', 'رمز المطوّر (Developer Token)', true],
@@ -58,18 +69,18 @@ export const PURCHASE_MOMENTS: [PurchaseMoment, string, string][] = [
 /** Problems in the tracking setup, in the order they are shown on the health card. */
 export const RECENT_EVENTS_FAILURE_ISSUE = 'بعض الأحداث الأخيرة فشلت.';
 
-export const trackingIssues = (t: Tracking): string[] => {
+export const trackingIssues = (t: Tracking, failedEvents = 0): string[] => {
   const connectedCount = PLATFORMS.filter((p) => isConnected(t[p.key])).length;
   const list: string[] = [];
   if (connectedCount === 0) list.push('لا توجد أي منصة إعلانات مربوطة.');
   PLATFORMS.forEach((p) => {
     const v = t[p.key];
     if (v.enabled && !v.id) list.push(`${p.name}: معرّف البكسل غير مكتوب.`);
-    // Google sends server events through offline conversions, not an access token.
-    if (isConnected(v) && t.serverSide && p.key !== 'google' && !v.token) list.push(`${p.name}: الإرسال من المنصة مفعّل لكن رمز الوصول غير مكتوب.`);
+    if (isConnected(v) && t.serverSide && v.serverEvents && !v.token && !v.tokenSaved)
+      list.push(`${p.name}: الإرسال من المنصة مفعّل لكن ${p.key === 'google' ? 'سر واجهة القياس' : 'رمز الوصول'} غير محفوظ.`);
   });
   if (t.purchaseAt === 'ordered') list.push('يُحتسب الشراء لحظة الطلب، فتتعلم الإعلانات من طلبات قد تُرفض.');
   if (connectedCount > 0 && !t.serverSide) list.push(`الإرسال من ${PLATFORM_NAME} متوقف، فتضيع أحداث مستخدمي مانعات الإعلانات والآيفون.`);
-  if (RECENT_TRACKING_EVENTS.some((e) => !e.ok)) list.push(RECENT_EVENTS_FAILURE_ISSUE);
+  if (failedEvents > 0) list.push(RECENT_EVENTS_FAILURE_ISSUE);
   return list;
 };

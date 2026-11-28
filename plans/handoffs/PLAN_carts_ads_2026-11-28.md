@@ -119,3 +119,7 @@ Real platform keys are tried by the owner; until then the log shows each platfor
   App (PageView), product page, add to cart, checkout steps. Next: A3 dashboard tracking cards on
   the API (tokenSaved, test code, event switches, delivered signal, real log/health/test/retry,
   performance + spend per campaign, short links, feed URL).
+- 2026-11-28: A3 done: `lib/api/ads-api.ts`, platforms card (saved keys, test code, server sending,
+  test button), signals + event switches, real log/health/retry, performance + spend, short links,
+  feed URL. Docs 03, 04, 07 updated. Pushing ads as PR. Next: merge and check the deploy, then
+  phase T (themes core) if there is room.

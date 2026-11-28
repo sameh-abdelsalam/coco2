@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Send } from 'lucide-react';
 import { SiGoogle } from 'react-icons/si';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
@@ -8,6 +8,7 @@ import { StatusPill } from '@/components/common/StatusPill';
 import type { AdPlatform, PixelSetting } from '@/lib/settings-store';
 import { SettingsCard } from '../SettingsCard';
 import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type TrackingCardProps } from './tracking-config';
+import { testPlatform } from '@/lib/api/ads-api';
 
 const ltr = cn(inputCls, 'text-right font-mono');
 const switchBox = 'p-2.5 rounded-container bg-white border border-[#C8C8C8]';
@@ -62,6 +63,30 @@ interface PlatformsCardProps extends TrackingCardProps {
   errors?: FieldErrors;
 }
 
+/** A key field: the saved key never comes back from the server; typing replaces it, and it can be removed. */
+function SecretField({ label, hint, value, saved, onChange, onClear }: { label: string; hint: string; value: string; saved: boolean; onChange: (v: string) => void; onClear: () => void }) {
+  return (
+    <Field label={label} hint={hint}>
+      <div className="flex items-center gap-2">
+        <input
+          type="password"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => onChange(e.target.value.trim())}
+          placeholder={saved ? 'محفوظ، اكتب رمزًا جديدًا لتغييره' : ''}
+          dir="ltr"
+          className={ltr}
+        />
+        {saved && !value && (
+          <button type="button" onClick={onClear} className="motion-micro shrink-0 px-3 py-2 rounded-control border border-rose-300 text-rose-700 bg-white text-xs font-bold cursor-pointer">
+            حذف
+          </button>
+        )}
+      </div>
+    </Field>
+  );
+}
+
 /** Card 1: connects ad platforms and can open a platform directly from an event-error action. */
 export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors = {} }: PlatformsCardProps) {
   const [openRow, setOpenRow] = useState<AdPlatform | 'googleOffline' | null>(null);
@@ -92,7 +117,15 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                 <Field label={isGoogle ? 'معرّف القياس في Analytics 4' : 'معرّف البكسل (Pixel ID)'} error={errors['tracking-' + p.key]}>
                   <input value={v.id} onChange={(e) => setPixel(p.key, { id: e.target.value.trim() })} dir="ltr" placeholder={isGoogle ? 'G-XXXXXXXXXX' : '123456789012345'} className={ltr} />
                 </Field>
-                {isGoogle ? (
+                <SecretField
+                  label={isGoogle ? 'سر واجهة القياس (API Secret)' : 'رمز الوصول (Access Token)'}
+                  hint={isGoogle ? 'من Analytics: المسؤول > مصادر البيانات > أسرار واجهة Measurement Protocol.' : `يُستخدم لإرسال الأحداث من ${PLATFORM_NAME}. يُحفظ على الخادم ولا يظهر بعد الحفظ.`}
+                  value={v.token ?? ''}
+                  saved={!!v.tokenSaved}
+                  onChange={(token) => setPixel(p.key, { token })}
+                  onClear={() => setPixel(p.key, { token: '', tokenSaved: false })}
+                />
+                {isGoogle && (
                   <>
                     <Field label="معرّف تحويل إعلانات جوجل (اختياري)">
                       <input value={v.adsConversionId ?? ''} onChange={(e) => setPixel(p.key, { adsConversionId: e.target.value.trim() })} dir="ltr" placeholder="AW-123456789/AbCdEf" className={ltr} />
@@ -101,11 +134,30 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                       <input value={v.gtmId ?? ''} onChange={(e) => setPixel(p.key, { gtmId: e.target.value.trim() })} dir="ltr" placeholder="GTM-XXXXXXX" className={ltr} />
                     </Field>
                   </>
-                ) : (
-                  <Field label="رمز الوصول (Access Token)" hint={`يُستخدم لإرسال الشراء من ${PLATFORM_NAME}. احفظه في مكان آمن ولا تشاركه.`}>
-                    <input type="password" autoComplete="off" value={v.token ?? ''} onChange={(e) => setPixel(p.key, { token: e.target.value.trim() })} dir="ltr" className={ltr} />
+                )}
+                {(p.key === 'meta' || p.key === 'tiktok') && (
+                  <Field label="كود الأحداث التجريبية (اختياري)" hint="من مدير الأحداث في المنصة. أثناء وجوده تذهب الأحداث إلى عرض التجربة فقط، فاحذفه بعد التأكد.">
+                    <input value={v.testCode ?? ''} onChange={(e) => setPixel(p.key, { testCode: e.target.value.trim() })} dir="ltr" placeholder="TEST12345" className={ltr} />
                   </Field>
                 )}
+              </div>
+              <Switch
+                checked={v.serverEvents}
+                onChange={(on) => setPixel(p.key, { serverEvents: on })}
+                label={`إرسال الأحداث من ${PLATFORM_NAME} أيضًا`}
+                description="يصل كل حدث من المتصفح ومن الخادم برقم واحد، فتحسبه المنصة مرة واحدة ولا يضيع مع مانعات الإعلانات."
+                className={switchBox}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => testPlatform(p.key)}
+                  className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5 text-[#0F9D58]" />
+                  إرسال حدث تجريبي
+                </button>
+                <span className="text-[11px] text-[#737373]">احفظ الإعدادات أولًا، ثم تظهر نتيجة التجربة في سجل الأحداث.</span>
               </div>
             </PlatformRow>
           );
@@ -127,6 +179,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                 <input
                   type={secret ? 'password' : 'text'}
                   autoComplete="off"
+                  placeholder={secret && offline[`${k}Saved` as keyof typeof offline] ? 'محفوظ، اكتب قيمة جديدة لتغييره' : undefined}
                   value={offline[k]}
                   onChange={(e) => set({ googleOffline: { ...offline, [k]: e.target.value.trim() } })}
                   dir="ltr"

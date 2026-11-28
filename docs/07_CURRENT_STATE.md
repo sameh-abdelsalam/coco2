@@ -184,9 +184,15 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   decision, written off, repaired, returned to supplier, compensated.
 - Collections: money held by carriers and couriers, remittance window (`RemitDialog`) with fees and
   short amounts, per-row actions, carrier accounts card (balances and invoices).
-- Abandoned carts: summary for a period, status tabs, items accordion, WhatsApp chat link. The
-  recovery message settings on this page are kept in the browser only (`recoverySettingsStore`) and
-  the server sends no recovery messages yet.
+- Abandoned carts (complete, 2026-11-28): summary for a period, status tabs, columns for the step
+  the customer reached, ad source and campaign, follow-up score (0-100: delivery rate, value, step;
+  the abandoned tab is sorted by it) and messages sent, items accordion with the recovered order and
+  amount, WhatsApp chat link, and a "why customers leave" card (step, products, source, governorate,
+  amount brought back by the messages). Settings on the API, every option the merchant's: wait
+  before a cart counts as abandoned, up to 3 messages (each on/off, delay, text, its own discount
+  code), quiet hours, weekly limit per phone, skip customers with a low delivery rate, low-stock line.
+  The message link reopens the same cart and checkout form (`?cart=<token>`). The store saves the
+  name and phone as soon as the phone is valid, the step, and the visit's ad source.
 
 ### 3.6 Settings (`src/components/settings/`, data in `src/lib/settings-store.ts`)
 
@@ -196,8 +202,14 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Store style (`StoreDesignOffer`): a free design offer for paid plans; disabled because every store
   is on the free plan (`IS_FREE_PLAN`).
 - Store connection (`store-connection/`): public key, secret keys, allowed addresses.
-- Ad tracking (`TrackingSettings` and `tracking/`): an ads center with reports and settings. Real
-  events, feeds, short links and reports are not built (`09_ADS_CENTER_NEXT_PHASE.md`).
+- Ad tracking (`TrackingSettings` and `tracking/`, on the API since 2026-11-28): platforms (pixel id,
+  server key kept on the server and shown only as saved, test code, server sending on/off, test
+  event button), when the purchase counts (ordered, confirmed, delivered), quality signals (confirmed,
+  paid online, delivered) and each store event on/off, the real event log with health and retry,
+  performance per platform and campaign on delivered orders (cost per delivered order, return on
+  spend) with spend per month and campaign, campaign links with short links and click counts, and
+  the product feed link (`/api/v1/feeds/<slug>.xml`). Every store or theme on the storefront API
+  loads the pixels and sends the events with `koko/tracking.ts`.
 - Order confirmation (`ConfirmationSettings`, `whatsapp/`): WhatsApp link with a live QR from Koko
   Done, number status, the four message templates with a live preview, confirmation rules.
 - Orders and payment (`OrderFlowSettings`): transfer waiting time, الدفع الجزئي rule, return window
@@ -290,13 +302,12 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 - The orders period filter is shown but not applied to the list.
 - The carrier picked before shipping and the "label printed" log line on the order page are not
   saved on the API.
-- Abandoned cart recovery settings are kept in the browser only; the server sends no recovery
-  messages, and the store does not write abandoned carts yet.
 - Linked shipping companies are not connected to the companies' systems; delivery statuses are
   moved by hand.
 - WhatsApp has not been tried with a real linked number yet. Real buttons need the official Cloud API.
-- Ad tracking: no real events, server sending, feeds, short links or weekly reports (see
-  `09_ADS_CENTER_NEXT_PHASE.md`). The home page ad and shipping sub-tabs show placeholder figures.
+- Ad tracking (built 2026-11-28, `internal/ads`, store `koko/tracking.ts`) is not tried with a
+  merchant's real platform keys yet; the event log shows each platform's real answer. The weekly
+  report card and the home page ad and shipping sub-tabs still show figures from the dashboard data.
 - Custom domains are shown in Settings but not served.
 - The products table does not show draft or published.
 - The store's home sections are fixed BigBoyz content until themes exist.

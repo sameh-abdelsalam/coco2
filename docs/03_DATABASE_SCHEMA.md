@@ -112,7 +112,9 @@ erDiagram
 - **`team_activity`** (`0022`): `id`, `tenant_id`, `user_id`, `action`, `order_id`, `at`: feeds the team performance report. `0022` also adds member permissions.
 - `0025_store_links` rewrites existing store links to `kokoorders.online/store/<slug>`.
 - Unused: `tenants.owner_pin_hash` (`0001`), left from the removed owner PIN.
-- Not built: abandoned cart recovery settings (kept in the browser), sign-up codes (kept in Redis, below).
+- `0027_carts_complete` (2026-11-28): `storefront_carts.attribution`, `step`, `recovery_token` (unique, the recovery link), `visits`; `abandoned_carts.value`, `step`, `attribution`, `governorate`, `score`, `third_sent_at`, `messages_sent`, `recovered_total`, `recovered_at`, `created_at`. Recovery settings in `store_settings.cart_recovery` (`0026`).
+- `0028_ads` (2026-11-28): `ad_events` (one row per platform and event, unique `(tenant_id, platform, event_id)`, `payload`, `status pending | sent | failed`, `attempts`, `next_at`, `error`, `test`), `ad_signals` (`(tenant_id, order_id, signal)`), `ad_link_codes` (code to store, no row security, like `pay_codes`), `ad_links` (`code`, `name`, `url`, `platform`, `clicks`), `ad_spend` (`month`, `platform`, `campaign`, `amount`); `storefront_carts.client_ip`, `user_agent`. Forced row-level security on all but `ad_link_codes`.
+- Not built: sign-up codes (kept in Redis, below).
 
 ---
 

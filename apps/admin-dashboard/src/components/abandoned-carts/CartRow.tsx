@@ -104,7 +104,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             {c.orderNumber && (
               <p className="mt-2 text-[#555555]">
                 تحوّلت إلى الطلب <span className="font-bold font-mono text-[#333333]">{c.orderNumber}</span>
-                {!!c.recoveredTotal && <> بقيمة <span className="font-bold text-[#0B5E3B]">{money(c.recoveredTotal / 100)}</span></>}
+                {!!c.recoveredTotal && <> بقيمة <span className="font-bold text-[#0B5E3B]">{money(c.recoveredTotal)}</span></>}
                 {c.couponCode && <> باستخدام كود الخصم <span className="font-mono" dir="ltr">{c.couponCode}</span></>}
               </p>
             )}
