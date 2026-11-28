@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Ban } from 'lucide-react';
+import { fetchOrdersPage } from '@/lib/api/orders-api';
 import { useCollection } from '@/lib/collection';
 import { blockedText, customersStore, isCustomerBlocked } from '@/lib/customers-store';
 import { settingsStore } from '@/lib/settings-store';
@@ -10,20 +12,34 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Warnings under the mobile number on the create-order page: a blocked customer, and orders from the
- * same number in the last day (a likely duplicate). The merchant may still save the order.
+ * same number in the last day (a likely duplicate), read from the server. The merchant may still
+ * save the order.
  */
 export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?: string }) {
   const [customers] = useCollection(customersStore);
   const [settings] = useCollection(settingsStore);
   const [orders] = useCollection(ordersStore);
   const p = normalizePhone(phone);
+  // The newest orders of this number (main or extra), from the server: the cache may not hold them.
+  const [sameNumber, setSameNumber] = useState<{ phone: string; ids: string[] }>({ phone: '', ids: [] });
+  useEffect(() => {
+    if (p.length < 11) return;
+    let alive = true;
+    fetchOrdersPage(`customer=${p}&limit=20`)
+      .then((res) => alive && setSameNumber({ phone: p, ids: res.ids }))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [p]);
   if (p.length < 11) return null;
 
   const customer = customers.find((c) => normalizePhone(c.phone) === p || (!!c.altPhone && normalizePhone(c.altPhone) === p));
   const blocked = customer && isCustomerBlocked(customer, settings[0]?.orderFlow.autoBlockRefusals ?? 0) ? blockedText(customer) : '';
   const now = Date.now();
+  const ids = new Set(sameNumber.phone === p ? sameNumber.ids : []);
   const recent = orders.filter((o) => {
-    if (o.id === excludeId || o.deliveryStatus === 'cancelled_before_ship' || normalizePhone(o.customerPhone) !== p) return false;
+    if (!ids.has(o.id) || o.id === excludeId || o.deliveryStatus === 'cancelled_before_ship' || normalizePhone(o.customerPhone) !== p) return false;
     const at = parseOrderDate(o.date)?.getTime();
     return at !== undefined && now - at <= DAY_MS;
   });

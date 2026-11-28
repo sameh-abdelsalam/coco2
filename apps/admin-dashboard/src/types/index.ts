@@ -116,6 +116,19 @@ export interface FullOrder {
   attribution?: OrderAttribution;
   /** Activity log: every status change, carrier assignment and edit, oldest first. */
   history?: OrderEvent[];
+  /** Warnings computed by the server (`internal/orders/flags.go`); absent when there is none. */
+  flags?: OrderFlags;
+}
+
+/**
+ * Warnings shown under the customer of an order (owner, 2026-11-28): other orders from the same
+ * mobile within a day (a likely duplicate), and a blocked customer (any of their numbers).
+ */
+export interface OrderFlags {
+  /** Numbers of the other orders from the same mobile within a day. */
+  duplicateOf?: string[];
+  /** Why the customer is blocked. */
+  blocked?: string;
 }
 
 /** One line of an order's activity log. */

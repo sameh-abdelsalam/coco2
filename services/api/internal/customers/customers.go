@@ -2,6 +2,7 @@ package customers
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"regexp"
 	"strings"
@@ -73,6 +74,18 @@ const BlockedMessage = "لا يمكن إتمام الطلب من هذا الرق
 // the dashboard (src/lib/customers-store.ts).
 func IsBlocked(c Customer, autoBlockRefusals int) bool {
 	return c.Blocked || (autoBlockRefusals > 0 && c.RefusedOrders >= autoBlockRefusals)
+}
+
+// BlockedText is why a customer is blocked, in one line for the dashboard. Same text as
+// blockedText in src/lib/customers-store.ts.
+func BlockedText(c Customer) string {
+	if !c.Blocked {
+		return fmt.Sprintf("عميل محظور تلقائيًا بعد رفض %d طلبات", c.RefusedOrders)
+	}
+	if r := strings.TrimSpace(c.BlockedReason); r != "" {
+		return "عميل محظور: " + r
+	}
+	return "عميل محظور"
 }
 
 // Validate returns one message per field for the create and edit forms.

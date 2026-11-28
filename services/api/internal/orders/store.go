@@ -83,11 +83,11 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, er
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		where, args := p.whereClause()
 		args[0] = tid
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM orders WHERE `+where, args...).Scan(&page.Total); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM orders o WHERE `+where, args...).Scan(&page.Total); err != nil {
 			return err
 		}
 		args = append(args, p.Limit, (p.Page-1)*p.Limit)
-		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT %s FROM orders WHERE %s ORDER BY created_at DESC, id LIMIT $%d OFFSET $%d`,
+		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT %s FROM orders o WHERE %s ORDER BY created_at DESC, id LIMIT $%d OFFSET $%d`,
 			orderColumns, where, len(args)-1, len(args)), args...)
 		if err != nil {
 			return err
@@ -112,8 +112,20 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, er
 		if err != nil {
 			return err
 		}
+		ids := make([]string, len(list))
+		for i, o := range list {
+			ids[i] = o.ID
+		}
+		flags, err := loadFlags(ctx, tx, tid, ids)
+		if err != nil {
+			return err
+		}
 		for _, o := range list {
-			page.Orders = append(page.Orders, viewOf(o, rc))
+			v := viewOf(o, rc)
+			if f, ok := flags[o.ID]; ok {
+				v.Flags = &f
+			}
+			page.Orders = append(page.Orders, v)
 		}
 		counts, err := tx.Query(ctx, tabCountsQuery, tid)
 		if err != nil {
@@ -146,7 +158,11 @@ func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (OrderView, e
 			return err
 		}
 		v = viewOf(o, rc)
-		return nil
+		flags, err := loadFlags(ctx, tx, tid, []string{o.ID})
+		if f, ok := flags[o.ID]; ok {
+			v.Flags = &f
+		}
+		return err
 	})
 	return v, err
 }

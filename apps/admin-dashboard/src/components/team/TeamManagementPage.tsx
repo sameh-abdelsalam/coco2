@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pencil, UserPlus } from 'lucide-react';
 import { cn } from 'cn';
-import { DataTableToolbar, RecordNo } from '@/components/data-table';
+import { DataTableToolbar, RecordNo, TABLE_CARD } from '@/components/data-table';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { Chips } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -64,7 +64,7 @@ export function TeamManagementPage() {
         </div>
       ) : (
       <>
-      <div className="bg-white border-y border-[#C8C8C8] shadow-xs overflow-hidden rounded-icon">
+      <div className={TABLE_CARD}>
         {(
           <table className="table-auto w-full text-xs">
             <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">

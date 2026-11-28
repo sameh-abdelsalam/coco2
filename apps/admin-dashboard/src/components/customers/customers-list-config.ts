@@ -1,8 +1,9 @@
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { CsvColumn } from '@/components/data-table';
 import { deliveryRateOf, isCustomerBlocked, type Customer } from '@/lib/customers-store';
 import { numberMatches } from '@/lib/record-numbers';
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = TABLE_PAGE_SIZE;
 export const getCustomerId = (c: Customer) => c.id;
 
 /** Delivery-rate tiers used by the tabs. */

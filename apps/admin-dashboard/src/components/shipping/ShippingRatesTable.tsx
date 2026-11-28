@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
-import { SelectionCheckbox, selectedRowClass, useRowAccordion, AccordionRow } from '@/components/data-table';
+import { SelectionCheckbox, selectedRowClass, useRowAccordion, AccordionRow, TABLE_CARD } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
 import { addRowBtnCls } from '@/components/common/form';
 import { formatMoney } from '@/lib/money';
@@ -52,7 +52,7 @@ export function ShippingRatesTable({
   const allState = names.length > 0 && names.every((n) => selected.has(n)) ? true : names.some((n) => selected.has(n)) ? 'indeterminate' : false;
 
   return (
-    <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
+    <div className={TABLE_CARD}>
       <table className="even-cols w-full text-center table-auto border-collapse">
         <thead>
           <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">

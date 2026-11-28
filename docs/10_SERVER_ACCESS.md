@@ -67,6 +67,10 @@ names: `APP_ENV`, `APP_ADDR`, `APP_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_H
   (any path falls back to `/store/index.html`), `/store/assets/` cached a year, anything else 404.
 - `dashboard.kokoorders.online`: root `/var/www/koko/dashboard`, assets cached a year, `index.html`
   never cached.
+- Site `koko-domains` (applied 2026-11-28): the default server for any other host, so stores on their
+  own domains. Port 80 sends `/.well-known/acme-challenge/` to the API and the rest to https; port 443
+  reads the certificate named after the host from `/var/lib/koko/certs` (written by koko-worker,
+  `CERT_DIR`; nginx is in the `koko` group to read it) and serves the store build at the root.
 - Backups of earlier site files: `/etc/nginx/sites-available/koko.bak-before-store` and
   `koko.bak-before-web`.
 

@@ -1,8 +1,9 @@
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { CsvColumn } from '@/components/data-table';
 import { DISCOUNT_STATES, discountStateOf, discountValueLabel, type Discount, type DiscountState, type DiscountType } from '@/lib/discounts-store';
 import { numberMatches } from '@/lib/record-numbers';
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = TABLE_PAGE_SIZE;
 export const getDiscountId = (d: Discount) => d.id;
 export const stateOf = (d: Discount) => DISCOUNT_STATES.find((s) => s.id === discountStateOf(d))!;
 export const typeLabel = (t: DiscountType) => (t === 'percent' ? 'نسبة مئوية' : 'مبلغ ثابت');

@@ -19,7 +19,10 @@ import {
   useRowSelection,
   type CsvColumn,
   type TableAction,
-  useRowAccordion, AccordionRow } from '@/components/data-table';
+  useRowAccordion, AccordionRow,
+  TABLE_CARD,
+  TABLE_PAGE_SIZE,
+} from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, FiltersCard, Stat, StatusTabs, TablePagination, rowClass } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
 import { DAMAGE_SOURCES, DAMAGE_STATUSES, damageLoss, damagedStore, deleteDamaged, setDamageStatus, type DamageStatus, type DamagedItem } from '@/lib/damaged-store';
@@ -27,7 +30,7 @@ import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
 import { notify } from '@/lib/notify';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = TABLE_PAGE_SIZE;
 const statusOf = (id: DamageStatus) => DAMAGE_STATUSES.find((s) => s.id === id)!;
 const sourceLabel = (id: string) => DAMAGE_SOURCES.find((s) => s.id === id)?.label ?? id;
 const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -134,7 +137,7 @@ export const DamagedManagementPage: React.FC = () => {
         tabs={[{ id: 'all', label: 'الكل', count: items.length }, { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: items.filter((d) => !!damagedAttention(d)).length, attention: true }, ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((d) => d.status === s.id).length }))]}
       />
 
-      <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
+      <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">

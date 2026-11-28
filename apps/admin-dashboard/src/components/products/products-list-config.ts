@@ -1,9 +1,10 @@
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { CsvColumn } from '@/components/data-table';
 import { productPriceRange, productStock, stockStatusOf, type Product, type StockStatus } from '@/lib/products-data';
 import { formatMoney as money } from '@/lib/money';
 import { numberMatches } from '@/lib/record-numbers';
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = TABLE_PAGE_SIZE;
 export const getProductId = (p: Product) => p.id;
 
 /** Shown instead of a price when the variants of a product do not share one price. */

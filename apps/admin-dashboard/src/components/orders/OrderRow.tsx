@@ -1,6 +1,6 @@
 import { Check, Copy, Eye, Pencil, Trash2 } from 'lucide-react';
 import type { FullOrder } from '@/types';
-import type { OrderFlags } from '@/lib/order-flags';
+import type { OrderFlags } from '@/types';
 import { SelectionCheckbox, StableBadge, selectedRowClass, textColorOf } from '@/components/data-table';
 import { AccordionCell, rowClass } from '@/components/common/ModulePage';
 import { renderRateCircle } from '@/components/common/delivery-rate';

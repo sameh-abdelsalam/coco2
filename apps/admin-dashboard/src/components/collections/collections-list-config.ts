@@ -1,9 +1,10 @@
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import { cn } from 'cn';
 import type { CsvColumn } from '@/components/data-table';
 import { COLLECTION_STATUSES, netAmount, type CollectionItem, type CollectionStatus } from '@/lib/collections-store';
 import { numberMatches } from '@/lib/record-numbers';
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = TABLE_PAGE_SIZE;
 export const statusOf = (id: CollectionStatus) => COLLECTION_STATUSES.find((s) => s.id === id)!;
 
 /** A small action button inside the status accordion; the primary one is green. */

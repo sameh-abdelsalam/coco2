@@ -53,7 +53,8 @@ the step and shows the server's answer (`lib/order-flow/steps.ts`).
   (`ar-EG-u-nu-latn` or `en-US` for every date and number). Other fonts (Thmanyah, Bricolage) are deleted.
 - Colors after several trials: white page and white sidebar, brand green `#0F9D58`, light green
   highlights, borders `#C8C8C8`, text `#333333`; success statuses their own green; needs-attention amber.
-  Cards stand out by a clear shadow; tables have no side borders,
+  Cards stand out by a clear shadow; every table is the shared `TABLE_CARD` (border on all four sides,
+  2026-11-29) with 30 rows to a page (`TABLE_PAGE_SIZE`, the API default too),
   and their columns share the free width equally (`even-cols`), so the spacing is even.
 - Every rounded corner is 7px. Text sizes are Tailwind's own.
 - Every accordion and in-place panel opens and closes smoothly (`AccordionRow` for table rows,
@@ -108,7 +109,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 - List (`OrdersManagementPage`): four filters (period, applied on the order date; payment status;
   payment method, listing only the installed and enabled payment apps; customer status: high
-  delivery, new, risky, duplicate orders, blocked numbers), status tabs computed from the orders, table with number, source, customer,
+  delivery, new, risky, duplicate orders, blocked numbers), all applied by the server: the page reads
+  only its page from `GET /admin/orders` (`orderListQuery`, `use-orders-page.ts`, 2026-11-29), with
+  the server's tab counters and flags, and reads it again on a live event; status tabs, table with number, source, customer,
   delivery rate, products, total, payment status, delivery status, carrier, actions. Accordions:
   customer, delivery rate, products, payment, delivery status (next steps), carrier
   (`OrderCarrierPanel`). Floating bar: bulk status (`BulkStatusDialog`, simple steps only, each order

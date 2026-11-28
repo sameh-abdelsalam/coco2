@@ -61,10 +61,10 @@ export function pageOfNumber(number: string): string | null {
   return list[kind] ? `${list[kind]}?q=${number}` : null;
 }
 
-/** The order page of an order number, or null when the order is not loaded. */
+/** The page of an order number: its own page when read already, else the orders list searching for it. */
 export const orderPageOf = (orderNumber: string) => {
   const o = ordersStore.getAll().find((x) => x.orderNumber === orderNumber);
-  return o ? `/orders/${o.id}` : null;
+  return o ? `/orders/${o.id}` : `/orders?q=${orderNumber}`;
 };
 
 /** The customer of a phone number, to open their file from an order. */

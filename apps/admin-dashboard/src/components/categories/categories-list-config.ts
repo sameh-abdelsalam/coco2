@@ -1,10 +1,11 @@
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { CsvColumn } from '@/components/data-table';
 import type { Category, CategoryStatus } from '@/lib/categories-store';
 import { productPriceRange, type Product } from '@/lib/products-data';
 import { CURRENCY } from '@/lib/money';
 import { numberMatches } from '@/lib/record-numbers';
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = TABLE_PAGE_SIZE;
 export const getCategoryId = (c: Category) => c.id;
 
 export const STATUSES: { id: CategoryStatus; label: string; color: string }[] = [

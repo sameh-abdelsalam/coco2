@@ -70,8 +70,8 @@ const VIEW_IDS = Object.keys(STATUS_VIEW_LABELS) as OrderStatusViewId[];
 
 /**
  * The order status tabs, in display order. 'all', 'needs_action' and 'waiting_payment' are
- * computed tabs (see `orderMatchesTab`); the rest are the shown statuses. Tab counters are
- * computed from the orders, never stored here.
+ * computed tabs (the `tab` filter of GET /admin/orders); the rest are the shown statuses. Tab
+ * counters are counted by the server (`tabCounts`), never stored here.
  */
 export const ORDER_STATUS_DEFINITIONS: OrderStatusDef[] = [
   { id: 'all', label: 'الكل' },

@@ -1,5 +1,5 @@
 import { ApiError, api, withSharedApproval } from '@/lib/api/client';
-import { ordersStore } from '@/lib/orders-store';
+import { ordersChanged, ordersStore } from '@/lib/orders-store';
 import type { FullOrder } from '@/types';
 
 /**
@@ -11,6 +11,42 @@ import type { FullOrder } from '@/types';
 interface OrdersPage {
   orders: FullOrder[];
   total: number;
+  /** Counters of the status tabs, over all of the store's orders. */
+  tabCounts: Record<string, number>;
+}
+
+/** One page of the orders list as the server filtered it: the ids in order, the total and the tab counters. */
+export interface OrdersListPage {
+  ids: string[];
+  total: number;
+  tabCounts: Record<string, number>;
+}
+
+/** Puts many orders read from the server into the cache with one change. */
+function putOrders(list: FullOrder[]) {
+  const byId = new Map(list.map((o) => [o.id, o]));
+  ordersStore.set((prev) => {
+    const kept = prev.map((o) => byId.get(o.id) ?? o);
+    const known = new Set(prev.map((o) => o.id));
+    return [...list.filter((o) => !known.has(o.id)), ...kept];
+  });
+}
+
+/** Reads one page of the orders list (`query` from `orderListQuery`) into the cache. */
+export async function fetchOrdersPage(query: string): Promise<OrdersListPage> {
+  const res = await api<OrdersPage>('GET', `/admin/orders?${query}`);
+  putOrders(res.orders);
+  return { ids: res.orders.map((o) => o.id), total: res.total, tabCounts: res.tabCounts };
+}
+
+/** Every order matching a list query, page by page (the export of all filtered results). */
+export async function fetchAllOrders(queryOfPage: (page: number) => string): Promise<FullOrder[]> {
+  const all: FullOrder[] = [];
+  for (let page = 1; ; page++) {
+    const res = await api<OrdersPage>('GET', `/admin/orders?${queryOfPage(page)}`);
+    all.push(...res.orders);
+    if (all.length >= res.total || res.orders.length === 0) return all;
+  }
 }
 
 const PAGE = 200;
@@ -106,4 +142,5 @@ export async function deleteOrders(ids: string[], pin?: string) {
     for (const id of ids) await api('DELETE', `/admin/orders/${id}`, undefined, { pin });
   });
   ordersStore.remove(ids);
+  ordersChanged.emit();
 }

@@ -1,4 +1,5 @@
 import { loadOrders, refreshOrder } from '@/lib/api/orders-api';
+import { loadAttention } from '@/lib/api/attention-api';
 import { loadRecords } from '@/lib/api/records';
 import { loadIntegrations } from '@/lib/api/integrations-api';
 import { loadSettings } from '@/lib/api/settings-api';
@@ -33,7 +34,7 @@ const sideData = () =>
 
 /** Everything the dashboard shows, loaded once after sign-in (and after the stream reconnects). */
 export async function loadAllData() {
-  await Promise.all([loadOrders(), loadSettings(), loadRecords(remoteCategories), sideData(), refreshWhatsApp()]);
+  await Promise.all([loadOrders(), loadAttention(), loadSettings(), loadRecords(remoteCategories), sideData(), refreshWhatsApp()]);
 }
 
 let timer: number | undefined;

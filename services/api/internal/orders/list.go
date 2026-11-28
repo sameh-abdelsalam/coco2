@@ -6,13 +6,15 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"koko/services/api/internal/customers"
 )
 
 // Listing orders with the same tabs and filters as the dashboard's orders page
 // (orderMatchesTab and matchesOrderFilters in orders-list-config.ts).
 
 const (
-	defaultPageSize = 10 // ORDERS_PAGE_SIZE in the dashboard
+	defaultPageSize = 30 // TABLE_PAGE_SIZE in the dashboard (data-table/table-card.ts)
 	maxPageSize     = 200
 )
 
@@ -23,8 +25,10 @@ type ListParams struct {
 	Period         string // today | yesterday | last_7_days | this_month | last_30_days | custom
 	From, To       time.Time
 	PaymentStatus  string
-	PaymentMethod  string // cod | online
-	CustomerStatus string // high_delivery | risky
+	PaymentMethod  string // cod, or the id of an installed wallet app
+	CustomerStatus string // high_delivery | risky | new | duplicate | blocked
+	Number         string // one order number (OR-10401), exact
+	Customer       string // a customer's phone: the orders of that number (main or extra)
 	Page, Limit    int
 }
 
@@ -37,6 +41,8 @@ func ParseListParams(q url.Values, now time.Time, loc *time.Location) ListParams
 		PaymentStatus:  orAll(q.Get("paymentStatus")),
 		PaymentMethod:  orAll(q.Get("paymentMethod")),
 		CustomerStatus: orAll(q.Get("customerStatus")),
+		Number:         strings.ToUpper(strings.TrimSpace(q.Get("number"))),
+		Customer:       customers.NormalizePhone(q.Get("customer")),
 		Page:           atoiOr(q.Get("page"), 1),
 		Limit:          atoiOr(q.Get("limit"), defaultPageSize),
 	}
@@ -93,14 +99,33 @@ func (p ListParams) whereClause() (string, []any) {
 	if p.PaymentStatus != "all" {
 		add("payment_status = $%d", p.PaymentStatus)
 	}
-	if p.PaymentMethod == "cod" || p.PaymentMethod == "online" {
-		add("payment_method = $%d", p.PaymentMethod)
+	switch p.PaymentMethod {
+	case "all":
+	case "cod":
+		conds = append(conds, "payment_plan <> 'wallet' AND payment_method = 'cod'")
+	default:
+		// A transfer through that wallet, or an order paid on the wallet's name (usesPaymentMethod
+		// in orders-list-config.ts).
+		add(`(transfer->>'channel' = $%[1]d OR payment_channel =
+			(SELECT i.name FROM integrations i WHERE i.tenant_id = o.tenant_id AND i.id = $%[1]d))`, p.PaymentMethod)
 	}
 	switch p.CustomerStatus {
 	case "high_delivery":
 		conds = append(conds, "delivery_success_rate >= 90")
 	case "risky":
 		conds = append(conds, "delivery_success_rate < 75")
+	case "new":
+		conds = append(conds, "customer_delivered_orders + customer_refused_orders = 0")
+	case "duplicate":
+		conds = append(conds, isDuplicateSQL)
+	case "blocked":
+		conds = append(conds, isBlockedSQL)
+	}
+	if p.Number != "" {
+		add("order_number = $%d", p.Number)
+	}
+	if p.Customer != "" {
+		add("("+digits("customer_phone")+" = $%[1]d OR "+digits("customer_alt_phone")+" = $%[1]d)", p.Customer)
 	}
 	if p.Search != "" {
 		args = append(args, "%"+escapeLike(strings.ToLower(p.Search))+"%")

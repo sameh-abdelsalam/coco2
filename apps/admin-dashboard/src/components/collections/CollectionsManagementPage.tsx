@@ -16,6 +16,7 @@ import {
   useRowSelection,
   type TableAction,
   useRowAccordion,
+  TABLE_CARD,
 } from '@/components/data-table';
 import { FiltersCard, Stat, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
@@ -154,7 +155,7 @@ export const CollectionsManagementPage: React.FC = () => {
         ]}
       />
 
-      <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
+      <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">

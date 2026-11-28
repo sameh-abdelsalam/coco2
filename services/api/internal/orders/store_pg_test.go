@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -256,5 +257,83 @@ func TestUpdateAndDelete(t *testing.T) {
 	}
 	if _, err := s.Get(ctx, tid, o.ID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("deleted order still found: %v", err)
+	}
+}
+
+func TestListCustomerFiltersAndFlags(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	saved := seedFixture(t, s, tid)
+	ctx := context.Background()
+	list := func(q string) Page {
+		t.Helper()
+		v, _ := url.ParseQuery(q)
+		p, err := s.List(ctx, tid, ParseListParams(v, time.Now(), s.loc))
+		if err != nil {
+			t.Fatalf("list %q: %v", q, err)
+		}
+		return p
+	}
+
+	// Two counted orders from one new number, two hours apart: a duplicate pair.
+	var pair []FullOrder
+	for _, o := range saved {
+		if o.DeliveryStatus != "cancelled_before_ship" && len(pair) < 2 {
+			pair = append(pair, o)
+		}
+	}
+	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		for i, o := range pair {
+			if _, err := tx.Exec(ctx, `UPDATE orders SET customer_phone = '01099999999', created_at = NOW() - make_interval(hours => $3)
+				WHERE tenant_id = $1 AND id::text = $2`, tid, o.ID, i*2); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dup := list("limit=200&customerStatus=duplicate")
+	for _, o := range pair {
+		found := false
+		for _, v := range dup.Orders {
+			if v.ID == o.ID {
+				found = v.Flags != nil && len(v.Flags.DuplicateOf) > 0
+			}
+		}
+		if !found {
+			t.Errorf("%s should be listed and flagged as a duplicate", o.OrderNumber)
+		}
+	}
+	if p := list("customer=0109-999-9999"); p.Total != 2 {
+		t.Errorf("customer filter: got %d, want 2", p.Total)
+	}
+	if p := list("number=" + strings.ToLower(pair[0].OrderNumber)); p.Total != 1 || p.Orders[0].ID != pair[0].ID {
+		t.Errorf("number filter: got %d", p.Total)
+	}
+
+	// A blocked customer whose number is written with dashes still blocks those orders.
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO customers (tenant_id, name, phone, governorate, blocked, blocked_reason)
+			VALUES ($1, 'Test', '010-9999-9999', 'القاهرة', true, 'كثير الرفض')`, tid)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocked := list("limit=200&customerStatus=blocked")
+	if blocked.Total != 2 {
+		t.Fatalf("blocked filter: got %d, want 2", blocked.Total)
+	}
+	for _, v := range blocked.Orders {
+		if v.Flags == nil || v.Flags.Blocked != "عميل محظور: كثير الرفض" {
+			t.Errorf("%s blocked flag: %+v", v.OrderNumber, v.Flags)
+		}
+	}
+	one, err := s.Get(ctx, tid, pair[0].ID)
+	if err != nil || one.Flags == nil || one.Flags.Blocked == "" {
+		t.Errorf("one order should carry its flags: %+v %v", one.Flags, err)
 	}
 }

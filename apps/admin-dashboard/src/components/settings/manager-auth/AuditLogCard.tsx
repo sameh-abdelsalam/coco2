@@ -1,3 +1,4 @@
+import { TABLE_CARD, TABLE_PAGE_SIZE } from '@/components/data-table';
 import { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { RefreshCw } from 'lucide-react';
@@ -8,7 +9,7 @@ import { errorMessage } from '@/lib/api/client';
 import { loadAudit, REASON_LABELS, RESULT_LABELS, type AuditEntry, type AuditPage } from '@/lib/api/manager-auth-api';
 import { notify } from '@/lib/notify';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = TABLE_PAGE_SIZE;
 
 const RESULT_TONE: Record<AuditEntry['result'], string> = {
   accepted: 'text-[#0B5E3B]',
@@ -58,7 +59,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
         </button>
       }
     >
-      <div className="bg-white border-y border-[#C8C8C8] shadow-xs overflow-hidden rounded-icon">
+      <div className={TABLE_CARD}>
         <table className="table-auto w-full text-xs text-center">
           <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
             <tr>

@@ -32,6 +32,8 @@ type OrderView struct {
 	RefundDue         money.Piasters     `json:"refundDue"`
 	MoneySummary      MoneySummaryResult `json:"moneySummary"`
 	Actions           []AvailableAction  `json:"actions"`
+	// Flags are the duplicate and blocked-customer warnings; set on the list and on one order.
+	Flags *Flags `json:"flags,omitempty"`
 }
 
 func viewOf(o FullOrder, ctx RuleContext) OrderView {

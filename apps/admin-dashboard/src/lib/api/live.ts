@@ -1,7 +1,7 @@
 import { API_URL, tokenStore } from '@/lib/api/client';
 import { refreshOrder } from '@/lib/api/orders-api';
 import { loadAllData, refreshSideData } from '@/lib/api/sync';
-import { ordersStore } from '@/lib/orders-store';
+import { ordersChanged, ordersStore } from '@/lib/orders-store';
 import { notify, openPage } from '@/lib/notify';
 
 /**
@@ -18,6 +18,8 @@ interface LiveOrder {
 }
 
 function apply(event: string, data: LiveOrder) {
+  // An open orders list reads its page again: the change may move orders between tabs and pages.
+  ordersChanged.emit();
   if (event === 'order.deleted') return ordersStore.remove([data.orderId]);
   const isNew = !ordersStore.get(data.orderId);
   void refreshOrder(data.orderId);

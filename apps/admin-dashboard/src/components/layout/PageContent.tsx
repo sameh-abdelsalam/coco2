@@ -1,6 +1,7 @@
 import { OrdersManagementPage } from '@/components/orders/OrdersManagementPage';
 import { CreateOrderPage } from '@/components/orders/CreateOrderPage';
 import { OrderDetailsPage } from '@/components/orders/OrderDetailsPage';
+import { OrderGate } from '@/components/orders/OrderGate';
 import { ProductsManagementPage } from '@/components/products/ProductsManagementPage';
 import { CreateProductPage } from '@/components/products/CreateProductPage';
 import { CategoriesManagementPage } from '@/components/categories/CategoriesManagementPage';
@@ -57,9 +58,9 @@ export function PageContent({
     case 'orders/new':
       return <CreateOrderPage />;
     case 'orders/details':
-      return <OrderDetailsPage key={orderId} orderId={orderId} />;
+      return <OrderGate key={orderId} id={orderId}><OrderDetailsPage orderId={orderId} /></OrderGate>;
     case 'orders/edit':
-      return <CreateOrderPage key={editId} editId={editId} />;
+      return <OrderGate key={editId} id={editId}><CreateOrderPage editId={editId} /></OrderGate>;
     case 'products':
       return <ProductsManagementPage />;
     case 'products/new':

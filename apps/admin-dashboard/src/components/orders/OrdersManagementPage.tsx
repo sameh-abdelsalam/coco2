@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ImportButton } from '@/components/common/ImportDialog';
 import { ORDER_IMPORT } from './order-import';
 import { useNavigate } from 'react-router-dom';
@@ -7,9 +7,6 @@ import { AlertCircle, Download, Plus, Printer, ListChecks, Trash2, Truck, Clipbo
 import type { FullOrder } from '@/types';
 import { ordersStore } from '@/lib/orders-store';
 import { useCollection } from '@/lib/collection';
-import { customersStore } from '@/lib/customers-store';
-import { settingsStore } from '@/lib/settings-store';
-import { orderFlags } from '@/lib/order-flags';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { usePinGate } from '@/components/common/PinGate';
 import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/ModulePage';
@@ -24,15 +21,16 @@ import {
   ActionResultDialog,
   type ActionResult,
   type TableAction,
+  TABLE_CARD,
 } from '@/components/data-table';
 import { ORDER_STATUS_DEFINITIONS } from './order-statuses';
 import {
   ORDERS_PAGE_SIZE,
   ORDER_CSV_COLUMNS,
   getOrderId,
-  matchesOrderFilters,
-  orderMatchesTab,
+  orderListQuery,
 } from './orders-list-config';
+import { useOrdersPage } from './use-orders-page';
 import { useOrderFilters } from './use-order-filters';
 import { OrderRow } from './OrderRow';
 import { OrderDetailsRow, type OrderPanel } from './OrderDetailsRow';
@@ -45,7 +43,7 @@ import { errorMessage } from '@/lib/api/client';
 import { printOrderWaybills, printOrdersCourierSheet } from './shipping-papers';
 import { assignCarrier } from '@/lib/order-flow/steps';
 import { currentActor } from '@/components/common/PinGate';
-import { deleteOrders } from '@/lib/api/orders-api';
+import { deleteOrders, fetchAllOrders } from '@/lib/api/orders-api';
 
 /** Column headers with their horizontal padding (icon-only columns are tighter). */
 const TABLE_HEADERS = [
@@ -69,8 +67,14 @@ const stamp = () => format(new Date(), 'yyyy-MM-dd');
 export const OrdersManagementPage: React.FC = () => {
   const navigate = useNavigate();
   const [orders] = useCollection(ordersStore);
-  const [currentPage, setCurrentPage] = useState(1);
   const filters = useOrderFilters();
+  // The page number belongs to one set of filters: changing a filter goes back to page 1.
+  const filterKey = orderListQuery(filters.values, 1);
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const currentPage = pageState.key === filterKey ? pageState.page : 1;
+  const setCurrentPage = (page: number) => setPageState({ key: filterKey, page });
+  const list = useOrdersPage(orderListQuery(filters.values, currentPage), filters.values.search);
+  const pageOrders = list.rows;
   const accordion = useRowAccordion<OrderPanel>();
 
   const { copy, isCopied } = useCopyToClipboard(1800);
@@ -81,37 +85,21 @@ export const OrdersManagementPage: React.FC = () => {
   const [changingStatus, setChangingStatus] = useState<FullOrder[] | null>(null);
   const pin = usePinGate();
 
-  const [customers] = useCollection(customersStore);
-  const [settings] = useCollection(settingsStore);
-  const autoBlock = settings[0]?.orderFlow.autoBlockRefusals ?? 0;
-  // Duplicate orders from one number within a day, and blocked customers (shown under the customer).
-  const flags = useMemo(() => orderFlags(orders, customers, autoBlock), [orders, customers, autoBlock]);
-
-  const filteredOrders = useMemo(
-    () => orders.filter((o) => matchesOrderFilters(o, filters.values, flags.get(o.id))),
-    [orders, filters.values, flags],
-  );
-
-  // The page is clamped when the filtered result shrinks.
-  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ORDERS_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(list.total / ORDERS_PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
-  const pageOrders = useMemo(
-    () => filteredOrders.slice((safePage - 1) * ORDERS_PAGE_SIZE, safePage * ORDERS_PAGE_SIZE),
-    [filteredOrders, safePage],
-  );
 
-  // Select-all covers the current page; filtered-out rows are pruned from the selection.
-  const selection = useRowSelection({ pageRows: pageOrders, availableRows: filteredOrders, getId: getOrderId });
+  // Select-all covers the current page; a selection may span pages (the rows stay in the cache)
+  // and is cleared when the filters change, so a bulk action never reaches hidden orders.
+  const selection = useRowSelection({ pageRows: pageOrders, availableRows: orders, getId: getOrderId });
+  const clearSelection = selection.clear;
+  useEffect(() => clearSelection(), [filterKey, clearSelection]);
 
   const statusTabs = ORDER_STATUS_DEFINITIONS.map((s) => ({
     id: s.id,
     label: s.label,
-    count: orders.filter((o) => orderMatchesTab(o, s.id)).length,
+    count: list.tabCounts[s.id] ?? 0,
     attention: s.id === 'needs_action',
   }));
-
-
-
 
   // The owner's PIN typed for a delete; on the API it goes with the request.
   const deletePin = useRef<string | undefined>(undefined);
@@ -175,9 +163,16 @@ export const OrdersManagementPage: React.FC = () => {
   const filterActions: TableAction[] = [
     {
       id: 'export-filtered',
-      label: `تصدير كل النتائج (${filteredOrders.length})`,
+      label: `تصدير كل النتائج (${list.total})`,
       icon: Download,
-      onRun: () => exportToCsv(filteredOrders, ORDER_CSV_COLUMNS, `orders-filtered-${stamp()}`),
+      onRun: async () => {
+        try {
+          const all = await fetchAllOrders((page) => orderListQuery(filters.values, page, 200));
+          exportToCsv(all, ORDER_CSV_COLUMNS, `orders-filtered-${stamp()}`);
+        } catch (e) {
+          notify.error('تعذّر تصدير الطلبات', { description: errorMessage(e) });
+        }
+      },
     },
   ];
 
@@ -202,7 +197,7 @@ export const OrdersManagementPage: React.FC = () => {
 
       <StatusTabs tabs={statusTabs} value={filters.statusId} onChange={filters.setStatusId} />
 
-      <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
+      <div className={TABLE_CARD}>
         <div className="w-full">
           <table className="even-cols w-full text-center table-auto border-collapse">
             <thead>
@@ -218,7 +213,7 @@ export const OrdersManagementPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#C8C8C8] text-xs">
-              {filteredOrders.length === 0 ? (
+              {list.loading ? null : pageOrders.length === 0 ? (
                 <tr>
                   <td colSpan={COLUMN_COUNT} className="py-12 text-center text-[#555555]">
                     <div className="flex flex-col items-center justify-center gap-2 mx-auto">
@@ -235,7 +230,7 @@ export const OrdersManagementPage: React.FC = () => {
                   <React.Fragment key={order.id}>
                     <OrderRow
                       order={order}
-                      flags={flags.get(order.id)}
+                      flags={order.flags}
                       selected={selection.isSelected(order.id)}
                       onToggleSelect={() => selection.toggle(order.id)}
                       isOpen={(panel) => accordion.isOpen(order.id, panel)}
@@ -270,9 +265,9 @@ export const OrdersManagementPage: React.FC = () => {
           totalPages={totalPages}
           onPage={setCurrentPage}
           shown={pageOrders.length}
-          total={filteredOrders.length}
+          total={list.total}
           noun="طلب"
-          suffix={filters.hasActive && <> (الإجمالي {orders.length})</>}
+          suffix={filters.hasActive && <> (الإجمالي {list.tabCounts.all ?? 0})</>}
           summaryClassName="text-center sm:text-right"
         />
       </div>
@@ -284,7 +279,7 @@ export const OrdersManagementPage: React.FC = () => {
         activeFilterCount={filters.activeCount}
         onClearFilters={filters.reset}
         filterActions={filterActions}
-        filteredCount={filteredOrders.length}
+        filteredCount={list.total}
       />
 
       <ConfirmDialog

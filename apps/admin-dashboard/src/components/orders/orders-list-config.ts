@@ -1,15 +1,13 @@
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { DateRange } from 'react-day-picker';
-import { needsActionReason, waitsForTransfer } from '@/lib/order-flow/rules';
-import { subDays, startOfMonth, endOfMonth, startOfDay, endOfDay } from 'date-fns';
-import { parseOrderDate } from '@/lib/order-dates';
-import type { OrderFlags } from '@/lib/order-flags';
-import { activePaymentApps, getIntegrationName } from '@/lib/order-flow/payment-options';
+import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
+import { activePaymentApps } from '@/lib/order-flow/payment-options';
 import type { FullOrder, LiveOrder } from '@/types';
 import type { CsvColumn } from '@/components/data-table';
 import { PAYMENT_STATUSES, getPaymentStatus, isPaymentReceived } from '@/lib/payment-status';
 import { orderSourceText } from '@/lib/order-sources';
 
-export const ORDERS_PAGE_SIZE = 10;
+export const ORDERS_PAGE_SIZE = TABLE_PAGE_SIZE;
 
 export const getOrderId = (o: FullOrder) => o.id;
 
@@ -83,12 +81,6 @@ export const PAYMENT_STATUS_FILTER_OPTIONS: Option[] = [
 /** Payment methods of the filter: only the ones the merchant installed and turned on. */
 export const paymentMethodFilterOptions = (): Option[] => [{ id: 'all', label: 'الكل' }, ...activePaymentApps().map((a) => ({ id: a.id, label: a.name }))];
 
-/** True when the order uses that payment method: cash on delivery, or a transfer through that wallet. */
-const usesPaymentMethod = (o: FullOrder, id: string) => {
-  if (id === 'cod') return o.paymentPlan !== 'wallet' && o.paymentMethod === 'cod';
-  return o.transfer?.channel === id || o.paymentChannel === getIntegrationName(id);
-};
-
 export const CUSTOMER_STATUS_FILTER_OPTIONS: Option[] = [
   { id: 'all', label: 'كل الحالات' },
   { id: 'high_delivery', label: 'نسبة استلام عالية (90%+)' },
@@ -117,46 +109,24 @@ export interface OrderFilterValues {
   range?: DateRange;
 }
 
-/** Status tabs: computed tabs (needs action, waiting for transfer) and one tab per delivery status. */
-export const orderMatchesTab = (order: FullOrder, tabId: string) =>
-  tabId === 'all' ? true : tabId === 'needs_action' ? !!needsActionReason(order) : tabId === 'waiting_payment' ? waitsForTransfer(order) : (order.statusView ?? order.deliveryStatus) === tabId;
-
-/** True when the order passes the list filters. */
-/** True when the order was placed inside the range (whole days, in the store's time). */
-const inRange = (o: FullOrder, r: DateRange) => {
-  const d = parseOrderDate(o.date);
-  if (!d || !r.from) return true;
-  const to = endOfDay(r.to ?? r.from);
-  return d >= startOfDay(r.from) && d <= to;
-};
-
-export const matchesOrderFilters = (order: FullOrder, f: OrderFilterValues, flags?: OrderFlags): boolean => {
-  if (!orderMatchesTab(order, f.statusId)) return false;
-
-  if (f.paymentStatus !== 'all' && order.paymentStatus !== f.paymentStatus) return false;
-
-  if (f.paymentMethod !== 'all' && !usesPaymentMethod(order, f.paymentMethod)) return false;
-
-  if (f.range?.from && !inRange(order, f.range)) return false;
-
-  if (f.customerStatus === 'high_delivery' && order.deliverySuccessRate < 90) return false;
-  if (f.customerStatus === 'risky' && order.deliverySuccessRate >= 75) return false;
-  if (f.customerStatus === 'duplicate' && !flags?.duplicateOf) return false;
-  if (f.customerStatus === 'blocked' && !flags?.blocked) return false;
-  if (f.customerStatus === 'new' && (order.customerDeliveredOrders ?? 0) + (order.customerRefusedOrders ?? 0) > 0) return false;
-
-  if (f.search.trim()) {
-    const q = f.search.toLowerCase();
-    const matches =
-      order.orderNumber.toLowerCase().includes(q) ||
-      order.customerName.toLowerCase().includes(q) ||
-      order.customerPhone.includes(q) ||
-      order.customerCity.toLowerCase().includes(q) ||
-      order.trackingNumber.toLowerCase().includes(q);
-    if (!matches) return false;
+/**
+ * The list filters as the query of GET /admin/orders. The server filters, searches, counts and pages
+ * (internal/orders/list.go), so a filter covers every order of the store, not only the loaded ones.
+ */
+export const orderListQuery = (f: OrderFilterValues, page: number, limit = ORDERS_PAGE_SIZE): string => {
+  const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+  const set = (key: string, value: string, all = 'all') => value && value !== all && q.set(key, value);
+  set('tab', f.statusId);
+  set('paymentStatus', f.paymentStatus);
+  set('paymentMethod', f.paymentMethod);
+  set('customerStatus', f.customerStatus);
+  set('search', f.search.trim(), '');
+  if (f.range?.from) {
+    q.set('period', 'custom');
+    q.set('from', format(f.range.from, 'yyyy-MM-dd'));
+    q.set('to', format(f.range.to ?? f.range.from, 'yyyy-MM-dd'));
   }
-
-  return true;
+  return q.toString();
 };
 
 /** How the customer pays, shown small under the payment status. Old orders without a channel fall back to the method. */

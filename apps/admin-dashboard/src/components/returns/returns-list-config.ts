@@ -1,9 +1,10 @@
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { CsvColumn } from '@/components/data-table';
 import { MONEY_STATUSES, RETURN_STATUSES, RETURN_TYPES, customerBalance, type MoneyStatus, type ReturnCase, type ReturnStatus, type ReturnType } from '@/lib/returns-store';
 import { formatMoney } from '@/lib/money';
 import { numberMatches } from '@/lib/record-numbers';
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = TABLE_PAGE_SIZE;
 /** Amounts are shown without a sign; the label says who owes whom. */
 export const money = (n: number) => formatMoney(Math.abs(n));
 export const typeLabel = (t: ReturnType) => RETURN_TYPES.find((x) => x.id === t)!.label;
