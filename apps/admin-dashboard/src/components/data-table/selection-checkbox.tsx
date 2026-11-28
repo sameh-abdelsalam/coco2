@@ -27,7 +27,7 @@ export const SelectionCheckbox: React.FC<SelectionCheckboxProps> = ({ state, onC
       checked={checked}
       onChange={onChange}
       onClick={(e) => e.stopPropagation()}
-      className="w-4 h-4 rounded-badge accent-[#0F9D58] cursor-pointer align-middle"
+      className="w-4 h-4 ms-3 rounded-badge accent-[#0F9D58] cursor-pointer align-middle"
     />
   );
 };
