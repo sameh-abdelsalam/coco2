@@ -102,7 +102,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
                           setVariant(p.variants[0]?.name ?? '');
                           setQuery('');
                         }}
-                        className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAEFFF] cursor-pointer"
+                        className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
                       >
                         <span className="font-bold text-[#333333]">{p.name}</span>
                         <span className="font-mono text-[#555555]">{p.code}</span>

@@ -17,10 +17,10 @@ export function OrderSummary({ w }: { w: ReturnWizard }) {
     ['الدفع', order ? (isPaymentReceived(order.paymentStatus) ? 'مدفوع' : 'غير مدفوع') : '-'],
   ];
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#F5F7FF] border border-[#E6E6E6] p-3">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#F4FBF7] border border-[#E6E6E6] p-3">
       {cells.map(([l, v]) => (
         <div key={l}>
-          <span className="block text-[12.5px] text-[#555555] pb-1 mb-1 border-b border-[#1E45FB]/20">{l}</span>
+          <span className="block text-[12.5px] text-[#555555] pb-1 mb-1 border-b border-[#0F9D58]/20">{l}</span>
           <span className="font-bold text-[#333333]">{v}</span>
         </div>
       ))}
@@ -59,7 +59,7 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
                     w.pickOrder(o);
                     setQuery('');
                   }}
-                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAEFFF] cursor-pointer"
+                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
                 >
                   <span className="font-bold font-mono text-[#333333]">{o.orderNumber}</span>
                   <span className="text-[#555555]">{o.customerName}</span>

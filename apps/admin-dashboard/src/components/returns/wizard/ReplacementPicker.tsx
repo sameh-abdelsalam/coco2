@@ -42,7 +42,7 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
                   onPick({ name: o.name, variant: o.variant, price: o.price });
                   setOpen(false);
                 }}
-                className="motion-micro w-full flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[#EAEFFF] cursor-pointer"
+                className="motion-micro w-full flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
               >
                 <span className="font-bold text-[#333333]">
                   {o.name} - {o.variant}

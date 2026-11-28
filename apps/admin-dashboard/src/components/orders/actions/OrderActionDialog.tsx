@@ -62,7 +62,7 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
 
   return (
     <>
-      <header className="p-4 border-b border-[#E6E6E6] bg-[#EAEFFF] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[#E6E6E6] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">{rule.label}</h3>
           {order && <p className="text-[12.5px] text-[#555555] font-mono">{order.orderNumber}</p>}
@@ -72,7 +72,7 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
         </button>
       </header>
       <div className="p-4 overflow-y-auto">{order && Form ? <Form order={order} errors={errors} runRef={runRef} /> : <p className="text-xs text-[#555555]">هذا الطلب غير موجود.</p>}</div>
-      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EAEFFF] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EAF7F0] flex justify-between gap-2">
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
           إلغاء
         </button>
@@ -83,7 +83,7 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
           className={
             rule.tone === 'danger'
               ? 'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-rose-600 text-white cursor-pointer'
-              : 'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#1E45FB] text-white hover:bg-[#1534C8] cursor-pointer'
+              : 'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer'
           }
         >
           {rule.label}

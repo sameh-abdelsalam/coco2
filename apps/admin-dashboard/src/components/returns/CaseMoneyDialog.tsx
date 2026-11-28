@@ -53,7 +53,7 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
 
   return (
     <>
-      <header className="p-4 border-b border-[#E6E6E6] bg-[#EAEFFF] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[#E6E6E6] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">{refund ? 'رد المبلغ للعميل' : 'تسجيل مبلغ محصّل من العميل'}</h3>
           <p className="text-[12.5px] text-[#555555] font-mono">{c.orderNumber}</p>
@@ -63,7 +63,7 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
         </button>
       </header>
       <div className="p-4 overflow-y-auto space-y-3 text-xs">
-        <div className="rounded-container bg-[#EAEFFF] text-[#1534C8] p-3 text-center">
+        <div className="rounded-container bg-[#EAF7F0] text-[#0B5E3B] p-3 text-center">
           <span className="block font-bold text-base">{formatMoney(amount)}</span>
           <span className="block">{refund ? 'يُرد المبلغ كاملًا مرة واحدة' : 'نصيب العميل من الشحن وأي مبلغ إضافي'}</span>
         </div>
@@ -83,11 +83,11 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
         )}
         <FieldError message={error} />
       </div>
-      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EAEFFF] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EAF7F0] flex justify-between gap-2">
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#1E45FB] text-white hover:bg-[#1534C8] cursor-pointer">
+        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
           {refund ? 'تسجيل الرد' : 'تسجيل التحصيل'}
         </button>
       </footer>

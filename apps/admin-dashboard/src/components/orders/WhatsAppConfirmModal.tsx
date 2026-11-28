@@ -61,9 +61,9 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
 <div data-state={presence.state} className="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 motion-backdrop z-[100] backdrop-blur-sm">
       <div className="bg-white rounded-surface border border-[#E6E6E6] shadow-2xl max-w-xl w-full overflow-hidden motion-dialog" data-state={presence.state}>
         {/* Header */}
-        <div className="p-5 border-b border-[#E6E6E6] flex items-center justify-between bg-[#EAEFFF]">
+        <div className="p-5 border-b border-[#E6E6E6] flex items-center justify-between bg-[#EAF7F0]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-icon bg-[#EAEFFF] border border-[#1E45FB]/30 flex items-center justify-center text-[#1E45FB]">
+            <div className="w-10 h-10 rounded-icon bg-[#EAF7F0] border border-[#0F9D58]/30 flex items-center justify-center text-[#0F9D58]">
               <SiWhatsapp className="w-5 h-5" />
             </div>
             <div>
@@ -77,7 +77,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-icon bg-white hover:bg-[#EAEFFF] border border-[#E6E6E6] flex items-center justify-center text-[#333333] transition cursor-pointer"
+            className="w-8 h-8 rounded-icon bg-white hover:bg-[#EAF7F0] border border-[#E6E6E6] flex items-center justify-center text-[#333333] transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -93,13 +93,13 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
                 {currentOrder.orderNumber} • {currentOrder.customerName}
               </div>
               <div className="text-[12.5px] text-[#555555] flex items-center gap-1.5">
-                <Phone className="w-3 h-3 text-[#1E45FB]" />
+                <Phone className="w-3 h-3 text-[#0F9D58]" />
                 <span dir="ltr">{currentOrder.customerEmail}</span>
               </div>
             </div>
             <div className="text-left">
               <span className="text-[11.5px] text-[#555555] font-bold uppercase block">قيمة الطلب</span>
-              <span className="text-base font-bold text-[#1E45FB] block">
+              <span className="text-base font-bold text-[#0F9D58] block">
                 {currentOrder.total} {currentOrder.currency}
               </span>
             </div>
@@ -116,8 +116,8 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
                 onClick={() => setSelectedTemplate('order_confirm_v1')}
                 className={`p-3 rounded-control border text-right transition cursor-pointer ${
                   selectedTemplate === 'order_confirm_v1'
-                    ? 'border-[#1E45FB] bg-[#EAEFFF] text-[#333333] font-bold'
-                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAEFFF]'
+                    ? 'border-[#0F9D58] bg-[#EAF7F0] text-[#333333] font-bold'
+                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAF7F0]'
                 }`}
               >
                 <div className="text-xs font-bold">تأكيد فوري مع رابط الشحن</div>
@@ -129,8 +129,8 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
                 onClick={() => setSelectedTemplate('order_confirm_v2')}
                 className={`p-3 rounded-control border text-right transition cursor-pointer ${
                   selectedTemplate === 'order_confirm_v2'
-                    ? 'border-[#1E45FB] bg-[#EAEFFF] text-[#333333] font-bold'
-                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAEFFF]'
+                    ? 'border-[#0F9D58] bg-[#EAF7F0] text-[#333333] font-bold'
+                    : 'border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAF7F0]'
                 }`}
               >
                 <div className="text-xs font-bold">تأكيد الدفع عند الاستلام</div>
@@ -144,21 +144,21 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
             <span className="text-xs font-bold text-[#333333] block">
               معاينة الرسالة الحية على جهاز العميل:
             </span>
-            <div className="bg-[#EAEFFF]/60 p-4 rounded-container border border-[#1E45FB]/30 text-xs text-[#333333] leading-relaxed relative shadow-xs">
+            <div className="bg-[#EAF7F0]/60 p-4 rounded-container border border-[#0F9D58]/30 text-xs text-[#333333] leading-relaxed relative shadow-xs">
               <p className="font-bold text-[#333333] mb-1">
                 مرحبًا {currentOrder.customerName}
               </p>
               <p>
-                نشكرك على طلبك من <span className="font-bold text-[#1534C8]">متجر النور</span>!
+                نشكرك على طلبك من <span className="font-bold text-[#0B5E3B]">متجر النور</span>!
               </p>
-              <p className="mt-1 text-[12.5px] bg-white/90 p-2 rounded-control border border-[#1E45FB]/20">
+              <p className="mt-1 text-[12.5px] bg-white/90 p-2 rounded-control border border-[#0F9D58]/20">
                 رقم الطلب: {currentOrder.orderNumber}<br />
                 الإجمالي: {formatMoney(currentOrder.total)}
               </p>
               <p className="mt-2 text-[12.5px] text-[#333333]">
                 لتأكيد الشحن الفوري الآن واصدار بوليصة التوصيل اضغط الزر أدناه:
               </p>
-              <div className="mt-3 bg-white text-[#1E45FB] font-bold text-center py-2 rounded-control border border-[#E6E6E6] shadow-2xs text-[12.5px]">
+              <div className="mt-3 bg-white text-[#0F9D58] font-bold text-center py-2 rounded-control border border-[#E6E6E6] shadow-2xs text-[12.5px]">
                 تأكيد الطلب بنقرة واحدة
               </div>
             </div>
@@ -166,9 +166,9 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-[#E6E6E6] bg-[#EAEFFF] flex items-center justify-between">
+        <div className="p-5 border-t border-[#E6E6E6] bg-[#EAF7F0] flex items-center justify-between">
           <div className="flex items-center gap-2 text-[12.5px] text-[#555555]">
-            <Sparkles className="w-3.5 h-3.5 text-[#1E45FB]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#0F9D58]" />
             <span>يتم التحديث آلياً عبر ال Webhook</span>
           </div>
 
@@ -182,7 +182,7 @@ export const WhatsAppConfirmModal: React.FC<WhatsAppConfirmModalProps> = ({
             <button
               onClick={handleSendWhatsApp}
               disabled={isLoading || isSent}
-              className="bg-[#1E45FB] hover:bg-[#1534C8] text-white text-xs font-bold px-6 py-2.5 rounded-control transition shadow-md shadow-[#1E45FB]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-6 py-2.5 rounded-control transition shadow-md shadow-[#0F9D58]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isSent ? (
                 <>

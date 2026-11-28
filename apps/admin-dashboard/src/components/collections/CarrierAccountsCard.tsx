@@ -18,7 +18,7 @@ export function CarrierAccountsCard() {
   return (
     <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-3">
       <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#EAEFFF] text-[#1E45FB] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center shrink-0">
           <Wallet className="w-4 h-4" />
         </div>
         <div>
@@ -37,11 +37,11 @@ export function CarrierAccountsCard() {
               key={a.id}
               type="button"
               onClick={() => navigate(`/shipping/${a.id}`)}
-              className={cn('motion-micro motion-press text-right rounded-container border p-3 cursor-pointer', low ? 'bg-rose-50 border-rose-300' : 'bg-[#F5F7FF] border-[#E6E6E6]')}
+              className={cn('motion-micro motion-press text-right rounded-container border p-3 cursor-pointer', low ? 'bg-rose-50 border-rose-300' : 'bg-[#F4FBF7] border-[#E6E6E6]')}
             >
               <span className="block text-xs font-bold text-[#333333]">{a.name}</span>
               <span className="block text-[12.5px] text-[#555555]">{prepaid ? 'الرصيد المتبقي' : 'مستحق في فاتورة الشهر'}</span>
-              <span className={cn('block text-base font-bold mt-1', low ? 'text-rose-700' : prepaid ? 'text-[#1534C8]' : 'text-amber-700')}>{formatMoney(value)}</span>
+              <span className={cn('block text-base font-bold mt-1', low ? 'text-rose-700' : prepaid ? 'text-[#0B5E3B]' : 'text-amber-700')}>{formatMoney(value)}</span>
               {low && (
                 <span className="mt-1 flex items-center gap-1 text-[12.5px] font-bold text-rose-700">
                   <AlertTriangle className="w-3.5 h-3.5" />

@@ -55,8 +55,8 @@ function PaginationLink({
           size: size as "default" | "sm" | "lg" | "icon",
         }),
         isActive
-          ? "bg-[#1E45FB] text-white hover:bg-[#1534C8] border-[#1E45FB] font-bold shadow-xs cursor-default"
-          : "border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAEFFF] hover:text-[#333333] cursor-pointer",
+          ? "bg-[#0F9D58] text-white hover:bg-[#0B5E3B] border-[#0F9D58] font-bold shadow-xs cursor-default"
+          : "border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAF7F0] hover:text-[#333333] cursor-pointer",
         "rounded-control text-xs select-none transition-colors",
         className
       )}

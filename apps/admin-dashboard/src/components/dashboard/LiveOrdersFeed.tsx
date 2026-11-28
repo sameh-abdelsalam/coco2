@@ -15,10 +15,10 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
 }) => {
   return (
     <div className="bg-white border border-[#E6E6E6] rounded-surface overflow-hidden shadow-xs">
-      <div className="p-4 border-b border-[#E6E6E6] flex items-center justify-between bg-[#EAEFFF]">
+      <div className="p-4 border-b border-[#E6E6E6] flex items-center justify-between bg-[#EAF7F0]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-icon bg-[#EAEFFF] border border-[#1E45FB]/30 flex items-center justify-center">
-            <ShoppingBag className="w-4 h-4 text-[#1E45FB]" />
+          <div className="w-8 h-8 rounded-icon bg-[#EAF7F0] border border-[#0F9D58]/30 flex items-center justify-center">
+            <ShoppingBag className="w-4 h-4 text-[#0F9D58]" />
           </div>
           <div>
             <h2 className="text-xs font-bold text-[#333333] tracking-wide uppercase">
@@ -27,7 +27,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
             <p className="text-[11.5px] text-[#555555]">متابعة لحظية لكافة الطلبات الواردة</p>
           </div>
         </div>
-        <span className="text-[12.5px] text-[#1534C8] flex items-center bg-[#EAEFFF] px-3 py-1 rounded-badge border border-[#1E45FB]/30 font-bold">
+        <span className="text-[12.5px] text-[#0B5E3B] flex items-center bg-[#EAF7F0] px-3 py-1 rounded-badge border border-[#0F9D58]/30 font-bold">
           تحديث تلقائي
         </span>
       </div>
@@ -35,7 +35,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-right text-xs table-auto border-collapse min-w-max">
           <thead>
-            <tr className="border-b border-[#CCCCCC] text-[#333333] bg-[#EAEFFF] text-xs font-bold">
+            <tr className="border-b border-[#CCCCCC] text-[#333333] bg-[#EAF7F0] text-xs font-bold">
               <th className="py-3 px-2 font-bold whitespace-nowrap">رقم الطلب</th>
               <th className="py-3 px-2 font-bold whitespace-nowrap">بيانات العميل</th>
               <th className="py-3 px-2 font-bold whitespace-nowrap text-center">المنتجات</th>
@@ -49,7 +49,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
           <tbody className="divide-y divide-[#E6E6E6]">
             {orders.map((order) => (
               <tr key={order.id} className=" transition-colors">
-                <td className="py-3 px-2 font-bold text-[#1E45FB] font-mono whitespace-nowrap">
+                <td className="py-3 px-2 font-bold text-[#0F9D58] font-mono whitespace-nowrap">
                   {order.orderNumber}
                 </td>
                 <td className="py-3 px-2 whitespace-nowrap">
@@ -64,12 +64,12 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
                   <span
                     className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-badge text-[11.5px] font-bold ${
                       order.paymentStatus === 'paid'
-                        ? 'bg-[#EAEFFF] text-[#1534C8] border border-[#1E45FB]/30'
+                        ? 'bg-[#EAF7F0] text-[#0B5E3B] border border-[#0F9D58]/30'
                         : 'bg-amber-50 text-amber-900 border border-amber-300'
                     }`}
                   >
                     {order.paymentStatus === 'paid' ? (
-                      <CheckCircle2 className="w-3 h-3 text-[#1E45FB]" />
+                      <CheckCircle2 className="w-3 h-3 text-[#0F9D58]" />
                     ) : (
                       <Clock className="w-3 h-3 text-amber-700" />
                     )}
@@ -81,7 +81,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
                     className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-badge text-[11.5px] font-bold ${
                       order.status === 'completed'
                         ? 'bg-emerald-50 text-emerald-900 border border-emerald-300'
-                        : 'bg-[#EAEFFF] text-[#555555] border border-[#E6E6E6]'
+                        : 'bg-[#EAF7F0] text-[#555555] border border-[#E6E6E6]'
                     }`}
                   >
                     {order.status === 'completed' ? (
@@ -98,7 +98,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
                 <td className="py-3 px-2 text-center whitespace-nowrap">
                   <button
                     onClick={() => onConfirmWhatsApp && onConfirmWhatsApp(order)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-control bg-[#EAEFFF] text-[#1534C8] text-[12.5px] font-bold border border-[#1E45FB]/30 transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-control bg-[#EAF7F0] text-[#0B5E3B] text-[12.5px] font-bold border border-[#0F9D58]/30 transition cursor-pointer"
                   >
                     <SiWhatsapp className="w-3 h-3 text-[#25D366]" />
                     <span>تأكيد الواتساب</span>

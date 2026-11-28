@@ -11,7 +11,7 @@ import { notify } from '@/lib/notify';
 const PAGE_SIZE = 10;
 
 const RESULT_TONE: Record<AuditEntry['result'], string> = {
-  accepted: 'text-[#1534C8]',
+  accepted: 'text-[#0B5E3B]',
   rejected: 'text-rose-600',
   locked: 'text-amber-600',
 };
@@ -52,7 +52,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
           onClick={() => void load(page)}
           disabled={loading}
           aria-label="تحديث السجل"
-          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#E6E6E6] bg-white text-[#555555] hover:bg-[#EAEFFF] cursor-pointer"
+          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#E6E6E6] bg-white text-[#555555] hover:bg-[#EAF7F0] cursor-pointer"
         >
           {loading ? <DotsSpinner /> : <RefreshCw className="w-4 h-4" />}
         </button>
@@ -60,7 +60,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
     >
       <div className="bg-white border border-[#E6E6E6] shadow-xs overflow-hidden rounded-[5px]">
         <table className="table-auto w-full text-xs text-center">
-          <thead className="bg-[#EAEFFF] border-b border-[#E6E6E6] text-[#555555]">
+          <thead className="bg-[#EAF7F0] border-b border-[#E6E6E6] text-[#555555]">
             <tr>
               <th className="px-2 py-2.5 font-bold">الوقت</th>
               <th className="px-2 py-2.5 font-bold">الموظف</th>

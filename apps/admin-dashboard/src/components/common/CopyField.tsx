@@ -14,15 +14,15 @@ export function CopyField({ value, label }: { value: string; label: string }) {
         value={value}
         aria-label={label}
         dir="ltr"
-        className={cn(inputCls, 'text-right font-mono', 'bg-[#F5F7FF] text-xs')}
+        className={cn(inputCls, 'text-right font-mono', 'bg-[#F4FBF7] text-xs')}
         onFocus={(e) => e.target.select()}
       />
       <button
         type="button"
         onClick={() => copy(value)}
-        className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#E6E6E6] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAEFFF] cursor-pointer"
+        className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#E6E6E6] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
       >
-        {copied ? <Check className="w-3.5 h-3.5 text-[#1E45FB]" /> : <Copy className="w-3.5 h-3.5" />}
+        {copied ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
         {copied ? 'تم النسخ' : 'نسخ'}
       </button>
     </div>

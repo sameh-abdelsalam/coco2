@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
 
 const inputCls =
-  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#1E45FB] focus:ring-1 focus:ring-[#1E45FB]';
+  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
 
 const RULES: { id: CostRule; label: string }[] = [
   { id: 'store', label: 'يتحملها المتجر' },
@@ -36,8 +36,8 @@ export const MoneyInput: React.FC<{ value?: number; onChange: (v?: number) => vo
 );
 
 const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; onChange: (v: CostPolicy) => void }> = ({ title, hint, value, onChange }) => (
-  <div className="rounded-container border border-[#E6E6E6] bg-[#F5F7FF] p-3 space-y-2">
-    <div className="pb-1.5 border-b border-[#1E45FB]/30">
+  <div className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 space-y-2">
+    <div className="pb-1.5 border-b border-[#0F9D58]/30">
       <span className="block text-xs font-bold text-[#333333]">{title}</span>
       <span className="block text-[12.5px] text-[#737373] mt-0.5">{hint}</span>
     </div>
@@ -51,7 +51,7 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
           onClick={() => onChange({ ...value, rule: r.id })}
           className={cn(
             'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-            value.rule === r.id ? 'bg-[#1E45FB] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EAEFFF]',
+            value.rule === r.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EAF7F0]',
           )}
         >
           {r.label}

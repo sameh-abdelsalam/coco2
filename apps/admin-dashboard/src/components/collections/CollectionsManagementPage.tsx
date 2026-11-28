@@ -111,7 +111,7 @@ export const CollectionsManagementPage: React.FC = () => {
     <div className="space-y-3 pb-4 w-full max-w-full">
       <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-3">
         <header className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-icon bg-[#EAEFFF] text-[#1E45FB] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center shrink-0">
             <Banknote className="w-4 h-4" />
           </div>
           <div>
@@ -123,7 +123,7 @@ export const CollectionsManagementPage: React.FC = () => {
           <Stat label="لدى شركات الشحن" value={money(sum(heldCompanies))} sub={`${heldCompanies.length} طلب`} tone="text-amber-600" />
           <Stat label="لدى المناديب" value={money(sum(heldCouriers))} sub={`${heldCouriers.length} طلب`} tone="text-amber-600" />
           <Stat label="لم يُحصَّل بعد" value={money(sum(notCollected))} sub={`${notCollected.length} طلب في الطريق`} />
-          <Stat label="وُرِّد هذا الشهر" value={money(sum(remittedThisMonth))} sub={`${remittedThisMonth.length} طلب`} tone="text-[#1534C8]" />
+          <Stat label="وُرِّد هذا الشهر" value={money(sum(remittedThisMonth))} sub={`${remittedThisMonth.length} طلب`} tone="text-[#0B5E3B]" />
         </div>
       </section>
 
@@ -165,7 +165,7 @@ export const CollectionsManagementPage: React.FC = () => {
       <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAEFFF] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
+            <tr className="bg-[#EAF7F0] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل المبالغ في هذه الصفحة" />
               </th>

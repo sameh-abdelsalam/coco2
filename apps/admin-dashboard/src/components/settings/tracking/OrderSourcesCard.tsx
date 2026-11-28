@@ -23,8 +23,8 @@ export function OrderSourcesCard({ orders }: { orders: FullOrder[] }) {
         {rows.map((r) => (
           <div key={r.key} className="grid grid-cols-[6rem_1fr_6rem] gap-3 items-center text-xs">
             <span className="font-bold text-[#333333]">{r.label}</span>
-            <div className="h-2.5 rounded-full bg-[#EAEFFF] overflow-hidden">
-              <div className="h-full w-full bg-[#1E45FB] origin-right" style={{ transform: `scaleX(${r.count / maxCount})` }} />
+            <div className="h-2.5 rounded-full bg-[#EAF7F0] overflow-hidden">
+              <div className="h-full w-full bg-[#0F9D58] origin-right" style={{ transform: `scaleX(${r.count / maxCount})` }} />
             </div>
             <span className="text-[#555555] text-left" dir="ltr">
               {r.count} · {formatMoney(Math.round(r.value))}

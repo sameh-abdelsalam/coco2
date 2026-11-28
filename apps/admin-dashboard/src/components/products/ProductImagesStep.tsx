@@ -22,7 +22,7 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
           <div key={src} className="relative w-24 h-24">
             <img src={src} alt={`صورة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[#E6E6E6]" />
             {i === 0 ? (
-              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-[#1E45FB] text-white text-[11.5px] font-bold">الرئيسية</span>
+              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-[#0F9D58] text-white text-[11.5px] font-bold">الرئيسية</span>
             ) : (
               <button
                 type="button"
@@ -50,7 +50,7 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#1E45FB] bg-[#EAEFFF]/40 hover:bg-[#EAEFFF] text-[#1534C8] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
+          className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#0F9D58] bg-[#EAF7F0]/40 hover:bg-[#EAF7F0] text-[#0B5E3B] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer"
         >
           <ImagePlus className="w-5 h-5" />
           أضف صورة

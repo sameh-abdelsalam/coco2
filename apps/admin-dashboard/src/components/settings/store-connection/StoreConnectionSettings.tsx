@@ -170,7 +170,7 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
           type="button"
           onClick={() => void save()}
           disabled={!dirty || saving}
-          className="motion-micro motion-press h-10 px-5 inline-flex items-center gap-2 rounded-control bg-[#1E45FB] hover:bg-[#1534C8] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press h-10 px-5 inline-flex items-center gap-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
         >
           {saving ? <DotsSpinner /> : 'حفظ العناوين'}
         </button>

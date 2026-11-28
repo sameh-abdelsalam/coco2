@@ -39,8 +39,8 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             onClick={() => setHomeSubTab('overview')}
             className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
               homeSubTab === 'overview'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-[#555555] hover:bg-[#EAEFFF] hover:text-[#1534C8]'
+                ? 'bg-[#0F9D58] text-white shadow-xs'
+                : 'text-[#555555] hover:bg-[#EAF7F0] hover:text-[#0B5E3B]'
             }`}
           >
             <Package className="w-4 h-4" />
@@ -51,8 +51,8 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             onClick={() => setHomeSubTab('tracking')}
             className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
               homeSubTab === 'tracking'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-[#555555] hover:bg-[#EAEFFF] hover:text-[#1534C8]'
+                ? 'bg-[#0F9D58] text-white shadow-xs'
+                : 'text-[#555555] hover:bg-[#EAF7F0] hover:text-[#0B5E3B]'
             }`}
           >
             <Share2 className="w-4 h-4" />
@@ -63,8 +63,8 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             onClick={() => setHomeSubTab('shipping')}
             className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
               homeSubTab === 'shipping'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-[#555555] hover:bg-[#EAEFFF] hover:text-[#1534C8]'
+                ? 'bg-[#0F9D58] text-white shadow-xs'
+                : 'text-[#555555] hover:bg-[#EAF7F0] hover:text-[#0B5E3B]'
             }`}
           >
             <Truck className="w-4 h-4" />
@@ -72,7 +72,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
           </button>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#EAEFFF] border border-[#E6E6E6] text-[12.5px] text-[#555555]">
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#EAF7F0] border border-[#E6E6E6] text-[12.5px] text-[#555555]">
           <span>المتجر:</span>
           <span className="font-bold text-[#333333]">متجر النور للأزياء</span>
         </div>
@@ -87,10 +87,10 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             <div className="lg:col-span-2 bg-white rounded-surface p-6 sm:p-7 border border-[#DCE8DF] shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center bg-[#EBF7EE] text-[#1534C8] border border-[#BCE4C7] px-3.5 py-1.5 rounded-full text-xs font-bold">
+                  <div className="inline-flex items-center bg-[#EBF7EE] text-[#0B5E3B] border border-[#BCE4C7] px-3.5 py-1.5 rounded-full text-xs font-bold">
                     <span>منظومة الشحن والتأكيدات</span>
                   </div>
-                  <span className="text-[12.5px] font-bold text-[#1534C8] bg-[#EBF7EE] border border-[#BCE4C7] px-2.5 py-0.5 rounded-full">
+                  <span className="text-[12.5px] font-bold text-[#0B5E3B] bg-[#EBF7EE] border border-[#BCE4C7] px-2.5 py-0.5 rounded-full">
                     جاهز للتشغيل
                   </span>
                 </div>
@@ -111,7 +111,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
                 </div>
                 <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-3.5 rounded-container">
                   <span className="text-[12.5px] text-slate-500 font-medium block">تأكيدات الواتساب</span>
-                  <span className="text-xl font-bold text-[#1E45FB] mt-1 block">99.4%</span>
+                  <span className="text-xl font-bold text-[#0F9D58] mt-1 block">99.4%</span>
                 </div>
                 <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-3.5 rounded-container">
                   <span className="text-[12.5px] text-slate-500 font-medium block">تم شحنه اليوم</span>
@@ -123,7 +123,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   onClick={() => handleOpenWhatsApp()}
-                  className="bg-[#1E45FB] hover:bg-[#1534C8] text-white text-xs font-bold px-5 py-3 rounded-control transition shadow-md shadow-[#1E45FB]/25 flex items-center gap-2 cursor-pointer"
+                  className="bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-5 py-3 rounded-control transition shadow-md shadow-[#0F9D58]/25 flex items-center gap-2 cursor-pointer"
                 >
                   <SiWhatsapp className="w-4 h-4" />
                   <span>إرسال تأكيد واتساب للطلبات الجديدة</span>
@@ -133,7 +133,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
                   onClick={() => setIsShippingModalOpen(true)}
                   className="bg-[#FAFCFA] hover:bg-slate-100 text-slate-700 border border-[#DCE8DF] text-xs font-bold px-5 py-3 rounded-control transition flex items-center gap-2 cursor-pointer"
                 >
-                  <Truck className="w-4 h-4 text-[#1E45FB]" />
+                  <Truck className="w-4 h-4 text-[#0F9D58]" />
                   <span>توليد بوالص الشحن (Bulk AWB)</span>
                 </button>
               </div>
@@ -146,7 +146,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
                   <span className="text-xs font-bold text-slate-900">
                     شركات الشحن المربوطة
                   </span>
-                  <div className="w-8 h-8 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#1E45FB]">
+                  <div className="w-8 h-8 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#0F9D58]">
                     <Truck className="w-4 h-4" />
                   </div>
                 </div>
@@ -158,7 +158,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
               <div className="space-y-3 my-4">
                 <div className="flex items-center justify-between p-3 rounded-container bg-[#FAFCFA] border border-slate-100">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#1E45FB]">
+                    <div className="w-8 h-8 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#0F9D58]">
                       <Package className="w-4 h-4" />
                     </div>
                     <div>
@@ -166,14 +166,14 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
                       <span className="text-[11.5px] text-slate-500">تغطية مصر والسعودية</span>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-[#1534C8] bg-[#EBF7EE] px-2.5 py-1 rounded-full border border-[#BCE4C7]">
+                  <span className="text-xs font-bold text-[#0B5E3B] bg-[#EBF7EE] px-2.5 py-1 rounded-full border border-[#BCE4C7]">
                     840 شحنة
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between p-3 rounded-container bg-[#FAFCFA] border border-slate-100">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#1E45FB]">
+                    <div className="w-8 h-8 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#0F9D58]">
                       <Truck className="w-4 h-4" />
                     </div>
                     <div>
@@ -181,7 +181,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
                       <span className="text-[11.5px] text-slate-500">شحن دولي وسريع</span>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-[#1534C8] bg-[#EBF7EE] px-2.5 py-1 rounded-full border border-[#BCE4C7]">
+                  <span className="text-xs font-bold text-[#0B5E3B] bg-[#EBF7EE] px-2.5 py-1 rounded-full border border-[#BCE4C7]">
                     400 شحنة
                   </span>
                 </div>
@@ -189,7 +189,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
 
               <button
                 onClick={() => setIsShippingModalOpen(true)}
-                className="w-full bg-[#1E45FB] hover:bg-[#1534C8] text-white text-xs font-bold py-3 rounded-control transition shadow-sm shadow-[#1E45FB]/25 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold py-3 rounded-control transition shadow-sm shadow-[#0F9D58]/25 cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>إدارة شركات الشحن والبوالص</span>
                 <ArrowUpRight className="w-4 h-4" />
@@ -221,17 +221,17 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
             </p>
             <div className="space-y-2 text-xs">
               <div className="p-3 bg-[#FAFCFA] border border-slate-100 rounded-container flex items-center justify-between">
-                <span className="text-[#1534C8] font-bold">مكتمل بنجاح • Purchase Event</span>
+                <span className="text-[#0B5E3B] font-bold">مكتمل بنجاح • Purchase Event</span>
                 <span className="text-slate-600">طلب رقم OR-10423 • Meta CAPI + TikTok API</span>
                 <span className="text-slate-500">منذ 12 ثانية</span>
               </div>
               <div className="p-3 bg-[#FAFCFA] border border-slate-100 rounded-container flex items-center justify-between">
-                <span className="text-[#1534C8] font-bold">مكتمل بنجاح • AddToCart Event</span>
+                <span className="text-[#0B5E3B] font-bold">مكتمل بنجاح • AddToCart Event</span>
                 <span className="text-slate-600">جلسة تسوق نشطة • Google Enhanced Conversions</span>
                 <span className="text-slate-500">منذ 45 ثانية</span>
               </div>
               <div className="p-3 bg-[#FAFCFA] border border-slate-100 rounded-container flex items-center justify-between">
-                <span className="text-[#1534C8] font-bold">مكتمل بنجاح • InitiateCheckout</span>
+                <span className="text-[#0B5E3B] font-bold">مكتمل بنجاح • InitiateCheckout</span>
                 <span className="text-slate-600">عميل جديد • مزامنة منع تكرار الأحداث مكتملة</span>
                 <span className="text-slate-500">منذ دقيقة</span>
               </div>
@@ -255,7 +255,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
               </div>
               <button
                 onClick={() => setIsShippingModalOpen(true)}
-                className="bg-[#1E45FB] hover:bg-[#1534C8] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-xs cursor-pointer flex items-center gap-2"
+                className="bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-xs cursor-pointer flex items-center gap-2"
               >
                 <Truck className="w-4 h-4" />
                 <span>إصدار بوالص جديدة</span>
@@ -266,7 +266,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
               <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-5 rounded-container">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-bold text-slate-900">شركة بوسطة (Bosta)</span>
-                  <span className="text-[11.5px] bg-[#EBF7EE] text-[#1534C8] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">متصل</span>
+                  <span className="text-[11.5px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">متصل</span>
                 </div>
                 <p className="text-xs text-slate-600">الربط السحابي الآلي نشط ومحدث</p>
                 <div className="mt-3 text-xs font-bold text-slate-700">840 شحنة تم تسليمها</div>
@@ -275,7 +275,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
               <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-5 rounded-container">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-bold text-slate-900">أرامكس (Aramex)</span>
-                  <span className="text-[11.5px] bg-[#EBF7EE] text-[#1534C8] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">متصل</span>
+                  <span className="text-[11.5px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">متصل</span>
                 </div>
                 <p className="text-xs text-slate-600">الشحن الدولي والسريع متزامن</p>
                 <div className="mt-3 text-xs font-bold text-slate-700">400 شحنة تم تسليمها</div>
@@ -287,7 +287,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
                   <span className="text-[11.5px] bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded-full border border-slate-200">جاهز للتفعيل</span>
                 </div>
                 <p className="text-xs text-slate-600">تغطية سريعة لجميع مدن المملكة</p>
-                <div className="mt-3 text-xs font-bold text-[#1E45FB] cursor-pointer hover:underline" onClick={() => setIsShippingModalOpen(true)}>
+                <div className="mt-3 text-xs font-bold text-[#0F9D58] cursor-pointer hover:underline" onClick={() => setIsShippingModalOpen(true)}>
                   تفعيل الربط الآن
                 </div>
               </div>

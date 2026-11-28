@@ -18,7 +18,7 @@ export function ProductVariantsStep({ form, errors }: { form: ProductForm; error
         onChange={setHasVariants}
         label="هذا المنتج له متغيرات"
         description="مثل الألوان والمقاسات (أسود / L، أبيض / M)."
-        className="p-3 rounded-container bg-[#F5F7FF] border border-[#E6E6E6]"
+        className="p-3 rounded-container bg-[#F4FBF7] border border-[#E6E6E6]"
       />
 
       {!hasVariants ? (
@@ -56,7 +56,7 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
   const { code, mains, setMains, updateMain, updateSub } = form;
   return (
     <div className="rounded-container border border-[#E6E6E6] overflow-hidden">
-      <div className="flex flex-wrap items-end gap-2 p-3 bg-[#EAEFFF] border-b border-[#E6E6E6]">
+      <div className="flex flex-wrap items-end gap-2 p-3 bg-[#EAF7F0] border-b border-[#E6E6E6]">
         <div className="flex flex-col gap-1">
           <span className="text-[12.5px] font-bold text-[#555555]">الصورة</span>
           <ImagePicker

@@ -78,7 +78,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               <div className="flex items-center gap-1.5">
                 <h2 className="text-base sm:text-lg font-bold text-[#333333] font-mono" dir="ltr">{order.orderNumber}</h2>
                 <button type="button" onClick={() => copy(order.orderNumber, order.id)} title="نسخ رقم الطلب" aria-label="نسخ رقم الطلب" className="motion-micro p-1.5 rounded-icon text-[#555555] cursor-pointer">
-                  {isCopied(order.id) ? <Check className="w-3.5 h-3.5 text-[#1E45FB]" /> : <Copy className="w-3.5 h-3.5" />}
+                  {isCopied(order.id) ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
               <p className="text-xs text-[#555555]">
@@ -109,7 +109,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             ...(order.deliveryStatus === 'new' && order.confirmation ? [{ label: 'التأكيد', value: CONFIRMATION_LABELS[order.confirmation.state], tone: 'text-[#333333]' }] : []),
             { label: 'إجمالي الطلب', value: formatMoney(order.total), tone: 'text-[#333333]' },
           ].map((t) => (
-            <div key={t.label} className="rounded-container bg-[#F5F7FF] border border-[#E6E6E6] p-3">
+            <div key={t.label} className="rounded-container bg-[#F4FBF7] border border-[#E6E6E6] p-3">
               <span className="block text-[12.5px] text-[#555555]">{t.label}</span>
               <span className={cn('block mt-1 text-sm font-bold', t.tone)}>{t.value}</span>
             </div>
@@ -156,7 +156,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 ['المحافظة', order.customerGovernorate ?? order.customerCity],
                 ['العنوان', order.customerAddress],
               ].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-3 border-b border-[#1E45FB]/15 pb-1.5 last:border-b-0">
+                <div key={label} className="flex justify-between gap-3 border-b border-[#0F9D58]/15 pb-1.5 last:border-b-0">
                   <dt className="text-[#555555]">{label}</dt>
                   <dd className="font-bold text-[#333333] text-left">{value || '-'}</dd>
                 </div>
@@ -169,7 +169,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 <button
                   type="button"
                   onClick={() => openPage(`/customers?q=${c.number ?? c.phone}`)}
-                  className="motion-micro mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#1534C8] underline underline-offset-2 cursor-pointer"
+                  className="motion-micro mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer"
                 >
                   فتح ملف العميل <span dir="ltr" className="font-mono">{c.number}</span>
                 </button>

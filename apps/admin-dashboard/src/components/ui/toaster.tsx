@@ -115,7 +115,7 @@ function ToastCard({ toast: t, index, open, offset, frontHeight, onMeasure }: { 
       data-closing={t.closing ? 'true' : undefined}
       data-swiping={drag ? 'true' : undefined}
       dir="rtl"
-      className="motion-toast absolute bottom-0 inset-x-0 origin-bottom bg-[#1E45FB] text-white rounded-container shadow-[0_10px_28px_-8px_rgba(23,33,47,0.45),0_2px_6px_rgba(23,33,47,0.12)] touch-pan-y select-none"
+      className="motion-toast absolute bottom-0 inset-x-0 origin-bottom bg-[#0F9D58] text-white rounded-container shadow-[0_10px_28px_-8px_rgba(23,33,47,0.45),0_2px_6px_rgba(23,33,47,0.12)] touch-pan-y select-none"
       style={{
         transform,
         opacity,
@@ -151,7 +151,7 @@ function ToastCard({ toast: t, index, open, offset, frontHeight, onMeasure }: { 
                 t.action!.onClick();
                 notify.close(t.id);
               }}
-              className="motion-micro motion-press mt-1.5 px-2.5 py-1 rounded-control text-xs font-bold bg-white text-[#333333] hover:bg-[#EAEFFF] cursor-pointer"
+              className="motion-micro motion-press mt-1.5 px-2.5 py-1 rounded-control text-xs font-bold bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
             >
               {t.action.label}
             </button>

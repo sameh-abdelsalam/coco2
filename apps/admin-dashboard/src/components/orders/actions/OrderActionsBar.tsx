@@ -11,9 +11,9 @@ const CASE_ACTIONS: Partial<Record<OrderActionId, 'refusal' | 'return' | 'exchan
 const btnCls = (tone: ActionRule['tone'], blocked: boolean) =>
   cn(
     'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
-    tone === 'primary' && !blocked && 'bg-[#1E45FB] text-white border-transparent hover:bg-[#1534C8]',
+    tone === 'primary' && !blocked && 'bg-[#0F9D58] text-white border-transparent hover:bg-[#0B5E3B]',
     tone === 'danger' && !blocked && 'bg-white text-rose-600 border-rose-200',
-    (tone === 'normal' || blocked) && 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EAEFFF]',
+    (tone === 'normal' || blocked) && 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EAF7F0]',
   );
 
 /**

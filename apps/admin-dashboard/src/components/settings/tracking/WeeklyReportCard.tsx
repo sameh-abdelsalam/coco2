@@ -14,7 +14,7 @@ export function WeeklyReportCard({ orders }: { orders: FullOrder[] }) {
 
   return (
     <SettingsCard title="التقرير الأسبوعي" hint="نزّل ملخصًا للطلبات حسب المصدر الآن. وسيصل التقرير الكامل تلقائيًا بعد تشغيل الخلفية.">
-      <button type="button" onClick={download} className="motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[#1E45FB] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1534C8] cursor-pointer">
+      <button type="button" onClick={download} className="motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[#0F9D58] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0B5E3B] cursor-pointer">
         <Download className="w-4 h-4" />
         تنزيل تقرير الأسبوع
       </button>

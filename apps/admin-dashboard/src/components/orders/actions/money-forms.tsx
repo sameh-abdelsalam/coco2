@@ -72,7 +72,7 @@ export function RefundForm({ order, errors, runRef }: ActionFormProps) {
   };
   return (
     <div className="space-y-3 text-xs">
-      <div className="rounded-container bg-[#EAEFFF] text-[#1534C8] p-3 text-center">
+      <div className="rounded-container bg-[#EAF7F0] text-[#0B5E3B] p-3 text-center">
         <span className="block font-bold text-base">{formatMoney(due)}</span>
         <span className="block">يُرد المبلغ كاملًا مرة واحدة</span>
       </div>

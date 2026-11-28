@@ -5,7 +5,7 @@ import { GOVERNORATES } from '@/lib/order-catalog';
 import { formatMoney as money } from '@/lib/money';
 
 const inputCls =
-  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#1E45FB] focus:ring-1 focus:ring-[#1E45FB]';
+  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
 
 /**
  * Searchable governorate picker (same style as the product search): type to
@@ -54,8 +54,8 @@ export function GovernorateSelect({ value, onChange, showShipping = true }: { va
                   setOpen(false);
                 }}
                 className={cn(
-                  'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAEFFF] cursor-pointer',
-                  value === g.name && 'bg-[#EAEFFF]',
+                  'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer',
+                  value === g.name && 'bg-[#EAF7F0]',
                 )}
               >
                 <span className="font-bold text-[#333333]">{g.name}</span>

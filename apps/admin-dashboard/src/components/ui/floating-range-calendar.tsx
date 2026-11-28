@@ -53,7 +53,7 @@ export function FloatingRangeCalendar({
         collisionPadding={12}
         className="w-auto p-0 rounded-container overflow-hidden"
       >
-        <div className="px-3 py-2 border-b border-[#E6E6E6] bg-[#EAEFFF]">
+        <div className="px-3 py-2 border-b border-[#E6E6E6] bg-[#EAF7F0]">
           <span className="text-xs font-bold text-[#333333]">{title}</span>
         </div>
         <Calendar
@@ -76,7 +76,7 @@ export function FloatingRangeCalendar({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="px-3 py-1 text-xs font-bold rounded-control border border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAEFFF] cursor-pointer"
+              className="px-3 py-1 text-xs font-bold rounded-control border border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
             >
               إلغاء
             </button>
@@ -88,7 +88,7 @@ export function FloatingRangeCalendar({
                 onApply({ from: draft.from, to: draft.to ?? draft.from })
                 setOpen(false)
               }}
-              className="px-3 py-1 text-xs font-bold rounded-control bg-[#1E45FB] text-white border border-[#1E45FB] hover:bg-[#009139] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="px-3 py-1 text-xs font-bold rounded-control bg-[#0F9D58] text-white border border-[#0F9D58] hover:bg-[#009139] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               تطبيق
             </button>

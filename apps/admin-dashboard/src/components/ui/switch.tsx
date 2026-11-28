@@ -30,7 +30,7 @@ export function Switch({ checked, onChange, label, description, className, disab
         onClick={() => onChange(!checked)}
         className={cn(
           "motion-micro relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent cursor-pointer disabled:cursor-not-allowed",
-          checked ? "bg-[#1E45FB]" : "bg-[#E6E6E6]"
+          checked ? "bg-[#0F9D58]" : "bg-[#E6E6E6]"
         )}
       >
         <span

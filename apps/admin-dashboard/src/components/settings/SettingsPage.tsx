@@ -99,10 +99,10 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               aria-current={sel ? 'page' : undefined}
               className={cn(
                 'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
-                sel ? 'bg-[#EAEFFF] text-[#1534C8] lg:shadow-[inset_-3px_0_0_#1E45FB]' : 'text-[#333333] hover:bg-[#EAEFFF]',
+                sel ? 'bg-[#EAF7F0] text-[#0B5E3B] lg:shadow-[inset_-3px_0_0_#0F9D58]' : 'text-[#333333] hover:bg-[#EAF7F0]',
               )}
             >
-              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#1E45FB]' : 'text-[#555555]')} />
+              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#0F9D58]' : 'text-[#555555]')} />
               <span className="min-w-0">
                 <span className="block text-sm font-bold whitespace-nowrap">{t.label}</span>
                 <span className="hidden lg:block text-[12.5px] text-[#737373] mt-0.5">{t.hint}</span>
@@ -138,7 +138,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
 
         {active.id !== 'style' && active.id !== 'manager-approval' && active.id !== 'store-connection' && (
         <div className="flex items-center justify-end gap-3">
-          {note && <span className="motion-enter text-xs font-bold text-[#1534C8]">{note}</span>}
+          {note && <span className="motion-enter text-xs font-bold text-[#0B5E3B]">{note}</span>}
           <button
             type="button"
             onClick={() => {
@@ -146,7 +146,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               setErrors({});
             }}
             disabled={!dirty}
-            className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAEFFF] border border-[#E6E6E6] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#E6E6E6] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             تراجع عن التغييرات
           </button>
@@ -154,7 +154,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
             type="button"
             onClick={save}
             disabled={!dirty}
-            className="motion-micro motion-press px-6 py-2.5 bg-[#1E45FB] text-white hover:bg-[#1534C8] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="motion-micro motion-press px-6 py-2.5 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             حفظ الإعدادات
           </button>

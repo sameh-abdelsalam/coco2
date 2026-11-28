@@ -6,7 +6,7 @@ export const Box: React.FC<{ title: string; hint?: string; tone?: 'plain' | 'war
   <div
     className={cn(
       'rounded-container border p-3 space-y-2',
-      tone === 'warn' ? 'bg-amber-50 border-amber-300' : tone === 'info' ? 'bg-sky-50/60 border-sky-200' : 'bg-[#F5F7FF] border-[#E6E6E6]',
+      tone === 'warn' ? 'bg-amber-50 border-amber-300' : tone === 'info' ? 'bg-sky-50/60 border-sky-200' : 'bg-[#F4FBF7] border-[#E6E6E6]',
     )}
   >
     <div className="flex items-start justify-between gap-3">

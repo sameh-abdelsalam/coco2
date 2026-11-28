@@ -32,7 +32,7 @@ export function StableBadge({
         aria-hidden="true"
         className={cn(
           'w-3.5 h-3.5 shrink-0 transition-transform duration-200',
-          visible ? (open ? 'rotate-180 text-[#1E45FB]' : 'text-[#555555]') : 'invisible',
+          visible ? (open ? 'rotate-180 text-[#0F9D58]' : 'text-[#555555]') : 'invisible',
         )}
       />
     );

@@ -81,7 +81,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
 
   return (
     <>
-      <header className="p-4 border-b border-[#E6E6E6] bg-[#EAEFFF] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[#E6E6E6] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">تغيير حالة {orders.length} طلب</h3>
           <p className="text-[12.5px] text-[#555555]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
@@ -108,12 +108,12 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
                 }}
                 className={cn(
                   'motion-micro w-full text-right rounded-container border p-3 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
-                  on ? 'bg-[#1E45FB] border-transparent text-white' : 'bg-white border-[#E6E6E6] text-[#333333]',
+                  on ? 'bg-[#0F9D58] border-transparent text-white' : 'bg-white border-[#E6E6E6] text-[#333333]',
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-bold">{s.label}</span>
-                  <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', on ? 'bg-white text-[#333333]' : 'bg-[#EAEFFF] text-[#555555]')}>
+                  <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', on ? 'bg-white text-[#333333]' : 'bg-[#EAF7F0] text-[#555555]')}>
                     {n} من {orders.length}
                   </span>
                 </span>
@@ -126,7 +126,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <FieldError message={error} />
         <p className="text-[#555555]">الرفض والمرتجع والاستبدال والشحنة المفقودة ورد المبالغ تكون من صفحة كل طلب، لأن لكل طلب قطعه ومبالغه.</p>
       </div>
-      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EAEFFF] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EAF7F0] flex justify-between gap-2">
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
           إلغاء
         </button>
@@ -136,7 +136,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
           disabled={closing || !picked}
           className={cn(
             'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold text-white cursor-pointer disabled:opacity-50',
-            step === 'cancel' ? 'bg-rose-600' : 'bg-[#1E45FB] hover:bg-[#1534C8]',
+            step === 'cancel' ? 'bg-rose-600' : 'bg-[#0F9D58] hover:bg-[#0B5E3B]',
           )}
         >
           {picked ? `تطبيق على ${counts[picked.id]} طلب` : 'تطبيق'}
