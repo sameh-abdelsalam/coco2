@@ -78,8 +78,8 @@ names: `APP_ENV`, `APP_ADDR`, `APP_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_H
 
 | What | Where the running commit is written | Now |
 | --- | --- | --- |
-| API, worker, dashboard | `/opt/koko/RELEASE` | `39e8536` |
-| Store and intro page | `/var/www/koko/web.RELEASE` | `39e8536` |
+| API, worker, dashboard | `/opt/koko/RELEASE` | `91bdb74` (2026-11-29, deployed by `.github/workflows/deploy.yml` on every merge) |
+| Store and intro page | `/var/www/koko/web.RELEASE` | `91bdb74` |
 | Koko Done | (no release file; binary dated 2026-11-26) | built from `services/koko-done` |
 
 Release history is in `git log` (commits "Docs: server runs release ..."). Migrations run up to

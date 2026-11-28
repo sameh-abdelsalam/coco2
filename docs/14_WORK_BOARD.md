@@ -8,24 +8,26 @@ Rules:
 - Claim before you edit: add your task with the files or folders you will touch. Never edit files
   another active task claims; write a note under "Questions between sessions" instead.
 - Re-read a file right before writing it (`CLAUDE.md` rule); the other session may have changed it.
-- Working locally (owner, 2026-11-26): no pushes to GitHub until the owner says; everything goes up
-  in one go at the end. Local commits on branch `local/backend` are fine.
+- Every change goes on its own branch and reaches `main` through a pull request (`CLAUDE.md`);
+  merging into `main` deploys it. Two sessions never edit the same files at once.
 - When a task is done: move it to "Done" with what changed, how it was checked, and which docs were
   updated. Facts about the product go in `docs/07_CURRENT_STATE.md` and `docs/BACKEND_PROGRESS_LOG.md`,
   not here.
-- The plan in progress: `plans/handoffs/PLAN_storefront_2026-11-26.md` (stores). Finished plans and handoffs were deleted (owner, 2026-11-27); they are in git history.
+- Plans in progress, in the owner's order (2026-11-28): `PLAN_server_pages_2026-11-29.md` (step 4 left),
+  `PLAN_dashboard_cleanup_2026-11-28.md` (step 10, home page and reports, last), then
+  `PLAN_shipping_carriers_2026-11-28.md`, then `PLAN_storefront_2026-11-26.md`. Finished plans and
+  handoffs are deleted; they are in git history.
 
 ## In progress
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code (side session) | Dashboard review fixes, `plans/handoffs/PLAN_dashboard_cleanup_2026-11-28.md` | `apps/admin-dashboard/src` (orders, settings, payments, products, auth, `lib/api`, `lib/order-flow/payment-options.ts`), `services/api/internal/{customers,orders,storefront}` | 2026-11-28 | Home page and reports last |
+| Claude Code | Big lists from the server, `plans/handoffs/PLAN_server_pages_2026-11-29.md` | Next: step 4, `components/customers`, `components/abandoned-carts`, `services/api/internal/{customers,carts}` | 2026-11-29 | Paused between steps; steps 1 to 3 merged (#32, #33) |
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 
 - Shipping methods the merchant adds: `plans/handoffs/PLAN_shipping_carriers_2026-11-28.md` (on `main`), after the dashboard cleanup work is merged.
 - Stores: koko's own themes (bought themes dropped, see `07_CURRENT_STATE.md` section 9), then the remaining phases of `plans/handoffs/PLAN_storefront_2026-11-26.md`.
-- Order page on the API: the carrier picked before shipping and the "label printed" log line.
 - Cart recovery message settings on the API (`recoverySettingsStore`, lost on refresh today).
 
 Finished plans on this board (WhatsApp link screen, WhatsApp messages and poll, storefront S1 to S3) are
@@ -35,7 +37,9 @@ recorded in `07_CURRENT_STATE.md` and `BACKEND_PROGRESS_LOG.md`.
 
 | Who | Task | Result | Checked by |
 | --- | --- | --- | --- |
-| Claude Code (side session) | Floating save bar (2026-11-29) | `FormActions` (`common/form.tsx`) is a sticky bottom bar with its own place at the end of the page; every create/edit page, the settings tabs, the store addresses card and the abandoned carts settings card use it (branch `claude/floating-form-actions-8f6cec`) | Dashboard tsc and build |
+| Claude Code | Dashboard no longer loads every order (2026-11-29) | PRs #32, #33: server filters, flags, counters and search for orders (migration `0033`), the orders page and every other screen ask the server for what they show, customer totals from the server; every table in `TABLE_CARD` with 30 rows; every details block a bordered `DetailsTable`; quiet test runner `tools/test-quiet.sh` | Go tests on local PostgreSQL, dashboard tsc and build, CI, deploy |
+| Claude Code | Dashboard in production only (2026-11-28) | PR #30: no sample data, real filters, blocked customers, CSV import, custom domains (`koko-domains` nginx site applied on the server) | Go tests, tsc and build, CI, deploy |
+| Claude Code (side session) | Floating save buttons (2026-11-29) | PRs #31, #34: `FormActions` floats at the bottom of the screen with its own space at the end of the page; honest empty table texts (`EmptyTableRow`); the orders list opens on its last answer | Dashboard tsc and build, CI, deploy |
 | Claude Code | Carrier billing (2026-11-28) | PR #26 (merged into main; the side session's checkout gets it on its next update from main): five ways to pay a shipping company, account movements (`carrier_account_entries`, migration `0031`; the side session's `0030_customer_block` comes before it), top-up, payment and correction windows, store-fault return policy set by the merchant, billing and pickup wording | Go tests (integrations, orders, auth, storefront, returns, collections) on local PostgreSQL, dashboard tsc and build, CI, deploy |
 | Claude Code | Shipping in production, professional printing, project cleanup (2026-11-28) | PRs #19, #20 and the cleanup PR: carrier assignment and waybill prints on the API, waybills and courier sheet for every paper size (JsBarcode, QR), no sample shipping data on real stores; large files split, finished plans deleted, docs to the latest state | All Go tests on local PostgreSQL, dashboard and store builds, browser check of every paper size, CI, deploy |
 | Claude Code | Abandoned carts, ad tracking and themes core (2026-11-28) | PRs #16, #17 and the themes PR: every recovery option, restore link, score, report; server-side ad events to Meta/TikTok/Snap/GA4 with quality signals, log, performance, spend, short links, feed; theme contract, Liquid rendering, checker, themed home | Go database tests (storefront, carts, settings, themes against all 144 themes), dashboard and store builds, CI, deploy |
@@ -71,4 +75,5 @@ Database tests must pass there before a task moves to "Done". `bash tools/testdb
   dashboard's sample mode entirely (all `*-data.ts` sample records, `INITIAL` lists, `!isApiMode`
   branches, the in-browser engine paths). I will not touch `lib/integrations-store.ts`,
   `lib/order-flow/engine.ts`, `components/shipping` or `components/collections` until your task is
-  merged; please tell me here when it is.
+  merged; please tell me here when it is. (Answered: carrier billing merged as #26 and #27; the
+  sample mode is gone, PR #30.)

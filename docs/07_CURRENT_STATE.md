@@ -1,6 +1,6 @@
 # 07. Current state
 
-Last checked against the code and the live server: 2026-11-27 (release `39e8536`).
+Last checked against the code and the live server: 2026-11-29 (release `91bdb74`).
 Rules for working and for the UI are in `CLAUDE.md`. Where every file lives: `08_PROJECT_STRUCTURE.md`.
 Server details and deploy commands: `10_SERVER_ACCESS.md`. History of how the backend was built:
 `BACKEND_PROGRESS_LOG.md` and `plans/handoffs/`.
@@ -384,23 +384,35 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 
 Done on 2026-11-28 and live: abandoned carts complete, ad tracking complete, the themes core,
 shipping management in production (carrier assignment, waybills, courier sheet) and professional
-printing for every paper size.
+printing for every paper size. Done on 2026-11-29 and live: the dashboard in production only (#30),
+orders from the server page by page (#32, #33), floating save buttons (#31, #34), one table look
+with 30 rows and bordered details tables.
 
-1. Shipping methods the merchant adds: `plans/handoffs/PLAN_shipping_carriers_2026-11-28.md` (owner,
+The owner's order (2026-11-28): finish the big lists, then shipping methods, then the home page and
+reports, then the notifications center, low-stock limit and stock movement log. Order assignment
+to team members stays postponed.
+
+1. Big lists from the server, step 4: customers and abandoned carts paged, searched and counted on
+   the server (`plans/handoffs/PLAN_server_pages_2026-11-29.md`).
+2. Custom domains: the `koko-domains` nginx site is applied; a real domain trial waits for a domain the
+   owner points at the server.
+3. Shipping methods the merchant adds: `plans/handoffs/PLAN_shipping_carriers_2026-11-28.md` (owner,
    2026-11-28): delete the linked company cards (Bosta, Aramex, Mylerz), any number of shipping companies,
    couriers kept and checked end to end, one shipping method per governorate, the store priced per
-   governorate. Starts after the dashboard cleanup plan is merged. Carrier billing (five ways to pay a
+   governorate. Starts after the big lists. Carrier billing (five ways to pay a
    company, the account and its movements) is already live (PRs #26, #27).
-2. koko's own store themes (owner, 2026-11-28): the 144 bought themes were dropped. A few free themes made
+4. Home page on real data in the same layout, then reports counted on the server (also lets
+   Settings > التتبع stop reading every order): `plans/handoffs/PLAN_dashboard_cleanup_2026-11-28.md`, step 10.
+5. koko's own store themes (owner, 2026-11-28): the 144 bought themes were dropped. A few free themes made
    by koko with the quality of the current store (the owner said up to 5), plus the paid custom design by
    the koko team. Not decided yet: how many to start with and whether they are built in React or Liquid
    (the Liquid themes core stays for the AI tools, S3c).
-3. Remaining storefront phases: developer guide, `koko.js`, webhooks, WooCommerce and
+6. Remaining storefront phases: developer guide, `koko.js`, webhooks, WooCommerce and
    Shopify plugins, the AI tools' MCP server: `plans/handoffs/PLAN_storefront_2026-11-26.md` (S3c, S6
    to S8, then S0).
-4. Owner trials: ad tracking with a merchant's real platform keys, printing on real thermal and
+7. Owner trials: ad tracking with a merchant's real platform keys, printing on real thermal and
    office printers (scan the barcode and QR), cart recovery messages on a linked WhatsApp number.
-5. Before real customers: off-server backups with a tested restore and monitoring with alerts (S0).
+8. Before real customers: off-server backups with a tested restore and monitoring with alerts (S0).
 
 Real-device trials (a linked WhatsApp number, koko Pay on a phone) are done by the owner as features
 land; problems found are reported and fixed then (owner, 2026-11-27).
