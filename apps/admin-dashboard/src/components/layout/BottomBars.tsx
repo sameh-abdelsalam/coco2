@@ -31,3 +31,15 @@ export const BottomBar: React.FC<{ spacer: string; children: React.ReactNode }> 
     </>
   );
 };
+
+/**
+ * Renders the form's save and cancel buttons at the very bottom-left of the screen, on every page
+ * (owner, 2026-11-29), and leaves `spacer` in the page so the last content stays above them. When a
+ * table bar is shown too, they sit above it (`.form-actions-corner` in `index.css`).
+ */
+export const CornerActions: React.FC<{ spacer: string; children: React.ReactNode }> = ({ spacer, children }) => (
+  <>
+    <div aria-hidden="true" className={spacer} />
+    {createPortal(<div className="form-actions-corner fixed bottom-3 left-3 z-40 pointer-events-none">{children}</div>, document.body)}
+  </>
+);

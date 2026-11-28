@@ -4,7 +4,7 @@ import { notify } from '@/lib/notify';
 import { Check, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { floatingCancelBtnCls, floatingSaveBtnCls } from '@/components/ui/floating-bar';
-import { BottomBar } from '@/components/layout/BottomBars';
+import { CornerActions } from '@/components/layout/BottomBars';
 
 /**
  * Building blocks of the full-width create and edit pages (and settings forms):
@@ -114,8 +114,8 @@ export const FormActions: React.FC<{
   disabled?: boolean;
   note?: string;
 }> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note }) => (
-  <BottomBar spacer="h-14">
-    <div role="toolbar" aria-label="حفظ النموذج" className="motion-enter self-end flex flex-wrap items-center justify-end gap-2">
+  <CornerActions spacer="h-14">
+    <div role="toolbar" aria-label="حفظ النموذج" className="motion-enter flex flex-wrap items-center justify-end gap-2">
       {note && (
         <span role="status" className="motion-enter px-3 py-1.5 rounded-bar bg-white text-xs font-bold text-[#0B5E3B] shadow-xs">
           {note}
@@ -132,7 +132,7 @@ export const FormActions: React.FC<{
         {saveLabel}
       </button>
     </div>
-  </BottomBar>
+  </CornerActions>
 );
 
 /** Single choice shown as a row of buttons under a label; the chosen one is solid green. */

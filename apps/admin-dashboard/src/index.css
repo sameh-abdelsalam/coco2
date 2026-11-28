@@ -359,3 +359,8 @@ h6 {
 /* Exit for non-Radix dialogs (driven by usePresence in src/hooks/use-presence.ts). */
 .motion-dialog[data-state="closed"] { animation: motion-pop-out var(--motion-overlay-out) var(--ease-motion-in) both; }
 .motion-backdrop[data-state="closed"] { pointer-events: none; }
+
+/* Form save and cancel sit at the bottom-left of the screen; above the table bar when one shows. */
+body:has(#bottom-bars > *) .form-actions-corner {
+  bottom: 5rem;
+}
