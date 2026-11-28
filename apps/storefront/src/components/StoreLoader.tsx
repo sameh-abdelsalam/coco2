@@ -5,6 +5,7 @@ import { bySlug, storeSlug } from '../koko/paths';
 import { loadStoreData, storeConfig } from '../koko/store-data';
 import { restoreCart } from '../services/cartService';
 import { captureAttribution } from '../koko/attribution';
+import { initTracking } from '../koko/tracking';
 import { SplashScreen } from './SplashScreen';
 
 type State =
@@ -32,6 +33,7 @@ export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       captureAttribution();
       await loadStoreData();
+      initTracking(storeConfig()?.tracking);
       const store = storeConfig()?.store;
       if (store && !store.active) return setState({ kind: 'closed', name: store.name });
       await restoreCart();

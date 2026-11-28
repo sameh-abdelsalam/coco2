@@ -113,3 +113,9 @@ Real platform keys are tried by the owner; until then the log shows each platfor
   (`settings/secrets.go`: `<key>Saved` flag), worker runs `ads.Worker.RunOnce` every tick.
   Database tests: TestAdTracking, carts TestStats, settings secrets. Next: A2 store
   (`koko/tracking.ts`: pixels + events with shared ids) and A3 dashboard cards on the API.
+- 2026-11-28: carts PR #16 merged (deploying). A2 done and committed: `koko/tracking.ts`
+  (initTracking loads Meta/TikTok/Snap/GA4 pixels from /storefront/config, track() sends pixel +
+  POST /storefront/events with one id, trackPurchase uses `purchase-<order>`), wired in StoreLoader,
+  App (PageView), product page, add to cart, checkout steps. Next: A3 dashboard tracking cards on
+  the API (tokenSaved, test code, event switches, delivered signal, real log/health/test/retry,
+  performance + spend per campaign, short links, feed URL).

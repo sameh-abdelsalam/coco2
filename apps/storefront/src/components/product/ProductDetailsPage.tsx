@@ -4,6 +4,7 @@ import { NotFoundPage } from '../NotFoundPage';
 import { getLiveWebsiteProductById, getRelatedProducts, WebsiteProduct } from '../../services/productService';
 import { getLiveStoreSettings } from '../../services/settingsService';
 import { forceScrollToTop } from '../../utils/useSmoothScroll';
+import { track } from '../../koko/tracking';
 import { ProductGallery } from './ProductGallery';
 import { ProductInfoSections } from './ProductInfoSections';
 import { ProductPurchase } from './ProductPurchase';
@@ -36,7 +37,8 @@ const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onO
 
   useEffect(() => {
     forceScrollToTop();
-  }, [product.id]);
+    track('ViewContent', { value: product.priceValue, items: [{ id: product.id, name: product.name, price: product.priceValue, quantity: 1 }] });
+  }, [product.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div dir="rtl" className="relative overflow-hidden w-full pt-24 sm:pt-28 lg:pt-32 pb-16 text-white">
