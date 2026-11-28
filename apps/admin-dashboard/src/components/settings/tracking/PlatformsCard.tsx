@@ -10,7 +10,7 @@ import { SettingsCard } from '../SettingsCard';
 import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type TrackingCardProps } from './tracking-config';
 
 const ltr = cn(inputCls, 'text-right font-mono');
-const switchBox = 'p-2.5 rounded-container bg-white border border-[#E6E6E6]';
+const switchBox = 'p-2.5 rounded-container bg-white border border-[#C8C8C8]';
 
 /** Collapsible platform row: icon tile, name and hint, connection pill; opens its settings below. */
 function PlatformRow({
@@ -33,14 +33,14 @@ function PlatformRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn('rounded-container border', open ? 'border-[#0F9D58]/40 bg-[#F4FBF7]' : 'border-[#E6E6E6] bg-[#F4FBF7]')}>
+    <div className={cn('rounded-container border', open ? 'border-[#0F9D58]/40 bg-[#F4FBF7]' : 'border-[#C8C8C8] bg-[#F4FBF7]')}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={withChevron ? open : undefined}
         className="w-full flex items-center gap-3 p-3 text-right cursor-pointer"
       >
-        <span className="w-10 h-10 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center shrink-0">{icon}</span>
+        <span className="w-10 h-10 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center shrink-0">{icon}</span>
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-bold text-[#333333]">{name}</span>
           <span className="block text-[11px] text-[#737373] mt-0.5 leading-relaxed">{hint}</span>

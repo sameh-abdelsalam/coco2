@@ -32,7 +32,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
         />
       )}
       {w.lines.map((l, i) => (
-        <div key={i} className={cn('p-2.5 rounded-container border space-y-2', l.include ? 'bg-[#F4FBF7] border-[#0F9D58]/30' : 'bg-[#F4FBF7] border-[#E6E6E6]')}>
+        <div key={i} className={cn('p-2.5 rounded-container border space-y-2', l.include ? 'bg-[#F4FBF7] border-[#0F9D58]/30' : 'bg-[#F4FBF7] border-[#C8C8C8]')}>
           <div className="grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_6rem_auto] gap-3 items-center">
             <input
               type="checkbox"
@@ -66,7 +66,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
                   onClick={() => w.updateLine(i, { condition: cnd })}
                   className={cn(
                     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-                    l.condition === cnd ? (cnd === 'good' ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-rose-600 text-white border-transparent') : 'bg-white text-[#333333] border-[#E6E6E6]',
+                    l.condition === cnd ? (cnd === 'good' ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-rose-600 text-white border-transparent') : 'bg-white text-[#333333] border-[#C8C8C8]',
                   )}
                 >
                   {CONDITION_LABELS[cnd]}

@@ -14,8 +14,8 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
   onConfirmWhatsApp,
 }) => {
   return (
-    <div className="bg-white border border-[#E6E6E6] rounded-surface overflow-hidden shadow-xs">
-      <div className="p-4 border-b border-[#E6E6E6] flex items-center justify-between bg-[#EAF7F0]">
+    <div className="bg-white border border-[#C8C8C8] rounded-surface overflow-hidden shadow-xs">
+      <div className="p-4 border-b border-[#C8C8C8] flex items-center justify-between bg-[#EAF7F0]">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-icon bg-[#EAF7F0] border border-[#0F9D58]/30 flex items-center justify-center">
             <ShoppingBag className="w-4 h-4 text-[#0F9D58]" />
@@ -35,7 +35,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-right text-xs table-auto border-collapse min-w-max">
           <thead>
-            <tr className="border-b border-[#CCCCCC] text-[#333333] bg-[#EAF7F0] text-xs font-bold">
+            <tr className="border-b border-[#A8A8A8] text-[#333333] bg-[#EAF7F0] text-xs font-bold">
               <th className="py-3 px-2 font-bold whitespace-nowrap">رقم الطلب</th>
               <th className="py-3 px-2 font-bold whitespace-nowrap">بيانات العميل</th>
               <th className="py-3 px-2 font-bold whitespace-nowrap text-center">المنتجات</th>
@@ -46,7 +46,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
               <th className="py-3 px-2 font-bold whitespace-nowrap text-center">تأكيد واتساب</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E6E6E6]">
+          <tbody className="divide-y divide-[#C8C8C8]">
             {orders.map((order) => (
               <tr key={order.id} className=" transition-colors">
                 <td className="py-3 px-2 font-bold text-[#0F9D58] font-mono whitespace-nowrap">
@@ -81,7 +81,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
                     className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-badge text-[10px] font-bold ${
                       order.status === 'completed'
                         ? 'bg-emerald-50 text-emerald-900 border border-emerald-300'
-                        : 'bg-[#EAF7F0] text-[#555555] border border-[#E6E6E6]'
+                        : 'bg-[#EAF7F0] text-[#555555] border border-[#C8C8C8]'
                     }`}
                   >
                     {order.status === 'completed' ? (

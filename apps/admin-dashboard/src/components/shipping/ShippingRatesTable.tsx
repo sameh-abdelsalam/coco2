@@ -52,10 +52,10 @@ export function ShippingRatesTable({
   const allState = names.length > 0 && names.every((n) => selected.has(n)) ? true : names.some((n) => selected.has(n)) ? 'indeterminate' : false;
 
   return (
-    <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
+    <div className="w-full bg-white rounded-[5px] border border-[#C8C8C8] shadow-xs overflow-hidden">
       <table className="w-full text-center table-auto border-collapse">
         <thead>
-          <tr className="bg-[#EAF7F0] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
+          <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
             <th className="py-3 px-1">
               <SelectionCheckbox state={allState} onChange={onToggleAll} label="تحديد كل المحافظات الظاهرة" />
             </th>
@@ -66,7 +66,7 @@ export function ShippingRatesTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#E6E6E6] text-xs">
+        <tbody className="divide-y divide-[#C8C8C8] text-xs">
           {names.length === 0 && (
             <tr>
               <td colSpan={8} className="py-10 text-[#555555]">
@@ -162,7 +162,7 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
                 onChange={(e) => setArea(i, { name: e.target.value })}
                 placeholder="مثل: مدينة نصر"
                 aria-label={`اسم المنطقة ${i + 1} في ${name}`}
-                className="motion-micro h-10 w-full px-3 rounded-control border border-[#E6E6E6] bg-white text-sm focus:outline-none focus:border-[#0F9D58]"
+                className="motion-micro h-10 w-full px-3 rounded-control border border-[#C8C8C8] bg-white text-sm focus:outline-none focus:border-[#0F9D58]"
               />
               {PRICE_FIELDS.map((f) => (
                 <MoneyInput

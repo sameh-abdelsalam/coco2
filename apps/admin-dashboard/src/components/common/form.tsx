@@ -9,7 +9,7 @@ import { notify } from '@/lib/notify';
 
 /** Standard text input (40px high). */
 export const inputCls =
-  'motion-micro h-10 w-full px-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
+  'motion-micro h-10 w-full px-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
 /** Multi-line input with the same look as `inputCls`. */
 export const textareaCls = cn(inputCls, 'h-auto py-2 resize-y leading-relaxed');
 /** Compact input (36px high, small text) for dense rows such as variant prices. */
@@ -32,7 +32,7 @@ export const Step: React.FC<{ n?: number; title: string; hint: string; children:
   children,
   className,
 }) => (
-  <section className={cn('motion-enter relative bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4', className)}>
+  <section className={cn('motion-enter relative bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4', className)}>
     <header className="flex items-start gap-3">
       {n !== undefined && (
         <span className="w-8 h-8 shrink-0 rounded-icon bg-[#0F9D58] text-white text-sm font-bold flex items-center justify-center">{n}</span>
@@ -75,7 +75,7 @@ export const scrollToFirstError = () =>
 
 /** Shown instead of an edit page when the record does not exist (for example it was deleted). */
 export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBack: () => void }> = ({ message, backLabel, onBack }) => (
-  <div className="bg-white rounded-surface border border-[#E6E6E6] p-8 text-center space-y-3">
+  <div className="bg-white rounded-surface border border-[#C8C8C8] p-8 text-center space-y-3">
     <p className="text-sm font-bold text-[#333333]">{message}</p>
     <button type="button" onClick={onBack} className="px-4 py-2 bg-[#0F9D58] text-white font-bold rounded-control text-xs cursor-pointer">
       {backLabel}
@@ -89,7 +89,7 @@ export const FormActions: React.FC<{ saveLabel: string; onSave: () => void; onCa
     <button
       type="button"
       onClick={onCancel}
-      className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#E6E6E6] text-sm font-bold rounded-control cursor-pointer"
+      className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#C8C8C8] text-sm font-bold rounded-control cursor-pointer"
     >
       إلغاء
     </button>
@@ -122,7 +122,7 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
           onClick={() => onChange(o.id)}
           className={cn(
             'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer',
-            value === o.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EAF7F0]',
+            value === o.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
           )}
         >
           {o.label}

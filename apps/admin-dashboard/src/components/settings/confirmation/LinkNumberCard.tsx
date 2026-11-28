@@ -44,7 +44,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
           role="radio"
           aria-checked={c.numberAge === id}
           onClick={() => set({ numberAge: id })}
-          className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', c.numberAge === id ? 'bg-[#EAF7F0] border-[#0F9D58]' : 'bg-white border-[#E6E6E6] hover:bg-[#F4FBF7]')}
+          className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', c.numberAge === id ? 'bg-[#EAF7F0] border-[#0F9D58]' : 'bg-white border-[#C8C8C8] hover:bg-[#F4FBF7]')}
         >
           <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[#0B5E3B]' : 'text-[#333333]')}>{label}</span>
           <span className="block text-xs text-[#555555] mt-1">{hint}</span>
@@ -109,7 +109,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
     {waiting.length === 0 ? (
       <p className="text-xs text-[#737373]">لا توجد طلبات تنتظر التأكيد.</p>
     ) : (
-      <div className="rounded-container border border-[#E6E6E6] bg-white divide-y divide-[#E6E6E6]">
+      <div className="rounded-container border border-[#C8C8C8] bg-white divide-y divide-[#C8C8C8]">
         {waiting.map((o) => (
           <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
             <span className="font-bold font-mono text-[#333333]">{o.orderNumber}</span>

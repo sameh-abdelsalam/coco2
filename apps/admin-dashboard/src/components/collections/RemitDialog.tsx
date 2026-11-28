@@ -24,7 +24,7 @@ export function RemitDialog({ items, onClose, onDone }: { items: CollectionItem[
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E6E6E6] shadow-2xl max-w-md w-full overflow-hidden">
+        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden">
           <Body items={presence.value} closing={presence.state === 'closed'} onClose={onClose} onDone={onDone} />
         </div>
       </div>
@@ -70,7 +70,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
 
   return (
     <>
-      <header className="p-4 border-b border-[#E6E6E6] bg-[#EAF7F0]">
+      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0]">
         <h3 className="text-sm font-bold text-[#333333]">تسجيل توريد {items.length} طلب</h3>
         <p className="text-[11px] text-[#555555]">
           من {[...new Set(items.map((c) => c.holder))].join('، ')}، والمحصَّل من العملاء {formatMoney(gross)}
@@ -103,8 +103,8 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
         </Field>
         <FieldError message={errors.form} />
       </div>
-      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EAF7F0] flex justify-between gap-2">
-        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
+      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C8C8C8] text-[#333333] cursor-pointer">
           إلغاء
         </button>
         <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
@@ -141,7 +141,7 @@ function FeesBreakdown({ items }: { items: CollectionItem[] }) {
   ].filter((r) => r.value > 0);
   if (rows.length === 0) return <p className="text-[11px] text-[#737373]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
   return (
-    <div className="rounded-container bg-[#F4FBF7] border border-[#E6E6E6] p-3 space-y-1.5">
+    <div className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3 space-y-1.5">
       <span className="block text-[11px] font-bold text-[#555555] pb-1 border-b border-[#0F9D58]/30">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
       {rows.map((r) => (
         <div key={r.label} className="flex items-start justify-between gap-3 border-b border-[#0F9D58]/15 last:border-b-0 pb-1.5 last:pb-0">

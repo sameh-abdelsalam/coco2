@@ -20,9 +20,9 @@ export const PriceCell = ({ p }: { p: Product }) => {
 /** The product (or variant) image, or a package icon when there is none. */
 export const ProductThumb: React.FC<{ src?: string; alt: string }> = ({ src, alt }) =>
   src ? (
-    <img src={src} alt={alt} className="w-9 h-9 rounded-icon object-cover border border-[#E6E6E6] mx-auto" />
+    <img src={src} alt={alt} className="w-9 h-9 rounded-icon object-cover border border-[#C8C8C8] mx-auto" />
   ) : (
-    <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] border border-[#E6E6E6] flex items-center justify-center mx-auto" aria-hidden="true">
+    <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center mx-auto" aria-hidden="true">
       <Package className="w-4 h-4 text-[#737373]" />
     </div>
   );

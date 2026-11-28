@@ -24,8 +24,8 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
-        <div role="dialog" aria-modal="true" aria-labelledby="view-customer-title" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E6E6E6] shadow-2xl max-w-lg w-full overflow-hidden">
-          <div className="p-5 border-b border-[#E6E6E6] flex items-center justify-between bg-[#EAF7F0]">
+        <div role="dialog" aria-modal="true" aria-labelledby="view-customer-title" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full overflow-hidden">
+          <div className="p-5 border-b border-[#C8C8C8] flex items-center justify-between bg-[#EAF7F0]">
             <div>
               <h3 id="view-customer-title" className="text-base font-bold text-[#333333]">{shown.name}</h3>
               <span className="text-xs text-[#555555]" dir="ltr">{shown.phone}</span>
@@ -34,13 +34,13 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
               type="button"
               onClick={onClose}
               aria-label="إغلاق"
-              className="w-8 h-8 rounded-icon bg-white hover:bg-[#EAF7F0] border border-[#E6E6E6] flex items-center justify-center text-[#333333] cursor-pointer"
+              className="w-8 h-8 rounded-icon bg-white hover:bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center text-[#333333] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
           <div className="p-5 space-y-3 text-xs">
-            <div className="grid grid-cols-3 gap-3 p-3 rounded-container bg-[#EAF7F0] border border-[#E6E6E6] text-center">
+            <div className="grid grid-cols-3 gap-3 p-3 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] text-center">
               <div>
                 <span className="text-[#555555] block">الطلبات</span>
                 <span className="font-bold text-[#333333] block mt-0.5">{list.length}</span>
@@ -61,7 +61,7 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
               <span className="text-[#555555]">العنوان: </span>
               {shown.governorate}، {shown.address || 'غير متوفر'}
             </p>
-            <div className="rounded-container border border-[#E6E6E6] divide-y divide-[#E6E6E6]">
+            <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8]">
               {list.length === 0 ? (
                 <p className="px-3 py-3 text-center text-[#737373]">لا توجد طلبات لهذا العميل بعد.</p>
               ) : (
@@ -87,10 +87,10 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, orders, total
               )}
             </div>
           </div>
-          <div className="p-4 border-t border-[#E6E6E6] bg-[#EAF7F0] flex justify-end">
+          <div className="p-4 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#E6E6E6] font-bold rounded-control cursor-pointer"
+              className="px-4 py-2 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#C8C8C8] font-bold rounded-control cursor-pointer"
             >
               إغلاق
             </button>

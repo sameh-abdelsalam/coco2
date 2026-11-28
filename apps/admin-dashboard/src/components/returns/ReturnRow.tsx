@@ -76,11 +76,11 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         </td>
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           <div className="inline-flex items-center gap-1">
-            <button type="button" onClick={onEdit} title="تعديل" aria-label={`تعديل ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer">
+            <button type="button" onClick={onEdit} title="تعديل" aria-label={`تعديل ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer">
               <Pencil className="w-3.5 h-3.5" />
             </button>
             {c.orderId && (
-              <button type="button" onClick={onOpenOrder} title="فتح الطلب" aria-label={`فتح الطلب ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer">
+              <button type="button" onClick={onOpenOrder} title="فتح الطلب" aria-label={`فتح الطلب ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer">
                 <Eye className="w-3.5 h-3.5" />
               </button>
             )}
@@ -148,7 +148,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                         if (error) return reportFailure(error);
                         notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
                       });
-                    }} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#E6E6E6] text-[#333333] font-bold cursor-pointer">
+                    }} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#C8C8C8] text-[#333333] font-bold cursor-pointer">
                     أضفه على طلبه القادم
                   </button>
                   <button type="button" onClick={onWaive} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-rose-200 text-rose-600 font-bold cursor-pointer">

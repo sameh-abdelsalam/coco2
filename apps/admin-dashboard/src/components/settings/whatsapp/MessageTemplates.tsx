@@ -44,7 +44,7 @@ function WaText({ text }: { text: string }) {
   );
 }
 
-const storeBubble = 'max-w-[90%] px-3 py-2 text-xs leading-relaxed bg-white border border-[#E6E6E6] rounded-container rounded-tr-badge shadow-xs';
+const storeBubble = 'max-w-[90%] px-3 py-2 text-xs leading-relaxed bg-white border border-[#C8C8C8] rounded-container rounded-tr-badge shadow-xs';
 const customerBubble = 'px-3 py-2 text-xs font-bold bg-[#DCF8C6] text-[#333333] rounded-container rounded-tl-badge shadow-xs';
 
 /** How the message looks on the customer's phone, filled with a real or sample order. */
@@ -69,8 +69,8 @@ function Preview({ k, text, reply }: { k: MessageKey; text: string; reply?: stri
               {REPLY_POLL.question}
             </span>
             {REPLY_POLL.options.map((o) => (
-              <span key={o} className="flex items-center gap-2 py-1 border-t border-[#E6E6E6]">
-                <span className="w-3.5 h-3.5 rounded-full border border-[#CCCCCC]" />
+              <span key={o} className="flex items-center gap-2 py-1 border-t border-[#C8C8C8]">
+                <span className="w-3.5 h-3.5 rounded-full border border-[#A8A8A8]" />
                 {o}
               </span>
             ))}
@@ -96,14 +96,14 @@ function Editor({ k, title, hint, reply, value, onChange, storeName, order }: { 
   };
 
   return (
-    <div className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 space-y-2">
+    <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div>
           <span className="block text-sm font-bold text-[#333333]">{title}</span>
           <span className="block text-xs text-[#555555] mt-0.5">{hint}</span>
         </div>
         {custom && (
-          <button type="button" onClick={() => onChange('')} className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-white border border-[#E6E6E6] text-xs font-bold text-[#333333] cursor-pointer">
+          <button type="button" onClick={() => onChange('')} className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-white border border-[#C8C8C8] text-xs font-bold text-[#333333] cursor-pointer">
             <RotateCcw className="w-3.5 h-3.5" />
             النص الجاهز
           </button>
@@ -114,7 +114,7 @@ function Editor({ k, title, hint, reply, value, onChange, storeName, order }: { 
           <textarea ref={ref} value={text} onChange={(e) => onChange(e.target.value === DEFAULT_MESSAGES[k] ? '' : e.target.value)} rows={k === 'message' ? 14 : 5} className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')} />
           <div className="flex flex-wrap gap-1.5">
             {PLACEHOLDERS.map((p) => (
-              <button key={p.token} type="button" onClick={() => insert(p.token)} className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#E6E6E6] text-[11px] font-bold text-[#555555] hover:text-[#0B5E3B] cursor-pointer">
+              <button key={p.token} type="button" onClick={() => insert(p.token)} className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#C8C8C8] text-[11px] font-bold text-[#555555] hover:text-[#0B5E3B] cursor-pointer">
                 {p.label}
               </button>
             ))}

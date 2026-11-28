@@ -16,7 +16,7 @@ export function CarrierAccountsCard() {
   const accounts = apps.filter((a) => a.kind === 'shipping' && a.installed && a.settings.billing && a.settings.billing.mode !== 'deduct');
   if (accounts.length === 0) return null;
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-3">
+    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3">
       <header className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center shrink-0">
           <Wallet className="w-4 h-4" />
@@ -37,7 +37,7 @@ export function CarrierAccountsCard() {
               key={a.id}
               type="button"
               onClick={() => navigate(`/shipping/${a.id}`)}
-              className={cn('motion-micro motion-press text-right rounded-container border p-3 cursor-pointer', low ? 'bg-rose-50 border-rose-300' : 'bg-[#F4FBF7] border-[#E6E6E6]')}
+              className={cn('motion-micro motion-press text-right rounded-container border p-3 cursor-pointer', low ? 'bg-rose-50 border-rose-300' : 'bg-[#F4FBF7] border-[#C8C8C8]')}
             >
               <span className="block text-xs font-bold text-[#333333]">{a.name}</span>
               <span className="block text-[11px] text-[#555555]">{prepaid ? 'الرصيد المتبقي' : 'مستحق في فاتورة الشهر'}</span>

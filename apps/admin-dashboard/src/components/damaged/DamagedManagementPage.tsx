@@ -106,7 +106,7 @@ export const DamagedManagementPage: React.FC = () => {
         primaryAction={{ label: 'تسجيل تالف', icon: Plus, onClick: () => navigate('/damaged/new') }}
       />
 
-      <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-3 sm:p-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
           <Stat label="إجمالي الخسارة" value={money(totalLoss)} tone="text-rose-600" />
           <Stat label="القطع التالفة" value={pieces} />
@@ -129,10 +129,10 @@ export const DamagedManagementPage: React.FC = () => {
         tabs={[{ id: 'all', label: 'الكل', count: items.length }, ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((d) => d.status === s.id).length }))]}
       />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#E6E6E6] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-[5px] border border-[#C8C8C8] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
+            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل التوالف في هذه الصفحة" />
               </th>
@@ -143,7 +143,7 @@ export const DamagedManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E6E6E6] text-xs">
+          <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-12 text-[#555555]">
@@ -182,7 +182,7 @@ export const DamagedManagementPage: React.FC = () => {
                       <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{dateLabel(d.date)}</td>
                       <td className="py-3 px-2 align-middle whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
-                          <button type="button" onClick={() => navigate(`/damaged/${d.id}/edit`)} title="تعديل" aria-label={`تعديل ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer">
+                          <button type="button" onClick={() => navigate(`/damaged/${d.id}/edit`)} title="تعديل" aria-label={`تعديل ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer">
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button type="button" onClick={() => setDeleting(d)} title="حذف" aria-label={`حذف ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer">

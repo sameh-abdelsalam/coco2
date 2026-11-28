@@ -10,9 +10,9 @@ import { priceLabel, statusOf } from './categories-list-config';
 /** The category (or product) image, or a folder icon when there is none. */
 export const Thumb: React.FC<{ src?: string; alt: string }> = ({ src, alt }) =>
   src ? (
-    <img src={src} alt={alt} className="w-9 h-9 rounded-icon object-cover border border-[#E6E6E6] mx-auto" />
+    <img src={src} alt={alt} className="w-9 h-9 rounded-icon object-cover border border-[#C8C8C8] mx-auto" />
   ) : (
-    <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] border border-[#E6E6E6] flex items-center justify-center mx-auto" aria-hidden="true">
+    <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center mx-auto" aria-hidden="true">
       <FolderTree className="w-4 h-4 text-[#737373]" />
     </div>
   );
@@ -75,7 +75,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
             onClick={onEdit}
             title="تعديل الفئة"
             aria-label={`تعديل ${c.name}`}
-            className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer shrink-0"
+            className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer shrink-0"
           >
             <Pencil className="w-3.5 h-3.5" />
           </button>
@@ -84,7 +84,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
             onClick={onView}
             title="معاينة الفئة"
             aria-label={`معاينة ${c.name}`}
-            className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer shrink-0"
+            className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer shrink-0"
           >
             <Eye className="w-3.5 h-3.5" />
           </button>

@@ -73,7 +73,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
   return (
     <div className="space-y-3 pb-8">
       {/* Header: number and source with the actions, then the statuses as tiles, then what needs action */}
-      <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <OrderSourceIcon source={order.source} label={orderSourceText(order)} />
@@ -112,7 +112,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             ...(order.deliveryStatus === 'new' && order.confirmation ? [{ label: 'التأكيد', value: CONFIRMATION_LABELS[order.confirmation.state], tone: 'text-[#333333]' }] : []),
             { label: 'إجمالي الطلب', value: formatMoney(order.total), tone: 'text-[#333333]' },
           ].map((t) => (
-            <div key={t.label} className="rounded-container bg-[#F4FBF7] border border-[#E6E6E6] p-3">
+            <div key={t.label} className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3">
               <span className="block text-[11px] text-[#555555]">{t.label}</span>
               <span className={cn('block mt-1 text-sm font-bold', t.tone)}>{t.value}</span>
             </div>

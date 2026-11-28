@@ -87,7 +87,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
       {/* Inner side navigation */}
-      <nav aria-label="أقسام الإعدادات" className="lg:sticky lg:top-20 bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
+      <nav aria-label="أقسام الإعدادات" className="lg:sticky lg:top-20 bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
         {SETTINGS_TABS.map((t) => {
           const Icon = t.icon;
           const sel = t.id === active.id;
@@ -146,7 +146,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               setErrors({});
             }}
             disabled={!dirty}
-            className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#E6E6E6] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#C8C8C8] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             تراجع عن التغييرات
           </button>

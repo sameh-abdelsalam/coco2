@@ -56,7 +56,7 @@ function PaginationLink({
         }),
         isActive
           ? "bg-[#0F9D58] text-white hover:bg-[#0B5E3B] border-[#0F9D58] font-bold shadow-xs cursor-default"
-          : "border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAF7F0] hover:text-[#333333] cursor-pointer",
+          : "border-[#C8C8C8] bg-white text-[#333333] hover:bg-[#EAF7F0] hover:text-[#333333] cursor-pointer",
         "rounded-control text-xs select-none transition-colors",
         className
       )}

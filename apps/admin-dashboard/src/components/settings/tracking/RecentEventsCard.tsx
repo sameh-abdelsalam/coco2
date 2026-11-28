@@ -10,7 +10,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
   const [openEvent, setOpenEvent] = useState<string | null>(null);
   return (
     <SettingsCard title={`آخر الأحداث المرسلة من المنصة (${PLATFORM_NAME})`} hint="للتأكد من أن الربط يعمل. إذا وجدت «فشل» فافتح تفاصيل الخطأ.">
-      <div className="rounded-container border border-[#E6E6E6] overflow-hidden divide-y divide-[#E6E6E6]">
+      <div className="rounded-container border border-[#C8C8C8] overflow-hidden divide-y divide-[#C8C8C8]">
         {RECENT_TRACKING_EVENTS.map((e) => {
           const p = PLATFORMS.find((x) => x.key === e.platform)!;
           const open = openEvent === e.id;

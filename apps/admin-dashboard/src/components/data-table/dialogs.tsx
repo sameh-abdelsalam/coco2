@@ -33,7 +33,7 @@ const DialogShell: React.FC<{ onClose: () => void; state: 'open' | 'closed'; chi
         dir="rtl"
         onClick={(e) => e.stopPropagation()}
         data-state={state}
-        className="motion-dialog bg-white rounded-surface border border-[#E6E6E6] shadow-xl max-w-md w-full overflow-hidden"
+        className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-xl max-w-md w-full overflow-hidden"
       >
         {children}
       </div>
@@ -91,7 +91,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <div className="text-xs text-[#555555] leading-relaxed">{description}</div>
         </div>
       </div>
-      <div className="px-5 py-3 bg-[#EAF7F0] border-t border-[#E6E6E6] flex justify-start gap-2">
+      <div className="px-5 py-3 bg-[#EAF7F0] border-t border-[#C8C8C8] flex justify-start gap-2">
         <button
           type="button"
           autoFocus
@@ -108,7 +108,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           type="button"
           disabled={closing}
           onClick={onCancel}
-          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C8C8C8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
         >
           إلغاء
         </button>
@@ -132,7 +132,7 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
   const result = presence.value;
   return (
     <DialogShell onClose={onClose} state={presence.state}>
-      <div className="p-5 border-b border-[#E6E6E6]">
+      <div className="p-5 border-b border-[#C8C8C8]">
         <h3 className="text-sm font-bold text-[#333333]">{result.title}</h3>
         <p className="text-xs text-[#555555] mt-1">
           نجح {result.succeeded.length} ، فشل {result.failed.length}
@@ -153,12 +153,12 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
           </div>
         ))}
       </div>
-      <div className="px-5 py-3 bg-[#EAF7F0] border-t border-[#E6E6E6] flex justify-start">
+      <div className="px-5 py-3 bg-[#EAF7F0] border-t border-[#C8C8C8] flex justify-start">
         <button
           type="button"
           autoFocus
           onClick={onClose}
-          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+          className="px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C8C8C8] text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
         >
           إغلاق
         </button>

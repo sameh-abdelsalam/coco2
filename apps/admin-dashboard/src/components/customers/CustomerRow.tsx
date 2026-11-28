@@ -54,7 +54,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
               href={telLink(c.phone)}
               title={`اتصال: ${c.phone}`}
               aria-label={`اتصال بالعميل ${c.name}`}
-              className="motion-micro w-7 h-7 rounded-icon border border-[#E6E6E6] bg-white text-[#333333] flex items-center justify-center"
+              className="motion-micro w-7 h-7 rounded-icon border border-[#C8C8C8] bg-white text-[#333333] flex items-center justify-center"
             >
               <Phone className="w-3.5 h-3.5" />
             </a>
@@ -120,7 +120,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
               onClick={onEdit}
               title="تعديل العميل"
               aria-label={`تعديل ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer shrink-0"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -129,7 +129,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
               onClick={onView}
               title="معاينة العميل"
               aria-label={`معاينة ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer shrink-0"
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
@@ -163,7 +163,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
                         href={telLink(c.phone)}
                         title="اتصال"
                         aria-label={`اتصال بالعميل ${c.name}`}
-                        className="motion-micro w-8 h-8 rounded-icon border border-[#E6E6E6] bg-white text-[#333333] flex items-center justify-center"
+                        className="motion-micro w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white text-[#333333] flex items-center justify-center"
                       >
                         <Phone className="w-4 h-4" />
                       </a>
@@ -184,7 +184,7 @@ export const CustomerRow: React.FC<Props> = ({ c, orders, totalSpent, selected, 
                           href={telLink(c.altPhone)}
                           title="اتصال بالرقم الإضافي"
                           aria-label={`اتصال بالرقم الإضافي للعميل ${c.name}`}
-                          className="motion-micro w-8 h-8 rounded-icon border border-[#E6E6E6] bg-white text-[#555555] flex items-center justify-center"
+                          className="motion-micro w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white text-[#555555] flex items-center justify-center"
                         >
                           <PhoneForwarded className="w-4 h-4" />
                         </a>

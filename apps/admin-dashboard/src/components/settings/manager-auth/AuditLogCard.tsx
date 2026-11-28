@@ -52,15 +52,15 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
           onClick={() => void load(page)}
           disabled={loading}
           aria-label="تحديث السجل"
-          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#E6E6E6] bg-white text-[#555555] hover:bg-[#EAF7F0] cursor-pointer"
+          className="motion-micro motion-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-icon border border-[#C8C8C8] bg-white text-[#555555] hover:bg-[#EAF7F0] cursor-pointer"
         >
           {loading ? <DotsSpinner /> : <RefreshCw className="w-4 h-4" />}
         </button>
       }
     >
-      <div className="bg-white border border-[#E6E6E6] shadow-xs overflow-hidden rounded-[5px]">
+      <div className="bg-white border border-[#C8C8C8] shadow-xs overflow-hidden rounded-[5px]">
         <table className="table-auto w-full text-xs text-center">
-          <thead className="bg-[#EAF7F0] border-b border-[#E6E6E6] text-[#555555]">
+          <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
             <tr>
               <th className="px-2 py-2.5 font-bold">الوقت</th>
               <th className="px-2 py-2.5 font-bold">الموظف</th>
@@ -70,7 +70,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
               <th className="px-2 py-2.5 font-bold">المدير</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E6E6E6] text-[#333333]">
+          <tbody className="divide-y divide-[#C8C8C8] text-[#333333]">
             {rows.map((e) => (
               <tr key={e.id} className="motion-row">
                 <td className="px-2 py-2.5 whitespace-nowrap" dir="ltr">{format(new Date(e.createdAt), 'yyyy/MM/dd HH:mm')}</td>

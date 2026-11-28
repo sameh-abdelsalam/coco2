@@ -106,7 +106,7 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
           </div>
         )}
 
-        {hasSelection && hasFilters && <div className="bar-sep w-px h-6 bg-[#E6E6E6] mx-1 shrink-0" />}
+        {hasSelection && hasFilters && <div className="bar-sep w-px h-6 bg-[#C8C8C8] mx-1 shrink-0" />}
 
         {hasFilters && (
           <div className="bar-group flex items-center gap-1">

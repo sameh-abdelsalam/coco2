@@ -21,9 +21,9 @@ export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; no
       {(order.items ?? []).map((item, i) => (
         <div key={i} className={`${GRID} items-center py-1.5 border-b border-[#0F9D58]/15 last:border-b-0`}>
           {item.image ? (
-            <img src={item.image} alt={item.name} className="w-9 h-9 rounded-icon object-cover border border-[#E6E6E6] mx-auto" />
+            <img src={item.image} alt={item.name} className="w-9 h-9 rounded-icon object-cover border border-[#C8C8C8] mx-auto" />
           ) : (
-            <div className="w-9 h-9 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center mx-auto" aria-hidden="true">
+            <div className="w-9 h-9 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center mx-auto" aria-hidden="true">
               <Package className="w-4 h-4 text-[#737373]" />
             </div>
           )}

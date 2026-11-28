@@ -33,7 +33,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-surface border border-[#E6E6E6] shadow-xs overflow-x-auto">
+      <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-surface border border-[#C8C8C8] shadow-xs overflow-x-auto">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setHomeSubTab('overview')}
@@ -72,7 +72,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
           </button>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#EAF7F0] border border-[#E6E6E6] text-[11px] text-[#555555]">
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#EAF7F0] border border-[#C8C8C8] text-[11px] text-[#555555]">
           <span>المتجر:</span>
           <span className="font-bold text-[#333333]">متجر النور للأزياء</span>
         </div>

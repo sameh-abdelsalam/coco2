@@ -76,7 +76,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
   return (
     <div className="space-y-3 pb-8">
 
-      <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
         <header className="flex items-start gap-3">
           <AppTile app={app} size="lg" />
           <div className="min-w-0">
@@ -181,21 +181,21 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           onChange={(v) => set({ collectsCash: v })}
           label={isOwn ? 'المندوب يحصّل الدفع عند الاستلام' : 'الشركة تحصّل الدفع عند الاستلام'}
           description="عند إيقافه لا تُشحن بهذه الطريقة إلا الطلبات المدفوعة مقدمًا."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#E6E6E6]"
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
         <Switch
           checked={!!s.isDefault}
           onChange={(v) => set({ isDefault: v })}
           label="اجعلها طريقة الشحن الافتراضية للمتجر"
           description="تُستخدم أسعارها وسياساتها في المتجر الإلكتروني. طريقة واحدة فقط تكون افتراضية."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#E6E6E6]"
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
         <Switch
           checked={enabled}
           onChange={setEnabled}
           label="متاحة لشحن الطلبات الجديدة"
           description="أوقفها إذا كنت لا تريد إسناد طلبات جديدة إلى هذه الطريقة. الطلبات المشحونة بها تبقى كما هي."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#E6E6E6]"
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
       </section>
 

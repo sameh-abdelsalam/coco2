@@ -111,7 +111,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
 
       {link && (
         <div className="motion-enter grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 items-start">
-          <div className="justify-self-center p-2 bg-white border border-[#E6E6E6] rounded-container">
+          <div className="justify-self-center p-2 bg-white border border-[#C8C8C8] rounded-container">
             {qr ? <img src={qr} alt="رمز ربط تطبيق المصادقة" width={220} height={220} /> : <div className="w-[220px] h-[220px] flex items-center justify-center"><DotsSpinner /></div>}
           </div>
           <div className="space-y-3 min-w-0">
@@ -140,7 +140,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
                 {busy && <DotsSpinner />}
                 تأكيد الربط
               </button>
-              <button type="button" onClick={() => setLink(null)} disabled={busy} className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#E6E6E6] text-[#333333] hover:bg-[#EAF7F0] text-sm font-bold cursor-pointer">
+              <button type="button" onClick={() => setLink(null)} disabled={busy} className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#C8C8C8] text-[#333333] hover:bg-[#EAF7F0] text-sm font-bold cursor-pointer">
                 إلغاء
               </button>
             </div>
@@ -153,7 +153,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
       {managers.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-xs font-bold text-[#333333]">المديرون المربوطون</h3>
-          <ul className="divide-y divide-[#E6E6E6] border border-[#E6E6E6] rounded-container">
+          <ul className="divide-y divide-[#C8C8C8] border border-[#C8C8C8] rounded-container">
             {managers.map((m) => (
               <li key={m.userId} className="flex items-center justify-between gap-3 px-3 py-2.5">
                 <span className="min-w-0">

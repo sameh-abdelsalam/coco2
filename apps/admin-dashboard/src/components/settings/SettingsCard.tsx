@@ -14,7 +14,7 @@ export const SettingsCard: React.FC<{ n?: number; title: string; hint?: string; 
   className,
   children,
 }) => (
-  <section className={cn('motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4', className)}>
+  <section className={cn('motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4', className)}>
     <header className="flex items-start justify-between gap-3 pb-2 border-b border-[#0F9D58]/30">
       <div className="flex items-start gap-3">
         {n !== undefined && (

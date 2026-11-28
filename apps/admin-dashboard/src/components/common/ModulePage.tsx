@@ -61,8 +61,8 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
   const current = filters.find((f) => f.id === open);
 
   return (
-    <div ref={ref} className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#E6E6E6] shadow-xs space-y-2.5">
-      <div className="flex items-center justify-between pb-2 border-b border-[#E6E6E6]">
+    <div ref={ref} className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#C8C8C8] shadow-xs space-y-2.5">
+      <div className="flex items-center justify-between pb-2 border-b border-[#C8C8C8]">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center">
             <Filter className="w-3.5 h-3.5" />
@@ -94,7 +94,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               className={cn(
                 'p-2 rounded-control border text-xs font-bold transition flex items-center justify-between gap-1.5 cursor-pointer text-right',
                 f.className,
-                isOpen ? 'bg-[#EAF7F0] border-[#0F9D58] text-[#0B5E3B] shadow-xs' : 'bg-white hover:bg-[#EAF7F0] border-[#E6E6E6] text-[#333333]',
+                isOpen ? 'bg-[#EAF7F0] border-[#0F9D58] text-[#0B5E3B] shadow-xs' : 'bg-white hover:bg-[#EAF7F0] border-[#C8C8C8] text-[#333333]',
               )}
             >
               <div className="flex items-center gap-1.5 truncate">
@@ -112,7 +112,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
         })}
       </div>
       {current && (
-        <div key={current.id} className="motion-enter p-2.5 rounded-container bg-[#EAF7F0] border border-[#E6E6E6] flex flex-wrap items-center gap-1.5">
+        <div key={current.id} className="motion-enter p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
           {current.renderPanel ? current.renderPanel() : <>
           <span className="text-[11px] font-bold text-[#555555] ml-1">{current.panelLabel ?? current.label}:</span>
           {current.options.map((o) => (
@@ -122,7 +122,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               onClick={() => current.onChange(o.id)}
               className={cn(
                 'px-3 py-1 text-xs font-bold rounded-control transition cursor-pointer',
-                current.value === o.id ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#E6E6E6]',
+                current.value === o.id ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',
               )}
             >
               {o.label}
@@ -155,7 +155,7 @@ export const StatusTabs = <Id extends string>({
           onClick={() => onChange(t.id)}
           className={cn(
             'px-2.5 py-1 rounded-control text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs border',
-            sel ? 'bg-[#0F9D58] text-white border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-[#EAF7F0] border-[#E6E6E6] hover:border-[#CCCCCC]',
+            sel ? 'bg-[#0F9D58] text-white border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-[#EAF7F0] border-[#C8C8C8] hover:border-[#A8A8A8]',
           )}
         >
           <span>{t.label}</span>
@@ -184,7 +184,7 @@ export const TablePagination: React.FC<{
   suffix?: React.ReactNode;
   summaryClassName?: string;
 }> = ({ page, totalPages, onPage, shown, total, noun, suffix, summaryClassName }) => (
-  <div className="p-3.5 border-t border-[#CCCCCC] bg-[#EAF7F0] flex flex-col sm:flex-row items-center justify-between text-xs text-[#555555] gap-3">
+  <div className="p-3.5 border-t border-[#A8A8A8] bg-[#EAF7F0] flex flex-col sm:flex-row items-center justify-between text-xs text-[#555555] gap-3">
     <span className={summaryClassName}>
       عرض {shown} من أصل {total} {noun}
       {suffix}
@@ -278,7 +278,7 @@ export const DETAILS_ROW = 'bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]'
 
 /** Summary tile: label, a divider, then the figure. */
 export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: string; tone?: string }> = ({ label, value, sub, tone }) => (
-  <div className="rounded-container bg-[#F4FBF7] border border-[#E6E6E6] p-3 text-center">
+  <div className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3 text-center">
     <span className="block text-[11px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#0F9D58]/20">{label}</span>
     <span className={cn('block text-lg font-bold text-[#333333]', tone)}>{value}</span>
     {sub && <span className="block text-[11px] font-bold text-[#555555] mt-0.5">{sub}</span>}

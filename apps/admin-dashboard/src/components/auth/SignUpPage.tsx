@@ -88,7 +88,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
   return (
     <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4 py-6">
       {/* Wide window (owner, 2026-11-26): store and account details side by side on larger screens. */}
-      <form onSubmit={step === 'details' ? submitDetails : submitCode} noValidate className="motion-enter w-full max-w-3xl bg-white border border-[#E6E6E6] rounded-surface shadow-xs p-6 space-y-5">
+      <form onSubmit={step === 'details' ? submitDetails : submitCode} noValidate className="motion-enter w-full max-w-3xl bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-5">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-extrabold">
             <span className="text-[#0F9D58]">كوكو</span> <span className="text-[#333333]">أوردرز</span>

@@ -17,7 +17,7 @@ export function OrderSummary({ w }: { w: ReturnWizard }) {
     ['الدفع', order ? (isPaymentReceived(order.paymentStatus) ? 'مدفوع' : 'غير مدفوع') : '-'],
   ];
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#F4FBF7] border border-[#E6E6E6] p-3">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3">
       {cells.map(([l, v]) => (
         <div key={l}>
           <span className="block text-[11px] text-[#555555] pb-1 mb-1 border-b border-[#0F9D58]/20">{l}</span>
@@ -50,7 +50,7 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
           className={cn(inputCls, 'pr-9', w.errors.order && '!border-rose-400')}
         />
         {results.length > 0 && (
-          <ul className="motion-overlay absolute z-10 mt-1 w-full bg-white border border-[#E6E6E6] rounded-container shadow-lg overflow-hidden">
+          <ul className="motion-overlay absolute z-10 mt-1 w-full bg-white border border-[#C8C8C8] rounded-container shadow-lg overflow-hidden">
             {results.map((o) => (
               <li key={o.id}>
                 <button

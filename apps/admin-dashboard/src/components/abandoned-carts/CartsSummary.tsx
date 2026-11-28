@@ -26,7 +26,7 @@ export const CartsSummary: React.FC<Props> = ({ carts, period, customRange, onPe
   const recoveryRate = carts.length ? Math.round((recovered.length / carts.length) * 100) : 0;
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center shrink-0">

@@ -28,7 +28,7 @@ const Section: React.FC<{ id: string; open: string | null; setOpen: (id: string 
 }) => {
   const isOpen = open === id;
   return (
-    <section className={cn('motion-enter bg-white rounded-surface border shadow-xs overflow-hidden', isOpen ? 'border-[#0F9D58]/40' : 'border-[#E6E6E6]')}>
+    <section className={cn('motion-enter bg-white rounded-surface border shadow-xs overflow-hidden', isOpen ? 'border-[#0F9D58]/40' : 'border-[#C8C8C8]')}>
       <button type="button" onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen} className="w-full flex items-center gap-3 p-4 text-right cursor-pointer hover:bg-[#F4FBF7]">
         <span className={cn('w-9 h-9 rounded-icon flex items-center justify-center shrink-0', isOpen ? 'bg-[#0F9D58] text-white' : 'bg-[#EAF7F0] text-[#0F9D58]')}>
           <Icon className="w-4 h-4" />
@@ -76,7 +76,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#E6E6E6] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] h-10"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] h-10"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               افتح المتجر
@@ -84,7 +84,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
             <button
               type="button"
               onClick={() => copy(url)}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#E6E6E6] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] h-10 cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] h-10 cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'تم النسخ' : 'انسخ'}
@@ -101,7 +101,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           onChange={(v) => set({ active: v })}
           label="المتجر الإلكتروني يعمل"
           description="إذا أوقفته فسيُظهر الرابط أن المتجر غير موجود، وتتوقف الطلبات الجديدة. الطلبات السابقة لا تتأثر."
-          className={cn('p-3 rounded-container border', s.active ? 'bg-[#F4FBF7] border-[#E6E6E6]' : 'bg-rose-50 border-rose-200')}
+          className={cn('p-3 rounded-container border', s.active ? 'bg-[#F4FBF7] border-[#C8C8C8]' : 'bg-rose-50 border-rose-200')}
         />
       </SettingsCard>
 
@@ -117,7 +117,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           onChange={(v) => set({ announcementEnabled: v })}
           label="شريط الإعلان"
           description="شريط صغير أعلى المتجر لعرض عرض أو معلومة مهمة."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#E6E6E6]"
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
         {s.announcementEnabled && (
           <Field label="نص شريط الإعلان" className="motion-enter">
@@ -151,13 +151,13 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
       <Section id="logo" open={open} setOpen={setOpen} icon={ImagePlus} title="الشعار" hint="يظهر أعلى المتجر وفي تبويب المتصفح." status={<Status ok={!!s.logo} okText="موجود" badText="غير موجود" />}>
         <div className="flex items-center gap-3">
           {uploading > 0 ? (
-            <div className="w-24 h-24 rounded-container border border-[#E6E6E6] bg-white flex items-center justify-center" aria-label="جارٍ رفع الشعار">
+            <div className="w-24 h-24 rounded-container border border-[#C8C8C8] bg-white flex items-center justify-center" aria-label="جارٍ رفع الشعار">
               <DotsSpinner />
             </div>
           ) : s.logo ? (
             <div className="relative w-24 h-24">
-              <img src={s.logo} alt="شعار المتجر" className="w-full h-full object-contain rounded-container border border-[#E6E6E6] bg-white p-1" />
-              <button type="button" onClick={() => set({ logo: undefined })} aria-label="حذف الشعار" className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#E6E6E6] text-rose-600 flex items-center justify-center cursor-pointer">
+              <img src={s.logo} alt="شعار المتجر" className="w-full h-full object-contain rounded-container border border-[#C8C8C8] bg-white p-1" />
+              <button type="button" onClick={() => set({ logo: undefined })} aria-label="حذف الشعار" className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#C8C8C8] text-rose-600 flex items-center justify-center cursor-pointer">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -239,7 +239,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           <input value={s.customDomain} onChange={(e) => set({ customDomain: e.target.value.toLowerCase().replace(/^https?:\/\//, '').replace(/\s|\/.*/g, '') })} dir="ltr" placeholder="shop.example.com" className={cn(ltr, 'font-mono max-w-md')} />
         </Field>
         {s.customDomain.trim() && (
-          <div className="motion-enter rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 space-y-2 text-xs">
+          <div className="motion-enter rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2 text-xs">
             <span className="block font-bold text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">أضف هذا السجل في لوحة النطاق لدى مزوّدك</span>
             <div className="grid grid-cols-3 gap-2 text-center" dir="ltr">
               {[

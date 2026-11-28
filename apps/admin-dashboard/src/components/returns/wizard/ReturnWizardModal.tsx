@@ -16,7 +16,7 @@ export type { ReturnWizardRequest } from './use-return-wizard';
 
 const btn = 'motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-control text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const primaryBtn = cn(btn, 'bg-[#0F9D58] text-white hover:bg-[#0B5E3B]');
-const secondaryBtn = cn(btn, 'bg-white text-[#333333] border border-[#E6E6E6] hover:bg-[#EAF7F0]');
+const secondaryBtn = cn(btn, 'bg-white text-[#333333] border border-[#C8C8C8] hover:bg-[#EAF7F0]');
 
 /** Numbered steps; done steps can be clicked to go back to them. */
 function StepIndicator({ w }: { w: ReturnWizard }) {
@@ -37,7 +37,7 @@ function StepIndicator({ w }: { w: ReturnWizard }) {
               <span
                 className={cn(
                   'motion-micro w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border',
-                  current ? 'bg-[#0F9D58] text-white border-transparent' : done ? 'bg-[#EAF7F0] text-[#0B5E3B] border-[#0F9D58]/40' : 'bg-white text-[#737373] border-[#E6E6E6]',
+                  current ? 'bg-[#0F9D58] text-white border-transparent' : done ? 'bg-[#EAF7F0] text-[#0B5E3B] border-[#0F9D58]/40' : 'bg-white text-[#737373] border-[#C8C8C8]',
                 )}
               >
                 {done ? <Check className="w-3.5 h-3.5" /> : i + 1}
@@ -101,9 +101,9 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
 
   return (
     <>
-      <header className="p-4 sm:p-5 border-b border-[#E6E6E6] bg-[#EAF7F0] flex items-center justify-between gap-3">
+      <header className="p-4 sm:p-5 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[#333333]">{title}</h3>
-        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center text-[#333333] cursor-pointer">
+        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center text-[#333333] cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </header>
@@ -124,7 +124,7 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
             </div>
             <View w={w} />
           </div>
-          <footer className="px-4 sm:px-5 py-3 border-t border-[#E6E6E6] bg-[#EAF7F0] flex items-center justify-between gap-2">
+          <footer className="px-4 sm:px-5 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-2">
             {w.stepIndex > 0 ? (
               <button type="button" onClick={w.back} disabled={closing} className={secondaryBtn}>
                 <ArrowRight className="w-4 h-4" />
@@ -174,7 +174,7 @@ export function ReturnWizardModal({ request, onClose }: { request: ReturnWizardR
           dir="rtl"
           onClick={(e) => e.stopPropagation()}
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#E6E6E6] shadow-2xl max-w-2xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-2xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
           <WizardBody request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
         </div>

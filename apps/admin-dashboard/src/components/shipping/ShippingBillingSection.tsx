@@ -33,7 +33,7 @@ export function ShippingBillingSection({
   const mode = MODES.find((m) => m.id === billing.mode)!;
   const low = billing.mode === 'prepaid' && billing.lowBalanceAt !== undefined && (billing.balance ?? 0) < billing.lowBalanceAt;
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
       <header>
         <h2 className="text-sm sm:text-base font-bold text-[#333333]">المحاسبة مع الشركة</h2>
         <p className="text-xs text-[#555555] mt-0.5">كيف تدفع للشركة، ورسومها على الاستلام والتحصيل. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار.</p>
@@ -57,12 +57,12 @@ export function ShippingBillingSection({
       )}
 
       {billing.mode === 'invoice' && (
-        <div className="flex flex-wrap items-center gap-3 rounded-container bg-[#F4FBF7] border border-[#E6E6E6] p-3 max-w-2xl">
+        <div className="flex flex-wrap items-center gap-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3 max-w-2xl">
           <span className="text-xs text-[#333333]">
             مستحق للشركة منذ آخر سداد: <b>{formatMoney(billing.owed ?? 0)}</b>
           </span>
           {(billing.owed ?? 0) > 0 && (
-            <button type="button" onClick={() => onBilling({ ...billing, owed: 0 })} className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
+            <button type="button" onClick={() => onBilling({ ...billing, owed: 0 })} className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#C8C8C8] text-[#333333] cursor-pointer">
               سجّل سداد الفاتورة
             </button>
           )}

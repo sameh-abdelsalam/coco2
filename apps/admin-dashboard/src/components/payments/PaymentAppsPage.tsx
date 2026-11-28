@@ -31,7 +31,7 @@ export const AppTile: React.FC<{ app: Integration; size?: 'md' | 'lg' }> = ({ ap
   app.logo ? (
     <div
       className={cn(
-        'shrink-0 rounded-container bg-white border border-[#E6E6E6] flex items-center justify-center p-1.5 shadow-xs',
+        'shrink-0 rounded-container bg-white border border-[#C8C8C8] flex items-center justify-center p-1.5 shadow-xs',
         size === 'lg' ? 'w-28 h-16' : 'w-20 h-12',
       )}
     >
@@ -79,7 +79,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
   const stepLabel = installing ? INSTALL_STEPS.find((s) => progress! <= s.until)?.label : '';
 
   return (
-    <article className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 flex flex-col gap-3">
+    <article className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 flex flex-col gap-3">
       <div className="flex items-start gap-3">
         <AppTile app={app} />
         <div className="min-w-0 flex-1">
@@ -164,7 +164,7 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
           {copy.installedTitle} ({installed.length})
         </h2>
         {installed.length === 0 ? (
-          <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#E6E6E6] p-4 text-center">
+          <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#C8C8C8] p-4 text-center">
             {copy.emptyText}
           </p>
         ) : (

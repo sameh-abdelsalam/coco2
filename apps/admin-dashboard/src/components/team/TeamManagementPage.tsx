@@ -72,10 +72,10 @@ export function TeamManagementPage() {
         </div>
       ) : (
       <>
-      <div className="bg-white border border-[#E6E6E6] shadow-xs overflow-hidden rounded-[5px]">
+      <div className="bg-white border border-[#C8C8C8] shadow-xs overflow-hidden rounded-[5px]">
         {(
           <table className="table-auto w-full text-xs">
-            <thead className="bg-[#EAF7F0] border-b border-[#E6E6E6] text-[#555555]">
+            <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
               <tr>
                 <th className="py-2.5 px-2 text-center font-bold">العضو</th>
                 <th className="py-2.5 px-2 text-center font-bold">البريد الإلكتروني</th>
@@ -85,7 +85,7 @@ export function TeamManagementPage() {
                 <th className="py-2.5 px-2 text-center font-bold">تعديل</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6E6E6]">
+            <tbody className="divide-y divide-[#C8C8C8]">
               {shown.map((m) => (
                 <tr key={m.id} className="motion-row">
                   <td className="py-3 px-2 text-center font-bold text-[#333333]">
@@ -106,7 +106,7 @@ export function TeamManagementPage() {
                       onClick={() => navigate(`/team/${m.id}/edit`)}
                       title="تعديل"
                       aria-label={`تعديل ${m.name}`}
-                      className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#E6E6E6] cursor-pointer"
+                      className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#C8C8C8] cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
@@ -170,9 +170,9 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
     <SettingsCard title="أداء الفريق" hint="ما أنجزه كل عضو في الفترة المختارة. تُحسب العمليات منذ تفعيل إدارة الفريق.">
       <Chips label="الفترة" options={PERIODS} value={days} onChange={choose} />
       {(
-        <div className={cn('motion-micro bg-white border border-[#E6E6E6] overflow-hidden rounded-[5px]', loading && 'opacity-60')}>
+        <div className={cn('motion-micro bg-white border border-[#C8C8C8] overflow-hidden rounded-[5px]', loading && 'opacity-60')}>
           <table className="table-auto w-full text-xs">
-            <thead className="bg-[#EAF7F0] border-b border-[#E6E6E6] text-[#555555]">
+            <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
               <tr>
                 <th className="py-2.5 px-2 text-center font-bold">العضو</th>
                 {PERFORMANCE_ACTIONS.map((a) => (
@@ -183,7 +183,7 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
                 <th className="py-2.5 px-2 text-center font-bold">كل العمليات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6E6E6]">
+            <tbody className="divide-y divide-[#C8C8C8]">
               {rows.map((p) => (
                 <tr key={p.userId}>
                   <td className="py-3 px-2 text-center font-bold text-[#333333]">

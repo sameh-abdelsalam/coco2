@@ -121,7 +121,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
             {p.activeCodes.length === 0 && <p className="text-[11px] text-[#737373]">لا توجد كوبونات نشطة الآن. أنشئها من أكواد الخصم.</p>}
           </div>
         )}
-        <dl className="rounded-container border border-[#E6E6E6] divide-y divide-[#E6E6E6] text-sm">
+        <dl className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-sm">
           {[
             { label: 'المنتجات', value: productsTotal, show: true },
             { label: p.discountCode ? `كوبون ${p.discountCode}` : 'كوبون الخصم', value: -p.codeDiscount, show: p.codeDiscount > 0 },

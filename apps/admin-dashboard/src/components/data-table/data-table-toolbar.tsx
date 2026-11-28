@@ -21,7 +21,7 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
   primaryAction,
   children,
 }) => (
-  <div className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#E6E6E6] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+  <div className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#C8C8C8] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
     <div className="relative w-full md:w-96">
       <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
       <input
@@ -29,7 +29,7 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder={searchPlaceholder}
-        className="w-full h-9 pr-10 pl-4 rounded-container bg-white border border-[#E6E6E6] text-xs text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58] shadow-2xs"
+        className="w-full h-9 pr-10 pl-4 rounded-container bg-white border border-[#C8C8C8] text-xs text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58] shadow-2xs"
       />
     </div>
     <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0 justify-end">

@@ -55,7 +55,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
       )}
 
       {keys.length > 0 && (
-        <div className="rounded-container border border-[#E6E6E6] divide-y divide-[#E6E6E6] text-xs">
+        <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-xs">
           {keys.map((k) => (
             <div key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">

@@ -12,21 +12,21 @@ export function TrackingOverviewCard({ t }: TrackingCardProps) {
   return (
     <SettingsCard title="مركز الإعلانات" hint="كل ما تحتاجه لربط إعلاناتك وقياس جودة الطلبات من مكان واحد.">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <div className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 text-center">
+        <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 text-center">
           <span className="block text-xl font-bold text-[#333333]">{connected.length} / {PLATFORMS.length}</span>
           <span className="text-xs text-[#555555]">منصات مربوطة</span>
         </div>
-        <div className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 text-center">
+        <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 text-center">
           <span className="block text-xl font-bold text-[#333333]">{STORE_EVENTS.length}</span>
           <span className="text-xs text-[#555555]">أحداث جاهزة للمتجر</span>
         </div>
-        <div className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 text-center">
+        <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 text-center">
           <span className="block text-xl font-bold text-[#333333]">{t.serverSide ? 'مفعّل' : 'متوقف'}</span>
           <span className="text-xs text-[#555555]">الإرسال من المنصة</span>
         </div>
       </div>
 
-      <div className="rounded-container border border-[#E6E6E6] bg-white p-3 space-y-2">
+      <div className="rounded-container border border-[#C8C8C8] bg-white p-3 space-y-2">
         <div className="flex items-center gap-2 text-sm font-bold text-[#333333]">
           <Workflow className="w-4 h-4 text-[#0F9D58]" />
           الأحداث التي سيُرسلها المتجر

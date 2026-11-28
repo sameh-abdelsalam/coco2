@@ -132,7 +132,7 @@ export function OrderRow({
             onClick={onEdit}
             title="تعديل الطلب"
             aria-label={`تعديل الطلب ${order.orderNumber}`}
-            className={`${actionButton} text-[#333333] border-[#E6E6E6]`}
+            className={`${actionButton} text-[#333333] border-[#C8C8C8]`}
           >
             <Pencil className="w-3.5 h-3.5" />
           </button>
@@ -141,7 +141,7 @@ export function OrderRow({
             onClick={onPreview}
             title="معاينة الطلب"
             aria-label={`معاينة الطلب ${order.orderNumber}`}
-            className={`${actionButton} text-[#333333] border-[#E6E6E6]`}
+            className={`${actionButton} text-[#333333] border-[#C8C8C8]`}
           >
             <Eye className="w-3.5 h-3.5" />
           </button>

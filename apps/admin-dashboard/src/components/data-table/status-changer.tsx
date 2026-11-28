@@ -29,7 +29,7 @@ export function StatusChanger({ title, options, value, onChange, inline }: { tit
               onClick={() => onChange(o.id)}
               className={cn(
                 'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
-                active ? `${o.solid} text-white border-transparent` : 'bg-white text-[#333333] border-[#E6E6E6]',
+                active ? `${o.solid} text-white border-transparent` : 'bg-white text-[#333333] border-[#C8C8C8]',
               )}
             >
               {active && <Check className="w-3.5 h-3.5" />}

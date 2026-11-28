@@ -20,14 +20,14 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
       <div className="flex flex-wrap gap-2">
         {images.map((src, i) => (
           <div key={src} className="relative w-24 h-24">
-            <img src={src} alt={`صورة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[#E6E6E6]" />
+            <img src={src} alt={`صورة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[#C8C8C8]" />
             {i === 0 ? (
               <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-[#0F9D58] text-white text-[10px] font-bold">الرئيسية</span>
             ) : (
               <button
                 type="button"
                 onClick={() => setImages((prev) => [src, ...prev.filter((x) => x !== src)])}
-                className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-white/90 text-[#333333] text-[10px] font-bold border border-[#E6E6E6] cursor-pointer"
+                className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-badge bg-white/90 text-[#333333] text-[10px] font-bold border border-[#C8C8C8] cursor-pointer"
               >
                 اجعلها الرئيسية
               </button>
@@ -36,14 +36,14 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
               type="button"
               onClick={() => setImages((prev) => prev.filter((x) => x !== src))}
               aria-label={`حذف الصورة ${i + 1}`}
-              className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#E6E6E6] text-rose-600 flex items-center justify-center cursor-pointer"
+              className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#C8C8C8] text-rose-600 flex items-center justify-center cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         ))}
         {Array.from({ length: uploading }, (_, i) => (
-          <div key={`uploading-${i}`} className="w-24 h-24 rounded-container border border-[#E6E6E6] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
+          <div key={`uploading-${i}`} className="w-24 h-24 rounded-container border border-[#C8C8C8] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
             <DotsSpinner />
           </div>
         ))}

@@ -30,7 +30,7 @@ export function AudiencesCard({ customers }: { customers: Customer[] }) {
     <SettingsCard title="جماهير جاهزة للإعلانات" hint="نزّل القائمة وارفعها في ميتا كجمهور مخصص (Custom Audience). أقوى استخدام: استبعاد من يرفضون، وجمهور مشابه لمن يستلمون.">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         {audiences.map((a) => (
-          <div key={a.name} className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 space-y-2">
+          <div key={a.name} className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
             <span className="block text-sm font-bold text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">{a.name}</span>
             <span className="block text-[11px] text-[#737373]">{a.hint}</span>
             <button

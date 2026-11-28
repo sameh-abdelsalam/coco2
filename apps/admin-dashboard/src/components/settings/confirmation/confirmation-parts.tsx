@@ -6,7 +6,7 @@ export const Box: React.FC<{ title: string; hint?: string; tone?: 'plain' | 'war
   <div
     className={cn(
       'rounded-container border p-3 space-y-2',
-      tone === 'warn' ? 'bg-amber-50 border-amber-300' : tone === 'info' ? 'bg-sky-50/60 border-sky-200' : 'bg-[#F4FBF7] border-[#E6E6E6]',
+      tone === 'warn' ? 'bg-amber-50 border-amber-300' : tone === 'info' ? 'bg-sky-50/60 border-sky-200' : 'bg-[#F4FBF7] border-[#C8C8C8]',
     )}
   >
     <div className="flex items-start justify-between gap-3">
@@ -41,7 +41,7 @@ export const Bubble: React.FC<{ from: 'customer' | 'store'; text: string }> = ({
     <span
       className={cn(
         'max-w-[85%] px-3 py-2 text-xs leading-relaxed shadow-xs',
-        from === 'store' ? 'bg-white border border-[#E6E6E6] rounded-container rounded-tr-badge' : 'bg-[#DCF8C6] text-[#333333] rounded-container rounded-tl-badge',
+        from === 'store' ? 'bg-white border border-[#C8C8C8] rounded-container rounded-tr-badge' : 'bg-[#DCF8C6] text-[#333333] rounded-container rounded-tl-badge',
       )}
     >
       {text}

@@ -144,7 +144,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                   onClick={() => setForm((f) => ({ ...f, permissions: r.permissions }))}
                   className={cn(
                     'motion-micro text-right p-3 rounded-container border cursor-pointer',
-                    role?.key === r.key ? 'border-[#0F9D58] bg-[#EAF7F0]' : 'border-[#E6E6E6] bg-white',
+                    role?.key === r.key ? 'border-[#0F9D58] bg-[#EAF7F0]' : 'border-[#C8C8C8] bg-white',
                   )}
                 >
                   <span className="block text-sm font-bold text-[#333333]">{r.label}</span>
@@ -156,7 +156,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
               {role ? `الدور: ${role.label}` : 'صلاحيات مخصصة'} - {form.permissions.length} من {catalog.data.length} صلاحية مفعّلة.
             </p>
             {groups.map(([group, perms]) => (
-              <div key={group} className="rounded-container border border-[#E6E6E6] p-3 space-y-3">
+              <div key={group} className="rounded-container border border-[#C8C8C8] p-3 space-y-3">
                 <p className="text-xs font-bold text-[#333333]">{group}</p>
                 {perms.map((p) => (
                   <Switch key={p.key} checked={form.permissions.includes(p.key)} onChange={(on) => toggle(p.key, on)} label={p.label} description={p.hint} />

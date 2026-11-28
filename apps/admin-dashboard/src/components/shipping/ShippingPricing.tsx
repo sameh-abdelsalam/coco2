@@ -85,7 +85,7 @@ export const ShippingPricingSection: React.FC<{
   const bulkEmpty = PRICE_FIELDS.every(({ key }) => bulk[key] === undefined);
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
       <header>
         <h2 className="text-sm sm:text-base font-bold text-[#333333]">أسعار الشحن حسب المحافظة</h2>
         <p className="text-xs text-[#555555] mt-0.5">حدد سعر الشحن وتكلفته وسعر الرجوع والاستبدال لكل محافظة، ويمكنك تخصيص سعر لمناطق معينة.</p>
@@ -99,7 +99,7 @@ export const ShippingPricingSection: React.FC<{
               key={src.id}
               type="button"
               onClick={() => onChange(withAllGovernorates(structuredClone(src.rates ?? {})))}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#E6E6E6] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#C8C8C8] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
             >
               <Copy className="w-3.5 h-3.5 text-[#0F9D58]" />
               {src.name}
@@ -109,7 +109,7 @@ export const ShippingPricingSection: React.FC<{
       )}
 
       {/* Bulk fill */}
-      <div className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 space-y-3">
+      <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-3">
         <div className="pb-1.5 border-b border-[#0F9D58]/30">
           <span className="block text-xs font-bold text-[#333333]">املأ الكل مرة واحدة</span>
           <span className="block text-[11px] text-[#737373] mt-0.5">إذا كانت الأسعار واحدة في كل المحافظات فاكتبها هنا مرة واحدة، ثم عدّل المختلف فقط.</span>
@@ -127,7 +127,7 @@ export const ShippingPricingSection: React.FC<{
               aria-pressed={target === t.id}
               className={cn(
                 'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-                target === t.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EAF7F0]',
+                target === t.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
               )}
             >
               {t.label}
@@ -166,7 +166,7 @@ export const ShippingPricingSection: React.FC<{
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ابحث في المحافظات والمناطق"
-            className="motion-micro h-10 w-full pr-9 pl-3 rounded-container border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58]"
+            className="motion-micro h-10 w-full pr-9 pl-3 rounded-container border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58]"
           />
         </div>
         <ShippingRatesTable

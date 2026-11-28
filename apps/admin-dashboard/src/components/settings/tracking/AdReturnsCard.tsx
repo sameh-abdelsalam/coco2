@@ -24,8 +24,8 @@ export function AdReturnsCard({ t, set, orders }: TrackingCardProps & { orders: 
   const delivered = orders.filter((o) => KEPT.includes(o.deliveryStatus));
   return (
     <SettingsCard title="كم تجلب إعلاناتك؟" hint="يُحسب على الطلبات المسلّمة فعلًا بعد خصم المرتجعات، لا على الطلبات المطلوبة. سجّل ما أنفقته على كل منصة لترى تكلفة الطلب المسلّم والعائد على الإعلان.">
-      <div className="rounded-container border border-[#E6E6E6] overflow-hidden">
-        <div className={`${GRID} bg-[#EAF7F0] text-[11px] font-bold text-[#555555] text-center border-b border-[#CCCCCC]`}>
+      <div className="rounded-container border border-[#C8C8C8] overflow-hidden">
+        <div className={`${GRID} bg-[#EAF7F0] text-[11px] font-bold text-[#555555] text-center border-b border-[#A8A8A8]`}>
           <span>المنصة</span>
           <span>الإنفاق هذا الشهر</span>
           <span>المسلّم</span>
@@ -38,7 +38,7 @@ export function AdReturnsCard({ t, set, orders }: TrackingCardProps & { orders: 
           const value = list.reduce((s, o) => s + keptValue(o), 0);
           const spend = t.spend[p.key];
           return (
-            <div key={p.key} className={`${GRID} items-center text-xs text-center border-b border-[#E6E6E6] last:border-b-0`}>
+            <div key={p.key} className={`${GRID} items-center text-xs text-center border-b border-[#C8C8C8] last:border-b-0`}>
               <span className="flex items-center justify-center gap-1.5 font-bold text-[#333333]">
                 {p.icon}
                 <span className="hidden md:inline">{p.name.split(' ')[0]}</span>

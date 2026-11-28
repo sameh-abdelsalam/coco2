@@ -35,7 +35,7 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
 
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-2 flex items-center gap-1" role="tablist" aria-label="أقسام مركز الإعلانات">
+      <div className="bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-2 flex items-center gap-1" role="tablist" aria-label="أقسام مركز الإعلانات">
         {[
           { id: 'reports' as const, label: 'التقارير', icon: BarChart3 },
           { id: 'settings' as const, label: 'الإعدادات', icon: Settings2 },

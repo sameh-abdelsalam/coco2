@@ -32,7 +32,7 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
         className={cn(smallInputCls, 'pr-8')}
       />
       {open && results.length > 0 && (
-        <ul className="motion-overlay absolute z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-[#E6E6E6] rounded-container shadow-lg">
+        <ul className="motion-overlay absolute z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-[#C8C8C8] rounded-container shadow-lg">
           {results.map((o) => (
             <li key={o.key}>
               <button

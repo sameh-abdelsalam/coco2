@@ -24,7 +24,7 @@ export function OrderSourceIcon({ source, label }: { source: string; label: stri
   return (
     <div
       title={label}
-      className={`w-7 h-7 rounded-icon bg-[#EAF7F0] border border-[#E6E6E6] ${hover} flex items-center justify-center mx-auto transition cursor-default shadow-2xs`}
+      className={`w-7 h-7 rounded-icon bg-[#EAF7F0] border border-[#C8C8C8] ${hover} flex items-center justify-center mx-auto transition cursor-default shadow-2xs`}
     >
       <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
     </div>

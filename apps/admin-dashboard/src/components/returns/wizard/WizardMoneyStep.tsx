@@ -84,7 +84,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
       )}
 
       {w.canRefundNow && !w.existing && (
-        <div className="space-y-3 rounded-container border border-[#E6E6E6] p-3">
+        <div className="space-y-3 rounded-container border border-[#C8C8C8] p-3">
           <Chips
             label="متى يُرد المبلغ للعميل؟"
             options={[

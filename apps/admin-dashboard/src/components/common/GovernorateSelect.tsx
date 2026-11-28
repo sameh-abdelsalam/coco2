@@ -5,7 +5,7 @@ import { GOVERNORATES } from '@/lib/order-catalog';
 import { formatMoney as money } from '@/lib/money';
 
 const inputCls =
-  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
+  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
 
 /**
  * Searchable governorate picker (same style as the product search): type to
@@ -42,7 +42,7 @@ export function GovernorateSelect({ value, onChange, showShipping = true }: { va
         className={inputCls}
       />
       {open && results.length > 0 && (
-        <ul role="listbox" className="motion-enter absolute z-10 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-[#E6E6E6] rounded-container shadow-lg">
+        <ul role="listbox" className="motion-enter absolute z-10 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-[#C8C8C8] rounded-container shadow-lg">
           {results.map((g) => (
             <li key={g.name} role="option" aria-selected={value === g.name}>
               <button

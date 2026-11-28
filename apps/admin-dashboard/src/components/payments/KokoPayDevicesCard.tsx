@@ -49,7 +49,7 @@ export function KokoPayDevicesCard() {
       ) : list.length === 0 ? (
         <p className="text-xs text-[#555555]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
       ) : (
-        <div className="rounded-container border border-[#E6E6E6] divide-y divide-[#E6E6E6] text-xs">
+        <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-xs">
           {list.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">

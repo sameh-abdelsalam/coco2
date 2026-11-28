@@ -36,7 +36,7 @@
 /* -------------------------------------------------------------------------
    THEME PALETTE: HIGH-CONTRAST GLOBAL COLOR SYSTEM & DESIGN TOKENS
    Main background: #FFFFFF | Primary surfaces: #FFFFFF | Secondary surfaces: #EAF7F0
-   Primary borders: #E6E6E6 | Strong borders: #CCCCCC
+   Primary borders: #C8C8C8 | Strong borders: #A8A8A8
    Primary text: #333333 | Secondary text: #555555 | Muted: #737373
    Brand color: #0F9D58 | Light brand background: #EAF7F0
    ------------------------------------------------------------------------- */
@@ -59,9 +59,9 @@
     --accent-foreground: #0B5E3B;
     --destructive: #EF4444;
     --destructive-foreground: #FFFFFF;
-    --border: #E6E6E6;
-    --border-strong: #CCCCCC;
-    --input: #E6E6E6;
+    --border: #C8C8C8;
+    --border-strong: #A8A8A8;
+    --input: #C8C8C8;
     --ring: #0F9D58;
 
     /* Sidebar Theme */
@@ -187,8 +187,8 @@ h6 {
   --color-canvas: #FFFFFF;
   --color-surface: #FFFFFF;
   --color-surface-secondary: #EAF7F0;
-  --color-border-subtle: #E6E6E6;
-  --color-border-strong: #CCCCCC;
+  --color-border-subtle: #C8C8C8;
+  --color-border-strong: #A8A8A8;
   --color-brand: #0F9D58;
   --color-brand-light: #EAF7F0;
   --color-text-primary: #333333;

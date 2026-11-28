@@ -51,7 +51,7 @@ export const RecoveryMessagesCard: React.FC = () => {
   };
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#25D366] flex items-center justify-center shrink-0">
           <SiWhatsapp className="w-4 h-4" />
@@ -77,14 +77,14 @@ export const RecoveryMessagesCard: React.FC = () => {
         disabled={!whatsappConnected}
         label="تشغيل الرسائل"
         description="تُرسل الرسالتان تلقائيًا لكل سلة متروكة بحسب التوقيت المحدد."
-        className="p-3 rounded-container bg-[#F4FBF7] border border-[#E6E6E6]"
+        className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
       />
 
       {(['first', 'second'] as const).map((which) => {
         const m = draft[which];
         const isSecond = which === 'second';
         return (
-          <div key={which} className="rounded-container border border-[#E6E6E6] p-3 space-y-3">
+          <div key={which} className="rounded-container border border-[#C8C8C8] p-3 space-y-3">
             <h3 className="text-xs font-bold text-[#333333] flex items-center gap-1.5 pb-1.5 border-b border-[#0F9D58]/30">
               <MessageSquareText className="w-4 h-4 text-[#0F9D58]" />
               {isSecond ? 'الرسالة الثانية' : 'الرسالة الأولى'}
@@ -129,7 +129,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                   disabled={!whatsappConnected}
                   label="إرسال كود خصم مع الرسالة الثانية"
                   description="عند تشغيله تختار كودًا من أكواد الخصم، وتُعدَّل الرسالة تلقائيًا لتخبر العميل بالخصم وقيمته."
-                  className="p-3 rounded-container bg-[#F4FBF7] border border-[#E6E6E6]"
+                  className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
                 />
                 {draft.sendCoupon && (
                   <div role="radiogroup" aria-label="كود الخصم" className="motion-enter flex flex-wrap gap-1.5">

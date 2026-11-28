@@ -71,7 +71,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
   return (
     <div className="space-y-3 pb-8">
 
-      <section className="motion-enter relative z-20 bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter relative z-20 bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
         <header>
           <h2 className="text-sm sm:text-base font-bold text-[#333333]">القطعة التالفة</h2>
           <p className="text-xs text-[#555555] mt-0.5">اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة.</p>
@@ -92,7 +92,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
                 className={cn(inputCls, 'pr-9', errors.product && '!border-rose-400')}
               />
               {results.length > 0 && (
-                <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#E6E6E6] rounded-container shadow-lg overflow-hidden">
+                <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#C8C8C8] rounded-container shadow-lg overflow-hidden">
                   {results.map((p) => (
                     <li key={p.id}>
                       <button
@@ -130,7 +130,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
         </label>
       </section>
 
-      <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
         <Chips label="المصدر" options={DAMAGE_SOURCES} value={source} onChange={(v) => setSource(v as DamageSource)} />
         <label className="flex flex-col gap-1.5 max-w-2xl">
           <span className="text-xs font-bold text-[#555555]">السبب (اختياري)</span>

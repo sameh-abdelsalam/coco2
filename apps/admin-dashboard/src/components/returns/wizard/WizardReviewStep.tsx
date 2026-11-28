@@ -11,7 +11,7 @@ import { refundChannels } from '@/lib/order-flow/payment-options';
 /** A review block with a button that jumps back to the step that sets it. */
 function Block({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
   return (
-    <div className="rounded-container border border-[#E6E6E6] p-3 space-y-2">
+    <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-[#555555]">{title}</span>
         <button type="button" onClick={onEdit} className="motion-micro inline-flex items-center gap-1 text-[11px] font-bold text-[#0B5E3B] cursor-pointer">

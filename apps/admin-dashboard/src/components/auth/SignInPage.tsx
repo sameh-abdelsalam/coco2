@@ -36,7 +36,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
 
   return (
     <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4">
-      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#E6E6E6] rounded-surface shadow-xs p-6 space-y-4">
+      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-4">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-extrabold">
             <span className="text-[#0F9D58]">كوكو</span> <span className="text-[#333333]">أوردرز</span>

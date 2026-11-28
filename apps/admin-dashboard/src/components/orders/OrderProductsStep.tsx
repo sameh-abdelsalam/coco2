@@ -58,7 +58,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
           className={cn(inputCls, 'pr-9', errors.products && '!border-rose-400')}
         />
         {searchResults.length > 0 && (
-          <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#E6E6E6] rounded-container shadow-lg overflow-hidden">
+          <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#C8C8C8] rounded-container shadow-lg overflow-hidden">
             {searchResults.map((p) => (
               <li key={p.id}>
                 <button
@@ -83,8 +83,8 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
       ) : (
         <div className="space-y-2">
           {lines.map((l, i) => (
-            <div key={i} className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_2fr_1fr_auto_auto_auto] gap-2 sm:gap-3 items-center p-2 rounded-container bg-[#F4FBF7] border border-[#E6E6E6]">
-              <div className="w-10 h-10 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center" aria-hidden="true">
+            <div key={i} className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_2fr_1fr_auto_auto_auto] gap-2 sm:gap-3 items-center p-2 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]">
+              <div className="w-10 h-10 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center" aria-hidden="true">
                 <Package className="w-4 h-4 text-[#737373]" />
               </div>
               <span className="text-xs font-bold text-[#333333]">{l.name}</span>
@@ -105,7 +105,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   type="button"
                   onClick={() => updateLine(i, { quantity: Math.max(1, l.quantity - 1) })}
                   aria-label="تقليل الكمية"
-                  className="motion-micro w-8 h-8 rounded-icon border border-[#E6E6E6] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
+                  className="motion-micro w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -114,7 +114,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   type="button"
                   onClick={() => updateLine(i, { quantity: l.quantity + 1 })}
                   aria-label="زيادة الكمية"
-                  className="motion-micro w-8 h-8 rounded-icon border border-[#E6E6E6] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
+                  className="motion-micro w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
