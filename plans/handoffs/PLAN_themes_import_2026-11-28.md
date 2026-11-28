@@ -1,6 +1,6 @@
 # Plan: ready themes in the merchant's hands (2026-11-28)
 
-> **Status:** In progress (Claude Code, branch `local/backend`). Owner: continue without asking.
+> **Status:** Paused 2026-11-28 by the owner (shipping first). Waiting for the yes to copy the themes CSS and images.
 > Follows the themes core (`PLAN_carts_ads_2026-11-28.md`, phase T, done).
 
 ## Goal
