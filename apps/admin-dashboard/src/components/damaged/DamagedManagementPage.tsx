@@ -172,7 +172,7 @@ export const DamagedManagementPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-1.5 align-middle text-[#333333]">
                         {sourceLabel(d.source)}
-                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block text-[11.5px] mt-0.5" />}
+                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block mx-auto text-[11.5px] mt-0.5" />}
                       </td>
                       <td className="py-3 px-1 align-middle">
                         <AccordionCell open={isOpen(d.id, 'status')} onClick={() => toggle(d.id, 'status')} title="تغيير الحالة">
