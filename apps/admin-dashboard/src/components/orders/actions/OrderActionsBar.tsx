@@ -51,7 +51,7 @@ export function OrderActionsBar({ order, group, title, inline }: { order: FullOr
       )}
       </div>
       {blockedReasons.map((r) => (
-        <p key={r} className={cn('text-[12.5px] text-amber-700', inline ? 'text-right' : 'text-center')}>
+        <p key={r} className={cn('text-[11px] text-amber-700', inline ? 'text-right' : 'text-center')}>
           {r}
         </p>
       ))}

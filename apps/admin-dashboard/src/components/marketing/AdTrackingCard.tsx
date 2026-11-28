@@ -21,7 +21,7 @@ export const AdTrackingCard: React.FC = () => {
 
         <div className="flex items-center gap-2 bg-[#EBF7EE] border border-[#BCE4C7] px-3.5 py-1.5 rounded-full self-start sm:self-auto">
           <Activity className="w-3.5 h-3.5 text-[#0F9D58]" />
-          <span className="text-[12.5px] font-bold text-[#0B5E3B]">
+          <span className="text-[11px] font-bold text-[#0B5E3B]">
             معدل المطابقة (EMQ): 9.4 / 10
           </span>
         </div>
@@ -33,7 +33,7 @@ export const AdTrackingCard: React.FC = () => {
         <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#0F9D58] transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-900">ميتا (Meta & IG)</span>
-            <span className="text-[11.5px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
+            <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
               نشط CAPI
             </span>
           </div>
@@ -56,7 +56,7 @@ export const AdTrackingCard: React.FC = () => {
         <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#0F9D58] transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-900">تيك توك (TikTok)</span>
-            <span className="text-[11.5px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
+            <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
               Events API
             </span>
           </div>
@@ -79,7 +79,7 @@ export const AdTrackingCard: React.FC = () => {
         <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#0F9D58] transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-900">إعلانات جوجل</span>
-            <span className="text-[11.5px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
+            <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
               Enhanced V2
             </span>
           </div>
@@ -99,7 +99,7 @@ export const AdTrackingCard: React.FC = () => {
         <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#0F9D58] transition-all">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-900">سناب شات</span>
-            <span className="text-[11.5px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
+            <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
               CAPI Live
             </span>
           </div>

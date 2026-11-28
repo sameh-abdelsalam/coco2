@@ -55,7 +55,7 @@ export type FieldErrors = Record<string, string>;
  */
 export const FieldError: React.FC<{ message?: string; className?: string }> = ({ message, className }) =>
   message ? (
-    <span role="alert" data-field-error className={cn('motion-enter flex flex-col text-[12.5px] font-bold text-rose-600 leading-relaxed', className)}>
+    <span role="alert" data-field-error className={cn('motion-enter flex flex-col text-[11px] font-bold text-rose-600 leading-relaxed', className)}>
       {message.split('\n').map((line) => (
         <span key={line}>{line}</span>
       ))}
@@ -137,7 +137,7 @@ export const Field: React.FC<{ label: string; hint?: string; error?: string; chi
   <label className={cn('flex flex-col gap-1.5', error && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}>
     <span className="text-xs font-bold text-[#555555]">{label}</span>
     {children}
-    {hint && <span className="text-[12.5px] text-[#737373]">{hint}</span>}
+    {hint && <span className="text-[11px] text-[#737373]">{hint}</span>}
     <FieldError message={error} />
   </label>
 );
@@ -164,6 +164,6 @@ export const UnitInput: React.FC<{
       aria-label={label}
       className={compact ? cn(smallInputCls, 'pl-11') : cn(inputCls, 'pl-12')}
     />
-    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#555555]', compact ? 'left-2.5 text-[12.5px]' : 'left-3 text-xs')}>{unit}</span>
+    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#555555]', compact ? 'left-2.5 text-[11px]' : 'left-3 text-xs')}>{unit}</span>
   </div>
 );

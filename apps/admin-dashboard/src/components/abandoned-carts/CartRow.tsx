@@ -79,7 +79,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
       <AccordionRow open={expanded} colSpan={8} className="bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]">
         <div className="w-0 min-w-full">
           <div className="motion-enter w-full text-xs text-center">
-            <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
+            <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
               {['المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي'].map((h) => (
                 <span key={h}>{h}</span>
               ))}

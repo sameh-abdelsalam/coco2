@@ -42,7 +42,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
           <ProductThumb src={p.image} alt={p.name} />
         </td>
         <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{p.name}<RecordNo number={p.number} /></td>
-        <td className="py-3 px-1.5 align-middle font-mono text-[12.5px] text-[#555555] whitespace-nowrap">{p.code}</td>
+        <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#555555] whitespace-nowrap">{p.code}</td>
         <td className="py-3 px-1.5 align-middle text-[#333333]">{p.category}</td>
         <td className="py-3 px-1.5 align-middle whitespace-nowrap"><PriceCell p={p} /></td>
         <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', STOCK_TEXT_COLOR[status])}>
@@ -98,7 +98,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           <div className="motion-enter w-full text-xs text-center">
-            <div className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
+            <div className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
               {['الصورة', 'المتغير', 'الكود (SKU)', 'سعر البيع', 'سعر الشراء', 'المخزون'].map((h) => (
                 <span key={h} className="whitespace-nowrap">{h}</span>
               ))}
@@ -109,7 +109,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
                 <div key={x.id} className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#0F9D58]/15 last:border-b-0">
                   <ProductThumb src={x.image ?? p.image} alt={x.name} />
                   <VariantTag name={x.name} />
-                  <span className="font-mono text-[12.5px] text-[#555555] break-all">{x.sku}</span>
+                  <span className="font-mono text-[11px] text-[#555555] break-all">{x.sku}</span>
                   <span className="font-bold text-[#333333] whitespace-nowrap">{money(x.price)}</span>
                   <span className="font-bold text-[#555555] whitespace-nowrap">{x.costPrice !== undefined ? money(x.costPrice) : "غير مسجل"}</span>
                   <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[vs])}>

@@ -26,14 +26,14 @@ const PriceInputs: React.FC<{ value: ShippingPrices; onChange: (v: ShippingPrice
   <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
     {PRICE_FIELDS.map((f) => (
       <label key={f.key} className="flex flex-col gap-1">
-        {withHints && <span className="text-[12.5px] font-bold text-[#555555]">{f.label}</span>}
+        {withHints && <span className="text-[11px] font-bold text-[#555555]">{f.label}</span>}
         <MoneyInput
           value={value[f.key]}
           onChange={(v) => onChange({ ...value, [f.key]: v })}
           label={`${labelPrefix}: ${f.label}`}
           placeholder={inherit?.[f.key] !== undefined ? String(inherit[f.key]) : f.key === 'cost' && value.price !== undefined ? String(value.price) : '0'}
         />
-        {withHints && <span className="text-[11.5px] text-[#737373]">{f.hint}</span>}
+        {withHints && <span className="text-[10px] text-[#737373]">{f.hint}</span>}
       </label>
     ))}
   </div>
@@ -112,7 +112,7 @@ export const ShippingPricingSection: React.FC<{
       <div className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 space-y-3">
         <div className="pb-1.5 border-b border-[#0F9D58]/30">
           <span className="block text-xs font-bold text-[#333333]">املأ الكل مرة واحدة</span>
-          <span className="block text-[12.5px] text-[#737373] mt-0.5">إذا كانت الأسعار واحدة في كل المحافظات فاكتبها هنا مرة واحدة، ثم عدّل المختلف فقط.</span>
+          <span className="block text-[11px] text-[#737373] mt-0.5">إذا كانت الأسعار واحدة في كل المحافظات فاكتبها هنا مرة واحدة، ثم عدّل المختلف فقط.</span>
         </div>
         <PriceInputs value={bulk} onChange={setBulk} labelPrefix="الملء الجماعي" withHints />
         <div className="flex flex-wrap items-center gap-1.5">

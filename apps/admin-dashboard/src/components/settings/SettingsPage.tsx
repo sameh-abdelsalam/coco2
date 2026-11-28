@@ -105,7 +105,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#0F9D58]' : 'text-[#555555]')} />
               <span className="min-w-0">
                 <span className="block text-sm font-bold whitespace-nowrap">{t.label}</span>
-                <span className="hidden lg:block text-[12.5px] text-[#737373] mt-0.5">{t.hint}</span>
+                <span className="hidden lg:block text-[11px] text-[#737373] mt-0.5">{t.hint}</span>
               </span>
             </button>
           );

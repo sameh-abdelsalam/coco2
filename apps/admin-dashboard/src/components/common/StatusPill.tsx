@@ -6,7 +6,7 @@ export function StatusPill({ ok, okText, badText }: { ok: boolean; okText: strin
   return (
     <span
       className={cn(
-        'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[12.5px] font-bold',
+        'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold',
         ok ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]',
       )}
     >

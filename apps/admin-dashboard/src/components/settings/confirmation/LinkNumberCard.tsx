@@ -64,14 +64,14 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
     <SiWhatsapp className="w-4 h-4" />
     {wa.linked ? 'اربط رقمًا آخر' : 'اربط الرقم'}
   </button>
-  {!c.numberAge && <p className="text-[12.5px] text-[#737373] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
+  {!c.numberAge && <p className="text-[11px] text-[#737373] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
 
   <Box
     title="صحة الرقم"
     hint="نراقب رقمك ونوقف الإرسال إذا حدث أي خلل."
     icon={<ShieldCheck className="w-4 h-4 text-[#0F9D58] shrink-0 mt-0.5" />}
     aside={
-      <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[12.5px] font-bold', connected ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+      <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold', connected ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
         {connected ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
         {connected ? 'مربوط' : wa.linked ? 'مربوط وغير متصل' : 'غير مربوط'}
       </span>

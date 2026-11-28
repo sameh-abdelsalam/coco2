@@ -13,7 +13,7 @@ export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; no
   return (
     <div className="motion-enter w-full text-xs text-center">
       {/* Same layout as the other accordions: labels on top, values below, spread over the full width */}
-      <div className={`${GRID} text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30`}>
+      <div className={`${GRID} text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30`}>
         {PRODUCT_COLUMNS.map((h) => (
           <span key={h} className="whitespace-nowrap">{h}</span>
         ))}
@@ -37,7 +37,7 @@ export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; no
       {!order.items?.length && <p className="py-2 text-[#737373]">لا توجد تفاصيل منتجات</p>}
       {/* Notes sit under the product list, not inside its grid */}
       <div className={notesRight ? 'mt-3 text-right' : 'mt-3'}>
-        <span className="block text-[12.5px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#0F9D58]/30">ملاحظات الطلب</span>
+        <span className="block text-[11px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#0F9D58]/30">ملاحظات الطلب</span>
         <p className="mt-0.5 font-bold text-[#333333] whitespace-pre-line break-words">
           {order.notes || <span className="font-normal text-[#737373]">لا توجد ملاحظات</span>}
         </p>

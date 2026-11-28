@@ -54,7 +54,7 @@ export function OrderRow({
 
       <td className="py-3 px-1 text-center align-middle">
         <div className="flex items-center justify-center gap-1 mx-auto">
-          <span className="font-bold text-[#333333] font-mono text-[12.5px]">{order.orderNumber}</span>
+          <span className="font-bold text-[#333333] font-mono text-[11px]">{order.orderNumber}</span>
           <button
             onClick={onCopyNumber}
             title="نسخ رقم الطلب"
@@ -63,7 +63,7 @@ export function OrderRow({
             {copied ? <Check className="w-3 h-3 text-[#0F9D58]" /> : <Copy className="w-3 h-3" />}
           </button>
         </div>
-        <span className="text-[11.5px] text-[#555555] block text-center">{order.date}</span>
+        <span className="text-[10px] text-[#555555] block text-center">{order.date}</span>
       </td>
 
       <td className="py-3 px-1 text-center align-middle">
@@ -108,7 +108,7 @@ export function OrderRow({
         <AccordionCell open={isOpen('payment')} onClick={() => onTogglePanel('payment')} controls={detailsId} title="تغيير حالة الدفع" className="px-1" chevronInside>
           <span className="inline-flex flex-col items-center leading-tight">
             <StableBadge label={payment.label} labels={PAYMENT_LABELS} colorClass={textColorOf(payment.solid)} chevron open={isOpen('payment')} singleLine />
-            <span className="text-[11.5px] text-[#737373] mt-0.5">{paymentMethodLabel(order)}</span>
+            <span className="text-[10px] text-[#737373] mt-0.5">{paymentMethodLabel(order)}</span>
           </span>
         </AccordionCell>
       </td>

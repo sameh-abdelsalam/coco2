@@ -14,7 +14,7 @@ function Block({ title, onEdit, children }: { title: string; onEdit: () => void;
     <div className="rounded-container border border-[#E6E6E6] p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-[#555555]">{title}</span>
-        <button type="button" onClick={onEdit} className="motion-micro inline-flex items-center gap-1 text-[12.5px] font-bold text-[#0B5E3B] cursor-pointer">
+        <button type="button" onClick={onEdit} className="motion-micro inline-flex items-center gap-1 text-[11px] font-bold text-[#0B5E3B] cursor-pointer">
           <Pencil className="w-3 h-3" />
           تعديل
         </button>

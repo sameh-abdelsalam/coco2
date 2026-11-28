@@ -24,7 +24,7 @@ export function OrderPeriodPanel({
 }) {
   return (
     <>
-      <span className="text-[12.5px] font-bold text-[#555555] ml-1">تحديد الفترة:</span>
+      <span className="text-[11px] font-bold text-[#555555] ml-1">تحديد الفترة:</span>
       {PERIOD_PRESETS.map((preset) => (
         <button key={preset.id} type="button" onClick={() => onPreset(preset.id)} className={chipClass(period === preset.id)}>
           {preset.label}

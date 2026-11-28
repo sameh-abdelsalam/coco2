@@ -65,7 +65,7 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
       <header className="p-4 border-b border-[#E6E6E6] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">{rule.label}</h3>
-          {order && <p className="text-[12.5px] text-[#555555] font-mono">{order.orderNumber}</p>}
+          {order && <p className="text-[11px] text-[#555555] font-mono">{order.orderNumber}</p>}
         </div>
         <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center text-[#333333] cursor-pointer">
           <X className="w-4 h-4" />

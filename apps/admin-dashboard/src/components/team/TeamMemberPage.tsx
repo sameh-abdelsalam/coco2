@@ -148,7 +148,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                   )}
                 >
                   <span className="block text-sm font-bold text-[#333333]">{r.label}</span>
-                  <span className="block text-[12.5px] text-[#555555] mt-0.5">{r.hint}</span>
+                  <span className="block text-[11px] text-[#555555] mt-0.5">{r.hint}</span>
                 </button>
               ))}
             </div>
@@ -163,8 +163,8 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                 ))}
               </div>
             ))}
-            {errors.permissions && <p data-field-error className="text-[12.5px] text-rose-600">{errors.permissions}</p>}
-            <p className="text-[12.5px] text-[#737373]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
+            {errors.permissions && <p data-field-error className="text-[11px] text-rose-600">{errors.permissions}</p>}
+            <p className="text-[11px] text-[#737373]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
           </div>
         )}
       </Step>

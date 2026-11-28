@@ -33,7 +33,7 @@ export function IphoneReadinessCard({ t, set, storeLink }: TrackingCardProps & {
           className={switchBox}
         />
       </div>
-      <p className="flex items-center gap-1.5 text-[12.5px] text-[#737373]">
+      <p className="flex items-center gap-1.5 text-[11px] text-[#737373]">
         <Smartphone className="w-3.5 h-3.5" />
         الخطوتان تتمّان في حسابك على ميتا، وهذه المفاتيح للتذكير ومتابعة الجاهزية فقط.
       </p>

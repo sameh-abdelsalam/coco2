@@ -69,7 +69,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
               <button
                 type="button"
                 onClick={() => setStopping(k)}
-                className="motion-micro h-7 px-2.5 rounded-control border border-rose-200 bg-white text-rose-600 text-[12.5px] font-bold cursor-pointer"
+                className="motion-micro h-7 px-2.5 rounded-control border border-rose-200 bg-white text-rose-600 text-[11px] font-bold cursor-pointer"
               >
                 إيقاف
               </button>

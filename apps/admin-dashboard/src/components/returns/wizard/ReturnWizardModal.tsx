@@ -42,7 +42,7 @@ function StepIndicator({ w }: { w: ReturnWizard }) {
               >
                 {done ? <Check className="w-3.5 h-3.5" /> : i + 1}
               </span>
-              <span className={cn('text-[11.5px] font-bold truncate max-w-full', current ? 'text-[#333333]' : 'text-[#737373]')}>{s.label}</span>
+              <span className={cn('text-[10px] font-bold truncate max-w-full', current ? 'text-[#333333]' : 'text-[#737373]')}>{s.label}</span>
             </button>
           </li>
         );

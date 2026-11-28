@@ -32,7 +32,7 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
         <Separator orientation="vertical" className="md:hidden h-6 bg-[#E6E6E6]" />
         <div className="flex flex-col justify-center text-right">
           <h1 className="text-sm sm:text-base font-bold text-[#333333] leading-tight">{meta.title}</h1>
-          <p className="text-[12.5px] text-[#555555] leading-tight truncate max-w-[220px] lg:max-w-md hidden md:block mt-0.5">{meta.description}</p>
+          <p className="text-[11px] text-[#555555] leading-tight truncate max-w-[220px] lg:max-w-md hidden md:block mt-0.5">{meta.description}</p>
         </div>
       </div>
 

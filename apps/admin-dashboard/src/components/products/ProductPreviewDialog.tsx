@@ -54,7 +54,7 @@ export const ProductPreviewDialog: React.FC<{ product: Product | null; onClose: 
               {shown.variants.map((x) => (
                 <div key={x.id} className="flex items-center justify-between gap-3 px-3 py-2">
                   <VariantTag name={x.name} />
-                  <span className="font-mono text-[12.5px] text-[#555555]">{x.sku}</span>
+                  <span className="font-mono text-[11px] text-[#555555]">{x.sku}</span>
                   <span className="font-bold text-[#333333]">{money(x.price)}</span>
                   <span className={cn('font-bold', STOCK_TEXT_COLOR[stockStatusOf(x.stock)])}>{x.stock}</span>
                 </div>

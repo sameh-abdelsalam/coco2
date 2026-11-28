@@ -20,7 +20,7 @@ export function OrderSummary({ w }: { w: ReturnWizard }) {
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#F4FBF7] border border-[#E6E6E6] p-3">
       {cells.map(([l, v]) => (
         <div key={l}>
-          <span className="block text-[12.5px] text-[#555555] pb-1 mb-1 border-b border-[#0F9D58]/20">{l}</span>
+          <span className="block text-[11px] text-[#555555] pb-1 mb-1 border-b border-[#0F9D58]/20">{l}</span>
           <span className="font-bold text-[#333333]">{v}</span>
         </div>
       ))}

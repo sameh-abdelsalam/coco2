@@ -50,7 +50,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
       <header className="p-4 border-b border-[#E6E6E6] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">تسليم لشركة الشحن</h3>
-          <p className="text-[12.5px] text-[#555555]">
+          <p className="text-[11px] text-[#555555]">
             {ready.length} من {orders.length} طلب جاهز للشحن
           </p>
         </div>

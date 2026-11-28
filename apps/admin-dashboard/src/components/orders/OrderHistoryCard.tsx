@@ -38,7 +38,7 @@ export function OrderHistoryCard({ order }: { order: FullOrder }) {
             </span>
             <div className="pr-4">
               <p className="text-xs font-bold text-[#333333]">{e.text}</p>
-              <p className="text-[12.5px] text-[#737373]">{when(e)}</p>
+              <p className="text-[11px] text-[#737373]">{when(e)}</p>
             </div>
           </li>
         );

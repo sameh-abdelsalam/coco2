@@ -37,7 +37,7 @@ export function StableBadge({
       />
     );
   return (
-    <span className={cn('inline-grid text-center leading-tight', singleLine ? 'text-[11.5px]' : 'max-w-[9rem] text-xs font-bold', colorClass ?? 'text-[#333333]')}>
+    <span className={cn('inline-grid text-center leading-tight', singleLine ? 'text-[10px]' : 'max-w-[9rem] text-xs font-bold', colorClass ?? 'text-[#333333]')}>
       {labels.map((l) => (
         <span key={l} aria-hidden="true" className={cn('invisible [grid-area:1/1] inline-flex items-center justify-center gap-1', singleLine ? 'whitespace-nowrap' : 'whitespace-normal')}>
           {l}

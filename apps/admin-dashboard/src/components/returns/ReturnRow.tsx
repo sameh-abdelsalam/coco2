@@ -41,19 +41,19 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.orderNumber}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[12.5px] text-[#333333] whitespace-nowrap">
+        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#333333] whitespace-nowrap">
           <OrderLink orderNumber={c.orderNumber} />
-          {c.number && <div className="font-normal text-[11.5px] text-[#737373]">{c.number}</div>}
+          {c.number && <div className="font-normal text-[10px] text-[#737373]">{c.number}</div>}
         </td>
         <td className="py-3 px-1.5 align-middle">
           <span className="block font-bold text-[#333333]">{c.customerName}</span>
-          <span className="block text-[11.5px] text-[#555555] mt-0.5">{dateLabel(c.date)}</span>
+          <span className="block text-[10px] text-[#555555] mt-0.5">{dateLabel(c.date)}</span>
         </td>
         <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{typeLabel(c.type)}</td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <AccordionCell open={isOpen('items')} onClick={() => onToggle('items')} title="عرض القطع">
             <span className="font-bold text-[#333333]">{pieces} قطعة</span>
-            {damaged > 0 && <span className="text-[11.5px] font-bold text-rose-600">({damaged} تالف)</span>}
+            {damaged > 0 && <span className="text-[10px] font-bold text-rose-600">({damaged} تالف)</span>}
           </AccordionCell>
         </td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
@@ -94,7 +94,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         <div className="w-0 min-w-full">
           {openPanel === 'items' && (
             <div className="motion-enter w-full text-xs text-center">
-              <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
+              <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
                 {['المنتج', 'المتغير', 'الكمية', 'السعر', 'الحالة'].map((h) => (
                   <span key={h}>{h}</span>
                 ))}
@@ -159,7 +159,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
               {c.moneyStatus === 'carried_forward' && (
                 <span className="text-[#555555]">{c.carriedToOrder ? `أُضيف على الطلب ${c.carriedToOrder}` : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
               )}
-              <span className="basis-full text-[12.5px] text-[#737373]">{c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}</span>
+              <span className="basis-full text-[11px] text-[#737373]">{c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}</span>
             </div>
           )}
           {openPanel === 'status' && (

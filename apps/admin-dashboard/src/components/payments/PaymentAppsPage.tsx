@@ -85,11 +85,11 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-[#333333]">{app.name}</h3>
-            {app.number && <span dir="ltr" className="font-mono text-[11.5px] text-[#737373]">{app.number}</span>}
+            {app.number && <span dir="ltr" className="font-mono text-[10px] text-[#737373]">{app.number}</span>}
             {app.installed && !installing && (
               <span
                 className={cn(
-                  'shrink-0 px-2 py-0.5 rounded-badge text-[12.5px] font-bold',
+                  'shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold',
                   app.enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]',
                 )}
               >
@@ -104,7 +104,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
       <div className="mt-auto">
         {installing ? (
           <div className="space-y-1.5" role="status" aria-live="polite">
-            <div className="flex items-center justify-between text-[12.5px] font-bold text-[#0B5E3B]">
+            <div className="flex items-center justify-between text-[11px] font-bold text-[#0B5E3B]">
               <span>{stepLabel}</span>
               <span>{Math.round(progress! * 100)}%</span>
             </div>

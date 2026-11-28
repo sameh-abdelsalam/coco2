@@ -19,7 +19,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
   const full = w.lines.every((l) => l.include && l.quantity === l.ordered);
   return (
     <div className="space-y-2">
-      {refusal && <p className="text-[12.5px] text-[#555555]">في رفض الاستلام يرجع الطلب كله. حدد حالة كل قطعة فقط.</p>}
+      {refusal && <p className="text-[11px] text-[#555555]">في رفض الاستلام يرجع الطلب كله. حدد حالة كل قطعة فقط.</p>}
       {w.type === 'return' && !w.existing && (
         <Chips
           label="نوع المرتجع"
@@ -76,16 +76,16 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
           </div>
           {exchange && l.include && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
-              <span className="text-[12.5px] font-bold text-[#555555] shrink-0">يُرسل بدلًا منها</span>
+              <span className="text-[11px] font-bold text-[#555555] shrink-0">يُرسل بدلًا منها</span>
               <ReplacementPicker value={`${l.newName}${l.newVariant ? ` - ${l.newVariant}` : ''}`} onPick={(p) => w.updateLine(i, { newName: p.name, newVariant: p.variant, newPrice: p.price })} />
-              <span className={cn('text-[12.5px] font-bold shrink-0', l.newPrice > l.unitPrice ? 'text-amber-700' : l.newPrice < l.unitPrice ? 'text-[#0B5E3B]' : 'text-[#555555]')}>
+              <span className={cn('text-[11px] font-bold shrink-0', l.newPrice > l.unitPrice ? 'text-amber-700' : l.newPrice < l.unitPrice ? 'text-[#0B5E3B]' : 'text-[#555555]')}>
                 {l.newPrice === l.unitPrice ? 'نفس السعر' : l.newPrice > l.unitPrice ? `أغلى بمبلغ ${formatMoney((l.newPrice - l.unitPrice) * l.quantity)}` : `أرخص بمبلغ ${formatMoney((l.unitPrice - l.newPrice) * l.quantity)}`}
               </span>
             </div>
           )}
         </div>
       ))}
-      {exchange && <p className="text-[12.5px] text-[#737373]">عند الحفظ يُنشأ طلب جديد بالقطع البديلة لنفس العميل والعنوان، وتُحجز من المخزون.</p>}
+      {exchange && <p className="text-[11px] text-[#737373]">عند الحفظ يُنشأ طلب جديد بالقطع البديلة لنفس العميل والعنوان، وتُحجز من المخزون.</p>}
       <FieldError message={w.errors.items} />
     </div>
   );

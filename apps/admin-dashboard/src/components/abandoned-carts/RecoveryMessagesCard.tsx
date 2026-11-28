@@ -112,7 +112,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                   placeholder={isSecond ? DEFAULT_SECOND : DEFAULT_FIRST}
                   className={textareaCls}
                 />
-                <span className="text-[12.5px] text-[#737373]">
+                <span className="text-[11px] text-[#737373]">
                   {isSecond
                     ? 'يُضاف سطر الخصم تلقائيًا في نهاية النص، فلا داعي لكتابة {coupon}. '
                     : 'اتركه فارغًا لاستخدام النص الجاهز. '}

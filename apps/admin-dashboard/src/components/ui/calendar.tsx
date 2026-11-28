@@ -29,7 +29,7 @@ function Calendar({
         button_next: "h-7 w-7 bg-transparent p-0 opacity-70 hover:opacity-100 rounded-icon hover:bg-[#EAF7F0] text-[#333333] flex items-center justify-center transition cursor-pointer absolute right-1",
         month_grid: "w-full border-collapse space-y-1",
         weekdays: "flex",
-        weekday: "text-[#555555] rounded-icon w-8 font-normal text-[12.5px] text-center",
+        weekday: "text-[#555555] rounded-icon w-8 font-normal text-[11px] text-center",
         week: "flex w-full mt-1.5",
         weeks: "space-y-1",
         day: "relative p-0 text-center text-xs focus-within:relative focus-within:z-20",

@@ -114,12 +114,12 @@ function Editor({ k, title, hint, reply, value, onChange, storeName, order }: { 
           <textarea ref={ref} value={text} onChange={(e) => onChange(e.target.value === DEFAULT_MESSAGES[k] ? '' : e.target.value)} rows={k === 'message' ? 14 : 5} className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')} />
           <div className="flex flex-wrap gap-1.5">
             {PLACEHOLDERS.map((p) => (
-              <button key={p.token} type="button" onClick={() => insert(p.token)} className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#E6E6E6] text-[12.5px] font-bold text-[#555555] hover:text-[#0B5E3B] cursor-pointer">
+              <button key={p.token} type="button" onClick={() => insert(p.token)} className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#E6E6E6] text-[11px] font-bold text-[#555555] hover:text-[#0B5E3B] cursor-pointer">
                 {p.label}
               </button>
             ))}
           </div>
-          <span className="block text-[12.5px] text-[#737373]">النص بين نجمتين يظهر عريضًا في واتساب، مثل *الإجمالي*.</span>
+          <span className="block text-[11px] text-[#737373]">النص بين نجمتين يظهر عريضًا في واتساب، مثل *الإجمالي*.</span>
         </div>
         <Preview k={k} reply={reply} text={renderMessage(text, storeName, order)} />
       </div>

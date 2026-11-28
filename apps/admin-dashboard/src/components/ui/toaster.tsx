@@ -141,7 +141,7 @@ function ToastCard({ toast: t, index, open, offset, frontHeight, onMeasure }: { 
         <div className="min-w-0 flex-1 text-right">
           <p className="text-sm font-bold text-white leading-snug">
             {t.title}
-            {t.count > 1 && <span className="mr-1.5 px-1.5 py-0.5 rounded-badge bg-white text-[12.5px] text-[#333333] align-middle">{t.count}</span>}
+            {t.count > 1 && <span className="mr-1.5 px-1.5 py-0.5 rounded-badge bg-white text-[11px] text-[#333333] align-middle">{t.count}</span>}
           </p>
           {t.description && <p className="mt-0.5 text-xs text-white/90 leading-relaxed">{t.description}</p>}
           {t.action && (

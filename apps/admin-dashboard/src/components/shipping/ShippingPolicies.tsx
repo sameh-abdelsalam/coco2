@@ -39,7 +39,7 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
   <div className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 space-y-2">
     <div className="pb-1.5 border-b border-[#0F9D58]/30">
       <span className="block text-xs font-bold text-[#333333]">{title}</span>
-      <span className="block text-[12.5px] text-[#737373] mt-0.5">{hint}</span>
+      <span className="block text-[11px] text-[#737373] mt-0.5">{hint}</span>
     </div>
     <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-1.5">
       {RULES.map((r) => (
@@ -78,12 +78,12 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold text-[#555555]">شحن مجاني إذا بلغ الطلب</span>
           <MoneyInput value={value.freeShippingFrom} onChange={(v) => set({ freeShippingFrom: v })} label="شحن مجاني إذا بلغ الطلب" />
-          <span className="text-[12.5px] text-[#737373]">يُطبّق في المتجر الإلكتروني عندما تكون هذه الطريقة هي الافتراضية.</span>
+          <span className="text-[11px] text-[#737373]">يُطبّق في المتجر الإلكتروني عندما تكون هذه الطريقة هي الافتراضية.</span>
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold text-[#555555]">رسوم التحصيل عند الاستلام</span>
           <MoneyInput value={value.codFee} onChange={(v) => set({ codFee: v })} label="رسوم التحصيل عند الاستلام" />
-          <span className="text-[12.5px] text-[#737373]">تُضاف إلى الطلب إذا اختار العميل الدفع عند الاستلام.</span>
+          <span className="text-[11px] text-[#737373]">تُضاف إلى الطلب إذا اختار العميل الدفع عند الاستلام.</span>
         </label>
       </div>
 

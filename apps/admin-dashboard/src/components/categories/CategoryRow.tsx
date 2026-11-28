@@ -51,7 +51,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
         <Thumb src={c.image} alt={c.name} />
       </td>
       <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{c.name}<RecordNo number={c.number} /></td>
-      <td className="py-3 px-1.5 align-middle font-mono text-[12.5px] text-[#555555] whitespace-nowrap" dir="ltr">
+      <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#555555] whitespace-nowrap" dir="ltr">
         /{c.slug}
       </td>
       <td className="py-3 px-1 align-middle whitespace-nowrap">
@@ -109,7 +109,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
             <p className="py-2 text-[#737373]">لا توجد منتجات في هذه الفئة.</p>
           ) : (
             <>
-              <div className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
+              <div className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
                 {['الصورة', 'المنتج', 'كود المنتج', 'سعر البيع', 'المخزون'].map((h) => (
                   <span key={h} className="whitespace-nowrap">{h}</span>
                 ))}
@@ -121,7 +121,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
                   <div key={p.id} className="grid grid-cols-[4rem_2fr_1.5fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#0F9D58]/15 last:border-b-0">
                     <Thumb src={p.image} alt={p.name} />
                     <span className="font-bold text-[#333333]">{p.name}</span>
-                    <span className="font-mono text-[12.5px] text-[#555555] break-all">{p.code}</span>
+                    <span className="font-mono text-[11px] text-[#555555] break-all">{p.code}</span>
                     <span className="font-bold text-[#333333] whitespace-nowrap">{priceLabel(p)}</span>
                     <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[ss])}>{ss === 'out_of_stock' ? 'نفد' : st}</span>
                   </div>

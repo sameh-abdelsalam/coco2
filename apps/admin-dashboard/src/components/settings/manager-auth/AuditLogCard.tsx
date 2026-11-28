@@ -76,10 +76,10 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
                 <td className="px-2 py-2.5 whitespace-nowrap" dir="ltr">{format(new Date(e.createdAt), 'yyyy/MM/dd HH:mm')}</td>
                 <td className="px-2 py-2.5">{e.actorName || '-'}</td>
                 <td className="px-2 py-2.5">{e.actionLabel || e.action}</td>
-                <td className="px-2 py-2.5 font-mono text-[12.5px] text-[#555555] break-all" dir="ltr">{e.entityId ? e.entityId.slice(0, 8) : '-'}</td>
+                <td className="px-2 py-2.5 font-mono text-[11px] text-[#555555] break-all" dir="ltr">{e.entityId ? e.entityId.slice(0, 8) : '-'}</td>
                 <td className="px-2 py-2.5">
                   <span className={`font-bold ${RESULT_TONE[e.result]}`}>{RESULT_LABELS[e.result]}</span>
-                  {REASON_LABELS[e.reason] && <span className="block text-[12.5px] text-[#737373]">{REASON_LABELS[e.reason]}</span>}
+                  {REASON_LABELS[e.reason] && <span className="block text-[11px] text-[#737373]">{REASON_LABELS[e.reason]}</span>}
                 </td>
                 <td className="px-2 py-2.5">{e.managerName || '-'}</td>
               </tr>

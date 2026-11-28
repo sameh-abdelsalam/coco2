@@ -110,7 +110,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             { label: 'إجمالي الطلب', value: formatMoney(order.total), tone: 'text-[#333333]' },
           ].map((t) => (
             <div key={t.label} className="rounded-container bg-[#F4FBF7] border border-[#E6E6E6] p-3">
-              <span className="block text-[12.5px] text-[#555555]">{t.label}</span>
+              <span className="block text-[11px] text-[#555555]">{t.label}</span>
               <span className={cn('block mt-1 text-sm font-bold', t.tone)}>{t.value}</span>
             </div>
           ))}

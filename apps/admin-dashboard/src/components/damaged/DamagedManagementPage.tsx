@@ -162,7 +162,7 @@ export const DamagedManagementPage: React.FC = () => {
                       <td className="py-3 px-1.5 align-middle">
                         <span className="block font-bold text-[#333333]">{d.productName}</span>
                         <RecordNo number={d.number} />
-                        {d.variant && <span className="block text-[11.5px] text-[#555555] mt-0.5">{d.variant}</span>}
+                        {d.variant && <span className="block text-[10px] text-[#555555] mt-0.5">{d.variant}</span>}
                       </td>
                       <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{d.quantity}</td>
                       <td className="py-3 px-1 align-middle whitespace-nowrap">
@@ -172,7 +172,7 @@ export const DamagedManagementPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-1.5 align-middle text-[#333333]">
                         {sourceLabel(d.source)}
-                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block mx-auto text-[11.5px] mt-0.5" />}
+                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block mx-auto text-[10px] mt-0.5" />}
                       </td>
                       <td className="py-3 px-1 align-middle">
                         <AccordionCell open={isOpen(d.id, 'status')} onClick={() => toggle(d.id, 'status')} title="تغيير الحالة">

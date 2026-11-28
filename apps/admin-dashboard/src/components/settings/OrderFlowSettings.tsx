@@ -39,7 +39,7 @@ export const OrderFlowSettings: React.FC<{
               <input value={String(f.depositValue)} onChange={(e) => setF({ depositValue: Number(integerDigits(e.target.value)) || 0 })} inputMode="numeric" className={inputCls} />
             </Field>
           )}
-          <p className="text-[12.5px] text-[#737373]">يمكن تغيير مبلغ الدفع الجزئي في كل طلب.</p>
+          <p className="text-[11px] text-[#737373]">يمكن تغيير مبلغ الدفع الجزئي في كل طلب.</p>
         </>
       )}
     </SettingsCard>

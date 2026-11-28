@@ -76,7 +76,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
         <div className={balanceCls(w.balance)}>
           {balanceText(w.balance)}
           {w.balance > 0 && w.effShare + w.effSurcharge > 0 && (
-            <span className="block text-[12.5px] font-normal mt-1">
+            <span className="block text-[11px] font-normal mt-1">
               بعد خصم {formatMoney(w.effShare + w.effSurcharge)} {w.effSurcharge > 0 ? '(الشحن والزيادة)' : 'من الشحن'} من {formatMoney(w.effPaid)}
             </span>
           )}
@@ -105,7 +105,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
                   <input value={w.refund.reference} onChange={(e) => w.setRefund({ ...w.refund, reference: e.target.value })} dir="ltr" className={inputCls} />
                 </Field>
               </div>
-              <p className="text-[12.5px] text-[#737373]">يُسجَّل في حساب الطلب أنه رُد للعميل {formatMoney(w.balance)} مرة واحدة.</p>
+              <p className="text-[11px] text-[#737373]">يُسجَّل في حساب الطلب أنه رُد للعميل {formatMoney(w.balance)} مرة واحدة.</p>
             </>
           )}
           <FieldError message={w.saved?.refundError} />

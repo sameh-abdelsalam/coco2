@@ -32,7 +32,7 @@ export function AudiencesCard({ customers }: { customers: Customer[] }) {
         {audiences.map((a) => (
           <div key={a.name} className="rounded-container border border-[#E6E6E6] bg-[#F4FBF7] p-3 space-y-2">
             <span className="block text-sm font-bold text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">{a.name}</span>
-            <span className="block text-[12.5px] text-[#737373]">{a.hint}</span>
+            <span className="block text-[11px] text-[#737373]">{a.hint}</span>
             <button
               type="button"
               onClick={() => downloadAudience(a.list, `${a.file}-${new Date().toISOString().slice(0, 10)}`)}

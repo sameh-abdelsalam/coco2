@@ -41,7 +41,7 @@ export function ShippingBillingSection({
 
       <div className="space-y-2">
         <Chips label="كيف تدفع للشركة؟" options={MODES} value={billing.mode} onChange={(v) => onBilling({ ...billing, mode: v as BillingMode })} />
-        <p className="text-[12.5px] text-[#737373]">{mode.hint}</p>
+        <p className="text-[11px] text-[#737373]">{mode.hint}</p>
       </div>
 
       {billing.mode === 'prepaid' && (
@@ -74,7 +74,7 @@ export function ShippingBillingSection({
         {fees.pickupMode !== 'none' && (
           <MoneyInput className="motion-enter max-w-[12rem]" value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
         )}
-        {fees.pickupMode === 'per_visit' && <p className="text-[12.5px] text-[#737373]">رسوم الزيارة لا تُحسب على طلب بعينه.</p>}
+        {fees.pickupMode === 'per_visit' && <p className="text-[11px] text-[#737373]">رسوم الزيارة لا تُحسب على طلب بعينه.</p>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">

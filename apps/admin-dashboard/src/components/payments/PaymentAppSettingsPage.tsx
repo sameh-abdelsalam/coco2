@@ -66,7 +66,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
-              <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
             </div>

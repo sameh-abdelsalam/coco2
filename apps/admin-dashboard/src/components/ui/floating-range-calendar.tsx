@@ -69,7 +69,7 @@ export function FloatingRangeCalendar({
           className="p-3"
         />
         <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-[#E6E6E6]">
-          <span className="text-[12.5px] text-[#555555]">
+          <span className="text-[11px] text-[#555555]">
             {draft?.from ? formatDateRange(draft, "d MMM yyyy") : "لم يتم التحديد"}
           </span>
           <div className="flex gap-1.5">

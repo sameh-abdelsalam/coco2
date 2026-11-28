@@ -8,7 +8,7 @@ export function CampaignPerformanceCard({ t, orders }: TrackingCardProps & { ord
   return (
     <SettingsCard title="أداء الحملات" hint="ستقارن هنا الإنفاق بالطلبات المؤكدة، وليس بمجرد الطلبات التي قد تُلغى لاحقًا.">
       <div className="rounded-container border border-[#E6E6E6] overflow-hidden">
-        <div className="grid grid-cols-[1.1fr_repeat(4,minmax(0,1fr))] gap-1 bg-[#EAF7F0] px-2 py-2 text-center text-[11.5px] font-bold text-[#555555] border-b border-[#CCCCCC]">
+        <div className="grid grid-cols-[1.1fr_repeat(4,minmax(0,1fr))] gap-1 bg-[#EAF7F0] px-2 py-2 text-center text-[10px] font-bold text-[#555555] border-b border-[#CCCCCC]">
           <span>المنصة</span><span>الطلبات</span><span>المؤكد</span><span>الإنفاق</span><span>تكلفة المؤكد</span>
         </div>
         {PLATFORMS.map((platform) => {

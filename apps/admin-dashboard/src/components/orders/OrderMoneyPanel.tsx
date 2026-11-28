@@ -28,7 +28,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
         ]}
       />
       {t && m.prepaidMissing > 0 && (
-        <p className="text-[12.5px] text-center text-[#555555]">
+        <p className="text-[11px] text-center text-[#555555]">
           تحويل {formatMoney(m.prepaidMissing)} عبر {getIntegrationName(t.channel)}
           {t.state === 'awaiting' && ` قبل ${new Date(t.deadline).toLocaleTimeString('ar-EG-u-nu-latn', { timeStyle: 'short' })}`}
           {t.reference && `، رقم العملية ${t.reference}`}

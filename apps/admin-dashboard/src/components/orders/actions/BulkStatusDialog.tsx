@@ -84,7 +84,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
       <header className="p-4 border-b border-[#E6E6E6] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">تغيير حالة {orders.length} طلب</h3>
-          <p className="text-[12.5px] text-[#555555]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
+          <p className="text-[11px] text-[#555555]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
         </div>
         <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center text-[#333333] cursor-pointer">
           <X className="w-4 h-4" />
@@ -113,11 +113,11 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-bold">{s.label}</span>
-                  <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', on ? 'bg-white text-[#333333]' : 'bg-[#EAF7F0] text-[#555555]')}>
+                  <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', on ? 'bg-white text-[#333333]' : 'bg-[#EAF7F0] text-[#555555]')}>
                     {n} من {orders.length}
                   </span>
                 </span>
-                <span className={cn('block mt-1 text-[12.5px]', on ? 'text-white/90' : 'text-[#737373]')}>{s.hint}</span>
+                <span className={cn('block mt-1 text-[11px]', on ? 'text-white/90' : 'text-[#737373]')}>{s.hint}</span>
               </button>
             );
           })}

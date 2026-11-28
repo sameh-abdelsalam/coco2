@@ -12,7 +12,7 @@ export const PriceCell = ({ p }: { p: Product }) => {
   return (
     <span className="inline-flex flex-col items-center leading-tight">
       <span className="font-bold text-[#333333]">{money(price)}</span>
-      {before !== undefined && <span className="text-[12.5px] text-[#737373] line-through">{money(before)}</span>}
+      {before !== undefined && <span className="text-[11px] text-[#737373] line-through">{money(before)}</span>}
     </span>
   );
 };

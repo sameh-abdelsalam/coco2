@@ -32,11 +32,11 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.orderNumber}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[12.5px] text-[#333333] whitespace-nowrap"><OrderLink orderNumber={c.orderNumber} />{c.remittanceNumber && <RecordNo number={c.remittanceNumber} />}</td>
+        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#333333] whitespace-nowrap"><OrderLink orderNumber={c.orderNumber} />{c.remittanceNumber && <RecordNo number={c.remittanceNumber} />}</td>
         <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{c.customerName}</td>
         <td className="py-3 px-1.5 align-middle">
           <span className="block font-bold text-[#333333]">{c.holder}</span>
-          <span className="block text-[11.5px] text-[#555555] mt-0.5">{c.holderType === 'company' ? 'شركة شحن' : 'مندوب المتجر'}</span>
+          <span className="block text-[10px] text-[#555555] mt-0.5">{c.holderType === 'company' ? 'شركة شحن' : 'مندوب المتجر'}</span>
         </td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <AccordionCell open={isOpen('amount')} onClick={() => onToggle('amount')} title="تفاصيل المبلغ">

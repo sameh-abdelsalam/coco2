@@ -38,7 +38,7 @@ export function NavMain({
     <>
       {sections.map((section) => (
         <SidebarGroup key={section.label} className="py-1">
-          <SidebarGroupLabel className="text-[11.5px] font-bold text-white/70 uppercase tracking-wider px-2">
+          <SidebarGroupLabel className="text-[10px] font-bold text-white/70 uppercase tracking-wider px-2">
             {section.label}
           </SidebarGroupLabel>
           <SidebarMenu className="space-y-0.5">
@@ -76,7 +76,7 @@ export function NavMain({
                             navigate(counter?.to ?? item.url)
                           }}
                           aria-label={`${pending} بانتظار إجراء: ${counter?.breakdown.join('، ')}`}
-                          className="mr-auto min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[11.5px] font-bold flex items-center justify-center group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
+                          className="mr-auto min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
                         >
                           {pending > 99 ? '99+' : pending}
                         </span>

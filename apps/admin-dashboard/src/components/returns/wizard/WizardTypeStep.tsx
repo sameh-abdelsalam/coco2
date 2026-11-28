@@ -22,7 +22,7 @@ export function WizardTypeStep({ w }: { w: ReturnWizard }) {
         {RETURN_TYPES.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={w.type === t.id} onClick={() => w.changeType(t.id)} className={choiceCls(w.type === t.id)}>
             <span className="block text-sm font-bold">{t.label}</span>
-            <span className="block text-[12.5px] text-[#555555] mt-1">{t.hint}</span>
+            <span className="block text-[11px] text-[#555555] mt-1">{t.hint}</span>
           </button>
         ))}
       </div>
@@ -40,7 +40,7 @@ export function WizardTypeStep({ w }: { w: ReturnWizard }) {
             {FAULT.map((f) => (
               <button key={f.id} type="button" role="radio" aria-checked={w.faultBy === f.id} onClick={() => w.setFaultBy(f.id)} className={choiceCls(w.faultBy === f.id)}>
                 <span className="block text-sm font-bold">{f.label}</span>
-                <span className="block text-[12.5px] text-[#555555] mt-1">{f.hint}</span>
+                <span className="block text-[11px] text-[#555555] mt-1">{f.hint}</span>
               </button>
             ))}
           </div>

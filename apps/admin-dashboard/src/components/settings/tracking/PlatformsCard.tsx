@@ -43,7 +43,7 @@ function PlatformRow({
         <span className="w-10 h-10 rounded-icon bg-white border border-[#E6E6E6] flex items-center justify-center shrink-0">{icon}</span>
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-bold text-[#333333]">{name}</span>
-          <span className="block text-[12.5px] text-[#737373] mt-0.5 leading-relaxed">{hint}</span>
+          <span className="block text-[11px] text-[#737373] mt-0.5 leading-relaxed">{hint}</span>
         </span>
         <StatusPill ok={connected} okText="مربوط" badText="غير مربوط" />
         {withChevron && (

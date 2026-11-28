@@ -22,7 +22,7 @@ function ListSection({ title, hint, addLabel, onAdd, children }: { title: string
     <div className="space-y-2">
       <div>
         <span className="block text-xs font-bold text-[#555555]">{title}</span>
-        <span className="block text-[12.5px] text-[#737373]">{hint}</span>
+        <span className="block text-[11px] text-[#737373]">{hint}</span>
       </div>
       {children}
       <button type="button" onClick={onAdd} className={addRowBtnCls}>

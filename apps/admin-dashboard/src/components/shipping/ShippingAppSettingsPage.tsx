@@ -82,12 +82,12 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
-              {app.number && <span dir="ltr" className="font-mono text-[12.5px] text-[#737373]">{app.number}</span>}
-              <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+              {app.number && <span dir="ltr" className="font-mono text-[11px] text-[#737373]">{app.number}</span>}
+              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
               {isLinked && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[12.5px] font-bold bg-sky-50 text-sky-800">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold bg-sky-50 text-sky-800">
                   <Link2 className="w-3 h-3" />
                   شركة مربوطة
                 </span>

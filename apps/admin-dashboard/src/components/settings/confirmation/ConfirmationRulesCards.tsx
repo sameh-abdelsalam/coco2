@@ -25,13 +25,13 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
             <input value={String(c[k])} onChange={(e) => set({ [k]: Number(e.target.value.replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ساعة</span>
           </div>
-          <span className="text-[12.5px] text-[#737373]">{hint}</span>
+          <span className="text-[11px] text-[#737373]">{hint}</span>
         </label>
       ))}
       <label className="flex flex-col gap-1.5">
         <span className="text-xs font-bold text-[#555555]">اتصال هاتفي للطلبات من (اختياري)</span>
         <MoneyInput value={c.callAbove} onChange={(v) => set({ callAbove: v })} label="اتصال هاتفي للطلبات من" />
-        <span className="text-[12.5px] text-[#737373]">تحتاج الطلبات بهذه القيمة فأكثر إلى تأكيد بالهاتف أيضًا.</span>
+        <span className="text-[11px] text-[#737373]">تحتاج الطلبات بهذه القيمة فأكثر إلى تأكيد بالهاتف أيضًا.</span>
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-xs font-bold text-[#555555]">تأكيد تلقائي للعملاء الموثوقين (اختياري)</span>
@@ -48,7 +48,7 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
           />
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">%</span>
         </div>
-        <span className="text-[12.5px] text-[#737373]">يُؤكَّد الطلب دون رسالة إذا كانت نسبة استلام العميل بهذه القيمة فأكثر.</span>
+        <span className="text-[11px] text-[#737373]">يُؤكَّد الطلب دون رسالة إذا كانت نسبة استلام العميل بهذه القيمة فأكثر.</span>
       </label>
     </div>
   </SettingsCard>
@@ -68,7 +68,7 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
         <input value={String(c.transferReminderMinutes)} onChange={(e) => set({ transferReminderMinutes: Number(e.target.value.replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">دقيقة</span>
       </div>
-      <span className="text-[12.5px] text-[#737373]">من وقت الطلب، ويكون أقل من مهلة التحويل في «الطلبات والدفع».</span>
+      <span className="text-[11px] text-[#737373]">من وقت الطلب، ويكون أقل من مهلة التحويل في «الطلبات والدفع».</span>
       <FieldError message={errors.transferReminderMinutes} />
     </label>
   </SettingsCard>

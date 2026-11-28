@@ -24,7 +24,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
             <FieldError message={errors.method} />
             {p.isWallet && (
               <>
-                {p.terms.accounts.length > 0 && <p className="text-[12.5px] text-[#555555]">يحوّل العميل على: {p.terms.accounts.join('، ')}</p>}
+                {p.terms.accounts.length > 0 && <p className="text-[11px] text-[#555555]">يحوّل العميل على: {p.terms.accounts.join('، ')}</p>}
                 <Chips
                   label="ماذا يحوّل العميل؟"
                   options={[{ id: 'wallet', label: 'المبلغ كاملًا' }, ...(p.flow.depositEnabled ? [{ id: 'deposit', label: 'دفع جزئي، والباقي عند الاستلام' }] : [])]}
@@ -57,13 +57,13 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
                       </Field>
                     )}
                     {!p.arrived && (
-                      <p className="text-[12.5px] text-[#737373]">
+                      <p className="text-[11px] text-[#737373]">
                         الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.flow.transferTimeoutMinutes} دقيقة، وتُغيَّر من الإعدادات &gt; الطلبات والدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع خطوات واضحة.
                       </p>
                     )}
                   </>
                 ) : (
-                  <p className="text-[12.5px] text-[#737373]">أضف المنتجات أولًا ليظهر المبلغ المطلوب تحويله.</p>
+                  <p className="text-[11px] text-[#737373]">أضف المنتجات أولًا ليظهر المبلغ المطلوب تحويله.</p>
                 )}
               </>
             )}
@@ -80,7 +80,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
             <input value={p.shipping} onChange={(e) => p.setShipping(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="0" className={cn(inputCls, 'pl-12')} />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{CURRENCY}</span>
           </div>
-          <span className="text-[12.5px] text-[#737373]">
+          <span className="text-[11px] text-[#737373]">
             {p.quote.isFree ? 'شحن مجاني حسب سياسة الشحن.' : p.quote.fromApp ? `من أسعار ${p.quote.appName} للمحافظة.` : 'من الأسعار العامة للمحافظة.'}
             {p.shippingEdited && (
               <button type="button" onClick={p.resetShipping} className="mr-1 font-bold text-[#0B5E3B] cursor-pointer">
@@ -102,7 +102,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
             value={p.startConfirmed ? 'confirmed' : 'new'}
             onChange={(v) => p.setStartConfirmed(v === 'confirmed')}
           />
-          {p.startConfirmed && p.isWallet && !p.arrived && <p className="text-[12.5px] text-amber-700">الطلب ينتظر التحويل أولًا، ثم يبدأ تأكيده.</p>}
+          {p.startConfirmed && p.isWallet && !p.arrived && <p className="text-[11px] text-amber-700">الطلب ينتظر التحويل أولًا، ثم يبدأ تأكيده.</p>}
         </Step>
       )}
 
@@ -118,7 +118,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
               onChange={p.setDiscountCode}
             />
             <FieldError message={errors.coupon} />
-            {p.activeCodes.length === 0 && <p className="text-[12.5px] text-[#737373]">لا توجد كوبونات نشطة الآن. أنشئها من أكواد الخصم.</p>}
+            {p.activeCodes.length === 0 && <p className="text-[11px] text-[#737373]">لا توجد كوبونات نشطة الآن. أنشئها من أكواد الخصم.</p>}
           </div>
         )}
         <dl className="rounded-container border border-[#E6E6E6] divide-y divide-[#E6E6E6] text-sm">

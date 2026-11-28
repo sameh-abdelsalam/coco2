@@ -167,11 +167,6 @@ h6 {
 }
 
 @theme inline {
-  /* Readable sizes with the thin Vodafone font and no bold (owner, 2026-11-28): every size one step up. */
-  --text-xs: 0.875rem;
-  --text-xs--line-height: 1.35;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.4;
   /* The page behind the cards is white, so cards stand out by a clear shadow; Vodafone web shadow (owner, 2026-11-28). */
   --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
   --font-sans: var(--app-font);
