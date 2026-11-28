@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom'
 import { usePendingCounts } from '@/hooks/use-pending-counts'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -64,13 +63,12 @@ export function NavMain({
                       <item.icon className="w-4 h-4 text-[#0F9D58] group-hover/item:text-[#0B5E3B] group-data-[active=true]/item:text-[#0B5E3B] shrink-0" />
                       <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                       {pending > 0 && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
                         <span
                           role="button"
                           tabIndex={0}
                           onClick={(e) => {
-                            // The counter opens the list of what waits (for orders: the "needs action" tab).
+                            // The counter opens what waits for the merchant (orders: the "تحتاج تدخّلك" tab with the reason
+                            // under each order). No hover window (owner, 2026-11-28).
                             e.preventDefault()
                             e.stopPropagation()
                             navigate(counter?.to ?? item.url)
@@ -80,14 +78,6 @@ export function NavMain({
                         >
                           {pending > 99 ? '99+' : pending}
                         </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="left" className="text-xs">
-                            <span className="block font-bold mb-1">بانتظار إجراء منك</span>
-                            {counter?.breakdown.map((b) => (
-                              <span key={b} className="block">{b}</span>
-                            ))}
-                          </TooltipContent>
-                        </Tooltip>
                       )}
                     </a>
                   </SidebarMenuButton>

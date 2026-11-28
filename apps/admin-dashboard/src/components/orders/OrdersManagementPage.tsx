@@ -33,6 +33,7 @@ import {
 import { useOrderFilters } from './use-order-filters';
 import { OrderRow } from './OrderRow';
 import { OrderDetailsRow, type OrderPanel } from './OrderDetailsRow';
+import { NeedsActionStrip } from './NeedsActionStrip';
 import { BulkShipDialog } from './actions/BulkShipDialog';
 import { BulkStatusDialog } from './actions/BulkStatusDialog';
 import { notify } from '@/lib/notify';
@@ -93,6 +94,7 @@ export const OrdersManagementPage: React.FC = () => {
     id: s.id,
     label: s.label,
     count: orders.filter((o) => orderMatchesTab(o, s.id)).length,
+    attention: s.id === 'needs_action',
   }));
 
   const updateOrder = (id: string, patch: Partial<FullOrder>) => changeOrder(id, patch);
@@ -241,6 +243,7 @@ export const OrdersManagementPage: React.FC = () => {
                       colSpan={COLUMN_COUNT}
                       onAssignCarrier={(c) => updateOrder(order.id, { carrier: c.id, carrierLabel: c.label })}
                     />
+                    {filters.statusId === 'needs_action' && <NeedsActionStrip order={order} colSpan={COLUMN_COUNT} />}
                   </React.Fragment>
                 ))
               )}
