@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
-import { AlertCircle, Download, Plus, Printer, ListChecks, Trash2, Truck } from 'lucide-react';
+import { AlertCircle, Download, Plus, Printer, ListChecks, Trash2, Truck, ClipboardList } from 'lucide-react';
 import type { FullOrder } from '@/types';
 import { ordersStore } from '@/lib/orders-store';
 import { useCollection } from '@/lib/collection';
@@ -20,13 +20,11 @@ import {
   type ActionResult,
   type TableAction,
 } from '@/components/data-table';
-import { changeOrder } from '@/lib/order-history';
 import { ORDER_STATUS_DEFINITIONS } from './order-statuses';
 import {
   ORDERS_PAGE_SIZE,
   ORDER_CSV_COLUMNS,
   getOrderId,
-  labelIneligibleReason,
   matchesOrderFilters,
   orderMatchesTab,
 } from './orders-list-config';
@@ -39,6 +37,9 @@ import { BulkShipDialog } from './actions/BulkShipDialog';
 import { BulkStatusDialog } from './actions/BulkStatusDialog';
 import { notify } from '@/lib/notify';
 import { errorMessage, isApiMode } from '@/lib/api/client';
+import { printOrderWaybills, printOrdersCourierSheet } from './shipping-papers';
+import { assignCarrier } from '@/lib/order-flow/steps';
+import { currentActor } from '@/components/common/PinGate';
 import { deleteOrders } from '@/lib/api/orders-api';
 
 /** Column headers with their horizontal padding (icon-only columns are tighter). */
@@ -98,7 +99,6 @@ export const OrdersManagementPage: React.FC = () => {
     attention: s.id === 'needs_action',
   }));
 
-  const updateOrder = (id: string, patch: Partial<FullOrder>) => changeOrder(id, patch);
 
 
 
@@ -143,20 +143,13 @@ export const OrdersManagementPage: React.FC = () => {
     if (skipped) setActionResult(result);
   };
 
-  const handlePrintLabels = () => {
-    const result: ActionResult = { title: 'طباعة بوالص الشحن', succeeded: [], failed: [] };
-    selection.selectedRows.forEach((o) => {
-      const reason = labelIneligibleReason(o);
-      if (reason) result.failed.push({ id: o.id, label: o.orderNumber, reason });
-      else result.succeeded.push({ id: o.id, label: `${o.orderNumber} - ${o.carrierLabel} ${o.trackingNumber}` });
-    });
-    showResult(result);
-  };
+  const handlePrintLabels = async () => showResult(await printOrderWaybills(selection.selectedRows));
 
   const selectionActions: TableAction[] = [
     { id: 'status', label: 'تغيير الحالة', icon: ListChecks, variant: 'primary', onRun: () => setChangingStatus(selection.selectedRows) },
     { id: 'ship', label: 'تسليم لشركة الشحن', icon: Truck, variant: 'primary', onRun: () => setShipping(selection.selectedRows) },
     { id: 'print', label: 'طباعة البوالص', icon: Printer, variant: 'primary', onRun: handlePrintLabels },
+    { id: 'courier-sheet', label: 'كشف المندوب', icon: ClipboardList, variant: 'primary', onRun: () => printOrdersCourierSheet(selection.selectedRows) },
     {
       id: 'export-selected',
       label: 'تصدير المحدد',
@@ -242,7 +235,11 @@ export const OrdersManagementPage: React.FC = () => {
                       order={order}
                       panel={accordion.open?.id === order.id ? accordion.open.panel : undefined}
                       colSpan={COLUMN_COUNT}
-                      onAssignCarrier={(c) => updateOrder(order.id, { carrier: c.id, carrierLabel: c.label })}
+                      onAssignCarrier={async (c) => {
+                        const error = await assignCarrier(order.id, c.id, c.label, currentActor());
+                        if (error) notify.error('تعذّر إسناد الطلب', { description: error });
+                        else notify.success(`أُسند الطلب إلى ${c.label}`);
+                      }}
                     />
                     {filters.statusId === 'needs_action' && <AttentionStrip reason={needsActionReason(order)} colSpan={COLUMN_COUNT} />}
                   </React.Fragment>

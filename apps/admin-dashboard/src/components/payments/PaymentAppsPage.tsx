@@ -5,7 +5,7 @@ import { CheckCircle2, Download, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { ConfirmDialog } from '@/components/data-table';
 import { useCollection } from '@/lib/collection';
-import { integrationsStore, type Integration, type IntegrationKind } from '@/lib/integrations-store';
+import { integrationsStore, type Integration, type IntegrationKind, isComingSoon } from '@/lib/integrations-store';
 import { installApp, uninstallApp } from '@/lib/api/integrations-api';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -132,6 +132,10 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
             >
               <Trash2 className="w-4 h-4" />
             </button>
+          </div>
+        ) : isComingSoon(app) ? (
+          <div className="w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#C8C8C8] bg-white text-[#737373] text-xs" title="الربط مع نظام الشركة قيد الإعداد. استخدم مناديب المتجر أو شركة شحن خاصة الآن.">
+            قريبًا
           </div>
         ) : (
           <button

@@ -5,6 +5,7 @@ import * as local from '@/lib/order-flow/engine';
 import type { Actor } from '@/lib/order-flow/engine';
 import { resendLostOrder as localResend } from '@/lib/return-registration';
 import { sendConfirmation as localSend } from '@/lib/order-flow/confirmation';
+import { changeOrder } from '@/lib/order-history';
 import type { FullOrder } from '@/types';
 
 /**
@@ -87,3 +88,13 @@ export async function resendLostOrder(id: string, actor: Actor): Promise<Result>
     return errorMessage(e);
   }
 }
+
+/** Assigns the shipment to a company or courier before shipping (saved on the API with a history line). */
+export const assignCarrier = (id: string, carrier: string, carrierLabel: string, actor: Actor): Promise<Result> =>
+  isApiMode
+    ? remote(id, 'assign_carrier', { carrier, carrierLabel }, actor)
+    : Promise.resolve(changeOrder(id, { carrier, carrierLabel }, { kind: 'carrier', text: `أُسند الطلب إلى ${carrierLabel}` }) as undefined);
+
+/** Records that the order's waybill was printed (a line in its activity log). */
+export const labelPrinted = (id: string, carrierLabel: string, actor: Actor): Promise<Result> =>
+  isApiMode ? remote(id, 'label_printed', {}, actor) : Promise.resolve(changeOrder(id, {}, { kind: 'label', text: `طُبعت بوليصة الشحن مع ${carrierLabel}` }) as undefined);

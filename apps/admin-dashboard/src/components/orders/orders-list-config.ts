@@ -26,9 +26,10 @@ export const ORDER_CSV_COLUMNS: CsvColumn<FullOrder>[] = [
   { header: 'رقم التتبع', value: (o) => o.trackingNumber },
 ];
 
-/** A shipping label can only be printed for an order that has a tracking number and is not closed. */
+/** A waybill can be printed for an order assigned to a company or courier that is not closed. */
 export const labelIneligibleReason = (o: FullOrder): string | null => {
-  if (!o.trackingNumber) return 'لا يوجد رقم تتبع';
+  if (!o.carrier || !o.carrierLabel) return 'لم يُسند الطلب لشركة شحن أو مندوب';
+  if (o.deliveryStatus === 'cancelled_before_ship') return 'الطلب ملغي';
   if (o.deliveryStatus === 'delivered') return 'تم توصيل الطلب';
   if (['delivery_refused', 'full_return', 'exchanged', 'cancelled_before_ship', 'lost'].includes(o.deliveryStatus)) return 'الطلب مغلق';
   return null;

@@ -23,10 +23,10 @@ import { CONFIRMATION_LABELS } from '@/lib/order-flow/confirmation';
 import { isShipped, needsActionReason } from '@/lib/order-flow/rules';
 import { OrderActionsBar } from './actions/OrderActionsBar';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
-import { labelIneligibleReason } from './orders-list-config';
 import { orderSourceText } from '@/lib/order-sources';
 import { notify } from '@/lib/notify';
 import { errorMessage, isApiMode } from '@/lib/api/client';
+import { printOrderWaybills } from './shipping-papers';
 import { deleteOrders } from '@/lib/api/orders-api';
 
 /** Header buttons: clear on white (owner, 2026-11-28). Edit is the main one; delete is red. */
@@ -57,17 +57,11 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
   const payment = getPaymentStatus(order.paymentStatus);
   const actionReason = needsActionReason(order);
 
-  const printLabel = () => {
-    const reason = labelIneligibleReason(order);
-    setLabelResult({
-      title: 'طباعة بوليصة الشحن',
-      succeeded: reason ? [] : [{ id: order.id, label: `${order.orderNumber} - ${order.carrierLabel} ${order.trackingNumber}` }],
-      failed: reason ? [{ id: order.id, label: order.orderNumber, reason }] : [],
-    });
-    if (!reason) {
-      changeOrder(order.id, {}, { kind: 'label', text: `طُبعت بوليصة الشحن مع ${order.carrierLabel}` });
-      notify.success('بوليصة الشحن جاهزة للطباعة', { description: `${order.orderNumber} - ${order.carrierLabel}` });
-    } else notify.warning('لا يمكن طباعة البوليصة', { description: reason });
+  const printLabel = async () => {
+    const result = await printOrderWaybills([order]);
+    setLabelResult(result);
+    if (result.succeeded.length) notify.success('بوليصة الشحن جاهزة للطباعة', { description: `${order.orderNumber} - ${order.carrierLabel}` });
+    else notify.warning('لا يمكن طباعة البوليصة', { description: result.failed[0]?.reason });
   };
 
   return (

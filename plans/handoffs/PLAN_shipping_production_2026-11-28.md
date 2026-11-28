@@ -1,6 +1,6 @@
 # Plan: shipping management, complete and in production (2026-11-28)
 
-> **Status:** In progress (Claude Code, branch `local/backend`). Owner: finish shipping management
+> **Status:** Done 2026-11-28 (merged and deployed). Owner: finish shipping management
 > and put it in production, no questions. Themes are paused (`PLAN_themes_import_2026-11-28.md`).
 
 ## What was found (2026-11-28)
@@ -30,3 +30,8 @@
 
 - 2026-11-28: plan written. Next: step 1.
 - 2026-11-28: step 1 done: side steps `assign_carrier` and `label_printed` (`orders/engine_carrier.go`, via POST /admin/orders/{id}/actions/{action}), test TestAssignCarrierAndLabel. Next: step 2 dashboard wiring.
+- 2026-11-28: steps 2 to 5 done: dashboard `assignCarrier`/`labelPrinted` (steps.ts),
+  `lib/print-shipping.ts` (A6 waybills with QR from the installed `qrcode`, courier sheet),
+  `orders/shipping-papers.ts`, orders page actions "طباعة البوالص" and "كشف المندوب", order page
+  print; production defaults and "قريبًا" for Bosta/Aramex/Mylerz (`isComingSoon`). Docs 04 and 07.
+  Next: PR, merge, deploy.

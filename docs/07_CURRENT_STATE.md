@@ -163,8 +163,15 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 - Payments and shipping are app stores (`AppStorePage`) on `integrationsStore`: install, settings,
   uninstall. Payment apps: cash on delivery, Vodafone Cash, InstaPay (and the other wallets in
-  `order-catalog.ts`). Shipping: store couriers, a private company, linked companies (Bosta, Aramex,
-  Mylerz; not connected to the companies' systems, statuses are moved by hand).
+  `order-catalog.ts`). Shipping: store couriers and a private company, real on the API (production
+  mode since 2026-11-28: installing starts with no sample couriers, names or prices). The linked
+  companies (Bosta, Aramex, Mylerz) show as "قريبًا" on a real store and cannot be installed until
+  they are connected to the companies' systems.
+- Shipping work on the orders (2026-11-28): assigning a company or courier before shipping is saved
+  on the API with a history line (`assign_carrier`); "طباعة البوالص" prints real A6 waybills (store,
+  order number with a QR code, customer, phone, area, address, items, amount to collect, notes) and
+  logs each print (`label_printed`); "كشف المندوب" prints the day's sheet per courier or company with
+  the amounts to collect and signature lines (`lib/print-shipping.ts`, `orders/shipping-papers.ts`).
 - Shipping settings: delivery days, default method, policies (free shipping from, COD fee, who pays a
   refusal, return or exchange), prices per governorate and area (`ShippingRatesTable`), and
   "المحاسبة مع الشركة" (deducted from collections, prepaid balance, or monthly invoice; pickup and
@@ -300,10 +307,8 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 ## 8. Known gaps (checked 2026-11-27)
 
 - The orders period filter is shown but not applied to the list.
-- The carrier picked before shipping and the "label printed" log line on the order page are not
-  saved on the API.
-- Linked shipping companies are not connected to the companies' systems; delivery statuses are
-  moved by hand.
+- Linked shipping companies are not connected to the companies' systems (shown as "قريبًا");
+  delivery statuses of own couriers and private companies are moved by hand on the order.
 - WhatsApp has not been tried with a real linked number yet. Real buttons need the official Cloud API.
 - Ad tracking (built 2026-11-28, `internal/ads`, store `koko/tracking.ts`) is not tried with a
   merchant's real platform keys yet; the event log shows each platform's real answer. The weekly
