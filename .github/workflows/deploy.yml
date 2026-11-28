@@ -92,6 +92,9 @@ jobs:
         working-directory: apps/landing-site
         run: |
           npm install --no-audit --no-fund
+          # Vite gives a public file its /store/_intro/ path only if the file exists. The licensed
+          # fonts are not in git, so empty stand-ins are built and the live fonts replace them below.
+          mkdir -p public/fonts && touch public/fonts/vodafone-regular-ar.woff public/fonts/vodafone-regular-en.woff
           npm run build
           mkdir -p "$RUNNER_TEMP/web/store/_intro"
           cp -r dist/. "$RUNNER_TEMP/web/store/_intro/"
@@ -135,7 +138,8 @@ jobs:
           # Store and intro page, with the fonts of the live release.
           rm -rf $W/web.new && mkdir -p $W/web.new
           tar -C $W/web.new -xzf /tmp/koko-web.tgz && rm -f /tmp/koko-web.tgz
-          [ -d $W/web/store/fonts ] && cp -r $W/web/store/fonts $W/web.new/store/ && cp -r $W/web/store/fonts $W/web.new/store/_intro/
+          [ -d $W/web/store/fonts ] && cp -r $W/web/store/fonts $W/web.new/store/ \
+            && mkdir -p $W/web.new/store/_intro/fonts && cp -f $W/web/store/fonts/* $W/web.new/store/_intro/fonts/
           rm -rf $W/web.old && { [ -d $W/web ] && mv $W/web $W/web.old || true; } && mv $W/web.new $W/web
           echo $SHA > /opt/koko/RELEASE && echo $SHA > $W/web.RELEASE
           # Restart and check health; a failed start fails the run with the service log.
