@@ -1,3 +1,4 @@
+import { Collapse } from '@/components/ui/collapse';
 import { Chips, Field, inputCls } from '@/components/common/form';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { formatMoney } from '@/lib/money';
@@ -71,9 +72,9 @@ export function ShippingBillingSection({
 
       <div className="space-y-2 max-w-2xl">
         <Chips label="رسوم استلام الشحنات من المتجر" options={PICKUP} value={fees.pickupMode} onChange={(v) => onFees({ ...fees, pickupMode: v as CarrierFees['pickupMode'] })} />
-        {fees.pickupMode !== 'none' && (
-          <MoneyInput className="motion-enter max-w-[12rem]" value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
-        )}
+        <Collapse open={!!(fees.pickupMode !== 'none')} innerClassName="pt-2">
+          <MoneyInput className="max-w-[12rem]" value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
+        </Collapse>
         {fees.pickupMode === 'per_visit' && <p className="text-[11px] text-[#737373]">رسوم الزيارة لا تُحسب على طلب بعينه.</p>}
       </div>
 

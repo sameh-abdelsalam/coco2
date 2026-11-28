@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Collapse } from '@/components/ui/collapse';
 import { AlertTriangle, MessageSquareText } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
@@ -131,8 +132,8 @@ export const RecoveryMessagesCard: React.FC = () => {
                   description="عند تشغيله تختار كودًا من أكواد الخصم، وتُعدَّل الرسالة تلقائيًا لتخبر العميل بالخصم وقيمته."
                   className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
                 />
-                {draft.sendCoupon && (
-                  <div role="radiogroup" aria-label="كود الخصم" className="motion-enter flex flex-wrap gap-1.5">
+                <Collapse open={!!(draft.sendCoupon)} innerClassName="pt-2">
+                  <div role="radiogroup" aria-label="كود الخصم" className="flex flex-wrap gap-1.5">
                     {activeCoupons.length === 0 ? (
                       <span className="text-xs text-[#737373]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>
                     ) : (
@@ -144,7 +145,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                       ))
                     )}
                   </div>
-                )}
+                </Collapse>
                 <FieldError message={errors.coupon} />
               </div>
             )}

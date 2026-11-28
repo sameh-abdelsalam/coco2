@@ -1,3 +1,4 @@
+import { Collapse } from '@/components/ui/collapse';
 import { useState } from 'react';
 import { CheckCircle2, ChevronDown, XCircle } from 'lucide-react';
 import { cn } from 'cn';
@@ -36,8 +37,8 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                   </button>
                 )}
               </div>
-              {open && e.error && (
-                <div className="motion-enter px-3 pb-2.5 flex flex-wrap items-center gap-2 text-xs text-rose-800">
+              <Collapse open={!!(open && e.error)}>
+                <div className="px-3 pb-2.5 flex flex-wrap items-center gap-2 text-xs text-rose-800">
                   <p>
                     <span className="font-bold">تفاصيل الخطأ: </span>
                     {e.error}
@@ -50,7 +51,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                     {e.platform === 'meta' ? 'تحديث رمز ميتا' : `فتح إعدادات ${p.name}`}
                   </button>
                 </div>
-              )}
+              </Collapse>
             </div>
           );
         })}

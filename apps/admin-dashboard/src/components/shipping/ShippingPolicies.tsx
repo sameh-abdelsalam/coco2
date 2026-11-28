@@ -1,4 +1,5 @@
 import React from 'react';
+import { Collapse } from '@/components/ui/collapse';
 import { cn } from 'cn';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
 
@@ -58,9 +59,9 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
         </button>
       ))}
     </div>
-    {value.rule === 'customer_fixed' && (
-      <MoneyInput className="motion-enter max-w-[12rem]" value={value.fixedAmount} onChange={(v) => onChange({ ...value, fixedAmount: v })} label={`${title}: المبلغ الثابت`} />
-    )}
+    <Collapse open={!!(value.rule === 'customer_fixed')} innerClassName="pt-2">
+      <MoneyInput className="max-w-[12rem]" value={value.fixedAmount} onChange={(v) => onChange({ ...value, fixedAmount: v })} label={`${title}: المبلغ الثابت`} />
+    </Collapse>
   </div>
 );
 

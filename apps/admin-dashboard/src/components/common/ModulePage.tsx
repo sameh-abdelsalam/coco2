@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Filter, RotateCcw, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
+import { Collapse } from '@/components/ui/collapse';
 import {
   Pagination,
   PaginationContent,
@@ -111,8 +112,9 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
           );
         })}
       </div>
-      {current && (
-        <div key={current.id} className="motion-enter p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
+      <Collapse open={!!current} innerClassName="pt-2.5">
+        {current && (
+        <div className="p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
           {current.renderPanel ? current.renderPanel() : <>
           <span className="text-[11px] font-bold text-[#555555] ml-1">{current.panelLabel ?? current.label}:</span>
           {current.options.map((o) => (
@@ -130,7 +132,8 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
           ))}
           </>}
         </div>
-      )}
+        )}
+      </Collapse>
     </div>
   );
 };

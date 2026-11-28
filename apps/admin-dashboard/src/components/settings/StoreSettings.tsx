@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Collapse } from '@/components/ui/collapse';
 import { Check, ChevronDown, Copy, ExternalLink, Globe, ImagePlus, Info, Megaphone, Phone, ScrollText, Store, X, type LucideIcon } from 'lucide-react';
 import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
@@ -40,7 +41,7 @@ const Section: React.FC<{ id: string; open: string | null; setOpen: (id: string 
         {status}
         <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', isOpen && 'rotate-180 text-[#0F9D58]')} />
       </button>
-      {isOpen && <div className="motion-enter px-4 pb-4 pt-3 space-y-4 border-t border-[#0F9D58]/30">{children}</div>}
+      <Collapse open={isOpen}><div className="px-4 pb-4 pt-3 space-y-4 border-t border-[#0F9D58]/30">{children}</div></Collapse>
     </section>
   );
 };
@@ -119,14 +120,14 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           description="شريط صغير أعلى المتجر لعرض عرض أو معلومة مهمة."
           className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
-        {s.announcementEnabled && (
-          <Field label="نص شريط الإعلان" className="motion-enter">
+        <Collapse open={!!(s.announcementEnabled)} innerClassName="pt-3">
+          <Field label="نص شريط الإعلان" >
             <div className="relative">
               <Megaphone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0F9D58]" />
               <input value={s.announcement} onChange={(e) => set({ announcement: e.target.value })} placeholder="شحن مجاني للطلبات فوق 1000 ج.م" className={cn(inputCls, 'pr-9')} />
             </div>
           </Field>
-        )}
+        </Collapse>
       </Section>
 
       <Section
