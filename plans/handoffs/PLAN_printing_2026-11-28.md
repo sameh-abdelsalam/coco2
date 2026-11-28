@@ -1,6 +1,6 @@
 # Plan: professional printing for every paper size and printer (2026-11-28)
 
-> **Status:** In progress (Claude Code). Owner: professional printing that suits every size and
+> **Status:** Done 2026-11-28. Owner: professional printing that suits every size and
 > printer; a trusted open-source project is fine.
 
 ## Decisions
@@ -18,3 +18,4 @@
 ## Progress log (updated after every step; read this first when resuming)
 
 - 2026-11-28: plan written. Next: add JsBarcode, paper sizes, hidden-frame printing, print dialog.
+- 2026-11-28: done: `lib/print/` (paper.ts, frame.ts, waybill.ts with JsBarcode + QR, courier-sheet.ts), `PrintPaperPrompt`. Checked in the browser: all 6 waybill sizes and 3 sheet sizes build the right pages.

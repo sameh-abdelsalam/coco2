@@ -2,7 +2,9 @@ import type { ActionResult } from '@/components/data-table';
 import { currentActor } from '@/components/common/PinGate';
 import { settingsStore } from '@/lib/settings-store';
 import { labelPrinted } from '@/lib/order-flow/steps';
-import { printCourierSheet, printWaybills } from '@/lib/print-shipping';
+import { printWaybills } from '@/lib/print/waybill';
+import { printCourierSheet } from '@/lib/print/courier-sheet';
+import { choosePaper } from '@/components/common/PrintPaperPrompt';
 import { notify } from '@/lib/notify';
 import type { FullOrder } from '@/types';
 import { labelIneligibleReason } from './orders-list-config';
@@ -21,11 +23,10 @@ export async function printOrderWaybills(orders: FullOrder[]): Promise<ActionRes
     return !reason;
   });
   if (ready.length === 0) return result;
-  if (!(await printWaybills(ready, storeName()))) {
-    notify.error('المتصفح منع نافذة الطباعة', { description: 'اسمح بالنوافذ المنبثقة لهذه الصفحة ثم حاول مرة أخرى.' });
-    ready.forEach((o) => result.failed.push({ id: o.id, label: o.orderNumber, reason: 'المتصفح منع نافذة الطباعة' }));
-    return result;
-  }
+  const paper = await choosePaper('waybill', ready.length);
+  // Cancelled: nothing printed and nothing to report.
+  if (!paper) return { ...result, succeeded: [], failed: [] };
+  await printWaybills(ready, storeName(), paper);
   const actor = currentActor();
   for (const o of ready) {
     const error = await labelPrinted(o.id, o.carrierLabel, actor);
@@ -36,12 +37,13 @@ export async function printOrderWaybills(orders: FullOrder[]): Promise<ActionRes
 }
 
 /** Prints the courier sheet of the orders that are with a courier or company. */
-export function printOrdersCourierSheet(orders: FullOrder[]): void {
+export async function printOrdersCourierSheet(orders: FullOrder[]): Promise<void> {
   const list = orders.filter((o) => o.carrierLabel && !['delivered', 'cancelled_before_ship', 'delivery_refused', 'full_return', 'exchanged', 'lost'].includes(o.deliveryStatus));
   if (list.length === 0) {
     notify.warning('لا توجد طلبات مسندة لمندوب أو شركة في التحديد');
     return;
   }
-  if (!printCourierSheet(list, storeName())) notify.error('المتصفح منع نافذة الطباعة', { description: 'اسمح بالنوافذ المنبثقة لهذه الصفحة ثم حاول مرة أخرى.' });
-  else notify.success('كشف المندوب جاهز للطباعة', { description: `${list.length} طلب` });
+  const paper = await choosePaper('sheet', list.length);
+  if (!paper) return;
+  await printCourierSheet(list, storeName(), paper);
 }
