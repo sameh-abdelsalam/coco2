@@ -27,7 +27,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
         aria-selected={selected}
         className={cn(
           'transition-colors cursor-default',
-          selected ? selectedRowClass : expanded ? 'bg-[#EEEBFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#3A0CF0]' : '',
+          selected ? selectedRowClass : expanded ? 'bg-[#EAEFFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#1E45FB]' : '',
         )}
       >
         <td className="py-3 px-1 align-middle">
@@ -46,7 +46,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
             <span className="font-bold text-[#333333]">{money(cartValue(c))}</span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] transition-transform duration-200', expanded && 'rotate-180 text-[#3A0CF0]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] transition-transform duration-200', expanded && 'rotate-180 text-[#1E45FB]')} />
           </button>
         </td>
         <td className="py-3 px-1.5 align-middle text-[#555555]">{c.source ?? 'غير معروف'}</td>
@@ -60,7 +60,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
               rel="noreferrer"
               title="مراسلة العميل عبر واتساب"
               aria-label={`مراسلة ${c.customerName} عبر واتساب`}
-              className="motion-micro p-1.5 rounded-icon bg-[#EEEBFF] text-[#25D366] border border-[#3A0CF0]/30"
+              className="motion-micro p-1.5 rounded-icon bg-[#EAEFFF] text-[#25D366] border border-[#1E45FB]/30"
             >
               <SiWhatsapp className="w-3.5 h-3.5" />
             </a>
@@ -76,21 +76,21 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
           </div>
         </td>
       </tr>
-      <AccordionRow open={expanded} colSpan={8} className="bg-[#F7F6FF] [&>td]:shadow-[inset_-3px_0_0_#3A0CF0]">
+      <AccordionRow open={expanded} colSpan={8} className="bg-[#F5F7FF] [&>td]:shadow-[inset_-3px_0_0_#1E45FB]">
         <div className="w-0 min-w-full">
           <div className="motion-enter w-full text-xs text-center">
-            <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#3A0CF0]/30">
+            <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#1E45FB]/30">
               {['المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي'].map((h) => (
                 <span key={h}>{h}</span>
               ))}
             </div>
             {c.items.map((it, i) => (
-              <div key={i} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#3A0CF0]/15 last:border-b-0">
+              <div key={i} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#1E45FB]/15 last:border-b-0">
                 <span className="font-bold text-[#333333]">{it.name}</span>
                 <span className="text-[#555555]">{it.variant || '-'}</span>
                 <span className="font-bold">{it.quantity}</span>
                 <span>{money(it.unitPrice)}</span>
-                <span className="font-bold text-[#2A06C4]">{money(it.unitPrice * it.quantity)}</span>
+                <span className="font-bold text-[#1534C8]">{money(it.unitPrice * it.quantity)}</span>
               </div>
             ))}
             {c.orderNumber && (

@@ -9,7 +9,7 @@ import { notify } from '@/lib/notify';
 
 /** Standard text input (40px high). */
 export const inputCls =
-  'motion-micro h-10 w-full px-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#3A0CF0] focus:ring-1 focus:ring-[#3A0CF0]';
+  'motion-micro h-10 w-full px-3 rounded-control border border-[#E6E6E6] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#1E45FB] focus:ring-1 focus:ring-[#1E45FB]';
 /** Multi-line input with the same look as `inputCls`. */
 export const textareaCls = cn(inputCls, 'h-auto py-2 resize-y leading-relaxed');
 /** Compact input (36px high, small text) for dense rows such as variant prices. */
@@ -17,7 +17,7 @@ export const smallInputCls = cn(inputCls, 'h-9 text-xs');
 
 /** Dashed green "add a row" button under editable lists (variants, numbers, couriers, areas). */
 export const addRowBtnCls =
-  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#3A0CF0] text-[#2A06C4] bg-[#EEEBFF]/50 hover:bg-[#EEEBFF] cursor-pointer';
+  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#1E45FB] text-[#1534C8] bg-[#EAEFFF]/50 hover:bg-[#EAEFFF] cursor-pointer';
 
 /** Keeps digits and a decimal point only. */
 export const decimalDigits = (v: string) => v.replace(/[^\d.]/g, '');
@@ -35,7 +35,7 @@ export const Step: React.FC<{ n?: number; title: string; hint: string; children:
   <section className={cn('motion-enter relative bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4', className)}>
     <header className="flex items-start gap-3">
       {n !== undefined && (
-        <span className="w-8 h-8 shrink-0 rounded-icon bg-[#3A0CF0] text-white text-sm font-bold flex items-center justify-center">{n}</span>
+        <span className="w-8 h-8 shrink-0 rounded-icon bg-[#1E45FB] text-white text-sm font-bold flex items-center justify-center">{n}</span>
       )}
       <div>
         <h2 className="text-sm sm:text-base font-bold text-[#333333]">{title}</h2>
@@ -77,7 +77,7 @@ export const scrollToFirstError = () =>
 export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBack: () => void }> = ({ message, backLabel, onBack }) => (
   <div className="bg-white rounded-surface border border-[#E6E6E6] p-8 text-center space-y-3">
     <p className="text-sm font-bold text-[#333333]">{message}</p>
-    <button type="button" onClick={onBack} className="px-4 py-2 bg-[#3A0CF0] text-white font-bold rounded-control text-xs cursor-pointer">
+    <button type="button" onClick={onBack} className="px-4 py-2 bg-[#1E45FB] text-white font-bold rounded-control text-xs cursor-pointer">
       {backLabel}
     </button>
   </div>
@@ -89,14 +89,14 @@ export const FormActions: React.FC<{ saveLabel: string; onSave: () => void; onCa
     <button
       type="button"
       onClick={onCancel}
-      className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EEEBFF] border border-[#E6E6E6] text-sm font-bold rounded-control cursor-pointer"
+      className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAEFFF] border border-[#E6E6E6] text-sm font-bold rounded-control cursor-pointer"
     >
       إلغاء
     </button>
     <button
       type="button"
       onClick={onSave}
-      className="motion-micro motion-press px-6 py-2.5 bg-[#3A0CF0] text-white hover:bg-[#2A06C4] text-sm font-bold rounded-control cursor-pointer"
+      className="motion-micro motion-press px-6 py-2.5 bg-[#1E45FB] text-white hover:bg-[#1534C8] text-sm font-bold rounded-control cursor-pointer"
     >
       {saveLabel}
     </button>
@@ -122,7 +122,7 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
           onClick={() => onChange(o.id)}
           className={cn(
             'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer',
-            value === o.id ? 'bg-[#3A0CF0] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EEEBFF]',
+            value === o.id ? 'bg-[#1E45FB] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EAEFFF]',
           )}
         >
           {o.label}

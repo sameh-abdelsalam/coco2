@@ -195,7 +195,7 @@ export const OrdersManagementPage: React.FC = () => {
         <div className="w-full">
           <table className="w-full text-center table-auto border-collapse">
             <thead>
-              <tr className="bg-[#EEEBFF] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
+              <tr className="bg-[#EAEFFF] border-b border-[#CCCCCC] text-[#333333] text-xs font-bold">
                 <th className="py-3 px-1 text-center">
                   <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل طلبات هذه الصفحة" />
                 </th>
@@ -213,7 +213,7 @@ export const OrdersManagementPage: React.FC = () => {
                     <div className="flex flex-col items-center justify-center gap-2 mx-auto">
                       <AlertCircle className="w-6 h-6 text-[#737373]" />
                       <span>لا توجد طلبات مطابقة للفلاتر المحددة حالياً.</span>
-                      <button onClick={filters.reset} className="text-xs text-[#3A0CF0] font-bold hover:underline cursor-pointer">
+                      <button onClick={filters.reset} className="text-xs text-[#1E45FB] font-bold hover:underline cursor-pointer">
                         عرض جميع الطلبات
                       </button>
                     </div>

@@ -30,14 +30,14 @@ export function AudiencesCard({ customers }: { customers: Customer[] }) {
     <SettingsCard title="جماهير جاهزة للإعلانات" hint="نزّل القائمة وارفعها في ميتا كجمهور مخصص (Custom Audience). أقوى استخدام: استبعاد من يرفضون، وجمهور مشابه لمن يستلمون.">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         {audiences.map((a) => (
-          <div key={a.name} className="rounded-container border border-[#E6E6E6] bg-[#F7F6FF] p-3 space-y-2">
-            <span className="block text-sm font-bold text-[#333333] pb-1.5 border-b border-[#3A0CF0]/30">{a.name}</span>
+          <div key={a.name} className="rounded-container border border-[#E6E6E6] bg-[#F5F7FF] p-3 space-y-2">
+            <span className="block text-sm font-bold text-[#333333] pb-1.5 border-b border-[#1E45FB]/30">{a.name}</span>
             <span className="block text-[12.5px] text-[#737373]">{a.hint}</span>
             <button
               type="button"
               onClick={() => downloadAudience(a.list, `${a.file}-${new Date().toISOString().slice(0, 10)}`)}
               disabled={a.list.length === 0}
-              className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#3A0CF0] text-[#2A06C4] bg-white hover:bg-[#EEEBFF] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#1E45FB] text-[#1534C8] bg-white hover:bg-[#EAEFFF] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-3.5 h-3.5" />
               تنزيل ({a.list.length} عميل)

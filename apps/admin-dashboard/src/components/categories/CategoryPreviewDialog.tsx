@@ -23,7 +23,7 @@ export const CategoryPreviewDialog: React.FC<Props> = ({ category, productsCount
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm">
         <div role="dialog" aria-modal="true" aria-labelledby="view-category-title" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#E6E6E6] shadow-2xl max-w-lg w-full overflow-hidden">
-          <div className="p-5 border-b border-[#E6E6E6] flex items-center justify-between bg-[#EEEBFF]">
+          <div className="p-5 border-b border-[#E6E6E6] flex items-center justify-between bg-[#EAEFFF]">
             <div className="flex items-center gap-3">
               <Thumb src={shown.image} alt={shown.name} />
               <div>
@@ -35,13 +35,13 @@ export const CategoryPreviewDialog: React.FC<Props> = ({ category, productsCount
               type="button"
               onClick={onClose}
               aria-label="إغلاق"
-              className="w-8 h-8 rounded-icon bg-white hover:bg-[#EEEBFF] border border-[#E6E6E6] flex items-center justify-center text-[#333333] cursor-pointer"
+              className="w-8 h-8 rounded-icon bg-white hover:bg-[#EAEFFF] border border-[#E6E6E6] flex items-center justify-center text-[#333333] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
           <div className="p-5 space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-container bg-[#EEEBFF] border border-[#E6E6E6] text-center">
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-container bg-[#EAEFFF] border border-[#E6E6E6] text-center">
               <div>
                 <span className="text-[#555555] block">المنتجات</span>
                 <span className="font-bold text-[#333333] block mt-0.5">{productsCount(shown)} منتج</span>
@@ -53,10 +53,10 @@ export const CategoryPreviewDialog: React.FC<Props> = ({ category, productsCount
             </div>
             {shown.description && <p className="text-[#333333] leading-relaxed">{shown.description}</p>}
           </div>
-          <div className="p-4 border-t border-[#E6E6E6] bg-[#EEEBFF] flex justify-end">
+          <div className="p-4 border-t border-[#E6E6E6] bg-[#EAEFFF] flex justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-white text-[#333333] hover:bg-[#EEEBFF] border border-[#E6E6E6] font-bold rounded-control cursor-pointer"
+              className="px-4 py-2 bg-white text-[#333333] hover:bg-[#EAEFFF] border border-[#E6E6E6] font-bold rounded-control cursor-pointer"
             >
               إغلاق
             </button>

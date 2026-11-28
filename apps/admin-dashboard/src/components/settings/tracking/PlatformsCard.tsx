@@ -33,7 +33,7 @@ function PlatformRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn('rounded-container border', open ? 'border-[#3A0CF0]/40 bg-[#F7F6FF]' : 'border-[#E6E6E6] bg-[#F7F6FF]')}>
+    <div className={cn('rounded-container border', open ? 'border-[#1E45FB]/40 bg-[#F5F7FF]' : 'border-[#E6E6E6] bg-[#F5F7FF]')}>
       <button
         type="button"
         onClick={onToggle}
@@ -47,7 +47,7 @@ function PlatformRow({
         </span>
         <StatusPill ok={connected} okText="مربوط" badText="غير مربوط" />
         {withChevron && (
-          <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#3A0CF0]')} />
+          <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#1E45FB]')} />
         )}
       </button>
       {open && <div className="motion-enter px-3 pb-3 space-y-3">{children}</div>}

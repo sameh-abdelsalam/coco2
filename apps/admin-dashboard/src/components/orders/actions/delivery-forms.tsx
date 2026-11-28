@@ -54,7 +54,7 @@ export function ConfirmForm({ order, errors, runRef }: ActionFormProps) {
         ]}
       />
       {c && c.state !== 'manual' && (
-        <p className="rounded-container bg-[#EEEBFF] p-3 text-[#333333]">
+        <p className="rounded-container bg-[#EAEFFF] p-3 text-[#333333]">
           حالة التأكيد: <span className="font-bold">{CONFIRMATION_LABELS[c.state]}</span>
           {c.customerNote && <span className="block mt-1">ما كتبه العميل: {c.customerNote}</span>}
         </p>
@@ -113,7 +113,7 @@ export function ShipForm({ order, errors, runRef }: ActionFormProps) {
       <Field label="رقم البوليصة أو التتبع (اختياري)">
         <input value={tracking} onChange={(e) => setTracking(e.target.value)} dir="ltr" className={inputCls} />
       </Field>
-      <div className="rounded-container bg-[#EEEBFF] text-[#2A06C4] p-3 font-bold text-center">{due > 0 ? `يحصّل المندوب من العميل ${formatMoney(due)}` : 'الطلب مدفوع، ولا يحصّل المندوب أي مبلغ'}</div>
+      <div className="rounded-container bg-[#EAEFFF] text-[#1534C8] p-3 font-bold text-center">{due > 0 ? `يحصّل المندوب من العميل ${formatMoney(due)}` : 'الطلب مدفوع، ولا يحصّل المندوب أي مبلغ'}</div>
       <FieldError message={errors.form} />
     </div>
   );
@@ -204,7 +204,7 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
       <Chips label="ماذا حدث؟" options={[{ id: 'lost', label: 'فُقدت الشحنة' }, { id: 'damaged', label: 'وصلت تالفة' }]} value={kind} onChange={(v) => setKind(v as typeof kind)} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="قيمة القطع بسعر الشراء">
-          <div className={cn(inputCls, 'bg-[#EEEBFF]')}>{formatMoney(goods)}</div>
+          <div className={cn(inputCls, 'bg-[#EAEFFF]')}>{formatMoney(goods)}</div>
         </Field>
         <Field label="مصاريف الشحن المدفوعة">
           <input value={shipping} onChange={(e) => setShipping(e.target.value.replace(/[^d.]/g, ''))} inputMode="decimal" className={inputCls} />

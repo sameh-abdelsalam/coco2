@@ -47,7 +47,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
 
   return (
     <>
-      <header className="p-4 border-b border-[#E6E6E6] bg-[#EEEBFF] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[#E6E6E6] bg-[#EAEFFF] flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-[#333333]">تسليم لشركة الشحن</h3>
           <p className="text-[12.5px] text-[#555555]">
@@ -63,16 +63,16 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <StatusChanger title="مناديب المتجر" options={options.filter((o) => o.group === 'courier')} value={carrier} onChange={setCarrier} />
         <FieldError message={error} />
         {ready.length < orders.length && <p className="rounded-container bg-amber-50 text-amber-800 p-3">الطلبات التي ليست «قيد التجهيز» لن تُشحن، وتظهر أسبابها بعد الحفظ.</p>}
-        <div className="rounded-container bg-[#EEEBFF] text-[#2A06C4] p-3 font-bold text-center">
+        <div className="rounded-container bg-[#EAEFFF] text-[#1534C8] p-3 font-bold text-center">
           {toCollect > 0 ? `يحصّل المندوب من العملاء ${formatMoney(toCollect)} إجمالًا` : 'الطلبات مدفوعة، ولا يوجد مبلغ للتحصيل'}
         </div>
         <p className="text-[#555555]">يمكنك كتابة رقم التتبع لكل طلب من صفحته بعد التسليم.</p>
       </div>
-      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EEEBFF] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[#E6E6E6] bg-[#EAEFFF] flex justify-between gap-2">
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#E6E6E6] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing || ready.length === 0} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#3A0CF0] text-white hover:bg-[#2A06C4] cursor-pointer disabled:opacity-50">
+        <button type="button" onClick={save} disabled={closing || ready.length === 0} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#1E45FB] text-white hover:bg-[#1534C8] cursor-pointer disabled:opacity-50">
           تسليم {ready.length} طلب
         </button>
       </footer>

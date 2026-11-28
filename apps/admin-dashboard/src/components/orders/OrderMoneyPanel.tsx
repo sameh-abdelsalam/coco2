@@ -39,9 +39,9 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
       {!compact && (order.ledger ?? []).length > 0 && (
         <ul className="text-xs">
           {(order.ledger ?? []).map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-[#3A0CF0]/15 last:border-b-0">
+            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-[#1E45FB]/15 last:border-b-0">
               <span className="font-bold text-[#333333]">{MONEY_KIND_LABELS[e.kind]}</span>
-              <span className={e.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-[#2A06C4]'}>
+              <span className={e.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-[#1534C8]'}>
                 {e.kind === 'refund' ? '-' : ''}
                 {formatMoney(e.amount)}
                 {e.fee ? ` (رسوم ${formatMoney(e.fee)})` : ''}

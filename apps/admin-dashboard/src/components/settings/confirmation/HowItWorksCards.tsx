@@ -17,9 +17,9 @@ export const HowItWorksCard: React.FC = () => (
         ],
       },
     ].map((s, i) => (
-      <div key={s.title} className="rounded-container border border-[#E6E6E6] bg-[#F7F6FF] p-3 space-y-3">
-        <div className="flex items-center gap-2 pb-1.5 border-b border-[#3A0CF0]/30">
-          <span className="w-6 h-6 rounded-full bg-[#3A0CF0] text-white text-xs font-bold flex items-center justify-center">{i + 1}</span>
+      <div key={s.title} className="rounded-container border border-[#E6E6E6] bg-[#F5F7FF] p-3 space-y-3">
+        <div className="flex items-center gap-2 pb-1.5 border-b border-[#1E45FB]/30">
+          <span className="w-6 h-6 rounded-full bg-[#1E45FB] text-white text-xs font-bold flex items-center justify-center">{i + 1}</span>
           <span className="text-xs font-bold text-[#333333]">{s.title}</span>
         </div>
         <div className="space-y-2 rounded-container bg-[#ECE5DD] p-2.5">

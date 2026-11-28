@@ -51,7 +51,7 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
               onClick={() => setSection(tab.id)}
               className={cn(
                 'motion-micro motion-press flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-control text-sm font-bold cursor-pointer',
-                selected ? 'bg-[#EEEBFF] text-[#2A06C4] shadow-xs' : 'text-[#555555] hover:bg-[#EEEBFF] hover:text-[#333333]',
+                selected ? 'bg-[#EAEFFF] text-[#1534C8] shadow-xs' : 'text-[#555555] hover:bg-[#EAEFFF] hover:text-[#333333]',
               )}
             >
               <Icon className="w-4 h-4" />

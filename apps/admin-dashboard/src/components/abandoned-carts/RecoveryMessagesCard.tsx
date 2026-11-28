@@ -53,7 +53,7 @@ export const RecoveryMessagesCard: React.FC = () => {
   return (
     <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#EEEBFF] text-[#25D366] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-icon bg-[#EAEFFF] text-[#25D366] flex items-center justify-center shrink-0">
           <SiWhatsapp className="w-4 h-4" />
         </div>
         <div>
@@ -77,7 +77,7 @@ export const RecoveryMessagesCard: React.FC = () => {
         disabled={!whatsappConnected}
         label="تشغيل الرسائل"
         description="تُرسل الرسالتان تلقائيًا لكل سلة متروكة بحسب التوقيت المحدد."
-        className="p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]"
+        className="p-3 rounded-container bg-[#F5F7FF] border border-[#E6E6E6]"
       />
 
       {(['first', 'second'] as const).map((which) => {
@@ -85,8 +85,8 @@ export const RecoveryMessagesCard: React.FC = () => {
         const isSecond = which === 'second';
         return (
           <div key={which} className="rounded-container border border-[#E6E6E6] p-3 space-y-3">
-            <h3 className="text-xs font-bold text-[#333333] flex items-center gap-1.5 pb-1.5 border-b border-[#3A0CF0]/30">
-              <MessageSquareText className="w-4 h-4 text-[#3A0CF0]" />
+            <h3 className="text-xs font-bold text-[#333333] flex items-center gap-1.5 pb-1.5 border-b border-[#1E45FB]/30">
+              <MessageSquareText className="w-4 h-4 text-[#1E45FB]" />
               {isSecond ? 'الرسالة الثانية' : 'الرسالة الأولى'}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-[14rem_1fr] gap-3">
@@ -129,7 +129,7 @@ export const RecoveryMessagesCard: React.FC = () => {
                   disabled={!whatsappConnected}
                   label="إرسال كود خصم مع الرسالة الثانية"
                   description="عند تشغيله تختار كودًا من أكواد الخصم، وتُعدَّل الرسالة تلقائيًا لتخبر العميل بالخصم وقيمته."
-                  className="p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]"
+                  className="p-3 rounded-container bg-[#F5F7FF] border border-[#E6E6E6]"
                 />
                 {draft.sendCoupon && (
                   <div role="radiogroup" aria-label="كود الخصم" className="motion-enter flex flex-wrap gap-1.5">
@@ -153,12 +153,12 @@ export const RecoveryMessagesCard: React.FC = () => {
       })}
 
       <div className="flex items-center justify-end gap-3">
-        {savedNote && <span className="motion-enter text-xs font-bold text-[#2A06C4]">تم حفظ الإعدادات.</span>}
+        {savedNote && <span className="motion-enter text-xs font-bold text-[#1534C8]">تم حفظ الإعدادات.</span>}
         <button
           type="button"
           onClick={saveSettings}
           disabled={!dirty}
-          className="motion-micro motion-press px-6 py-2.5 bg-[#3A0CF0] text-white hover:bg-[#2A06C4] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="motion-micro motion-press px-6 py-2.5 bg-[#1E45FB] text-white hover:bg-[#1534C8] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           حفظ إعدادات الرسائل
         </button>

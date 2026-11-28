@@ -5,7 +5,7 @@ import type { PageMeta } from '@/lib/page-metadata';
 export function NotBuiltPage({ meta, onNavigate }: { meta: PageMeta; onNavigate: (pageId: string) => void }) {
   return (
     <div className="bg-white rounded-surface p-8 border border-slate-200 shadow-xs text-center space-y-4">
-      <div className="w-16 h-16 rounded-icon bg-[#EBF7EE] text-[#3A0CF0] flex items-center justify-center mx-auto">
+      <div className="w-16 h-16 rounded-icon bg-[#EBF7EE] text-[#1E45FB] flex items-center justify-center mx-auto">
         <Layers className="w-8 h-8" />
       </div>
       <h2 className="text-xl font-bold text-slate-900">{meta.title}</h2>
@@ -13,7 +13,7 @@ export function NotBuiltPage({ meta, onNavigate }: { meta: PageMeta; onNavigate:
       <div className="pt-4 flex justify-center gap-3">
         <button
           onClick={() => onNavigate('orders')}
-          className="bg-[#3A0CF0] hover:bg-[#2A06C4] text-white text-xs font-bold px-5 py-2.5 rounded-control transition cursor-pointer"
+          className="bg-[#1E45FB] hover:bg-[#1534C8] text-white text-xs font-bold px-5 py-2.5 rounded-control transition cursor-pointer"
         >
           الانتقال إلى إدارة الطلبات
         </button>

@@ -83,7 +83,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
               {app.number && <span dir="ltr" className="font-mono text-[12.5px] text-[#737373]">{app.number}</span>}
-              <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', enabled ? 'bg-[#EEEBFF] text-[#2A06C4]' : 'bg-[#EEEBFF] text-[#555555]')}>
+              <span className={cn('px-2 py-0.5 rounded-badge text-[12.5px] font-bold', enabled ? 'bg-[#EAEFFF] text-[#1534C8]' : 'bg-[#EAEFFF] text-[#555555]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
               {isLinked && (
@@ -99,7 +99,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
 
         {isOwn && (
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-[#555555] pb-1.5 border-b border-[#3A0CF0]/30">المناديب</span>
+            <span className="block text-xs font-bold text-[#555555] pb-1.5 border-b border-[#1E45FB]/30">المناديب</span>
             {couriers.map((c, i) => (
               <div key={i} className="motion-enter grid grid-cols-[1fr_1fr_2.5rem] items-start gap-2 max-w-2xl">
                 <div className="flex flex-col gap-1">
@@ -181,21 +181,21 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           onChange={(v) => set({ collectsCash: v })}
           label={isOwn ? 'المندوب يحصّل الدفع عند الاستلام' : 'الشركة تحصّل الدفع عند الاستلام'}
           description="عند إيقافه لا تُشحن بهذه الطريقة إلا الطلبات المدفوعة مقدمًا."
-          className="p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]"
+          className="p-3 rounded-container bg-[#F5F7FF] border border-[#E6E6E6]"
         />
         <Switch
           checked={!!s.isDefault}
           onChange={(v) => set({ isDefault: v })}
           label="اجعلها طريقة الشحن الافتراضية للمتجر"
           description="تُستخدم أسعارها وسياساتها في المتجر الإلكتروني. طريقة واحدة فقط تكون افتراضية."
-          className="p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]"
+          className="p-3 rounded-container bg-[#F5F7FF] border border-[#E6E6E6]"
         />
         <Switch
           checked={enabled}
           onChange={setEnabled}
           label="متاحة لشحن الطلبات الجديدة"
           description="أوقفها إذا كنت لا تريد إسناد طلبات جديدة إلى هذه الطريقة. الطلبات المشحونة بها تبقى كما هي."
-          className="p-3 rounded-container bg-[#F7F6FF] border border-[#E6E6E6]"
+          className="p-3 rounded-container bg-[#F5F7FF] border border-[#E6E6E6]"
         />
       </section>
 

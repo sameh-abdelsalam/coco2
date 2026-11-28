@@ -21,12 +21,12 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
         return (
           <div
             key={idx}
-            className="bg-white border border-[#DCE8DF] rounded-surface p-5 hover:border-[#3A0CF0] hover:shadow-md transition-all shadow-xs"
+            className="bg-white border border-[#DCE8DF] rounded-surface p-5 hover:border-[#1E45FB] hover:shadow-md transition-all shadow-xs"
           >
             <div className="flex items-center justify-between text-slate-600">
               <span className="text-xs font-semibold text-slate-700">{metric.title}</span>
-              <div className="w-9 h-9 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#3A0CF0]">
-                <Icon className="w-4 h-4 text-[#3A0CF0]" />
+              <div className="w-9 h-9 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#1E45FB]">
+                <Icon className="w-4 h-4 text-[#1E45FB]" />
               </div>
             </div>
 
@@ -37,12 +37,12 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
               <div
                 className={`flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-full ${
                   metric.isPositive 
-                    ? 'text-[#2A06C4] bg-[#EBF7EE] border border-[#BCE4C7]' 
+                    ? 'text-[#1534C8] bg-[#EBF7EE] border border-[#BCE4C7]' 
                     : 'text-rose-700 bg-rose-50 border border-rose-200'
                 }`}
               >
                 {metric.isPositive ? (
-                  <ArrowUpRight className="w-3.5 h-3.5 text-[#3A0CF0]" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#1E45FB]" />
                 ) : (
                   <ArrowDownRight className="w-3.5 h-3.5 text-rose-500" />
                 )}

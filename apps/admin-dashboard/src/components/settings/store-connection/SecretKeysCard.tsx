@@ -48,7 +48,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
             انسخ المفتاح الآن واحفظه في خادم المتجر. لن يظهر مرة أخرى.
           </p>
           <CopyField value={fresh} label="المفتاح السري الجديد" />
-          <button type="button" onClick={() => setFresh(null)} className="motion-micro text-xs font-bold text-[#2A06C4] cursor-pointer">
+          <button type="button" onClick={() => setFresh(null)} className="motion-micro text-xs font-bold text-[#1534C8] cursor-pointer">
             تم النسخ، أخفِ المفتاح
           </button>
         </div>
@@ -86,7 +86,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
           type="button"
           onClick={() => void create()}
           disabled={creating}
-          className="motion-micro motion-press h-10 px-4 inline-flex items-center gap-2 rounded-control bg-[#3A0CF0] hover:bg-[#2A06C4] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press h-10 px-4 inline-flex items-center gap-2 rounded-control bg-[#1E45FB] hover:bg-[#1534C8] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
         >
           {creating ? <DotsSpinner /> : 'إنشاء مفتاح سري'}
         </button>

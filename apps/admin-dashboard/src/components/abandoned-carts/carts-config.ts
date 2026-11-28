@@ -58,5 +58,5 @@ export const DEFAULT_SECOND = 'مرحبًا {name}، ما زالت منتجات�
 export const chipCls = (active: boolean) =>
   cn(
     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
-    active ? 'bg-[#3A0CF0] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EEEBFF]',
+    active ? 'bg-[#1E45FB] text-white border-transparent' : 'bg-white text-[#333333] border-[#E6E6E6] hover:bg-[#EAEFFF]',
   );

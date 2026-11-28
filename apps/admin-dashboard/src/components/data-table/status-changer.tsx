@@ -4,7 +4,7 @@ import { cn } from 'cn';
 export interface StatusOption {
   id: string;
   label: string;
-  /** Solid background used when the option is selected (for example bg-[#3A0CF0]). */
+  /** Solid background used when the option is selected (for example bg-[#1E45FB]). */
   solid: string;
 }
 
@@ -16,7 +16,7 @@ export interface StatusOption {
 export function StatusChanger({ title, options, value, onChange, inline }: { title: string; options: StatusOption[]; value: string; onChange: (id: string) => void; inline?: boolean }) {
   return (
     <div className={cn('motion-enter w-full text-xs', inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2 text-right' : 'text-center')}>
-      <p className={inline ? 'shrink-0 text-xs font-bold text-[#555555]' : 'text-[12.5px] text-[#555555] pb-1.5 mb-2.5 border-b border-[#3A0CF0]/30'}>{title}</p>
+      <p className={inline ? 'shrink-0 text-xs font-bold text-[#555555]' : 'text-[12.5px] text-[#555555] pb-1.5 mb-2.5 border-b border-[#1E45FB]/30'}>{title}</p>
       <div role="radiogroup" aria-label={title} className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
         {options.map((o) => {
           const active = value === o.id;

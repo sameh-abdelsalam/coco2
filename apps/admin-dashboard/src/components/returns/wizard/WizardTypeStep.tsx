@@ -6,7 +6,7 @@ import type { ReturnWizard } from './use-return-wizard';
 const choiceCls = (on: boolean) =>
   cn(
     'motion-micro motion-press w-full text-right p-3 rounded-container border cursor-pointer',
-    on ? 'bg-[#EEEBFF] border-[#3A0CF0] text-[#333333]' : 'bg-white border-[#E6E6E6] text-[#333333] hover:bg-[#EEEBFF]',
+    on ? 'bg-[#EAEFFF] border-[#1E45FB] text-[#333333]' : 'bg-white border-[#E6E6E6] text-[#333333] hover:bg-[#EAEFFF]',
   );
 
 const FAULT = [

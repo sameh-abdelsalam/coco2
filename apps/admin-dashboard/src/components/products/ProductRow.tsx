@@ -31,7 +31,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
           selected
             ? selectedRowClass
             : expanded
-              ? 'bg-[#EEEBFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#3A0CF0]'
+              ? 'bg-[#EAEFFF] [&>td:first-child]:shadow-[inset_-3px_0_0_#1E45FB]'
               : '',
         )}
       >
@@ -58,7 +58,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
             <span className="font-bold text-[#333333]">{p.variants.length} متغيرات</span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#3A0CF0]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#1E45FB]')} />
           </button>
         </td>
         <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
@@ -94,11 +94,11 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
         </td>
       </tr>
 
-      <AccordionRow open={expanded} colSpan={9} id={'variants-' + p.id} className="bg-[#F7F6FF] [&>td]:shadow-[inset_-3px_0_0_#3A0CF0]">
+      <AccordionRow open={expanded} colSpan={9} id={'variants-' + p.id} className="bg-[#F5F7FF] [&>td]:shadow-[inset_-3px_0_0_#1E45FB]">
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           <div className="motion-enter w-full text-xs text-center">
-            <div className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#3A0CF0]/30">
+            <div className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 text-[12.5px] text-[#555555] pb-2 mb-1 border-b border-[#1E45FB]/30">
               {['الصورة', 'المتغير', 'الكود (SKU)', 'سعر البيع', 'سعر الشراء', 'المخزون'].map((h) => (
                 <span key={h} className="whitespace-nowrap">{h}</span>
               ))}
@@ -106,7 +106,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
             {p.variants.map((x) => {
               const vs = stockStatusOf(x.stock);
               return (
-                <div key={x.id} className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#3A0CF0]/15 last:border-b-0">
+                <div key={x.id} className="grid grid-cols-[4rem_2fr_2fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#1E45FB]/15 last:border-b-0">
                   <ProductThumb src={x.image ?? p.image} alt={x.name} />
                   <VariantTag name={x.name} />
                   <span className="font-mono text-[12.5px] text-[#555555] break-all">{x.sku}</span>

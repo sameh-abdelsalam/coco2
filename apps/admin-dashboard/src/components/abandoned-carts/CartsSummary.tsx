@@ -29,7 +29,7 @@ export const CartsSummary: React.FC<Props> = ({ carts, period, customRange, onPe
     <section className="motion-enter bg-white rounded-surface border border-[#E6E6E6] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-icon bg-[#EEEBFF] text-[#3A0CF0] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-icon bg-[#EAEFFF] text-[#1E45FB] flex items-center justify-center shrink-0">
             <ShoppingCart className="w-4 h-4" />
           </div>
           <div>
@@ -60,8 +60,8 @@ export const CartsSummary: React.FC<Props> = ({ carts, period, customRange, onPe
       <div className="motion-stagger grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
         <Stat label="سلات سُجّلت" value={carts.length} />
         <Stat label="ما زالت متروكة" value={stillAbandoned.length} sub={money(sum(stillAbandoned))} tone="text-amber-600" />
-        <Stat label="عادت وتحولت إلى طلب" value={recovered.length} sub={money(sum(recovered))} tone="text-[#2A06C4]" />
-        <Stat label="نسبة الاسترجاع" value={`${recoveryRate}%`} tone="text-[#2A06C4]" />
+        <Stat label="عادت وتحولت إلى طلب" value={recovered.length} sub={money(sum(recovered))} tone="text-[#1534C8]" />
+        <Stat label="نسبة الاسترجاع" value={`${recoveryRate}%`} tone="text-[#1534C8]" />
         <Stat label="عادت بعد رسالة واتساب" value={byWhatsApp.length} sub={money(sum(byWhatsApp))} />
         <Stat label="عادت تلقائيًا" value={bySelf.length} sub={money(sum(bySelf))} />
       </div>

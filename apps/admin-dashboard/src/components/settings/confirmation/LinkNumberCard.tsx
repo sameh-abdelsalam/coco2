@@ -44,9 +44,9 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
           role="radio"
           aria-checked={c.numberAge === id}
           onClick={() => set({ numberAge: id })}
-          className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', c.numberAge === id ? 'bg-[#EEEBFF] border-[#3A0CF0]' : 'bg-white border-[#E6E6E6] hover:bg-[#F7F6FF]')}
+          className={cn('motion-micro text-right p-3 rounded-container border cursor-pointer', c.numberAge === id ? 'bg-[#EAEFFF] border-[#1E45FB]' : 'bg-white border-[#E6E6E6] hover:bg-[#F5F7FF]')}
         >
-          <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[#2A06C4]' : 'text-[#333333]')}>{label}</span>
+          <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[#1534C8]' : 'text-[#333333]')}>{label}</span>
           <span className="block text-xs text-[#555555] mt-1">{hint}</span>
         </button>
       ))}
@@ -59,7 +59,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
     type="button"
     onClick={onOpenQr}
     disabled={!c.numberAge}
-    className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#3A0CF0] text-white text-sm font-bold hover:bg-[#2A06C4] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+    className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#1E45FB] text-white text-sm font-bold hover:bg-[#1534C8] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
   >
     <SiWhatsapp className="w-4 h-4" />
     {wa.linked ? 'اربط رقمًا آخر' : 'اربط الرقم'}
@@ -69,9 +69,9 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
   <Box
     title="صحة الرقم"
     hint="نراقب رقمك ونوقف الإرسال إذا حدث أي خلل."
-    icon={<ShieldCheck className="w-4 h-4 text-[#3A0CF0] shrink-0 mt-0.5" />}
+    icon={<ShieldCheck className="w-4 h-4 text-[#1E45FB] shrink-0 mt-0.5" />}
     aside={
-      <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[12.5px] font-bold', connected ? 'bg-[#EEEBFF] text-[#2A06C4]' : 'bg-[#EEEBFF] text-[#555555]')}>
+      <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[12.5px] font-bold', connected ? 'bg-[#EAEFFF] text-[#1534C8]' : 'bg-[#EAEFFF] text-[#555555]')}>
         {connected ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
         {connected ? 'مربوط' : wa.linked ? 'مربوط وغير متصل' : 'غير مربوط'}
       </span>
@@ -119,7 +119,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
               href={whatsappLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${o.total} ج.م. هل تؤكد الطلب؟`)}
               target="_blank"
               rel="noreferrer"
-              className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#3A0CF0]/30 bg-[#EEEBFF] text-[#2A06C4] font-bold hover:bg-[#E3DEFF]"
+              className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#1E45FB]/30 bg-[#EAEFFF] text-[#1534C8] font-bold hover:bg-[#DCE4FF]"
             >
               <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
               تأكيد عبر واتساب
