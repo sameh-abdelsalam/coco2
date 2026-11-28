@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
+import { track } from './koko/tracking';
 import { BackgroundGlows } from './components/BackgroundGlows';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -82,6 +83,7 @@ export default function App() {
 
   // Synchronize state from HTML5 History API URL Path (Pathname)
   const parseUrlRoute = () => {
+    track('PageView');
     let hash = window.location.hash;
     let path = routePath();
 

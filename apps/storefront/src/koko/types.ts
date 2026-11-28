@@ -52,6 +52,16 @@ export interface ApiStoreConfig {
   };
   deposit: { enabled: boolean; rule: string; value?: number; percent?: number };
   currency: string;
+  /** Pixels to load and events to send (ids only, the keys stay on the server). */
+  tracking?: ApiTracking;
+}
+
+/** The browser side of the store's ad tracking (koko/tracking.ts). */
+export interface ApiTracking {
+  pixels: { platform: 'meta' | 'tiktok' | 'google' | 'snapchat'; id: string }[];
+  /** When the purchase is reported: ordered, confirmed or delivered. */
+  purchaseAt: string;
+  events: { pageView: boolean; viewContent: boolean; addToCart: boolean; initiateCheckout: boolean; addPaymentInfo: boolean };
 }
 
 export interface ApiCategory {

@@ -33,7 +33,7 @@ export interface AbandonedCart {
   attribution?: { campaign?: string; source?: string; content?: string }
   /** Recovery messages sent to this cart. */
   messagesSent?: number
-  /** Amount of the order the cart became (piasters, from the API). */
+  /** Amount of the order the cart became (pounds). */
   recoveredTotal?: number
   couponCode?: string
 }

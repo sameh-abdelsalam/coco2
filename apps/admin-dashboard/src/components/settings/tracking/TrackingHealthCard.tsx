@@ -2,11 +2,13 @@ import { useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { StatusPill } from '@/components/common/StatusPill';
 import { SettingsCard } from '../SettingsCard';
+import { useAdLog } from '@/lib/api/ads-api';
 import { RECENT_EVENTS_FAILURE_ISSUE, trackingIssues, type Tracking } from './tracking-config';
 
 /** Lists tracking issues and sends event failures straight to their detailed report. */
 export function TrackingHealthCard({ t, onOpenRecentEvents }: { t: Tracking; onOpenRecentEvents: () => void }) {
-  const issues = useMemo(() => trackingIssues(t), [t]);
+  const { health } = useAdLog();
+  const issues = useMemo(() => trackingIssues(t, health.failed), [t, health.failed]);
   return (
     <SettingsCard title="صحة التتبع" aside={<StatusPill ok={issues.length === 0} okText="التتبع سليم" badText={`${issues.length} مشكلة`} />}>
       {issues.length === 0 ? (

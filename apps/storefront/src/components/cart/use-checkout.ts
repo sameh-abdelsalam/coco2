@@ -8,6 +8,7 @@ import type { PaymentPlan } from '../../koko/types';
 import { checkoutCart, forgetCart, patchCart, removeLine, setLineQuantity, useCart } from '../../services/cartService';
 import { rememberOrder } from '../../services/orderService';
 import { validateEgyptianPhone } from '../../utils/validation';
+import { track, trackPurchase } from '../../koko/tracking';
 
 export type Step = 1 | 2 | 3;
 
@@ -107,6 +108,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     if (cart && cart.items.length > 0) {
       setStep(2);
       patchCart({ step: 'details' }).catch(() => undefined);
+      track('InitiateCheckout', { cartId: cart.id, value: cart.totals.total, items: cart.items.map((l) => ({ id: l.productId, name: l.name, price: l.unitPrice, quantity: l.quantity })) });
     }
   };
 
@@ -125,6 +127,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const goToPayment = () => {
     if (!validateDelivery()) return;
     setStep(3);
+    if (cart) track('AddPaymentInfo', { cartId: cart.id, value: cart.totals.total });
     // Name and phone reach the cart, so an unfinished order can be followed up from the dashboard.
     patchCart({ customerName: fullName.trim(), customerPhone: phone.trim(), step: 'payment' }).catch(() => undefined);
   };
@@ -147,6 +150,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
         payment,
         plan,
       });
+      trackPurchase(result.orderNumber, result.total, cart.items.map((l) => ({ id: l.productId, name: l.name, price: l.unitPrice, quantity: l.quantity })));
       rememberOrder({ result, phone: phone.trim(), customerName: fullName.trim(), paymentName: paymentMethod?.name || '' });
       forgetCart();
       onOrderCompleted?.(result.orderNumber);

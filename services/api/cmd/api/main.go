@@ -1,7 +1,11 @@
 package main
 
 import (
+	"strings"
+
 	"context"
+	"github.com/google/uuid"
+	"koko/services/api/internal/ads"
 	"net/http"
 	"os"
 	"os/signal"
@@ -99,6 +103,7 @@ func main() {
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
 	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
 	cartsHandler := carts.NewHandler(carts.NewStore(pool))
+	adsHandler := ads.NewHandler(ads.NewStore(pool))
 	attentionHandler := attention.NewHandler(attention.NewStore(pool)) // "تحتاج تدخّلك" counts per page
 	settingsStore := settings.NewStore(pool)
 	settingsHandler := settings.NewHandler(settingsStore)
@@ -159,6 +164,14 @@ func main() {
 
 	r.Route("/api/v1", func(r chi.Router) {
 		payPage.Routes(r)
+		// Ad tracking: short campaign links and the product feed the ad platforms read (no login).
+		adsHandler.PublicRoutes(r)
+		storefrontHandler.FeedRoute(r, func(ctx context.Context, slug string) (uuid.UUID, string, error) {
+			var id uuid.UUID
+			var name string
+			err := pool.QueryRow(ctx, `SELECT id, name FROM tenants WHERE slug = $1 AND status = 'active'`, strings.ToLower(strings.TrimSpace(slug))).Scan(&id, &name)
+			return id, name, err
+		}, cfg.StoreHost)
 		// New stores sign up with a code sent to the owner's email (the old open register route is gone).
 		r.Post("/auth/signup/start", authHandler.SignupStart)
 		r.Post("/auth/signup/verify", authHandler.SignupVerify)
@@ -199,6 +212,7 @@ func main() {
 				returnsHandler.Routes(r)
 				damagedHandler.Routes(r)
 				cartsHandler.Routes(r)
+				adsHandler.Routes(r) // ad tracking: events log, tests, performance, spend, links
 				attentionHandler.Routes(r)
 				settingsHandler.Routes(r)
 				payDevicesHandler.Routes(r) // koko Pay phones: register, list, revoke (owner)

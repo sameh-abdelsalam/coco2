@@ -49,8 +49,8 @@ func (s *Store) Stats(ctx context.Context, tid uuid.UUID, from, to time.Time) (S
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `SELECT COUNT(*),
 				COUNT(*) FILTER (WHERE status = 'recovered_whatsapp'), COUNT(*) FILTER (WHERE status = 'recovered_self'),
-				COALESCE(SUM(value), 0), COALESCE(SUM(recovered_total), 0),
-				COALESCE(SUM(recovered_total) FILTER (WHERE status = 'recovered_whatsapp'), 0), COALESCE(SUM(messages_sent), 0)
+				COALESCE(SUM(value), 0)::bigint, COALESCE(SUM(recovered_total), 0)::bigint,
+				COALESCE(SUM(recovered_total) FILTER (WHERE status = 'recovered_whatsapp'), 0)::bigint, COALESCE(SUM(messages_sent), 0)::bigint
 			FROM abandoned_carts WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3`, tid, from, end).
 			Scan(&out.Abandoned, &out.RecoveredWA, &out.RecoveredSelf, &out.AbandonedValue, &out.RecoveredValue, &out.RecoveredByMsgs, &out.MessagesSent); err != nil {
 			return err
@@ -59,7 +59,7 @@ func (s *Store) Stats(ctx context.Context, tid uuid.UUID, from, to time.Time) (S
 			out.RecoveryRate = float64(out.RecoveredWA+out.RecoveredSelf) * 100 / float64(out.Abandoned)
 		}
 		breakdown := func(expr string, dst *[]Count) error {
-			rows, err := tx.Query(ctx, `SELECT `+expr+` AS k, COUNT(*), COUNT(*) FILTER (WHERE status <> 'abandoned'), COALESCE(SUM(value), 0)
+			rows, err := tx.Query(ctx, `SELECT `+expr+` AS k, COUNT(*), COUNT(*) FILTER (WHERE status <> 'abandoned'), COALESCE(SUM(value), 0)::bigint
 				FROM abandoned_carts WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3
 				GROUP BY k ORDER BY 2 DESC LIMIT 10`, tid, from, end)
 			if err != nil {

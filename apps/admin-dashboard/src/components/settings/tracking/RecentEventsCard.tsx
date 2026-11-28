@@ -1,18 +1,43 @@
 import { Collapse } from '@/components/ui/collapse';
-import { useState } from 'react';
-import { CheckCircle2, ChevronDown, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, ChevronDown, Clock, RefreshCw, RotateCcw, XCircle } from 'lucide-react';
 import { cn } from 'cn';
-import { RECENT_TRACKING_EVENTS, type AdPlatform } from '@/lib/settings-store';
+import type { AdPlatform } from '@/lib/settings-store';
+import { loadAdLog, retryFailed, useAdLog } from '@/lib/api/ads-api';
 import { SettingsCard } from '../SettingsCard';
 import { PLATFORMS, PLATFORM_NAME } from './tracking-config';
 
 /** Latest server events; failed events link directly to the affected platform settings. */
 export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: AdPlatform) => void }) {
   const [openEvent, setOpenEvent] = useState<string | null>(null);
+  const { events, health } = useAdLog();
+  useEffect(() => {
+    loadAdLog();
+  }, []);
+  const btn = 'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] cursor-pointer';
   return (
-    <SettingsCard title={`آخر الأحداث المرسلة من المنصة (${PLATFORM_NAME})`} hint="للتأكد من أن الربط يعمل. إذا وجدت «فشل» فافتح تفاصيل الخطأ.">
+    <SettingsCard title={`آخر الأحداث المرسلة من المنصة (${PLATFORM_NAME})`} hint="كل حدث أرسله الخادم إلى منصات الإعلانات ورد المنصة عليه. الحدث الفاشل يُعاد تلقائيًا حتى 6 مرات، والخطأ الدائم يظهر سببه هنا.">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-[#555555]">
+          آخر 24 ساعة: <span className="font-bold text-[#15803D]">{health.sent} نجح</span>، <span className="font-bold text-amber-700">{health.pending} في الانتظار</span>،{' '}
+          <span className="font-bold text-rose-700">{health.failed} فشل</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <button type="button" onClick={() => loadAdLog()} className={btn}>
+            <RefreshCw className="w-3.5 h-3.5 text-[#0F9D58]" />
+            تحديث
+          </button>
+          {health.failed > 0 && (
+            <button type="button" onClick={() => retryFailed()} className={btn}>
+              <RotateCcw className="w-3.5 h-3.5 text-[#0F9D58]" />
+              إعادة إرسال الفاشل
+            </button>
+          )}
+        </span>
+      </div>
+      {events.length === 0 && <p className="text-xs text-[#737373]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
       <div className="rounded-container border border-[#C8C8C8] overflow-hidden divide-y divide-[#C8C8C8]">
-        {RECENT_TRACKING_EVENTS.map((e) => {
+        {events.map((e) => {
           const p = PLATFORMS.find((x) => x.key === e.platform)!;
           const open = openEvent === e.id;
           return (
@@ -24,7 +49,12 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                 </span>
                 <span className="font-mono text-[#555555]">{e.orderNumber ?? '-'}</span>
                 <span className="text-[#555555]">{new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
-                {e.ok ? (
+                {e.status === 'pending' ? (
+                  <span className="inline-flex items-center gap-1 font-bold text-amber-700">
+                    <Clock className="w-3.5 h-3.5" />
+                    {e.attempts > 0 ? `محاولة ${e.attempts + 1}` : 'في الانتظار'}
+                  </span>
+                ) : e.ok ? (
                   <span className="inline-flex items-center gap-1 font-bold text-[#0B5E3B]">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     نجح

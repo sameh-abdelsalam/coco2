@@ -1,0 +1,174 @@
+import { useSyncExternalStore } from 'react';
+import { API_URL, api, errorMessage, isApiMode } from '@/lib/api/client';
+import { RECENT_TRACKING_EVENTS, type AdPlatform, type TrackingEvent } from '@/lib/settings-store';
+import { notify } from '@/lib/notify';
+
+/**
+ * Ad tracking on the API (`/admin/ads/*`, plan PLAN_carts_ads_2026-11-28, A3): the log of events
+ * sent from the server, a test event per platform, retrying failed events, performance per
+ * campaign, ad spend, short campaign links and the product feed. Without the API the log shows
+ * the sample events and the rest is empty.
+ */
+
+export interface AdHealth {
+  sent: number;
+  pending: number;
+  failed: number;
+}
+
+export interface AdEvent extends TrackingEvent {
+  status: 'pending' | 'sent' | 'failed';
+  attempts: number;
+  test?: boolean;
+}
+
+interface LogState {
+  events: AdEvent[];
+  health: AdHealth;
+  loaded: boolean;
+}
+
+const sampleEvents: AdEvent[] = RECENT_TRACKING_EVENTS.map((e) => ({ ...e, status: e.ok ? 'sent' : 'failed', attempts: 1 }));
+let log: LogState = {
+  events: isApiMode ? [] : sampleEvents,
+  health: { sent: sampleEvents.filter((e) => e.ok).length, pending: 0, failed: sampleEvents.filter((e) => !e.ok).length },
+  loaded: !isApiMode,
+};
+const listeners = new Set<() => void>();
+const setLog = (next: LogState) => {
+  log = next;
+  listeners.forEach((l) => l());
+};
+
+/** The latest events and the last day's health, shared by every card that shows them. */
+export function useAdLog(): LogState {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => log,
+  );
+}
+
+export async function loadAdLog(): Promise<void> {
+  if (!isApiMode) return;
+  try {
+    const res = await api<{ data: AdEvent[]; health: AdHealth }>('GET', '/admin/ads/events?limit=50');
+    setLog({ events: res.data, health: res.health, loaded: true });
+  } catch (e) {
+    notify.error('تعذّر تحميل سجل الأحداث', { description: errorMessage(e) });
+  }
+}
+
+/** Sends a test event to one platform; its answer shows in the log a few seconds later. */
+export async function testPlatform(platform: AdPlatform): Promise<void> {
+  if (!isApiMode) {
+    notify.info('التجربة تعمل بعد ربط اللوحة بالخادم');
+    return;
+  }
+  try {
+    const res = await api<{ message: string }>('POST', `/admin/ads/test/${platform}`);
+    notify.success(res.message);
+    setTimeout(loadAdLog, 6000);
+  } catch (e) {
+    notify.error('تعذّر إرسال الحدث التجريبي', { description: errorMessage(e) });
+  }
+}
+
+/** Puts the last week's failed events back in the queue (after fixing a key). */
+export async function retryFailed(): Promise<void> {
+  if (!isApiMode) return;
+  try {
+    const res = await api<{ data: { queued: number } }>('POST', '/admin/ads/events/retry');
+    notify.success(`أُعيد ${res.data.queued} حدث إلى قائمة الإرسال`);
+    setTimeout(loadAdLog, 6000);
+  } catch (e) {
+    notify.error('تعذّرت إعادة المحاولة', { description: errorMessage(e) });
+  }
+}
+
+/** One row of the performance table (amounts in pounds). */
+export interface CampaignRow {
+  platform: string;
+  campaign: string;
+  orders: number;
+  confirmed: number;
+  delivered: number;
+  refused: number;
+  cancelled: number;
+  revenue: number;
+  deliveredRevenue: number;
+  spend: number;
+  costPerDelivered: number;
+  returnOnSpend: number;
+  abandonedCarts: number;
+}
+
+export async function loadPerformance(from: string, to: string): Promise<CampaignRow[]> {
+  if (!isApiMode) return [];
+  const res = await api<{ data: CampaignRow[] }>('GET', `/admin/ads/performance?from=${from}&to=${to}`);
+  return res.data;
+}
+
+/** Saves a month's spend for a platform and campaign (0 removes it). */
+export async function saveSpend(month: string, platform: string, campaign: string, amount: number): Promise<boolean> {
+  if (!isApiMode) return false;
+  try {
+    await api('PUT', '/admin/ads/spend', { month, platform, campaign, amount });
+    notify.success('تم حفظ الإنفاق');
+    return true;
+  } catch (e) {
+    notify.error('تعذّر حفظ الإنفاق', { description: errorMessage(e) });
+    return false;
+  }
+}
+
+export interface ShortLink {
+  id: string;
+  code: string;
+  name: string;
+  url: string;
+  platform: string;
+  clicks: number;
+  lastClickAt?: string;
+  createdAt: string;
+}
+
+export async function loadLinks(): Promise<ShortLink[]> {
+  if (!isApiMode) return [];
+  const res = await api<{ data: ShortLink[] }>('GET', '/admin/ads/links');
+  return res.data;
+}
+
+export async function createLink(name: string, url: string, platform: string): Promise<{ link?: ShortLink; fields?: Record<string, string> }> {
+  try {
+    const res = await api<{ data: ShortLink }>('POST', '/admin/ads/links', { name, url, platform });
+    notify.success('تم إنشاء الرابط المختصر');
+    return { link: res.data };
+  } catch (e) {
+    notify.error('تعذّر إنشاء الرابط', { description: errorMessage(e) });
+    return { fields: (e as { fields?: Record<string, string> }).fields ?? {} };
+  }
+}
+
+export async function deleteLink(id: string): Promise<boolean> {
+  try {
+    await api('DELETE', `/admin/ads/links/${id}`);
+    notify.success('تم حذف الرابط');
+    return true;
+  } catch (e) {
+    notify.error('تعذّر حذف الرابط', { description: errorMessage(e) });
+    return false;
+  }
+}
+
+/** The API's public address (the dashboard may call it by a relative path). */
+const publicApi = () => (API_URL.startsWith('http') ? API_URL : `${window.location.origin}${API_URL || '/api/v1'}`);
+
+export const shortLinkUrl = (code: string) => `${publicApi()}/go/${code}`;
+
+/** The store's link name from its link (kokoorders.online/store/<slug>). */
+export const storeSlug = (storeLink: string) => storeLink.replace(/\/+$/, '').split('/').pop() ?? '';
+
+export const feedUrl = (storeLink: string) => `${publicApi()}/feeds/${storeSlug(storeLink)}.xml`;

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"koko/services/api/internal/ads"
 	"os"
 	"os/signal"
 	"syscall"
@@ -61,6 +62,7 @@ func main() {
 	// Abandoned carts and their recovery messages (storefront plan S4), once a minute: the delays
 	// are in minutes and each pass reads every store's catalog.
 	shop := storefront.NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), ordersStore)
+	adsWorker := ads.NewWorker(pool, ads.NewSender())
 	lastCartSweep := time.Time{}
 
 	ticker := time.NewTicker(orders.SweepEvery)
@@ -73,6 +75,10 @@ func main() {
 		case <-ticker.C:
 			if err := ordersStore.Sweep(ctx); err != nil && ctx.Err() == nil {
 				log.Error("order sweep failed", "error", err)
+			}
+			// Ad tracking: queue the order signals and send the queued events (with retries).
+			if err := adsWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
+				log.Error("ad events", "err", err)
 			}
 			if time.Since(lastCartSweep) >= time.Minute {
 				lastCartSweep = time.Now()

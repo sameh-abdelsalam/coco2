@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { storageKey } from '../koko/paths';
 import { koko, KokoError } from '../koko/client';
 import { currentAttribution } from '../koko/attribution';
+import { track } from '../koko/tracking';
 import type { Cart, CartPatch, CheckoutInput, OrderResult } from '../koko/types';
 
 // One cart per store: every store shares the platform domain's storage.
@@ -100,6 +101,10 @@ export async function addToCart(productId: string, variantId: string, quantity: 
   if (existing) existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + quantity);
   else items.push({ productId, variantId, quantity: Math.min(MAX_QUANTITY, quantity) });
   const c = await patchCart({ items });
+  const line = c.items.find((l) => l.productId === productId && l.variantId === variantId);
+  if (line && !c.problems.products) {
+    track('AddToCart', { cartId: c.id, value: line.unitPrice * quantity, items: [{ id: productId, name: line.name, price: line.unitPrice, quantity }] });
+  }
   return c.problems.products || null;
 }
 
