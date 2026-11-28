@@ -29,3 +29,4 @@
 ## Progress log (updated after every step; read this first when resuming)
 
 - 2026-11-28: plan written. Next: step 1.
+- 2026-11-28: step 1 done: side steps `assign_carrier` and `label_printed` (`orders/engine_carrier.go`, via POST /admin/orders/{id}/actions/{action}), test TestAssignCarrierAndLabel. Next: step 2 dashboard wiring.
