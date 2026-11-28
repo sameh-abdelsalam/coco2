@@ -351,14 +351,21 @@ Done on 2026-11-28 and live: abandoned carts complete, ad tracking complete, the
 shipping management in production (carrier assignment, waybills, courier sheet) and professional
 printing for every paper size.
 
-1. koko's own store template: the current store home rewritten as one fixed Liquid template on the
-   themes core (the bought themes were dropped by the owner on 2026-11-28).
-2. Remaining storefront phases: developer guide, `koko.js`, webhooks, custom domains, WooCommerce and
+1. Shipping methods the merchant adds: `plans/handoffs/PLAN_shipping_carriers_2026-11-28.md` (owner,
+   2026-11-28): delete the linked company cards (Bosta, Aramex, Mylerz), any number of shipping companies,
+   couriers kept and checked end to end, one shipping method per governorate, the store priced per
+   governorate. Starts after the dashboard cleanup plan is merged. Carrier billing (five ways to pay a
+   company, the account and its movements) is already live (PRs #26, #27).
+2. koko's own store themes (owner, 2026-11-28): the 144 bought themes were dropped. A few free themes made
+   by koko with the quality of the current store (the owner said up to 5), plus the paid custom design by
+   the koko team. Not decided yet: how many to start with and whether they are built in React or Liquid
+   (the Liquid themes core stays for the AI tools, S3c).
+3. Remaining storefront phases: developer guide, `koko.js`, webhooks, custom domains, WooCommerce and
    Shopify plugins, the AI tools' MCP server: `plans/handoffs/PLAN_storefront_2026-11-26.md` (S3c, S6
    to S8, then S0).
-3. Owner trials: ad tracking with a merchant's real platform keys, printing on real thermal and
+4. Owner trials: ad tracking with a merchant's real platform keys, printing on real thermal and
    office printers (scan the barcode and QR), cart recovery messages on a linked WhatsApp number.
-4. Before real customers: off-server backups with a tested restore and monitoring with alerts (S0).
+5. Before real customers: off-server backups with a tested restore and monitoring with alerts (S0).
 
 Real-device trials (a linked WhatsApp number, koko Pay on a phone) are done by the owner as features
 land; problems found are reported and fixed then (owner, 2026-11-27).
