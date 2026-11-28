@@ -13,7 +13,7 @@ import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
 import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
-import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { FormActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 
 const TRACKING_NAMES = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' } as const;
 
@@ -146,28 +146,17 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         {active.id === 'store-connection' && <StoreConnectionSettings />}
 
         {active.id !== 'style' && active.id !== 'manager-approval' && active.id !== 'store-connection' && (
-        <div className="flex items-center justify-end gap-3">
-          {note && <span className="motion-enter text-xs font-bold text-[#0B5E3B]">{note}</span>}
-          <button
-            type="button"
-            onClick={() => {
+          <FormActions
+            saveLabel="حفظ الإعدادات"
+            onSave={() => void save()}
+            cancelLabel="تراجع عن التغييرات"
+            onCancel={() => {
               setDraft(structuredClone(saved));
               setErrors({});
             }}
             disabled={!dirty}
-            className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#A8A8A8] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            تراجع عن التغييرات
-          </button>
-          <button
-            type="button"
-            onClick={save}
-            disabled={!dirty}
-            className="motion-micro motion-press px-6 py-2.5 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            حفظ الإعدادات
-          </button>
-        </div>
+            note={note}
+          />
         )}
       </div>
     </div>

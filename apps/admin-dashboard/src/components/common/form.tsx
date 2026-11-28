@@ -1,6 +1,10 @@
 import React from 'react';
 import { cn } from 'cn';
 import { notify } from '@/lib/notify';
+import { Check, X } from 'lucide-react';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { floatingBarBtnCls, floatingBarCls } from '@/components/ui/floating-bar';
+import { BottomBar } from '@/components/layout/BottomBars';
 
 /**
  * Building blocks of the full-width create and edit pages (and settings forms):
@@ -90,24 +94,45 @@ export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBa
   </div>
 );
 
-/** Cancel and save buttons at the bottom of a create or edit page. */
-export const FormActions: React.FC<{ saveLabel: string; onSave: () => void; onCancel: () => void }> = ({ saveLabel, onSave, onCancel }) => (
-  <div className="flex flex-wrap justify-end gap-2">
-    <button
-      type="button"
-      onClick={onCancel}
-      className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#A8A8A8] text-sm font-bold rounded-control cursor-pointer"
-    >
-      إلغاء
-    </button>
-    <button
-      type="button"
-      onClick={onSave}
-      className="motion-micro motion-press px-6 py-2.5 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] text-sm font-bold rounded-control cursor-pointer"
-    >
-      {saveLabel}
-    </button>
-  </div>
+/**
+ * The floating save bar of every form (create and edit pages, settings tabs, settings cards):
+ * cancel and save in the green floating-bar style of the table bar (`floating-bar.ts`).
+ *
+ * Place it as the last child of the form's container (the page's root `div`, or the card).
+ * The bar itself is drawn by `BottomBar` at the very bottom of the screen, inside the content area
+ * (never over the sidebar), as a compact bar on the left (RTL end; owner 2026-11-29). Where it is
+ * placed it leaves a spacer as tall as the bar, so at the end of the page the last field stays above it.
+ * Next to a table `FloatingActionBar` the two stack, never overlap.
+ * `disabled` (nothing changed) disables both buttons; `saving` shows `DotsSpinner` while the save runs.
+ */
+export const FormActions: React.FC<{
+  saveLabel: string;
+  onSave: () => void;
+  onCancel?: () => void;
+  cancelLabel?: string;
+  saving?: boolean;
+  disabled?: boolean;
+  note?: string;
+}> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note }) => (
+  <BottomBar spacer="h-14">
+    <div role="toolbar" aria-label="حفظ النموذج" className={cn(floatingBarCls, 'motion-enter self-end pointer-events-auto flex flex-wrap items-center justify-end gap-2 p-2')}>
+      {note && (
+        <span role="status" className="motion-enter px-1 text-xs font-bold text-white">
+          {note}
+        </span>
+      )}
+      {onCancel && (
+        <button type="button" onClick={onCancel} disabled={disabled || saving} className={cn(floatingBarBtnCls, 'h-9 px-4')}>
+          <X className="w-4 h-4" />
+          {cancelLabel}
+        </button>
+      )}
+      <button type="button" onClick={onSave} disabled={disabled || saving} className={cn(floatingBarBtnCls, 'h-9 px-5')}>
+        {saving ? <DotsSpinner /> : <Check className="w-4 h-4 text-[#0F9D58]" />}
+        {saveLabel}
+      </button>
+    </div>
+  </BottomBar>
 );
 
 /** Single choice shown as a row of buttons under a label; the chosen one is solid green. */

@@ -175,13 +175,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
         </Step>
       )}
 
-      {saving ? (
-        <div className="flex justify-end">
-          <DotsSpinner />
-        </div>
-      ) : (
-        <FormActions saveLabel={editId ? 'حفظ التعديلات' : 'إضافة العضو'} onSave={() => void save()} onCancel={() => navigate('/team')} />
-      )}
+      <FormActions saveLabel={editId ? 'حفظ التعديلات' : 'إضافة العضو'} saving={saving} onSave={() => void save()} onCancel={() => navigate('/team')} />
     </div>
   );
 }

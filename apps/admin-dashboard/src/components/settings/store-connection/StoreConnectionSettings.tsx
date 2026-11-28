@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PlugZap, RefreshCw } from 'lucide-react';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { CopyField } from '@/components/common/CopyField';
-import { Field, FieldError, addRowBtnCls, inputCls } from '@/components/common/form';
+import { Field, FieldError, FormActions, addRowBtnCls, inputCls } from '@/components/common/form';
 import { ConfirmDialog } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SecretKeysCard } from '@/components/settings/store-connection/SecretKeysCard';
@@ -162,19 +162,10 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
         ))}
         <FieldError message={error} />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onClick={() => setRows([...rows, ''])} disabled={rows.length >= 20} className={addRowBtnCls}>
-          أضف عنوانًا
-        </button>
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={!dirty || saving}
-          className="motion-micro motion-press h-10 px-5 inline-flex items-center gap-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
-        >
-          {saving ? <DotsSpinner /> : 'حفظ العناوين'}
-        </button>
-      </div>
+      <button type="button" onClick={() => setRows([...rows, ''])} disabled={rows.length >= 20} className={addRowBtnCls}>
+        أضف عنوانًا
+      </button>
+      <FormActions saveLabel="حفظ العناوين" onSave={() => void save()} disabled={!dirty} saving={saving} />
     </SettingsCard>
   );
 }

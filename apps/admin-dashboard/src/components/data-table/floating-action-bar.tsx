@@ -3,6 +3,8 @@ import type { LucideIcon } from 'lucide-react';
 import { Filter, X } from 'lucide-react';
 import { cn } from 'cn';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { floatingBarCls } from '@/components/ui/floating-bar';
+import { BottomBar } from '@/components/layout/BottomBars';
 
 /* ------------------------------------------------------------------ */
 /* Floating action bar                                                 */
@@ -63,8 +65,8 @@ const ActionButton: React.FC<{ action: TableAction; disabled?: boolean }> = ({ a
 
 /**
  * Place it as the last child of the page, after the table card. It reserves a
- * constant-height strip (no layout shift) and sticks to the bottom of the
- * scroll viewport, so it stays centered in the content area next to the
+ * constant-height strip (no layout shift) at the end of the page, while the bar
+ * itself is drawn by `BottomBar` at the very bottom of the screen, centered in the content area next to the
  * sidebar and never sits on top of the pagination at the end of the page.
  */
 export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
@@ -83,15 +85,17 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
   const fActions = filterActions.filter((a) => !a.hidden);
 
   return (
-    <div className="sticky bottom-3 z-30 h-12 mt-3 flex justify-center pointer-events-none" aria-live="polite">
+    <BottomBar spacer="h-12 mt-3">
       <div
+        aria-live="polite"
         role="toolbar"
         aria-label="إجراءات الجدول"
         aria-hidden={!visible}
         className={cn(
           // One style in every state: solid green bar, no glow, white buttons with dark text side by side at the start (right), one close button at the end (left).
-          'w-full max-w-4xl overflow-x-auto flex items-center justify-start gap-2 h-12 px-4 rounded-surface border-2 border-[#333333] bg-[#0F9D58] shadow-[0_8px_20px_-6px_rgba(23,33,47,0.45)] transition-[opacity,transform] duration-200 ease-out',
-          '[&_button]:!rounded-surface [&_.bar-chip]:!rounded-surface [&_button]:!bg-white [&_button]:!text-[#333333] [&_button_svg]:!text-[#333333] [&_button:hover]:!bg-[#EAF7F0] [&_.bar-chip]:!bg-white [&_.bar-chip]:!text-[#333333] [&_.bar-chip_*]:!text-[#333333] [&_.bar-sep]:!bg-white/40',
+          floatingBarCls,
+          'self-center w-full max-w-4xl overflow-x-auto flex items-center justify-start gap-2 h-12 px-4 transition-[opacity,transform] duration-200 ease-out',
+          '[&_button]:!rounded-bar [&_.bar-chip]:!rounded-bar [&_button]:!bg-white [&_button]:!text-[#333333] [&_button_svg]:!text-[#333333] [&_button:hover]:!bg-[#EAF7F0] [&_.bar-chip]:!bg-white [&_.bar-chip]:!text-[#333333] [&_.bar-chip_*]:!text-[#333333] [&_.bar-sep]:!bg-white/40',
           visible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none',
         )}
       >
@@ -135,6 +139,6 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
           <X className="w-4 h-4" />
         </button>
       </div>
-    </div>
+    </BottomBar>
   );
 };

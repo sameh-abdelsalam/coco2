@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
-import { FieldError, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { FieldError, FormActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
 import { useCollection } from '@/lib/collection';
 import { recoverySettingsStore, type RecoveryMessage, type RecoverySettings } from '@/lib/abandoned-carts-store';
@@ -90,17 +90,8 @@ export const RecoveryMessagesCard: React.FC = () => {
       ))}
       <FieldError message={errors.messages} />
 
-      <div className="flex items-center justify-end gap-3">
-        {savedNote && <span className="motion-enter text-xs font-bold text-[#0B5E3B]">تم حفظ الإعدادات.</span>}
-        <button
-          type="button"
-          onClick={saveSettings}
-          disabled={!dirty}
-          className="motion-micro motion-press px-6 py-2.5 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          حفظ الإعدادات
-        </button>
-      </div>
+      {/* Stacks above the page table bar at the bottom of the screen. */}
+      <FormActions saveLabel="حفظ الإعدادات" onSave={() => void saveSettings()} disabled={!dirty} note={savedNote ? 'تم حفظ الإعدادات.' : undefined} />
     </section>
   );
 };

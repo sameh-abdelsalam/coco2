@@ -5,6 +5,7 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { PageContent } from '@/components/layout/PageContent';
+import { BottomBarsHost } from '@/components/layout/BottomBars';
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 import { useActivePage } from '@/hooks/use-active-page';
 import { useDocumentTitle } from '@/hooks/use-document-title';
@@ -46,6 +47,8 @@ export function App() {
         <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
           <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
         </div>
+        {/* The form save bar and the table bar, always at the bottom of the open page. */}
+        <BottomBarsHost />
       </SidebarInset>
       {/* Every notification of the dashboard (saves, errors, deletes, automatic events), bottom left. */}
       <Toaster />

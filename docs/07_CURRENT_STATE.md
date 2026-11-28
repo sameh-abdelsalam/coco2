@@ -281,6 +281,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 | Helpers | `money.ts`, `phone.ts`, `images.ts`, `names.ts`, `notify.ts`, `record-numbers.ts`, `order-catalog.ts` |
 | Data tables | `src/components/data-table/` |
 | Page pieces | `src/components/common/` (`ModulePage`, `form`, `ApprovalPrompt`, `PinGate`, `StatusPill`, `CopyField`, `GovernorateSelect`) |
+| Floating save bar (2026-11-29) | `FormActions` in `src/components/common/form.tsx`: a compact green bar on the left, in the table bar look (`ui/floating-bar.ts`, no border), drawn with the table bar at the very bottom of the screen through `layout/BottomBars.tsx`; a spacer keeps the end of the page visible above it. Used by every create and edit page (orders, products, categories, customers, discounts, damaged goods, team, payment and shipping app settings), the settings tabs, the store addresses card (ربط المتجر) and the abandoned carts settings card (stacked above the table bar) |
+| Tables (2026-11-29) | `TABLE_CARD` and `TABLE_PAGE_SIZE` in `src/components/data-table/table-card.ts`: a border on every side, 30 rows per page, room for 30 rows kept (`.table-card` in `index.css`). Used by every list page except orders, whose page is being moved to server pages on `feat/server-pages`; it joins when that work lands. Floating bars use `rounded-bar` (15px) |
 | Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`) |
 | Design tokens (colors, radius, motion, font `--app-font` = Vodafone) | `src/index.css` |
 

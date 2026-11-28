@@ -127,6 +127,18 @@ table.even-cols > thead > tr > th {
   width: 1%;
 }
 
+/* Every data table card (`TABLE_CARD`) keeps room for a full page of 30 rows (owner, 2026-11-29):
+   header + 30 rows + pagination, so the page height does not jump; the pagination sits at the bottom. */
+.table-card {
+  --table-row-h: 3.5rem;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(32 * var(--table-row-h));
+}
+.table-card > table + * {
+  margin-top: auto;
+}
+
 /* GLOBAL DEFAULT FONT CONFIGURATION */
 html,
 body,
@@ -177,12 +189,13 @@ h6 {
   /* The page behind the cards is white, so cards stand out by a clear shadow; Vodafone web shadow (owner, 2026-11-28). */
   --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
   --font-sans: var(--app-font);
-  /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge */
-  --radius-surface: 7px; /* large surfaces, primary cards, sections, dialogs, floating action bar */
+  /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge / -bar */
+  --radius-surface: 7px; /* large surfaces, primary cards, sections, dialogs */
   --radius-container: 7px; /* table containers, search fields, dropdowns, popovers */
   --radius-control: 7px; /* buttons, filter chips, compact controls */
   --radius-icon: 7px; /* small icon containers, icon buttons */
   --radius-badge: 7px; /* badges, counters */
+  --radius-bar: 15px; /* the floating bars at the bottom of the screen and their buttons (owner, 2026-11-29) */
   /* Default scale aliased onto the tokens so stray utilities stay on-system */
   --radius-xs: 7px;
   --radius-sm: var(--radius-badge);
