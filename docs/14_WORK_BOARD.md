@@ -19,6 +19,7 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
+| Claude Code | Abandoned carts and ad tracking, complete (`plans/handoffs/PLAN_carts_ads_2026-11-28.md`) | `services/api/internal/{storefront,carts,ads}`, migrations 0027-0028, `cmd/worker`, `apps/storefront/src/{koko,services,components/cart}`, dashboard `components/{abandoned-carts,settings/tracking}`, `lib/{abandoned-carts-store,settings-store,api}` | 2026-11-28 | Owner: build all, no questions |
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 

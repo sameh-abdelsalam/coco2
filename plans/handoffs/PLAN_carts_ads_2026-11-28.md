@@ -1,0 +1,80 @@
+# Plan: abandoned carts and ad tracking, complete (2026-11-28)
+
+> **Status:** In progress (Claude Code, branch `local/backend`). Owner: build all of it, full
+> freedom for the merchant (every feature can be turned on, off and edited), works with the central
+> storefront API so every store and theme gets it with no extra work, no questions, push and merge
+> when done. Replaces S4 and S5 of `PLAN_storefront_2026-11-26.md`.
+
+## Principles
+
+- One place does each job: the API decides, stores only call it. Any store or theme that uses the
+  storefront API (koko's store, themes, an external store) gets carts and tracking automatically.
+- Every feature has a switch and its own settings in the dashboard; defaults are safe (off for
+  anything that sends to a customer or a platform).
+- Platform keys are saved on the server and never sent back to the browser (the dashboard sees
+  only "saved"). Customer data sent to platforms is hashed (SHA-256), as the platforms require.
+- No event is counted twice: one event id shared by the browser pixel and the server sending.
+- Quality signals are sent only when the order really reaches the status.
+- Only open protocols, no paid middleman: Meta Conversions API, TikTok Events API, Snapchat
+  Conversions API, Google Analytics 4 Measurement Protocol, plain HTTP from the Go worker.
+
+## C. Abandoned carts
+
+C1 Backend (`internal/storefront`, `internal/carts`, migration 0027)
+- Carts keep the visit source (`attribution`), the furthest checkout step (`cart`, `details`,
+  `shipping`, `payment`) and a private recovery token.
+- Recovery settings (all editable): on/off, wait before a cart counts as abandoned (minutes), up to
+  3 messages (each on/off, delay, text, optional discount code), quiet hours (no sending at night),
+  skip customers with a low delivery rate (threshold), add a low-stock line, stop after an order.
+- `{link}` in messages opens the same cart: `GET /storefront/carts/restore/{token}` returns the
+  cart (items, name, phone, governorate) so the store fills it back.
+- Each abandoned cart gets value, step, source, messages sent, and a score (value, the customer's
+  delivery rate, visits) so the merchant calls the best ones first.
+- `GET /admin/carts/stats?from&to`: abandoned, recovered by WhatsApp and on their own, rate,
+  recovered amount, carts by step, most left products, by source and campaign, by governorate.
+
+C2 Store and dashboard
+- Store: name and phone saved to the cart as soon as the phone is valid; the step saved as the
+  customer moves; `?cart=<token>` restores the cart and the checkout form.
+- Dashboard: settings card with every option; table shows score, step and source; a report card
+  (why customers leave, recovered amount).
+
+## A. Ad tracking
+
+A1 Backend (`internal/ads`, migration 0028)
+- `POST /storefront/events`: PageView, ViewContent, AddToCart, InitiateCheckout, AddPaymentInfo,
+  Purchase, with event id, page, source, browser ids (fbp, fbc, ttp, ScCid, gclid, client id).
+- Source of a visit (utm fields and click ids) kept on the cart and saved on the order; the order
+  source (meta, tiktok, google, snapchat, direct) is set from it.
+- Outbox `ad_events`: one row per platform per event; the worker sends it with retries
+  (backoff, at most 6 tries) and keeps the answer (sent, failed and why).
+- Quality signals from the orders themselves (worker, idempotent by order and signal): order
+  placed, confirmed, delivered, cancelled or refused; the purchase is reported at the moment the
+  merchant picks (placed, confirmed or delivered); confirmed and online-paid as their own events.
+- Settings on the server (keys hidden), per platform: on/off, pixel id, server key, test code,
+  which events to send.
+- Admin: recent events log, test event per platform, performance per platform and campaign
+  (orders, confirmed, delivered, refused, revenue, spend, cost per delivered order, return on spend),
+  ad spend per campaign and month, short campaign links with click counts
+  (`/api/v1/go/{code}`), product feeds (`/api/v1/feeds/{slug}/{platform}.xml`, Google Merchant
+  format, read by Meta, TikTok, Google and Snapchat).
+
+A2 Store (`apps/storefront/src/koko/`)
+- One tracking module in the API client: keeps the source (first and last visit, 30 days), sends
+  the events to the API, and loads each enabled platform's pixel from `/storefront/config` with
+  the same event id. Themes and external stores use the same calls.
+
+A3 Dashboard (`components/settings/tracking/`)
+- Every card reads and saves on the API: platforms and keys, events to send, purchase moment,
+  recent events (real), test button, campaign performance, spend, links, feeds, health.
+
+## Done means
+
+Go build, vet and tests (with the database tests in CI), dashboard and store typecheck and build,
+docs (`04_API_CONTRACTS.md`, `07_CURRENT_STATE.md`, `03_DATABASE_SCHEMA.md`), merged and deployed.
+Real platform keys are tried by the owner; until then the log shows each platform's real answer.
+
+## Progress log (updated after every step; read this first when resuming)
+
+- 2026-11-28: plan written, work board claimed. Next: C1 (migration 0027, recovery settings v2,
+  restore link, score, stats). Local test DB: `bash tools/testdb.sh start`.
