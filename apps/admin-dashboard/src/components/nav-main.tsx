@@ -51,7 +51,7 @@ export function NavMain({
                   <SidebarMenuButton
                     asChild
                     isActive={isActive}
-                    className="group/item relative text-xs text-[#333333] hover:text-[#0B5E3B] hover:bg-[#EAF7F0] rounded-control transition font-medium data-[active=true]:bg-[#EAF7F0] data-[active=true]:text-[#0B5E3B] data-[active=true]:font-bold"
+                    className="group/item relative text-xs text-[#333333] hover:text-[#0B5E3B] hover:bg-[#EAF7F0] rounded-control transition-none data-[active=true]:bg-[#EAF7F0] data-[active=true]:text-[#0B5E3B]"
                   >
                     <a
                       href={item.url}
@@ -61,7 +61,7 @@ export function NavMain({
                         onSelect(item.id)
                       }}
                     >
-                      <item.icon className="w-4 h-4 text-[#0F9D58] group-data-[active=true]/item:text-[#0B5E3B] shrink-0" />
+                      <item.icon className="w-4 h-4 text-[#0F9D58] group-hover/item:text-[#0B5E3B] group-data-[active=true]/item:text-[#0B5E3B] shrink-0" />
                       <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                       {pending > 0 && (
                         <Tooltip>
