@@ -28,7 +28,6 @@ export async function loadStoreData(): Promise<void> {
   config = cfg;
   categories = cats.data;
   products = prods;
-  if (cfg.store.name) document.title = cfg.store.name;
 }
 
 export const storeConfig = () => config;

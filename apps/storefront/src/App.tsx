@@ -28,8 +28,9 @@ import { WebsiteToast } from './components/WebsiteToast';
 import { SplashScreen } from './components/SplashScreen';
 import { useDesktopSmoothScroll, forceScrollToTop } from './utils/useSmoothScroll';
 import { appPath, routePath } from './koko/paths';
+import { storePageTitle, type StoreView } from './koko/page-title';
 
-type ViewMode = 'home' | 'cart' | 'checkout' | 'categories' | 'category_products' | 'product_details' | 'order_success' | 'not_found';
+type ViewMode = StoreView;
 
 export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('home');
@@ -154,6 +155,11 @@ export default function App() {
       window.removeEventListener('popstate', handlePopState);
     };
   }, []);
+
+  // The browser tab names the open page and the store.
+  useEffect(() => {
+    document.title = storePageTitle(viewMode, selectedProductId, selectedCategoryId);
+  }, [viewMode, selectedProductId, selectedCategoryId]);
 
   // Instant scroll to top on view changes (ONLY for non-home page transitions)
   useEffect(() => {

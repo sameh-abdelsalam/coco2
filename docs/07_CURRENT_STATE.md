@@ -65,6 +65,8 @@ fixture (`services/api/testdata/orders.json`, 38 orders). Changes in sample mode
 
 ### 3.1 Shell and pages
 
+- Browser tab (2026-11-28): every page names the tab "كوكو أوردرز | <page title>" from `PAGE_METADATA`, and the favicon is the intro site's green koko icon (`useDocumentTitle`, `src/hooks/use-document-title.ts`); the sign-in and sign-up screens name it تسجيل الدخول / إنشاء حساب.
+
 - Global header (`AppHeader`): title and description on the right, global search and notifications on
   the left. The search opens any record by its number (`src/lib/record-numbers.ts`) and searches the
   orders for other text.
@@ -275,6 +277,7 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 ## 5. Store and intro page
 
 - `apps/storefront`: one build for every merchant at `/store/<slug>/` (`src/koko/paths.ts`).
+  The browser tab shows the store name on the home page and "<page> | <store name>" elsewhere (product and category by name, `src/koko/page-title.ts`); the customer payment page shows "صفحة الدفع | <store name>".
   `StoreLoader` gets the store's public key from `GET /api/v1/stores/{slug}`, then loads config,
   categories, products and the visitor's server cart before the pages render. Unknown store: "هذا
   المتجر غير موجود"; turned off: "<name> غير متاح حاليًا". Cart and checkout show the server's totals

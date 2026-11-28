@@ -45,6 +45,7 @@ function left(deadline) {
 }
 
 function render(d) {
+  if (d.storeName) document.title = 'صفحة الدفع | ' + d.storeName;
   const head = '<div class="muted">' + (d.storeName || '') + ' - طلب رقم <b>' + d.orderNumber + '</b></div>';
   if (d.state === 'paid') {
     app.className = 'card ok';
