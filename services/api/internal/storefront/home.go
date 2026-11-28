@@ -1,0 +1,124 @@
+package storefront
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/storekeys"
+	"koko/services/api/internal/themes"
+)
+
+// HomeSection is one rendered home section.
+type HomeSection struct {
+	ID   string `json:"id"`
+	HTML string `json:"html"`
+}
+
+// Home is the store's home page from its theme: the sections rendered on the server with the
+// store's live data, the theme's CSS and settings. Themed is false when the store has no theme
+// (the store then shows its built-in home).
+type Home struct {
+	Themed    bool           `json:"themed"`
+	Slug      string         `json:"slug,omitempty"`
+	Sections  []HomeSection  `json:"sections"`
+	Style     string         `json:"style,omitempty"`
+	ThemeData map[string]any `json:"themeData,omitempty"`
+}
+
+// WithThemes gives the service the store designs and the store host (for GET /storefront/home).
+func (s *Service) WithThemes(d *themes.Designs, storeHost string) *Service {
+	s.designs, s.storeHost = d, storeHost
+	return s
+}
+
+func asMaps(v any) []map[string]any {
+	list, _ := v.([]any)
+	out := []map[string]any{}
+	for _, it := range list {
+		if m, ok := it.(map[string]any); ok {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func str(m map[string]any, k string) string {
+	s, _ := m[k].(string)
+	return s
+}
+
+// Home renders the store's home page.
+func (s *Service) Home(ctx context.Context, tid uuid.UUID) (Home, error) {
+	out := Home{Sections: []HomeSection{}}
+	if s.designs == nil {
+		return out, nil
+	}
+	d, err := s.designs.Get(ctx, tid)
+	if err != nil || len(d.Sections) == 0 {
+		return out, err
+	}
+	cfg, err := s.Config(ctx, tid)
+	if err != nil {
+		return out, err
+	}
+	page, err := s.Products(ctx, tid, ProductQuery{Limit: 48, Page: 1})
+	if err != nil {
+		return out, err
+	}
+	cats, err := s.Categories(ctx, tid)
+	if err != nil {
+		return out, err
+	}
+	link := "https://" + s.storeHost + "/store/" + cfg.Store.Slug
+	p := themes.Page{Store: themes.Store{Name: cfg.Store.Name, Slug: cfg.Store.Slug, URL: link, Logo: cfg.Store.Logo, Bio: cfg.Store.Bio,
+		Announcement: cfg.Store.Announcement, Phone: cfg.Store.Phone, WhatsApp: cfg.Store.WhatsApp}, ThemeData: d.ThemeData}
+	counts := map[string]int{}
+	for _, pr := range page.Data {
+		tp := themes.Product{ID: pr.ID, Number: pr.Number, Name: pr.Name, Category: pr.Category, Description: pr.Description, Image: pr.Image,
+			Images: pr.Images, HasVariants: pr.HasVariants}
+		for _, v := range pr.Variants {
+			tv := themes.Variant{ID: v.ID, Name: v.Name, Image: v.Image, Price: v.Price.EGP(), Availability: v.Availability}
+			if v.CompareAtPrice != nil {
+				tv.CompareAt = v.CompareAtPrice.EGP()
+			}
+			tp.Variants = append(tp.Variants, tv)
+		}
+		p.Products = append(p.Products, tp)
+		counts[pr.Category]++
+	}
+	for _, c := range cats {
+		p.Categories = append(p.Categories, themes.Category{ID: c.ID, Slug: c.Slug, Name: c.Name, Description: c.Description, Image: c.Image, Products: counts[c.Name]})
+	}
+	for _, sl := range asMaps(d.ThemeData["slides"]) {
+		p.Slides = append(p.Slides, themes.Slide{Image: str(sl, "image"), MobileImage: str(sl, "mobile_image"), Alt: str(sl, "alt"), URL: str(sl, "url")})
+	}
+	b := themes.Bindings(p)
+	settings, _ := d.ThemeData["sections"].(map[string]any)
+	for _, id := range themes.SectionOrder {
+		src := d.Sections[id]
+		if src == "" {
+			continue
+		}
+		sec, _ := settings[id].(map[string]any)
+		html, err := themes.Render(src, b, sec)
+		if err != nil {
+			// A broken section never takes the page down: it is skipped.
+			continue
+		}
+		out.Sections = append(out.Sections, HomeSection{ID: id, HTML: html})
+	}
+	out.Themed, out.Slug, out.Style, out.ThemeData = true, d.Slug, d.Style, d.ThemeData
+	return out, nil
+}
+
+func (h *Handler) home(w http.ResponseWriter, r *http.Request) {
+	home, err := h.svc.Home(r.Context(), storekeys.TenantID(r))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, home)
+}

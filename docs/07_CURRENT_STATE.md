@@ -310,7 +310,14 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   report card and the home page ad and shipping sub-tabs still show figures from the dashboard data.
 - Custom domains are shown in Settings but not served.
 - The products table does not show draft or published.
-- The store's home sections are fixed BigBoyz content until themes exist.
+- Themes core (2026-11-28, `internal/themes`): the theme contract (every identifier, served at
+  `/api/v1/themes/spec`), Liquid rendered on the server (open-source `osteele/liquid`, with the
+  `{% liquid %}` block expanded), the template checker, the store design per store
+  (`/admin/theme`) and the rendered home (`/storefront/home`, shown by the store's `ThemedHome`
+  with `data-koko-*` actions). All 720 home templates of the 144 bought themes check and render with
+  koko data (test). Not built yet: importing a bundle theme into a store (images still on the other
+  platform's servers must move to R2 first), the theme picker in Settings > ستايل المتجر, and the
+  MCP server for AI tools (S3c). Without a saved theme the store shows its built-in home.
 - The `owner_pin_hash` column (migration `0001`) is no longer used since the PIN was removed.
 - On very narrow screens the wide tables become crowded (horizontal scrolling is off on purpose).
 - Real shipping prices and the real catalog still come from the owner.
