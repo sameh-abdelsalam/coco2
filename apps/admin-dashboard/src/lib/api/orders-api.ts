@@ -36,8 +36,17 @@ function putOrders(list: FullOrder[]) {
 export async function fetchOrdersPage(query: string): Promise<OrdersListPage> {
   const res = await api<OrdersPage>('GET', `/admin/orders?${query}`);
   putOrders(res.orders);
-  return { ids: res.orders.map((o) => o.id), total: res.total, tabCounts: res.tabCounts };
+  const page = { ids: res.orders.map((o) => o.id), total: res.total, tabCounts: res.tabCounts };
+  pageCache.set(query, page);
+  return page;
 }
+
+/**
+ * The last answer for each list query, kept for the session (owner, 2026-11-29: tables must not
+ * open empty and then jump). The list opens on it at once and the server's fresh answer replaces it.
+ */
+const pageCache = new Map<string, OrdersListPage>();
+export const cachedOrdersPage = (query: string) => pageCache.get(query) ?? null;
 
 /** Every order matching a list query, page by page (the export of all filtered results). */
 export async function fetchAllOrders(queryOfPage: (page: number) => string): Promise<FullOrder[]> {

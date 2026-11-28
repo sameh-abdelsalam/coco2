@@ -127,18 +127,6 @@ table.even-cols > thead > tr > th {
   width: 1%;
 }
 
-/* Every data table card (`TABLE_CARD`) keeps room for a full page of 30 rows (owner, 2026-11-29):
-   header + 30 rows + pagination, so the page height does not jump; the pagination sits at the bottom. */
-.table-card {
-  --table-row-h: 3.5rem;
-  display: flex;
-  flex-direction: column;
-  min-height: calc(32 * var(--table-row-h));
-}
-.table-card > table + * {
-  margin-top: auto;
-}
-
 /* GLOBAL DEFAULT FONT CONFIGURATION */
 html,
 body,

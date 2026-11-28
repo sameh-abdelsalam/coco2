@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { notify } from '@/lib/notify';
 import { Check, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { floatingBarBtnCls, floatingBarCls } from '@/components/ui/floating-bar';
+import { floatingCancelBtnCls, floatingSaveBtnCls } from '@/components/ui/floating-bar';
 import { BottomBar } from '@/components/layout/BottomBars';
 
 /**
@@ -95,13 +95,13 @@ export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBa
 );
 
 /**
- * The floating save bar of every form (create and edit pages, settings tabs, settings cards):
- * cancel and save in the green floating-bar style of the table bar (`floating-bar.ts`).
+ * The floating save and cancel buttons of every form (create and edit pages, settings tabs, settings
+ * cards), floating on their own with no bar behind them (owner, 2026-11-29; look in `floating-bar.ts`).
  *
  * Place it as the last child of the form's container (the page's root `div`, or the card).
- * The bar itself is drawn by `BottomBar` at the very bottom of the screen, inside the content area
- * (never over the sidebar), as a compact bar on the left (RTL end; owner 2026-11-29). Where it is
- * placed it leaves a spacer as tall as the bar, so at the end of the page the last field stays above it.
+ * The buttons are drawn by `BottomBar` at the very bottom of the screen, inside the content area
+ * (never over the sidebar), on the left (RTL end). Where it is placed it leaves a spacer as tall as
+ * the buttons, so at the end of the page the last field stays above them.
  * Next to a table `FloatingActionBar` the two stack, never overlap.
  * `disabled` (nothing changed) disables both buttons; `saving` shows `DotsSpinner` while the save runs.
  */
@@ -115,20 +115,20 @@ export const FormActions: React.FC<{
   note?: string;
 }> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note }) => (
   <BottomBar spacer="h-14">
-    <div role="toolbar" aria-label="حفظ النموذج" className={cn(floatingBarCls, 'motion-enter self-end pointer-events-auto flex flex-wrap items-center justify-end gap-2 p-2')}>
+    <div role="toolbar" aria-label="حفظ النموذج" className="motion-enter self-end flex flex-wrap items-center justify-end gap-2">
       {note && (
-        <span role="status" className="motion-enter px-1 text-xs font-bold text-white">
+        <span role="status" className="motion-enter px-3 py-1.5 rounded-bar bg-white text-xs font-bold text-[#0B5E3B] shadow-xs">
           {note}
         </span>
       )}
       {onCancel && (
-        <button type="button" onClick={onCancel} disabled={disabled || saving} className={cn(floatingBarBtnCls, 'h-9 px-4')}>
+        <button type="button" onClick={onCancel} disabled={disabled || saving} className={cn(floatingCancelBtnCls, 'pointer-events-auto')}>
           <X className="w-4 h-4" />
           {cancelLabel}
         </button>
       )}
-      <button type="button" onClick={onSave} disabled={disabled || saving} className={cn(floatingBarBtnCls, 'h-9 px-5')}>
-        {saving ? <DotsSpinner /> : <Check className="w-4 h-4 text-[#0F9D58]" />}
+      <button type="button" onClick={onSave} disabled={disabled || saving} className={cn(floatingSaveBtnCls, 'pointer-events-auto')}>
+        {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
         {saveLabel}
       </button>
     </div>

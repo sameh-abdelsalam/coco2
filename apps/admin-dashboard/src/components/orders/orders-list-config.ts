@@ -129,5 +129,8 @@ export const orderListQuery = (f: OrderFilterValues, page: number, limit = ORDER
   return q.toString();
 };
 
+/** The query of the list as it first opens (no tab, filter or search, page 1); read ahead at sign-in. */
+export const FIRST_ORDERS_PAGE_QUERY = orderListQuery({ statusId: 'all', paymentStatus: 'all', paymentMethod: 'all', customerStatus: 'all', search: '' }, 1);
+
 /** How the customer pays, shown small under the payment status. Old orders without a channel fall back to the method. */
 export const paymentMethodLabel = (o: FullOrder) => o.paymentChannel ?? (o.paymentMethod === 'cod' ? 'الدفع عند الاستلام' : 'دفع إلكتروني');

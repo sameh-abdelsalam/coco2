@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pencil, UserPlus } from 'lucide-react';
 import { cn } from 'cn';
-import { DataTableToolbar, RecordNo, TABLE_CARD } from '@/components/data-table';
+import { DataTableToolbar, EmptyTableRow, RecordNo, TABLE_CARD } from '@/components/data-table';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { Chips } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -106,11 +106,7 @@ export function TeamManagementPage() {
                 </tr>
               ))}
               {shown.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-6 text-center text-[#737373]">
-                    لا يوجد أعضاء مطابقون.
-                  </td>
-                </tr>
+                <EmptyTableRow colSpan={6} filtered={!!searchQuery.trim()} empty="لا يوجد أعضاء مضافون بعد." noMatch="لا يوجد أعضاء مطابقون للبحث." />
               )}
             </tbody>
           </table>

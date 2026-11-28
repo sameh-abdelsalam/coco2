@@ -10,6 +10,8 @@ import { loadAudit, REASON_LABELS, RESULT_LABELS, type AuditEntry, type AuditPag
 import { notify } from '@/lib/notify';
 
 const PAGE_SIZE = TABLE_PAGE_SIZE;
+/** The last page read, kept for the session so the log opens full instead of empty (owner, 2026-11-29). */
+let lastAudit: AuditPage | null = null;
 
 const RESULT_TONE: Record<AuditEntry['result'], string> = {
   accepted: 'text-[#0B5E3B]',
@@ -19,14 +21,15 @@ const RESULT_TONE: Record<AuditEntry['result'], string> = {
 
 /** The owner's log of every approval attempt: who asked, for what, the result and the manager. */
 export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<AuditPage | null>(null);
+  const [page, setPage] = useState(() => lastAudit?.page ?? 1);
+  const [data, setData] = useState<AuditPage | null>(lastAudit);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async (p: number) => {
     setLoading(true);
     try {
-      setData(await loadAudit(p, PAGE_SIZE));
+      lastAudit = await loadAudit(p, PAGE_SIZE);
+      setData(lastAudit);
     } catch (e) {
       notify.error('تعذّر تحميل سجل الموافقات', { description: errorMessage(e) });
     } finally {

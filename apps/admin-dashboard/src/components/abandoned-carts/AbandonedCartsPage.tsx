@@ -14,6 +14,7 @@ import {
   useRowSelection,
   type TableAction,
   TABLE_CARD,
+  EmptyTableRow,
 } from '@/components/data-table';
 import { StatusTabs } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
@@ -105,11 +106,7 @@ export const AbandonedCartsPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={11} className="py-12 text-center text-[#555555]">
-                  لا توجد سلات متروكة في هذه الفترة.
-                </td>
-              </tr>
+              <EmptyTableRow colSpan={11} filtered={activeFilterCount > 0} empty="لا توجد سلات متروكة بعد." noMatch="لا توجد سلات متروكة مطابقة للبحث أو الفلاتر." />
             ) : (
               filtered.map((c) => (
                 <React.Fragment key={c.id}>

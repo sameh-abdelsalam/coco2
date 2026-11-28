@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCollection } from '@/lib/collection';
 import { ordersChanged, ordersStore } from '@/lib/orders-store';
-import { fetchOrdersPage, type OrdersListPage } from '@/lib/api/orders-api';
+import { cachedOrdersPage, fetchOrdersPage, type OrdersListPage } from '@/lib/api/orders-api';
 import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/client';
 import type { FullOrder } from '@/types';
@@ -17,12 +17,16 @@ const SEARCH_DELAY_MS = 300;
  */
 export function useOrdersPage(query: string, searchKey: string) {
   const [orders] = useCollection(ordersStore);
-  const [page, setPage] = useState<OrdersListPage | null>(null);
+  // Opens on the last answer for this query (the first page is read ahead at sign-in), so the
+  // table never shows empty first; while a new page loads, the rows on screen stay until it arrives.
+  const [page, setPage] = useState<OrdersListPage | null>(() => cachedOrdersPage(query));
   const [loading, setLoading] = useState(true);
   const latest = useRef(0);
 
   const load = useCallback(async () => {
     const ticket = ++latest.current;
+    const cached = cachedOrdersPage(query);
+    if (cached) setPage(cached);
     setLoading(true);
     try {
       const res = await fetchOrdersPage(query);

@@ -1,4 +1,5 @@
-import { loadOrders, refreshOrder } from '@/lib/api/orders-api';
+import { fetchOrdersPage, loadOrders, refreshOrder } from '@/lib/api/orders-api';
+import { FIRST_ORDERS_PAGE_QUERY } from '@/components/orders/orders-list-config';
 import { loadAttention } from '@/lib/api/attention-api';
 import { loadRecords } from '@/lib/api/records';
 import { loadIntegrations } from '@/lib/api/integrations-api';
@@ -32,9 +33,10 @@ const sideData = () =>
     loadIntegrations(),
   ]);
 
-/** Everything the dashboard shows, loaded once after sign-in (and after the stream reconnects). */
+/** Everything the dashboard shows, loaded once after sign-in (and after the stream reconnects). The first
+ * page of the orders list is read too, so the list opens full instead of empty (owner, 2026-11-29). */
 export async function loadAllData() {
-  await Promise.all([loadOrders(), loadAttention(), loadSettings(), loadRecords(remoteCategories), sideData(), refreshWhatsApp()]);
+  await Promise.all([loadOrders(), fetchOrdersPage(FIRST_ORDERS_PAGE_QUERY), loadAttention(), loadSettings(), loadRecords(remoteCategories), sideData(), refreshWhatsApp()]);
 }
 
 let timer: number | undefined;

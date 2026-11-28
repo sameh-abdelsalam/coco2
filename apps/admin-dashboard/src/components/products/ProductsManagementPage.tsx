@@ -1,4 +1,5 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { EmptyTableRow } from '@/components/data-table';
 import { ImportButton } from '@/components/common/ImportDialog';
 import { PRODUCT_IMPORT } from './product-import';
 import React, { useMemo, useState } from 'react';
@@ -178,11 +179,7 @@ export const ProductsManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageProducts.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="py-12 text-center text-[#555555]">
-                  لا توجد منتجات مطابقة للبحث أو الفلاتر.
-                </td>
-              </tr>
+              <EmptyTableRow colSpan={9} filtered={hasActiveFilters} empty="لا توجد منتجات مضافة بعد." noMatch="لا توجد منتجات مطابقة للبحث أو الفلاتر." />
             ) : (
               pageProducts.map((p) => (
                 <ProductRow

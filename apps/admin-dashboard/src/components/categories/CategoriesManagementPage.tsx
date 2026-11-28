@@ -1,4 +1,5 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { EmptyTableRow } from '@/components/data-table';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, Eye, Plus, Trash2 } from 'lucide-react';
@@ -140,11 +141,7 @@ export const CategoriesManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-[#555555]">
-                  لا توجد فئات مطابقة للبحث أو الفلاتر.
-                </td>
-              </tr>
+              <EmptyTableRow colSpan={7} filtered={hasActiveFilters} empty="لا توجد فئات مضافة بعد." noMatch="لا توجد فئات مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <CategoryRow

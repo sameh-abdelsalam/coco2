@@ -22,6 +22,7 @@ import {
   type ActionResult,
   type TableAction,
   TABLE_CARD,
+  EmptyTableRow,
 } from '@/components/data-table';
 import { ORDER_STATUS_DEFINITIONS } from './order-statuses';
 import {
@@ -213,18 +214,22 @@ export const OrdersManagementPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#C8C8C8] text-xs">
-              {list.loading ? null : pageOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={COLUMN_COUNT} className="py-12 text-center text-[#555555]">
+              {list.loading || pageOrders.length === 0 ? (
+                <EmptyTableRow
+                  colSpan={COLUMN_COUNT}
+                  loading={list.loading}
+                  filtered={filters.hasActive}
+                  empty="لا توجد طلبات مضافة بعد."
+                  noMatch={
                     <div className="flex flex-col items-center justify-center gap-2 mx-auto">
                       <AlertCircle className="w-6 h-6 text-[#737373]" />
-                      <span>لا توجد طلبات مطابقة للفلاتر المحددة حالياً.</span>
+                      <span>لا توجد طلبات مطابقة للبحث أو الفلاتر.</span>
                       <button onClick={filters.reset} className="text-xs text-[#0F9D58] font-bold hover:underline cursor-pointer">
                         عرض جميع الطلبات
                       </button>
                     </div>
-                  </td>
-                </tr>
+                  }
+                />
               ) : (
                 pageOrders.map((order) => (
                   <React.Fragment key={order.id}>

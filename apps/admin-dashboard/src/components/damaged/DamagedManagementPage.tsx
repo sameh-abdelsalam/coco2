@@ -1,4 +1,5 @@
 import { RecordNo, OrderLink } from '@/components/data-table/record-no';
+import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, damagedAttention, openedOnAttention } from '@/lib/attention';
 import { numberMatches, urlSearch } from '@/lib/record-numbers';
@@ -153,11 +154,7 @@ export const DamagedManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="py-12 text-[#555555]">
-                  لا توجد توالف مطابقة للبحث أو الفلاتر.
-                </td>
-              </tr>
+              <EmptyTableRow colSpan={8} filtered={hasActive} empty="لا توجد توالف مسجلة بعد." noMatch="لا توجد توالف مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((d) => {
                 const st = statusOf(d.status);

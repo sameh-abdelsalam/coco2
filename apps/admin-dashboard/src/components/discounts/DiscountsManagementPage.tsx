@@ -1,4 +1,5 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { EmptyTableRow } from '@/components/data-table';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Download, Percent, Plus, RotateCcw, Trash2 } from 'lucide-react';
@@ -144,11 +145,7 @@ export const DiscountsManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="py-12 text-center text-[#555555]">
-                  لا توجد أكواد خصم مطابقة للبحث أو الفلاتر.
-                </td>
-              </tr>
+              <EmptyTableRow colSpan={9} filtered={hasActiveFilters} empty="لا توجد أكواد خصم مضافة بعد." noMatch="لا توجد أكواد خصم مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((d) => (
                 <DiscountRow

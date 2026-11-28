@@ -1,4 +1,5 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, returnAttention, openedOnAttention } from '@/lib/attention';
 import React, { useMemo, useState } from 'react';
@@ -150,11 +151,7 @@ export const ReturnsManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
-              <tr>
-                <td colSpan={10} className="py-12 text-[#555555]">
-                  لا توجد حالات مطابقة للبحث أو الفلاتر.
-                </td>
-              </tr>
+              <EmptyTableRow colSpan={10} filtered={hasActive} empty="لا توجد حالات مسجلة بعد." noMatch="لا توجد حالات مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <React.Fragment key={c.id}>

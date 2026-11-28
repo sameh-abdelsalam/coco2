@@ -1,4 +1,5 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { EmptyTableRow } from '@/components/data-table';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, MapPin, Plus, Trash2 } from 'lucide-react';
@@ -157,11 +158,7 @@ export const CustomersManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="py-12 text-center text-[#555555]">
-                  لا يوجد عملاء مطابقون للبحث أو الفلاتر.
-                </td>
-              </tr>
+              <EmptyTableRow colSpan={9} filtered={hasActiveFilters} empty="لا يوجد عملاء مضافون بعد." noMatch="لا يوجد عملاء مطابقون للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <CustomerRow
