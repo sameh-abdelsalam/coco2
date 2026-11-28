@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
-@source inline("text-[#526174] text-amber-500 text-sky-600 text-[#00A844] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
+@source inline("text-[#555555] text-amber-500 text-sky-600 text-[#0F9D58] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
 
 /* The one font of koko (owner, 2026-11-27): Vodafone for everything, Arabic, English and digits.
    The Arabic file draws Arabic letters, the English file Latin letters and digits. One weight only,
@@ -35,44 +35,44 @@
 
 /* -------------------------------------------------------------------------
    THEME PALETTE: HIGH-CONTRAST GLOBAL COLOR SYSTEM & DESIGN TOKENS
-   Main background: #E9EDF2 | Primary surfaces: #FFFFFF | Secondary surfaces: #F1F4F7
-   Primary borders: #C5CED9 | Strong borders: #AAB6C5
-   Primary text: #17212F | Secondary text: #526174 | Muted: #68778A
-   Brand color: #00A844 | Light brand background: #E5F5EB
+   Main background: #FFFFFF | Primary surfaces: #FFFFFF | Secondary surfaces: #EAF7F0
+   Primary borders: #C8C8C8 | Strong borders: #A8A8A8
+   Primary text: #333333 | Secondary text: #555555 | Muted: #737373
+   Brand color: #0F9D58 | Light brand background: #EAF7F0
    ------------------------------------------------------------------------- */
 @layer base {
   :root {
-    --radius: 12px; /* shadcn base, equals --radius-control */
-    --background: #E9EDF2;
-    --foreground: #17212F;
+    --radius: 7px; /* shadcn base; every rounded corner is 7px (owner, 2026-11-28) */
+    --background: #FFFFFF;
+    --foreground: #333333;
     --card: #FFFFFF;
-    --card-foreground: #17212F;
+    --card-foreground: #333333;
     --popover: #FFFFFF;
-    --popover-foreground: #17212F;
-    --primary: #00A844;
+    --popover-foreground: #333333;
+    --primary: #0F9D58;
     --primary-foreground: #FFFFFF;
-    --secondary: #F1F4F7;
-    --secondary-foreground: #17212F;
-    --muted: #F1F4F7;
-    --muted-foreground: #526174;
-    --accent: #E5F5EB;
-    --accent-foreground: #007E33;
+    --secondary: #EAF7F0;
+    --secondary-foreground: #333333;
+    --muted: #EAF7F0;
+    --muted-foreground: #555555;
+    --accent: #EAF7F0;
+    --accent-foreground: #0B5E3B;
     --destructive: #EF4444;
     --destructive-foreground: #FFFFFF;
-    --border: #C5CED9;
-    --border-strong: #AAB6C5;
-    --input: #C5CED9;
-    --ring: #00A844;
+    --border: #C8C8C8;
+    --border-strong: #A8A8A8;
+    --input: #C8C8C8;
+    --ring: #0F9D58;
 
     /* Sidebar Theme */
     --sidebar: #FFFFFF;
-    --sidebar-foreground: #17212F;
-    --sidebar-primary: #00A844;
+    --sidebar-foreground: #333333;
+    --sidebar-primary: #0F9D58;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #E5F5EB;
-    --sidebar-accent-foreground: #007E33;
-    --sidebar-border: #C5CED9;
-    --sidebar-ring: #00A844;
+    --sidebar-accent: #EAF7F0;
+    --sidebar-accent-foreground: #0B5E3B;
+    --sidebar-border: #C8C8C8;
+    --sidebar-ring: #0F9D58;
   }
 }
 
@@ -148,8 +148,8 @@ pre,
 }
 
 body {
-  background-color: #E9EDF2;
-  color: #17212F;
+  background-color: #FFFFFF;
+  color: #333333;
   min-height: 100vh;
   margin: 0;
   font-family: var(--app-font) !important;
@@ -162,36 +162,38 @@ h4,
 h5,
 h6 {
   font-family: var(--app-font) !important;
-  color: #17212F;
+  color: #333333;
   letter-spacing: -0.01em;
 }
 
 @theme inline {
+  /* The page behind the cards is white, so cards stand out by a clear shadow; Vodafone web shadow (owner, 2026-11-28). */
+  --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
   --font-sans: var(--app-font);
   /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge */
-  --radius-surface: 22px; /* large surfaces, primary cards, sections, dialogs, floating action bar */
-  --radius-container: 14px; /* table containers, search fields, dropdowns, popovers */
-  --radius-control: 12px; /* buttons, filter chips, compact controls */
-  --radius-icon: 10px; /* small icon containers, icon buttons */
-  --radius-badge: 8px; /* badges, counters */
+  --radius-surface: 7px; /* large surfaces, primary cards, sections, dialogs, floating action bar */
+  --radius-container: 7px; /* table containers, search fields, dropdowns, popovers */
+  --radius-control: 7px; /* buttons, filter chips, compact controls */
+  --radius-icon: 7px; /* small icon containers, icon buttons */
+  --radius-badge: 7px; /* badges, counters */
   /* Default scale aliased onto the tokens so stray utilities stay on-system */
-  --radius-xs: 2px;
+  --radius-xs: 7px;
   --radius-sm: var(--radius-badge);
   --radius-md: var(--radius-icon);
   --radius-lg: var(--radius-control);
   --radius-xl: var(--radius-container);
   --radius-2xl: var(--radius-surface);
   --radius-3xl: var(--radius-surface);
-  --color-canvas: #E9EDF2;
+  --color-canvas: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-secondary: #F1F4F7;
-  --color-border-subtle: #C5CED9;
-  --color-border-strong: #AAB6C5;
-  --color-brand: #00A844;
-  --color-brand-light: #E5F5EB;
-  --color-text-primary: #17212F;
-  --color-text-secondary: #526174;
-  --color-text-muted: #68778A;
+  --color-surface-secondary: #EAF7F0;
+  --color-border-subtle: #C8C8C8;
+  --color-border-strong: #A8A8A8;
+  --color-brand: #0F9D58;
+  --color-brand-light: #EAF7F0;
+  --color-text-primary: #333333;
+  --color-text-secondary: #555555;
+  --color-text-muted: #737373;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -203,7 +205,8 @@ h6 {
 }
 /* -------------------------------------------------------------------------
    MOTION SYSTEM
-   Tokens + utilities. Only opacity and transform are animated.
+   Tokens + utilities. Only opacity and transform are animated, except the accordion rows
+   (.motion-accordion), whose height opens and closes through grid rows so nothing jumps.
    Enter: fast ease-out. Exit: ease-in, shorter. See CLAUDE.md "Motion rules".
    ------------------------------------------------------------------------- */
 :root {
@@ -215,6 +218,8 @@ h6 {
   --motion-page: 200ms;       /* route change */
   --motion-enter: 220ms;      /* content blocks */
   --motion-row: 160ms;        /* table row insertion */
+  --motion-accordion-in: 180ms; /* accordion row opening */
+  --motion-accordion-out: 140ms; /* closing; must match EXIT_MS in use-presence.ts */
   --ease-motion-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-motion-in: cubic-bezier(0.4, 0, 1, 1);
   --motion-distance: 4px;
@@ -316,7 +321,19 @@ h6 {
 }
 .motion-toast[data-swiping="true"] { transition: none; }
 
+/* The sidebar's two corners that face the page are slightly rounded (owner, 2026-11-28). It sits on the right, so they are its left corners. */
+[data-slot="sidebar-inner"] { border-top-left-radius: var(--radius-icon); border-bottom-left-radius: var(--radius-icon); }
+
+/* Accordion rows (AccordionRow): open and close smoothly, height and opacity together
+   (owner, 2026-11-28). The inner wrapper clips while the grid row grows from 0 to its content. */
+.motion-accordion { display: grid; animation: motion-accordion-open var(--motion-accordion-in) var(--ease-motion-out) both; }
+.motion-accordion[data-state="closed"] { animation: motion-accordion-close var(--motion-accordion-out) var(--ease-motion-in) both; }
+.motion-accordion > * { min-height: 0; overflow: hidden; }
+@keyframes motion-accordion-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes motion-accordion-close { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .motion-accordion, .motion-accordion[data-state="closed"] { animation-duration: 1ms; }
   :root {
     --motion-distance: 0px;
     --motion-scale: 1;

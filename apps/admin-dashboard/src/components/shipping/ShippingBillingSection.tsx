@@ -1,3 +1,4 @@
+import { Collapse } from '@/components/ui/collapse';
 import { Chips, Field, inputCls } from '@/components/common/form';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { formatMoney } from '@/lib/money';
@@ -33,15 +34,15 @@ export function ShippingBillingSection({
   const mode = MODES.find((m) => m.id === billing.mode)!;
   const low = billing.mode === 'prepaid' && billing.lowBalanceAt !== undefined && (billing.balance ?? 0) < billing.lowBalanceAt;
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
       <header>
-        <h2 className="text-sm sm:text-base font-bold text-[#17212F]">المحاسبة مع الشركة</h2>
-        <p className="text-xs text-[#526174] mt-0.5">كيف تدفع للشركة، ورسومها على الاستلام والتحصيل. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار.</p>
+        <h2 className="text-sm sm:text-base font-bold text-[#333333]">المحاسبة مع الشركة</h2>
+        <p className="text-xs text-[#555555] mt-0.5">كيف تدفع للشركة، ورسومها على الاستلام والتحصيل. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار.</p>
       </header>
 
       <div className="space-y-2">
         <Chips label="كيف تدفع للشركة؟" options={MODES} value={billing.mode} onChange={(v) => onBilling({ ...billing, mode: v as BillingMode })} />
-        <p className="text-[11px] text-[#68778A]">{mode.hint}</p>
+        <p className="text-[11px] text-[#737373]">{mode.hint}</p>
       </div>
 
       {billing.mode === 'prepaid' && (
@@ -57,12 +58,12 @@ export function ShippingBillingSection({
       )}
 
       {billing.mode === 'invoice' && (
-        <div className="flex flex-wrap items-center gap-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE] p-3 max-w-2xl">
-          <span className="text-xs text-[#17212F]">
+        <div className="flex flex-wrap items-center gap-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3 max-w-2xl">
+          <span className="text-xs text-[#333333]">
             مستحق للشركة منذ آخر سداد: <b>{formatMoney(billing.owed ?? 0)}</b>
           </span>
           {(billing.owed ?? 0) > 0 && (
-            <button type="button" onClick={() => onBilling({ ...billing, owed: 0 })} className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#C5CED9] text-[#17212F] cursor-pointer">
+            <button type="button" onClick={() => onBilling({ ...billing, owed: 0 })} className="motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
               سجّل سداد الفاتورة
             </button>
           )}
@@ -71,10 +72,10 @@ export function ShippingBillingSection({
 
       <div className="space-y-2 max-w-2xl">
         <Chips label="رسوم استلام الشحنات من المتجر" options={PICKUP} value={fees.pickupMode} onChange={(v) => onFees({ ...fees, pickupMode: v as CarrierFees['pickupMode'] })} />
-        {fees.pickupMode !== 'none' && (
-          <MoneyInput className="motion-enter max-w-[12rem]" value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
-        )}
-        {fees.pickupMode === 'per_visit' && <p className="text-[11px] text-[#68778A]">رسوم الزيارة لا تُحسب على طلب بعينه.</p>}
+        <Collapse open={!!(fees.pickupMode !== 'none')} innerClassName="pt-2">
+          <MoneyInput className="max-w-[12rem]" value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
+        </Collapse>
+        {fees.pickupMode === 'per_visit' && <p className="text-[11px] text-[#737373]">رسوم الزيارة لا تُحسب على طلب بعينه.</p>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
@@ -90,7 +91,7 @@ export function ShippingBillingSection({
               placeholder="0"
               className={`${inputCls} pl-10`}
             />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#526174]">%</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">%</span>
           </div>
         </Field>
         <Field label="رسوم التحصيل (مبلغ لكل طلب)" hint="تُضاف إلى النسبة إن وُجدت.">

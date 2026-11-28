@@ -33,6 +33,8 @@ import {
 import { useOrderFilters } from './use-order-filters';
 import { OrderRow } from './OrderRow';
 import { OrderDetailsRow, type OrderPanel } from './OrderDetailsRow';
+import { AttentionStrip } from '@/components/data-table/attention-strip';
+import { needsActionReason } from '@/lib/order-flow/rules';
 import { BulkShipDialog } from './actions/BulkShipDialog';
 import { BulkStatusDialog } from './actions/BulkStatusDialog';
 import { notify } from '@/lib/notify';
@@ -93,6 +95,7 @@ export const OrdersManagementPage: React.FC = () => {
     id: s.id,
     label: s.label,
     count: orders.filter((o) => orderMatchesTab(o, s.id)).length,
+    attention: s.id === 'needs_action',
   }));
 
   const updateOrder = (id: string, patch: Partial<FullOrder>) => changeOrder(id, patch);
@@ -191,11 +194,11 @@ export const OrdersManagementPage: React.FC = () => {
 
       <StatusTabs tabs={statusTabs} value={filters.statusId} onChange={filters.setStatusId} />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#C5CED9] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
         <div className="w-full">
           <table className="w-full text-center table-auto border-collapse">
             <thead>
-              <tr className="bg-[#F1F4F7] border-b border-[#AAB6C5] text-[#17212F] text-xs font-bold">
+              <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
                 <th className="py-3 px-1 text-center">
                   <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل طلبات هذه الصفحة" />
                 </th>
@@ -206,14 +209,14 @@ export const OrdersManagementPage: React.FC = () => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#C5CED9] text-xs">
+            <tbody className="divide-y divide-[#C8C8C8] text-xs">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={COLUMN_COUNT} className="py-12 text-center text-[#526174]">
+                  <td colSpan={COLUMN_COUNT} className="py-12 text-center text-[#555555]">
                     <div className="flex flex-col items-center justify-center gap-2 mx-auto">
-                      <AlertCircle className="w-6 h-6 text-[#68778A]" />
+                      <AlertCircle className="w-6 h-6 text-[#737373]" />
                       <span>لا توجد طلبات مطابقة للفلاتر المحددة حالياً.</span>
-                      <button onClick={filters.reset} className="text-xs text-[#00A844] font-bold hover:underline cursor-pointer">
+                      <button onClick={filters.reset} className="text-xs text-[#0F9D58] font-bold hover:underline cursor-pointer">
                         عرض جميع الطلبات
                       </button>
                     </div>
@@ -234,14 +237,14 @@ export const OrdersManagementPage: React.FC = () => {
                       onPreview={() => navigate(`/orders/${order.id}`)}
                       onDelete={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setDeletingOrder(order); })}
                     />
-                    {accordion.open?.id === order.id && (
-                      <OrderDetailsRow
-                        order={order}
-                        panel={accordion.open.panel}
-                        colSpan={COLUMN_COUNT}
-                        onAssignCarrier={(c) => updateOrder(order.id, { carrier: c.id, carrierLabel: c.label })}
-                      />
-                    )}
+                    <OrderDetailsRow
+                      open={accordion.open?.id === order.id}
+                      order={order}
+                      panel={accordion.open?.id === order.id ? accordion.open.panel : undefined}
+                      colSpan={COLUMN_COUNT}
+                      onAssignCarrier={(c) => updateOrder(order.id, { carrier: c.id, carrierLabel: c.label })}
+                    />
+                    {filters.statusId === 'needs_action' && <AttentionStrip reason={needsActionReason(order)} colSpan={COLUMN_COUNT} />}
                   </React.Fragment>
                 ))
               )}

@@ -62,18 +62,18 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
 
   return (
     <>
-      <header className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#17212F]">{rule.label}</h3>
-          {order && <p className="text-[11px] text-[#526174] font-mono">{order.orderNumber}</p>}
+          <h3 className="text-sm font-bold text-[#333333]">{rule.label}</h3>
+          {order && <p className="text-[11px] text-[#555555] font-mono">{order.orderNumber}</p>}
         </div>
-        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#C5CED9] flex items-center justify-center text-[#17212F] cursor-pointer">
+        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </header>
-      <div className="p-4 overflow-y-auto">{order && Form ? <Form order={order} errors={errors} runRef={runRef} /> : <p className="text-xs text-[#526174]">هذا الطلب غير موجود.</p>}</div>
-      <footer className="px-4 py-3 border-t border-[#C5CED9] bg-[#F1F4F7] flex justify-between gap-2">
-        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C5CED9] text-[#17212F] cursor-pointer">
+      <div className="p-4 overflow-y-auto">{order && Form ? <Form order={order} errors={errors} runRef={runRef} /> : <p className="text-xs text-[#555555]">هذا الطلب غير موجود.</p>}</div>
+      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
           إلغاء
         </button>
         <button
@@ -83,7 +83,7 @@ function Body({ request, closing, onClose }: { request: ActionRequest; closing: 
           className={
             rule.tone === 'danger'
               ? 'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-rose-600 text-white cursor-pointer'
-              : 'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#00A844] text-white hover:bg-[#008F3A] cursor-pointer'
+              : 'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer'
           }
         >
           {rule.label}
@@ -101,7 +101,7 @@ export function OrderActionDialog({ request, onClose }: { request: ActionRequest
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
           <Body key={`${presence.value.orderId}-${presence.value.action}`} request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
         </div>
       </div>

@@ -39,7 +39,7 @@ export function matchesCart(c: AbandonedCart, tab: 'all' | CartStatus, search: s
 }
 
 export const activityLabel = (iso: string) =>
-  new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+  new Date(iso).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
 export const CART_CSV_COLUMNS: CsvColumn<AbandonedCart>[] = [
   { header: 'العميل', value: (c) => c.customerName },
@@ -58,5 +58,5 @@ export const DEFAULT_SECOND = 'مرحبًا {name}، ما زالت منتجات�
 export const chipCls = (active: boolean) =>
   cn(
     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
-    active ? 'bg-[#00A844] text-white border-transparent' : 'bg-white text-[#17212F] border-[#C5CED9] hover:bg-[#F1F4F7]',
+    active ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
   );

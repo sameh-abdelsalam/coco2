@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Filter, RotateCcw, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Filter, RotateCcw, type LucideIcon, AlertTriangle } from 'lucide-react';
 import { cn } from 'cn';
+import { Collapse } from '@/components/ui/collapse';
 import {
   Pagination,
   PaginationContent,
@@ -61,15 +62,15 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
   const current = filters.find((f) => f.id === open);
 
   return (
-    <div ref={ref} className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#C5CED9] shadow-xs space-y-2.5">
-      <div className="flex items-center justify-between pb-2 border-b border-[#C5CED9]">
+    <div ref={ref} className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#C8C8C8] shadow-xs space-y-2.5">
+      <div className="flex items-center justify-between pb-2 border-b border-[#C8C8C8]">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-icon bg-[#E5F5EB] text-[#00A844] flex items-center justify-center">
+          <div className="w-7 h-7 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center">
             <Filter className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h3 className="text-xs sm:text-sm font-bold text-[#17212F] leading-tight">{title}</h3>
-            <p className="text-[10px] sm:text-[11px] text-[#526174]">{hint}</p>
+            <h3 className="text-xs sm:text-sm font-bold text-[#333333] leading-tight">{title}</h3>
+            <p className="text-[10px] sm:text-[11px] text-[#555555]">{hint}</p>
           </div>
         </div>
         {hasActive && (
@@ -94,27 +95,28 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               className={cn(
                 'p-2 rounded-control border text-xs font-bold transition flex items-center justify-between gap-1.5 cursor-pointer text-right',
                 f.className,
-                isOpen ? 'bg-[#E5F5EB] border-[#00A844] text-[#007E33] shadow-xs' : 'bg-white hover:bg-[#F1F4F7] border-[#C5CED9] text-[#17212F]',
+                isOpen ? 'bg-[#EAF7F0] border-[#0F9D58] text-[#0B5E3B] shadow-xs' : 'bg-white hover:bg-[#EAF7F0] border-[#C8C8C8] text-[#333333]',
               )}
             >
               <div className="flex items-center gap-1.5 truncate">
-                <Icon className="w-3.5 h-3.5 text-[#00A844] shrink-0" />
+                <Icon className="w-3.5 h-3.5 text-[#0F9D58] shrink-0" />
                 <span className="truncate">
                   {f.label}:{' '}
-                  <span className="font-normal text-[11px] text-[#526174]">
+                  <span className="font-normal text-[11px] text-[#555555]">
                     {f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? 'الكل'}
                   </span>
                 </span>
               </div>
-              <ChevronDown className={cn('w-3.5 h-3.5 transition-transform shrink-0', isOpen && 'rotate-180 text-[#00A844]')} />
+              <ChevronDown className={cn('w-3.5 h-3.5 transition-transform shrink-0', isOpen && 'rotate-180 text-[#0F9D58]')} />
             </button>
           );
         })}
       </div>
-      {current && (
-        <div key={current.id} className="motion-enter p-2.5 rounded-container bg-[#F1F4F7] border border-[#C5CED9] flex flex-wrap items-center gap-1.5">
+      <Collapse open={!!current} innerClassName="pt-2.5">
+        {current && (
+        <div className="p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
           {current.renderPanel ? current.renderPanel() : <>
-          <span className="text-[11px] font-bold text-[#526174] ml-1">{current.panelLabel ?? current.label}:</span>
+          <span className="text-[11px] font-bold text-[#555555] ml-1">{current.panelLabel ?? current.label}:</span>
           {current.options.map((o) => (
             <button
               key={o.id}
@@ -122,7 +124,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               onClick={() => current.onChange(o.id)}
               className={cn(
                 'px-3 py-1 text-xs font-bold rounded-control transition cursor-pointer',
-                current.value === o.id ? 'bg-[#00A844] text-white border border-[#00A844] shadow-xs' : 'bg-white text-[#17212F] hover:bg-white/80 border border-[#C5CED9]',
+                current.value === o.id ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',
               )}
             >
               {o.label}
@@ -130,7 +132,8 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
           ))}
           </>}
         </div>
-      )}
+        )}
+      </Collapse>
     </div>
   );
 };
@@ -141,7 +144,8 @@ export const StatusTabs = <Id extends string>({
   value,
   onChange,
 }: {
-  tabs: { id: Id; label: string; count: number }[];
+  /** `attention`: the tab of items that wait for the merchant, in amber with a warning icon. */
+  tabs: { id: Id; label: string; count: number; attention?: boolean }[];
   value: Id;
   onChange: (id: Id) => void;
 }) => (
@@ -155,14 +159,17 @@ export const StatusTabs = <Id extends string>({
           onClick={() => onChange(t.id)}
           className={cn(
             'px-2.5 py-1 rounded-control text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs border',
-            sel ? 'bg-[#00A844] text-white border-[#00A844] shadow-xs' : 'bg-white text-[#17212F] hover:bg-[#F1F4F7] border-[#C5CED9] hover:border-[#AAB6C5]',
+            t.attention
+              ? sel ? 'bg-amber-500 text-white border-amber-600 shadow-xs' : 'bg-amber-50 text-amber-900 border-amber-400 hover:bg-amber-100'
+              : sel ? 'bg-[#0F9D58] text-white border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-[#EAF7F0] border-[#C8C8C8] hover:border-[#A8A8A8]',
           )}
         >
+          {t.attention && <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
           <span>{t.label}</span>
           <span
             className={cn(
               'text-[10px] min-w-[17px] h-[17px] px-1 rounded-badge flex items-center justify-center font-bold',
-              sel ? 'bg-white/25 text-white' : t.count > 0 ? 'bg-[#E5F5EB] text-[#007E33] border border-[#00A844]/30' : 'bg-[#F1F4F7] text-[#526174]',
+              sel ? 'bg-white/25 text-white' : t.attention && t.count > 0 ? 'bg-amber-500 text-white' : t.count > 0 ? 'bg-[#EAF7F0] text-[#0B5E3B] border border-[#0F9D58]/30' : 'bg-[#EAF7F0] text-[#555555]',
             )}
           >
             {t.count}
@@ -184,7 +191,7 @@ export const TablePagination: React.FC<{
   suffix?: React.ReactNode;
   summaryClassName?: string;
 }> = ({ page, totalPages, onPage, shown, total, noun, suffix, summaryClassName }) => (
-  <div className="p-3.5 border-t border-[#AAB6C5] bg-[#F1F4F7] flex flex-col sm:flex-row items-center justify-between text-xs text-[#526174] gap-3">
+  <div className="p-3.5 border-t border-[#A8A8A8] bg-[#EAF7F0] flex flex-col sm:flex-row items-center justify-between text-xs text-[#555555] gap-3">
     <span className={summaryClassName}>
       عرض {shown} من أصل {total} {noun}
       {suffix}
@@ -262,7 +269,7 @@ export const AccordionCell: React.FC<{
   >
     {children}
     {!chevronInside && (
-      <ChevronDown className={cn('w-3.5 h-3.5 text-[#526174] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#00A844]')} />
+      <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />
     )}
   </button>
 );
@@ -271,16 +278,16 @@ export const AccordionCell: React.FC<{
 export const rowClass = (selected: boolean, expanded: boolean, selectedClass: string) =>
   cn(
     'transition-colors cursor-default',
-    selected ? selectedClass : expanded ? 'bg-[#E5F5EB] [&>td:first-child]:shadow-[inset_-3px_0_0_#00A844]' : '',
+    selected ? selectedClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '',
   );
 
-export const DETAILS_ROW = 'bg-[#F3FAF6] [&>td]:shadow-[inset_-3px_0_0_#00A844]';
+export const DETAILS_ROW = 'bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]';
 
 /** Summary tile: label, a divider, then the figure. */
 export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: string; tone?: string }> = ({ label, value, sub, tone }) => (
-  <div className="rounded-container bg-[#F7F9FB] border border-[#E1E7EE] p-3 text-center">
-    <span className="block text-[11px] text-[#526174] pb-1.5 mb-1.5 border-b border-[#00A844]/20">{label}</span>
-    <span className={cn('block text-lg font-bold text-[#17212F]', tone)}>{value}</span>
-    {sub && <span className="block text-[11px] font-bold text-[#526174] mt-0.5">{sub}</span>}
+  <div className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3 text-center">
+    <span className="block text-[11px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#0F9D58]/20">{label}</span>
+    <span className={cn('block text-lg font-bold text-[#333333]', tone)}>{value}</span>
+    {sub && <span className="block text-[11px] font-bold text-[#555555] mt-0.5">{sub}</span>}
   </div>
 );

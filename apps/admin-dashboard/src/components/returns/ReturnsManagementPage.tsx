@@ -1,4 +1,6 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { AttentionStrip } from '@/components/data-table/attention-strip';
+import { ATTENTION_LABEL, ATTENTION_TAB, returnAttention, openedOnAttention } from '@/lib/attention';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, Plus, Scale, Trash2, Undo2, Wallet } from 'lucide-react';
@@ -38,7 +40,8 @@ export const ReturnsManagementPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState('all');
   const [moneyFilter, setMoneyFilter] = useState('all');
   const [faultFilter, setFaultFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState('all');
+  // The sidebar counter opens the attention tab (?tab=attention).
+  const [activeTab, setActiveTab] = useState(() => (openedOnAttention() ? ATTENTION_TAB : 'all'));
   const { open: expanded, isOpen, toggle } = useRowAccordion<ReturnPanel>();
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<ReturnCase | null>(null);
@@ -60,7 +63,7 @@ export const ReturnsManagementPage: React.FC = () => {
   };
 
   const filtered = useMemo(
-    () => cases.filter((c) => matchesReturn(c, { tab: activeTab, type: typeFilter, money: moneyFilter, fault: faultFilter, search: searchQuery })),
+    () => cases.filter((c) => (activeTab === ATTENTION_TAB ? !!returnAttention(c) : true) && matchesReturn(c, { tab: activeTab === ATTENTION_TAB ? 'all' : activeTab, type: typeFilter, money: moneyFilter, fault: faultFilter, search: searchQuery })),
     [cases, activeTab, typeFilter, moneyFilter, faultFilter, searchQuery],
   );
 
@@ -93,7 +96,7 @@ export const ReturnsManagementPage: React.FC = () => {
         primaryAction={{ label: 'تسجيل مرتجع', icon: Plus, onClick: () => setWizard({}) }}
       />
 
-      <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-3 sm:p-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
           <Stat label="تكلفة شحن المرتجعات" value={money(shippingTotal)} />
           <Stat label="يتحملها العملاء" value={money(customerShareTotal)} sub={`ويتحمل المتجر ${money(shippingTotal - customerShareTotal)}`} />
@@ -128,13 +131,13 @@ export const ReturnsManagementPage: React.FC = () => {
       <StatusTabs
         value={activeTab}
         onChange={setActiveTab}
-        tabs={[{ id: 'all', label: 'الكل', count: cases.length }, ...RETURN_STATUSES.map((s) => ({ id: s.id, label: s.label, count: cases.filter((c) => c.status === s.id).length }))]}
+        tabs={[{ id: 'all', label: 'الكل', count: cases.length }, { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: cases.filter((c) => !!returnAttention(c)).length, attention: true }, ...RETURN_STATUSES.map((s) => ({ id: s.id, label: s.label, count: cases.filter((c) => c.status === s.id).length }))]}
       />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#C5CED9] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F4F7] border-b border-[#AAB6C5] text-[#17212F] text-xs font-bold">
+            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل الحالات في هذه الصفحة" />
               </th>
@@ -145,17 +148,17 @@ export const ReturnsManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C5CED9] text-xs">
+          <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={10} className="py-12 text-[#526174]">
+                <td colSpan={10} className="py-12 text-[#555555]">
                   لا توجد حالات مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>
             ) : (
               pageRows.map((c) => (
+                <React.Fragment key={c.id}>
                 <ReturnRow
-                  key={c.id}
                   c={c}
                   selected={selection.isSelected(c.id)}
                   onSelect={() => selection.toggle(c.id)}
@@ -169,6 +172,8 @@ export const ReturnsManagementPage: React.FC = () => {
                   onWaive={() => setWaiving(c)}
                   onInspect={(status) => setInspect({ c, status })}
                 />
+                {activeTab === ATTENTION_TAB && <AttentionStrip reason={returnAttention(c)} colSpan={10} />}
+                </React.Fragment>
               ))
             )}
           </tbody>

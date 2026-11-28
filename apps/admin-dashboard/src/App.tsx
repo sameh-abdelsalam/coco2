@@ -42,7 +42,7 @@ export function App() {
       <ScrollToTop />
       <AppSidebar activeId={activePage.split('/')[0]} onNavigateTab={handleNavigate} />
 
-      <SidebarInset className="bg-[#E9EDF2] flex flex-col flex-1 min-w-0">
+      <SidebarInset className="bg-[#FFFFFF] flex flex-col flex-1 min-w-0">
         <AppHeader meta={currentMeta} onBack={handleNavigate} />
         <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
           <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />

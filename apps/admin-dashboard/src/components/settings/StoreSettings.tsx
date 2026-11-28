@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Collapse } from '@/components/ui/collapse';
 import { Check, ChevronDown, Copy, ExternalLink, Globe, ImagePlus, Info, Megaphone, Phone, ScrollText, Store, X, type LucideIcon } from 'lucide-react';
 import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
@@ -28,25 +29,25 @@ const Section: React.FC<{ id: string; open: string | null; setOpen: (id: string 
 }) => {
   const isOpen = open === id;
   return (
-    <section className={cn('motion-enter bg-white rounded-surface border shadow-xs overflow-hidden', isOpen ? 'border-[#00A844]/40' : 'border-[#C5CED9]')}>
-      <button type="button" onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen} className="w-full flex items-center gap-3 p-4 text-right cursor-pointer hover:bg-[#F7F9FB]">
-        <span className={cn('w-9 h-9 rounded-icon flex items-center justify-center shrink-0', isOpen ? 'bg-[#00A844] text-white' : 'bg-[#E5F5EB] text-[#00A844]')}>
+    <section className={cn('motion-enter bg-white rounded-surface border shadow-xs overflow-hidden', isOpen ? 'border-[#0F9D58]/40' : 'border-[#C8C8C8]')}>
+      <button type="button" onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen} className="w-full flex items-center gap-3 p-4 text-right cursor-pointer hover:bg-[#F4FBF7]">
+        <span className={cn('w-9 h-9 rounded-icon flex items-center justify-center shrink-0', isOpen ? 'bg-[#0F9D58] text-white' : 'bg-[#EAF7F0] text-[#0F9D58]')}>
           <Icon className="w-4 h-4" />
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-bold text-[#17212F]">{title}</span>
-          <span className="block text-xs text-[#526174] mt-0.5">{hint}</span>
+          <span className="block text-sm font-bold text-[#333333]">{title}</span>
+          <span className="block text-xs text-[#555555] mt-0.5">{hint}</span>
         </span>
         {status}
-        <ChevronDown className={cn('w-4 h-4 text-[#526174] shrink-0 transition-transform duration-200', isOpen && 'rotate-180 text-[#00A844]')} />
+        <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', isOpen && 'rotate-180 text-[#0F9D58]')} />
       </button>
-      {isOpen && <div className="motion-enter px-4 pb-4 pt-3 space-y-4 border-t border-[#00A844]/30">{children}</div>}
+      <Collapse open={isOpen}><div className="px-4 pb-4 pt-3 space-y-4 border-t border-[#0F9D58]/30">{children}</div></Collapse>
     </section>
   );
 };
 
 const Status: React.FC<{ ok: boolean; okText: string; badText: string }> = ({ ok, okText, badText }) => (
-  <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', ok ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-[#F1F4F7] text-[#526174]')}>{ok ? okText : badText}</span>
+  <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', ok ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>{ok ? okText : badText}</span>
 );
 
 /** Store settings tab: storefront on/off and its fixed link, then collapsible sections. */
@@ -65,18 +66,18 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
       <SettingsCard
         title="تشغيل المتجر"
         hint="عندما يكون المتجر يعمل، يستطيع العملاء التصفح والطلب من الرابط."
-        aside={<span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', s.active ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-rose-50 text-rose-700')}>{s.active ? 'يعمل' : 'متوقف'}</span>}
+        aside={<span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', s.active ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-rose-50 text-rose-700')}>{s.active ? 'يعمل' : 'متوقف'}</span>}
       >
 
         <div className="space-y-2">
-          <span className="block text-xs font-bold text-[#526174]">رابط متجرك</span>
+          <span className="block text-xs font-bold text-[#555555]">رابط متجرك</span>
           <div className="flex flex-wrap gap-2">
-            <input readOnly value={url} dir="ltr" aria-label="رابط متجرك" onFocus={(e) => e.target.select()} className={cn(ltr, 'flex-1 min-w-[14rem] bg-[#F7F9FB] font-mono')} />
+            <input readOnly value={url} dir="ltr" aria-label="رابط متجرك" onFocus={(e) => e.target.select()} className={cn(ltr, 'flex-1 min-w-[14rem] bg-[#F4FBF7] font-mono')} />
             <a
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C5CED9] bg-white text-xs font-bold text-[#17212F] hover:bg-[#F1F4F7] h-10"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C8C8C8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] h-10"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               افتح المتجر
@@ -84,13 +85,13 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
             <button
               type="button"
               onClick={() => copy(url)}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#C5CED9] bg-white text-xs font-bold text-[#17212F] hover:bg-[#F1F4F7] h-10 cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] h-10 cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#00A844]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'تم النسخ' : 'انسخ'}
             </button>
           </div>
-          <p className="flex items-center gap-1.5 text-[11px] text-[#68778A]">
+          <p className="flex items-center gap-1.5 text-[11px] text-[#737373]">
             <Info className="w-3.5 h-3.5" />
             يُكتب عنوان المتجر مرة واحدة عند التسجيل ولا يتغيّر.
           </p>
@@ -101,7 +102,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           onChange={(v) => set({ active: v })}
           label="المتجر الإلكتروني يعمل"
           description="إذا أوقفته فسيُظهر الرابط أن المتجر غير موجود، وتتوقف الطلبات الجديدة. الطلبات السابقة لا تتأثر."
-          className={cn('p-3 rounded-container border', s.active ? 'bg-[#F7F9FB] border-[#E1E7EE]' : 'bg-rose-50 border-rose-200')}
+          className={cn('p-3 rounded-container border', s.active ? 'bg-[#F4FBF7] border-[#C8C8C8]' : 'bg-rose-50 border-rose-200')}
         />
       </SettingsCard>
 
@@ -117,16 +118,16 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           onChange={(v) => set({ announcementEnabled: v })}
           label="شريط الإعلان"
           description="شريط صغير أعلى المتجر لعرض عرض أو معلومة مهمة."
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
-        {s.announcementEnabled && (
-          <Field label="نص شريط الإعلان" className="motion-enter">
+        <Collapse open={!!(s.announcementEnabled)} innerClassName="pt-3">
+          <Field label="نص شريط الإعلان" >
             <div className="relative">
-              <Megaphone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#00A844]" />
+              <Megaphone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0F9D58]" />
               <input value={s.announcement} onChange={(e) => set({ announcement: e.target.value })} placeholder="شحن مجاني للطلبات فوق 1000 ج.م" className={cn(inputCls, 'pr-9')} />
             </div>
           </Field>
-        )}
+        </Collapse>
       </Section>
 
       <Section
@@ -151,23 +152,23 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
       <Section id="logo" open={open} setOpen={setOpen} icon={ImagePlus} title="الشعار" hint="يظهر أعلى المتجر وفي تبويب المتصفح." status={<Status ok={!!s.logo} okText="موجود" badText="غير موجود" />}>
         <div className="flex items-center gap-3">
           {uploading > 0 ? (
-            <div className="w-24 h-24 rounded-container border border-[#C5CED9] bg-white flex items-center justify-center" aria-label="جارٍ رفع الشعار">
+            <div className="w-24 h-24 rounded-container border border-[#C8C8C8] bg-white flex items-center justify-center" aria-label="جارٍ رفع الشعار">
               <DotsSpinner />
             </div>
           ) : s.logo ? (
             <div className="relative w-24 h-24">
-              <img src={s.logo} alt="شعار المتجر" className="w-full h-full object-contain rounded-container border border-[#C5CED9] bg-white p-1" />
-              <button type="button" onClick={() => set({ logo: undefined })} aria-label="حذف الشعار" className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#C5CED9] text-rose-600 flex items-center justify-center cursor-pointer">
+              <img src={s.logo} alt="شعار المتجر" className="w-full h-full object-contain rounded-container border border-[#C8C8C8] bg-white p-1" />
+              <button type="button" onClick={() => set({ logo: undefined })} aria-label="حذف الشعار" className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#A8A8A8] text-rose-600 flex items-center justify-center cursor-pointer">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => logoRef.current?.click()} className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#00A844] bg-[#E5F5EB]/40 hover:bg-[#E5F5EB] text-[#007E33] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer">
+            <button type="button" onClick={() => logoRef.current?.click()} className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#0F9D58] bg-[#EAF7F0]/40 hover:bg-[#EAF7F0] text-[#0B5E3B] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer">
               <ImagePlus className="w-5 h-5" />
               أضف الشعار
             </button>
           )}
-          <span className="text-[11px] text-[#68778A]">يُفضّل PNG بخلفية شفافة، ومربع الشكل ليظهر جيدًا في تبويب المتصفح.</span>
+          <span className="text-[11px] text-[#737373]">يُفضّل PNG بخلفية شفافة، ومربع الشكل ليظهر جيدًا في تبويب المتصفح.</span>
           <input
             ref={logoRef}
             type="file"
@@ -210,7 +211,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
             [
               ['facebook', 'فيسبوك', <SiFacebook key="f" className="w-4 h-4 text-[#0866FF]" />, 'facebook.com/yourstore'],
               ['instagram', 'إنستجرام', <SiInstagram key="i" className="w-4 h-4 text-[#E4405F]" />, 'instagram.com/yourstore'],
-              ['tiktok', 'تيك توك', <SiTiktok key="t" className="w-4 h-4 text-[#17212F]" />, 'tiktok.com/@yourstore'],
+              ['tiktok', 'تيك توك', <SiTiktok key="t" className="w-4 h-4 text-[#333333]" />, 'tiktok.com/@yourstore'],
             ] as const
           ).map(([k, label, icon, ph]) => (
             <Field key={k} label={label}>
@@ -239,8 +240,8 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           <input value={s.customDomain} onChange={(e) => set({ customDomain: e.target.value.toLowerCase().replace(/^https?:\/\//, '').replace(/\s|\/.*/g, '') })} dir="ltr" placeholder="shop.example.com" className={cn(ltr, 'font-mono max-w-md')} />
         </Field>
         {s.customDomain.trim() && (
-          <div className="motion-enter rounded-container border border-[#E1E7EE] bg-[#F7F9FB] p-3 space-y-2 text-xs">
-            <span className="block font-bold text-[#17212F] pb-1.5 border-b border-[#00A844]/30">أضف هذا السجل في لوحة النطاق لدى مزوّدك</span>
+          <div className="motion-enter rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2 text-xs">
+            <span className="block font-bold text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">أضف هذا السجل في لوحة النطاق لدى مزوّدك</span>
             <div className="grid grid-cols-3 gap-2 text-center" dir="ltr">
               {[
                 ['Type', 'CNAME'],
@@ -248,12 +249,12 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
                 ['Value', s.link.split('/')[0]],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <span className="block text-[11px] text-[#526174]">{k}</span>
-                  <span className="block font-bold font-mono text-[#17212F]">{v}</span>
+                  <span className="block text-[11px] text-[#555555]">{k}</span>
+                  <span className="block font-bold font-mono text-[#333333]">{v}</span>
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-[#68778A]">قد يستغرق تفعيل النطاق حتى 24 ساعة بعد إضافة السجل. يبقى رابط المتجر الأساسي يعمل دائمًا.</p>
+            <p className="text-[11px] text-[#737373]">قد يستغرق تفعيل النطاق حتى 24 ساعة بعد إضافة السجل. يبقى رابط المتجر الأساسي يعمل دائمًا.</p>
           </div>
         )}
       </Section>

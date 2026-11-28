@@ -24,7 +24,7 @@ export function RemitDialog({ items, onClose, onDone }: { items: CollectionItem[
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-md w-full overflow-hidden">
+        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden">
           <Body items={presence.value} closing={presence.state === 'closed'} onClose={onClose} onDone={onDone} />
         </div>
       </div>
@@ -70,9 +70,9 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
 
   return (
     <>
-      <header className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7]">
-        <h3 className="text-sm font-bold text-[#17212F]">تسجيل توريد {items.length} طلب</h3>
-        <p className="text-[11px] text-[#526174]">
+      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0]">
+        <h3 className="text-sm font-bold text-[#333333]">تسجيل توريد {items.length} طلب</h3>
+        <p className="text-[11px] text-[#555555]">
           من {[...new Set(items.map((c) => c.holder))].join('، ')}، والمحصَّل من العملاء {formatMoney(gross)}
         </p>
       </header>
@@ -103,11 +103,11 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
         </Field>
         <FieldError message={errors.form} />
       </div>
-      <footer className="px-4 py-3 border-t border-[#C5CED9] bg-[#F1F4F7] flex justify-between gap-2">
-        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C5CED9] text-[#17212F] cursor-pointer">
+      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#00A844] text-white hover:bg-[#008F3A] cursor-pointer">
+        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
           تأكيد التوريد
         </button>
       </footer>
@@ -139,20 +139,20 @@ function FeesBreakdown({ items }: { items: CollectionItem[] }) {
     { label: 'رسوم الاستلام من المتجر', value: parts.pickup, note: 'عندما تكون الرسوم لكل شحنة' },
     { label: 'رسوم التحصيل', value: parts.collection, note: 'نسبة من المبلغ و/أو مبلغ لكل طلب' },
   ].filter((r) => r.value > 0);
-  if (rows.length === 0) return <p className="text-[11px] text-[#68778A]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
+  if (rows.length === 0) return <p className="text-[11px] text-[#737373]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
   return (
-    <div className="rounded-container bg-[#F7F9FB] border border-[#E1E7EE] p-3 space-y-1.5">
-      <span className="block text-[11px] font-bold text-[#526174] pb-1 border-b border-[#00A844]/30">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
+    <div className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3 space-y-1.5">
+      <span className="block text-[11px] font-bold text-[#555555] pb-1 border-b border-[#0F9D58]/30">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
       {rows.map((r) => (
-        <div key={r.label} className="flex items-start justify-between gap-3 border-b border-[#00A844]/15 last:border-b-0 pb-1.5 last:pb-0">
+        <div key={r.label} className="flex items-start justify-between gap-3 border-b border-[#0F9D58]/15 last:border-b-0 pb-1.5 last:pb-0">
           <span>
-            <span className="block font-bold text-[#17212F]">{r.label}</span>
-            <span className="block text-[10px] text-[#68778A]">{r.note}</span>
+            <span className="block font-bold text-[#333333]">{r.label}</span>
+            <span className="block text-[10px] text-[#737373]">{r.note}</span>
           </span>
-          <span className="font-bold text-[#17212F] whitespace-nowrap">{formatMoney(r.value)}</span>
+          <span className="font-bold text-[#333333] whitespace-nowrap">{formatMoney(r.value)}</span>
         </div>
       ))}
-      {!deducts && <p className="text-[10px] text-[#68778A]">مصاريف الشحن لا تُخصم هنا، لأن الشركة تُحاسَب من الرصيد المدفوع مقدمًا أو بفاتورة الشهر.</p>}
+      {!deducts && <p className="text-[10px] text-[#737373]">مصاريف الشحن لا تُخصم هنا، لأن الشركة تُحاسَب من الرصيد المدفوع مقدمًا أو بفاتورة الشهر.</p>}
     </div>
   );
 }

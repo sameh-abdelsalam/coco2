@@ -8,7 +8,7 @@ import { orderPageOf } from '@/lib/record-numbers';
 export function RecordNo({ number }: { number?: string }) {
   if (!number) return null;
   return (
-    <span dir="ltr" className="block font-mono font-normal text-[10px] text-[#68778A] leading-tight">
+    <span dir="ltr" className="block font-mono font-normal text-[10px] text-[#737373] leading-tight">
       {number}
     </span>
   );
@@ -32,7 +32,7 @@ export function OrderLink({ orderNumber, className }: { orderNumber?: string; cl
         openPage(page);
       }}
       title={`فتح الطلب ${orderNumber}`}
-      className={`motion-micro font-mono font-bold text-[#007E33] underline underline-offset-2 cursor-pointer ${className ?? ''}`}
+      className={`motion-micro font-mono font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer ${className ?? ''}`}
     >
       {orderNumber}
     </button>

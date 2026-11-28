@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom'
 import { usePendingCounts } from '@/hooks/use-pending-counts'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -38,7 +37,7 @@ export function NavMain({
     <>
       {sections.map((section) => (
         <SidebarGroup key={section.label} className="py-1">
-          <SidebarGroupLabel className="text-[10px] font-bold text-[#526174] uppercase tracking-wider px-2">
+          <SidebarGroupLabel className="text-[10px] font-bold text-[#555555] uppercase tracking-wider px-2">
             {section.label}
           </SidebarGroupLabel>
           <SidebarMenu className="space-y-0.5">
@@ -51,7 +50,7 @@ export function NavMain({
                   <SidebarMenuButton
                     asChild
                     isActive={isActive}
-                    className="relative text-xs text-[#17212F] hover:text-[#007E33] hover:bg-[#E5F5EB] rounded-control transition font-medium data-[active=true]:bg-[#E5F5EB] data-[active=true]:text-[#007E33] data-[active=true]:font-bold"
+                    className="group/item relative text-xs text-[#333333] hover:text-[#0B5E3B] hover:bg-[#EAF7F0] rounded-control transition-none data-[active=true]:bg-[#EAF7F0] data-[active=true]:text-[#0B5E3B]"
                   >
                     <a
                       href={item.url}
@@ -61,33 +60,24 @@ export function NavMain({
                         onSelect(item.id)
                       }}
                     >
-                      <item.icon className="w-4 h-4 text-[#00A844] shrink-0" />
+                      <item.icon className="w-4 h-4 text-[#0F9D58] group-hover/item:text-[#0B5E3B] group-data-[active=true]/item:text-[#0B5E3B] shrink-0" />
                       <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                       {pending > 0 && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
                         <span
                           role="button"
                           tabIndex={0}
                           onClick={(e) => {
-                            // The counter opens the list of what waits (for orders: the "needs action" tab).
+                            // The counter opens what waits for the merchant (orders: the "تحتاج تدخّلك" tab with the reason
+                            // under each order). No hover window (owner, 2026-11-28).
                             e.preventDefault()
                             e.stopPropagation()
                             navigate(counter?.to ?? item.url)
                           }}
-                          aria-label={`${pending} بانتظار إجراء: ${counter?.breakdown.join('، ')}`}
+                          aria-label={`${pending} تحتاج تدخّلك`}
                           className="mr-auto min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
                         >
                           {pending > 99 ? '99+' : pending}
                         </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="left" className="text-xs">
-                            <span className="block font-bold mb-1">بانتظار إجراء منك</span>
-                            {counter?.breakdown.map((b) => (
-                              <span key={b} className="block">{b}</span>
-                            ))}
-                          </TooltipContent>
-                        </Tooltip>
                       )}
                     </a>
                   </SidebarMenuButton>

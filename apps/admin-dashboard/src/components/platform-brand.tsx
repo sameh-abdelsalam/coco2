@@ -8,9 +8,9 @@ export function PlatformBrand() {
   return (
     <div className="relative flex w-full items-center justify-center">
       <span className="text-lg font-extrabold group-data-[collapsible=icon]:hidden">
-        <span className="text-[#00A844]">كوكو</span> <span className="text-[#17212F]">أوردرز</span>
+        <span className="text-[#0F9D58]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
       </span>
-      <SidebarTrigger className="absolute left-0 text-[#17212F] hover:text-black hover:bg-[#E5F5EB] rounded-icon group-data-[collapsible=icon]:static" />
+      <SidebarTrigger className="absolute left-0 text-[#333333] hover:text-black hover:bg-[#EAF7F0] rounded-icon group-data-[collapsible=icon]:static" />
     </div>
   )
 }

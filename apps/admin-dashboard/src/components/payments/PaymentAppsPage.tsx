@@ -31,7 +31,7 @@ export const AppTile: React.FC<{ app: Integration; size?: 'md' | 'lg' }> = ({ ap
   app.logo ? (
     <div
       className={cn(
-        'shrink-0 rounded-container bg-white border border-[#C5CED9] flex items-center justify-center p-1.5 shadow-xs',
+        'shrink-0 rounded-container bg-white border border-[#C8C8C8] flex items-center justify-center p-1.5 shadow-xs',
         size === 'lg' ? 'w-28 h-16' : 'w-20 h-12',
       )}
     >
@@ -79,38 +79,38 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
   const stepLabel = installing ? INSTALL_STEPS.find((s) => progress! <= s.until)?.label : '';
 
   return (
-    <article className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 flex flex-col gap-3">
+    <article className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 flex flex-col gap-3">
       <div className="flex items-start gap-3">
         <AppTile app={app} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#17212F]">{app.name}</h3>
-            {app.number && <span dir="ltr" className="font-mono text-[10px] text-[#68778A]">{app.number}</span>}
+            <h3 className="text-sm font-bold text-[#333333]">{app.name}</h3>
+            {app.number && <span dir="ltr" className="font-mono text-[10px] text-[#737373]">{app.number}</span>}
             {app.installed && !installing && (
               <span
                 className={cn(
                   'shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold',
-                  app.enabled ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-[#F1F4F7] text-[#526174]',
+                  app.enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]',
                 )}
               >
                 {app.enabled ? copy.activeLabel : copy.stoppedLabel}
               </span>
             )}
           </div>
-          <p className="text-xs text-[#526174] mt-1 leading-relaxed">{app.summary}</p>
+          <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.summary}</p>
         </div>
       </div>
 
       <div className="mt-auto">
         {installing ? (
           <div className="space-y-1.5" role="status" aria-live="polite">
-            <div className="flex items-center justify-between text-[11px] font-bold text-[#007E33]">
+            <div className="flex items-center justify-between text-[11px] font-bold text-[#0B5E3B]">
               <span>{stepLabel}</span>
               <span>{Math.round(progress! * 100)}%</span>
             </div>
-            <div className="h-2 rounded-full bg-[#E5F5EB] overflow-hidden">
+            <div className="h-2 rounded-full bg-[#EAF7F0] overflow-hidden">
               {/* transform-only progress, per the motion rules */}
-              <div className="h-full w-full bg-[#00A844] origin-right transition-transform duration-100" style={{ transform: `scaleX(${progress})` }} />
+              <div className="h-full w-full bg-[#0F9D58] origin-right transition-transform duration-100" style={{ transform: `scaleX(${progress})` }} />
             </div>
           </div>
         ) : app.installed ? (
@@ -118,7 +118,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
             <button
               type="button"
               onClick={() => navigate(`${copy.basePath}/${app.id}`)}
-              className="motion-micro motion-press flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-control bg-[#00A844] text-white text-xs font-bold hover:bg-[#008F3A] cursor-pointer"
+              className="motion-micro motion-press flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-control bg-[#0F9D58] text-white text-xs font-bold hover:bg-[#0B5E3B] cursor-pointer"
             >
               <Settings2 className="w-4 h-4" />
               الإعدادات
@@ -128,7 +128,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
               onClick={() => onUninstall(app)}
               title="إلغاء التثبيت"
               aria-label={`إلغاء تثبيت ${app.name}`}
-              className="motion-micro w-9 h-9 rounded-control border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+              className="motion-micro w-9 h-9 rounded-control border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -137,7 +137,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
           <button
             type="button"
             onClick={install}
-            className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#00A844] text-[#007E33] bg-[#E5F5EB]/50 hover:bg-[#E5F5EB] text-xs font-bold cursor-pointer"
+            className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#0F9D58] text-[#0B5E3B] bg-[#EAF7F0]/50 hover:bg-[#EAF7F0] text-xs font-bold cursor-pointer"
           >
             <Download className="w-4 h-4" />
             تثبيت
@@ -159,12 +159,12 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
   return (
     <div className="space-y-4 pb-4">
       <section className="space-y-2">
-        <h2 className="text-sm font-bold text-[#17212F] flex items-center gap-1.5">
-          <CheckCircle2 className="w-4 h-4 text-[#00A844]" />
+        <h2 className="text-sm font-bold text-[#333333] flex items-center gap-1.5">
+          <CheckCircle2 className="w-4 h-4 text-[#0F9D58]" />
           {copy.installedTitle} ({installed.length})
         </h2>
         {installed.length === 0 ? (
-          <p className="text-xs text-[#68778A] bg-white rounded-surface border border-[#C5CED9] p-4 text-center">
+          <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#C8C8C8] p-4 text-center">
             {copy.emptyText}
           </p>
         ) : (
@@ -178,8 +178,8 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
 
       {available.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-bold text-[#17212F] flex items-center gap-1.5">
-            <Download className="w-4 h-4 text-[#00A844]" />
+          <h2 className="text-sm font-bold text-[#333333] flex items-center gap-1.5">
+            <Download className="w-4 h-4 text-[#0F9D58]" />
             متاحة للتثبيت ({available.length})
           </h2>
           <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">

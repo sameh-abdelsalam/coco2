@@ -51,7 +51,7 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
     <SettingsCard title="مولّد روابط الحملات" hint="اختر المصدر ونوع الإعلان واسم الحملة، وانسخ الرابط لتضعه في الإعلان. تظهر الطلبات القادمة منه في تقرير المصادر باسم الحملة.">
       <div className="flex flex-wrap gap-2">
         {PLATFORM_TEMPLATES.map(([source, medium, label]) => (
-          <button key={source} type="button" onClick={() => { setUtmSource(source); setUtmMedium(medium); }} className="motion-micro rounded-badge border border-[#C5CED9] bg-white px-2.5 py-1.5 text-xs font-bold text-[#17212F] hover:bg-[#E5F5EB] hover:text-[#007E33] cursor-pointer">
+          <button key={source} type="button" onClick={() => { setUtmSource(source); setUtmMedium(medium); }} className="motion-micro rounded-badge border border-[#A8A8A8] bg-white px-2.5 py-1.5 text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] hover:text-[#0B5E3B] cursor-pointer">
             {label}
           </button>
         ))}
@@ -85,12 +85,12 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
           <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="women_cairo" className={inputCls} />
         </Field>
       </div>
-      <div className="flex items-center gap-2 text-xs text-[#526174]">
-        <Link2 className="w-4 h-4 text-[#00A844]" />
+      <div className="flex items-center gap-2 text-xs text-[#555555]">
+        <Link2 className="w-4 h-4 text-[#0F9D58]" />
         الرابط الجاهز:
       </div>
       <CopyField value={link} label="رابط الحملة" />
-      <p className="text-xs text-[#68778A]">الرابط المختصر وعدد النقرات سيظهران هنا تلقائيًا بعد تشغيل الخلفية والمتجر.</p>
+      <p className="text-xs text-[#737373]">الرابط المختصر وعدد النقرات سيظهران هنا تلقائيًا بعد تشغيل الخلفية والمتجر.</p>
     </SettingsCard>
   );
 }

@@ -50,7 +50,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
   return (
     <Step n={2} className="z-20" title="منتجات الطلب" hint="اختر المنتجات وحدد الكمية لكل منتج.">
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#68778A]" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
         <input
           value={productQuery}
           onChange={(e) => setProductQuery(e.target.value)}
@@ -58,36 +58,36 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
           className={cn(inputCls, 'pr-9', errors.products && '!border-rose-400')}
         />
         {searchResults.length > 0 && (
-          <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#C5CED9] rounded-container shadow-lg overflow-hidden">
+          <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#C8C8C8] rounded-container shadow-lg overflow-hidden">
             {searchResults.map((p) => (
               <li key={p.id}>
                 <button
                   type="button"
                   onClick={() => addProduct(p.id)}
-                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F1F4F7] cursor-pointer"
+                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
                 >
-                  <span className="font-bold text-[#17212F]">{p.name}</span>
-                  <span className="text-[#526174]">{money(p.price)}</span>
+                  <span className="font-bold text-[#333333]">{p.name}</span>
+                  <span className="text-[#555555]">{money(p.price)}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
         {productQuery.trim() && searchResults.length === 0 && (
-          <p className="mt-1.5 text-xs text-[#68778A]">لا يوجد منتج بهذا الاسم.</p>
+          <p className="mt-1.5 text-xs text-[#737373]">لا يوجد منتج بهذا الاسم.</p>
         )}
       </div>
 
       {lines.length === 0 ? (
-        <p className="text-xs text-[#68778A] text-center py-3">لم تتم إضافة منتجات بعد.</p>
+        <p className="text-xs text-[#737373] text-center py-3">لم تتم إضافة منتجات بعد.</p>
       ) : (
         <div className="space-y-2">
           {lines.map((l, i) => (
-            <div key={i} className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_2fr_1fr_auto_auto_auto] gap-2 sm:gap-3 items-center p-2 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]">
-              <div className="w-10 h-10 rounded-icon bg-white border border-[#C5CED9] flex items-center justify-center" aria-hidden="true">
-                <Package className="w-4 h-4 text-[#68778A]" />
+            <div key={i} className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_2fr_1fr_auto_auto_auto] gap-2 sm:gap-3 items-center p-2 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]">
+              <div className="w-10 h-10 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center" aria-hidden="true">
+                <Package className="w-4 h-4 text-[#737373]" />
               </div>
-              <span className="text-xs font-bold text-[#17212F]">{l.name}</span>
+              <span className="text-xs font-bold text-[#333333]">{l.name}</span>
               <select
                 value={l.variant}
                 onChange={(e) => updateLine(i, { variant: e.target.value })}
@@ -105,7 +105,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   type="button"
                   onClick={() => updateLine(i, { quantity: Math.max(1, l.quantity - 1) })}
                   aria-label="تقليل الكمية"
-                  className="motion-micro w-8 h-8 rounded-icon border border-[#C5CED9] bg-white flex items-center justify-center cursor-pointer hover:bg-[#F1F4F7]"
+                  className="motion-micro w-8 h-8 rounded-icon border border-[#A8A8A8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -114,17 +114,17 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   type="button"
                   onClick={() => updateLine(i, { quantity: l.quantity + 1 })}
                   aria-label="زيادة الكمية"
-                  className="motion-micro w-8 h-8 rounded-icon border border-[#C5CED9] bg-white flex items-center justify-center cursor-pointer hover:bg-[#F1F4F7]"
+                  className="motion-micro w-8 h-8 rounded-icon border border-[#A8A8A8] bg-white flex items-center justify-center cursor-pointer hover:bg-[#EAF7F0]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <span className="text-xs font-bold text-[#007E33] whitespace-nowrap">{money(l.unitPrice * l.quantity)}</span>
+              <span className="text-xs font-bold text-[#0B5E3B] whitespace-nowrap">{money(l.unitPrice * l.quantity)}</span>
               <button
                 type="button"
                 onClick={() => setLines((prev) => prev.filter((_, j) => j !== i))}
                 aria-label={`حذف ${l.name}`}
-                className="motion-micro w-8 h-8 rounded-icon border border-rose-200 bg-white text-rose-600 flex items-center justify-center cursor-pointer hover:bg-rose-50"
+                className="motion-micro w-8 h-8 rounded-icon border border-rose-300 bg-white text-rose-700 flex items-center justify-center cursor-pointer hover:bg-rose-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

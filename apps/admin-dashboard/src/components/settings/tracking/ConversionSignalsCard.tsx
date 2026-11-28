@@ -12,14 +12,14 @@ export function ConversionSignalsCard({ t, set }: TrackingCardProps) {
           onChange={(on) => set({ confirmedOrders: on })}
           label="إرسال طلب مؤكد"
           description="بعد تأكيد العميل عبر واتساب أو المكالمة، ستصل إشارة مستقلة للمنصة كي تتعلم من الطلبات الجادة."
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
         <Switch
           checked={t.onlinePaidOrders}
           onChange={(on) => set({ onlinePaidOrders: on })}
           label="إرسال طلب مدفوع أونلاين"
           description="إشارة منفصلة للطلبات المدفوعة قبل الشحن، حتى لا تختلط بطلبات الدفع عند الاستلام."
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
       </div>
     </SettingsCard>

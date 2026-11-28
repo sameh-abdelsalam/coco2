@@ -9,7 +9,7 @@ import { errorMessage } from '@/lib/api/client';
 import { createSecretKey, revokeSecretKey, type StoreKey } from '@/lib/api/store-connection-api';
 import { notify } from '@/lib/notify';
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يُستخدم بعد');
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يُستخدم بعد');
 
 /**
  * Secret keys for a store's own server. A new key is shown once, right here, until the owner hides
@@ -48,28 +48,28 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
             انسخ المفتاح الآن واحفظه في خادم المتجر. لن يظهر مرة أخرى.
           </p>
           <CopyField value={fresh} label="المفتاح السري الجديد" />
-          <button type="button" onClick={() => setFresh(null)} className="motion-micro text-xs font-bold text-[#007E33] cursor-pointer">
+          <button type="button" onClick={() => setFresh(null)} className="motion-micro text-xs font-bold text-[#0B5E3B] cursor-pointer">
             تم النسخ، أخفِ المفتاح
           </button>
         </div>
       )}
 
       {keys.length > 0 && (
-        <div className="rounded-container border border-[#C5CED9] divide-y divide-[#E1E7EE] text-xs">
+        <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-xs">
           {keys.map((k) => (
             <div key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <KeyRound size={16} className="text-[#526174]" />
-                <span className="font-bold text-[#17212F]">{k.name || 'مفتاح سري'}</span>
-                <span dir="ltr" className="font-mono text-[#68778A]">
+                <KeyRound size={16} className="text-[#555555]" />
+                <span className="font-bold text-[#333333]">{k.name || 'مفتاح سري'}</span>
+                <span dir="ltr" className="font-mono text-[#737373]">
                   {k.display}
                 </span>
               </div>
-              <span className="text-[#526174]">آخر استخدام: {when(k.lastUsedAt)}</span>
+              <span className="text-[#555555]">آخر استخدام: {when(k.lastUsedAt)}</span>
               <button
                 type="button"
                 onClick={() => setStopping(k)}
-                className="motion-micro h-7 px-2.5 rounded-control border border-rose-200 bg-white text-rose-600 text-[11px] font-bold cursor-pointer"
+                className="motion-micro h-7 px-2.5 rounded-control border border-rose-300 bg-white text-rose-700 text-[11px] font-bold cursor-pointer"
               >
                 إيقاف
               </button>
@@ -86,7 +86,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
           type="button"
           onClick={() => void create()}
           disabled={creating}
-          className="motion-micro motion-press h-10 px-4 inline-flex items-center gap-2 rounded-control bg-[#00A844] hover:bg-[#008F3A] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press h-10 px-4 inline-flex items-center gap-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
         >
           {creating ? <DotsSpinner /> : 'إنشاء مفتاح سري'}
         </button>

@@ -1,4 +1,6 @@
 import { urlSearch } from '@/lib/record-numbers';
+import { AttentionStrip } from '@/components/data-table/attention-strip';
+import { ATTENTION_LABEL, ATTENTION_TAB, collectionAttention, openedOnAttention } from '@/lib/attention';
 import React, { useMemo, useState } from 'react';
 import { RemitDialog } from './RemitDialog';
 import { CarrierAccountsCard } from './CarrierAccountsCard';
@@ -38,7 +40,8 @@ export const CollectionsManagementPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [holderFilter, setHolderFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState('all');
+  // The sidebar counter opens the attention tab (?tab=attention).
+  const [activeTab, setActiveTab] = useState(() => (openedOnAttention() ? ATTENTION_TAB : 'all'));
   const { open: expanded, isOpen, toggle } = useRowAccordion<CollectionPanel>();
   const [page, setPage] = useState(1);
   /** Orders the remittance window is open for: the selected ones, or one row from its actions. */
@@ -62,7 +65,7 @@ export const CollectionsManagementPage: React.FC = () => {
   };
 
   const filtered = useMemo(
-    () => items.filter((c) => matchesCollection(c, { tab: activeTab, holder: holderFilter, type: typeFilter, search: searchQuery })),
+    () => items.filter((c) => (activeTab === ATTENTION_TAB ? !!collectionAttention(c) : true) && matchesCollection(c, { tab: activeTab === ATTENTION_TAB ? 'all' : activeTab, holder: holderFilter, type: typeFilter, search: searchQuery })),
     [items, activeTab, holderFilter, typeFilter, searchQuery],
   );
 
@@ -109,21 +112,21 @@ export const CollectionsManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
-      <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-3">
+      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3">
         <header className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-icon bg-[#E5F5EB] text-[#00A844] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center shrink-0">
             <Banknote className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#17212F]">أموالك لدى شركات الشحن والمناديب</h2>
-            <p className="text-xs text-[#526174] mt-0.5">هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن أو المندوب.</p>
+            <h2 className="text-sm sm:text-base font-bold text-[#333333]">أموالك لدى شركات الشحن والمناديب</h2>
+            <p className="text-xs text-[#555555] mt-0.5">هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن أو المندوب.</p>
           </div>
         </header>
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
           <Stat label="لدى شركات الشحن" value={money(sum(heldCompanies))} sub={`${heldCompanies.length} طلب`} tone="text-amber-600" />
           <Stat label="لدى المناديب" value={money(sum(heldCouriers))} sub={`${heldCouriers.length} طلب`} tone="text-amber-600" />
           <Stat label="لم يُحصَّل بعد" value={money(sum(notCollected))} sub={`${notCollected.length} طلب في الطريق`} />
-          <Stat label="وُرِّد هذا الشهر" value={money(sum(remittedThisMonth))} sub={`${remittedThisMonth.length} طلب`} tone="text-[#007E33]" />
+          <Stat label="وُرِّد هذا الشهر" value={money(sum(remittedThisMonth))} sub={`${remittedThisMonth.length} طلب`} tone="text-[#0B5E3B]" />
         </div>
       </section>
 
@@ -158,14 +161,15 @@ export const CollectionsManagementPage: React.FC = () => {
         onChange={setActiveTab}
         tabs={[
           { id: 'all', label: 'الكل', count: items.length },
+          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: items.filter((c) => !!collectionAttention(c)).length, attention: true },
           ...COLLECTION_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((c) => c.status === s.id).length })),
         ]}
       />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#C5CED9] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F4F7] border-b border-[#AAB6C5] text-[#17212F] text-xs font-bold">
+            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل المبالغ في هذه الصفحة" />
               </th>
@@ -176,17 +180,17 @@ export const CollectionsManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C5CED9] text-xs">
+          <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-[#526174]">
+                <td colSpan={8} className="py-12 text-[#555555]">
                   لا توجد مبالغ مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>
             ) : (
               pageRows.map((c) => (
+                <React.Fragment key={c.id}>
                 <CollectionRow
-                  key={c.id}
                   c={c}
                   selected={selection.isSelected(c.id)}
                   onSelect={() => selection.toggle(c.id)}
@@ -198,6 +202,8 @@ export const CollectionsManagementPage: React.FC = () => {
                   onRemit={() => setRemitItems([c])}
                   onSettle={(arrived) => setSettling({ c, arrived })}
                 />
+                {activeTab === ATTENTION_TAB && <AttentionStrip reason={collectionAttention(c)} colSpan={8} />}
+                </React.Fragment>
               ))
             )}
           </tbody>

@@ -60,23 +60,23 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
   return (
     <div className="space-y-3 pb-8">
 
-      <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
         <header className="flex items-start gap-3">
           <AppTile app={app} size="lg" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-[#17212F]">{app.name}</h2>
-              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-[#F1F4F7] text-[#526174]')}>
+              <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
+              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
             </div>
-            <p className="text-xs text-[#526174] mt-1 leading-relaxed">{app.howItWorks}</p>
+            <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.howItWorks}</p>
           </div>
         </header>
 
         {usesAccounts && (
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-[#526174]">{accountsLabel}</span>
+            <span className="block text-xs font-bold text-[#555555]">{accountsLabel}</span>
             {accounts.map((acc, i) => (
               <div key={i} className="motion-enter flex items-start gap-2 max-w-md">
                 <div className="flex-1 flex flex-col gap-1">
@@ -96,7 +96,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
                   onClick={() => setAccounts((prev) => prev.filter((_, j) => j !== i))}
                   disabled={accounts.length === 1}
                   aria-label={`حذف الرقم ${i + 1}`}
-                  className="motion-micro w-10 h-10 shrink-0 rounded-icon border border-rose-200 bg-white text-rose-600 flex items-center justify-center cursor-pointer hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="motion-micro w-10 h-10 shrink-0 rounded-icon border border-rose-300 bg-white text-rose-700 flex items-center justify-center cursor-pointer hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -134,7 +134,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
           onChange={setEnabled}
           label="هذه الطريقة ظاهرة لعملائك"
           description="أوقفها إذا كنت لا تريد أن يختارها العميل في صفحة الدفع."
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
       </section>
 

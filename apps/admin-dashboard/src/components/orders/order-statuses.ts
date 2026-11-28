@@ -76,7 +76,7 @@ const VIEW_IDS = Object.keys(STATUS_VIEW_LABELS) as OrderStatusViewId[];
  */
 export const ORDER_STATUS_DEFINITIONS: OrderStatusDef[] = [
   { id: 'all', label: 'الكل' },
-  { id: 'needs_action', label: 'يحتاج إلى إجراء' },
+  { id: 'needs_action', label: 'تحتاج تدخّلك' },
   { id: 'waiting_payment', label: 'في انتظار التحويل من المتجر' },
   ...VIEW_IDS.map((id) => ({ id, label: STATUS_VIEW_LABELS[id] })),
 ];
@@ -93,7 +93,7 @@ export const STATUS_VIEW_SOLID: Record<OrderStatusViewId, string> = {
   cancelled_auto: 'bg-slate-600',
   processing: 'bg-indigo-600',
   shipped: 'bg-blue-600',
-  delivered: 'bg-[#00A844]',
+  delivered: 'bg-[#16A34A]',
   delivery_refused: 'bg-rose-600',
   full_return: 'bg-red-700',
   partial_return: 'bg-pink-600',

@@ -9,7 +9,7 @@ import { notify } from '@/lib/notify';
 
 /** Standard text input (40px high). */
 export const inputCls =
-  'motion-micro h-10 w-full px-3 rounded-control border border-[#C5CED9] bg-white text-sm text-[#17212F] placeholder:text-[#68778A] focus:outline-none focus:border-[#00A844] focus:ring-1 focus:ring-[#00A844]';
+  'motion-micro h-10 w-full px-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
 /** Multi-line input with the same look as `inputCls`. */
 export const textareaCls = cn(inputCls, 'h-auto py-2 resize-y leading-relaxed');
 /** Compact input (36px high, small text) for dense rows such as variant prices. */
@@ -17,7 +17,7 @@ export const smallInputCls = cn(inputCls, 'h-9 text-xs');
 
 /** Dashed green "add a row" button under editable lists (variants, numbers, couriers, areas). */
 export const addRowBtnCls =
-  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#00A844] text-[#007E33] bg-[#E5F5EB]/50 hover:bg-[#E5F5EB] cursor-pointer';
+  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#0F9D58] text-[#0B5E3B] bg-[#EAF7F0]/50 hover:bg-[#EAF7F0] cursor-pointer';
 
 /** Keeps digits and a decimal point only. */
 export const decimalDigits = (v: string) => v.replace(/[^\d.]/g, '');
@@ -32,14 +32,14 @@ export const Step: React.FC<{ n?: number; title: string; hint: string; children:
   children,
   className,
 }) => (
-  <section className={cn('motion-enter relative bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-4', className)}>
+  <section className={cn('motion-enter relative bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4', className)}>
     <header className="flex items-start gap-3">
       {n !== undefined && (
-        <span className="w-8 h-8 shrink-0 rounded-icon bg-[#00A844] text-white text-sm font-bold flex items-center justify-center">{n}</span>
+        <span className="w-8 h-8 shrink-0 rounded-icon bg-[#0F9D58] text-white text-sm font-bold flex items-center justify-center">{n}</span>
       )}
       <div>
-        <h2 className="text-sm sm:text-base font-bold text-[#17212F]">{title}</h2>
-        <p className="text-xs text-[#526174] mt-0.5">{hint}</p>
+        <h2 className="text-sm sm:text-base font-bold text-[#333333]">{title}</h2>
+        <p className="text-xs text-[#555555] mt-0.5">{hint}</p>
       </div>
     </header>
     {children}
@@ -75,9 +75,9 @@ export const scrollToFirstError = () =>
 
 /** Shown instead of an edit page when the record does not exist (for example it was deleted). */
 export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBack: () => void }> = ({ message, backLabel, onBack }) => (
-  <div className="bg-white rounded-surface border border-[#C5CED9] p-8 text-center space-y-3">
-    <p className="text-sm font-bold text-[#17212F]">{message}</p>
-    <button type="button" onClick={onBack} className="px-4 py-2 bg-[#00A844] text-white font-bold rounded-control text-xs cursor-pointer">
+  <div className="bg-white rounded-surface border border-[#C8C8C8] p-8 text-center space-y-3">
+    <p className="text-sm font-bold text-[#333333]">{message}</p>
+    <button type="button" onClick={onBack} className="px-4 py-2 bg-[#0F9D58] text-white font-bold rounded-control text-xs cursor-pointer">
       {backLabel}
     </button>
   </div>
@@ -89,14 +89,14 @@ export const FormActions: React.FC<{ saveLabel: string; onSave: () => void; onCa
     <button
       type="button"
       onClick={onCancel}
-      className="motion-micro motion-press px-5 py-2.5 bg-white text-[#17212F] hover:bg-[#F1F4F7] border border-[#C5CED9] text-sm font-bold rounded-control cursor-pointer"
+      className="motion-micro motion-press px-5 py-2.5 bg-white text-[#333333] hover:bg-[#EAF7F0] border border-[#A8A8A8] text-sm font-bold rounded-control cursor-pointer"
     >
       إلغاء
     </button>
     <button
       type="button"
       onClick={onSave}
-      className="motion-micro motion-press px-6 py-2.5 bg-[#00A844] text-white hover:bg-[#008F3A] text-sm font-bold rounded-control cursor-pointer"
+      className="motion-micro motion-press px-6 py-2.5 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] text-sm font-bold rounded-control cursor-pointer"
     >
       {saveLabel}
     </button>
@@ -111,7 +111,7 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
   onChange,
 }) => (
   <div className="space-y-2">
-    <span className="block text-xs font-bold text-[#526174]">{label}</span>
+    <span className="block text-xs font-bold text-[#555555]">{label}</span>
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
       {options.map((o) => (
         <button
@@ -122,7 +122,7 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
           onClick={() => onChange(o.id)}
           className={cn(
             'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer',
-            value === o.id ? 'bg-[#00A844] text-white border-transparent' : 'bg-white text-[#17212F] border-[#C5CED9] hover:bg-[#F1F4F7]',
+            value === o.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
           )}
         >
           {o.label}
@@ -135,9 +135,9 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
 /** Label above a control, with an optional hint and its error below it (red border while invalid). */
 export const Field: React.FC<{ label: string; hint?: string; error?: string; children: React.ReactNode; className?: string }> = ({ label, hint, error, children, className }) => (
   <label className={cn('flex flex-col gap-1.5', error && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}>
-    <span className="text-xs font-bold text-[#526174]">{label}</span>
+    <span className="text-xs font-bold text-[#555555]">{label}</span>
     {children}
-    {hint && <span className="text-[11px] text-[#68778A]">{hint}</span>}
+    {hint && <span className="text-[11px] text-[#737373]">{hint}</span>}
     <FieldError message={error} />
   </label>
 );
@@ -164,6 +164,6 @@ export const UnitInput: React.FC<{
       aria-label={label}
       className={compact ? cn(smallInputCls, 'pl-11') : cn(inputCls, 'pl-12')}
     />
-    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#526174]', compact ? 'left-2.5 text-[11px]' : 'left-3 text-xs')}>{unit}</span>
+    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#555555]', compact ? 'left-2.5 text-[11px]' : 'left-3 text-xs')}>{unit}</span>
   </div>
 );

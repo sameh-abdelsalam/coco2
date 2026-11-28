@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
-import { SelectionCheckbox, selectedRowClass } from '@/components/data-table';
+import { SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import { cartValue, type AbandonedCart } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
@@ -27,14 +27,14 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
         aria-selected={selected}
         className={cn(
           'transition-colors cursor-default',
-          selected ? selectedRowClass : expanded ? 'bg-[#E5F5EB] [&>td:first-child]:shadow-[inset_-3px_0_0_#00A844]' : '',
+          selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '',
         )}
       >
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد سلة ${c.customerName}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{c.customerName}<RecordNo number={c.number} /></td>
-        <td className="py-3 px-1.5 align-middle font-mono text-[#526174] whitespace-nowrap" dir="ltr">
+        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{c.customerName}<RecordNo number={c.number} /></td>
+        <td className="py-3 px-1.5 align-middle font-mono text-[#555555] whitespace-nowrap" dir="ltr">
           {c.phone}
         </td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
@@ -45,12 +45,12 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             title="عرض محتوى السلة"
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
-            <span className="font-bold text-[#17212F]">{money(cartValue(c))}</span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#526174] transition-transform duration-200', expanded && 'rotate-180 text-[#00A844]')} />
+            <span className="font-bold text-[#333333]">{money(cartValue(c))}</span>
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] transition-transform duration-200', expanded && 'rotate-180 text-[#0F9D58]')} />
           </button>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#526174]">{c.source ?? 'غير معروف'}</td>
-        <td className="py-3 px-1.5 align-middle text-[#526174] whitespace-nowrap">{activityLabel(c.lastActivity)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555]">{c.source ?? 'غير معروف'}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{activityLabel(c.lastActivity)}</td>
         <td className={cn('py-3 px-1.5 align-middle font-bold leading-tight', st.color)}>{st.label}</td>
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           <div className="inline-flex items-center gap-1">
@@ -60,7 +60,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
               rel="noreferrer"
               title="مراسلة العميل عبر واتساب"
               aria-label={`مراسلة ${c.customerName} عبر واتساب`}
-              className="motion-micro p-1.5 rounded-icon bg-[#E5F5EB] text-[#25D366] border border-[#00A844]/30"
+              className="motion-micro p-1.5 rounded-icon bg-[#EAF7F0] text-[#25D366] border border-[#0F9D58]/30"
             >
               <SiWhatsapp className="w-3.5 h-3.5" />
             </a>
@@ -69,42 +69,38 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
               onClick={onDelete}
               title="حذف السلة"
               aria-label={`حذف سلة ${c.customerName}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         </td>
       </tr>
-      {expanded && (
-        <tr className="bg-[#F3FAF6] [&>td]:shadow-[inset_-3px_0_0_#00A844]">
-          <td colSpan={8} className="px-3 py-2.5">
-            <div className="w-0 min-w-full">
-              <div className="motion-enter w-full text-xs text-center">
-                <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#526174] pb-2 mb-1 border-b border-[#00A844]/30">
-                  {['المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي'].map((h) => (
-                    <span key={h}>{h}</span>
-                  ))}
-                </div>
-                {c.items.map((it, i) => (
-                  <div key={i} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#00A844]/15 last:border-b-0">
-                    <span className="font-bold text-[#17212F]">{it.name}</span>
-                    <span className="text-[#526174]">{it.variant || '-'}</span>
-                    <span className="font-bold">{it.quantity}</span>
-                    <span>{money(it.unitPrice)}</span>
-                    <span className="font-bold text-[#007E33]">{money(it.unitPrice * it.quantity)}</span>
-                  </div>
-                ))}
-                {c.orderNumber && (
-                  <p className="mt-2 text-[#526174]">
-                    تحوّلت إلى الطلب <span className="font-bold font-mono text-[#17212F]">{c.orderNumber}</span>
-                  </p>
-                )}
-              </div>
+      <AccordionRow open={expanded} colSpan={8} className="bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]">
+        <div className="w-0 min-w-full">
+          <div className="motion-enter w-full text-xs text-center">
+            <div className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30">
+              {['المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي'].map((h) => (
+                <span key={h}>{h}</span>
+              ))}
             </div>
-          </td>
-        </tr>
-      )}
+            {c.items.map((it, i) => (
+              <div key={i} className="grid grid-cols-[2fr_1.5fr_1fr_1fr_1fr] gap-x-4 items-center py-1.5 border-b border-[#0F9D58]/15 last:border-b-0">
+                <span className="font-bold text-[#333333]">{it.name}</span>
+                <span className="text-[#555555]">{it.variant || '-'}</span>
+                <span className="font-bold">{it.quantity}</span>
+                <span>{money(it.unitPrice)}</span>
+                <span className="font-bold text-[#0B5E3B]">{money(it.unitPrice * it.quantity)}</span>
+              </div>
+            ))}
+            {c.orderNumber && (
+              <p className="mt-2 text-[#555555]">
+                تحوّلت إلى الطلب <span className="font-bold font-mono text-[#333333]">{c.orderNumber}</span>
+              </p>
+            )}
+          </div>
+        </div>
+      </AccordionRow>
     </>
   );
 };

@@ -78,7 +78,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
           onChange={setHasWhatsApp}
           label="الرقم الأساسي عليه واتساب"
           description="يظهر زر المراسلة عبر واتساب في جدول العملاء."
-          className="p-3 rounded-container bg-[#F7F9FB] border border-[#E1E7EE]"
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
       </Step>
 

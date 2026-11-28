@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
-import { SelectionCheckbox, selectedRowClass, useRowAccordion } from '@/components/data-table';
+import { SelectionCheckbox, selectedRowClass, useRowAccordion, AccordionRow } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
 import { addRowBtnCls } from '@/components/common/form';
 import { formatMoney } from '@/lib/money';
@@ -25,8 +25,8 @@ const areasLabel = (n: number) => (n === 0 ? 'بدون مناطق' : n === 1 ? '
 const priceText = (n?: number) => (n === undefined ? '-' : formatMoney(n));
 
 /** Divider styles shared with the other accordions: header line, then light lines between rows. */
-const HEAD_LINE = 'border-b border-[#00A844]/30';
-const ROW_LINE = 'border-b border-[#00A844]/15 last:border-b-0';
+const HEAD_LINE = 'border-b border-[#0F9D58]/30';
+const ROW_LINE = 'border-b border-[#0F9D58]/15 last:border-b-0';
 
 /**
  * Governorates as a data table: each row has the "we ship there" switch, its prices and areas
@@ -52,10 +52,10 @@ export function ShippingRatesTable({
   const allState = names.length > 0 && names.every((n) => selected.has(n)) ? true : names.some((n) => selected.has(n)) ? 'indeterminate' : false;
 
   return (
-    <div className="w-full bg-white rounded-[5px] border border-[#C5CED9] shadow-xs overflow-hidden">
+    <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
       <table className="w-full text-center table-auto border-collapse">
         <thead>
-          <tr className="bg-[#F1F4F7] border-b border-[#AAB6C5] text-[#17212F] text-xs font-bold">
+          <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
             <th className="py-3 px-1">
               <SelectionCheckbox state={allState} onChange={onToggleAll} label="تحديد كل المحافظات الظاهرة" />
             </th>
@@ -66,10 +66,10 @@ export function ShippingRatesTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#C5CED9] text-xs">
+        <tbody className="divide-y divide-[#C8C8C8] text-xs">
           {names.length === 0 && (
             <tr>
-              <td colSpan={8} className="py-10 text-[#526174]">
+              <td colSpan={8} className="py-10 text-[#555555]">
                 لا توجد محافظة أو منطقة بهذا الاسم.
               </td>
             </tr>
@@ -82,7 +82,7 @@ export function ShippingRatesTable({
                   <td className="py-3 px-1 align-middle">
                     <SelectionCheckbox state={selected.has(name)} onChange={() => onToggle(name)} label={`تحديد ${name}`} />
                   </td>
-                  <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{name}</td>
+                  <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{name}</td>
                   <td className="py-3 px-1.5 align-middle">
                     <Switch hideLabel checked={r.ships} onChange={(v) => onUpdate(name, { ships: v })} label={`نشحن إلى ${name}`} />
                   </td>
@@ -90,33 +90,29 @@ export function ShippingRatesTable({
                     <td key={f.key} className="py-3 px-1 align-middle whitespace-nowrap">
                       {k === 0 ? (
                         <AccordionCell open={isOpen(name, 'prices')} onClick={() => toggle(name, 'prices')} title={`تعديل أسعار ${name}`}>
-                          <span className={cn('font-bold', r.price === undefined ? 'text-[#68778A]' : 'text-[#17212F]')}>{priceText(r.price)}</span>
+                          <span className={cn('font-bold', r.price === undefined ? 'text-[#737373]' : 'text-[#333333]')}>{priceText(r.price)}</span>
                         </AccordionCell>
                       ) : (
-                        <span className="text-[#17212F]">{priceText(r[f.key])}</span>
+                        <span className="text-[#333333]">{priceText(r[f.key])}</span>
                       )}
                     </td>
                   ))}
                   <td className="py-3 px-1 align-middle whitespace-nowrap">
                     <AccordionCell open={isOpen(name, 'areas')} onClick={() => toggle(name, 'areas')} title={`مناطق ${name}`}>
-                      <span className="font-bold text-[#17212F]">{areasLabel(r.areas.length)}</span>
+                      <span className="font-bold text-[#333333]">{areasLabel(r.areas.length)}</span>
                     </AccordionCell>
                   </td>
                 </tr>
 
-                {isOpen(name) && (
-                  <tr className={DETAILS_ROW}>
-                    <td colSpan={8} className="px-3 py-3">
-                      <div className="w-0 min-w-full">
-                        {isOpen(name, 'prices') ? (
-                          <GovernoratePrices name={name} rate={r} onUpdate={(p) => onUpdate(name, p)} />
-                        ) : (
-                          <AreasEditor name={name} rate={r} onUpdate={(p) => onUpdate(name, p)} />
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )}
+                <AccordionRow open={isOpen(name)} colSpan={8} className={DETAILS_ROW} cellClassName="px-3 py-3">
+                  <div className="w-0 min-w-full">
+                    {isOpen(name, 'prices') ? (
+                      <GovernoratePrices name={name} rate={r} onUpdate={(p) => onUpdate(name, p)} />
+                    ) : (
+                      <AreasEditor name={name} rate={r} onUpdate={(p) => onUpdate(name, p)} />
+                    )}
+                  </div>
+                </AccordionRow>
               </React.Fragment>
             );
           })}
@@ -133,9 +129,9 @@ function GovernoratePrices({ name, rate, onUpdate }: { name: string; rate: Gover
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {PRICE_FIELDS.map((f) => (
           <label key={f.key} className="flex flex-col gap-1">
-            <span className={cn('text-[11px] font-bold text-[#526174] pb-1', HEAD_LINE)}>{f.label}</span>
+            <span className={cn('text-[11px] font-bold text-[#555555] pb-1', HEAD_LINE)}>{f.label}</span>
             <MoneyInput value={rate[f.key]} onChange={(v) => onUpdate({ [f.key]: v })} label={`${name}: ${f.label}`} placeholder={f.key === 'cost' && rate.price !== undefined ? String(rate.price) : '0'} />
-            <span className="text-[10px] text-[#68778A]">{f.hint}</span>
+            <span className="text-[10px] text-[#737373]">{f.hint}</span>
           </label>
         ))}
       </div>
@@ -149,10 +145,10 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
   const cols = 'grid grid-cols-[minmax(8rem,1.4fr)_repeat(4,minmax(6rem,1fr))_2.5rem] gap-2 items-center';
   return (
     <div className="motion-enter space-y-2 text-right">
-      <p className="text-[11px] text-[#68778A]">المنطقة تتبع أسعار {name}، إلا إذا كتبت لها سعرًا خاصًا. الرقم الباهت في الخانة هو سعر المحافظة.</p>
+      <p className="text-[11px] text-[#737373]">المنطقة تتبع أسعار {name}، إلا إذا كتبت لها سعرًا خاصًا. الرقم الباهت في الخانة هو سعر المحافظة.</p>
       {rate.areas.length > 0 && (
         <div>
-          <div className={cn(cols, HEAD_LINE, 'pb-1.5 text-[11px] font-bold text-[#526174] text-center')}>
+          <div className={cn(cols, HEAD_LINE, 'pb-1.5 text-[11px] font-bold text-[#555555] text-center')}>
             <span>اسم المنطقة</span>
             {PRICE_FIELDS.map((f) => (
               <span key={f.key}>{f.label}</span>
@@ -166,7 +162,7 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
                 onChange={(e) => setArea(i, { name: e.target.value })}
                 placeholder="مثل: مدينة نصر"
                 aria-label={`اسم المنطقة ${i + 1} في ${name}`}
-                className="motion-micro h-10 w-full px-3 rounded-control border border-[#C5CED9] bg-white text-sm focus:outline-none focus:border-[#00A844]"
+                className="motion-micro h-10 w-full px-3 rounded-control border border-[#C8C8C8] bg-white text-sm focus:outline-none focus:border-[#0F9D58]"
               />
               {PRICE_FIELDS.map((f) => (
                 <MoneyInput
@@ -181,7 +177,7 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
                 type="button"
                 onClick={() => onUpdate({ areas: rate.areas.filter((_, j) => j !== i) })}
                 aria-label={`حذف المنطقة ${a.name || i + 1}`}
-                className="motion-micro w-10 h-10 rounded-icon border border-rose-200 bg-white text-rose-600 flex items-center justify-center cursor-pointer"
+                className="motion-micro w-10 h-10 rounded-icon border border-rose-300 bg-white text-rose-700 flex items-center justify-center cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

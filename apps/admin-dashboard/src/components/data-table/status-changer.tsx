@@ -4,7 +4,7 @@ import { cn } from 'cn';
 export interface StatusOption {
   id: string;
   label: string;
-  /** Solid background used when the option is selected (for example bg-[#00A844]). */
+  /** Solid background used when the option is selected (for example bg-[#0F9D58]). */
   solid: string;
 }
 
@@ -16,7 +16,7 @@ export interface StatusOption {
 export function StatusChanger({ title, options, value, onChange, inline }: { title: string; options: StatusOption[]; value: string; onChange: (id: string) => void; inline?: boolean }) {
   return (
     <div className={cn('motion-enter w-full text-xs', inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2 text-right' : 'text-center')}>
-      <p className={inline ? 'shrink-0 text-xs font-bold text-[#526174]' : 'text-[11px] text-[#526174] pb-1.5 mb-2.5 border-b border-[#00A844]/30'}>{title}</p>
+      <p className={inline ? 'shrink-0 text-xs font-bold text-[#555555]' : 'text-[11px] text-[#555555] pb-1.5 mb-2.5 border-b border-[#0F9D58]/30'}>{title}</p>
       <div role="radiogroup" aria-label={title} className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
         {options.map((o) => {
           const active = value === o.id;
@@ -29,7 +29,7 @@ export function StatusChanger({ title, options, value, onChange, inline }: { tit
               onClick={() => onChange(o.id)}
               className={cn(
                 'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
-                active ? `${o.solid} text-white border-transparent` : 'bg-white text-[#17212F] border-[#C5CED9]',
+                active ? `${o.solid} text-white border-transparent` : 'bg-white text-[#333333] border-[#C8C8C8]',
               )}
             >
               {active && <Check className="w-3.5 h-3.5" />}

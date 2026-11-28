@@ -127,10 +127,10 @@ export const DiscountsManagementPage: React.FC = () => {
       />
 
       {/* Discounts table */}
-      <div className="w-full bg-white rounded-[5px] border border-[#C5CED9] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F4F7] border-b border-[#AAB6C5] text-[#17212F] text-xs font-bold">
+            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1 text-center">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل أكواد هذه الصفحة" />
               </th>
@@ -141,10 +141,10 @@ export const DiscountsManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C5CED9] text-xs">
+          <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-12 text-center text-[#526174]">
+                <td colSpan={9} className="py-12 text-center text-[#555555]">
                   لا توجد أكواد خصم مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>

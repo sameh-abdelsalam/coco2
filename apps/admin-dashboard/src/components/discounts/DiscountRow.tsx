@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, ChevronDown, Copy, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
-import { AccordionFields, SelectionCheckbox, selectedRowClass } from '@/components/data-table';
+import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import { Switch } from '@/components/ui/switch';
 import { discountValueLabel, setDiscountsActive, type Discount } from '@/lib/discounts-store';
@@ -34,7 +34,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
           selected
             ? selectedRowClass
             : expanded
-              ? 'bg-[#E5F5EB] [&>td:first-child]:shadow-[inset_-3px_0_0_#00A844]'
+              ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]'
               : '',
         )}
       >
@@ -43,21 +43,21 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
         </td>
         <td className="py-3 px-1.5 align-middle whitespace-nowrap">
           <span className="inline-flex items-center gap-1">
-            <span className="font-bold font-mono text-[#17212F]" dir="ltr">{d.code}</span>
+            <span className="font-bold font-mono text-[#333333]" dir="ltr">{d.code}</span>
             <RecordNo number={d.number} />
             <button
               type="button"
               onClick={onCopy}
               title="نسخ الكود"
               aria-label={`نسخ الكود ${d.code}`}
-              className="motion-micro w-6 h-6 rounded-icon text-[#526174] flex items-center justify-center cursor-pointer"
+              className="motion-micro w-6 h-6 rounded-icon text-[#555555] flex items-center justify-center cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#00A844]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </span>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#17212F]">{typeLabel(d.type)}</td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#007E33] whitespace-nowrap">{discountValueLabel(d)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#333333]">{typeLabel(d.type)}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#0B5E3B] whitespace-nowrap">{discountValueLabel(d)}</td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <button
             type="button"
@@ -66,13 +66,13 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
             title="عرض تفاصيل الكود"
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
-            <span className="font-bold text-[#17212F]">
+            <span className="font-bold text-[#333333]">
               {d.used} {d.maxUses !== undefined ? `من ${d.maxUses}` : 'مرة'}
             </span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#526174] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#00A844]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#0F9D58]')} />
           </button>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#526174]">{periodLabel(d)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#555555]">{periodLabel(d)}</td>
         <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', st.color)}>{st.label}</td>
         <td className="py-3 px-1.5 align-middle">
           <div className="inline-flex">
@@ -96,7 +96,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               onClick={onEdit}
               title="تعديل الكود"
               aria-label={`تعديل ${d.code}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#17212F] border border-[#C5CED9] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer shrink-0"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -105,7 +105,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               onClick={onDelete}
               title="حذف الكود"
               aria-label={`حذف ${d.code}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -113,24 +113,20 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
         </td>
       </tr>
 
-      {expanded && (
-        <tr className="bg-[#F3FAF6] [&>td]:shadow-[inset_-3px_0_0_#00A844]">
-          <td colSpan={9} className="px-3 py-2.5">
-            {/* w-0 + min-w-full: the details never widen the table columns */}
-            <div className="w-0 min-w-full">
-              <AccordionFields
-                fields={[
-                  { label: 'مرات الاستخدام', value: String(d.used) },
-                  { label: 'أقصى عدد استخدامات', value: d.maxUses !== undefined ? String(d.maxUses) : 'بلا حد' },
-                  { label: 'المتبقي', value: d.maxUses !== undefined ? String(Math.max(d.maxUses - d.used, 0)) : 'بلا حد' },
-                  { label: 'أقل قيمة للمنتجات', value: d.minSubtotal !== undefined ? `${d.minSubtotal.toLocaleString('en-US')} ج.م` : 'بلا حد أدنى' },
-                  { label: 'المدة', value: periodLabel(d) },
-                ]}
-              />
-            </div>
-          </td>
-        </tr>
-      )}
+      <AccordionRow open={expanded} colSpan={9} className="bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]">
+        {/* w-0 + min-w-full: the details never widen the table columns */}
+        <div className="w-0 min-w-full">
+          <AccordionFields
+            fields={[
+              { label: 'مرات الاستخدام', value: String(d.used) },
+              { label: 'أقصى عدد استخدامات', value: d.maxUses !== undefined ? String(d.maxUses) : 'بلا حد' },
+              { label: 'المتبقي', value: d.maxUses !== undefined ? String(Math.max(d.maxUses - d.used, 0)) : 'بلا حد' },
+              { label: 'أقل قيمة للمنتجات', value: d.minSubtotal !== undefined ? `${d.minSubtotal.toLocaleString('en-US')} ج.م` : 'بلا حد أدنى' },
+              { label: 'المدة', value: periodLabel(d) },
+            ]}
+          />
+        </div>
+      </AccordionRow>
     </React.Fragment>
   );
 };

@@ -34,7 +34,7 @@
 const token = location.pathname.split('/').filter(Boolean).pop();
 const api = '/api/v1/pay/' + token;
 const app = document.getElementById('app');
-const money = (n) => (Math.round(n * 100) / 100).toLocaleString('ar-EG') + ' ج.م';
+const money = (n) => (Math.round(n * 100) / 100).toLocaleString('en-US') + ' ج.م';
 let timer;
 
 function left(deadline) {

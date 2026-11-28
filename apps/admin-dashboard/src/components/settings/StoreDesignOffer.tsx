@@ -10,14 +10,14 @@ const MAX_SHOTS = 5;
 const IS_FREE_PLAN = true;
 
 const StepCard: React.FC<{ n: number; icon: React.ElementType; title: string; hint: string; children?: React.ReactNode }> = ({ n, icon: Icon, title, hint, children }) => (
-  <section className="bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5 space-y-3">
+  <section className="bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3">
     <header className="flex items-start gap-3">
-      <span className="w-9 h-9 shrink-0 rounded-icon bg-[#E5F5EB] text-[#007E33] flex items-center justify-center">
+      <span className="w-9 h-9 shrink-0 rounded-icon bg-[#EAF7F0] text-[#0B5E3B] flex items-center justify-center">
         <Icon className="w-4 h-4" />
       </span>
       <div className="min-w-0">
-        <h3 className="text-sm sm:text-base font-bold text-[#17212F]">الخطوة {n}: {title}</h3>
-        <p className="text-xs text-[#526174] mt-0.5 leading-relaxed">{hint}</p>
+        <h3 className="text-sm sm:text-base font-bold text-[#333333]">الخطوة {n}: {title}</h3>
+        <p className="text-xs text-[#555555] mt-0.5 leading-relaxed">{hint}</p>
       </div>
     </header>
     {children}
@@ -38,13 +38,13 @@ export const StoreDesignOffer: React.FC = () => {
 
   return (
     <div className="motion-stagger space-y-3">
-      <section className="bg-white rounded-surface border border-[#C5CED9] shadow-xs p-4 sm:p-5">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-badge bg-[#E5F5EB] text-[#007E33] text-xs font-bold">
+      <section className="bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-badge bg-[#EAF7F0] text-[#0B5E3B] text-xs font-bold">
           <Gift className="w-3.5 h-3.5" />
           مجانًا مع أي باقة
         </span>
-        <h2 className="text-lg sm:text-xl font-bold text-[#17212F] mt-3">تصميم متجرك مثل متجر يعجبك</h2>
-        <p className="text-sm text-[#526174] mt-1">التصميم مجاني عند اشتراكك في أي باقة.</p>
+        <h2 className="text-lg sm:text-xl font-bold text-[#333333] mt-3">تصميم متجرك مثل متجر يعجبك</h2>
+        <p className="text-sm text-[#555555] mt-1">التصميم مجاني عند اشتراكك في أي باقة.</p>
       </section>
 
       {IS_FREE_PLAN && (
@@ -70,12 +70,12 @@ export const StoreDesignOffer: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           {shots.map((src, i) => (
             <div key={src} className="relative w-24 h-24">
-              <img src={src} alt={`لقطة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[#C5CED9]" />
+              <img src={src} alt={`لقطة ${i + 1}`} className="w-full h-full object-cover rounded-container border border-[#C8C8C8]" />
               <button
                 type="button"
                 onClick={() => setShots((prev) => prev.filter((x) => x !== src))}
                 aria-label={`حذف اللقطة ${i + 1}`}
-                className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#C5CED9] text-rose-600 flex items-center justify-center cursor-pointer"
+                className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border border-[#A8A8A8] text-rose-600 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -86,7 +86,7 @@ export const StoreDesignOffer: React.FC = () => {
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={IS_FREE_PLAN}
-              className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#00A844] bg-[#E5F5EB]/40 hover:bg-[#E5F5EB] text-[#007E33] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="motion-micro w-24 h-24 rounded-container border border-dashed border-[#0F9D58] bg-[#EAF7F0]/40 hover:bg-[#EAF7F0] text-[#0B5E3B] flex flex-col items-center justify-center gap-1 text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Upload className="w-5 h-5" />
               أضف صورة
@@ -112,7 +112,7 @@ export const StoreDesignOffer: React.FC = () => {
         <button
           type="button"
           disabled={IS_FREE_PLAN || !link.trim() || shots.length === 0}
-          className="motion-micro motion-press px-6 py-2.5 bg-[#00A844] text-white hover:bg-[#008F3A] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="motion-micro motion-press px-6 py-2.5 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] text-sm font-bold rounded-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           اطلب التصميم
         </button>

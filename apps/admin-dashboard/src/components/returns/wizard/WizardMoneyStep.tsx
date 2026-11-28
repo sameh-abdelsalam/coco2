@@ -11,7 +11,7 @@ export const balanceText = (balance: number) =>
   balance > 0 ? `مستحق للعميل: ${formatMoney(Math.abs(balance))}` : balance < 0 ? `مستحق على العميل: ${formatMoney(Math.abs(balance))}` : 'لا توجد مبالغ بين المتجر والعميل';
 
 export const balanceCls = (balance: number) =>
-  cn('rounded-container p-3 text-center text-sm font-bold', balance > 0 ? 'bg-amber-50 text-amber-800' : balance < 0 ? 'bg-rose-50 text-rose-700' : 'bg-[#F1F4F7] text-[#526174]');
+  cn('rounded-container p-3 text-center text-sm font-bold', balance > 0 ? 'bg-amber-50 text-amber-800' : balance < 0 ? 'bg-rose-50 text-rose-700' : 'bg-[#EAF7F0] text-[#555555]');
 
 /**
  * Step 4: the shipping cost and who pays it, money already paid, a surcharge for pieces the
@@ -84,7 +84,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
       )}
 
       {w.canRefundNow && !w.existing && (
-        <div className="space-y-3 rounded-container border border-[#C5CED9] p-3">
+        <div className="space-y-3 rounded-container border border-[#C8C8C8] p-3">
           <Chips
             label="متى يُرد المبلغ للعميل؟"
             options={[
@@ -105,7 +105,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
                   <input value={w.refund.reference} onChange={(e) => w.setRefund({ ...w.refund, reference: e.target.value })} dir="ltr" className={inputCls} />
                 </Field>
               </div>
-              <p className="text-[11px] text-[#68778A]">يُسجَّل في حساب الطلب أنه رُد للعميل {formatMoney(w.balance)} مرة واحدة.</p>
+              <p className="text-[11px] text-[#737373]">يُسجَّل في حساب الطلب أنه رُد للعميل {formatMoney(w.balance)} مرة واحدة.</p>
             </>
           )}
           <FieldError message={w.saved?.refundError} />

@@ -1,4 +1,6 @@
 import { RecordNo, OrderLink } from '@/components/data-table/record-no';
+import { AttentionStrip } from '@/components/data-table/attention-strip';
+import { ATTENTION_LABEL, ATTENTION_TAB, damagedAttention, openedOnAttention } from '@/lib/attention';
 import { numberMatches, urlSearch } from '@/lib/record-numbers';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -17,8 +19,7 @@ import {
   useRowSelection,
   type CsvColumn,
   type TableAction,
-  useRowAccordion,
-} from '@/components/data-table';
+  useRowAccordion, AccordionRow } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, FiltersCard, Stat, StatusTabs, TablePagination, rowClass } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
 import { DAMAGE_SOURCES, DAMAGE_STATUSES, damageLoss, damagedStore, deleteDamaged, setDamageStatus, type DamageStatus, type DamagedItem } from '@/lib/damaged-store';
@@ -29,7 +30,7 @@ import { notify } from '@/lib/notify';
 const PAGE_SIZE = 10;
 const statusOf = (id: DamageStatus) => DAMAGE_STATUSES.find((s) => s.id === id)!;
 const sourceLabel = (id: string) => DAMAGE_SOURCES.find((s) => s.id === id)?.label ?? id;
-const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
 
 type Panel = 'loss' | 'status';
 
@@ -40,7 +41,8 @@ export const DamagedManagementPage: React.FC = () => {
   // A number opened from elsewhere (?q=CU-1001) fills the search (unified numbering).
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [sourceFilter, setSourceFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState('all');
+  // The sidebar counter opens the attention tab (?tab=attention).
+  const [activeTab, setActiveTab] = useState(() => (openedOnAttention() ? ATTENTION_TAB : 'all'));
   const { open: expanded, isOpen, toggle } = useRowAccordion<Panel>();
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<DamagedItem | null>(null);
@@ -60,7 +62,9 @@ export const DamagedManagementPage: React.FC = () => {
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((d) => {
-      if (activeTab !== 'all' && d.status !== activeTab) return false;
+      if (activeTab === ATTENTION_TAB) {
+        if (!damagedAttention(d)) return false;
+      } else if (activeTab !== 'all' && d.status !== activeTab) return false;
       if (sourceFilter !== 'all' && d.source !== sourceFilter) return false;
       if (q && !numberMatches(d.number, q) && !d.productName.toLowerCase().includes(q) && !(d.orderNumber ?? '').toLowerCase().includes(q)) return false;
       return true;
@@ -107,12 +111,12 @@ export const DamagedManagementPage: React.FC = () => {
         primaryAction={{ label: 'تسجيل تالف', icon: Plus, onClick: () => navigate('/damaged/new') }}
       />
 
-      <section className="motion-enter bg-white rounded-surface border border-[#C5CED9] shadow-xs p-3 sm:p-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
           <Stat label="إجمالي الخسارة" value={money(totalLoss)} tone="text-rose-600" />
           <Stat label="القطع التالفة" value={pieces} />
           <Stat label="بانتظار القرار" value={pending.length} tone="text-amber-600" />
-          <Stat label="أُصلحت أو عُوّضت" value={recovered.length} tone="text-[#007E33]" />
+          <Stat label="أُصلحت أو عُوّضت" value={recovered.length} tone="text-[#0B5E3B]" />
         </div>
       </section>
 
@@ -127,13 +131,13 @@ export const DamagedManagementPage: React.FC = () => {
       <StatusTabs
         value={activeTab}
         onChange={setActiveTab}
-        tabs={[{ id: 'all', label: 'الكل', count: items.length }, ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((d) => d.status === s.id).length }))]}
+        tabs={[{ id: 'all', label: 'الكل', count: items.length }, { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: items.filter((d) => !!damagedAttention(d)).length, attention: true }, ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((d) => d.status === s.id).length }))]}
       />
 
-      <div className="w-full bg-white rounded-[5px] border border-[#C5CED9] shadow-xs overflow-hidden">
+      <div className="w-full bg-white rounded-icon border-y border-[#C8C8C8] shadow-xs overflow-hidden">
         <table className="w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F4F7] border-b border-[#AAB6C5] text-[#17212F] text-xs font-bold">
+            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل التوالف في هذه الصفحة" />
               </th>
@@ -144,10 +148,10 @@ export const DamagedManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C5CED9] text-xs">
+          <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {pageRows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-[#526174]">
+                <td colSpan={8} className="py-12 text-[#555555]">
                   لا توجد توالف مطابقة للبحث أو الفلاتر.
                 </td>
               </tr>
@@ -161,64 +165,61 @@ export const DamagedManagementPage: React.FC = () => {
                         <SelectionCheckbox state={selection.isSelected(d.id)} onChange={() => selection.toggle(d.id)} label={`تحديد ${d.productName}`} />
                       </td>
                       <td className="py-3 px-1.5 align-middle">
-                        <span className="block font-bold text-[#17212F]">{d.productName}</span>
+                        <span className="block font-bold text-[#333333]">{d.productName}</span>
                         <RecordNo number={d.number} />
-                        {d.variant && <span className="block text-[10px] text-[#526174] mt-0.5">{d.variant}</span>}
+                        {d.variant && <span className="block text-[10px] text-[#555555] mt-0.5">{d.variant}</span>}
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#17212F]">{d.quantity}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{d.quantity}</td>
                       <td className="py-3 px-1 align-middle whitespace-nowrap">
                         <AccordionCell open={isOpen(d.id, 'loss')} onClick={() => toggle(d.id, 'loss')} title="تفاصيل التالف">
-                          <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[#526174]')}>{money(damageLoss(d))}</span>
+                          <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[#555555]')}>{money(damageLoss(d))}</span>
                         </AccordionCell>
                       </td>
-                      <td className="py-3 px-1.5 align-middle text-[#17212F]">
+                      <td className="py-3 px-1.5 align-middle text-[#333333]">
                         {sourceLabel(d.source)}
-                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block text-[10px] mt-0.5" />}
+                        {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block mx-auto text-[10px] mt-0.5" />}
                       </td>
                       <td className="py-3 px-1 align-middle">
                         <AccordionCell open={isOpen(d.id, 'status')} onClick={() => toggle(d.id, 'status')} title="تغيير الحالة">
                           <span className={cn('font-bold leading-tight', st.color)}>{st.label}</span>
                         </AccordionCell>
                       </td>
-                      <td className="py-3 px-1.5 align-middle text-[#526174] whitespace-nowrap">{dateLabel(d.date)}</td>
+                      <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{dateLabel(d.date)}</td>
                       <td className="py-3 px-2 align-middle whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
-                          <button type="button" onClick={() => navigate(`/damaged/${d.id}/edit`)} title="تعديل" aria-label={`تعديل ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#17212F] border border-[#C5CED9] cursor-pointer">
+                          <button type="button" onClick={() => navigate(`/damaged/${d.id}/edit`)} title="تعديل" aria-label={`تعديل ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer">
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
-                          <button type="button" onClick={() => setDeleting(d)} title="حذف" aria-label={`حذف ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-600 border border-rose-200 cursor-pointer">
+                          <button type="button" onClick={() => setDeleting(d)} title="حذف" aria-label={`حذف ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
                     </tr>
-                    {isOpen(d.id) && (
-                      <tr className={DETAILS_ROW}>
-                        <td colSpan={8} className="px-3 py-2.5">
-                          <div className="w-0 min-w-full">
-                            {expanded?.panel === 'loss' && (
-                              <AccordionFields
-                                fields={[
-                                  { label: 'تكلفة القطعة', value: money(d.unitCost) },
-                                  { label: 'الكمية', value: String(d.quantity) },
-                                  { label: 'الخسارة', value: money(damageLoss(d)) },
-                                  { label: 'رقم الطلب', value: d.orderNumber },
-                                  { label: 'السبب', value: d.reason },
-                                ]}
-                              />
-                            )}
-                            {expanded?.panel === 'status' && (
-                              <StatusChanger inline title="ماذا حدث للقطع التالفة؟" options={DAMAGE_STATUSES} value={d.status} onChange={(id) => {
-                                void setDamageStatus(d.id, id as DamageStatus).then((error) => {
-                                  if (error) return reportFailure(error);
-                                  notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
-                                });
-                              }} />
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
+                    <AccordionRow open={isOpen(d.id)} colSpan={8} className={DETAILS_ROW}>
+                      <div className="w-0 min-w-full">
+                        {expanded?.panel === 'loss' && (
+                          <AccordionFields
+                            fields={[
+                              { label: 'تكلفة القطعة', value: money(d.unitCost) },
+                              { label: 'الكمية', value: String(d.quantity) },
+                              { label: 'الخسارة', value: money(damageLoss(d)) },
+                              { label: 'رقم الطلب', value: d.orderNumber },
+                              { label: 'السبب', value: d.reason },
+                            ]}
+                          />
+                        )}
+                        {expanded?.panel === 'status' && (
+                          <StatusChanger inline title="ماذا حدث للقطع التالفة؟" options={DAMAGE_STATUSES} value={d.status} onChange={(id) => {
+                            void setDamageStatus(d.id, id as DamageStatus).then((error) => {
+                              if (error) return reportFailure(error);
+                              notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
+                            });
+                          }} />
+                        )}
+                      </div>
+                    </AccordionRow>
+                    {activeTab === ATTENTION_TAB && <AttentionStrip reason={damagedAttention(d)} colSpan={8} />}
                   </React.Fragment>
                 );
               })

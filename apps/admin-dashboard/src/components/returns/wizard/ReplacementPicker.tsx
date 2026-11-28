@@ -19,7 +19,7 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
   const results = (q ? options.filter((o) => `${o.name} ${o.variant}`.includes(q)) : options).slice(0, 8);
   return (
     <div className="relative flex-1">
-      <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#68778A]" />
+      <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#737373]" />
       <input
         value={open ? query : value}
         onFocus={() => {
@@ -32,7 +32,7 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
         className={cn(smallInputCls, 'pr-8')}
       />
       {open && results.length > 0 && (
-        <ul className="motion-overlay absolute z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-[#C5CED9] rounded-container shadow-lg">
+        <ul className="motion-overlay absolute z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-[#C8C8C8] rounded-container shadow-lg">
           {results.map((o) => (
             <li key={o.key}>
               <button
@@ -42,12 +42,12 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
                   onPick({ name: o.name, variant: o.variant, price: o.price });
                   setOpen(false);
                 }}
-                className="motion-micro w-full flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[#F1F4F7] cursor-pointer"
+                className="motion-micro w-full flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
               >
-                <span className="font-bold text-[#17212F]">
+                <span className="font-bold text-[#333333]">
                   {o.name} - {o.variant}
                 </span>
-                <span className={o.stock > 0 ? 'text-[#526174]' : 'text-rose-600'}>{o.stock > 0 ? `متاح ${o.stock}` : 'نفد'}</span>
+                <span className={o.stock > 0 ? 'text-[#555555]' : 'text-rose-600'}>{o.stock > 0 ? `متاح ${o.stock}` : 'نفد'}</span>
                 <span className="font-bold">{formatMoney(o.price)}</span>
               </button>
             </li>

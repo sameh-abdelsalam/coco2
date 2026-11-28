@@ -42,18 +42,18 @@ export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, o
       </div>
 
       {c.knownCustomer && (
-        <p className="motion-enter flex items-center gap-1.5 text-xs font-bold text-[#007E33]">
+        <p className="motion-enter flex items-center gap-1.5 text-xs font-bold text-[#0B5E3B]">
           <UserCheck className="w-4 h-4" />
           عميل سابق، تمت تعبئة بياناته تلقائيًا ويمكنك تعديلها.
         </p>
       )}
 
-      <label className="inline-flex items-center gap-2 text-xs font-bold text-[#17212F] cursor-pointer select-none">
+      <label className="inline-flex items-center gap-2 text-xs font-bold text-[#333333] cursor-pointer select-none">
         <input
           type="checkbox"
           checked={c.hasWhatsApp}
           onChange={(e) => c.setHasWhatsApp(e.target.checked)}
-          className="w-4 h-4 accent-[#00A844] cursor-pointer"
+          className="w-4 h-4 accent-[#0F9D58] cursor-pointer"
         />
         هذا الرقم عليه واتساب
       </label>
@@ -81,14 +81,14 @@ export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, o
       )}
       {owed > 0 && (
         <label className="flex items-start gap-2 rounded-container bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 cursor-pointer">
-          <input type="checkbox" checked={addOwed} onChange={(e) => setAddOwed(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#00A844] cursor-pointer" />
+          <input type="checkbox" checked={addOwed} onChange={(e) => setAddOwed(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#0F9D58] cursor-pointer" />
           <span>
             على هذا العميل <b>{formatMoney(owed)}</b> من مرتجع سابق ({owedCases.map((c) => c.orderNumber).join('، ')}). أضفها على هذا الطلب ليحصّلها المندوب.
           </span>
         </label>
       )}
       {existing?.channel === 'store' ? (
-        <p className="text-xs text-[#526174]">مصدر الطلب من تتبع إعلانات المتجر: {existing.sourceLabel}</p>
+        <p className="text-xs text-[#555555]">مصدر الطلب من تتبع إعلانات المتجر: {existing.sourceLabel}</p>
       ) : (
         <Chips label="من أين جاء العميل؟" options={AD_SOURCES.map((a) => ({ id: a.id, label: a.label }))} value={c.adSource} onChange={(v) => c.setAdSource(v as AdSourceId)} />
       )}

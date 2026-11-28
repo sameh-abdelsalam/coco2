@@ -13,33 +13,33 @@ export function OrderProductsPanel({ order, notesRight }: { order: FullOrder; no
   return (
     <div className="motion-enter w-full text-xs text-center">
       {/* Same layout as the other accordions: labels on top, values below, spread over the full width */}
-      <div className={`${GRID} text-[11px] text-[#526174] pb-2 mb-1 border-b border-[#00A844]/30`}>
+      <div className={`${GRID} text-[11px] text-[#555555] pb-2 mb-1 border-b border-[#0F9D58]/30`}>
         {PRODUCT_COLUMNS.map((h) => (
           <span key={h} className="whitespace-nowrap">{h}</span>
         ))}
       </div>
       {(order.items ?? []).map((item, i) => (
-        <div key={i} className={`${GRID} items-center py-1.5 border-b border-[#00A844]/15 last:border-b-0`}>
+        <div key={i} className={`${GRID} items-center py-1.5 border-b border-[#0F9D58]/15 last:border-b-0`}>
           {item.image ? (
-            <img src={item.image} alt={item.name} className="w-9 h-9 rounded-icon object-cover border border-[#C5CED9] mx-auto" />
+            <img src={item.image} alt={item.name} className="w-9 h-9 rounded-icon object-cover border border-[#C8C8C8] mx-auto" />
           ) : (
-            <div className="w-9 h-9 rounded-icon bg-white border border-[#C5CED9] flex items-center justify-center mx-auto" aria-hidden="true">
-              <Package className="w-4 h-4 text-[#68778A]" />
+            <div className="w-9 h-9 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center mx-auto" aria-hidden="true">
+              <Package className="w-4 h-4 text-[#737373]" />
             </div>
           )}
-          <span className="font-bold text-[#17212F] break-words">{item.name}</span>
+          <span className="font-bold text-[#333333] break-words">{item.name}</span>
           <VariantTag name={item.variant} />
-          <span className="font-bold text-[#17212F]">{item.quantity}</span>
-          <span className="text-[#17212F] whitespace-nowrap">{item.unitPrice.toLocaleString('en-US')} {order.currency}</span>
-          <span className="font-bold text-[#007E33] whitespace-nowrap">{(item.unitPrice * item.quantity).toLocaleString('en-US')} {order.currency}</span>
+          <span className="font-bold text-[#333333]">{item.quantity}</span>
+          <span className="text-[#333333] whitespace-nowrap">{item.unitPrice.toLocaleString('en-US')} {order.currency}</span>
+          <span className="font-bold text-[#0B5E3B] whitespace-nowrap">{(item.unitPrice * item.quantity).toLocaleString('en-US')} {order.currency}</span>
         </div>
       ))}
-      {!order.items?.length && <p className="py-2 text-[#68778A]">لا توجد تفاصيل منتجات</p>}
+      {!order.items?.length && <p className="py-2 text-[#737373]">لا توجد تفاصيل منتجات</p>}
       {/* Notes sit under the product list, not inside its grid */}
       <div className={notesRight ? 'mt-3 text-right' : 'mt-3'}>
-        <span className="block text-[11px] text-[#526174] pb-1.5 mb-1.5 border-b border-[#00A844]/30">ملاحظات الطلب</span>
-        <p className="mt-0.5 font-bold text-[#17212F] whitespace-pre-line break-words">
-          {order.notes || <span className="font-normal text-[#68778A]">لا توجد ملاحظات</span>}
+        <span className="block text-[11px] text-[#555555] pb-1.5 mb-1.5 border-b border-[#0F9D58]/30">ملاحظات الطلب</span>
+        <p className="mt-0.5 font-bold text-[#333333] whitespace-pre-line break-words">
+          {order.notes || <span className="font-normal text-[#737373]">لا توجد ملاحظات</span>}
         </p>
       </div>
     </div>

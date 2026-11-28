@@ -3,41 +3,35 @@ import { ordersStore } from '@/lib/orders-store';
 import { returnsStore } from '@/lib/returns-store';
 import { abandonedCartsStore } from '@/lib/abandoned-carts-store';
 import { collectionsStore } from '@/lib/collections-store';
+import { damagedStore } from '@/lib/damaged-store';
 import { needsActionReason } from '@/lib/order-flow/rules';
+import { ATTENTION_TAB, cartAttention, collectionAttention, damagedAttention, returnAttention } from '@/lib/attention';
 
-/** A sidebar counter: how many items wait, what they are, and where a click on it goes. */
+/** A sidebar counter: how many records wait for the merchant, and where a click on it goes. */
 export interface PendingCount {
   count: number;
-  /** Lines shown when hovering the counter, such as "2 فشل الدفع". */
-  breakdown: string[];
-  /** Page (and tab) opened by clicking the counter. */
+  /** Page and tab opened by clicking the counter: the page's "تحتاج تدخّلك" tab. */
   to?: string;
 }
 
-const group = (reasons: string[]) => {
-  const m = new Map<string, number>();
-  reasons.forEach((r) => m.set(r, (m.get(r) ?? 0) + 1));
-  return [...m].map(([r, n]) => `${n} ${r}`);
-};
-
 /**
- * What waits for the merchant on each sidebar page (page id -> counter). Computed from the stores,
- * never typed by hand: orders that need an action (with the reason of each), open return cases,
- * carts not recovered yet and cash still held by a carrier.
+ * What waits for the merchant on each sidebar page (page id -> counter). Computed from the stores
+ * with the same rules as each page's "تحتاج تدخّلك" tab (lib/attention.ts, needsActionReason for
+ * orders), never typed by hand, so the counter always equals the tab.
  */
 export function usePendingCounts(): Record<string, PendingCount> {
   const [orders] = useCollection(ordersStore);
   const [returns] = useCollection(returnsStore);
   const [carts] = useCollection(abandonedCartsStore);
   const [collections] = useCollection(collectionsStore);
-  const reasons = orders.map(needsActionReason).filter((r): r is string => !!r);
-  const openCases = returns.filter((r) => r.status !== 'closed');
-  const held = collections.filter((c) => c.status === 'held');
-  const lost = carts.filter((c) => c.status === 'abandoned');
+  const [damaged] = useCollection(damagedStore);
+  const count = <T,>(list: T[], why: (x: T) => string | undefined) => list.filter((x) => !!why(x)).length;
+  const at = `?tab=${ATTENTION_TAB}`;
   return {
-    orders: { count: reasons.length, breakdown: group(reasons), to: '/orders?tab=needs_action' },
-    returns: { count: openCases.length, breakdown: [`${openCases.length} حالة لم تُغلق بعد`] },
-    'abandoned-carts': { count: lost.length, breakdown: [`${lost.length} سلة لم يكمل أصحابها الطلب`] },
-    collections: { count: held.length, breakdown: [`${held.length} مبلغ حصّله المندوب ولم يُورَّد`] },
+    orders: { count: count(orders, needsActionReason), to: '/orders?tab=needs_action' },
+    returns: { count: count(returns, returnAttention), to: `/returns${at}` },
+    'abandoned-carts': { count: count(carts, cartAttention), to: `/abandoned-carts${at}` },
+    collections: { count: count(collections, collectionAttention), to: `/collections${at}` },
+    damaged: { count: count(damaged, damagedAttention), to: `/damaged${at}` },
   };
 }

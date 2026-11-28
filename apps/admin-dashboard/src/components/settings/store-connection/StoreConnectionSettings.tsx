@@ -11,7 +11,7 @@ import { currentUser } from '@/lib/api/session';
 import { loadStoreConnection, rotatePublicKey, saveOrigins, testStoreKey, type StoreConnection } from '@/lib/api/store-connection-api';
 import { notify } from '@/lib/notify';
 
-const btnCls = 'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#C5CED9] bg-white text-[#17212F] text-xs font-bold cursor-pointer disabled:opacity-60';
+const btnCls = 'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#A8A8A8] bg-white text-[#333333] text-xs font-bold cursor-pointer disabled:opacity-60';
 
 /**
  * Settings > ربط المتجر (storefront plan S1, owner only): the keys any store uses to reach koko,
@@ -39,7 +39,7 @@ export function StoreConnectionSettings() {
   if (!isApiMode || !isOwner) {
     return (
       <SettingsCard title="ربط المتجر">
-        <p className="text-xs text-[#526174]">{isApiMode ? 'ربط المتجر متاح لمالك المتجر فقط.' : 'ربط المتجر يعمل عند تشغيل اللوحة على الخادم.'}</p>
+        <p className="text-xs text-[#555555]">{isApiMode ? 'ربط المتجر متاح لمالك المتجر فقط.' : 'ربط المتجر يعمل عند تشغيل اللوحة على الخادم.'}</p>
       </SettingsCard>
     );
   }
@@ -153,7 +153,7 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
               <button
                 type="button"
                 onClick={() => setRows(rows.filter((_, j) => j !== i))}
-                className="motion-micro self-end h-10 px-3 rounded-control border border-rose-200 bg-white text-rose-600 text-xs font-bold cursor-pointer"
+                className="motion-micro self-end h-10 px-3 rounded-control border border-rose-300 bg-white text-rose-700 text-xs font-bold cursor-pointer"
               >
                 حذف
               </button>
@@ -170,7 +170,7 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
           type="button"
           onClick={() => void save()}
           disabled={!dirty || saving}
-          className="motion-micro motion-press h-10 px-5 inline-flex items-center gap-2 rounded-control bg-[#00A844] hover:bg-[#008F3A] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press h-10 px-5 inline-flex items-center gap-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
         >
           {saving ? <DotsSpinner /> : 'حفظ العناوين'}
         </button>

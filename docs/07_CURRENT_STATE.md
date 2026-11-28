@@ -45,6 +45,23 @@ fixture (`services/api/testdata/orders.json`, 38 orders). Changes in sample mode
 
 ## 3. Dashboard
 
+### 3.0 Look (owner, 2026-11-27 and 2026-11-28; rules in `CLAUDE.md` sections 2 to 5)
+
+- One font, Vodafone, for Arabic, English and digits; nothing is bold; digits are always English
+  (`ar-EG-u-nu-latn` or `en-US` for every date and number). Other fonts (Thmanyah, Bricolage) are deleted.
+- Colors after several trials: white page and white sidebar, brand green `#0F9D58`, light green
+  highlights, borders `#C8C8C8`, text `#333333`; success statuses their own green; needs-attention amber.
+  Cards stand out by a clear shadow; tables have no side borders.
+- Every rounded corner is 7px. Text sizes are Tailwind's own.
+- Every accordion and in-place panel opens and closes smoothly (`AccordionRow` for table rows,
+  `Collapse` for the rest: filters panel, store settings sections, option blocks).
+- "تحتاج تدخّلك": an amber tab on orders, returns, abandoned carts, collections and damaged goods, with
+  the reason under each row (`AttentionStrip`, reasons in `src/lib/attention.ts`); the sidebar counters
+  open it. The API counts the same (`GET /admin/attention`).
+- Payment and delivery status texts in the orders table stay on one line; the order page's edit, print
+  label and delete buttons are clearly styled; the order source shows the brand icon alone (Snapchat
+  outlined in black).
+
 ### 3.1 Shell and pages
 
 - Global header (`AppHeader`): title and description on the right, global search and notifications on

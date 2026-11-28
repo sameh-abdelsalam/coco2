@@ -17,10 +17,10 @@ export const HowItWorksCard: React.FC = () => (
         ],
       },
     ].map((s, i) => (
-      <div key={s.title} className="rounded-container border border-[#E1E7EE] bg-[#F7F9FB] p-3 space-y-3">
-        <div className="flex items-center gap-2 pb-1.5 border-b border-[#00A844]/30">
-          <span className="w-6 h-6 rounded-full bg-[#00A844] text-white text-xs font-bold flex items-center justify-center">{i + 1}</span>
-          <span className="text-xs font-bold text-[#17212F]">{s.title}</span>
+      <div key={s.title} className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-3">
+        <div className="flex items-center gap-2 pb-1.5 border-b border-[#0F9D58]/30">
+          <span className="w-6 h-6 rounded-full bg-[#0F9D58] text-white text-xs font-bold flex items-center justify-center">{i + 1}</span>
+          <span className="text-xs font-bold text-[#333333]">{s.title}</span>
         </div>
         <div className="space-y-2 rounded-container bg-[#ECE5DD] p-2.5">
           {s.chat.map((m, k) => (

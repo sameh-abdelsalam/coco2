@@ -61,10 +61,10 @@ export function ApprovalPrompt() {
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[120] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-sm w-full overflow-hidden">
-          <header className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center gap-2">
-            {req.kind === 'code' ? <Smartphone className="w-4 h-4 text-[#00A844]" /> : <ShieldCheck className="w-4 h-4 text-[#00A844]" />}
-            <h3 className="text-sm font-bold text-[#17212F]">{copy.title}</h3>
+        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden">
+          <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center gap-2">
+            {req.kind === 'code' ? <Smartphone className="w-4 h-4 text-[#0F9D58]" /> : <ShieldCheck className="w-4 h-4 text-[#0F9D58]" />}
+            <h3 className="text-sm font-bold text-[#333333]">{copy.title}</h3>
           </header>
           <form
             className="p-4 space-y-3"
@@ -73,7 +73,7 @@ export function ApprovalPrompt() {
               submit();
             }}
           >
-            <p className="text-xs text-[#526174] leading-relaxed">{copy.hint}</p>
+            <p className="text-xs text-[#555555] leading-relaxed">{copy.hint}</p>
             <Field label={copy.label} error={error}>
               <input
                 value={value}
@@ -90,11 +90,11 @@ export function ApprovalPrompt() {
               />
             </Field>
           </form>
-          <footer className="px-4 py-3 border-t border-[#C5CED9] bg-[#F1F4F7] flex justify-between gap-2">
-            <button type="button" onClick={() => finish(null)} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C5CED9] text-[#17212F] cursor-pointer">
+          <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+            <button type="button" onClick={() => finish(null)} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
               إلغاء
             </button>
-            <button type="button" onClick={submit} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#00A844] text-white hover:bg-[#008F3A] cursor-pointer">
+            <button type="button" onClick={submit} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
               موافقة
             </button>
           </footer>

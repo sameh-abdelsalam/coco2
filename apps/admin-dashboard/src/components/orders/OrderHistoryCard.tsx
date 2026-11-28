@@ -21,24 +21,24 @@ const ICONS: Record<OrderEvent['kind'], LucideIcon> = {
 const when = (e: OrderEvent) => {
   if (e.kind === 'created') return e.at;
   const d = new Date(e.at);
-  return Number.isNaN(d.getTime()) ? e.at : d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? e.at : d.toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 /** Activity log of an order on its details page, newest first, as a vertical timeline. */
 export function OrderHistoryCard({ order }: { order: FullOrder }) {
   const events = orderEvents(order);
   return (
-    <ol className="relative space-y-3 pr-4 before:absolute before:right-[0.6rem] before:top-1 before:bottom-1 before:w-px before:bg-[#00A844]/30">
+    <ol className="relative space-y-3 pr-4 before:absolute before:right-[0.6rem] before:top-1 before:bottom-1 before:w-px before:bg-[#0F9D58]/30">
       {events.map((e, i) => {
         const Icon = ICONS[e.kind];
         return (
           <li key={i} className="relative flex items-start gap-3">
-            <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-full bg-[#E5F5EB] text-[#007E33] ring-2 ring-white">
+            <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-full bg-[#EAF7F0] text-[#0B5E3B] ring-2 ring-white">
               <Icon className="h-3 w-3" />
             </span>
             <div className="pr-4">
-              <p className="text-xs font-bold text-[#17212F]">{e.text}</p>
-              <p className="text-[11px] text-[#68778A]">{when(e)}</p>
+              <p className="text-xs font-bold text-[#333333]">{e.text}</p>
+              <p className="text-[11px] text-[#737373]">{when(e)}</p>
             </div>
           </li>
         );

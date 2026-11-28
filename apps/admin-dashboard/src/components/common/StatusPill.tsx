@@ -7,7 +7,7 @@ export function StatusPill({ ok, okText, badText }: { ok: boolean; okText: strin
     <span
       className={cn(
         'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold',
-        ok ? 'bg-[#E5F5EB] text-[#007E33]' : 'bg-[#F1F4F7] text-[#526174]',
+        ok ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]',
       )}
     >
       {ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}

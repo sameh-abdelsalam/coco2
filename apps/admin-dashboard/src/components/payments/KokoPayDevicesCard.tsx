@@ -38,7 +38,7 @@ export function KokoPayDevicesCard() {
 
   if (!isApiMode) return null;
 
-  const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
+  const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
 
   return (
     <SettingsCard title="أجهزة Koko Pay" hint="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">
@@ -47,19 +47,19 @@ export function KokoPayDevicesCard() {
           <DotsSpinner />
         </div>
       ) : list.length === 0 ? (
-        <p className="text-xs text-[#526174]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
+        <p className="text-xs text-[#555555]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
       ) : (
-        <div className="rounded-container border border-[#C5CED9] divide-y divide-[#E1E7EE] text-xs">
+        <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-xs">
           {list.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <Smartphone size={16} className="text-[#526174]" />
+                <Smartphone size={16} className="text-[#555555]" />
                 <div>
-                  <span className="font-bold text-[#17212F]">{d.name || 'جهاز'}</span>
+                  <span className="font-bold text-[#333333]">{d.name || 'جهاز'}</span>
                   <RecordNo number={d.number} />
                 </div>
               </div>
-              <span className="text-[#526174]">
+              <span className="text-[#555555]">
                 {d.userName} - آخر اتصال: {seen(d)}
               </span>
               {d.revoked ? (
@@ -71,7 +71,7 @@ export function KokoPayDevicesCard() {
                     <button
                       type="button"
                       onClick={() => setStopping(d)}
-                      className="motion-micro h-7 px-2.5 rounded-control border border-rose-200 bg-white text-rose-600 text-[11px] font-bold cursor-pointer"
+                      className="motion-micro h-7 px-2.5 rounded-control border border-rose-300 bg-white text-rose-700 text-[11px] font-bold cursor-pointer"
                     >
                       إيقاف
                     </button>

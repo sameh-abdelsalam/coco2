@@ -6,7 +6,7 @@ export const PAGE_SIZE = 10;
 export const getDiscountId = (d: Discount) => d.id;
 export const stateOf = (d: Discount) => DISCOUNT_STATES.find((s) => s.id === discountStateOf(d))!;
 export const typeLabel = (t: DiscountType) => (t === 'percent' ? 'نسبة مئوية' : 'مبلغ ثابت');
-export const dateLabel = (iso?: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+export const dateLabel = (iso?: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 export const periodLabel = (d: Discount) => (d.startsAt || d.endsAt ? `${dateLabel(d.startsAt) || 'الآن'} - ${dateLabel(d.endsAt) || 'بلا نهاية'}` : 'دائم');
 
 /** Whether a code passes the state tab, the type filter and the search (number, code). */

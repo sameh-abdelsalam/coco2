@@ -138,7 +138,7 @@ function mk(s: Spec): FullOrder {
   return {
     id: `ord_${s.n}`,
     orderNumber: `OR-${10400 + s.n}`,
-    date: ago(s.hours).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }),
+    date: ago(s.hours).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }),
     channel: s.channel ?? 'store',
     ...sourceFields(source),
     customerName: cu.name,

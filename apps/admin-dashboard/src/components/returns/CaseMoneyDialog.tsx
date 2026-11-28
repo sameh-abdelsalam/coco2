@@ -53,17 +53,17 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
 
   return (
     <>
-      <header className="p-4 border-b border-[#C5CED9] bg-[#F1F4F7] flex items-center justify-between gap-3">
+      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#17212F]">{refund ? 'رد المبلغ للعميل' : 'تسجيل مبلغ محصّل من العميل'}</h3>
-          <p className="text-[11px] text-[#526174] font-mono">{c.orderNumber}</p>
+          <h3 className="text-sm font-bold text-[#333333]">{refund ? 'رد المبلغ للعميل' : 'تسجيل مبلغ محصّل من العميل'}</h3>
+          <p className="text-[11px] text-[#555555] font-mono">{c.orderNumber}</p>
         </div>
-        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#C5CED9] flex items-center justify-center text-[#17212F] cursor-pointer">
+        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </header>
       <div className="p-4 overflow-y-auto space-y-3 text-xs">
-        <div className="rounded-container bg-[#E5F5EB] text-[#007E33] p-3 text-center">
+        <div className="rounded-container bg-[#EAF7F0] text-[#0B5E3B] p-3 text-center">
           <span className="block font-bold text-base">{formatMoney(amount)}</span>
           <span className="block">{refund ? 'يُرد المبلغ كاملًا مرة واحدة' : 'نصيب العميل من الشحن وأي مبلغ إضافي'}</span>
         </div>
@@ -83,11 +83,11 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
         )}
         <FieldError message={error} />
       </div>
-      <footer className="px-4 py-3 border-t border-[#C5CED9] bg-[#F1F4F7] flex justify-between gap-2">
-        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#C5CED9] text-[#17212F] cursor-pointer">
+      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#00A844] text-white hover:bg-[#008F3A] cursor-pointer">
+        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
           {refund ? 'تسجيل الرد' : 'تسجيل التحصيل'}
         </button>
       </footer>
@@ -103,7 +103,7 @@ export function CaseMoneyDialog({ request, onClose }: { request: CaseMoneyReques
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C5CED9] shadow-2xl max-w-md w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
           <Body request={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
         </div>
       </div>

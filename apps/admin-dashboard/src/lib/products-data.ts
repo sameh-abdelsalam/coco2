@@ -147,7 +147,7 @@ export const stockStatusOf = (stock: number): StockStatus =>
   stock <= 0 ? 'out_of_stock' : stock <= LOW_STOCK_LIMIT ? 'low_stock' : 'in_stock'
 
 export const STOCK_TEXT_COLOR: Record<StockStatus, string> = {
-  in_stock: 'text-[#17212F]',
+  in_stock: 'text-[#333333]',
   low_stock: 'text-amber-600',
   out_of_stock: 'text-rose-600',
 }

@@ -1,3 +1,4 @@
+import { Collapse } from '@/components/ui/collapse';
 import { useState } from 'react';
 import { CheckCircle2, ChevronDown, XCircle } from 'lucide-react';
 import { cn } from 'cn';
@@ -10,7 +11,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
   const [openEvent, setOpenEvent] = useState<string | null>(null);
   return (
     <SettingsCard title={`آخر الأحداث المرسلة من المنصة (${PLATFORM_NAME})`} hint="للتأكد من أن الربط يعمل. إذا وجدت «فشل» فافتح تفاصيل الخطأ.">
-      <div className="rounded-container border border-[#C5CED9] overflow-hidden divide-y divide-[#E1E7EE]">
+      <div className="rounded-container border border-[#C8C8C8] overflow-hidden divide-y divide-[#C8C8C8]">
         {RECENT_TRACKING_EVENTS.map((e) => {
           const p = PLATFORMS.find((x) => x.key === e.platform)!;
           const open = openEvent === e.id;
@@ -18,13 +19,13 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
             <div key={e.id} className={cn(open && 'bg-rose-50/60')}>
               <div className="grid grid-cols-[2rem_1fr_1fr_1fr_auto] gap-3 items-center px-3 py-2 text-xs">
                 <span>{p.icon}</span>
-                <span className="font-bold font-mono text-[#17212F]" dir="ltr">
+                <span className="font-bold font-mono text-[#333333]" dir="ltr">
                   {e.event}
                 </span>
-                <span className="font-mono text-[#526174]">{e.orderNumber ?? '-'}</span>
-                <span className="text-[#526174]">{new Date(e.at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                <span className="font-mono text-[#555555]">{e.orderNumber ?? '-'}</span>
+                <span className="text-[#555555]">{new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                 {e.ok ? (
-                  <span className="inline-flex items-center gap-1 font-bold text-[#007E33]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[#0B5E3B]">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     نجح
                   </span>
@@ -36,8 +37,8 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                   </button>
                 )}
               </div>
-              {open && e.error && (
-                <div className="motion-enter px-3 pb-2.5 flex flex-wrap items-center gap-2 text-xs text-rose-800">
+              <Collapse open={!!(open && e.error)}>
+                <div className="px-3 pb-2.5 flex flex-wrap items-center gap-2 text-xs text-rose-800">
                   <p>
                     <span className="font-bold">تفاصيل الخطأ: </span>
                     {e.error}
@@ -50,7 +51,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                     {e.platform === 'meta' ? 'تحديث رمز ميتا' : `فتح إعدادات ${p.name}`}
                   </button>
                 </div>
-              )}
+              </Collapse>
             </div>
           );
         })}
