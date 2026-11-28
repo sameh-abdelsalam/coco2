@@ -26,3 +26,9 @@ one, edits its texts, colors and slides, and the store shows it at once.
 ## Progress log (updated after every step; read this first when resuming)
 
 - 2026-11-28: plan written. Next: step 1 (converter) on 5 themes.
+- 2026-11-28: found that each theme's CSS is not in the bundle: `page.html` links
+  `https://files.easy-orders.net/<id>style.css` (and the thumbs and images are there too). Importing
+  needs downloading those files from files.easy-orders.net and moving them to R2. WAITING for the
+  owner's explicit yes to download them (download rule). Chosen first 5: avyro-elite (fashion),
+  blast-gamers (electronics), convert-perfumes (perfumes), elite-furniture (furniture),
+  prime-foods (food).
