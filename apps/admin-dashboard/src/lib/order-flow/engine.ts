@@ -355,8 +355,8 @@ export function expireTransfers(now = Date.now()) {
     if (moneySummary(o).prepaidMissing <= 0) continue
     changeOrder(o.id, { transfer: { ...t, state: 'failed', failReason: `لم يصل التحويل خلال ${flow().transferTimeoutMinutes} دقيقة` } }, {
       kind: 'money',
-      text: `فشل الدفع: لم يصل التحويل خلال ${flow().transferTimeoutMinutes} دقيقة`,
+      text: `فشل التحويل: لم يصل التحويل خلال ${flow().transferTimeoutMinutes} دقيقة`,
     })
-    notify.error('فشل الدفع الإلكتروني من المتجر', { description: `${o.orderNumber}: لم يصل التحويل في وقته`, group: 'transfer-failed', action: { label: 'فتح الطلب', onClick: () => openPage(`/orders/${o.id}`) } })
+    notify.error('فشل التحويل', { description: `${o.orderNumber}: لم يصل التحويل في وقته`, group: 'transfer-failed', action: { label: 'فتح الطلب', onClick: () => openPage(`/orders/${o.id}`) } })
   }
 }

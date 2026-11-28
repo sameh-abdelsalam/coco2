@@ -140,7 +140,7 @@ func TestAutoCancelUnconfirmed(t *testing.T) {
 }
 
 // A cancelled order that is reopened starts its confirmation over: the message goes out again, it
-// shows "قيد التأكيد التلقائي", the old send time no longer cancels it, and the customer's answer works.
+// shows "قيد التأكيد", the old send time no longer cancels it, and the customer's answer works.
 func TestReopenStartsConfirmationAgain(t *testing.T) {
 	pool := testdb.Open(t)
 	s := NewStore(pool)
@@ -149,7 +149,7 @@ func TestReopenStartsConfirmationAgain(t *testing.T) {
 	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 24}`)
 	ctx := context.Background()
 	o := newCodOrder(t, s, tid, "قلم", 1)
-	if o.StatusView != "awaiting_confirmation" || o.DeliveryStatusLabel != "قيد التأكيد التلقائي" {
+	if o.StatusView != "awaiting_confirmation" || o.DeliveryStatusLabel != "قيد التأكيد" {
 		t.Fatalf("after send: %s %q", o.StatusView, o.DeliveryStatusLabel)
 	}
 	if _, err := s.RunAction(ctx, tid, o.ID, "cancel", ActionInput{Reason: "تجربة"}, Actor{Name: "sam"}); err != nil {

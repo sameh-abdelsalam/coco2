@@ -1,4 +1,5 @@
-import { AccordionFields } from '@/components/data-table';
+import { Search } from 'lucide-react';
+import { AccordionFields, StatusNote } from '@/components/data-table';
 import { formatMoney } from '@/lib/money';
 import { MONEY_KIND_LABELS, moneySummary } from '@/lib/order-flow/ledger';
 import { refundDue } from '@/lib/order-flow/rules';
@@ -27,14 +28,17 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
           { label: 'رُدّ للعميل', value: m.refunded ? formatMoney(m.refunded) : undefined },
         ]}
       />
-      {t && m.prepaidMissing > 0 && (
-        <p className="text-[11px] text-center text-[#555555]">
-          تحويل {formatMoney(m.prepaidMissing)} عبر {getIntegrationName(t.channel)}
-          {t.state === 'awaiting' && ` قبل ${new Date(t.deadline).toLocaleTimeString('ar-EG-u-nu-latn', { timeStyle: 'short' })}`}
-          {t.reference && `، رقم العملية ${t.reference}`}
-          {t.failReason && ` - ${t.failReason}`}
-        </p>
-      )}
+      {t && m.prepaidMissing > 0 && (() => {
+        // What the transfer is waiting for, said in full, on a background in its state's color.
+        const amount = formatMoney(m.prepaidMissing);
+        const channel = getIntegrationName(t.channel);
+        const deadline = new Date(t.deadline).toLocaleTimeString('ar-EG-u-nu-latn', { timeStyle: 'short' });
+        if (t.state === 'failed')
+          return <StatusNote tone="danger" text={`فشل التحويل: انتهت مهلة التحويل الساعة ${deadline} ولم يصل مبلغ ${amount} من العميل عبر ${channel}. المهلة تُحدَّد من الإعدادات > الطلبات والدفع.`} />;
+        if (t.state === 'checking')
+          return <StatusNote tone="info" icon={Search} text={`أرسل العميل رقم العملية ${t.reference ?? ''}، ويجري فحص تحويل ${amount} عبر ${channel}.`} />;
+        return <StatusNote tone="waiting" text={`في انتظار أن يحوّل العميل ${amount} عبر ${channel}. آخر موعد للتحويل الساعة ${deadline}، وبعده يصبح الطلب «فشل التحويل».`} />;
+      })()}
       {due > 0 && <p className="rounded-container bg-amber-50 text-amber-800 p-2 text-xs font-bold text-center">مستحق للعميل {formatMoney(due)}</p>}
       {!compact && (order.ledger ?? []).length > 0 && (
         <ul className="text-xs">

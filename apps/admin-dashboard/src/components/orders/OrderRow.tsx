@@ -107,15 +107,16 @@ export function OrderRow({
       <td className="py-3 px-1 text-center align-middle whitespace-nowrap">
         <AccordionCell open={isOpen('payment')} onClick={() => onTogglePanel('payment')} controls={detailsId} title="تغيير حالة الدفع" className="px-1" chevronInside>
           <span className="inline-flex flex-col items-center leading-tight">
-            <StableBadge label={payment.label} labels={PAYMENT_LABELS} colorClass={textColorOf(payment.solid)} chevron open={isOpen('payment')} singleLine />
-            <span className="text-[10px] text-[#737373] mt-0.5">{paymentMethodLabel(order)}</span>
+            <StableBadge label={payment.label} labels={PAYMENT_LABELS} colorClass={textColorOf(payment.solid)} chevron open={isOpen('payment')} />
+            {/* pe-4.5 = the status arrow and its gap, so the method sits centered under the status text */}
+            <span className="text-[10px] text-[#737373] mt-0.5 pe-4.5">{paymentMethodLabel(order)}</span>
           </span>
         </AccordionCell>
       </td>
 
       <td className="py-3 px-1 text-center align-middle whitespace-nowrap">
         <AccordionCell open={isOpen('shipping')} onClick={() => onTogglePanel('shipping')} controls={detailsId} title="تغيير حالة التوصيل" className="px-1" chevronInside>
-          <StableBadge label={order.deliveryStatusLabel} labels={ORDER_STATUS_LABELS} colorClass={getStatusTextColor(order)} chevron open={isOpen('shipping')} singleLine />
+          <StableBadge label={order.deliveryStatusLabel} labels={ORDER_STATUS_LABELS} colorClass={getStatusTextColor(order)} chevron open={isOpen('shipping')} />
         </AccordionCell>
       </td>
 

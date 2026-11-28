@@ -219,7 +219,7 @@ func CheckAction(o FullOrder, id string, ctx RuleContext) string {
 // tab and the sidebar counter; same as needsActionReason in rules.ts. The order must be derived.
 func NeedsActionReason(o FullOrder, ctx RuleContext) string {
 	if o.PaymentStatus == "payment_issue" {
-		return "فشل الدفع من المتجر"
+		return "فشل التحويل"
 	}
 	if o.DeliveryStatus == "new" && MoneySummary(o).PrepaidMissing == 0 {
 		c := "manual"

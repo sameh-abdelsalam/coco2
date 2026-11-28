@@ -19,10 +19,10 @@ The table, the tabs and the filters show them as separate statuses.
 | جديد | system | Order came from the store, or was created by hand in the dashboard |
 | تم التأكيد يدويًا | dashboard user | Records who and when |
 | تم التأكيد تلقائيًا | system | The customer replied to the WhatsApp message with the confirm number |
-| فشل التأكيد التلقائي | system | No reply within the reply window (default 24 hours, Settings > تأكيد الطلبات). Goes to "needs action": call, resend, confirm by hand, cancel |
-| فشل الدفع الإلكتروني | system | A store order whose wallet transfer did not arrive in time. Actions: remind (sent automatically by WhatsApp after a set time when turned on, Settings > تأكيد الطلبات; otherwise by hand), switch to cash on delivery, confirm the transfer by hand, cancel |
-| إلغاء يدوي قبل الشحن | dashboard user | Asks for the reason |
-| إلغاء تلقائي قبل الشحن | system | The customer replied with the cancel number, or the merchant's auto-cancel rule closed it |
+| فشل التأكيد | system | No reply within the reply window (default 24 hours, Settings > تأكيد الطلبات). Goes to "needs action": call, resend, confirm by hand, cancel |
+| فشل التحويل | system | A store order whose wallet transfer did not arrive in time. Actions: remind (sent automatically by WhatsApp after a set time when turned on, Settings > تأكيد الطلبات; otherwise by hand), switch to cash on delivery, confirm the transfer by hand, cancel |
+| ملغي يدويًا | dashboard user | Asks for the reason |
+| ملغي تلقائيًا | system | The customer replied with the cancel number, or the merchant's auto-cancel rule closed it |
 | قيد التجهيز | dashboard user | Packing. Stock is held from confirmation |
 | تم الشحن | dashboard user (later the carrier) | Handed to a carrier: one order, or many selected orders at once from the floating action bar. Asks for the carrier and the tracking number; the amount to collect is computed |
 | تم التوصيل | dashboard user (later the carrier) | Payment status follows section 3 |

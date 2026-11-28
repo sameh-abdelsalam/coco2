@@ -1,5 +1,6 @@
 import type { FullOrder } from '@/types';
-import { AccordionFields } from '@/components/data-table';
+import { AccordionFields, StatusNote } from '@/components/data-table';
+import { deliveryStatusNote } from './order-status-notes';
 import { DETAILS_ROW } from '@/components/common/ModulePage';
 import { AccordionRow } from '@/components/data-table/accordion-row';
 import { getDeliveryAdvice } from '@/components/common/delivery-rate';
@@ -34,7 +35,10 @@ export function OrderDetailsRow({
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           {panel === 'shipping' ? (
-            <OrderActionsBar inline order={order} group="delivery" title={needsActionReason(order) ? `يحتاج إجراء: ${needsActionReason(order)}` : 'الخطوة التالية'} />
+            <div className="space-y-3">
+              <StatusNote {...deliveryStatusNote(order)} />
+              <OrderActionsBar inline order={order} group="delivery" title={needsActionReason(order) ? `يحتاج إجراء: ${needsActionReason(order)}` : 'الخطوة التالية'} />
+            </div>
           ) : panel === 'payment' ? (
             <OrderMoneyPanel order={order} compact />
           ) : panel === 'carrier' ? (

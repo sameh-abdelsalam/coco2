@@ -308,7 +308,7 @@
         "statusView": "new",
         "deliveryStatusLabel": "جديد",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -406,9 +406,9 @@
       },
       "expected": {
         "statusView": "awaiting_confirmation",
-        "deliveryStatusLabel": "قيد التأكيد التلقائي",
+        "deliveryStatusLabel": "قيد التأكيد",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -510,9 +510,9 @@
       },
       "expected": {
         "statusView": "confirmation_failed",
-        "deliveryStatusLabel": "فشل التأكيد التلقائي",
+        "deliveryStatusLabel": "فشل التأكيد",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -612,7 +612,7 @@
         "statusView": "new",
         "deliveryStatusLabel": "جديد",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -711,7 +711,7 @@
         "statusView": "new",
         "deliveryStatusLabel": "جديد",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -809,7 +809,7 @@
         "statusView": "new",
         "deliveryStatusLabel": "جديد",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -914,7 +914,7 @@
         "statusView": "new",
         "deliveryStatusLabel": "جديد",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -1012,7 +1012,7 @@
         "statusView": "new",
         "deliveryStatusLabel": "جديد",
         "paymentStatus": "awaiting_transfer",
-        "paymentStatusLabel": "في انتظار التحويل من المتجر",
+        "paymentStatusLabel": "انتظار التحويل",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "wallet",
@@ -1138,7 +1138,7 @@
         "statusView": "new",
         "deliveryStatusLabel": "جديد",
         "paymentStatus": "awaiting_confirmation",
-        "paymentStatusLabel": "جارٍ التحقق من تحويل المتجر",
+        "paymentStatusLabel": "فحص التحويل",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "wallet",
@@ -1250,15 +1250,15 @@
           {
             "at": "2026-11-25T23:04:25.658Z",
             "kind": "money",
-            "text": "فشل الدفع: لم يصل التحويل خلال 10 دقيقة"
+            "text": "فشل التحويل: لم يصل التحويل خلال 10 دقيقة"
           }
         ]
       },
       "expected": {
         "statusView": "payment_failed",
-        "deliveryStatusLabel": "فشل الدفع الإلكتروني من المتجر",
+        "deliveryStatusLabel": "فشل التحويل",
         "paymentStatus": "payment_issue",
-        "paymentStatusLabel": "فشل الدفع من المتجر",
+        "paymentStatusLabel": "فشل التحويل",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "deposit",
@@ -1275,7 +1275,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "فشل الدفع من المتجر",
+        "needsActionReason": "فشل التحويل",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -1377,15 +1377,15 @@
           {
             "at": "2026-11-25T21:34:25.658Z",
             "kind": "money",
-            "text": "فشل الدفع: رقم العملية لا يطابق أي تحويل"
+            "text": "فشل التحويل: رقم العملية لا يطابق أي تحويل"
           }
         ]
       },
       "expected": {
         "statusView": "payment_failed",
-        "deliveryStatusLabel": "فشل الدفع الإلكتروني من المتجر",
+        "deliveryStatusLabel": "فشل التحويل",
         "paymentStatus": "payment_issue",
-        "paymentStatusLabel": "فشل الدفع من المتجر",
+        "paymentStatusLabel": "فشل التحويل",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "wallet",
@@ -1402,7 +1402,7 @@
           "compensation": 0,
           "charges": 0
         },
-        "needsActionReason": "فشل الدفع من المتجر",
+        "needsActionReason": "فشل التحويل",
         "waitsForTransfer": false,
         "refundDue": 0,
         "actions": [
@@ -1518,7 +1518,7 @@
         "statusView": "confirmed_manual",
         "deliveryStatusLabel": "تم التأكيد يدويًا",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -1865,7 +1865,7 @@
         "statusView": "processing",
         "deliveryStatusLabel": "قيد التجهيز",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -1974,7 +1974,7 @@
         "statusView": "shipped",
         "deliveryStatusLabel": "تم الشحن",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -2230,7 +2230,7 @@
         "statusView": "shipped",
         "deliveryStatusLabel": "تم الشحن",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -2346,7 +2346,7 @@
         "statusView": "shipped",
         "deliveryStatusLabel": "تم الشحن",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -2459,7 +2459,7 @@
         "statusView": "confirmed_auto",
         "deliveryStatusLabel": "تم التأكيد تلقائيًا",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -2563,7 +2563,7 @@
         "statusView": "confirmed_auto",
         "deliveryStatusLabel": "تم التأكيد تلقائيًا",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -2662,9 +2662,9 @@
       },
       "expected": {
         "statusView": "cancelled_auto",
-        "deliveryStatusLabel": "إلغاء تلقائي قبل الشحن",
+        "deliveryStatusLabel": "ملغي تلقائيًا",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -2786,7 +2786,7 @@
         "statusView": "delivered",
         "deliveryStatusLabel": "تم التوصيل",
         "paymentStatus": "collected_by_courier",
-        "paymentStatusLabel": "تم التحصيل عبر المندوب",
+        "paymentStatusLabel": "حصّله المندوب",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -3050,7 +3050,7 @@
         "statusView": "delivered",
         "deliveryStatusLabel": "تم التوصيل",
         "paymentStatus": "collected_by_courier",
-        "paymentStatusLabel": "تم التحصيل عبر المندوب",
+        "paymentStatusLabel": "حصّله المندوب",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -3408,9 +3408,9 @@
       },
       "expected": {
         "statusView": "cancelled_manual",
-        "deliveryStatusLabel": "إلغاء يدوي قبل الشحن",
+        "deliveryStatusLabel": "ملغي يدويًا",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -3518,7 +3518,7 @@
       },
       "expected": {
         "statusView": "cancelled_manual",
-        "deliveryStatusLabel": "إلغاء يدوي قبل الشحن",
+        "deliveryStatusLabel": "ملغي يدويًا",
         "paymentStatus": "paid",
         "paymentStatusLabel": "مدفوع بالكامل",
         "paidAmount": 790,
@@ -3649,9 +3649,9 @@
       },
       "expected": {
         "statusView": "cancelled_manual",
-        "deliveryStatusLabel": "إلغاء يدوي قبل الشحن",
+        "deliveryStatusLabel": "ملغي يدويًا",
         "paymentStatus": "refunded",
-        "paymentStatusLabel": "تم استرداد المبلغ للعميل",
+        "paymentStatusLabel": "تم رد المبلغ",
         "paidAmount": 420,
         "moneySummary": {
           "plan": "wallet",
@@ -3758,7 +3758,7 @@
         "statusView": "delivery_refused",
         "deliveryStatusLabel": "تم الرفض",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -4178,7 +4178,7 @@
         "statusView": "full_return",
         "deliveryStatusLabel": "مرتجع كامل",
         "paymentStatus": "refunded",
-        "paymentStatusLabel": "تم استرداد المبلغ للعميل",
+        "paymentStatusLabel": "تم رد المبلغ",
         "paidAmount": 385,
         "moneySummary": {
           "plan": "wallet",
@@ -4304,7 +4304,7 @@
         "statusView": "exchanged",
         "deliveryStatusLabel": "تم الاستبدال",
         "paymentStatus": "collected_by_courier",
-        "paymentStatusLabel": "تم التحصيل عبر المندوب",
+        "paymentStatusLabel": "حصّله المندوب",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -4540,9 +4540,9 @@
       },
       "expected": {
         "statusView": "lost",
-        "deliveryStatusLabel": "شحنة مفقودة أو تالفة",
+        "deliveryStatusLabel": "مفقودة أو تالفة",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",
@@ -4668,9 +4668,9 @@
       },
       "expected": {
         "statusView": "lost",
-        "deliveryStatusLabel": "شحنة مفقودة أو تالفة",
+        "deliveryStatusLabel": "مفقودة أو تالفة",
         "paymentStatus": "unpaid",
-        "paymentStatusLabel": "الدفع عند الاستلام",
+        "paymentStatusLabel": "عند الاستلام",
         "paidAmount": 0,
         "moneySummary": {
           "plan": "cod",

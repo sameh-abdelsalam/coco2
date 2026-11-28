@@ -213,7 +213,7 @@ func (s *Store) expireTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, n
 		t := *st.order.Transfer
 		t.State, t.FailReason = "failed", fmt.Sprintf("لم يصل التحويل خلال %d دقيقة", minutes)
 		st.order.Transfer = &t
-		st.note("money", fmt.Sprintf("فشل الدفع: لم يصل التحويل خلال %d دقيقة", minutes))
+		st.note("money", fmt.Sprintf("فشل التحويل: لم يصل التحويل خلال %d دقيقة", minutes))
 		if _, err := s.finishStep(st); err != nil {
 			return err
 		}

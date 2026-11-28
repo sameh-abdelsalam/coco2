@@ -15,7 +15,7 @@ export const OrderFlowSettings: React.FC<{
 }> = ({ f, setF, sec, setSec, errors }) => (
   <div className="space-y-3">
     <SettingsCard n={1} title="التحويل على المحفظة" hint="العميل يحوّل ويكتب رقم العملية، ويتأكد الدفع تلقائيًا عندما يطابق رقم العملية والمبلغ رسالة التحويل على هاتفك.">
-      <Field label="مهلة التحويل بالدقائق" hint="إذا لم يصل التحويل خلالها يظهر «فشل الدفع» مع خطوات للتاجر." error={errors.transferTimeoutMinutes} className="max-w-xs">
+      <Field label="مهلة التحويل بالدقائق" hint="إذا لم يصل التحويل خلالها يصبح الطلب «فشل التحويل» مع خطوات للتاجر." error={errors.transferTimeoutMinutes} className="max-w-xs">
         <input value={String(f.transferTimeoutMinutes)} onChange={(e) => setF({ transferTimeoutMinutes: Number(integerDigits(e.target.value)) || 0 })} inputMode="numeric" className={inputCls} />
       </Field>
     </SettingsCard>

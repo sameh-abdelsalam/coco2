@@ -126,7 +126,7 @@ export function checkAction(o: FullOrder, id: OrderActionId): string | undefined
 
 /** Why an order waits for the merchant, or undefined. Drives the "needs action" tab and the sidebar counter. */
 export function needsActionReason(o: FullOrder): string | undefined {
-  if (o.paymentStatus === 'payment_issue') return 'فشل الدفع من المتجر'
+  if (o.paymentStatus === 'payment_issue') return 'فشل التحويل'
   if (o.deliveryStatus === 'new' && moneySummary(o).prepaidMissing === 0) {
     const c = o.confirmation?.state ?? 'manual'
     if (CONFIRMATION_NEEDS_MERCHANT.includes(c)) return CONFIRMATION_LABELS[c]
