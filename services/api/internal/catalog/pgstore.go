@@ -169,6 +169,9 @@ func (s *PGStore) CreateProduct(ctx context.Context, tid uuid.UUID, p Product) (
 		if err := insertVariants(ctx, tx, tid, p.ID, p.Variants); err != nil {
 			return err
 		}
+		if err := logEdit(ctx, tx, tid, p.ID, map[string]int{}, ReasonInitial, actorName(ctx)); err != nil {
+			return err
+		}
 		var err error
 		p, err = getProduct(ctx, tx, tid, p.ID)
 		return err
@@ -192,10 +195,17 @@ func (s *PGStore) UpdateProduct(ctx context.Context, tid uuid.UUID, id string, p
 		if tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}
+		before, err := variantStocks(ctx, tx, tid, id)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM product_variants WHERE tenant_id = $1 AND product_id = $2`, tid, id); err != nil {
 			return err
 		}
 		if err := insertVariants(ctx, tx, tid, id, p.Variants); err != nil {
+			return err
+		}
+		if err := logEdit(ctx, tx, tid, id, before, ReasonEdit, actorName(ctx)); err != nil {
 			return err
 		}
 		p, err = getProduct(ctx, tx, tid, id)

@@ -70,7 +70,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 		}
 		if itemsChanged && o.StockHeld && errs["products"] == "" {
 			// The old pieces go back first, so the new ones are checked against the full stock.
-			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items)); err != nil {
+			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber, By: actor}); err != nil {
 				return err
 			}
 			short, err := catalog.ShortagesInTx(ctx, tx, tid, stockItems(req.Items))
@@ -79,7 +79,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			}
 			if len(short) > 0 {
 				errs["products"] = "المخزون لا يكفي: " + strings.Join(short, "، ")
-			} else if err := catalog.HoldInTx(ctx, tx, tid, stockItems(req.Items)); err != nil {
+			} else if err := catalog.HoldInTx(ctx, tx, tid, stockItems(req.Items), catalog.StockRef{Reference: o.OrderNumber, By: actor}); err != nil {
 				return err
 			}
 		}
@@ -151,7 +151,7 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 			return err
 		}
 		if o.StockHeld {
-			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items)); err != nil {
+			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber + " (حذف الطلب)"}); err != nil {
 				return err
 			}
 		}

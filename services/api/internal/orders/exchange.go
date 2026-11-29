@@ -65,7 +65,7 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		StockHeld: held, Carrier: original.Carrier, CarrierLabel: original.CarrierLabel, TrackingNumber: "-", Notes: note,
 	}
 	if held {
-		if err := catalog.HoldInTx(ctx, tx, tid, stockItems(orderItems)); err != nil {
+		if err := catalog.HoldInTx(ctx, tx, tid, stockItems(orderItems), catalog.StockRef{Reference: "استبدال للطلب " + original.OrderNumber, By: actor.Name}); err != nil {
 			return FullOrder{}, err
 		}
 		o.DeliveryStatus, o.Confirmation.State = "confirmed", "confirmed"

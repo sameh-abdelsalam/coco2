@@ -45,18 +45,29 @@ func ShortagesInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockI
 }
 
 // HoldInTx takes the pieces out of stock (never below zero), same as HoldStock.
-func HoldInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem) error {
-	return moveStock(ctx, tx, tid, items, -1)
+func HoldInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem, ref ...StockRef) error {
+	return moveStock(ctx, tx, tid, items, -1, refOr(ref, ReasonOrder))
 }
 
 // ReleaseInTx puts the pieces back in stock, same as ReleaseStock.
-func ReleaseInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem) error {
-	return moveStock(ctx, tx, tid, items, 1)
+func ReleaseInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem, ref ...StockRef) error {
+	return moveStock(ctx, tx, tid, items, 1, refOr(ref, ReasonRelease))
 }
 
-func moveStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem, sign int) error {
+// refOr is the given reference, or one with the default reason.
+func refOr(ref []StockRef, reason string) StockRef {
+	if len(ref) > 0 {
+		if ref[0].Reason == "" {
+			ref[0].Reason = reason
+		}
+		return ref[0]
+	}
+	return StockRef{Reason: reason}
+}
+
+func moveStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem, sign int, ref StockRef) error {
 	for _, it := range items {
-		id, _, ok, err := lockVariant(ctx, tx, tid, it.Name, it.Variant)
+		id, before, ok, err := lockVariant(ctx, tx, tid, it.Name, it.Variant)
 		if err != nil {
 			return err
 		}
@@ -65,6 +76,11 @@ func moveStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem,
 		}
 		if _, err := tx.Exec(ctx, `UPDATE product_variants SET stock = GREATEST(stock + $3, 0)
 			WHERE tenant_id = $1 AND id::text = $2`, tid, id, sign*it.Quantity); err != nil {
+			return err
+		}
+		// The real change (never below zero), so the log matches the stock.
+		change := max(before+sign*it.Quantity, 0) - before
+		if err := logMovement(ctx, tx, tid, id, change, before, ref); err != nil {
 			return err
 		}
 	}

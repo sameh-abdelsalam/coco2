@@ -403,6 +403,12 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   and shipments, carriers, each day (CSV) and the best sellers. Sub-tabs: overview, التقارير, ad tracking
   (the real event log), shipping (carriers table). The fake figures, the fake WhatsApp send window, the
   fake waybill window and the fixed store name were deleted; buttons open the real screens.
+- Notifications center and stock (2026-11-29, migration `0035`): the bell (`NotificationsBell`, `internal/notify`)
+  lists new store orders, low stock and finished stock with an unread counter (refreshed every minute,
+  mark one or all read, each opens its record). Every stock change is logged in `stock_movements` with
+  its reason (order, release, return, edit, initial), order and member (`catalog/stock_log.go`), shown
+  on the product page (`StockMovementsStep`). The low-stock limit is Settings > الطلبات والدفع > تنبيه
+  المخزون (`orderFlow.lowStockAt`, 3 by default, 0 off).
 - Store speed (2026-11-29, goal: open in under 2.5 s on 4G): lists, carts, orders and gallery thumbnails
   load the 480 px image (`koko/images.ts` `thumb`) instead of the 1600 px one, images below the first
   screen load lazily, and the product pages are read side by side after the first. Every uploaded

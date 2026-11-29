@@ -69,7 +69,7 @@ func (s *Store) ApplyReturnCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o
 // returnPiecesToStock in engine.ts; a refused order no longer holds its pieces.
 func (s *Store) ReturnPiecesToStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, good []OrderItem, refusal bool, text string, actor Actor) error {
 	if len(good) > 0 {
-		if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(good)); err != nil {
+		if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(good), catalog.StockRef{Reason: catalog.ReasonReturn, Reference: returnRef(ctx, tx, tid, orderID), By: actor.Name}); err != nil {
 			return err
 		}
 	}
@@ -113,4 +113,11 @@ func (s *Store) CollectCaseCharge(ctx context.Context, tx pgx.Tx, tid uuid.UUID,
 // its replacement order, in both orders' logs).
 func (s *Store) AddOrderNote(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, kind, text string) error {
 	return appendHistory(ctx, tx, tid, orderID, []OrderEvent{{Kind: kind, Text: text}}, s.now())
+}
+
+// returnRef is the order number the returned pieces belong to, for the stock log.
+func returnRef(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) string {
+	var n string
+	_ = tx.QueryRow(ctx, `SELECT order_number FROM orders WHERE tenant_id = $1 AND id::text = $2`, tid, orderID).Scan(&n)
+	return n
 }

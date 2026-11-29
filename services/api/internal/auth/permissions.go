@@ -109,6 +109,7 @@ var rules = []rule{
 	ruleOf("PUT", "/integrations(/.*)?", "settings.manage"),
 	ruleOf("DELETE", "/integrations(/.*)?", "settings.manage"),
 	ruleOf("GET", "/reports(/.*)?", "reports.view"),
+	ruleOf("GET", "/stock(/.*)?", "catalog.view", "catalog.manage"),
 	ruleOf("GET", "/collections(/.*)?", "money.collections"),
 	ruleOf("POST", "/collections(/.*)?", "money.collections"),
 	ruleOf("GET", "/(returns|damaged)(/.*)?", "returns.view", "returns.manage"),

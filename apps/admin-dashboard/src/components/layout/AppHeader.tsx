@@ -1,7 +1,8 @@
 import { notify, openPage } from '@/lib/notify';
 import { pageOfNumber, parseNumber } from '@/lib/record-numbers';
 import { useState } from 'react';
-import { ArrowRight, Bell, Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
+import { NotificationsBell } from './NotificationsBell';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import type { PageMeta } from '@/lib/page-metadata';
@@ -57,12 +58,7 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
             className="motion-micro w-full h-9 pr-9 pl-3 rounded-container bg-white border border-[#C8C8C8] text-xs text-[#333333] placeholder:text-[#737373] focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58] focus:outline-none"
           />
         </div>
-        <button
-          aria-label="التنبيهات"
-          className="p-2 text-[#333333] hover:text-black bg-white hover:bg-[#EAF7F0] rounded-icon transition border border-[#A8A8A8] shadow-2xs cursor-pointer"
-        >
-          <Bell className="w-4 h-4" />
-        </button>
+        <NotificationsBell />
       </div>
     </header>
   );

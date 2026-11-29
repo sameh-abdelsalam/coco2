@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react';
+import { Step } from '@/components/common/form';
+import { DetailsTable } from '@/components/data-table';
+import { OrderLink } from '@/components/data-table/record-no';
+import { api } from '@/lib/api/client';
+
+interface Movement {
+  id: number;
+  variantName?: string;
+  change: number;
+  stockAfter: number;
+  reason: 'order' | 'release' | 'return' | 'edit' | 'initial';
+  reference?: string;
+  by?: string;
+  at: string;
+}
+
+const REASONS: Record<Movement['reason'], string> = {
+  order: 'طلب أخذ القطع',
+  release: 'عادت من طلب ملغي أو معدّل',
+  return: 'مرتجع وصل',
+  edit: 'تعديل المخزون',
+  initial: 'مخزون أول',
+};
+const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/**
+ * The product's stock movement log (owner, 2026-11-29): every piece that left or came back, why,
+ * for which order and by whom, newest first (GET /admin/stock/movements).
+ */
+export function StockMovementsStep({ productId }: { productId: string }) {
+  const [list, setList] = useState<Movement[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api<{ data: Movement[] }>('GET', `/admin/stock/movements?product=${encodeURIComponent(productId)}`)
+      .then((res) => alive && setList(res.data))
+      .catch(() => alive && setList([]));
+    return () => {
+      alive = false;
+    };
+  }, [productId]);
+  return (
+    <Step title="حركة المخزون" hint="كل قطعة خرجت أو عادت، وسببها، والطلب الذي أخذها.">
+      {list === null ? null : list.length === 0 ? (
+        <p className="text-xs text-[#737373] text-center py-4">لا توجد حركات بعد. تظهر هنا أول حركة عند أول طلب أو تعديل للمخزون.</p>
+      ) : (
+        <DetailsTable
+          headers={['الوقت', 'المتغير', 'الحركة', 'السبب', 'الطلب', 'المتاح بعدها']}
+          rows={list.map((m) => [
+            <span className="text-[#555555]">{timeFmt.format(new Date(m.at))}{m.by ? ` · ${m.by}` : ''}</span>,
+            m.variantName || 'أساسي',
+            <span className={m.change < 0 ? 'text-rose-700' : 'text-[#15803D]'} dir="ltr">{m.change > 0 ? `+${m.change}` : m.change}</span>,
+            REASONS[m.reason] ?? m.reason,
+            m.reference?.startsWith('OR-') ? <OrderLink orderNumber={m.reference} /> : m.reference || '-',
+            m.stockAfter,
+          ])}
+        />
+      )}
+    </Step>
+  );
+}

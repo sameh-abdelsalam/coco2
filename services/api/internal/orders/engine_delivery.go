@@ -22,7 +22,7 @@ func stepConfirm(s *step, in ActionInput) error {
 		return refuse("المخزون لا يكفي: %s", strings.Join(short, "، "))
 	}
 	if len(short) == 0 {
-		if err := catalog.HoldInTx(s.ctx, s.tx, s.tid, stockItems(o.Items)); err != nil {
+		if err := catalog.HoldInTx(s.ctx, s.tx, s.tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber, By: s.actor.Name}); err != nil {
 			return err
 		}
 	}
@@ -68,7 +68,7 @@ func stepProcess(s *step, _ ActionInput) error {
 		if len(short) > 0 {
 			return refuse("لا يمكن التجهيز، المخزون لا يكفي: %s", strings.Join(short, "، "))
 		}
-		if err := catalog.HoldInTx(s.ctx, s.tx, s.tid, stockItems(o.Items)); err != nil {
+		if err := catalog.HoldInTx(s.ctx, s.tx, s.tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber, By: s.actor.Name}); err != nil {
 			return err
 		}
 	}
@@ -177,7 +177,7 @@ func stepCancel(s *step, in ActionInput) error {
 	}
 	held := o.StockHeld
 	if held {
-		if err := catalog.ReleaseInTx(s.ctx, s.tx, s.tid, stockItems(o.Items)); err != nil {
+		if err := catalog.ReleaseInTx(s.ctx, s.tx, s.tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber, By: s.actor.Name}); err != nil {
 			return err
 		}
 	}

@@ -161,6 +161,8 @@ export interface OrderFlowSettings {
   rateWindowOrders?: number
   /** ...of the last this many months. */
   rateWindowMonths?: number
+  /** Stock: the bell warns when a variant's stock reaches this many pieces (0 = off). */
+  lowStockAt?: number
 }
 
 const pixel = (): PixelSetting => ({ enabled: false, id: '', serverEvents: true })
@@ -200,7 +202,7 @@ export const settingsStore = createCollection<StoreSettings>([
       eventsPrioritized: false,
     },
     confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, autoCancelHours: 0, transferReminderAuto: true, transferReminderMinutes: 5 },
-    orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12 },
+    orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },
   },
 ])
 

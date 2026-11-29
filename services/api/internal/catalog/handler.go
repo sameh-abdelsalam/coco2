@@ -158,7 +158,7 @@ func (h *Handler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "راجع الحقول المطلوبة.", errs)
 		return
 	}
-	p, err := h.store.CreateProduct(r.Context(), auth.TenantID(r), req)
+	p, err := h.store.CreateProduct(WithActor(r.Context(), actorOf(r)), auth.TenantID(r), req)
 	if err != nil {
 		writeStoreError(w, err)
 		return
@@ -176,7 +176,7 @@ func (h *Handler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "راجع الحقول المطلوبة.", errs)
 		return
 	}
-	p, err := h.store.UpdateProduct(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req)
+	p, err := h.store.UpdateProduct(WithActor(r.Context(), actorOf(r)), auth.TenantID(r), chi.URLParam(r, "id"), req)
 	if err != nil {
 		writeStoreError(w, err)
 		return

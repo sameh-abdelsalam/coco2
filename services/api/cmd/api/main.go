@@ -32,6 +32,7 @@ import (
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/mail"
 	"koko/services/api/internal/managerauth"
+	"koko/services/api/internal/notify"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/paydevices"
 	"koko/services/api/internal/paypage"
@@ -235,6 +236,8 @@ func main() {
 				themesHandler.Routes(r)
 				attentionHandler.Routes(r)
 				reportsHandler.Routes(r)
+				notify.NewHandler(pool).Routes(r)       // the bell: low stock, finished stock, store orders
+				catalog.MovementsRoute(r, catalogStore) // the stock movement log
 				settingsHandler.Routes(r)
 				payDevicesHandler.Routes(r) // koko Pay phones: register, list, revoke (owner)
 				uploadsHandler.Routes(r)    // product and category images (catalog.manage)

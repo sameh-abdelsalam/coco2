@@ -10,6 +10,7 @@ import { ProductImagesStep } from './ProductImagesStep';
 import { ProductVariantsStep } from './ProductVariantsStep';
 import { ProductStorePageStep } from './ProductStorePageStep';
 import { ProductSeoStep } from './ProductSeoStep';
+import { StockMovementsStep } from './StockMovementsStep';
 import { ProductCategoryStep } from './ProductCategoryStep';
 import { notify } from '@/lib/notify';
 
@@ -74,6 +75,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
 
       <ProductStorePageStep form={form} />
       <ProductSeoStep form={form} />
+      {editId && <StockMovementsStep productId={editId} />}
 
       <Step title="الوزن والمقاسات" hint="اختياري. يساعد شركات الشحن على حساب التكلفة بدقة.">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

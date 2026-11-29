@@ -10,6 +10,7 @@ import (
 
 	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/notify"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/money"
 )
@@ -157,6 +158,11 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			return &CheckoutError{Fields: FieldErrors(ve.Fields)}
 		}
 		if err != nil {
+			return err
+		}
+		// The bell tells the merchant about every order from the store.
+		if err := notify.AddInTx(ctx, tx, tid, notify.KindStoreOrder, "طلب جديد من المتجر: "+view.OrderNumber,
+			in.Name+"، "+cart.Totals.Total.Format(), "/orders/"+view.ID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE storefront_carts SET order_id = $3, order_number = $4, governorate = $5, area = $6,
