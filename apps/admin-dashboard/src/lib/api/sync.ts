@@ -7,7 +7,7 @@ import { loadSettings } from '@/lib/api/settings-api';
 import { refreshWhatsApp } from '@/lib/api/whatsapp-api';
 import { remoteCategories } from '@/lib/categories-store';
 import { remoteProducts } from '@/lib/products-store';
-import { customersChanged } from '@/lib/customers-store';
+import { customersChanged, fetchCustomersPage, FIRST_CUSTOMERS_PAGE_QUERY } from '@/lib/customers-store';
 import { remoteDiscounts } from '@/lib/discounts-store';
 import { remoteDamaged } from '@/lib/damaged-store';
 import { remoteReturns } from '@/lib/returns-store';
@@ -34,7 +34,9 @@ const sideData = () =>
 /** Everything the dashboard shows, loaded once after sign-in (and after the stream reconnects). The first
  * page of the orders list is read too, so the list opens full instead of empty (owner, 2026-11-29). */
 export async function loadAllData() {
-  await Promise.all([loadOrders(FIRST_ORDERS_PAGE_QUERY), loadAttention(), loadSettings(), loadRecords(remoteCategories), sideData(), refreshWhatsApp()]);
+  // The first customers page too, so the customers list opens with its rows and counters (H-9);
+  // a failure there never stops the sign-in.
+  await Promise.all([loadOrders(FIRST_ORDERS_PAGE_QUERY), fetchCustomersPage(FIRST_CUSTOMERS_PAGE_QUERY).catch(() => undefined), loadAttention(), loadSettings(), loadRecords(remoteCategories), sideData(), refreshWhatsApp()]);
 }
 
 let timer: number | undefined;

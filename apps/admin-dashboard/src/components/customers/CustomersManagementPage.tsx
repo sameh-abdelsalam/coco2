@@ -17,7 +17,7 @@ import {
 } from '@/components/data-table';
 import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { customersChanged, customersStore, deleteCustomers, fetchCustomersPage, type Customer, type CustomersPage } from '@/lib/customers-store';
+import { customersChanged, customersStore, deleteCustomers, fetchCustomersPage, cachedCustomersPage, type Customer, type CustomersPage } from '@/lib/customers-store';
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { reportFailure } from '@/lib/api/records';
 import { BLOCKED_TAB, PAGE_SIZE, TIERS, CUSTOMER_CSV_COLUMNS, getCustomerId, customerListQuery, type CustomerPanel, type CustomerTab } from './customers-list-config';
@@ -27,6 +27,7 @@ import { CustomerPreviewDialog } from './CustomerPreviewDialog';
 const CUSTOMERS_LIST: ServerList<Customer, CustomersPage> = {
   store: customersStore,
   fetchPage: fetchCustomersPage,
+  cached: cachedCustomersPage,
   changed: customersChanged,
   errorTitle: 'تعذّر تحميل العملاء',
 };

@@ -80,8 +80,21 @@ export const deleteCustomers = async (ids: string[]) => {
 export type CustomersPage = Awaited<ReturnType<typeof fetchCustomersPage>>
 
 /** Reads one page of customers (`query` from `customerListQuery`) into the cache. */
-export const fetchCustomersPage = (query: string) =>
-  fetchRecordsPage<Customer, RecordsPageAnswer<Customer> & { governorates: string[] }>(remoteCustomers, query)
+export async function fetchCustomersPage(query: string) {
+  const page = await fetchRecordsPage<Customer, RecordsPageAnswer<Customer> & { governorates: string[] }>(remoteCustomers, query)
+  pageCache.set(query, page)
+  return page
+}
+
+/**
+ * The last answer for each list query, kept for the session, so the customers list opens on it at
+ * once instead of empty counters while the server answers (third live review, H-9), like orders.
+ */
+const pageCache = new Map<string, Awaited<ReturnType<typeof fetchRecordsPage<Customer, RecordsPageAnswer<Customer> & { governorates: string[] }>>>>()
+export const cachedCustomersPage = (query: string) => pageCache.get(query) ?? null
+
+/** The customers list as it first opens (all tabs, page 1), read ahead at sign-in. */
+export const FIRST_CUSTOMERS_PAGE_QUERY = 'page=1&limit=30'
 
 /**
  * Every customer of one list tab (a tier, or "all"), page by page, read only when a file is

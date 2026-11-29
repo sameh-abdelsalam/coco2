@@ -172,7 +172,12 @@ export const DamagedManagementPage: React.FC = () => {
                       <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{d.quantity}</td>
                       <td className="py-3 px-1 align-middle whitespace-nowrap">
                         <AccordionCell open={isOpen(d.id, 'loss')} onClick={() => toggle(d.id, 'loss')} title="تفاصيل التالف">
-                          <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[#555555]')}>{money(damageLoss(d))}</span>
+                          {/* A repaired or compensated piece costs the store nothing: say why instead of a bare 0 (H-10). */}
+                          {d.status === 'repaired' || d.status === 'claimed' ? (
+                            <span className="text-[#15803D]">لا خسارة ({d.status === 'repaired' ? 'أُصلح' : 'عُوّض'})</span>
+                          ) : (
+                            <span className={cn('font-bold', damageLoss(d) ? 'text-rose-600' : 'text-[#555555]')}>{money(damageLoss(d))}</span>
+                          )}
                         </AccordionCell>
                       </td>
                       <td className="py-3 px-1.5 align-middle text-[#333333]">

@@ -111,3 +111,10 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   `stock_log_pg_test.go`. Step 11 (H-8, also F-5): the home "latest orders" took six orders from the
   browser cache; it now reads the six newest from the server (`useOrdersPage('limit=6')`).
   Next: step 12 (customers page slow).
+- 2026-11-30: steps 9-11 merged as #89. Step 12 (H-9): the server answered the customers list in
+  16-50 ms during the review; the page opened on empty counters because it kept no answer and was
+  not read ahead. It now keeps the last answer per query (`cachedCustomersPage`) and the first page
+  is read at sign-in with the orders. Step 13 (H-10): both damaged items on the live store are
+  «أُصلح», and a repaired or compensated piece is no loss, so 0 was right; the loss cell now says
+  «لا خسارة (أُصلح)» instead of a bare 0. Next: step 14 (shipping cost on the same route, refusal
+  payment label).
