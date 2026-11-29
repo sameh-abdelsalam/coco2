@@ -63,7 +63,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           <div className="inline-flex items-center gap-1">
             <a
-              href={whatsappLink(c.phone)}
+              href={whatsappLink(c.phone, `مرحبًا ${c.customerName.split(' ')[0] ?? ''}، لاحظنا أنك تركت منتجات في سلتك. هل تحتاج مساعدة لإكمال طلبك؟`)}
               target="_blank"
               rel="noreferrer"
               title="مراسلة العميل عبر واتساب"

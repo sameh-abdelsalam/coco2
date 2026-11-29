@@ -92,3 +92,13 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   now fails at the deadline like an awaiting one, with the number in the reason, and a failed
   transfer still matches by that number when the money arrives late (test
   `TestCheckingTransferFailsAfterWaitingTime`). Next: step 6 (status counters counting twice).
+- 2026-11-30: step 4 merged as #84, step 5 as #85. Monitor script copied to the server with the
+  owner's yes (old copy kept as koko-monitor.sh.bak-20261130); it ran clean. Step 6 (H-5) merged as
+  #86: an order waiting for a transfer sits only in «انتظار التحويل», so the status tabs add up to
+  «الكل». Step 7 (H-6) in #87: a cart counts as recovered by WhatsApp only after a recovery message
+  to its phone was really sent before the order; the recovered value stays the order's total.
+- 2026-11-30: step 8 (F-4): the template preview was read on the live dashboard (page text, no
+  screenshot): spaces and line breaks are right, so the joined words in the review came from the
+  tester's text reading, not the page. The abandoned cart WhatsApp button now opens with a ready
+  message. Left from F-4: a WhatsApp message log page (a feature; ask the owner). Next: step 9 (G-2,
+  server-side ad events).
