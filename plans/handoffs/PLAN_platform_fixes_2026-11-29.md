@@ -73,3 +73,12 @@ courier test account from the owner; without one, the step is built from the doc
   out for good, frees the email, keeps the row for the logs; the webhooks card already had delete.
   12: report money labels say what they hold: «صافي المبالغ المستلمة» (after refunds), «لدى شركات
   الشحن ولم يُورَّد» (before fees). Next: step 13.
+- 2026-11-29: steps 9-12 merged as #55.
+- 2026-11-29: steps 13-15 in one PR. 13: the exchange replacement picker already existed; with
+  nothing typed it now lists the same product's other variants first and its label says it can be
+  changed; a replacement paid by the returned pieces reads «مغطى برصيد الاستبدال» instead of a
+  partial transfer (`OrderMoneyPanel`). 14: server events need the platform's access token; a pixel
+  saved without one now reads «مربوط من المتصفح فقط، بلا إرسال من الخادم»; the weekly report card no
+  longer promises an automatic report. Store images (G-1): products without a photo, a store theme
+  matter, left with the theme work. 15: the domain field explains DNS, the certificate and the 301
+  before saving (the DNS record and 301 note already showed after saving). Next: step 16.

@@ -19,6 +19,7 @@ function PlatformRow({
   name,
   hint,
   connected,
+  browserOnly = false,
   open,
   onToggle,
   withChevron = true,
@@ -28,6 +29,8 @@ function PlatformRow({
   name: string;
   hint: React.ReactNode;
   connected: boolean;
+  /** Pixel saved without its access token: the browser sends, the server does not (review G-2). */
+  browserOnly?: boolean;
   open: boolean;
   onToggle: () => void;
   withChevron?: boolean;
@@ -46,7 +49,7 @@ function PlatformRow({
           <span className="block text-sm font-bold text-[#333333]">{name}</span>
           <span className="block text-[11px] text-[#737373] mt-0.5 leading-relaxed">{hint}</span>
         </span>
-        <StatusPill ok={connected} okText="مربوط" badText="غير مربوط" />
+        <StatusPill ok={connected} okText={browserOnly ? "مربوط من المتصفح فقط، بلا إرسال من الخادم" : "مربوط"} badText="غير مربوط" />
         {withChevron && (
           <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />
         )}
@@ -111,7 +114,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
           const v = t[p.key];
           const isGoogle = p.key === 'google';
           return (
-            <PlatformRow key={p.key} icon={p.icon} name={p.name} hint={p.hint} connected={isConnected(v)} open={openRow === p.key} onToggle={() => toggle(p.key)}>
+            <PlatformRow key={p.key} icon={p.icon} name={p.name} hint={p.hint} connected={isConnected(v)} browserOnly={isConnected(v) && !v.tokenSaved && !v.token} open={openRow === p.key} onToggle={() => toggle(p.key)}>
               <Switch checked={v.enabled} onChange={(on) => setPixel(p.key, { enabled: on })} label="تفعيل التتبع لهذه المنصة" className={switchBox} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Field label={isGoogle ? 'معرّف القياس في Analytics 4' : 'معرّف البكسل (Pixel ID)'} error={errors['tracking-' + p.key]}>

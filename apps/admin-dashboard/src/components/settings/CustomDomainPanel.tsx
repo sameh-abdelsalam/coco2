@@ -58,7 +58,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
   const StatusIcon = status?.icon;
   return (
     <div className="space-y-3">
-      <Field label="النطاق" hint="اكتب النطاق دون https، مثل shop.example.com أو example.com.">
+      <Field label="النطاق" hint="اكتب النطاق دون https، مثل shop.example.com أو example.com. بعد الحفظ يظهر سجل DNS الذي تضيفه عند مزوّد النطاق، ثم تُصدر شهادة الأمان تلقائيًا، وتنتقل روابط المتجر القديمة إلى النطاق بتحويل دائم (301).">
         <div className="flex flex-col sm:flex-row gap-2">
           <input value={value} onChange={(e) => setValue(e.target.value.toLowerCase().trim())} dir="ltr" placeholder="shop.example.com" className={cn(inputCls, 'text-right font-mono max-w-md')} />
           <button

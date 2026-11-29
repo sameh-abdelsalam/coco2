@@ -8,6 +8,13 @@ import type { FullOrder } from '@/types';
 import { OrderActionsBar } from './actions/OrderActionsBar';
 
 const PLAN_LABELS = { cod: 'الدفع عند الاستلام', wallet: 'تحويل كامل على المحفظة', deposit: 'دفع جزئي بالتحويل والباقي عند الاستلام' };
+
+/** An exchange's replacement order is paid by the returned pieces' credit, not a transfer (review G-10). */
+function planLabel(order: FullOrder, plan: keyof typeof PLAN_LABELS) {
+  const credit = (order.ledger ?? []).filter((e) => e.kind === 'credit').reduce((s, e) => s + e.amount, 0);
+  if (plan !== 'deposit' || credit <= 0) return PLAN_LABELS[plan];
+  return credit >= order.total ? 'مغطى برصيد الاستبدال، ولا يوجد مبلغ مطلوب' : 'رصيد الاستبدال، والباقي عند الاستلام';
+}
 const when = (iso: string) => new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** The order's money: plan, what came in and went out (from the ledger), what is still due, and the money actions. */
@@ -19,7 +26,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
     <div className="space-y-3">
       <AccordionFields
         fields={[
-          { label: 'طريقة الدفع', value: PLAN_LABELS[m.plan] },
+          { label: 'طريقة الدفع', value: planLabel(order, m.plan) },
           { label: 'إجمالي الطلب', value: formatMoney(order.total) },
           { label: m.plan === 'deposit' ? 'الدفع الجزئي المطلوب' : 'المطلوب تحويله', value: m.prepaidRequired ? formatMoney(m.prepaidRequired) : undefined },
           { label: 'وصل من العميل', value: formatMoney(m.transferred + m.collected) },

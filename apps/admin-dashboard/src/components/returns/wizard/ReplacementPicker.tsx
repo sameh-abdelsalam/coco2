@@ -16,7 +16,11 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
     [products],
   );
   const q = query.trim();
-  const results = (q ? options.filter((o) => `${o.name} ${o.variant}`.includes(q)) : options).slice(0, 8);
+  // With nothing typed, the other sizes and colors of the same product come first (review G-10:
+  // an exchange is most often the same piece in another variant).
+  const current = value.split(' - ')[0];
+  const sameFirst = [...options.filter((o) => o.name === current), ...options.filter((o) => o.name !== current)];
+  const results = (q ? options.filter((o) => `${o.name} ${o.variant}`.includes(q)) : sameFirst).slice(0, 12);
   return (
     <div className="relative flex-1">
       <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#737373]" />
