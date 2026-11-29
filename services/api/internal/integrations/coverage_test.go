@@ -47,3 +47,24 @@ func TestOneMethodPerGovernorate(t *testing.T) {
 		t.Fatal("a governorate without a price must not count")
 	}
 }
+
+// Two methods sharing a governorate from before the rule: the one serving it today (older number)
+// can still be saved, only the newer one is asked to stop it (third live review, H-12).
+func TestOldOverlapDoesNotBlockTheServingMethod(t *testing.T) {
+	a := company("co_a", "SH-102", "سريع", map[string]int64{"الجيزة": 6000})
+	b := company("co_b", "SH-101", "الأمان", map[string]int64{"الجيزة": 5000})
+	apps := []Integration{a, b}
+	if taken := Conflicts(apps, b); len(taken) != 0 {
+		t.Fatalf("the serving method must save, got %v", taken)
+	}
+	if taken := Conflicts(apps, a); taken["الجيزة"] != "الأمان" {
+		t.Fatalf("the newer method must be asked to stop it, got %v", taken)
+	}
+	// The older method still cannot take a governorate the newer one serves alone.
+	grab := b
+	grab.Settings.Rates = map[string]GovernorateRate{"الجيزة": b.Settings.Rates["الجيزة"], "القاهرة": a.Settings.Rates["الجيزة"]}
+	apps2 := []Integration{company("co_a", "SH-102", "سريع", map[string]int64{"القاهرة": 6000}), b}
+	if taken := Conflicts(apps2, grab); taken["القاهرة"] != "سريع" {
+		t.Fatalf("a new governorate served elsewhere must be refused, got %v", taken)
+	}
+}

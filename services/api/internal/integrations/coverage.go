@@ -56,14 +56,31 @@ func ServingMethod(apps []Integration, governorate string) *Integration {
 
 // Conflicts lists, for each governorate the candidate serves, the name of another method that
 // already serves it. An empty map means the candidate can be saved.
+//
+// A governorate two methods already shared before the rule stays with the method that serves it
+// today (the older SH number): saving that method is allowed, and only the newer one is asked to
+// stop it. Before, each blocked the other and neither could be saved (third live review, H-12).
+// A governorate the candidate does not serve yet is refused when any other method serves it.
 func Conflicts(apps []Integration, candidate Integration) map[string]string {
 	out := map[string]string{}
+	var saved *Integration
+	for i := range apps {
+		if apps[i].ID == candidate.ID {
+			saved = &apps[i]
+		}
+	}
 	for gov := range candidate.Settings.Rates {
 		if !Serves(candidate, gov) {
 			continue
 		}
+		before := true
 		for _, a := range numberOrder(apps) {
-			if a.ID != candidate.ID && Serves(*a, gov) {
+			if a.ID == candidate.ID {
+				before = false
+				continue
+			}
+			keeps := !before && saved != nil && Serves(*saved, gov)
+			if !keeps && Serves(*a, gov) {
 				out[gov] = a.Name
 				break
 			}

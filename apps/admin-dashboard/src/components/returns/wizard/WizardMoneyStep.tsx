@@ -23,7 +23,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="تكلفة الشحن على المتجر" hint={s.methodName ? `من أسعار ${s.methodName}.` : 'لا توجد طريقة شحن افتراضية بأسعار.'}>
+        <Field label="تكلفة الشحن على المتجر" hint={s.methodName ? `من ${w.type === 'exchange' ? 'سعر الاستبدال' : 'سعر المرتجع'} في أسعار ${s.methodName} لهذه المحافظة.` : 'لا توجد طريقة شحن افتراضية بأسعار.'}>
           <MoneyInput value={w.shippingCost} onChange={w.setShippingCost} label="تكلفة الشحن" placeholder={String(s.cost)} />
         </Field>
         <Field label={w.type === 'exchange' ? 'مستحق للعميل من فرق السعر' : 'دفعه العميل في القطع الراجعة'} hint={w.type === 'exchange' ? 'يُحسب من فرق سعر البديل.' : 'محسوب من حساب الطلب.'}>

@@ -118,3 +118,12 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   «أُصلح», and a repaired or compensated piece is no loss, so 0 was right; the loss cell now says
   «لا خسارة (أُصلح)» instead of a bare 0. Next: step 14 (shipping cost on the same route, refusal
   payment label).
+- 2026-11-30: steps 12-13 merged as #90. Step 14 (H-11): the case window summary showed «غير مدفوع»
+  for any order not fully paid; it now shows the order's real payment status (e.g. «مدفوع جزئيًا»).
+  Exchange (65) and return (24) shipping differ because they are two different prices the merchant
+  set per governorate; the shipping hint now names which price is used. Step 15 (H-12): adding a
+  courier failed because 5 governorates were on in two methods (from before the one-method rule)
+  and each page blocked the other. Now the method serving them today (older SH number, as the store
+  picks) saves normally and only the newer one is asked to stop them, in the dashboard
+  (`servedElsewhere`) and the server (`Conflicts`, test `TestOldOverlapDoesNotBlockTheServingMethod`).
+  Next: step 16 (bulk print count and loading).

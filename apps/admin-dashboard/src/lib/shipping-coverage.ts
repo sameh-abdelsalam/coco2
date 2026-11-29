@@ -22,10 +22,20 @@ const byNumber = (apps: Integration[]) =>
 /** For each governorate another enabled method serves, that method's name (excluding `exceptId`). */
 export function servedElsewhere(apps: Integration[], exceptId: string): Record<string, string> {
   const out: Record<string, string> = {};
+  const self = apps.find((a) => a.id === exceptId);
+  // Two methods sharing a governorate from before the rule used to block each other, so saving
+  // either one failed (third live review, H-12). Now the method that serves it today (the older SH
+  // number, as the store picks) keeps it, and only the newer one is asked to stop it. A governorate
+  // this method does not serve yet is still refused when any other method serves it.
+  let before = true;
   for (const a of byNumber(apps)) {
-    if (a.id === exceptId) continue;
+    if (a.id === exceptId) {
+      before = false;
+      continue;
+    }
     for (const gov of Object.keys(a.settings.rates ?? {})) {
-      if (!out[gov] && servesGovernorate(a, gov)) out[gov] = a.name;
+      const keeps = !before && !!self && servesGovernorate(self, gov);
+      if (!out[gov] && !keeps && servesGovernorate(a, gov)) out[gov] = a.name;
     }
   }
   return out;

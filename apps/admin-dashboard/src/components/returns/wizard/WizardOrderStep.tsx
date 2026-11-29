@@ -3,7 +3,7 @@ import { useOrderSearch } from '@/components/orders/use-order-search';
 import { Search } from 'lucide-react';
 import { cn } from 'cn';
 import { FieldError, inputCls } from '@/components/common/form';
-import { isPaymentReceived } from '@/lib/payment-status';
+import { getPaymentStatus } from '@/lib/payment-status';
 import { formatMoney } from '@/lib/money';
 import type { ReturnWizard } from './use-return-wizard';
 
@@ -15,7 +15,8 @@ export function OrderSummary({ w }: { w: ReturnWizard }) {
     ['رقم الطلب', order?.orderNumber ?? existing?.orderNumber],
     ['العميل', order?.customerName ?? existing?.customerName],
     ['المحافظة', w.governorate || 'غير محددة'],
-    ['الدفع', order ? (isPaymentReceived(order.paymentStatus) ? 'مدفوع' : 'غير مدفوع') : '-'],
+    // The order's real payment status (a partly paid order is not «غير مدفوع»; third live review, H-11).
+    ['الدفع', order ? getPaymentStatus(order.paymentStatus).label : '-'],
   ];
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3">
