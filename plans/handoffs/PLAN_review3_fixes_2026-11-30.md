@@ -102,3 +102,12 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   tester's text reading, not the page. The abandoned cart WhatsApp button now opens with a ready
   message. Left from F-4: a WhatsApp message log page (a feature; ask the owner). Next: step 9 (G-2,
   server-side ad events).
+- 2026-11-30: step 7 merged as #87, step 8 as #88. Step 9 (G-2): the live data shows ad_events
+  empty because the test store has server sending off (`tracking.serverSide = false`) and no Meta
+  access token, so nothing is wrong in the sending; the home events card said "after the first
+  visit", it now says server sending is off and where to turn it on. Step 10 (H-7): a product save
+  re-made its variants, and a variant sent with a made-up id got a new id, so its whole stock showed
+  as an edit; `keepVariantIDs` keeps the existing id (same name, or the only one), test in
+  `stock_log_pg_test.go`. Step 11 (H-8, also F-5): the home "latest orders" took six orders from the
+  browser cache; it now reads the six newest from the server (`useOrdersPage('limit=6')`).
+  Next: step 12 (customers page slow).

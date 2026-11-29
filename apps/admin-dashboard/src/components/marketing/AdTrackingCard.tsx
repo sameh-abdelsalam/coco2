@@ -84,7 +84,11 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
         </div>
       </div>
       {log.events.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center">{log.loaded ? 'لم تُرسل أحداث بعد. تظهر هنا بعد أول زيارة أو طلب من المتجر.' : 'جارٍ تحميل السجل...'}</p>
+        <p className="text-xs text-[#737373] text-center">{!log.loaded
+            ? 'جارٍ تحميل السجل...'
+            : !t?.serverSide
+              ? 'الإرسال من المنصة متوقف، فلا تُرسل الأحداث من الخادم. فعّله من الإعدادات > التتبع لتصل الأحداث.'
+              : 'لم تُرسل أحداث بعد. تظهر هنا بعد أول زيارة أو طلب من المتجر.'}</p>
       ) : (
         <DetailsTable
           headers={['الحدث', 'المنصة', 'الطلب', 'الوقت', 'النتيجة']}

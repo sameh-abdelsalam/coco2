@@ -54,6 +54,17 @@ func TestStockLogAndLowStock(t *testing.T) {
 	if len(list) != 5 || list[0].Reason != ReasonRelease || list[0].StockAfter != 1 || list[1].Change != -2 || list[1].StockAfter != 0 || list[4].Reason != ReasonInitial || list[4].Change != 5 {
 		t.Fatalf("movements: %+v", list)
 	}
+	// Saving the product without touching the stock (only the draft status) logs nothing, even when
+	// its one variant comes with a made-up id (third live review, H-7).
+	edit := p
+	edit.Status = "draft"
+	edit.Variants = []ProductVariant{{ID: "v1", Name: "أساسي", Price: 50000, Stock: 1}}
+	if _, err := s.UpdateProduct(WithActor(ctx, "المالك"), tid, p.ID, edit); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := s.Movements(ctx, tid, p.ID, 50); len(again) != 5 {
+		t.Fatalf("a save without a stock change logged a movement: %+v", again[0])
+	}
 	var low, out int
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT COUNT(*) FILTER (WHERE kind = 'low_stock'), COUNT(*) FILTER (WHERE kind = 'out_of_stock') FROM notifications WHERE tenant_id = $1`, tid).Scan(&low, &out)

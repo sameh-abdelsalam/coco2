@@ -6,7 +6,7 @@ import { LiveOrdersFeed } from '@/components/dashboard/LiveOrdersFeed';
 import { AdTrackingCard } from '@/components/marketing/AdTrackingCard';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useCollection } from '@/lib/collection';
-import { ordersStore } from '@/lib/orders-store';
+import { useOrdersPage } from '@/components/orders/use-orders-page';
 import { settingsStore } from '@/lib/settings-store';
 import { useOverview } from '@/lib/api/reports-api';
 import { toLiveOrder } from '@/components/orders/orders-list-config';
@@ -34,8 +34,10 @@ function OverviewTab() {
   const navigate = useNavigate();
   const period = useReportPeriod('last_30_days');
   const { data, error } = useOverview(period.from, period.to);
-  const [allOrders] = useCollection(ordersStore);
-  const orders = allOrders.slice(0, 6).map(toLiveOrder);
+  // The six newest orders as the server has them now (newest first, live names and statuses), not
+  // whatever the cache holds (third live review, F-5 and H-8).
+  const { rows } = useOrdersPage('limit=6', '');
+  const orders = rows.map(toLiveOrder);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">{period.picker}</div>

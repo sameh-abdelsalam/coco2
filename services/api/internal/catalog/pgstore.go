@@ -199,6 +199,9 @@ func (s *PGStore) UpdateProduct(ctx context.Context, tid uuid.UUID, id string, p
 		if err != nil {
 			return err
 		}
+		if err := keepVariantIDs(ctx, tx, tid, id, p.Variants); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM product_variants WHERE tenant_id = $1 AND product_id = $2`, tid, id); err != nil {
 			return err
 		}
@@ -314,6 +317,52 @@ func loadVariants(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID strin
 		out[pid] = append(out[pid], v)
 	}
 	return out, rows.Err()
+}
+
+// keepVariantIDs gives a saved variant without a known id (a product without choices sends its one
+// variant with a made-up id) the id it already has: the same name, or the only one on both sides.
+// Without it every save made a new variant, and the stock log showed its whole stock as an edit
+// (third live review, H-7: a draft toggle logged +10).
+func keepVariantIDs(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID string, variants []ProductVariant) error {
+	rows, err := tx.Query(ctx, `SELECT id::text, name FROM product_variants WHERE tenant_id = $1 AND product_id::text = $2 ORDER BY position`, tid, productID)
+	if err != nil {
+		return err
+	}
+	type old struct{ id, name string }
+	var olds []old
+	known := map[string]bool{}
+	for rows.Next() {
+		var o old
+		if err := rows.Scan(&o.id, &o.name); err != nil {
+			rows.Close()
+			return err
+		}
+		olds = append(olds, o)
+		known[o.id] = true
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	used := map[string]bool{}
+	for i := range variants {
+		if known[variants[i].ID] {
+			used[variants[i].ID] = true
+		}
+	}
+	for i := range variants {
+		v := &variants[i]
+		if known[v.ID] {
+			continue
+		}
+		for _, o := range olds {
+			if !used[o.id] && (o.name == v.Name || (len(olds) == 1 && len(variants) == 1)) {
+				v.ID, used[o.id] = o.id, true
+				break
+			}
+		}
+	}
+	return nil
 }
 
 func insertVariants(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID string, variants []ProductVariant) error {
