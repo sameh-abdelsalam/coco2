@@ -97,3 +97,10 @@ courier test account from the owner; without one, the step is built from the doc
   `POST /admin/carriers/{id}/statement` (CSV statement settles matching COD rows); the shipping page
   shows `CarrierConnectionsCard` only when a company is registered (none yet). Left for each company:
   shipment create from an order, webhook receiver, poller. Next: step 17 Bosta.
+- 2026-11-29: 16b merged as #58. Step 17 (Bosta) part 1 in one PR: `carriers/bosta` adapter from
+  Bosta's official OpenAPI only (check `/users/fullData`, create `/deliveries?apiVersion=1` with
+  `uniqueBusinessReference` = order number, view, terminate, mass AWB PDF, webhook parsing; the 9
+  documented state codes, final states read by name). Registered in the API: the owner asked
+  (2026-11-29) to show it to merchants on production for a live trial. Open [VERIFY]: staging host,
+  webhook signing, state codes after 47, the AWB answer shape, city/district ids. Next: create a
+  Bosta shipment from an order (route + order page button), city/district mapping, webhook receiver.

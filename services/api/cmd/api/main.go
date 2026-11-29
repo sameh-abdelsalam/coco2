@@ -22,6 +22,7 @@ import (
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/carts"
 	"koko/services/api/internal/carriers"
+	"koko/services/api/internal/carriers/bosta"
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/collections"
 	"koko/services/api/internal/config"
@@ -146,7 +147,8 @@ func main() {
 		log.Error("carriers setup failed", "error", err)
 		os.Exit(1)
 	}
-	carriersHandler := carriers.NewHandler(pool, carriers.NewRegistry(), carriers.NewStore(pool, carrierSealer))
+	// Bosta is shown to merchants for the owner's live trial (owner, 2026-11-29).
+	carriersHandler := carriers.NewHandler(pool, carriers.NewRegistry(bosta.New()), carriers.NewStore(pool, carrierSealer))
 	domainsHandler := domains.NewHandler(domainStore, cfg.StoreHost)
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
 	themeDesigns := themes.NewDesigns(pool)
