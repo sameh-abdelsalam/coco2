@@ -131,3 +131,9 @@ courier test account from the owner; without one, the step is built from the doc
   read through `?tracking_number=`, PDF waybills one per page, 17 statuses, no API cancel, COD cap
   10,000). `carriers/all.Registry()` is the one list for the API and the worker. Shown to merchants
   for the owner's trial. Next: Mylerz (REF 2.3, docs behind account manager), J&T, Aramex.
+- 2026-11-29: ShipBlu merged as #63 (deploys after #57 to #62 checked: all success; the new tables
+  and `users.removed_at` exist in production; `/api/v1/admin/carriers` and the hook route answer).
+  Step 19 Mylerz in one PR: `carriers/mylerz` from integration.mylerz.net/Help (AddOrders with
+  `Packages[].BarCode`, GetPackageStatus, CancelPackage with `IsChanged`, GetAWB base64 PDF); the
+  host, username, password and warehouse are connect fields from the account manager; polling only.
+  Open [VERIFY]: the token path/form, status names, city/zone codes. Next: Aramex (REF 2.5), J&T.
