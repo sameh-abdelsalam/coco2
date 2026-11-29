@@ -1,0 +1,50 @@
+package seo
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/testdb"
+)
+
+// A store's sitemap lists its home, products page, published categories and published products only.
+func TestStorePages(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "seo-"+suffix, "المالك", "seo-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pages []urlEntry
+	err = db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO categories (tenant_id, name, slug) VALUES ($1, 'ساعات', 'watches'), ($1, 'مخفي', 'hidden')`, u.TenantID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE categories SET status = 'hidden' WHERE tenant_id = $1 AND slug = 'hidden'`, u.TenantID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO products (tenant_id, name, code, status) VALUES ($1, 'ساعة', 'W1', 'published'), ($1, 'مسودة', 'W2', 'draft')`, u.TenantID); err != nil {
+			return err
+		}
+		pages, err = StorePages(ctx, tx, u.TenantID, "https://hala.com")
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var locs []string
+	for _, p := range pages {
+		locs = append(locs, p.Loc)
+	}
+	all := strings.Join(locs, " ")
+	if len(pages) != 4 || !strings.Contains(all, "https://hala.com/category/watches") || strings.Contains(all, "hidden") || !strings.Contains(all, "https://hala.com/product/") {
+		t.Fatalf("pages: %v", locs)
+	}
+}

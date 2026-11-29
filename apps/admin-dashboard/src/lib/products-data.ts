@@ -24,6 +24,9 @@ export interface ProductFeature {
 
 /** Optional content shown on the product page in the store. */
 export interface ProductStorePage {
+  /** What Google shows for the product; empty uses the name and the short description. */
+  seoTitle?: string
+  seoDescription?: string
   subtitle?: string
   shortDescription?: string
   keywords?: string[]

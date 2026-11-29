@@ -29,6 +29,7 @@ import { SplashScreen } from './components/SplashScreen';
 import { useDesktopSmoothScroll, forceScrollToTop } from './utils/useSmoothScroll';
 import { appPath, routePath } from './koko/paths';
 import { storePageTitle, type StoreView } from './koko/page-title';
+import { applyPageSeo } from './koko/seo';
 
 type ViewMode = StoreView;
 
@@ -159,6 +160,8 @@ export default function App() {
   // The browser tab names the open page and the store.
   useEffect(() => {
     document.title = storePageTitle(viewMode, selectedProductId, selectedCategoryId);
+    // Description, canonical address, link preview and structured data for search engines.
+    applyPageSeo(viewMode, selectedProductId, selectedCategoryId, window.location.origin + appPath('/'));
   }, [viewMode, selectedProductId, selectedCategoryId]);
 
   // Instant scroll to top on view changes (ONLY for non-home page transitions)

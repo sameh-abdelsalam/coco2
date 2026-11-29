@@ -82,6 +82,9 @@ export interface ApiVariant {
 }
 
 export interface ApiStorePage {
+  /** What Google shows for the product; empty uses the name and the short description. */
+  seoTitle?: string;
+  seoDescription?: string;
   subtitle?: string;
   shortDescription?: string;
   keywords?: string[];

@@ -48,6 +48,8 @@ export function useProductForm(editId?: string) {
 
   const [subtitle, setSubtitle] = useState(sp?.subtitle ?? '');
   const [shortDescription, setShortDescription] = useState(sp?.shortDescription ?? '');
+  const [seoTitle, setSeoTitle] = useState(sp?.seoTitle ?? '');
+  const [seoDescription, setSeoDescription] = useState(sp?.seoDescription ?? '');
   const [keywords, setKeywords] = useState(sp?.keywords?.join('، ') ?? '');
   const features = useRows<FeatureDraft>(
     () => ({ key: rowKey(), icon: 'sparkles', title: '', text: '' }),
@@ -92,6 +94,8 @@ export function useProductForm(editId?: string) {
       single,
       subtitle,
       shortDescription,
+      seoTitle,
+      seoDescription,
       keywords,
       features: features.rows,
       reasons: reasons.rows,
@@ -115,6 +119,7 @@ export function useProductForm(editId?: string) {
     images, setImages,
     hasVariants, setHasVariants, mains, setMains, updateMain, updateSub, single, setSingle,
     subtitle, setSubtitle, shortDescription, setShortDescription, keywords, setKeywords,
+    seoTitle, setSeoTitle, seoDescription, setSeoDescription,
     features, reasons, faq,
     shippingPolicy, setShippingPolicy, returnPolicy, setReturnPolicy,
     dims, setDims,

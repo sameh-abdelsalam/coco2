@@ -96,6 +96,8 @@ export interface ProductFormValues {
   subtitle: string;
   shortDescription: string;
   keywords: string;
+  seoTitle: string;
+  seoDescription: string;
   features: FeatureDraft[];
   reasons: ReasonDraft[];
   faq: FaqDraft[];
@@ -176,6 +178,8 @@ export const buildProduct = (id: string, v: ProductFormValues): Product => {
     storePage: {
       subtitle: v.subtitle.trim() || undefined,
       shortDescription: v.shortDescription.trim() || undefined,
+      seoTitle: v.seoTitle.trim() || undefined,
+      seoDescription: v.seoDescription.trim() || undefined,
       keywords: v.keywords.split(/[,،]/).map((k) => k.trim()).filter(Boolean),
       features: v.features.filter((f) => f.title.trim()).map(({ icon, title, text }) => ({ icon, title: title.trim(), text: text.trim() })),
       reasons: v.reasons.map((r) => r.text.trim()).filter(Boolean),

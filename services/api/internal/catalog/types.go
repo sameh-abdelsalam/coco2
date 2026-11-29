@@ -40,6 +40,9 @@ type ProductFAQ struct {
 }
 
 type ProductStorePage struct {
+	// What Google shows for the product (owner, 2026-11-29); empty uses the name and the short description.
+	SeoTitle         string           `json:"seoTitle,omitempty"`
+	SeoDescription   string           `json:"seoDescription,omitempty"`
 	Subtitle         string           `json:"subtitle,omitempty"`
 	ShortDescription string           `json:"shortDescription,omitempty"`
 	Keywords         []string         `json:"keywords,omitempty"`

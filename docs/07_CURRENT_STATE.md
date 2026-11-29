@@ -390,6 +390,12 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   Old addresses move (2026-11-29): once a domain is active, every `kokoorders.online/store/<slug>/...` page answers a
   permanent 301 to the same page on the domain (`internal/domains/gate.go`, nginx `@store_page`), so a store keeps its
   Google ranking when it moves.
+- Store SEO (2026-11-29): robots.txt and sitemap.xml for every store on its own domain and at
+  `kokoorders.online/store/<slug>/sitemap.xml`, with a sitemap index at `kokoorders.online/sitemap.xml`
+  (`internal/seo`, published categories and products only; cart, checkout and tracking kept out). Each
+  product has "الظهور في جوجل" (`ProductSeoStep`: title, description, a preview of the result). Every
+  store page sets its description, canonical address, link preview tags and structured data (Product
+  with its offer and stock, BreadcrumbList, OnlineStore) in `apps/storefront/src/koko/seo.ts`.
 - The products table does not show draft or published.
 - Themes core (2026-11-28, `internal/themes`): the theme contract (every identifier, served at
   `/api/v1/themes/spec`), Liquid rendered on the server (open-source `osteele/liquid`, with the

@@ -200,7 +200,15 @@ server {
     location ^~ /store/assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/koko-headers.conf; }
     # Store pages ask the API first (internal/domains/gate.go): a store with an active domain answers a
     # permanent 301 to the same page on its domain (keeps its Google ranking); others get index.html.
-    location ^~ /store/ { try_files $uri @store_page; include /etc/nginx/snippets/koko-headers.conf; }
+    location ^~ /store/ {
+        # Each store's sitemap at /store/<slug>/sitemap.xml (internal/seo).
+        location ~ ^/store/[a-z0-9-]+/sitemap.xml$ { rewrite ^ /seo/sitemap.xml break; proxy_pass http://koko_api; proxy_set_header Host $host; proxy_set_header X-Original-URI $request_uri; }
+        try_files $uri @store_page;
+        include /etc/nginx/snippets/koko-headers.conf;
+    }
+    # robots.txt and the sitemap index of the stores (internal/seo).
+    location = /robots.txt { rewrite ^ /seo/robots.txt break; proxy_pass http://koko_api; proxy_set_header Host $host; }
+    location = /sitemap.xml { rewrite ^ /seo/sitemap.xml break; proxy_pass http://koko_api; proxy_set_header Host $host; proxy_set_header X-Original-URI $request_uri; }
     location @store_page {
         rewrite ^ /store-gate break;
         proxy_pass http://koko_api;
@@ -248,6 +256,8 @@ server {
     include /etc/nginx/snippets/koko-api.conf;
     root /var/www/koko/web;
     location ^~ /store/assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/koko-headers.conf; }
+    location = /robots.txt { rewrite ^ /seo/robots.txt break; proxy_pass http://koko_api; proxy_set_header Host $host; }
+    location = /sitemap.xml { rewrite ^ /seo/sitemap.xml break; proxy_pass http://koko_api; proxy_set_header Host $host; proxy_set_header X-Original-URI $request_uri; }
     location ^~ /store/ { try_files $uri =404; include /etc/nginx/snippets/koko-headers.conf; }
     location / { try_files /store/index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
 }
