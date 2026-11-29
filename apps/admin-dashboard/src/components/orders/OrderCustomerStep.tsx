@@ -33,12 +33,12 @@ export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, o
             onChange={(e) => c.changePhone(e.target.value)}
             inputMode="tel"
             dir="ltr"
-            placeholder="01012345678"
+            placeholder="مثال: 01012345678"
             className={cn(inputCls, 'text-right')}
           />
         </Field>
         <Field label="اسم العميل" error={errors.name}>
-          <input value={c.name} onChange={(e) => c.setName(e.target.value)} placeholder="محمد أحمد" className={inputCls} />
+          <input value={c.name} onChange={(e) => c.setName(e.target.value)} placeholder="مثال: محمد أحمد" className={inputCls} />
         </Field>
       </div>
 

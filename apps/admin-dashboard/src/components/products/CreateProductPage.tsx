@@ -43,7 +43,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
       <Step n={1} title="بيانات المنتج" hint="الاسم والكود والوصف.">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field error={errors.name} label="اسم المنتج">
-            <input value={form.name} onChange={(e) => form.setName(e.target.value)} placeholder="قميص قطن أكسفورد" className={inputCls} />
+            <input value={form.name} onChange={(e) => form.setName(e.target.value)} placeholder="مثال: قميص قطن أكسفورد" className={inputCls} />
           </Field>
           <Field error={errors.code} label="كود المنتج (SKU)" hint="يُنشأ تلقائيًا، ويمكنك كتابة الكود الخاص بك بدلًا منه.">
             <div className="flex gap-2">

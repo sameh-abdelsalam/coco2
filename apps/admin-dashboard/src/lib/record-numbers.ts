@@ -67,8 +67,11 @@ export const orderPageOf = (orderNumber: string) => {
 
 
 
-/** The search a page opens with: ?q= in the address (a number opened from another page). */
-export const urlSearch = () => new URLSearchParams(window.location.search).get('q') ?? '';
+/** The search a page opens with: ?q= (or ?search=) in the address, e.g. a number opened from another page. */
+export const urlSearch = () => {
+  const p = new URLSearchParams(window.location.search);
+  return p.get('q') ?? p.get('search') ?? '';
+};
 
 /** Whether a record's number fits what was typed (the lists search by number too). */
 export const numberMatches = (number: string | undefined, q: string) => !!number && number.toLowerCase().includes(q.toLowerCase());

@@ -59,7 +59,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
       <Step n={1} title="بيانات الفئة" hint="الاسم الذي يراه عملاؤك، والرابط في المتجر، ووصف اختياري.">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field error={errors.name} label="اسم الفئة">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="ملابس رياضية" className={inputCls} />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: ملابس رياضية" className={inputCls} />
           </Field>
           <Field label="الرابط في المتجر" hint="حروف إنجليزية وأرقام فقط. إذا تركته فارغًا يُنشأ تلقائيًا.">
             <input

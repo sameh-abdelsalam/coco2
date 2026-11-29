@@ -85,7 +85,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
                   onChange={(e) => setAccounts((prev) => prev.map((x, j) => (j === i ? e.target.value : x)))}
                   dir="ltr"
                   inputMode={isWallet ? 'tel' : 'text'}
-                  placeholder={isWallet ? '01012345678' : 'name@instapay'}
+                  placeholder={isWallet ? 'مثال: 01012345678' : 'مثال: name@instapay'}
                   aria-label={`${accountsLabel} ${i + 1}`}
                   className={cn(inputCls, 'text-right font-mono', errors['account-' + i] && '!border-rose-400')}
                 />

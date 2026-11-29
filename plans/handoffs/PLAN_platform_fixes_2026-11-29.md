@@ -49,4 +49,10 @@ courier test account from the owner; without one, the step is built from the doc
 - 2026-11-29: plan written from the owner's PDF; next: step 1.
 - 2026-11-29: step 1 started, not committed: `toLiveOrder` (orders-list-config.ts) now carries
   `statusLabel`/`statusColor`/`paymentLabel`, `LiveOrder` type extended, `LiveOrdersFeed.tsx` shows
-  them. Typecheck passes. Step 1 done (PR "Home latest orders: live status"). Next: step 2.
+  them. Typecheck passes. Step 1 done (PR #51, merged). Next: step 2.
+- 2026-11-29: steps 2-5 in one PR. 2: `urlSearch` reads `?q=` and `?search=`. 3: the forms never
+  prefilled data; their examples were placeholders read as values, now prefixed «مثال:». 4: no fake
+  figure left in the code (removed in #44); the install card's invented progress percentages replaced
+  by the real install call with `DotsSpinner`. 5: queueing the confirmation now logs «في طريقها
+  للإرسال»; «أُرسلت» is logged only when Koko Done reports the send (`orders.MarkSent`, worker "sent").
+  The template preview was not broken (its line breaks were lost by the tester's text reader). Next: step 6.

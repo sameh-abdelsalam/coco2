@@ -43,7 +43,7 @@ export function ProductStorePageStep({ form }: { form: ProductForm }) {
           <input value={form.subtitle} onChange={(e) => form.setSubtitle(e.target.value)} className={inputCls} />
         </Field>
         <Field label="كلمات البحث" hint="افصل بينها بفاصلة. يجد العميل المنتج عندما يبحث بأي كلمة منها.">
-          <input value={form.keywords} onChange={(e) => form.setKeywords(e.target.value)} placeholder="قميص، قطن، رجالي" className={inputCls} />
+          <input value={form.keywords} onChange={(e) => form.setKeywords(e.target.value)} placeholder="مثال: قميص، قطن، رجالي" className={inputCls} />
         </Field>
       </div>
       <Field label="وصف مختصر" hint="سطر أو سطران يظهران تحت الاسم، قبل السعر.">

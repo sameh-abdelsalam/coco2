@@ -233,6 +233,9 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 		if e.Type == "failed" && kind == "confirmation" && orderID != "" {
 			return w.orders.MarkSendFailed(ctx, tid, orderID, fmt.Sprint(e.Error))
 		}
+		if e.Type == "sent" && kind == "confirmation" && orderID != "" {
+			return w.orders.MarkSent(ctx, tid, orderID)
+		}
 	}
 	return nil
 }

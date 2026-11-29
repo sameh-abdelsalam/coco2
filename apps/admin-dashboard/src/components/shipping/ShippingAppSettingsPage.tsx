@@ -127,7 +127,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
                 <input
                   value={c.phone}
                   onChange={(e) => set({ couriers: couriers.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)) })}
-                  placeholder="01012345678"
+                  placeholder="مثال: 01012345678"
                   dir="ltr"
                   inputMode="tel"
                   aria-label={`موبايل المندوب ${i + 1}`}
@@ -164,7 +164,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
               <input value={s.companyName ?? ''} onChange={(e) => set({ companyName: e.target.value })} placeholder="شركة الشحن التي تتعامل معها" className={inputCls} />
             </Field>
             <Field error={errors.contactPhone} label="رقم التواصل مع الشركة (اختياري)">
-              <input value={s.contactPhone ?? ''} onChange={(e) => set({ contactPhone: e.target.value })} placeholder="01012345678" dir="ltr" inputMode="tel" className={cn(inputCls, 'text-right font-mono')} />
+              <input value={s.contactPhone ?? ''} onChange={(e) => set({ contactPhone: e.target.value })} placeholder="مثال: 01012345678" dir="ltr" inputMode="tel" className={cn(inputCls, 'text-right font-mono')} />
             </Field>
           </div>
         )}

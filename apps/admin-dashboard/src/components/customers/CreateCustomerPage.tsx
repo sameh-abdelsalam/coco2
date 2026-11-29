@@ -69,13 +69,13 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
       <Step n={1} title="بيانات التواصل" hint="الاسم وأرقام الموبايل التي تتواصل بها مع العميل.">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field error={errors.name} label="اسم العميل">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="محمد أحمد" className={inputCls} />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: محمد أحمد" className={inputCls} />
           </Field>
           <Field error={errors.phone} label="رقم الموبايل">
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="01012345678" className={cn(inputCls, 'text-right')} />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="مثال: 01012345678" className={cn(inputCls, 'text-right')} />
           </Field>
           <Field error={errors.altPhone} label="موبايل إضافي (اختياري)">
-            <input value={altPhone} onChange={(e) => setAltPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="01112345678" className={cn(inputCls, 'text-right')} />
+            <input value={altPhone} onChange={(e) => setAltPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="مثال: 01112345678" className={cn(inputCls, 'text-right')} />
           </Field>
         </div>
         <Switch

@@ -139,7 +139,7 @@ export function needsActionReason(o: FullOrder): string | undefined {
 /** Notification shown after each step succeeds. */
 export const ACTION_DONE: Record<OrderActionId, string> = {
   confirm: 'تم تأكيد الطلب',
-  send_confirmation: 'أُرسلت رسالة التأكيد عبر واتساب',
+  send_confirmation: 'رسالة التأكيد في طريقها للإرسال عبر واتساب',
   process: 'بدأ تجهيز الطلب',
   ship: 'تم تسليم الطلب لشركة الشحن',
   deliver: 'تم تسجيل توصيل الطلب',

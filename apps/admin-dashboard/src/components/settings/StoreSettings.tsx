@@ -198,12 +198,12 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field label="رقم الهاتف" error={errors.phone}>
-            <input value={s.phone} onChange={(e) => set({ phone: e.target.value })} dir="ltr" inputMode="tel" placeholder="01012345678" className={ltr} />
+            <input value={s.phone} onChange={(e) => set({ phone: e.target.value })} dir="ltr" inputMode="tel" placeholder="مثال: 01012345678" className={ltr} />
           </Field>
           <Field label="رقم واتساب" error={errors.whatsapp}>
             <div className="relative">
               <SiWhatsapp className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#25D366]" />
-              <input value={s.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} dir="ltr" inputMode="tel" placeholder="01012345678" className={cn(ltr, 'pl-9')} />
+              <input value={s.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} dir="ltr" inputMode="tel" placeholder="مثال: 01012345678" className={cn(ltr, 'pl-9')} />
             </div>
           </Field>
           <Field label="البريد الإلكتروني" error={errors.email}>

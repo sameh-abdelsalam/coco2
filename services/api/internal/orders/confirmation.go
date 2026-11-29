@@ -110,7 +110,7 @@ func stepSendConfirmation(s *step, _ ActionInput) error {
 		return err
 	}
 	sentAt := s.now.UTC().Format(time.RFC3339)
-	s.setConfirmation("waiting_reply", fmt.Sprintf("أُرسلت رسالة التأكيد عبر واتساب، ومهلة الرد %d ساعة", s.settings.ReplyHours),
+	s.setConfirmation("waiting_reply", fmt.Sprintf("رسالة التأكيد في طريقها للإرسال عبر واتساب، ومهلة الرد %d ساعة بعد وصولها", s.settings.ReplyHours),
 		func(c *ConfirmationCheck) { c.Channel, c.SentAt = "whatsapp", sentAt })
 	return nil
 }
@@ -331,6 +331,23 @@ func transferReminderText(o FullOrder, missing, link string) string {
 		b.WriteString("\nبعد التحويل أرسل رقم العملية ليتأكد الطلب.")
 	}
 	return b.String()
+}
+
+// MarkSent writes in the order's log that Koko Done really sent the confirmation message (owner's
+// review F-4: the log says "sent" only on WhatsApp's own answer, never when the message is queued).
+func (s *Store) MarkSent(ctx context.Context, tid uuid.UUID, orderID string) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		st, err := s.beginStep(ctx, tx, tid, orderID, Actor{Name: "النظام"})
+		if err != nil {
+			return err
+		}
+		if st.order.Confirmation == nil || st.order.Confirmation.State != "waiting_reply" {
+			return nil
+		}
+		st.note("message", "أُرسلت رسالة التأكيد عبر واتساب")
+		_, err = s.finishStep(st)
+		return err
+	})
 }
 
 // MarkSendFailed records that Koko Done could not deliver the confirmation message.

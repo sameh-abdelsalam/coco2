@@ -1,5 +1,6 @@
 import { KokoPayDevicesCard } from '@/components/payments/KokoPayDevicesCard';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Download, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
@@ -21,13 +22,6 @@ export interface AppStoreCopy {
   activeLabel: string;
   stoppedLabel: string;
 }
-
-/** Install steps shown on the card while an app installs (like installing a phone app). */
-const INSTALL_STEPS = [
-  { until: 0.65, label: 'جارٍ التنزيل' },
-  { until: 1, label: 'جارٍ التثبيت' },
-];
-const INSTALL_MS = 2200;
 
 export const AppTile: React.FC<{ app: Integration; size?: 'md' | 'lg' }> = ({ app, size = 'md' }) =>
   app.logo ? (
@@ -54,31 +48,17 @@ export const AppTile: React.FC<{ app: Integration; size?: 'md' | 'lg' }> = ({ ap
 
 const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (app: Integration) => void }> = ({ app, copy, onUninstall }) => {
   const navigate = useNavigate();
-  const [progress, setProgress] = useState<number | null>(null);
-  const timer = useRef<number | null>(null);
-
-  useEffect(() => () => void (timer.current && window.clearInterval(timer.current)), []);
+  // The real install call only: no invented progress percentages (owner's review F-1).
+  const [installing, setInstalling] = useState(false);
 
   const install = () => {
-    const started = performance.now();
-    setProgress(0);
-    timer.current = window.setInterval(() => {
-      const p = Math.min((performance.now() - started) / INSTALL_MS, 1);
-      setProgress(p);
-      if (p >= 1) {
-        window.clearInterval(timer.current!);
-        timer.current = null;
-        void installApp(app).then((error) => {
-          window.setTimeout(() => setProgress(null), 300);
-          if (error) return reportFailure(error);
-          notify.success(`تم تثبيت ${app.name}`, { description: 'اضبط إعداداتها من زر الإعدادات.' });
-        });
-      }
-    }, 60);
+    setInstalling(true);
+    void installApp(app).then((error) => {
+      setInstalling(false);
+      if (error) return reportFailure(error);
+      notify.success(`تم تثبيت ${app.name}`, { description: 'اضبط إعداداتها من زر الإعدادات.' });
+    });
   };
-
-  const installing = progress !== null;
-  const stepLabel = installing ? INSTALL_STEPS.find((s) => progress! <= s.until)?.label : '';
 
   return (
     <article className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 flex flex-col gap-3">
@@ -105,15 +85,9 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
 
       <div className="mt-auto">
         {installing ? (
-          <div className="space-y-1.5" role="status" aria-live="polite">
-            <div className="flex items-center justify-between text-[11px] font-bold text-[#0B5E3B]">
-              <span>{stepLabel}</span>
-              <span>{Math.round(progress! * 100)}%</span>
-            </div>
-            <div className="h-2 rounded-full bg-[#EAF7F0] overflow-hidden">
-              {/* transform-only progress, per the motion rules */}
-              <div className="h-full w-full bg-[#0F9D58] origin-right transition-transform duration-100" style={{ transform: `scaleX(${progress})` }} />
-            </div>
+          <div className="h-9 flex items-center justify-center gap-2 text-[11px] text-[#0B5E3B]" role="status" aria-live="polite">
+            <DotsSpinner />
+            <span>جارٍ التثبيت</span>
           </div>
         ) : app.installed ? (
           <div className="flex gap-2">
