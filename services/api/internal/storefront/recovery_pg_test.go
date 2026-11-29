@@ -147,7 +147,10 @@ func TestCartRecovery(t *testing.T) {
 		t.Fatalf("messages after the third delay = %d, want 3", messages())
 	}
 
-	// The same cart becomes an order: recovered after a WhatsApp message.
+	// The same cart becomes an order: recovered after a WhatsApp message, once the messages really
+	// reached WhatsApp (a queued or failed message does not count; third live review, H-6).
+	exec(`UPDATE whatsapp_outbox w SET status = 'sent', created_at = a.first_sent_at FROM abandoned_carts a
+		WHERE w.tenant_id = $1 AND a.tenant_id = $1 AND a.cart_id = $2 AND w.kind = 'cart_recovery'`, withPhone.ID)
 	exec(`UPDATE storefront_carts SET order_id = gen_random_uuid(), order_number = 'OR-9001' WHERE tenant_id = $1 AND id = $2`, withPhone.ID)
 	sweep(start.Add(2 * time.Hour))
 	if n := count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1 AND status = 'recovered_whatsapp' AND order_number = 'OR-9001'`); n != 1 {
