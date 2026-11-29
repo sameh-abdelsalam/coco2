@@ -12,7 +12,12 @@ export interface ExportColumn {
   keep: boolean;
 }
 
-type Pending = { file: string; headers: string[]; resolve: (cols: ExportColumn[] | null) => void };
+export type ExportFormat = 'csv' | 'xlsx';
+export interface ExportChoice {
+  columns: ExportColumn[];
+  format: ExportFormat;
+}
+type Pending = { file: string; headers: string[]; resolve: (choice: ExportChoice | null) => void };
 let open: ((p: Pending) => void) | null = null;
 
 const target = (file: string) => `export:${file.replace(/\.csv$/i, '')}`;
@@ -38,8 +43,8 @@ async function loadShape(file: string, headers: string[]): Promise<ExportColumn[
  * upload sheet, for example). The choice can be saved for this export and comes back next time.
  * Resolves null when the window is closed.
  */
-export function chooseExportColumns(file: string, headers: string[]): Promise<ExportColumn[] | null> {
-  return new Promise((resolve) => (open ? open({ file, headers, resolve }) : resolve(headers.map((h) => ({ header: h, name: h, keep: true })))));
+export function chooseExportColumns(file: string, headers: string[]): Promise<ExportChoice | null> {
+  return new Promise((resolve) => (open ? open({ file, headers, resolve }) : resolve({ columns: headers.map((h) => ({ header: h, name: h, keep: true })), format: 'csv' })));
 }
 
 /** The one export window, mounted once in the app shell. */
@@ -47,6 +52,7 @@ export function ExportColumnsPrompt() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [cols, setCols] = useState<ExportColumn[]>([]);
   const [save, setSave] = useState(false);
+  const [format, setFormat] = useState<ExportFormat>('xlsx');
   const presence = usePresence(pending);
 
   useEffect(() => {
@@ -59,7 +65,7 @@ export function ExportColumnsPrompt() {
     return () => void (open = null);
   }, []);
 
-  const close = (result: ExportColumn[] | null) => {
+  const close = (result: ExportChoice | null) => {
     pending?.resolve(result);
     setPending(null);
   };
@@ -83,7 +89,7 @@ export function ExportColumnsPrompt() {
         .then(() => notify.success('تم حفظ شكل الملف', { description: 'يُستخدم تلقائيًا في التصدير القادم.' }))
         .catch((e) => notify.error('تعذّر حفظ شكل الملف', { description: errorMessage(e) }));
     }
-    close(kept);
+    close({ columns: kept, format });
   };
 
   if (!presence.mounted || !presence.value) return null;
@@ -112,6 +118,14 @@ export function ExportColumnsPrompt() {
                 </button>
               </div>
             ))}
+            <div className="flex items-center gap-2 text-xs pt-2">
+              <span className="text-[#555555]">صيغة الملف:</span>
+              {([['xlsx', 'Excel'], ['csv', 'CSV']] as const).map(([id, label]) => (
+                <button key={id} type="button" onClick={() => setFormat(id)} className={`motion-micro px-3 py-1 rounded-control border cursor-pointer ${format === id ? 'bg-[#0F9D58] text-white border-[#0F9D58]' : 'bg-white text-[#333333] border-[#A8A8A8]'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
             <label className="flex items-center gap-2 text-xs text-[#333333] pt-2">
               <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
               احفظ هذا الشكل لهذا التصدير

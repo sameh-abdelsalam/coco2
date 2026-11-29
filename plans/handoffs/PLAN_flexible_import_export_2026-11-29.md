@@ -67,3 +67,7 @@
   fingerprint `default`), reused next time. CSV only: an Excel writer is still left. Left: Excel
   export (xlsx writer), ready statement column names per company from real files, a mapping step
   for statements.
+- 2026-11-29: phase 5 merged as #74. Excel export in one PR: the export window chooses Excel
+  (default) or CSV; `exportToCsv` writes xlsx through write-excel-file (MIT), numbers kept as
+  numbers. Left: ready statement column names per company from real files, a mapping step for
+  statements. The plan's agreed phases are otherwise done.
