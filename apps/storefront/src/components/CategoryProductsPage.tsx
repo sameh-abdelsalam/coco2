@@ -33,7 +33,8 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
   const categoryInfo = getWebsiteCategoryById(categoryId);
 
   // Filters State
-  const [searchQuery, setSearchQuery] = useState('');
+  // The store search opens this page with ?q= (all products, or one category).
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [selectedPriceRange, setSelectedPriceRange] = useState<'all' | 'under1000' | '1000to2000' | 'above2000'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'priceLow' | 'priceHigh'>('newest');
 

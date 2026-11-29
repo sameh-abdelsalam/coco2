@@ -174,3 +174,6 @@ courier test account from the owner; without one, the step is built from the doc
   seller shows once (G-12), empty categories are hidden everywhere (G-12), a product without a
   photo or with a broken one shows a quiet box icon (G-1). Not done: search in the mobile menu,
   koko's own themes and a theme picker (P1-4).
+- 2026-11-29: theme PR merged as #68. Store search in one PR (G-12): `StoreSearch` in the phone
+  menu and the desktop bar opens `/category/all?q=`; `ALL_PRODUCTS` in categoryService is the
+  every-product page, reusing the category page's filters and sorting.

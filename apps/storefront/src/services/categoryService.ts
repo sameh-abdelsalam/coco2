@@ -40,11 +40,19 @@ export function getLiveWebsiteCategories(): WebsiteCategory[] {
   return mapped;
 }
 
+/** The id of the page that lists every product (the store search opens it). */
+export const ALL_PRODUCTS = 'all';
+
 export function getWebsiteCategoryById(id: string): WebsiteCategory | undefined {
+  if (id === ALL_PRODUCTS) {
+    const n = getLiveWebsiteProducts().length;
+    return { id: ALL_PRODUCTS, name: 'كل المنتجات', tag: 'كل المنتجات', itemsCount: `${n} منتج`, image: '', description: '', slug: ALL_PRODUCTS };
+  }
   const key = id.toLowerCase();
   return getLiveWebsiteCategories().find((c) => c.id === id || c.slug.toLowerCase() === key);
 }
 
 export function productsOfCategory(category: WebsiteCategory) {
+  if (category.id === ALL_PRODUCTS) return getLiveWebsiteProducts();
   return getLiveWebsiteProducts().filter((p) => p.category === category.name);
 }

@@ -236,6 +236,7 @@ export default function App() {
             />
           ) : viewMode === 'category_products' ? (
             <CategoryProductsPage
+              key={(selectedCategoryId || '') + window.location.search}
               categoryId={selectedCategoryId || ''}
               onSelectProduct={(id) => navigateToProductDetails(id)}
               onBackToCategories={navigateToCategories}

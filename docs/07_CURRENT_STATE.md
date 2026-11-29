@@ -477,8 +477,8 @@ Store (#68): no demo store left. The home shows the store's own name, announceme
 and product photos; the moving banners say only true things built from the store's data
 (`apps/storefront/src/koko/store-lines.ts`); the payments ribbon lists only installed methods;
 empty categories are hidden; each best seller shows once; a product without a photo shows a box
-icon; the demo pictures and logo are deleted. Not done: search in the mobile menu, koko's own
-themes and a theme picker. Not reproduced in code, left for a live check: the shipping
+icon; the demo pictures and logo are deleted; a store-wide search sits in the phone menu and the
+desktop bar. Not done: koko's own themes and a theme picker. Not reproduced in code, left for a live check: the shipping
 deduction gap (F-10) and lists needing a reload (F-17, G-7).
 
 Left, in this order:

@@ -1,4 +1,5 @@
 import { appPath, asset, routePath } from '../koko/paths';
+import { StoreSearch } from './StoreSearch';
 import React, { useState, useEffect } from 'react';
 import { Menu, X, ShoppingBag, Home, Flame, LayoutGrid, Info, PhoneCall } from 'lucide-react';
 import { getLiveStoreSettings } from '../services/settingsService';
@@ -219,6 +220,8 @@ const NavbarComponent: React.FC<NavbarProps> = ({
             })}
           </div>
 
+          <StoreSearch className="hidden lg:block w-56" />
+
           {/* Right CTA Button: Cart & Fast Payment Page */}
           <div className="hidden md:flex items-center">
             <button
@@ -262,6 +265,8 @@ const NavbarComponent: React.FC<NavbarProps> = ({
           id="mobile-menu-drawer"
             className="pointer-events-auto md:hidden mt-3 mx-2 p-4 sm:p-5 rounded-3xl bg-[#18181a]/95 backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.8)] space-y-3 animate-in fade-in slide-in-from-top-2 duration-200"
           >
+            <StoreSearch onDone={() => setMobileMenuOpen(false)} />
+
             <div className="flex flex-col gap-2">
               {navLinks.map((link) => {
                 const isActive = activeSection === link.id;
