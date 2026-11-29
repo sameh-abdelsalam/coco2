@@ -22,7 +22,7 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code | Big lists from the server, `plans/handoffs/PLAN_server_pages_2026-11-29.md` | Next: step 4, `components/customers`, `components/abandoned-carts`, `services/api/internal/{customers,carts}` | 2026-11-29 | Paused between steps; steps 1 to 3 merged (#32, #33) |
+| Claude Code | Owner's list of 2026-11-29: shipping methods, customer tiers, custom domain 301, store SEO, WebP, store speed, home and reports, notifications and stock, storefront phases, full review | `components/shipping`, `components/payments`, `internal/integrations`, `internal/storefront`, `internal/customers`, then the rest as each starts | 2026-11-29 | Shipping first (`feat/shipping-carriers`) |
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 

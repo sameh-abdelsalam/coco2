@@ -44,7 +44,10 @@ export const ShippingPricingSection: React.FC<{
   onChange: (r: Rates) => void;
   /** Other installed shipping methods whose prices can be copied. */
   copySources: { id: string; name: string; rates?: Rates }[];
-}> = ({ rates, onChange, copySources }) => {
+  /** Governorates another enabled method serves, and save errors keyed `rate:<governorate>`. */
+  takenBy?: Record<string, string>;
+  errors?: Record<string, string>;
+}> = ({ rates, onChange, copySources, takenBy, errors }) => {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -183,6 +186,8 @@ export const ShippingPricingSection: React.FC<{
           }
           onToggleAll={() => setSelected(visible.every((n) => selected.has(n)) ? new Set() : new Set(visible))}
           onUpdate={updateGov}
+          takenBy={takenBy}
+          errors={errors}
         />
       </div>
     </section>

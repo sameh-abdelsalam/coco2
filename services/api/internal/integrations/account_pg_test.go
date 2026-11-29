@@ -132,3 +132,67 @@ func TestBillingValidate(t *testing.T) {
 		t.Fatalf("plain deduct: %v", errs)
 	}
 }
+
+// A merchant adds several companies; a governorate another enabled company serves is refused,
+// and a company with orders on their way cannot be deleted.
+func TestCompaniesOneMethodPerGovernorate(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "co-"+suffix, "المالك", "co-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	s := NewPGStore(pool)
+	price := money.FromEGP(60)
+	rates := func(govs ...string) map[string]GovernorateRate {
+		m := map[string]GovernorateRate{}
+		for _, g := range govs {
+			m[g] = GovernorateRate{Ships: true, ShippingPrices: ShippingPrices{Price: &price}}
+		}
+		return m
+	}
+
+	a, err := s.AddCompany(ctx, tid, "سريع للشحن")
+	if err != nil || a.Number == "" || !IsCompany(a.ID) {
+		t.Fatalf("add a: %+v %v", a, err)
+	}
+	b, err := s.AddCompany(ctx, tid, "الأمان")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.UpdateSettings(ctx, tid, a.ID, true, IntegrationSettings{CompanyName: "سريع للشحن", Rates: rates("القاهرة", "الجيزة")}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.UpdateSettings(ctx, tid, b.ID, true, IntegrationSettings{CompanyName: "الأمان", Rates: rates("الجيزة", "أسوان")})
+	var cov *CoverageError
+	if !errors.As(err, &cov) || cov.Taken["الجيزة"] != "سريع للشحن" || len(cov.Taken) != 1 {
+		t.Fatalf("overlap not refused: %v", err)
+	}
+	// Stopped, the second company may keep its prices; renamed, its name follows the company name.
+	got, err := s.UpdateSettings(ctx, tid, b.ID, false, IntegrationSettings{CompanyName: "الأمان للشحن", Rates: rates("الجيزة", "أسوان")})
+	if err != nil || got.Name != "الأمان للشحن" {
+		t.Fatalf("stopped save: %+v %v", got, err)
+	}
+	apps, _ := s.List(ctx, tid, "shipping")
+	if m := ServingMethod(apps, "الجيزة"); m == nil || m.ID != a.ID {
+		t.Fatalf("الجيزة served by %+v", m)
+	}
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone, carrier, delivery_status)
+			VALUES ($1, 'OR-T1', '2026-11-29', 'عميل', '01012345678', $2, 'shipped')`, tid, a.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if open, err := s.DeleteCompany(ctx, tid, a.ID); !errors.Is(err, ErrOpenShipments) || open != 1 {
+		t.Fatalf("delete with open shipments: %d %v", open, err)
+	}
+	if _, err := s.DeleteCompany(ctx, tid, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.DeleteCompany(ctx, tid, "own_couriers"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("couriers are not a company: %v", err)
+	}
+}

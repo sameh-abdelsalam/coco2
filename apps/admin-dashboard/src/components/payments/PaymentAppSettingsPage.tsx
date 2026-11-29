@@ -52,7 +52,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
       extraFee: usesAccounts ? undefined : toNum(extraFee),
       maxOrderValue: usesAccounts ? undefined : toNum(maxOrderValue),
     });
-    if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error });
+    if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
     notify.success(`تم حفظ إعدادات ${app.name}`);
     navigate('/payments');
   };

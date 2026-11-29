@@ -5,7 +5,7 @@ import { Switch } from '@/components/ui/switch';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { SelectionCheckbox, selectedRowClass, useRowAccordion, AccordionRow, TABLE_CARD } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/ModulePage';
-import { addRowBtnCls } from '@/components/common/form';
+import { FieldError, addRowBtnCls } from '@/components/common/form';
 import { formatMoney } from '@/lib/money';
 import type { GovernorateRate, ShippingPrices } from '@/lib/integrations-store';
 
@@ -40,6 +40,8 @@ export function ShippingRatesTable({
   onToggle,
   onToggleAll,
   onUpdate,
+  takenBy = {},
+  errors = {},
 }: {
   names: string[];
   rates: Record<string, GovernorateRate>;
@@ -47,6 +49,10 @@ export function ShippingRatesTable({
   onToggle: (name: string) => void;
   onToggleAll: () => void;
   onUpdate: (name: string, patch: Partial<GovernorateRate>) => void;
+  /** Governorates another enabled method already serves, with its name (one method per governorate). */
+  takenBy?: Record<string, string>;
+  /** Save errors keyed `rate:<governorate>`. */
+  errors?: Record<string, string>;
 }) {
   const { isOpen, toggle } = useRowAccordion<Panel>();
   const allState = names.length > 0 && names.every((n) => selected.has(n)) ? true : names.some((n) => selected.has(n)) ? 'indeterminate' : false;
@@ -59,7 +65,7 @@ export function ShippingRatesTable({
             <th className="py-3 px-1">
               <SelectionCheckbox state={allState} onChange={onToggleAll} label="تحديد كل المحافظات الظاهرة" />
             </th>
-            {['المحافظة', 'نشحن إليها', ...PRICE_FIELDS.map((f) => f.label), 'المناطق'].map((h) => (
+            {['المحافظة', 'الشحن إليها', ...PRICE_FIELDS.map((f) => f.label), 'المناطق'].map((h) => (
               <th key={h} className="py-3 px-1.5 font-bold leading-tight">
                 {h}
               </th>
@@ -82,9 +88,13 @@ export function ShippingRatesTable({
                   <td className="py-3 px-1 align-middle">
                     <SelectionCheckbox state={selected.has(name)} onChange={() => onToggle(name)} label={`تحديد ${name}`} />
                   </td>
-                  <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{name}</td>
+                  <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">
+                    {name}
+                    {takenBy[name] && !errors['rate:' + name] && <span className="block text-[10px] text-amber-700">تشحنها {takenBy[name]}</span>}
+                    <FieldError message={errors['rate:' + name]} />
+                  </td>
                   <td className="py-3 px-1.5 align-middle">
-                    <Switch hideLabel checked={r.ships} onChange={(v) => onUpdate(name, { ships: v })} label={`نشحن إلى ${name}`} />
+                    <Switch hideLabel checked={r.ships} onChange={(v) => onUpdate(name, { ships: v })} label={`الشحن إلى ${name}`} />
                   </td>
                   {PRICE_FIELDS.map((f, k) => (
                     <td key={f.key} className="py-3 px-1 align-middle whitespace-nowrap">

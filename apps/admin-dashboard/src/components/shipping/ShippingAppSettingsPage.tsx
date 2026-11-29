@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Link2, Plus, Trash2 } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Plus, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { AppTile } from '@/components/payments/PaymentAppsPage';
-import { LINKED_SHIPPING, defaultPolicies, integrationsStore, type IntegrationSettings } from '@/lib/integrations-store';
+import { defaultPolicies, integrationsStore, isCompany, type IntegrationSettings } from '@/lib/integrations-store';
+import { servedElsewhere } from '@/lib/shipping-coverage';
 import { useCollection } from '@/lib/collection';
 import { ShippingPoliciesSection } from '@/components/shipping/ShippingPolicies';
 import { ShippingBillingSection } from '@/components/shipping/ShippingBillingSection';
@@ -14,20 +15,28 @@ import { Field, FieldError, FormActions, scrollToFirstError, type FieldErrors, R
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
 import { saveAppSettings } from '@/lib/api/integrations-api';
-import { validateBilling } from '@/lib/carrier-billing';
+import { BILLING_FIELDS, validateBilling } from '@/lib/carrier-billing';
+import { useBillingAutosave } from '@/components/shipping/use-billing-autosave';
 const isMobile = isEgyptMobile;
 
 /** Settings of one installed shipping method, opened from its card in the shipping store. */
 export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const app = integrationsStore.get(appId);
   const [enabled, setEnabled] = useState(app?.enabled ?? true);
   const [apps] = useCollection(integrationsStore);
   const [s, setS] = useState<IntegrationSettings>(() => {
     const base = structuredClone(app?.settings ?? {});
+    // "إضافة جهة شحن" > مندوب opens the couriers with a new empty row.
+    if (appId === 'own_couriers' && params.get('add')) base.couriers = [...(base.couriers ?? []), { name: '', phone: '' }];
     return { ...base, policies: base.policies ?? defaultPolicies(), rates: withAllGovernorates(base.rates) };
   });
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Billing errors are replaced on every change; other field errors stay until the next save.
+  useBillingAutosave(appId, s.billing ?? { mode: 'deduct' }, !!app?.installed && appId !== 'own_couriers', (e) =>
+    setErrors((prev) => ({ ...Object.fromEntries(Object.entries(prev).filter(([k]) => !BILLING_FIELDS.includes(k))), ...e })),
+  );
 
   if (!app || !app.installed || app.kind !== 'shipping') {
     return (
@@ -36,8 +45,8 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
   }
 
   const isOwn = app.id === 'own_couriers';
-  const isPrivate = app.id === 'private_company';
-  const isLinked = LINKED_SHIPPING.includes(app.id);
+  const isPrivate = isCompany(app.id);
+  const takenBy = servedElsewhere(apps, app.id);
   const set = (patch: Partial<IntegrationSettings>) => setS((prev) => ({ ...prev, ...patch }));
   const couriers = s.couriers ?? [];
 
@@ -56,21 +65,27 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
       if (!s.companyName?.trim()) (list.companyName ??= 'اكتب اسم شركة الشحن.');
       if (s.contactPhone?.trim() && !isMobile(s.contactPhone)) (list.contactPhone ??= PHONE_ERROR);
     }
-    if (isLinked && enabled) {
-      if (!s.accountNumber?.trim()) (list.accountNumber ??= `اكتب رقم حسابك لدى ${app.name}.`);
-      if (!s.pickupAddress?.trim()) (list.pickupAddress ??= 'اكتب عنوان استلام الشحنات.');
-    }
     if (!isOwn) Object.assign(list, validateBilling(s.billing ?? { mode: 'deduct' }));
+    if (enabled) {
+      for (const [gov, r] of Object.entries(s.rates ?? {})) {
+        if (r.ships && r.price !== undefined && takenBy[gov]) list['rate:' + gov] = `تشحنها ${takenBy[gov]}. أوقفها هناك أولًا.`;
+      }
+    }
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
       return;
     }
+    const { isDefault: _old, ...rest } = s as IntegrationSettings & { isDefault?: boolean };
     const error = await saveAppSettings(app, enabled, {
-      ...s,
+      ...rest,
       couriers: isOwn ? couriers.filter((c) => c.name.trim() || c.phone.trim()).map((c) => ({ name: c.name.trim(), phone: c.phone.trim() })) : s.couriers,
     });
-    if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error });
+    if (error) {
+      setErrors(error.fields);
+      if (Object.keys(error.fields).length) scrollToFirstError();
+      return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
+    }
     notify.success(`تم حفظ إعدادات ${app.name}`);
     navigate('/shipping');
   };
@@ -88,12 +103,6 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
               <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
-              {isLinked && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold bg-sky-50 text-sky-800">
-                  <Link2 className="w-3 h-3" />
-                  شركة مربوطة
-                </span>
-              )}
             </div>
             <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.howItWorks}</p>
           </div>
@@ -160,17 +169,6 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           </div>
         )}
 
-        {isLinked && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-            <Field error={errors.accountNumber} label={`رقم حسابك لدى ${app.name}`} hint="تجده في لوحة حسابك لدى الشركة. يُستخدم لإرسال الطلبات باسمك.">
-              <input value={s.accountNumber ?? ''} onChange={(e) => set({ accountNumber: e.target.value })} dir="ltr" className={cn(inputCls, 'text-right font-mono')} />
-            </Field>
-            <Field error={errors.pickupAddress} label="عنوان استلام الشحنات" hint="يأتي المندوب إلى هذا العنوان لاستلام الطلبات.">
-              <input value={s.pickupAddress ?? ''} onChange={(e) => set({ pickupAddress: e.target.value })} placeholder="المحافظة، المنطقة، الشارع، رقم المبنى" className={inputCls} />
-            </Field>
-          </div>
-        )}
-
         <Field label="مدة التوصيل المعتادة" hint="تظهر للعميل في صفحة الدفع. أسعار الشحن تُحسب حسب المحافظة أو المنطقة." className="max-w-xs">
           <div className="relative">
             <input value={s.deliveryDays ?? ''} onChange={(e) => set({ deliveryDays: e.target.value.replace(/[^\d-]/g, '') })} dir="ltr" placeholder="2-4" className={cn(inputCls, 'pl-12 text-right')} />
@@ -183,13 +181,6 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           onChange={(v) => set({ collectsCash: v })}
           label={isOwn ? 'المندوب يحصّل الدفع عند الاستلام' : 'الشركة تحصّل الدفع عند الاستلام'}
           description="عند إيقافه لا تُشحن بهذه الطريقة إلا الطلبات المدفوعة مقدمًا."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
-        />
-        <Switch
-          checked={!!s.isDefault}
-          onChange={(v) => set({ isDefault: v })}
-          label="اجعلها طريقة الشحن الافتراضية للمتجر"
-          description="تُستخدم أسعارها وسياساتها في المتجر الإلكتروني. طريقة واحدة فقط تكون افتراضية."
           className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
         <Switch
@@ -217,6 +208,8 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
       <ShippingPricingSection
         rates={s.rates!}
         onChange={(rates) => set({ rates })}
+        takenBy={takenBy}
+        errors={errors}
         copySources={apps
           .filter((x) => x.kind === 'shipping' && x.installed && x.id !== app.id && x.settings.rates)
           .map((x) => ({ id: x.id, name: x.name, rates: x.settings.rates }))}

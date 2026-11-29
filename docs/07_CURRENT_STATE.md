@@ -122,7 +122,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   through the engine, skipped ones listed with the reason), bulk shipping (`BulkShipDialog`), export,
   delete. Under the customer: "رقم محظور" and "طلب مكرر" (another order from the same mobile within a
   day, `lib/order-flags.ts`). "استيراد من ملف" imports orders from CSV (one line per product, lines
-  with the same file number make one order, cash on delivery with the default shipping method).
+  with the same file number make one order, cash on delivery with the method that serves the governorate).
 - Details page (`OrderDetailsPage`): header tiles (status, payment, confirmation, total, the
   needs-action reason), products, money (`OrderMoneyPanel`: plan, required transfer or الدفع الجزئي,
   received, due on delivery, held by the carrier, refunded, every ledger line and the money actions),
@@ -184,10 +184,19 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 - Payments and shipping are app stores (`AppStorePage`) on `integrationsStore`: install, settings,
   uninstall. Payment apps: cash on delivery, Vodafone Cash, InstaPay (and the other wallets in
-  `order-catalog.ts`). Shipping: store couriers and a private company, real on the API (production
-  mode since 2026-11-28: installing starts with no sample couriers, names or prices). The linked
-  companies (Bosta, Aramex, Mylerz) show as "قريبًا" on a real store and cannot be installed until
-  they are connected to the companies' systems.
+  `order-catalog.ts`). Shipping (2026-11-29, `PLAN_shipping_carriers_2026-11-28.md`): one
+  "إضافة جهة شحن" button (`AddShippingDialog`) adds any number of shipping companies (`co_<id>`, the
+  first keeps `private_company`; each with its name, phone, delivery days, prices, policies, billing
+  and account; deleted only with no orders being prepared or on their way) or a courier to the one
+  "مناديب المتجر" list. The linked company cards (Bosta, Aramex, Mylerz) were deleted; a company whose
+  API koko connects gets its own plan. One method per governorate: a governorate is served by the one
+  enabled method that ships there with a price (`lib/shipping-coverage.ts`, `internal/integrations/coverage.go`);
+  saving an overlap is refused with the message under the governorate row, the price table shows
+  governorates served elsewhere, and an amber note lists overlaps from before the rule (the older SH
+  number serves them). The default-method switch is gone: the store, new orders, imports and return
+  suggestions use the method that serves the governorate. The company account no longer asks to save
+  first: the billing choice saves itself (`useBillingAutosave`, `PUT /admin/integrations/{id}/billing`).
+  The orders carrier list shows only enabled companies and the couriers the merchant added.
 - Shipping work on the orders (2026-11-28): assigning a company or courier before shipping is saved
   on the API with a history line (`assign_carrier`); "طباعة البوالص" prints real A6 waybills (store,
   order number with a QR code, customer, phone, area, address, items, amount to collect, notes) and

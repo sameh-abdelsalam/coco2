@@ -91,8 +91,8 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		if len(lines) == 0 {
 			problems["products"] = "السلة فارغة."
 		}
-		if carrier == nil {
-			problems["governorate"] = "الشحن غير متاح في هذا المتجر الآن."
+		if carrier == nil && problems["governorate"] == "" {
+			problems["governorate"] = "لا يتوفر الشحن إلى هذه المحافظة."
 		}
 		if c.Governorate == "" {
 			problems["governorate"] = "اختر المحافظة."

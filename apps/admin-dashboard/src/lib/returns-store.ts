@@ -1,6 +1,6 @@
 import { createCollection } from '@/lib/collection'
-import { integrationsStore, type CostPolicy } from '@/lib/integrations-store'
-import { ratesFor } from '@/lib/order-flow/payment-options'
+import type { CostPolicy } from '@/lib/integrations-store'
+import { ratesFor, servingShippingApp } from '@/lib/order-flow/payment-options'
 
 /** Refused delivery, return of pieces, or exchange. */
 export type ReturnType = 'refusal' | 'return' | 'exchange'
@@ -136,12 +136,12 @@ export const applyCostPolicy = (policy: CostPolicy | undefined, cost: number) =>
 }
 
 /**
- * Shipping cost and customer share suggested from the default shipping method:
+ * Shipping cost and customer share suggested from the method that serves the governorate:
  * its return or exchange price for the governorate (or the area inside it), and its who-pays policy
  * (the store-fault policy when the fault is the store's).
  */
 export const suggestShipping = (type: ReturnType, governorate: string, faultBy: 'customer' | 'store', area?: string) => {
-  const method = integrationsStore.getAll().find((a) => a.kind === 'shipping' && a.installed && a.settings.isDefault)
+  const method = servingShippingApp(governorate)
   const rate = ratesFor(method?.id, governorate, area)
   const policies = method?.settings.policies
   const cost = (type === 'exchange' ? rate?.exchangePrice : rate?.returnPrice) ?? 0

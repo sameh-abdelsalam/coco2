@@ -183,7 +183,7 @@ func (s *Service) priceCart(ctx context.Context, tid uuid.UUID, c cartRow) (Cart
 		return Cart{}, nil, nil, nil, err
 	}
 	lines, view, problems := resolve(c.Items, products, categories)
-	carrier := storeCarrier(apps)
+	carrier := storeCarrier(apps, c.Governorate)
 	var payment *integrations.Integration
 	if c.Payment != "" {
 		if payment = paymentApp(apps, c.Payment); payment == nil {

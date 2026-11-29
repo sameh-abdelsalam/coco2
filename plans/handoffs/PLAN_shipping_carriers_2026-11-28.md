@@ -94,3 +94,9 @@
 - 2026-11-28: plan written with the owner's decisions; nothing built yet. Step 6 (account without "save first") added
   by the owner the same day. Carrier billing is live (PRs #26, #27).
   Next: wait for the dashboard cleanup work to be merged into `main`, then step 1.
+- 2026-11-29: steps 1 to 6 built on branch `feat/shipping-carriers`: linked cards and the fake AWB window deleted;
+  any number of companies (`POST /admin/integrations/shipping`, `DELETE /admin/integrations/{id}`, `AddShippingDialog`);
+  one method per governorate (`coverage.go`, `lib/shipping-coverage.ts`, 422 under the row, overlaps note);
+  the store priced per governorate (`shippingInfo`, `storeCarrier(apps, governorate)`); couriers only as added
+  (no made-up courier), `TestShipToCourier`; billing saves itself (`PUT .../billing`, `useBillingAutosave`).
+  Tests: integrations, storefront, orders, collections, returns pass; tsc passes. Next: step 7 (build, PR, deploy).

@@ -1,7 +1,7 @@
 import type { ImportRow, ImportSpec } from '@/components/common/ImportDialog';
 import { cellNumber } from '@/lib/csv';
 import { GOVERNORATES } from '@/lib/order-catalog';
-import { defaultShippingApp, shippingQuote } from '@/lib/order-flow/payment-options';
+import { servingShippingApp, shippingQuote } from '@/lib/order-flow/payment-options';
 import { sourceFields } from '@/lib/order-sources';
 import { productsStore } from '@/lib/products-store';
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
@@ -34,7 +34,6 @@ const H = {
 const GOV_NAMES = new Set(GOVERNORATES.map((g) => g.name));
 
 function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
-  const carrier = defaultShippingApp();
   const products = productsStore.getAll();
   const groups = new Map<string, { line: number; r: Record<string, string> }[]>();
   records.forEach((r, i) => {
@@ -52,7 +51,8 @@ function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
     const area = (r[H.area] ?? '').trim() || undefined;
     const label = name || phone || 'بدون اسم';
     const problems: string[] = [];
-    if (!carrier) problems.push('ثبّت طريقة شحن من إدارة الشحن أولًا.');
+    const carrier = GOV_NAMES.has(governorate) ? servingShippingApp(governorate) : undefined;
+    if (GOV_NAMES.has(governorate) && !carrier) problems.push('لا توجد جهة شحن مفعّلة تشحن إلى هذه المحافظة.');
     if (!name) problems.push('اكتب اسم العميل.');
     if (!isEgyptMobile(phone)) problems.push(PHONE_ERROR.split('\n')[0]);
     if (!GOV_NAMES.has(governorate)) problems.push('المحافظة غير معروفة.');

@@ -100,7 +100,7 @@ export interface FullOrder {
   confirmation?: ConfirmationCheck;
   /** True while the order's pieces are taken out of the available stock. */
   stockHeld?: boolean;
-  /** Shipping app id (bosta, aramex...) or "courier:NAME" for a store courier. */
+  /** Shipping method id (a company: private_company or co_...) or "courier:NAME" for a store courier. */
   carrier: string;
   /** How the customer pays (cash, Vodafone Cash, InstaPay...). */
   paymentChannel?: string;

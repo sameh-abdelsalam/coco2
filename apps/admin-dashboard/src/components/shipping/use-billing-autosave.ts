@@ -1,0 +1,40 @@
+import { useEffect, useRef } from 'react';
+import { integrationsStore, type ShippingBilling } from '@/lib/integrations-store';
+import { saveCarrierBilling } from '@/lib/api/integrations-api';
+import { validateBilling } from '@/lib/carrier-billing';
+import type { FieldErrors } from '@/components/common/form';
+import { notify } from '@/lib/notify';
+
+/** The billing settings the merchant chooses (the balance and the amount owed come from movements). */
+const choice = (b?: ShippingBilling) =>
+  b ? JSON.stringify([b.mode, b.settlement, b.settleDays, b.payMethod, b.payTiming, b.depositAmount, b.lowBalanceAt]) : '';
+
+/**
+ * Saves how the store pays a shipping company as soon as the choice is complete (owner,
+ * 2026-11-28), so the company account and its movements show for that mode at once and the
+ * merchant never has to save, come back and save again. An incomplete choice shows its error
+ * under its own field and waits for that field only.
+ */
+export function useBillingAutosave(appId: string, billing: ShippingBilling | undefined, active: boolean, onErrors: (e: FieldErrors) => void) {
+  const timer = useRef<number | null>(null);
+  const key = choice(billing);
+
+  useEffect(() => {
+    if (!active || !billing) return;
+    const app = integrationsStore.get(appId);
+    if (!app?.installed || key === choice(app.settings.billing)) return;
+    const errors = validateBilling(billing);
+    onErrors(errors);
+    if (Object.keys(errors).length) return;
+    timer.current = window.setTimeout(async () => {
+      const res = await saveCarrierBilling(app, billing);
+      if (res) {
+        onErrors(res.fields);
+        notify.error('تعذّر حفظ طريقة المحاسبة', { description: res.error });
+        return;
+      }
+      notify.success(`تم حفظ طريقة المحاسبة مع ${app.name}`);
+    }, 600);
+    return () => void (timer.current && window.clearTimeout(timer.current));
+  }, [appId, key, active]); // eslint-disable-line react-hooks/exhaustive-deps
+}

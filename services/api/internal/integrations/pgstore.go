@@ -126,21 +126,22 @@ func (s *PGStore) UpdateSettings(ctx context.Context, tid uuid.UUID, id string, 
 			return err
 		}
 		keepAccount(settings.Billing, it.Settings.Billing)
-		raw, _ := json.Marshal(settings)
-		if it.Kind == "shipping" && settings.IsDefault {
-			_, err := tx.Exec(ctx,
-				`UPDATE integrations SET settings = settings - 'isDefault', updated_at = NOW()
-				 WHERE tenant_id = $1 AND kind = 'shipping' AND id <> $2`,
-				tid, id,
-			)
-			if err != nil {
+		settings.IsDefault = false // replaced by one method per governorate (coverage.go)
+		name := it.Name
+		if IsCompany(it.ID) && strings.TrimSpace(settings.CompanyName) != "" {
+			name = strings.TrimSpace(settings.CompanyName)
+		}
+		if it.Kind == "shipping" && enabled {
+			candidate := Integration{ID: it.ID, Kind: it.Kind, Name: name, Installed: it.Installed, Enabled: true, Settings: settings}
+			if err := checkCoverage(ctx, tx, tid, candidate); err != nil {
 				return err
 			}
 		}
+		raw, _ := json.Marshal(settings)
 		_, err := tx.Exec(ctx,
-			`UPDATE integrations SET enabled = $1, settings = $2::jsonb, updated_at = NOW()
-			 WHERE tenant_id = $3 AND id = $4`,
-			enabled, string(raw), tid, id,
+			`UPDATE integrations SET enabled = $1, settings = $2::jsonb, name = $3, updated_at = NOW()
+			 WHERE tenant_id = $4 AND id = $5`,
+			enabled, string(raw), name, tid, id,
 		)
 		if err != nil {
 			return err
@@ -148,6 +149,92 @@ func (s *PGStore) UpdateSettings(ctx context.Context, tid uuid.UUID, id string, 
 		return getTx(ctx, tx, tid, id, &it)
 	})
 	return it, err
+}
+
+// CoverageError lists the governorates another enabled method already serves, keyed by
+// governorate, with the other method's name.
+type CoverageError struct{ Taken map[string]string }
+
+func (e *CoverageError) Error() string { return "governorate served by another method" }
+
+func listTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]Integration, error) {
+	rows, err := tx.Query(ctx, `SELECT id, kind, name, installed, enabled, settings, number FROM integrations WHERE tenant_id = $1`, tid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Integration
+	for rows.Next() {
+		var it Integration
+		var raw []byte
+		if err := rows.Scan(&it.ID, &it.Kind, &it.Name, &it.Installed, &it.Enabled, &raw, &it.Number); err != nil {
+			return nil, err
+		}
+		if len(raw) > 0 {
+			_ = json.Unmarshal(raw, &it.Settings)
+		}
+		out = append(out, it)
+	}
+	return out, rows.Err()
+}
+
+// checkCoverage refuses a shipping method that would serve a governorate another enabled
+// method already serves.
+func checkCoverage(ctx context.Context, tx pgx.Tx, tid uuid.UUID, candidate Integration) error {
+	apps, err := listTx(ctx, tx, tid)
+	if err != nil {
+		return err
+	}
+	if taken := Conflicts(apps, candidate); len(taken) > 0 {
+		return &CoverageError{Taken: taken}
+	}
+	return nil
+}
+
+// IsCompany reports whether a shipping method is a company the merchant added (the first one
+// keeps the old id private_company so its orders and account keep working).
+func IsCompany(id string) bool {
+	return id == "private_company" || strings.HasPrefix(id, "co_")
+}
+
+// AddCompany adds a shipping company with a new id, installed and on, with no prices yet (so it
+// serves no governorate until the merchant prices it).
+func (s *PGStore) AddCompany(ctx context.Context, tid uuid.UUID, name string) (Integration, error) {
+	id := "co_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:12]
+	settings := IntegrationSettings{CompanyName: name, DeliveryDays: "2-4", CollectsCash: true}
+	return s.Install(ctx, tid, id, "shipping", name, settings)
+}
+
+// ErrOpenShipments is a company that still has orders being prepared or on their way.
+var ErrOpenShipments = errors.New("open shipments")
+
+// DeleteCompany removes a shipping company the merchant added. Past orders keep its name as
+// text; a company with orders still being prepared or on their way is kept.
+func (s *PGStore) DeleteCompany(ctx context.Context, tid uuid.UUID, id string) (int, error) {
+	open := 0
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		if !IsCompany(id) {
+			return ErrNotFound
+		}
+		if err := tx.QueryRow(ctx,
+			`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND carrier = $2 AND delivery_status IN ('processing', 'shipped')`,
+			tid, id,
+		).Scan(&open); err != nil {
+			return err
+		}
+		if open > 0 {
+			return ErrOpenShipments
+		}
+		tag, err := tx.Exec(ctx, `DELETE FROM integrations WHERE tenant_id = $1 AND id = $2 AND kind = 'shipping'`, tid, id)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNotFound
+		}
+		return nil
+	})
+	return open, err
 }
 
 // ErrAccount is an account action the carrier's billing mode does not allow.
@@ -293,4 +380,26 @@ func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier 
 		return "", err
 	}
 	return text, nil
+}
+
+// UpdateBilling saves only how the store pays a shipping company, so the account shows for the
+// chosen mode at once (owner, 2026-11-28); the balance and the amount owed stay as the account
+// movements left them, and the rest of the settings page keeps its normal save.
+func (s *PGStore) UpdateBilling(ctx context.Context, tid uuid.UUID, id string, b ShippingBilling) (Integration, error) {
+	var it Integration
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		if err := getTx(ctx, tx, tid, id, &it); err != nil {
+			return err
+		}
+		if it.Kind != "shipping" || !it.Installed {
+			return ErrNotFound
+		}
+		keepAccount(&b, it.Settings.Billing)
+		it.Settings.Billing = &b
+		if err := saveSettings(ctx, tx, tid, &it); err != nil {
+			return err
+		}
+		return getTx(ctx, tx, tid, id, &it)
+	})
+	return it, err
 }

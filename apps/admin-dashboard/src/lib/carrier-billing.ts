@@ -84,6 +84,9 @@ export const isLowBalance = (b?: ShippingBilling) => usesBalance(b) && b!.lowBal
 export const depositShortfall = (b?: ShippingBilling) => (b?.mode === 'deposit' ? Math.max((b.depositAmount ?? 0) - (b.balance ?? 0), 0) : 0)
 
 /** Checks a billing setting, one message per field (the API checks the same). */
+/** The field keys `validateBilling` reports, so a page can replace only its billing errors. */
+export const BILLING_FIELDS = ['settleDays', 'payMethod', 'payTiming', 'depositAmount']
+
 export function validateBilling(b: ShippingBilling): FieldErrors {
   const e: FieldErrors = {}
   if (b.mode === 'deduct' && b.settlement === 'every_days' && !(b.settleDays && b.settleDays >= 1 && b.settleDays <= 60))

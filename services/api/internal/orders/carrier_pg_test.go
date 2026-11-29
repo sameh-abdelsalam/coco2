@@ -41,3 +41,35 @@ func TestAssignCarrierAndLabel(t *testing.T) {
 		t.Fatal("carrier changed after shipping")
 	}
 }
+
+// A store courier ships an order: the cash to collect is held by the courier (holder type
+// courier), with no company fees and no account charge, and delivery marks it held.
+func TestShipToCourier(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "حقيبة", 5)
+	o := newCodOrder(t, s, tid, "حقيبة", 1)
+	o = run(t, s, tid, o.ID, "confirm", ActionInput{})
+	o = run(t, s, tid, o.ID, "process", ActionInput{})
+	o = run(t, s, tid, o.ID, "ship", ActionInput{Carrier: "courier:محمود", CarrierLabel: "محمود"})
+	if o.Carrier != "courier:محمود" || o.DeliveryStatus != "shipped" {
+		t.Fatalf("ship: %s %s", o.Carrier, o.DeliveryStatus)
+	}
+	var holder, kind, status string
+	var amount, fees int64
+	q := `SELECT holder, holder_type, status, amount_piasters, fees_piasters FROM collections WHERE tenant_id = $1 AND order_id = $2::uuid`
+	if err := pool.QueryRow(context.Background(), q, tid, o.ID).Scan(&holder, &kind, &status, &amount, &fees); err != nil {
+		t.Fatal(err)
+	}
+	if holder != "محمود" || kind != "courier" || status != "out_for_delivery" || amount != 25000 || fees != 0 {
+		t.Fatalf("collection: %s %s %s %d %d", holder, kind, status, amount, fees)
+	}
+	run(t, s, tid, o.ID, "deliver", ActionInput{})
+	if err := pool.QueryRow(context.Background(), q, tid, o.ID).Scan(&holder, &kind, &status, &amount, &fees); err != nil {
+		t.Fatal(err)
+	}
+	if status != "held" {
+		t.Fatalf("after delivery: %s", status)
+	}
+}

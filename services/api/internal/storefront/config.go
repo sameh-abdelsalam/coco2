@@ -64,11 +64,15 @@ type ShippingInfo struct {
 	Governorates     []GovernorateQuote `json:"governorates"`
 }
 
-// GovernorateQuote is a governorate the store ships to, its price and its separately priced areas.
+// GovernorateQuote is a governorate the store ships to, its price, the method that serves it with
+// that method's free shipping and COD fee, and its separately priced areas.
 type GovernorateQuote struct {
-	Name  string         `json:"name"`
-	Price money.Piasters `json:"price"`
-	Areas []AreaQuote    `json:"areas,omitempty"`
+	Name             string          `json:"name"`
+	Price            money.Piasters  `json:"price"`
+	Method           string          `json:"method"`
+	FreeShippingFrom *money.Piasters `json:"freeShippingFrom,omitempty"`
+	CodFee           *money.Piasters `json:"codFee,omitempty"`
+	Areas            []AreaQuote     `json:"areas,omitempty"`
 }
 
 // AreaQuote is an area priced on its own inside a governorate.
@@ -142,23 +146,13 @@ func paymentMethods(apps []integrations.Integration) []PaymentMethod {
 	return out
 }
 
-// storeCarrier is the store's shipping method for its orders: the default one, else the first
-// installed and enabled one.
-func storeCarrier(apps []integrations.Integration) *integrations.Integration {
-	var first *integrations.Integration
-	for i := range apps {
-		a := &apps[i]
-		if a.Kind != "shipping" || !a.Installed || !a.Enabled {
-			continue
-		}
-		if a.Settings.IsDefault {
-			return a
-		}
-		if first == nil {
-			first = a
-		}
+// storeCarrier is the shipping method that serves the customer's governorate (one method per
+// governorate, `integrations.ServingMethod`); nil when no governorate is chosen or none serves it.
+func storeCarrier(apps []integrations.Integration, governorate string) *integrations.Integration {
+	if strings.TrimSpace(governorate) == "" {
+		return nil
 	}
-	return first
+	return integrations.ServingMethod(apps, governorate)
 }
 
 func paymentApp(apps []integrations.Integration, id string) *integrations.Integration {
@@ -170,29 +164,37 @@ func paymentApp(apps []integrations.Integration, id string) *integrations.Integr
 	return nil
 }
 
-func shippingInfo(carrier *integrations.Integration) ShippingInfo {
+// shippingInfo lists every governorate the store ships to, each priced by the method that serves
+// it. The top-level method, free shipping and COD fee are filled only when one method serves all.
+func shippingInfo(apps []integrations.Integration) ShippingInfo {
 	info := ShippingInfo{Governorates: []GovernorateQuote{}}
-	if carrier != nil {
-		info.Method = carrier.Name
-		if p := carrier.Settings.Policies; p != nil {
-			info.FreeShippingFrom, info.CodFee = p.FreeShippingFrom, p.CodFee
-		}
-	}
+	methods := map[string]*integrations.Integration{}
 	for _, g := range egypt.Governorates {
+		carrier := storeCarrier(apps, g.Name)
 		price, ok := shippingPrice(carrier, g.Name, "")
 		if !ok {
 			continue
 		}
-		q := GovernorateQuote{Name: g.Name, Price: price}
-		if carrier != nil {
-			for _, a := range carrier.Settings.Rates[g.Name].Areas {
-				if name := strings.TrimSpace(a.Name); name != "" {
-					ap, _ := shippingPrice(carrier, g.Name, name)
-					q.Areas = append(q.Areas, AreaQuote{Name: name, Price: ap})
-				}
+		methods[carrier.ID] = carrier
+		q := GovernorateQuote{Name: g.Name, Price: price, Method: carrier.Name}
+		if p := carrier.Settings.Policies; p != nil {
+			q.FreeShippingFrom, q.CodFee = p.FreeShippingFrom, p.CodFee
+		}
+		for _, a := range carrier.Settings.Rates[g.Name].Areas {
+			if name := strings.TrimSpace(a.Name); name != "" {
+				ap, _ := shippingPrice(carrier, g.Name, name)
+				q.Areas = append(q.Areas, AreaQuote{Name: name, Price: ap})
 			}
 		}
 		info.Governorates = append(info.Governorates, q)
+	}
+	if len(methods) == 1 {
+		for _, c := range methods {
+			info.Method = c.Name
+			if p := c.Settings.Policies; p != nil {
+				info.FreeShippingFrom, info.CodFee = p.FreeShippingFrom, p.CodFee
+			}
+		}
 	}
 	return info
 }
@@ -221,7 +223,7 @@ func buildConfig(s settings.Settings, slug, tenantName string, apps []integratio
 	if len(style) == 0 {
 		style = json.RawMessage("{}")
 	}
-	return Config{Store: info, Style: style, Payments: paymentMethods(apps), Shipping: shippingInfo(storeCarrier(apps)),
+	return Config{Store: info, Style: style, Payments: paymentMethods(apps), Shipping: shippingInfo(apps),
 		Deposit: depositRule(s.OrderFlow), Currency: money.Currency, Tracking: publicTracking(s.Tracking)}
 }
 

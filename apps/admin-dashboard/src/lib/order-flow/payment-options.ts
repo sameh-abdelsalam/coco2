@@ -1,5 +1,6 @@
 import { integrationsStore, type Integration, type ShippingPrices } from '@/lib/integrations-store'
 import { settingsStore } from '@/lib/settings-store'
+import { servingMethodId } from '@/lib/shipping-coverage'
 
 /**
  * What an order may use, read from the payment and shipping apps the merchant installed:
@@ -16,11 +17,13 @@ export const activePaymentApps = (all: Integration[] = integrationsStore.getAll(
 /** Wallet methods the customer can transfer to (every enabled payment app except cash on delivery). */
 export const activeWallets = (all?: Integration[]) => activePaymentApps(all).filter((a) => a.id !== 'cod')
 
-/** Installed shipping methods, the default one first. */
+/** Installed and enabled shipping methods. */
 export const activeShippingApps = (all: Integration[] = integrationsStore.getAll()) =>
-  all.filter((a) => a.kind === 'shipping' && a.installed && a.enabled).sort((a, b) => Number(!!b.settings.isDefault) - Number(!!a.settings.isDefault))
+  all.filter((a) => a.kind === 'shipping' && a.installed && a.enabled)
 
-export const defaultShippingApp = (all?: Integration[]) => activeShippingApps(all)[0]
+/** The enabled shipping method that serves a governorate (one method per governorate, `lib/shipping-coverage.ts`). */
+export const servingShippingApp = (governorate: string, all: Integration[] = integrationsStore.getAll()) =>
+  all.find((a) => a.id === servingMethodId(all, governorate))
 
 /** Areas a shipping method prices separately inside a governorate. */
 export const shippingAreas = (appId: string | undefined, governorate: string) =>

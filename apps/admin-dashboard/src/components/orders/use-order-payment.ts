@@ -4,7 +4,7 @@ import { integrationsStore } from '@/lib/integrations-store';
 import { settingsStore } from '@/lib/settings-store';
 import { formatMoney } from '@/lib/money';
 import { newEntry } from '@/lib/order-flow/ledger';
-import { activePaymentApps, activeShippingApps, paymentTerms, shippingQuote, suggestedDeposit } from '@/lib/order-flow/payment-options';
+import { activePaymentApps, activeShippingApps, paymentTerms, servingShippingApp, shippingQuote, suggestedDeposit } from '@/lib/order-flow/payment-options';
 import type { FieldErrors } from '@/components/common/form';
 import type { FullOrder, PaymentPlan } from '@/types';
 import { discountAmount, discountBlocked, discountStateOf, discountsStore } from '@/lib/discounts-store';
@@ -28,7 +28,9 @@ export function useOrderPayment(existing: FullOrder | undefined, governorate: st
   const [deposit, setDeposit] = useState(existing?.depositAmount ? String(existing.depositAmount) : '');
   const [arrived, setArrived] = useState(false);
   const [reference, setReference] = useState('');
-  const [carrier, setCarrier] = useState(existing?.carrier ?? shipApps[0]?.id ?? '');
+  // A new order ships with the method that serves its governorate until the merchant picks another.
+  const [chosenCarrier, setCarrier] = useState(existing?.carrier ?? '');
+  const carrier = chosenCarrier || servingShippingApp(governorate, apps)?.id || '';
   const [shipping, setShipping] = useState(existing?.shippingFee !== undefined ? String(existing.shippingFee) : '');
   const [shippingEdited, setShippingEdited] = useState(existing?.shippingFee !== undefined);
   const [startConfirmed, setStartConfirmed] = useState(false);
@@ -58,7 +60,7 @@ export function useOrderPayment(existing: FullOrder | undefined, governorate: st
 
   const validate = (e: FieldErrors) => {
     if (existing) return;
-    if (!carrier) e.carrier = 'ثبّت طريقة شحن من إدارة الشحن أولًا، ثم اخترها هنا.';
+    if (!carrier) e.carrier = shipApps.length ? 'لا توجد جهة شحن تشحن إلى هذه المحافظة. اخترها هنا أو فعّل المحافظة في إدارة الشحن.' : 'أضف جهة شحن من إدارة الشحن أولًا، ثم اخترها هنا.';
     else if (quote.missing && !(shippingEdited && shipping.trim() !== '')) e.shipping = `لا يوجد سعر شحن لهذه المحافظة عند ${quote.appName ?? 'طريقة الشحن'}. اكتب السعر هنا، أو أضفه من إدارة الشحن.`;
     if (isWallet && terms.overLimit) e.method = `هذه الطريقة متاحة للطلبات حتى ${formatMoney(terms.max ?? 0)} فقط.`;
     if (effPlan === 'deposit' && !(depositAmount > 0)) e.deposit = 'اكتب مبلغ الدفع الجزئي.';

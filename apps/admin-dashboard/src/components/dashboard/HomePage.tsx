@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { SiWhatsapp } from 'react-icons/si';
 import { ArrowUpRight, Package, Share2, Truck } from 'lucide-react';
 import type { LiveOrder } from '@/types';
@@ -6,7 +7,6 @@ import { OverviewMetrics } from '@/components/dashboard/OverviewMetrics';
 import { LiveOrdersFeed } from '@/components/dashboard/LiveOrdersFeed';
 import { AdTrackingCard } from '@/components/marketing/AdTrackingCard';
 import { WhatsAppConfirmModal } from '@/components/orders/WhatsAppConfirmModal';
-import { ShippingCarriersModal } from '@/components/shipping/ShippingCarriersModal';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { toLiveOrder } from '@/components/orders/orders-list-config';
@@ -19,11 +19,11 @@ export type HomeSubTab = 'overview' | 'tracking' | 'shipping';
  * The chosen sub-tab is owned by the app shell so it is kept when the merchant leaves and comes back.
  */
 export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab; setHomeSubTab: (tab: HomeSubTab) => void }) {
+  const navigate = useNavigate();
   const [allOrders] = useCollection(ordersStore);
   const metrics = homeMetrics(allOrders);
   const orders = allOrders.slice(0, 6).map(toLiveOrder);
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
-  const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
   const [selectedOrderForWhatsApp, setSelectedOrderForWhatsApp] = useState<LiveOrder | null>(null);
 
   const handleOpenWhatsApp = (order?: LiveOrder) => {
@@ -130,7 +130,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
                 </button>
 
                 <button
-                  onClick={() => setIsShippingModalOpen(true)}
+                  onClick={() => navigate("/shipping")}
                   className="bg-[#FAFCFA] hover:bg-slate-100 text-slate-700 border border-[#DCE8DF] text-xs font-bold px-5 py-3 rounded-control transition flex items-center gap-2 cursor-pointer"
                 >
                   <Truck className="w-4 h-4 text-[#0F9D58]" />
@@ -188,7 +188,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
               </div>
 
               <button
-                onClick={() => setIsShippingModalOpen(true)}
+                onClick={() => navigate("/shipping")}
                 className="w-full bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold py-3 rounded-control transition shadow-sm shadow-[#0F9D58]/25 cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>إدارة شركات الشحن والبوالص</span>
@@ -254,7 +254,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
                 </p>
               </div>
               <button
-                onClick={() => setIsShippingModalOpen(true)}
+                onClick={() => navigate("/shipping")}
                 className="bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-xs cursor-pointer flex items-center gap-2"
               >
                 <Truck className="w-4 h-4" />
@@ -287,7 +287,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
                   <span className="text-[10px] bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded-full border border-slate-200">جاهز للتفعيل</span>
                 </div>
                 <p className="text-xs text-slate-600">تغطية سريعة لجميع مدن المملكة</p>
-                <div className="mt-3 text-xs font-bold text-[#0F9D58] cursor-pointer hover:underline" onClick={() => setIsShippingModalOpen(true)}>
+                <div className="mt-3 text-xs font-bold text-[#0F9D58] cursor-pointer hover:underline" onClick={() => navigate("/shipping")}>
                   تفعيل الربط الآن
                 </div>
               </div>
@@ -297,7 +297,6 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
       )}
 
       <WhatsAppConfirmModal isOpen={isWhatsAppModalOpen} onClose={() => setIsWhatsAppModalOpen(false)} order={selectedOrderForWhatsApp} />
-      <ShippingCarriersModal isOpen={isShippingModalOpen} onClose={() => setIsShippingModalOpen(false)} />
     </>
   );
 }

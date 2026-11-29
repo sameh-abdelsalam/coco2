@@ -92,8 +92,6 @@ export interface IntegrationSettings {
   /** Shipping company: how it is paid, and its own fees. */
   billing?: ShippingBilling
   fees?: CarrierFees
-  /** Shipping: the store's default shipping method (only one at a time). */
-  isDefault?: boolean
   /** Shipping: cost policies used to calculate refusal, return and exchange fees. */
   policies?: ShippingPolicies
   /** Shipping: prices per governorate name. */
@@ -109,11 +107,9 @@ export interface IntegrationSettings {
 
   /** Own couriers: name and mobile of each courier. */
   couriers?: { name: string; phone: string }[]
-  /** Private shipping company that is not linked: its name and contact mobile. */
+  /** Shipping company: its name and contact mobile. */
   companyName?: string
   contactPhone?: string
-  /** Merchant's account number with a linked shipping company. */
-  accountNumber?: string
   /** Where orders are picked up from. */
   pickupAddress?: string
   /** Usual delivery time, for example 2-4 days. */
@@ -143,6 +139,9 @@ export interface Integration {
   enabled: boolean
   settings: IntegrationSettings
 }
+
+const COMPANY_SUMMARY = 'شركة شحن تتعامل معها وتسلّمها الطلبات بنفسك.'
+const COMPANY_HOW = 'تسلّم الطلبات للشركة، وتحدّث حالة كل طلب من صفحة الطلبات. أسعارها وسياساتها وحسابها من هذه الصفحة.'
 
 /**
  * The apps the platform offers: names, logos and texts. Whether each is installed, turned on and
@@ -204,47 +203,11 @@ const CATALOG: Integration[] = [
   {
     id: 'private_company',
     kind: 'shipping',
-    name: 'شركة شحن خاصة',
-    summary: 'تتعامل مع شركة شحن غير مربوطة وتسلّمها الطلبات بنفسك.',
-    howItWorks: 'تسلّم الطلبات للشركة التي تتعامل معها، وتحدّث حالة كل طلب يدويًا من صفحة الطلبات.',
+    name: 'شركة شحن',
+    summary: COMPANY_SUMMARY,
+    howItWorks: COMPANY_HOW,
     mark: 'شركة',
     tile: 'bg-[#EAF7F0] text-[#333333]',
-    installed: false,
-    enabled: true,
-    settings: {},
-  },
-  {
-    id: 'bosta',
-    kind: 'shipping',
-    name: 'بوسطة',
-    summary: 'شركة مربوطة: شحن لكل المحافظات مع تحصيل الدفع عند الاستلام.',
-    howItWorks: 'تُرسل طلباتك إلى بوسطة، فيستلمها المندوب من عنوانك ويوصلها ويحصّل المبلغ، وتتحدّث حالة الطلب تلقائيًا.',
-    mark: 'BO',
-    tile: 'bg-[#E30613] text-white',
-    installed: false,
-    enabled: true,
-    settings: {},
-  },
-  {
-    id: 'aramex',
-    kind: 'shipping',
-    name: 'أرامكس',
-    summary: 'شركة مربوطة: شحن سريع داخل مصر وخارجها.',
-    howItWorks: 'تُرسل طلباتك إلى أرامكس وتُطبع البوليصة من صفحة الطلبات، ويستلم المندوب الشحنة من عنوانك.',
-    mark: 'AX',
-    tile: 'bg-[#DC291E] text-white',
-    installed: false,
-    enabled: true,
-    settings: {},
-  },
-  {
-    id: 'mylerz',
-    kind: 'shipping',
-    name: 'مايلرز',
-    summary: 'شركة مربوطة: توصيل في نفس اليوم داخل القاهرة والجيزة.',
-    howItWorks: 'تُرسل طلباتك إلى مايلرز، فتوصلها في نفس اليوم داخل القاهرة والجيزة، وخلال أيام لباقي المحافظات.',
-    mark: 'MY',
-    tile: 'bg-[#1F2A44] text-white',
     installed: false,
     enabled: true,
     settings: {},
@@ -264,14 +227,20 @@ const PRODUCTION_DEFAULTS: Record<string, IntegrationSettings> = {
 export const defaultSettingsOf = (id: string): IntegrationSettings =>
   structuredClone(PRODUCTION_DEFAULTS[id] ?? {})
 
-/** Shipping methods that are linked to a company system (status updates come automatically). */
-export const LINKED_SHIPPING = ['bosta', 'aramex', 'mylerz']
-
-/**
- * Linked companies are not connected to their systems yet (owner, 2026-11-27): on a real store they
- * show as coming soon and cannot be installed, so nothing pretends to work.
- */
-export const isComingSoon = (app: Pick<Integration, 'id'>) => LINKED_SHIPPING.includes(app.id)
-
 /** The platform's apps with the store's installed state and settings (filled from the API after sign-in). */
 export const integrationsStore = createCollection<Integration>(structuredClone(CATALOG))
+
+/**
+ * Shipping companies the merchant adds (owner, 2026-11-28): any number of them, each with its own
+ * prices, policies and account. The first one keeps the old id `private_company`; the others get
+ * `co_<random>` from the API. Linked company cards were removed: a company whose API koko
+ * connects gets its own plan.
+ */
+export const isCompany = (id: string) => id === 'private_company' || id.startsWith('co_');
+
+/** A company the catalog does not list (added by the merchant), shown with the company card look. */
+export const companyApp = (id: string, name: string): Integration => ({
+  ...structuredClone(CATALOG.find((a) => a.id === 'private_company')!),
+  id,
+  name,
+})

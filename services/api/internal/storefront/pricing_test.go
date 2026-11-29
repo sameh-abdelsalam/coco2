@@ -70,3 +70,42 @@ func TestPrice(t *testing.T) {
 		t.Fatal("shipping to a governorate without a price")
 	}
 }
+
+// Two companies with different governorates: the store lists both, each governorate priced by the
+// company that serves it, with that company's free shipping and COD fee in the cart.
+func TestShippingPerGovernorate(t *testing.T) {
+	cairo := *carrierWith(6000, nil, p(1000))
+	cairo.ID, cairo.Name, cairo.Number = "co_a", "سريع", "SH-101"
+	aswan := integrations.Integration{ID: "co_b", Number: "SH-102", Kind: "shipping", Name: "الجنوب", Installed: true, Enabled: true,
+		Settings: integrations.IntegrationSettings{
+			Rates:    map[string]integrations.GovernorateRate{"أسوان": {Ships: true, ShippingPrices: integrations.ShippingPrices{Price: p(9000)}}},
+			Policies: &integrations.ShippingPolicies{FreeShippingFrom: p(50000)},
+		}}
+	apps := []integrations.Integration{aswan, cairo}
+
+	info := shippingInfo(apps)
+	if len(info.Governorates) != 2 || info.Method != "" {
+		t.Fatalf("governorates = %+v, method %q", info.Governorates, info.Method)
+	}
+	for _, g := range info.Governorates {
+		if (g.Name == "القاهرة" && (g.Method != "سريع" || g.Price != 6000)) || (g.Name == "أسوان" && (g.Method != "الجنوب" || g.Price != 9000)) {
+			t.Fatalf("wrong quote %+v", g)
+		}
+	}
+
+	in := PriceInput{Lines: []Line{line(30000, 2)}, Governorate: "أسوان", Deposit: DepositRule{}, Today: "2026-11-29"}
+	in.Carrier = storeCarrier(apps, in.Governorate)
+	tot, errs := Price(in)
+	if len(errs) > 0 || !tot.FreeShipping || tot.Shipping != 0 || in.Carrier.ID != "co_b" {
+		t.Fatalf("أسوان: %+v %v", tot, errs)
+	}
+	in.Governorate = "القاهرة"
+	in.Carrier = storeCarrier(apps, in.Governorate)
+	tot, _ = Price(in)
+	if tot.Shipping != 6000 || tot.CodFee != 1000 || in.Carrier.ID != "co_a" {
+		t.Fatalf("القاهرة: %+v", tot)
+	}
+	if storeCarrier(apps, "المنيا") != nil {
+		t.Fatal("المنيا is not served")
+	}
+}

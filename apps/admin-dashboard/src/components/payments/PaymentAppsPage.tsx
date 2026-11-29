@@ -1,12 +1,14 @@
 import { KokoPayDevicesCard } from '@/components/payments/KokoPayDevicesCard';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Download, Settings2, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import { ConfirmDialog } from '@/components/data-table';
 import { useCollection } from '@/lib/collection';
-import { integrationsStore, type Integration, type IntegrationKind, isComingSoon } from '@/lib/integrations-store';
-import { installApp, uninstallApp } from '@/lib/api/integrations-api';
+import { integrationsStore, isCompany, type Integration, type IntegrationKind } from '@/lib/integrations-store';
+import { deleteShippingCompany, installApp, uninstallApp } from '@/lib/api/integrations-api';
+import { overlaps } from '@/lib/shipping-coverage';
+import { AddShippingDialog } from '@/components/shipping/AddShippingDialog';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 
@@ -126,16 +128,12 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
             <button
               type="button"
               onClick={() => onUninstall(app)}
-              title="إلغاء التثبيت"
-              aria-label={`إلغاء تثبيت ${app.name}`}
+              title={isCompany(app.id) ? 'حذف الشركة' : 'إلغاء التثبيت'}
+              aria-label={isCompany(app.id) ? `حذف ${app.name}` : `إلغاء تثبيت ${app.name}`}
               className="motion-micro w-9 h-9 rounded-control border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
             </button>
-          </div>
-        ) : isComingSoon(app) ? (
-          <div className="w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#C8C8C8] bg-white text-[#737373] text-xs" title="الربط مع نظام الشركة قيد الإعداد. استخدم مناديب المتجر أو شركة شحن خاصة الآن.">
-            قريبًا
           </div>
         ) : (
           <button
@@ -157,16 +155,44 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
   const [apps] = useCollection(integrationsStore);
   const ofKind = apps.filter((a) => a.kind === kind);
   const installed = ofKind.filter((a) => a.installed);
-  const available = ofKind.filter((a) => !a.installed);
+  // Shipping companies are added with "إضافة جهة شحن", not installed from a card.
+  const available = ofKind.filter((a) => !a.installed && !isCompany(a.id));
   const [uninstalling, setUninstalling] = useState<Integration | null>(null);
+  const [adding, setAdding] = useState(false);
+  const shipping = kind === 'shipping';
+  const overlap = shipping ? overlaps(apps) : [];
+  const removingCompany = !!uninstalling && isCompany(uninstalling.id);
 
   return (
     <div className="space-y-4 pb-4">
+      {overlap.length > 0 && (
+        <div role="alert" className="motion-enter rounded-surface border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
+          <p className="flex items-center gap-1.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            كل محافظة تشحنها جهة واحدة. هذه المحافظات مفعّلة في أكثر من جهة، ويستخدم المتجر الأقدم رقمًا حتى توقفها في الأخرى:
+          </p>
+          <ul className="pr-6 list-disc">
+            {overlap.map((o) => (
+              <li key={o.governorate}>
+                {o.governorate}: {o.methods.join('، ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <section className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-[#333333] flex items-center gap-1.5">
           <CheckCircle2 className="w-4 h-4 text-[#0F9D58]" />
           {copy.installedTitle} ({installed.length})
         </h2>
+        {shipping && (
+          <button type="button" onClick={() => setAdding(true)} className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[#0F9D58] text-white text-xs hover:bg-[#0B5E3B] cursor-pointer">
+            <Plus className="w-4 h-4" />
+            إضافة جهة شحن
+          </button>
+        )}
+        </div>
         {installed.length === 0 ? (
           <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#C8C8C8] p-4 text-center">
             {copy.emptyText}
@@ -197,18 +223,19 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
       <ConfirmDialog
         open={uninstalling !== null}
         destructive
-        title={`إلغاء تثبيت ${uninstalling?.name ?? ''}`}
-        description={copy.uninstallText(uninstalling?.name ?? '')}
-        confirmLabel="إلغاء التثبيت"
-        doneMessage="تم إلغاء التثبيت"
+        title={removingCompany ? `حذف ${uninstalling?.name ?? ''}` : `إلغاء تثبيت ${uninstalling?.name ?? ''}`}
+        description={removingCompany ? `تُحذف الشركة وأسعارها وإعداداتها. تبقى الطلبات التي شُحنت بها كما هي باسمها. لا يمكن حذف شركة لديها طلبات قيد التجهيز أو الشحن.` : copy.uninstallText(uninstalling?.name ?? '')}
+        confirmLabel={removingCompany ? 'حذف الشركة' : 'إلغاء التثبيت'}
+        doneMessage={removingCompany ? 'تم حذف الشركة' : 'تم إلغاء التثبيت'}
         onConfirm={() => {
           if (uninstalling) {
-            void uninstallApp(uninstalling).then(reportFailure);
+            void (removingCompany ? deleteShippingCompany(uninstalling) : uninstallApp(uninstalling)).then(reportFailure);
           }
           setUninstalling(null);
         }}
         onCancel={() => setUninstalling(null)}
       />
+      {shipping && <AddShippingDialog open={adding} onClose={() => setAdding(false)} />}
     </div>
   );
 };
@@ -231,14 +258,14 @@ export const PaymentAppsPage: React.FC = () => (
   </div>
 );
 
-/** Shipping methods store: own couriers, a private company, or a linked shipping company. */
+/** Shipping methods store: the store's couriers and any number of shipping companies. */
 export const ShippingAppsPage: React.FC = () => (
   <AppStorePage
     kind="shipping"
     copy={{
       basePath: '/shipping',
       installedTitle: 'طرق الشحن المثبتة',
-      emptyText: 'لم تثبّت أي طريقة شحن بعد. ثبّت طريقة من القائمة التالية لتشحن بها طلباتك.',
+      emptyText: 'لم تُضف أي جهة شحن بعد. أضف شركة شحن أو مندوبًا لتشحن بها طلباتك.',
       uninstallText: (name) => `لن تُستخدم ${name} في شحن الطلبات الجديدة، وستُحذف إعداداتها. تبقى الطلبات التي شُحنت بها كما هي.`,
       activeLabel: 'مفعّلة',
       stoppedLabel: 'موقوفة',
