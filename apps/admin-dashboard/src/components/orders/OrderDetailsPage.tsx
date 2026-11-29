@@ -105,19 +105,15 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
           </div>
         </div>
 
-        <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
-          {[
-            { label: 'حالة الطلب', value: order.deliveryStatusLabel, tone: getStatusTextColor(order) },
-            { label: 'حالة الدفع', value: payment.label, tone: textColorOf(payment.solid) },
-            ...(order.deliveryStatus === 'new' && order.confirmation ? [{ label: 'التأكيد', value: CONFIRMATION_LABELS[order.confirmation.state], tone: 'text-[#333333]' }] : []),
-            { label: 'إجمالي الطلب', value: formatMoney(order.total), tone: 'text-[#333333]' },
-          ].map((t) => (
-            <div key={t.label} className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3">
-              <span className="block text-[11px] text-[#555555]">{t.label}</span>
-              <span className={cn('block mt-1 text-sm font-bold', t.tone)}>{t.value}</span>
-            </div>
-          ))}
-        </div>
+        {/* The statuses as one details table (owner, 2026-11-30: tables stacked, nothing side by side). */}
+        <AccordionFields
+          fields={[
+            { label: 'حالة الطلب', value: <span className={getStatusTextColor(order)}>{order.deliveryStatusLabel}</span> },
+            { label: 'حالة الدفع', value: <span className={textColorOf(payment.solid)}>{payment.label}</span> },
+            ...(order.deliveryStatus === 'new' && order.confirmation ? [{ label: 'التأكيد', value: CONFIRMATION_LABELS[order.confirmation.state] }] : []),
+            { label: 'إجمالي الطلب', value: formatMoney(order.total) },
+          ]}
+        />
 
         {actionReason && (
           <div className="flex items-center gap-2 rounded-container bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs font-bold text-rose-700">
@@ -127,8 +123,8 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         )}
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
-        <div className="lg:col-span-2 space-y-3">
+      {/* Every section full width, one under the other (owner, 2026-11-30). */}
+      <div className="space-y-3">
           <Step title="المنتجات" hint="ما طلبه العميل، وملاحظات الطلب.">
             <OrderProductsPanel order={order} />
           </Step>
@@ -152,9 +148,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
                 }} />}
             <OrderActionsBar inline order={order} group="delivery" title="الخطوة التالية" />
           </Step>
-        </div>
 
-        <div className="space-y-3">
           <Step title="العميل" hint="بيانات التواصل والتوصيل.">
             <AccordionFields
               fields={[
@@ -207,7 +201,6 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
           <Step title="سجل الحركات" hint="كل ما حدث على الطلب، الأحدث أولًا.">
             <OrderHistoryCard order={order} />
           </Step>
-        </div>
       </div>
 
       <ActionResultDialog result={labelResult} onClose={() => setLabelResult(null)} />
