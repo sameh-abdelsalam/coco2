@@ -96,7 +96,9 @@ func (p ListParams) whereClause() (string, []any) {
 	case "waiting_payment":
 		conds = append(conds, "waits_for_transfer")
 	default:
-		add("status_view = $%d", p.Tab)
+		// An order waiting for a transfer sits only in «انتظار التحويل», so the status tabs and that
+		// tab add up to «الكل» (third live review, H-5: 33 counted for 31 orders).
+		add("status_view = $%d AND NOT waits_for_transfer", p.Tab)
 	}
 	if p.PaymentStatus != "all" {
 		add("payment_status = $%d", p.PaymentStatus)
@@ -151,7 +153,7 @@ type TabCounts map[string]int
 const tabCountsQuery = `SELECT 'all', COUNT(*) FROM orders WHERE tenant_id = $1
 	UNION ALL SELECT 'needs_action', COUNT(*) FROM orders WHERE tenant_id = $1 AND needs_action_reason <> ''
 	UNION ALL SELECT 'waiting_payment', COUNT(*) FROM orders WHERE tenant_id = $1 AND waits_for_transfer
-	UNION ALL SELECT status_view, COUNT(*) FROM orders WHERE tenant_id = $1 GROUP BY status_view`
+	UNION ALL SELECT status_view, COUNT(*) FROM orders WHERE tenant_id = $1 AND NOT waits_for_transfer GROUP BY status_view`
 
 func orAll(s string) string {
 	if s == "" {

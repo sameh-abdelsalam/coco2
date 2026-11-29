@@ -131,13 +131,16 @@ func TestListTabsCountsAndPages(t *testing.T) {
 	ctx := context.Background()
 
 	want := TabCounts{"all": len(f.Orders)}
+	// An order waiting for a transfer counts only in waiting_payment, so the status tabs and
+	// waiting_payment add up to all (third live review, H-5).
 	for _, fo := range f.Orders {
-		want[fo.Expected.StatusView]++
-		if fo.Expected.NeedsActionReason != nil {
-			want["needs_action"]++
-		}
 		if fo.Expected.WaitsForTransfer {
 			want["waiting_payment"]++
+		} else {
+			want[fo.Expected.StatusView]++
+		}
+		if fo.Expected.NeedsActionReason != nil {
+			want["needs_action"]++
 		}
 	}
 	list := func(q string) Page {
@@ -155,6 +158,15 @@ func TestListTabsCountsAndPages(t *testing.T) {
 		if first.TabCounts[tab] != n {
 			t.Errorf("tab %s: got %d, want %d", tab, first.TabCounts[tab], n)
 		}
+	}
+	sum := 0
+	for tab, n := range first.TabCounts {
+		if tab != "all" && tab != "needs_action" {
+			sum += n
+		}
+	}
+	if sum != first.TabCounts["all"] {
+		t.Errorf("status tabs add up to %d, want %d", sum, first.TabCounts["all"])
 	}
 	if first.Total != 38 || len(first.Orders) != defaultPageSize {
 		t.Errorf("first page: total %d, rows %d", first.Total, len(first.Orders))
