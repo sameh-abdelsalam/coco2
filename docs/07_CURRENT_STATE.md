@@ -403,6 +403,9 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   and shipments, carriers, each day (CSV) and the best sellers. Sub-tabs: overview, التقارير, ad tracking
   (the real event log), shipping (carriers table). The fake figures, the fake WhatsApp send window, the
   fake waybill window and the fixed store name were deleted; buttons open the real screens.
+- Financial report (2026-11-29): the home page tab "المبالغ" (`MoneyPanel`, `GET /admin/reports/money`) reads the
+  orders' money ledger by the time each amount moved: in by kind and channel, refunds, carrier fees, the
+  net, cash remitted, what each carrier holds, is owed or has prepaid now, and every movement as a CSV.
 - Notifications center and stock (2026-11-29, migration `0035`): the bell (`NotificationsBell`, `internal/notify`)
   lists new store orders, low stock and finished stock with an unread counter (refreshed every minute,
   mark one or all read, each opens its record). Every stock change is logged in `stock_movements` with
@@ -466,7 +469,6 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
 
 ### Planned work (not started)
 
-- Financial reports view (revenue, balances, CSV export) fed by the ledger.
 - Feature ideas proposed to the owner (2026-11-28, not decided): cross-store customer rating (with a
   legal privacy review), real profit report, courier app, automatic voice-call confirmation, customer
   wallet, staff targets, koko marketplace and dropshipping between stores.

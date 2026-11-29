@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Package, Share2, Truck } from 'lucide-react';
+import { BarChart3, Package, Share2, Truck, Wallet } from 'lucide-react';
 import { cn } from 'cn';
 import { OverviewMetrics } from '@/components/dashboard/OverviewMetrics';
 import { LiveOrdersFeed } from '@/components/dashboard/LiveOrdersFeed';
@@ -13,14 +13,16 @@ import { toLiveOrder } from '@/components/orders/orders-list-config';
 import { homeMetrics } from './home-metrics';
 import { HomeHero } from './HomeHero';
 import { ReportsPanel } from './ReportsPanel';
+import { MoneyPanel } from './MoneyPanel';
 import { CarriersReport } from './CarriersReport';
 import { useReportPeriod } from './report-period';
 
-export type HomeSubTab = 'overview' | 'reports' | 'tracking' | 'shipping';
+export type HomeSubTab = 'overview' | 'reports' | 'money' | 'tracking' | 'shipping';
 
 const TABS: { id: HomeSubTab; label: string; icon: typeof Package }[] = [
   { id: 'overview', label: 'النظرة العامة والطلبات', icon: Package },
   { id: 'reports', label: 'التقارير', icon: BarChart3 },
+  { id: 'money', label: 'المبالغ', icon: Wallet },
   { id: 'tracking', label: 'تتبع الإعلانات', icon: Share2 },
   { id: 'shipping', label: 'الشحن', icon: Truck },
 ];
@@ -113,6 +115,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
 
       {homeSubTab === 'overview' && <OverviewTab />}
       {homeSubTab === 'reports' && <ReportsPanel />}
+      {homeSubTab === 'money' && <MoneyPanel />}
       {homeSubTab === 'tracking' && <AdTrackingCard rows={20} />}
       {homeSubTab === 'shipping' && <ShippingTab />}
     </>

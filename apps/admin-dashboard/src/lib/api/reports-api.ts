@@ -77,3 +77,58 @@ export function useOverview(from: string, to: string): { data: Overview | null; 
   }, [from, to]);
   return state;
 }
+
+export interface MoneyLine {
+  kind: 'transfer' | 'cod_collected' | 'refund' | 'remittance' | 'compensation' | 'credit' | 'charge';
+  channel: string;
+  count: number;
+  amount: number;
+  fees: number;
+}
+
+export interface CarrierBalance {
+  name: string;
+  held: number;
+  owed: number;
+  balance: number;
+}
+
+export interface MoneyEntryRow {
+  at: string;
+  orderNumber: string;
+  kind: MoneyLine['kind'];
+  channel: string;
+  amount: number;
+  fee: number;
+  reference: string;
+  by: string;
+}
+
+export interface MoneyReport {
+  from: string;
+  to: string;
+  lines: MoneyLine[];
+  in: number;
+  refunds: number;
+  fees: number;
+  net: number;
+  remitted: number;
+  carriers: CarrierBalance[];
+  entries: MoneyEntryRow[];
+}
+
+/** The period's money from the ledger and the balances with carriers now (GET /admin/reports/money). */
+export function useMoneyReport(from: string, to: string): { data: MoneyReport | null; error: string; loading: boolean } {
+  const [state, setState] = useState<{ data: MoneyReport | null; error: string; loading: boolean }>({ data: null, error: '', loading: true });
+  useEffect(() => {
+    let alive = true;
+    setState((s) => ({ ...s, loading: true }));
+    api<{ data: MoneyReport }>('GET', `/admin/reports/money?from=${from}&to=${to}`)
+      .then((res) => alive && setState({ data: res.data, error: '', loading: false }))
+      .catch((e) => alive && setState((s) => ({ ...s, error: errorMessage(e), loading: false })));
+    return () => {
+      alive = false;
+    };
+  }, [from, to]);
+  return state;
+}
