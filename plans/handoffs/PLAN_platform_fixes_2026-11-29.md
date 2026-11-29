@@ -91,3 +91,9 @@ courier test account from the owner; without one, the step is built from the doc
   webhook stub and a polling stub. Next: 16b: HTTP routes (connect with health check, list,
   disconnect, create shipment from an order, label, cancel per capability, CSV import),
   `POST /webhooks/{carrier}` with raw body kept, poller in koko-worker, dashboard connect page.
+- 2026-11-29: 16a merged as #57. 16b in one PR: `carriers.Handler` (owner only):
+  `GET /admin/carriers` (registered companies, their capabilities and connection state, never a
+  credential), `POST|DELETE /admin/carriers/{id}/connect` (health check first, then sealed save),
+  `POST /admin/carriers/{id}/statement` (CSV statement settles matching COD rows); the shipping page
+  shows `CarrierConnectionsCard` only when a company is registered (none yet). Left for each company:
+  shipment create from an order, webhook receiver, poller. Next: step 17 Bosta.

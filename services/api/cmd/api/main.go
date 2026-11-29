@@ -21,6 +21,7 @@ import (
 	"koko/services/api/internal/attention"
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/carts"
+	"koko/services/api/internal/carriers"
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/collections"
 	"koko/services/api/internal/config"
@@ -138,6 +139,14 @@ func main() {
 		log.Error("domains setup failed", "error", err)
 		os.Exit(1)
 	}
+	// Shipping companies connected with the merchant's own accounts (fixes plan step 16). A company
+	// is listed only once its adapter is registered here.
+	carrierSealer, err := carriers.NewSealer(cfg.AppSecret)
+	if err != nil {
+		log.Error("carriers setup failed", "error", err)
+		os.Exit(1)
+	}
+	carriersHandler := carriers.NewHandler(pool, carriers.NewRegistry(), carriers.NewStore(pool, carrierSealer))
 	domainsHandler := domains.NewHandler(domainStore, cfg.StoreHost)
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
 	themeDesigns := themes.NewDesigns(pool)
@@ -259,6 +268,7 @@ func main() {
 					teamHandler.Routes(r)               // team members, permissions and performance
 					storeKeysHandler.AdminRoutes(r)     // store keys and allowed addresses open the store's data
 					domainsHandler.Routes(r)            // the store's own domain
+					carriersHandler.Routes(r)           // shipping companies with the merchant's own accounts
 					webhooks.NewHandler(pool).Routes(r) // webhooks out to the store's own systems
 					aiTokens.AdminRoutes(r)             // connect or remove an AI tool
 				})

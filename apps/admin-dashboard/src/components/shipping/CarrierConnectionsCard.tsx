@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link2, Unlink } from 'lucide-react';
+import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Field, inputCls, type FieldErrors } from '@/components/common/form';
+import { Chips } from '@/components/common/form';
+import { ConfirmDialog } from '@/components/data-table';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { StatusPill } from '@/components/common/StatusPill';
+import { ApiError, api, errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
+
+interface CarrierField { key: string; label: string; secret: boolean; help?: string }
+interface Carrier {
+  id: string;
+  name: string;
+  capabilities: { cancel: boolean; cancelNote?: string; webhooks: boolean; labels: boolean; credentialField: CarrierField[] | null };
+  connections: { environment: 'test' | 'prod'; status: 'ok' | 'reconnect_required' }[];
+}
+
+const ENVS = [
+  { id: 'prod', label: 'التشغيل' },
+  { id: 'test', label: 'التجربة' },
+];
+
+/**
+ * Shipping companies connected with the merchant's own account (fixes plan step 16). Lists only
+ * the companies whose integration really works on the server; with none yet the card is hidden.
+ * Credentials are sent once and never read back.
+ */
+export function CarrierConnectionsCard() {
+  const [list, setList] = useState<Carrier[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [env, setEnv] = useState<'prod' | 'test'>('prod');
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<{ id: string; name: string; environment: string } | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setList((await api<{ data: Carrier[] }>('GET', '/admin/carriers')).data ?? []);
+    } catch {
+      setList([]);
+    }
+  }, []);
+  useEffect(() => void reload(), [reload]);
+
+  if (!list || list.length === 0) return null;
+
+  const connect = async (c: Carrier) => {
+    setBusy(true);
+    setErrors({});
+    try {
+      await api('POST', `/admin/carriers/${c.id}/connect`, { environment: env, credentials: values });
+      notify.success(`تم ربط ${c.name}`, { description: 'نجح اختبار الاتصال بحسابك لدى الشركة.' });
+      setValues({});
+      setOpen(null);
+      await reload();
+    } catch (e) {
+      setErrors(e instanceof ApiError ? e.fields : {});
+      notify.error(`تعذّر ربط ${c.name}`, { description: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SettingsCard title="شركات الشحن المربوطة بحسابك" hint="اربط حسابك لدى شركة الشحن، فتُنشأ الشحنات وتُطبع البوالص وتتحدث الحالات تلقائيًا.">
+      <div className="space-y-2">
+        {list.map((c) => {
+          const conn = c.connections.find((x) => x.environment === 'prod') ?? c.connections[0];
+          return (
+            <div key={c.id} className="rounded-container border border-[#C8C8C8] p-3 space-y-3">
+              <div className="flex items-center gap-3">
+                <span className="flex-1 text-sm text-[#333333]">{c.name}</span>
+                <StatusPill ok={conn?.status === 'ok'} okText={conn?.environment === 'test' ? 'مربوط (تجربة)' : 'مربوط'} badText={conn ? 'يحتاج إعادة الربط' : 'غير مربوط'} />
+                {conn ? (
+                  <button type="button" onClick={() => setRemoving({ id: c.id, name: c.name, environment: conn.environment })} className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-rose-300 text-rose-700 cursor-pointer">
+                    <Unlink className="w-3.5 h-3.5" />
+                    إلغاء الربط
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setOpen(open === c.id ? null : c.id)} className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
+                    <Link2 className="w-3.5 h-3.5" />
+                    ربط الحساب
+                  </button>
+                )}
+              </div>
+              {!c.capabilities.cancel && c.capabilities.cancelNote && <p className="text-[11px] text-[#737373]">إلغاء الشحنة: {c.capabilities.cancelNote}</p>}
+              {open === c.id && (
+                <div className="motion-enter space-y-3">
+                  <Chips label="الحساب" options={ENVS} value={env} onChange={(v) => setEnv(v as 'prod' | 'test')} />
+                  {(c.capabilities.credentialField ?? []).map((f) => (
+                    <Field key={f.key} label={f.label} hint={f.help} error={errors[f.key]} className="max-w-md">
+                      <input type={f.secret ? 'password' : 'text'} dir="ltr" autoComplete="off" value={values[f.key] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} className={inputCls} />
+                    </Field>
+                  ))}
+                  <button type="button" disabled={busy} onClick={() => void connect(c)} className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-4 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-60 cursor-pointer">
+                    {busy ? <DotsSpinner /> : 'اختبار الاتصال والربط'}
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <ConfirmDialog
+        open={removing !== null}
+        destructive
+        title={`إلغاء ربط ${removing?.name ?? ''}`}
+        description="تُحذف بيانات الربط من كوكو، ولا تُنشأ شحنات جديدة عند الشركة حتى تربط الحساب من جديد. الشحنات الحالية تبقى."
+        confirmLabel="إلغاء الربط"
+        doneMessage="تم إلغاء الربط"
+        onConfirm={() => {
+          const r = removing;
+          setRemoving(null);
+          if (r) void api('DELETE', `/admin/carriers/${r.id}/connect?environment=${r.environment}`).then(reload, (e) => notify.error('تعذّر إلغاء الربط', { description: errorMessage(e) }));
+        }}
+        onCancel={() => setRemoving(null)}
+      />
+    </SettingsCard>
+  );
+}

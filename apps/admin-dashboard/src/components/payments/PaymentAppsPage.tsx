@@ -1,4 +1,5 @@
 import { KokoPayDevicesCard } from '@/components/payments/KokoPayDevicesCard';
+import { CarrierConnectionsCard } from '@/components/shipping/CarrierConnectionsCard';
 import React, { useState } from 'react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useNavigate } from 'react-router-dom';
@@ -234,6 +235,7 @@ export const PaymentAppsPage: React.FC = () => (
 
 /** Shipping methods store: the store's couriers and any number of shipping companies. */
 export const ShippingAppsPage: React.FC = () => (
+  <div className="space-y-3">
   <AppStorePage
     kind="shipping"
     copy={{
@@ -245,4 +247,6 @@ export const ShippingAppsPage: React.FC = () => (
       stoppedLabel: 'موقوفة',
     }}
   />
+  <CarrierConnectionsCard />
+  </div>
 );
