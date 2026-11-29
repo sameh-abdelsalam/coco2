@@ -49,3 +49,15 @@
   (`internal/importtemplates`), `ImportDialog` loads a saved mapping for the file shape before
   matching and saves the confirmed one on the server (whole team). Next: phase 5 export templates,
   products and customers synonyms.
+- 2026-11-29: phase 3 merged as #72. Phase 6 (Google Sheets by link) was done inside phase 2.
+  STOPPED HERE (weekly limit near 98%). Left, in order:
+  1. Phase 5 export templates: `exportToCsv` (components/data-table/export-csv.ts, 20 callers)
+     opens one shared window before downloading: tick/untick columns, move them up/down, rename
+     headers, CSV or Excel (needs an xlsx writer, e.g. write-excel-file), "save as template";
+     save through `PUT /admin/import-templates` with target `export:<file name>` (reuse the table,
+     fingerprint "default"), load it next time. Use the imperative pattern of `choosePaper`.
+  2. DONE in #73 for products (synonyms + money cleaning). Customers import, if one is added,
+     like `ORDER_IMPORT.synonyms`, and cleaners for their money/phone columns.
+  3. Ready statement templates per company ([VERIFY] with real Bosta/Aramex/Mylerz/ShipBlu/Turbo
+     files): add their exact column names to `STATEMENT_FIELDS` synonyms.
+  4. A mapping step for statements (today a missing column is reported by name only).

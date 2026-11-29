@@ -1,3 +1,4 @@
+import { cleanMoney } from '@/lib/sheets/clean';
 import type { ImportRow, ImportSpec } from '@/components/common/ImportDialog';
 import { cellNumber } from '@/lib/csv';
 import { ensureCategory, UNCATEGORIZED } from '@/lib/categories-store';
@@ -61,10 +62,12 @@ function read(records: Record<string, string>[]): ImportRow<Product>[] {
     const variants: ProductVariant[] = [];
     let problem = '';
     lines.forEach((l, j) => {
-      const price = cellNumber(l.r[H.price]);
-      const stock = cellNumber(l.r[H.stock]);
-      const compareAt = cellNumber(l.r[H.compareAt]);
-      const cost = cellNumber(l.r[H.cost]);
+      // "1,250 ج.م" and Arabic digits are read as numbers (flexible import plan).
+      const num = (v: string | undefined) => (v ?? '').trim() === '' ? cellNumber(v ?? '') : cleanMoney(v ?? '') ?? NaN;
+      const price = num(l.r[H.price]);
+      const stock = num(l.r[H.stock]);
+      const compareAt = num(l.r[H.compareAt]);
+      const cost = num(l.r[H.cost]);
       if (!(price > 0)) problem ||= `السعر غير صحيح في سطر ${l.line}.`;
       if ((l.r[H.stock] ?? '') !== '' && !(stock >= 0)) problem ||= `المخزون غير صحيح في سطر ${l.line}.`;
       variants.push({
@@ -102,6 +105,18 @@ function read(records: Record<string, string>[]): ImportRow<Product>[] {
 }
 
 export const PRODUCT_IMPORT: ImportSpec<Product> = {
+  synonyms: {
+    [H.name]: ['المنتج', 'اسم الصنف', 'الصنف', 'product', 'product name', 'title', 'name'],
+    [H.price]: ['سعر البيع', 'price', 'sale price'],
+    [H.category]: ['القسم', 'التصنيف', 'category', 'collection'],
+    [H.variant]: ['المقاس', 'اللون', 'variant', 'option', 'size', 'color'],
+    [H.compareAt]: ['السعر الأصلي', 'compare at price', 'old price', 'regular price'],
+    [H.cost]: ['التكلفة', 'cost', 'cost price'],
+    [H.stock]: ['الكمية', 'المتاح', 'stock', 'qty', 'quantity', 'inventory'],
+    [H.code]: ['الكود', 'sku', 'code', 'barcode'],
+    [H.description]: ['description', 'body', 'details'],
+    [H.published]: ['published', 'active', 'visible'],
+  },
   title: 'استيراد المنتجات من ملف',
   hint: 'سطر لكل متغير: السطور التي لها نفس اسم المنتج تصبح منتجًا واحدًا بمتغيراته، والسطر بدون متغير منتج بسعر واحد. الفئة غير الموجودة تُضاف تلقائيًا، والصور تُضاف بعد الاستيراد من صفحة المنتج.',
   headers: Object.values(H),

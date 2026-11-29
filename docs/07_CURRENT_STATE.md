@@ -478,7 +478,14 @@ and product photos; the moving banners say only true things built from the store
 (`apps/storefront/src/koko/store-lines.ts`); the payments ribbon lists only installed methods;
 empty categories are hidden; each best seller shows once; a product without a photo shows a box
 icon; the demo pictures and logo are deleted; a store-wide search sits in the phone menu and the
-desktop bar. Not done: koko's own themes and a theme picker. Not reproduced in code, left for a live check: the shipping
+desktop bar. Not done: koko's own themes and a theme picker.
+
+Flexible import (#71 to #73, plan `PLAN_flexible_import_export_2026-11-29.md`): every import reads
+CSV, Excel (xlsx) or a Google Sheets link; columns are matched by name with Arabic and English
+synonyms (orders and products); Egyptian phones, governorates, amounts and dates are cleaned; a
+mapping step asks only for unmatched required columns, and the mapping is saved on the server for
+the team (`/admin/import-templates`, migration 0040). Company statements are read from any
+company's file. Not done: export templates. Not reproduced in code, left for a live check: the shipping
 deduction gap (F-10) and lists needing a reload (F-17, G-7).
 
 Left, in this order:
