@@ -197,6 +197,16 @@ func TestCreateNumbersAndValidates(t *testing.T) {
 	if a.OrderNumber != "OR-10401" || b.OrderNumber != "OR-10402" {
 		t.Errorf("numbers: %s, %s", a.OrderNumber, b.OrderNumber)
 	}
+	// A deleted order's number is never given again (third live review, H-2).
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `DELETE FROM orders WHERE tenant_id = $1 AND order_number = 'OR-10402'`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := s.Create(ctx, tid, req, "المالك"); err != nil || c.OrderNumber != "OR-10403" {
+		t.Errorf("after a delete: %s %v", c.OrderNumber, err)
+	}
 	if a.StatusView != "new" || a.NeedsActionReason != "بانتظار تأكيدك" || a.MoneySummary.DueOnDelivery != 45000 {
 		t.Errorf("new order: %s %q due %v", a.StatusView, a.NeedsActionReason, a.MoneySummary.DueOnDelivery)
 	}

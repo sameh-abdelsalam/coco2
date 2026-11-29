@@ -286,16 +286,19 @@ func transferTimeout(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (time.Durati
 	return time.Duration(minutes) * time.Minute, err
 }
 
-// nextOrderNumber continues the store's numbering (OR-10401, OR-10402, ...; see numbering in docs). The tenant row
-// lock makes two orders created at the same moment get different numbers.
+// nextOrderNumber continues the store's numbering (OR-10401, OR-10402, ...; see numbering in docs).
+// The count lives in op_counters (kind "OR") and only goes up, so the number of a deleted order is
+// never given again: before, it was the highest existing number + 1, and a refusal case kept
+// pointing at a deleted order's number that a new order had taken (third live review, H-2). The
+// counter starts from the store's highest order, and its row lock makes two orders created at the
+// same moment get different numbers.
 func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, error) {
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM tenants WHERE id = $1 FOR UPDATE`, tid); err != nil {
-		return "", err
-	}
-	var last int
-	err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(substring(order_number FROM '[0-9]+$')::int), 10400)
-		FROM orders WHERE tenant_id = $1`, tid).Scan(&last)
-	return fmt.Sprintf("OR-%d", last+1), err
+	var n int64
+	err := tx.QueryRow(ctx, `INSERT INTO op_counters (tenant_id, kind, last)
+		VALUES ($1, 'OR', (SELECT COALESCE(MAX(substring(order_number FROM '[0-9]+$')::bigint), 10400) + 1 FROM orders WHERE tenant_id = $1))
+		ON CONFLICT (tenant_id, kind) DO UPDATE SET last = GREATEST(op_counters.last + 1, EXCLUDED.last)
+		RETURNING last`, tid).Scan(&n)
+	return fmt.Sprintf("OR-%d", n), err
 }
 
 // fillCustomerRecord copies the customer's history (by phone) onto the new order, as the
