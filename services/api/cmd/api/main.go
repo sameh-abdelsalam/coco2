@@ -8,6 +8,7 @@ import (
 	"context"
 	"github.com/google/uuid"
 	"koko/services/api/internal/ads"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -291,11 +292,17 @@ func main() {
 		})
 	})
 
+	// Every request's context ends when shutdown starts, so the open live-update streams (SSE) close
+	// at once instead of holding the stop for the full timeout: on 2026-11-30 each deploy kept the
+	// API silent for 10 s and the monitor emailed that it was down.
+	baseCtx, endRequests := context.WithCancel(context.Background())
 	srv := &http.Server{
 		Addr:              cfg.AppAddr,
 		Handler:           r,
 		ReadHeaderTimeout: 10 * time.Second,
+		BaseContext:       func(net.Listener) context.Context { return baseCtx },
 	}
+	srv.RegisterOnShutdown(endRequests)
 
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {

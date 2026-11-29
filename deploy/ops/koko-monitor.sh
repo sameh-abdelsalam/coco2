@@ -10,9 +10,12 @@ now=$(date -u +%s)
 age() { [ -f "$1" ] && echo $(( now - $(tail -1 "$1") )) || echo 999999999; }
 
 problems=()
-curl -fs -m 10 http://127.0.0.1:8080/healthz >/dev/null || problems+=("الـ API لا يستجيب (koko-api)")
-systemctl is-active --quiet koko-worker || problems+=("خدمة المهام متوقفة (koko-worker)")
-curl -fs -m 10 http://127.0.0.1:8090/healthz >/dev/null || problems+=("خدمة واتساب لا تستجيب (koko-done)")
+# A service counts as down only if it still fails 30 s later, so a deploy restart (a few seconds)
+# never sends a false alarm (2026-11-30).
+up() { "$@" || { sleep 30; "$@"; }; }
+up curl -fs -m 10 -o /dev/null http://127.0.0.1:8080/healthz || problems+=("الـ API لا يستجيب (koko-api)")
+up systemctl is-active --quiet koko-worker || problems+=("خدمة المهام متوقفة (koko-worker)")
+up curl -fs -m 10 -o /dev/null http://127.0.0.1:8090/healthz || problems+=("خدمة واتساب لا تستجيب (koko-done)")
 systemctl is-active --quiet postgresql@18-main || problems+=("قاعدة البيانات متوقفة (PostgreSQL)")
 systemctl is-active --quiet redis-server || problems+=("Redis متوقف")
 curl -fs -m 15 -o /dev/null https://kokoorders.online/ || problems+=("الموقع لا يفتح من الخارج (kokoorders.online)")
