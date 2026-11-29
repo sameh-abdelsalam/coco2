@@ -61,3 +61,9 @@
   3. Ready statement templates per company ([VERIFY] with real Bosta/Aramex/Mylerz/ShipBlu/Turbo
      files): add their exact column names to `STATEMENT_FIELDS` synonyms.
   4. A mapping step for statements (today a missing column is reported by name only).
+- 2026-11-29: phase 5 (export templates) in one PR: `exportToCsv` (all 20 callers) first opens
+  `ExportColumnsPrompt` (mounted once in App.tsx, `chooseExportColumns`): keep/drop, order and
+  rename columns, save the shape per export (import templates API, target `export:<file>`,
+  fingerprint `default`), reused next time. CSV only: an Excel writer is still left. Left: Excel
+  export (xlsx writer), ready statement column names per company from real files, a mapping step
+  for statements.

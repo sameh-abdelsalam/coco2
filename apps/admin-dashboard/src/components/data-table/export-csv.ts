@@ -1,4 +1,5 @@
 import { notify } from '@/lib/notify';
+import { chooseExportColumns } from '@/components/common/ExportColumnsPrompt';
 
 export interface CsvColumn<T> {
   header: string;
@@ -11,7 +12,11 @@ const escapeCell = (v: string | number) => {
 };
 
 /** Downloads rows as a UTF-8 CSV (with BOM so Arabic opens correctly in Excel). */
-export function exportToCsv<T>(rows: T[], columns: CsvColumn<T>[], filename: string) {
+export async function exportToCsv<T>(rows: T[], allColumns: CsvColumn<T>[], filename: string) {
+  // The merchant picks, orders and renames the columns first (flexible import plan, phase 5).
+  const chosen = await chooseExportColumns(filename, allColumns.map((c) => c.header));
+  if (!chosen) return;
+  const columns = chosen.map((k) => ({ header: k.name || k.header, value: allColumns.find((c) => c.header === k.header)!.value }));
   const lines = [
     columns.map((c) => escapeCell(c.header)).join(','),
     ...rows.map((r) => columns.map((c) => escapeCell(c.value(r))).join(',')),
