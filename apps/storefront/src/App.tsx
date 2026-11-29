@@ -144,6 +144,14 @@ export default function App() {
     }
   };
 
+  // Opened at a home section from another page's footer link: scroll there once the home is drawn.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (viewMode !== 'home' || !id) return;
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    return () => window.clearTimeout(t);
+  }, [viewMode]);
+
   useEffect(() => {
     parseUrlRoute();
 
@@ -252,7 +260,7 @@ export default function App() {
             /* Home: the store theme when it has one, otherwise the built-in home */
             <ThemedHome onSelectProduct={navigateToProductDetails} onOpenCart={navigateToCart}>
               <Hero
-                onGetStarted={navigateToCart}
+                onGetStarted={navigateToCategories}
                 onLearnMore={navigateToCategories}
               />
 

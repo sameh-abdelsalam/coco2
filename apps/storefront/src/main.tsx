@@ -5,6 +5,12 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { StoreLoader } from './components/StoreLoader.tsx';
 import './index.css';
 
+// A photo that fails to load falls back to the empty-photo look in index.css.
+document.addEventListener('error', (e) => {
+  const el = e.target;
+  if (el instanceof HTMLImageElement && el.getAttribute('src')) el.removeAttribute('src');
+}, true);
+
 /**
  * StrictMode is enabled only in development.
  * In production, StrictMode adds no safety benefit but runs every

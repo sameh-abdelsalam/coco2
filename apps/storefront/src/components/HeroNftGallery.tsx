@@ -1,4 +1,5 @@
-import { asset } from '../koko/paths';
+import { apiProducts } from '../koko/store-data';
+import { thumb } from '../koko/images';
 import React from 'react';
 
 interface NftCardItem {
@@ -11,53 +12,18 @@ interface HeroNftGalleryProps {
   isBackgroundMode?: boolean;
 }
 
-/**
- * HeroNftGallery — v4
- *
- * ✅ CSS marquee animations شغالة على كل الأجهزة
- * ✅ Mobile background: 4 صور مكررة (أخف على GPU)
- * ✅ Desktop: 5 صور أصلية كاملة
- * ✅ كل الأعمدة تتحرك دائماً
- */
+/** Moving columns of the store's product photos behind and beside the hero. */
 
-const MOBILE_ITEMS: NftCardItem[] = [
-  { id: 'm1', image: asset('/images/574577017_122175993854461388_4896917555204571284_n.jpg'), title: 'Supra Apex Drift RC' },
-  { id: 'm2', image: asset('/images/522387787_17963236529952595_1550043071966160496_n.jpg'), title: 'Rock Crawler 4x4 Beast' },
-  { id: 'm3', image: asset('/images/516232143_17961184094952595_7183067297816738076_n.jpg'), title: 'BigBoyz Monster Titan' },
-  { id: 'm4', image: asset('/images/574577462_122175993824461388_8686605834491528472_n.jpg'), title: 'GT Speed Demon Drift' },
-];
-
-const COL1: NftCardItem[] = [
-  { id: 'c1-1', image: asset('/images/574577017_122175993854461388_4896917555204571284_n.jpg'), title: 'Supra Apex Drift RC' },
-  { id: 'c1-2', image: asset('/images/574577462_122175993824461388_8686605834491528472_n.jpg'), title: 'GT Speed Demon Drift' },
-  { id: 'c1-3', image: asset('/images/527879113_17964801899952595_5964286608704454038_n.jpg'), title: 'Nismo Pro Drift Turbo' },
-  { id: 'c1-4', image: asset('/images/522387787_17963236529952595_1550043071966160496_n.jpg'), title: 'Rock Crawler 4x4 Beast' },
-  { id: 'c1-5', image: asset('/images/520463185_17962437248952595_8312504322118179750_n.jpg'), title: 'Desert Storm Rally Pro' },
-];
-
-const COL2: NftCardItem[] = [
-  { id: 'c2-1', image: asset('/images/515165763_17961184145952595_8500447883130795786_n.jpg'), title: 'Wild Mud Buggy Extreme' },
-  { id: 'c2-2', image: asset('/images/516232143_17961184094952595_7183067297816738076_n.jpg'), title: 'BigBoyz Monster Titan' },
-  { id: 'c2-3', image: asset('/images/491507343_17952670562952595_6303001782808274531_n.jpg'), title: 'Grave Digger RC Monster' },
-  { id: 'c2-4', image: asset('/images/491441136_17952670526952595_7233438508814282228_n.jpg'), title: 'Thunder Beast 4WD Truck' },
-  { id: 'c2-5', image: asset('/images/489415892_17951294966952595_4830051359173161620_n.jpg'), title: 'Supra Apex Drift RC' },
-];
-
-const COL3: NftCardItem[] = [
-  { id: 'c3-1', image: asset('/images/522387787_17963236529952595_1550043071966160496_n.jpg'), title: 'Rock Crawler 4x4 Beast' },
-  { id: 'c3-2', image: asset('/images/516232143_17961184094952595_7183067297816738076_n.jpg'), title: 'BigBoyz Monster Titan' },
-  { id: 'c3-3', image: asset('/images/574577462_122175993824461388_8686605834491528472_n.jpg'), title: 'GT Speed Demon Drift' },
-  { id: 'c3-4', image: asset('/images/520463185_17962437248952595_8312504322118179750_n.jpg'), title: 'Desert Storm Rally Pro' },
-  { id: 'c3-5', image: asset('/images/491507343_17952670562952595_6303001782808274531_n.jpg'), title: 'Grave Digger RC Monster' },
-];
-
-const COL4: NftCardItem[] = [
-  { id: 'c4-1', image: asset('/images/491441136_17952670526952595_7233438508814282228_n.jpg'), title: 'Thunder Beast 4WD Truck' },
-  { id: 'c4-2', image: asset('/images/527879113_17964801899952595_5964286608704454038_n.jpg'), title: 'Nismo Pro Drift Turbo' },
-  { id: 'c4-3', image: asset('/images/515165763_17961184145952595_8500447883130795786_n.jpg'), title: 'Wild Mud Buggy Extreme' },
-  { id: 'c4-4', image: asset('/images/574577017_122175993854461388_4896917555204571284_n.jpg'), title: 'Supra Apex Drift RC' },
-  { id: 'c4-5', image: asset('/images/489415892_17951294966952595_4830051359173161620_n.jpg'), title: 'Rock Crawler 4x4 Beast' },
-];
+/** The store's own product photos (never demo pictures); empty when no product has one. */
+function columns() {
+  const photos: NftCardItem[] = apiProducts()
+    .flatMap((p) => (p.images?.length ? p.images : p.image ? [p.image] : []).slice(0, 1).map((img) => ({ id: p.id, image: thumb(img) ?? img, title: p.name })))
+    .slice(0, 20);
+  if (photos.length === 0) return null;
+  const at = (i: number) => ({ ...photos[i % photos.length], id: `${photos[i % photos.length].id}-${i}` });
+  const col = (start: number) => [0, 1, 2, 3, 4].map((k) => at(start + k));
+  return { MOBILE_ITEMS: [0, 1, 2, 3].map(at), COL1: col(0), COL2: col(5), COL3: col(2), COL4: col(7) };
+}
 
 const dup2 = (list: NftCardItem[]) => [...list, ...list];
 const dup3 = (list: NftCardItem[]) => [...list, ...list, ...list];
@@ -68,6 +34,9 @@ const maskStyle: React.CSSProperties = {
 };
 
 export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode = false }) => {
+  const cols = columns();
+  if (!cols) return null;
+  const { MOBILE_ITEMS, COL1, COL2, COL3, COL4 } = cols;
   // ── MOBILE BACKGROUND MODE: 4 صور، animation شغالة ─────────────────
   if (isBackgroundMode) {
     return (

@@ -156,3 +156,10 @@
     transform: translateY(0) scale(1);
   }
 }
+
+/* A product without a photo, or whose photo failed, shows a quiet box icon instead of a black
+   rectangle (owner's review G-1). main.tsx drops the src of an image that fails to load. */
+img:not([src]),
+img[src=''] {
+  background: #1c1c1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8 12 3 3 8v8l9 5 9-5z'/%3E%3Cpath d='m3 8 9 5 9-5M12 13v8'/%3E%3C/svg%3E") center / 30% no-repeat;
+}

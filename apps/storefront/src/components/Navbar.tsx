@@ -190,7 +190,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({
               }}
               className="text-white font-extrabold text-xl md:text-[24px] tracking-tight hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer"
             >
-              <img src={storeSettings.logo || asset('/images/logo.png')} alt={storeSettings.brandName} className="w-9 h-9 object-contain rounded-md" />
+              {storeSettings.logo && <img src={storeSettings.logo} alt={storeSettings.brandName} className="w-9 h-9 object-contain rounded-md" />}
               <span>{storeSettings.brandName}</span>
             </a>
           </div>

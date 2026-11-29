@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { HeroNftGallery } from './HeroNftGallery';
 import { MarqueeBanner } from './MarqueeBanner';
+import { storeConfig } from '../koko/store-data';
 
 interface HeroProps {
   onGetStarted: () => void;
@@ -9,6 +10,7 @@ interface HeroProps {
 }
 
 export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
+  const store: { name: string; bio?: string; announcement?: string } = storeConfig()?.store ?? { name: '' };
   return (
     <section 
       id="hero" 
@@ -33,7 +35,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
         aria-hidden="true" 
         className="absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[min(15vw,220px)] font-extrabold tracking-[0.15em] text-white/[0.025] uppercase"
       >
-        BIGBOYZ RC
+        {store.name}
       </div>
 
       {/* LAYER 3: CONTENT AREA (Right Copy on Desktop, Centered on Mobile/Tablet) */}
@@ -46,19 +48,18 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
             {/* Top Eyebrow Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#d8f946]/10 border border-[#d8f946]/30 text-[#d8f946] text-[13px] sm:text-xs font-semibold mb-3.5 shadow-xs">
               <Sparkles className="w-3.5 h-3.5 text-[#d8f946]" />
-              <span>عالم سيارات الريموت كونترول في مصر</span>
+              <span>{store.announcement || 'تسوّق أونلاين'}</span>
             </div>
 
             {/* Title strictly on 2 lines with a subtle gap */}
             <h1 className="text-[32px] sm:text-[38px] lg:text-[48px] font-extrabold text-white tracking-tight leading-[1.25]">
-              <span className="block mb-1 sm:mb-1.5">عِش الإثارة والسرعة</span>
-              <span className="block text-[#d8f946]">مع أقوى سيارات اللاسلكي</span>
+              <span className="block mb-1 sm:mb-1.5">أهلًا بك في</span>
+              <span className="block text-[#d8f946]">{store.name}</span>
             </h1>
 
             {/* Formatted description on 2 lines with space between */}
             <p className="text-neutral-200 lg:text-neutral-300 text-[13px] sm:text-[14px] md:text-[15px] leading-normal max-w-[420px] lg:max-w-[380px] mt-3.5 mb-5 font-medium">
-              <span className="block mb-1 sm:mb-1.5">سيارات دريفت، رالي 4x4، وشاحنات مانستر</span>
-              <span className="block">بأعلى مواصفات وسرعات وتوصيل فوري مع معاينة قبل الدفع</span>
+              <span className="block">{store.bio || store.announcement || 'تصفّح المنتجات واطلبها، ويصلك الطلب إلى باب بيتك.'}</span>
             </p>
 
             <div className="flex items-center justify-center lg:justify-start gap-3 sm:gap-4 flex-wrap w-full sm:w-auto">
@@ -68,7 +69,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
                 onClick={onGetStarted}
                 className="px-7 py-3 rounded-full bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-extrabold text-[13px] sm:text-[14px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
               >
-                تسوق الكولكشن
+                تسوّق الآن
               </button>
 
               {/* Secondary Link with Arrow */}

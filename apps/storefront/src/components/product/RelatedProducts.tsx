@@ -57,7 +57,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
 
   return (
     <div className="relative w-full mt-8 sm:mt-12">
-      <SectionBackgroundTitle title="YOU MAY ALSO LIKE" subtitle="تشكيلة منتجات قد تعجبك" />
+      <SectionBackgroundTitle title="قد يعجبك أيضًا" subtitle="تشكيلة منتجات قد تعجبك" />
       <div className="relative z-10 w-full rounded-2xl sm:rounded-3xl bg-black/30 backdrop-blur-md border border-white/[0.06] p-4 sm:p-6 shadow-xl overflow-visible">
         <div className="flex items-center justify-between mb-5 pb-3 border-b border-white/[0.08]">
           <div>

@@ -47,7 +47,7 @@ const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onO
         aria-hidden="true"
         className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[80px] sm:text-[150px] md:text-[200px] lg:text-[250px] font-extrabold tracking-[0.14em] text-white/[0.022] uppercase"
       >
-        {(product.category || 'PRODUCT DETAILS').toUpperCase()}
+        {product.category || product.name}
       </div>
 
       {/* Main Upper Grid: Product Gallery & Product Details */}

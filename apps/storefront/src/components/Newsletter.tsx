@@ -24,7 +24,7 @@ export const Newsletter: React.FC = () => {
         <div className="max-w-[850px]">
           {/* Main Newsletter Heading */}
           <h2 className="text-[28px] sm:text-[38px] md:text-[44px] font-bold text-white tracking-tight leading-[1.2]">
-            اشترك لمعرفة أحدث وصول لسيارات اللاسلكي والعروض الحصرية
+            اشترك ليصلك كل جديد في المتجر
           </h2>
 
           {/* Subscribe Action or Form */}
@@ -32,7 +32,7 @@ export const Newsletter: React.FC = () => {
             {subscribed ? (
               <div className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#d8f946]/20 border border-[#d8f946]/40 text-white text-xs sm:text-sm font-medium">
                 <Check className="w-4 h-4 text-[#d8f946]" />
-                <span>منور عيلتنا! تم اشتراكك بنجاح وهيوصلك كود خصم 15% على أول أوردر ليك</span>
+                <span>تم اشتراكك بنجاح، وسيصلك كل جديد في المتجر.</span>
               </div>
             ) : showInput ? (
               <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-md">
@@ -61,7 +61,7 @@ export const Newsletter: React.FC = () => {
                 onClick={() => setShowInput(true)}
                 className="px-7 sm:px-8 py-3 rounded-full bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-semibold text-xs sm:text-[13px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:shadow-[0_6px_28px_rgba(216,249,70,0.4)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
               >
-                اشترك وخد كود خصم 15%
+                اشترك في نشرة المتجر
               </button>
             )}
           </div>

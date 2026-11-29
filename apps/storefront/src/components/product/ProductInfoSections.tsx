@@ -65,7 +65,7 @@ export const ProductInfoSections: React.FC<ProductInfoSectionsProps> = ({ produc
 
   return (
     <div className="relative w-full mt-4 sm:mt-6">
-      <SectionBackgroundTitle title="SPECIFICATIONS" subtitle="تفاصيل وضمانات المنتج" />
+      <SectionBackgroundTitle title="التفاصيل" subtitle="تفاصيل وضمانات المنتج" />
 
       <div className="relative z-10 w-full space-y-3 px-3 sm:px-5">
         <InfoAccordion

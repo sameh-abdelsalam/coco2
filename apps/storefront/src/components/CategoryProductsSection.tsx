@@ -44,7 +44,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
               aria-hidden="true" 
               className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[80px] sm:text-[140px] md:text-[180px] lg:text-[230px] font-extrabold tracking-[0.14em] text-white/[0.022] uppercase"
             >
-              {(category.slug ? category.slug.replace(/-/g, ' ') : category.tag || 'COLLECTION').toUpperCase()}
+              {category.name}
             </div>
 
             {/* Header for Category */}

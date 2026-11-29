@@ -1,23 +1,14 @@
 import React from 'react';
 
-const WALLET_TEXTS = [
-  'INSTAPAY EGYPT',
-  'VODAFONE CASH',
-  'ORANGE CASH',
-  'ETISALAT CASH',
-  'WE PAY',
-  'CIB SMART WALLET',
-  'NBE PHONE CASH',
-  'BANQUE MISR WALLET',
-  'QNB ALAHLI E-WALLET',
-  'ALEX BANK WALLET',
-  'CASH ON DELIVERY',
-];
+import { storeConfig } from '../koko/store-data';
 
 export const Partners: React.FC = () => {
+  // Only the payment methods the store really installed (owner's review F-24).
+  const WALLET_TEXTS = (storeConfig()?.payments ?? []).map((p) => p.name);
+  if (WALLET_TEXTS.length === 0) return null;
   return (
     <div 
-      id="partners" 
+      id="payments" 
       dir="ltr"
       className="relative z-10 w-full py-4 sm:py-5 border-y border-white/[0.08] bg-transparent select-none overflow-hidden flex whitespace-nowrap [isolation:isolate] my-4 sm:my-6"
     >

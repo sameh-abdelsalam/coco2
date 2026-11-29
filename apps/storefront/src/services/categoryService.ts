@@ -21,7 +21,9 @@ export function getLiveWebsiteCategories(): WebsiteCategory[] {
   const source = apiCategories();
   const products = getLiveWebsiteProducts();
   if (mapped === null || mappedFrom !== source) {
-    mapped = source.map((c) => {
+    // Only categories with products reach the store (owner's review G-12: an empty category
+    // shown to customers, and three different counts for one category).
+    mapped = source.filter((c) => products.some((p) => p.category === c.name)).map((c) => {
       const count = products.filter((p) => p.category === c.name).length;
       return {
         id: c.id,

@@ -53,7 +53,7 @@ export const Footer: React.FC = () => {
           {/* Brand Col */}
           <div className="lg:col-span-4 flex flex-col justify-start">
             <div className="flex items-center gap-2">
-              <img src={storeSettings.logo || asset('/images/logo.png')} alt={brand} className="w-7 h-7 object-contain rounded-md" />
+              {storeSettings.logo && <img src={storeSettings.logo} alt={brand} className="w-7 h-7 object-contain rounded-md" />}
               <span className="text-white font-bold text-base md:text-lg tracking-tight">{brand}</span>
             </div>
             {storeSettings.brandTagline && (
@@ -88,10 +88,10 @@ export const Footer: React.FC = () => {
                 تصفح الموقع
               </h4>
               <ul className="space-y-1.5 sm:space-y-2 text-xs text-neutral-400">
-                <li><a href="#hero" className="hover:text-[#d8f946] transition-colors">الصفحة الرئيسية</a></li>
-                <li><a href="#best-sellers" className="hover:text-[#d8f946] transition-colors">السيارات الأكثر مبيعاً</a></li>
-                <li><a href="#categories" className="hover:text-[#d8f946] transition-colors">الفئات والتصنيفات</a></li>
-                <li><a href="#about" className="hover:text-[#d8f946] transition-colors">من نحن</a></li>
+                <li><a href="#hero" onClick={goSection} className="hover:text-[#d8f946] transition-colors">الصفحة الرئيسية</a></li>
+                <li><a href="#best-sellers" onClick={goSection} className="hover:text-[#d8f946] transition-colors">الأكثر مبيعًا</a></li>
+                <li><a href="#categories" onClick={goSection} className="hover:text-[#d8f946] transition-colors">الفئات والتصنيفات</a></li>
+                <li><a href="#about" onClick={goSection} className="hover:text-[#d8f946] transition-colors">من نحن</a></li>
               </ul>
             </div>
 
@@ -101,10 +101,9 @@ export const Footer: React.FC = () => {
                 تواصل وطلب
               </h4>
               <ul className="space-y-1.5 sm:space-y-2 text-xs text-neutral-400">
-                <li><a href="#contact" className="hover:text-[#d8f946] transition-colors">تواصل معنا</a></li>
+                <li><a href="#contact" onClick={goSection} className="hover:text-[#d8f946] transition-colors">تواصل معنا</a></li>
                 <li><a href={appPath('/track')}className="hover:text-[#d8f946] transition-colors">متابعة طلبك</a></li>
-                <li><a href="#contact" className="hover:text-[#d8f946] transition-colors">طرق الدفع والتوصيل</a></li>
-                <li><a href="#contact" className="hover:text-[#d8f946] transition-colors">المعاينة والتجربة</a></li>
+                <li><a href="#payments" onClick={goSection} className="hover:text-[#d8f946] transition-colors">طرق الدفع</a></li>
               </ul>
             </div>
 
@@ -114,8 +113,7 @@ export const Footer: React.FC = () => {
                 هوية {brand}
               </h4>
               <ul className="space-y-1.5 sm:space-y-2 text-xs text-neutral-400">
-                <li><a href="#about" className="hover:text-[#d8f946] transition-colors">سيارات لاسلكية بريميوم</a></li>
-                <li><a href="#about" className="hover:text-[#d8f946] transition-colors">قطع غيار وصيانة متوفرة</a></li>
+                <li><a href="#about" onClick={goSection} className="hover:text-[#d8f946] transition-colors">من نحن</a></li>
               </ul>
             </div>
 
@@ -133,3 +131,15 @@ export const Footer: React.FC = () => {
     </footer>
   );
 };
+
+/**
+ * Footer links to a home section: scroll to it when it is on the page, otherwise open the home
+ * page at that section (owner's review G-3: links that did nothing).
+ */
+function goSection(e: React.MouseEvent<HTMLAnchorElement>) {
+  const id = e.currentTarget.getAttribute('href')?.slice(1) ?? '';
+  const el = document.getElementById(id);
+  e.preventDefault();
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else window.location.assign(appPath('/') + '#' + id);
+}

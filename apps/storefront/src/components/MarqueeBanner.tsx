@@ -1,19 +1,9 @@
 import React from 'react';
 
-const MARQUEE_ITEMS = [
-  'أقوى سيارات اللاسلكي والريموت 2026',
-  'سيارات دريفت ورالي 4x4 وشاحنات مانستر',
-  'محركات فائقة السرعة حتى 50 كم/س',
-  'تحكم لاسلكي 2.4GHz بدون تداخل',
-  'هياكل متينة ومقاومة للصدمات',
-  'معاينة وتجربة السيارة قبل الدفع',
-  'ضمان استبدال وسرعة توصيل',
-  'بطاريات ليثيوم وشواحن سريعة مرفقة',
-  'أفضل الأسعار والعروض في مصر',
-  'BigBoyz RC • أداء وقوة استثنائية',
-];
+import { storeLines } from '../koko/store-lines';
 
 export const MarqueeBanner: React.FC = () => {
+  const MARQUEE_ITEMS = storeLines();
   return (
     <div 
       id="hero-marquee-divider"

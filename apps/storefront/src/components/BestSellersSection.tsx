@@ -50,31 +50,12 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
   const carouselItems = bestSellersList;
 
   // Render unique products directly without duplication when product count is small (< 5)
-  const displayItems = useMemo(() => {
-    if (carouselItems.length === 0) return [];
-    if (carouselItems.length < 5) {
-      return carouselItems.map((item) => ({ ...item, _loopSet: 1 }));
-    }
-    return [
-      ...carouselItems.map((item) => ({ ...item, _loopSet: 1 })),
-      ...carouselItems.map((item) => ({ ...item, _loopSet: 2 })),
-      ...carouselItems.map((item) => ({ ...item, _loopSet: 3 })),
-    ];
-  }, [carouselItems]);
+  // Each product once (owner's review G-12: the loop copies showed every product three times).
+  const displayItems = useMemo(() => carouselItems.slice(0, 12).map((item) => ({ ...item, _loopSet: 1 })), [carouselItems]);
 
-  // Initialize scroll position to set 2 (middle set) ONLY when array is cloned (>= 5 items)
+  // Start at the first product.
   useEffect(() => {
-    if (carouselRef.current && carouselItems.length >= 5) {
-      const container = carouselRef.current;
-      const firstCard = container.querySelector<HTMLElement>(':scope > div');
-      if (firstCard) {
-        const gap = window.innerWidth >= 640 ? 16 : 12;
-        const cardStep = firstCard.offsetWidth + gap;
-        container.scrollLeft = -(cardStep * carouselItems.length);
-      }
-    } else if (carouselRef.current) {
-      carouselRef.current.scrollLeft = 0;
-    }
+    if (carouselRef.current) carouselRef.current.scrollLeft = 0;
   }, [carouselItems.length]);
 
   const toggleLike = (id: string) => {
@@ -87,20 +68,6 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
     const firstCard = container.querySelector<HTMLElement>(':scope > div');
     const gap = window.innerWidth >= 640 ? 16 : 12;
     const cardStep = firstCard ? firstCard.offsetWidth + gap : container.clientWidth;
-
-    if (carouselItems.length >= 5) {
-      const singleSetWidth = cardStep * carouselItems.length;
-      const currentScroll = Math.abs(container.scrollLeft);
-
-      // If approaching set 3 (end), silently teleport back to set 2
-      if (currentScroll >= singleSetWidth * 2 - cardStep) {
-        container.scrollLeft = -(currentScroll - singleSetWidth);
-      }
-      // If approaching set 1 (start), silently teleport forward to set 2
-      else if (currentScroll <= cardStep) {
-        container.scrollLeft = -(currentScroll + singleSetWidth);
-      }
-    }
 
     if (direction === 'next') {
       container.scrollBy({ left: -cardStep, behavior: 'smooth' });
@@ -119,7 +86,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
         aria-hidden="true" 
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[90px] sm:text-[150px] md:text-[200px] lg:text-[250px] font-extrabold tracking-[0.12em] text-white/[0.022] uppercase"
       >
-        BEST SELLERS
+        الأكثر مبيعًا
       </div>
 
       <div className="w-full flex flex-col relative z-10">
@@ -131,7 +98,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
               الأعلى طلباً{brandName ? ` • ${brandName}` : ''}
             </span>
             <h2 className="text-[28px] sm:text-[36px] lg:text-[40px] font-bold text-white tracking-tight mt-1.5">
-              السيارات الأكثر مبيعاً
+              الأكثر مبيعًا
             </h2>
           </div>
         </div>

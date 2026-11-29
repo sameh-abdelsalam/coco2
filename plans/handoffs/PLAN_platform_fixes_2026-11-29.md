@@ -163,3 +163,14 @@ courier test account from the owner; without one, the step is built from the doc
   Not built, sources too weak: J&T Egypt (the only client hard-codes the time, turns TLS checks
   off and never shows how the digest is made; the signing write-up found is unreachable), QP,
   ABS, iMile, SMSA (nothing public). These still need the company's own documents.
+- 2026-11-29: the owner asked for the theme work. Store (apps/storefront) in one PR: no demo
+  store left (F-13): the hero shows the store's name, announcement and description with its own
+  product photos (no photos: no gallery); the banners say only true things from the store's data
+  (`koko/store-lines.ts`: name, categories, installed payments, free-shipping threshold only when
+  set, governorates served); «من نحن» is the store's own description (hidden without one); the
+  payments ribbon lists only installed methods (F-24); English labels in Arabic; the newsletter
+  no longer promises a 15% code; the 104 demo pictures and the demo logo are deleted. Fixes: the
+  hero button opens the products, footer links scroll or open the home section (G-3), each best
+  seller shows once (G-12), empty categories are hidden everywhere (G-12), a product without a
+  photo or with a broken one shows a quiet box icon (G-1). Not done: search in the mobile menu,
+  koko's own themes and a theme picker (P1-4).

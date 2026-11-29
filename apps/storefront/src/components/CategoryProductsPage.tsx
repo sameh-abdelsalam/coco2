@@ -99,7 +99,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
         aria-hidden="true" 
         className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[80px] sm:text-[150px] md:text-[200px] lg:text-[250px] font-extrabold tracking-[0.14em] text-white/[0.022] uppercase"
       >
-        {(categoryInfo.slug ? categoryInfo.slug.replace(/-/g, ' ') : categoryInfo.tag || 'PRODUCTS').toUpperCase()}
+        {categoryInfo.name}
       </div>
       
       {/* Top Navigation & Back Button */}
