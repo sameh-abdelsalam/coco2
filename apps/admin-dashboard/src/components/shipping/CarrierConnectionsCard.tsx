@@ -76,10 +76,10 @@ export function CarrierConnectionsCard() {
                 <span className="flex-1 text-sm text-[#333333]">{c.name}</span>
                 <StatusPill ok={conn?.status === 'ok'} okText={conn?.environment === 'test' ? 'مربوط (تجربة)' : 'مربوط'} badText={conn ? 'يحتاج إعادة الربط' : 'غير مربوط'} />
                 {conn && (
-                  <label className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer" title="ملف CSV من الشركة فيه رقم الشحنة والمبلغ">
+                  <label className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer" title="كشف الشركة كما هو (Excel أو CSV): يتعرف كوكو على أعمدة رقم الشحنة والمبلغ">
                     <FileUp className="w-3.5 h-3.5" />
                     استيراد كشف التحصيل
-                    <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importCarrierStatement(c.id, f); }} />
+                    <input type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importCarrierStatement(c.id, f); }} />
                   </label>
                 )}
                 {conn ? (

@@ -1,5 +1,6 @@
 import type { ImportRow, ImportSpec } from '@/components/common/ImportDialog';
 import { cellNumber } from '@/lib/csv';
+import { cleanGovernorate, cleanMoney, cleanPhone } from '@/lib/sheets/clean';
 import { GOVERNORATES } from '@/lib/order-catalog';
 import { servingShippingApp, shippingQuote } from '@/lib/order-flow/payment-options';
 import { sourceFields } from '@/lib/order-sources';
@@ -46,8 +47,8 @@ function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
   for (const lines of groups.values()) {
     const { line, r } = lines[0];
     const name = (r[H.name] ?? '').trim();
-    const phone = (r[H.phone] ?? '').replace(/\s/g, '');
-    const governorate = (r[H.governorate] ?? '').trim();
+    const phone = cleanPhone(r[H.phone] ?? '') ?? (r[H.phone] ?? '').replace(/\s/g, '');
+    const governorate = cleanGovernorate(r[H.governorate] ?? '') ?? (r[H.governorate] ?? '').trim();
     const area = (r[H.area] ?? '').trim() || undefined;
     const label = name || phone || 'بدون اسم';
     const problems: string[] = [];
@@ -73,14 +74,14 @@ function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
         continue;
       }
       const qty = (l.r[H.quantity] ?? '') === '' ? 1 : cellNumber(l.r[H.quantity]);
-      const price = (l.r[H.price] ?? '') === '' ? variant.price : cellNumber(l.r[H.price]);
+      const price = (l.r[H.price] ?? '') === '' ? variant.price : cleanMoney(l.r[H.price]) ?? NaN;
       if (!(qty >= 1) || !Number.isInteger(qty)) problems.push(`الكمية غير صحيحة (سطر ${l.line}).`);
       if (!(price >= 0)) problems.push(`سعر القطعة غير صحيح (سطر ${l.line}).`);
       items.push({ name: product.name, variant: product.hasVariants ? variant.name : undefined, quantity: qty, unitPrice: price, image: variant.image ?? product.image } as OrderItem);
     }
 
     const productsTotal = items.reduce((s, it) => s + it.unitPrice * it.quantity, 0);
-    const typed = cellNumber(r[H.shipping]);
+    const typed = cleanMoney(r[H.shipping] ?? '') ?? NaN;
     const quote = carrier ? shippingQuote(carrier.id, governorate, productsTotal, true, area) : undefined;
     const shippingFee = Number.isFinite(typed) ? typed : quote && !quote.missing ? quote.price : NaN;
     if (!(shippingFee >= 0)) problems.push('اكتب سعر الشحن: لا يوجد سعر لهذه المحافظة في إدارة الشحن.');
@@ -117,6 +118,20 @@ function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
 }
 
 export const ORDER_IMPORT: ImportSpec<FullOrder> = {
+  synonyms: {
+    [H.name]: ['الاسم', 'اسم المستلم', 'العميل', 'customer', 'customer name', 'name', 'receiver', 'consignee'],
+    [H.phone]: ['الهاتف', 'التليفون', 'رقم الهاتف', 'موبايل', 'phone', 'mobile', 'tel', 'رقم العميل'],
+    [H.governorate]: ['المحافظه', 'المدينة', 'governorate', 'city', 'state'],
+    [H.area]: ['الحي', 'المركز', 'area', 'district', 'zone'],
+    [H.address]: ['العنوان بالتفصيل', 'address', 'street'],
+    [H.product]: ['اسم المنتج', 'الصنف', 'product', 'item', 'sku'],
+    [H.variant]: ['المقاس', 'اللون', 'variant', 'size', 'color'],
+    [H.quantity]: ['العدد', 'qty', 'quantity'],
+    [H.price]: ['السعر', 'price', 'unit price'],
+    [H.shipping]: ['الشحن', 'shipping', 'delivery fee'],
+    [H.notes]: ['ملاحظة', 'notes', 'comment'],
+    [H.ref]: ['رقم الطلب', 'رقم الأوردر', 'order', 'order id', 'reference'],
+  },
   title: 'استيراد الطلبات من ملف',
   hint: 'سطر لكل منتج: السطور التي لها نفس «رقم الطلب في الملف» تصبح طلبًا واحدًا، وبدونه يكون كل سطر طلبًا. كل الطلبات دفع عند الاستلام مع طريقة الشحن الأساسية، وتبدأ بتأكيد العميل كأي طلب جديد. المنتج والمتغير يُكتبان كما في صفحة المنتجات، والسعر الفارغ يأخذ سعر المنتج.',
   headers: Object.values(H),

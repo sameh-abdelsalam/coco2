@@ -1,0 +1,28 @@
+// Quick checks of the sheet cleaners and matching (run: npx tsx src/lib/sheets/sheets.check.ts).
+import { cleanDate, cleanGovernorate, cleanMoney, cleanPhone } from './clean';
+import { autoMap } from './match';
+
+const eq = (a: unknown, b: unknown, what: string) => {
+  if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
+};
+eq(cleanPhone('+20 101 234 5678'), '01012345678', 'phone +20');
+eq(cleanPhone('٠١٠١٢٣٤٥٦٧٨'), '01012345678', 'phone arabic digits');
+eq(cleanPhone('1012345678'), '01012345678', 'phone missing 0');
+eq(cleanPhone('0101234'), undefined, 'phone short');
+eq(cleanMoney('1,250 ج.م'), 1250, 'money');
+eq(cleanMoney('EGP 99.5'), 99.5, 'money egp');
+eq(cleanMoney('abc'), undefined, 'money bad');
+eq(cleanGovernorate('القاهره'), 'القاهرة', 'gov spelling');
+eq(cleanGovernorate('Alex'), 'الإسكندرية', 'gov alias');
+eq(cleanGovernorate('جيزه'), 'الجيزة', 'gov no article');
+eq(cleanDate('29/11/2026'), '2026-11-29', 'date dmy');
+eq(cleanDate('46355'), '2026-11-29', 'date excel');
+const m = autoMap(
+  [
+    { key: 'tracking', label: 'رقم الشحنة', required: true, synonyms: ['awb', 'tracking number', 'رقم البوليصة', 'barcode'] },
+    { key: 'amount', label: 'المبلغ', required: true, synonyms: ['cod', 'cod amount', 'المبلغ المحصل', 'collected'] },
+  ],
+  ['Barcode', 'Customer', 'COD Amount'],
+);
+eq(m, { tracking: 'Barcode', amount: 'COD Amount' }, 'automap');
+console.log('sheets checks passed');

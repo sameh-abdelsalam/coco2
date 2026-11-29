@@ -3,7 +3,9 @@ import { Download, FileUp, X } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { usePresence } from '@/hooks/use-presence';
-import { csvRecords, downloadCsvTemplate } from '@/lib/csv';
+import { downloadCsvTemplate } from '@/lib/csv';
+import { readGoogleSheet, readSheetFile, type SheetRows } from '@/lib/sheets/read';
+import { applyMapping, autoMap, headerFingerprint, missingFields, type ColumnMapping, type SheetField } from '@/lib/sheets/match';
 import { notify } from '@/lib/notify';
 
 /** One row read from the file: what will be saved, or why it cannot be. */
@@ -31,9 +33,30 @@ export interface ImportSpec<T> {
   save: (value: T) => Promise<string | undefined>;
   /** Word for the items in messages, for example "منتج". */
   noun: string;
+  /**
+   * Other column names merchants and companies use for each header (flexible import plan): any
+   * file whose columns can be matched is read, whatever their order or names.
+   */
+  synonyms?: Record<string, string[]>;
 }
 
-type Phase = { kind: 'pick' } | { kind: 'review'; rows: ImportRow<unknown>[]; file: string } | { kind: 'saving'; done: number; total: number } | { kind: 'done'; saved: number; failed: ImportRow<unknown>[] };
+/** The fields of an import: its headers (the first two required) with their other names. */
+const fieldsOf = (spec: ImportSpec<unknown>): SheetField[] =>
+  spec.headers.map((h, i) => ({ key: h, label: h, required: i < 2, synonyms: spec.synonyms?.[h] ?? [] }));
+
+/** A column mapping saved for one file shape, kept in this browser (server templates: phase 3). */
+const savedKey = (spec: ImportSpec<unknown>, headers: string[]) => `koko.import.${spec.templateName}.${headerFingerprint(headers)}`;
+const loadSaved = (key: string): ColumnMapping | null => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
+};
+
+type Phase =
+  | { kind: 'map'; file: string; headers: string[]; records: Record<string, string>[]; mapping: ColumnMapping; save: boolean }
+  | { kind: 'pick' } | { kind: 'review'; rows: ImportRow<unknown>[]; file: string } | { kind: 'saving'; done: number; total: number } | { kind: 'done'; saved: number; failed: ImportRow<unknown>[] };
 
 /**
  * Importing from a CSV file (owner, 2026-11-28): download the template, pick the file, review the
@@ -59,14 +82,36 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const input = useRef<HTMLInputElement>(null);
 
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
-    if (!/\.(csv|txt)$/i.test(file.name)) return void notify.error('الملف ليس CSV', { description: 'احفظ الملف من Excel بصيغة CSV UTF-8 ثم اختره.' });
-    const { headers, records } = csvRecords(await file.text());
-    const missing = spec.headers.filter((h, i) => i < 2 && !headers.includes(h));
-    if (missing.length) return void notify.error('أعمدة ناقصة في الملف', { description: `استخدم ملف القالب. الناقص: ${missing.join('، ')}` });
-    if (!records.length) return void notify.error('الملف فارغ');
-    setPhase({ kind: 'review', rows: spec.read(records) as ImportRow<unknown>[], file: file.name });
+  const [link, setLink] = useState('');
+  const fields = fieldsOf(spec as ImportSpec<unknown>);
+
+  const review = (file: string, records: Record<string, string>[], mapping: ColumnMapping) =>
+    setPhase({ kind: 'review', rows: spec.read(applyMapping(records, fields, mapping)) as ImportRow<unknown>[], file });
+
+  // Any CSV, Excel or Google Sheet: a saved mapping for this file shape first, then matching by
+  // column names; the mapping step only when a required column is still unknown.
+  const open = async (name: string, load: () => Promise<SheetRows>) => {
+    let sheet: SheetRows;
+    try {
+      sheet = await load();
+    } catch (e) {
+      return void notify.error('تعذّر قراءة الملف', { description: e instanceof Error ? e.message : 'تأكد أن الملف CSV أو Excel (xlsx).' });
+    }
+    if (!sheet.records.length) return void notify.error('الملف فارغ');
+    const mapping = loadSaved(savedKey(spec as ImportSpec<unknown>, sheet.headers)) ?? autoMap(fields, sheet.headers);
+    if (missingFields(fields, mapping).length) return setPhase({ kind: 'map', file: name, headers: sheet.headers, records: sheet.records, mapping, save: true });
+    review(name, sheet.records, mapping);
+  };
+  const pick = (file: File | undefined) => (file ? open(file.name, () => readSheetFile(file)) : Promise.resolve());
+
+  const confirmMap = (p: Extract<Phase, { kind: 'map' }>) => {
+    const missing = missingFields(fields, p.mapping);
+    if (missing.length) return void notify.warning('اختر عمود كل حقل مطلوب', { description: missing.map((f) => f.label).join('، ') });
+    if (p.save) {
+      localStorage.setItem(savedKey(spec as ImportSpec<unknown>, p.headers), JSON.stringify(p.mapping));
+      notify.success('تم حفظ ربط الأعمدة', { description: 'الملفات التي لها نفس الأعمدة تُقرأ مباشرة في المرة القادمة.' });
+    }
+    review(p.file, p.records, p.mapping);
   };
 
   const run = async (rows: ImportRow<unknown>[]) => {
@@ -118,10 +163,57 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
               </button>
               <button type="button" onClick={() => input.current?.click()} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
                 <FileUp className="w-4 h-4" />
-                اختيار ملف CSV
+                اختيار ملف Excel أو CSV
               </button>
-              <input ref={input} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => void pick(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
+              <input ref={input} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => void pick(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
             </div>
+            <p className="text-[11px] text-[#737373]">أي ترتيب أو أسماء للأعمدة: يتعرف كوكو عليها، ويسألك فقط عن عمود لم يعرفه.</p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (link.trim()) void open('Google Sheets', () => readGoogleSheet(link.trim()));
+              }}
+              className="flex gap-2"
+            >
+              <input value={link} onChange={(e) => setLink(e.target.value)} dir="ltr" placeholder="أو الصق رابط Google Sheets" className="flex-1 h-9 px-3 rounded-control border border-[#C8C8C8] text-xs" />
+              <button type="submit" disabled={!link.trim()} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
+                فتح الرابط
+              </button>
+            </form>
+          </>
+        )}
+
+        {phase.kind === 'map' && (
+          <>
+            <p className="text-xs text-[#555555] leading-relaxed">
+              {phase.file}: لم يُعرف عمود بعض الحقول. اختر من أعمدة ملفك العمود المقابل لكل حقل.
+            </p>
+            <div className="space-y-2">
+              {fields.map((f) => (
+                <label key={f.key} className="flex items-center gap-3 text-xs">
+                  <span className="w-36 shrink-0 text-[#333333]">
+                    {f.label}
+                    {f.required && <span className="text-rose-700"> *</span>}
+                  </span>
+                  <select
+                    value={phase.mapping[f.key] ?? ''}
+                    onChange={(e) => setPhase({ ...phase, mapping: { ...phase.mapping, [f.key]: e.target.value } })}
+                    className={`flex-1 h-9 px-2 rounded-control border text-xs bg-white ${f.required && !phase.mapping[f.key] ? 'border-rose-400' : 'border-[#C8C8C8]'}`}
+                  >
+                    <option value="">لا يوجد في الملف</option>
+                    {phase.headers.map((h) => (
+                      <option key={h} value={h}>
+                        {h} (مثال: {phase.records[0]?.[h] || 'فارغ'})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <label className="flex items-center gap-2 text-xs text-[#333333]">
+              <input type="checkbox" checked={phase.save} onChange={(e) => setPhase({ ...phase, save: e.target.checked })} />
+              احفظ هذا الربط للملفات التي لها نفس الأعمدة
+            </label>
           </>
         )}
 
@@ -153,6 +245,16 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
       </div>
 
       <footer className="p-4 border-t border-[#C8C8C8] flex items-center justify-end gap-2">
+        {phase.kind === 'map' && (
+          <>
+            <button type="button" onClick={() => setPhase({ kind: 'pick' })} disabled={closing} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
+              ملف آخر
+            </button>
+            <button type="button" onClick={() => confirmMap(phase)} disabled={closing} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
+              متابعة
+            </button>
+          </>
+        )}
         {phase.kind === 'review' && (
           <button type="button" onClick={() => setPhase({ kind: 'pick' })} disabled={closing} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
             ملف آخر
