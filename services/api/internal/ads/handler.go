@@ -25,6 +25,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/ads/events/retry", h.retry)
 	r.Post("/ads/test/{platform}", h.test)
 	r.Get("/ads/performance", h.performance)
+	r.Get("/ads/sources", h.sources)
 	r.Get("/ads/spend", h.listSpend)
 	r.Put("/ads/spend", h.saveSpend)
 	r.Get("/ads/links", h.listLinks)

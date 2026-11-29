@@ -114,8 +114,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   the server's tab counters and flags, and reads it again on a live event; the dashboard never loads every
   order: `ordersStore` is a cache, each screen asks the server for what it shows (one order through
   `RecordGate`, searches through `use-order-search.ts`, small sets through `use-orders-matching.ts`,
-  the sidebar counter from `/admin/attention`; Settings > التتبع still reads all orders while open,
-  until the reports move to the server). Customers and abandoned carts are read the same way (2026-11-29): their pages from the server (`useServerPage` in `hooks/use-server-page.ts`, shared with orders), customer lookups by phone (`useCustomerOfPhone`), the carts summary and insights from `/admin/carts/stats`, and the sidebar counters from `/admin/attention`; status tabs, table with number, source, customer,
+  the sidebar counter from `/admin/attention`; Settings > التتبع reads its figures from `/admin/ads/*`
+  since 2026-11-30). Customers and abandoned carts are read the same way (2026-11-29): their pages from the server (`useServerPage` in `hooks/use-server-page.ts`, shared with orders), customer lookups by phone (`useCustomerOfPhone`), the carts summary and insights from `/admin/carts/stats`, and the sidebar counters from `/admin/attention`; status tabs, table with number, source, customer,
   delivery rate, products, total, payment status, delivery status, carrier, actions. Accordions:
   customer, delivery rate, products, payment, delivery status (next steps), carrier
   (`OrderCarrierPanel`). Floating bar: bulk status (`BulkStatusDialog`, simple steps only, each order
@@ -384,8 +384,11 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   delivery statuses of own couriers and private companies are moved by hand on the order.
 - WhatsApp has not been tried with a real linked number yet. Real buttons need the official Cloud API.
 - Ad tracking (built 2026-11-28, `internal/ads`, store `koko/tracking.ts`) is not tried with a
-  merchant's real platform keys yet; the event log shows each platform's real answer. The weekly
-  report card and the home page ad and shipping sub-tabs still show figures from the dashboard data.
+  merchant's real platform keys yet; the event log shows each platform's real answer. The home page
+  ad and shipping sub-tabs still show figures from the dashboard data. Settings > التتبع never reads
+  every order or customer (2026-11-30): orders by source, the month's delivered orders per platform
+  and the weekly report come from `GET /admin/ads/sources` (`internal/ads/sources.go`), the audience
+  counts from the customers list counters, and an audience's customers are read only on download.
 - Custom domains (built 2026-11-28; tried by the owner with a real domain on 2026-11-30: it opens and the old link moves).
   Once the domain works, the dashboard shows it as the store link (Settings > المتجر, campaign links, the Meta domain
   check) through `storeAddress` in `lib/api/domain-api.ts`; the koko link stays the store's id for feeds.
@@ -506,7 +509,8 @@ Left, in this order:
    printers, confirmation and cart recovery on a linked WhatsApp number, koko Pay on a phone, the
    store on a real 4G phone (goal under 2.5 s), an AI tool connected through MCP.
 4. MCP: a draft with a preview link and a version history (today a save publishes at once).
-5. Settings > التتبع still reads the orders while it is open; move its figures to the reports API.
+5. Done 2026-11-30: Settings > التتبع reads its figures from the server (`/admin/ads/sources`).
+   Next: the owner's third live review, plan `plans/handoffs/PLAN_review3_fixes_2026-11-30.md`.
 6. Postponed by the owner: koko's own store themes (up to 5, React or Liquid not decided), the
    WooCommerce and Shopify plugins (S8), order assignment to team members.
 

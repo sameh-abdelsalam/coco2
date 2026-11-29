@@ -1,37 +1,37 @@
-import { useMemo } from 'react';
-import type { FullOrder } from '@/types';
 import { formatMoney } from '@/lib/money';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SettingsCard } from '../SettingsCard';
+import { sourceLabel } from './tracking-config';
+import { useAdSources } from './use-ad-sources';
 
-const SOURCE_LABELS: Record<string, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', whatsapp: 'واتساب', direct: 'مباشر', snapchat: 'سناب شات' };
-
-/** Card 6: all orders grouped by source, most orders first, with a bar relative to the top source. */
-export function OrderSourcesCard({ orders }: { orders: FullOrder[] }) {
-  const rows = useMemo(() => {
-    const map = new Map<string, { count: number; value: number }>();
-    orders.forEach((o) => {
-      const r = map.get(o.source) ?? { count: 0, value: 0 };
-      map.set(o.source, { count: r.count + 1, value: r.value + o.total });
-    });
-    return [...map.entries()].map(([k, v]) => ({ key: k, label: SOURCE_LABELS[k] ?? k, ...v })).sort((a, b) => b.count - a.count);
-  }, [orders]);
-  const maxCount = Math.max(1, ...rows.map((r) => r.count));
+/** Card 6: every order grouped by source (counted on the server), most orders first, with a bar relative to the top source. */
+export function OrderSourcesCard() {
+  const rows = useAdSources();
+  const maxCount = Math.max(1, ...(rows ?? []).map((r) => r.orders));
 
   return (
     <SettingsCard title="من أين جاءت الطلبات؟" hint="طلبات المتجر حسب مصدر العميل (UTM أو الموقع الذي جاء منه، أو مباشر).">
-      <div className="space-y-2">
-        {rows.map((r) => (
-          <div key={r.key} className="grid grid-cols-[6rem_1fr_6rem] gap-3 items-center text-xs">
-            <span className="font-bold text-[#333333]">{r.label}</span>
-            <div className="h-2.5 rounded-full bg-[#EAF7F0] overflow-hidden">
-              <div className="h-full w-full bg-[#0F9D58] origin-right" style={{ transform: `scaleX(${r.count / maxCount})` }} />
+      {rows === undefined ? (
+        <div className="flex justify-center py-3">
+          <DotsSpinner />
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="text-xs text-[#737373] text-center py-2">لا توجد طلبات بعد.</p>
+      ) : (
+        <div className="space-y-2">
+          {rows.map((r) => (
+            <div key={r.source} className="grid grid-cols-[6rem_1fr_6rem] gap-3 items-center text-xs">
+              <span className="font-bold text-[#333333]">{sourceLabel(r.source)}</span>
+              <div className="h-2.5 rounded-full bg-[#EAF7F0] overflow-hidden">
+                <div className="h-full w-full bg-[#0F9D58] origin-right" style={{ transform: `scaleX(${r.orders / maxCount})` }} />
+              </div>
+              <span className="text-[#555555] text-left" dir="ltr">
+                {r.orders} · {formatMoney(Math.round(r.revenue))}
+              </span>
             </div>
-            <span className="text-[#555555] text-left" dir="ltr">
-              {r.count} · {formatMoney(Math.round(r.value))}
-            </span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </SettingsCard>
   );
 }

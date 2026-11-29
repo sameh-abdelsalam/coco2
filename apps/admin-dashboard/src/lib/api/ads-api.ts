@@ -98,6 +98,23 @@ export async function loadPerformance(from: string, to: string): Promise<Campaig
   return res.data;
 }
 
+/**
+ * The orders of a period by source, counted on the server (amounts in pounds): every order, and the
+ * delivered ones with what the store kept after refunds. Empty `from` means from the first order.
+ */
+export interface SourceRow {
+  source: string;
+  orders: number;
+  revenue: number;
+  delivered: number;
+  kept: number;
+}
+
+export async function loadSources(from = '', to = ''): Promise<SourceRow[]> {
+  const res = await api<{ data: SourceRow[] }>('GET', `/admin/ads/sources?from=${from}&to=${to}`);
+  return res.data;
+}
+
 /** Saves a month's spend for a platform and campaign (0 removes it). */
 export async function saveSpend(month: string, platform: string, campaign: string, amount: number): Promise<boolean> {
   try {

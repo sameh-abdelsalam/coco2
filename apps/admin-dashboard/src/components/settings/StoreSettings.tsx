@@ -70,7 +70,7 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
       {/* Storefront on/off and link */}
       <SettingsCard
         title="تشغيل المتجر"
-        hint="عندما يكون المتجر يعمل، يستطيع العملاء التصفح والطلب من الرابط."
+        hint="رابط متجرك ونطاقك الخاص، وتشغيل المتجر أو إيقافه."
         aside={<span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', s.active ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-rose-50 text-rose-700')}>{s.active ? 'يعمل' : 'متوقف'}</span>}
       >
 
@@ -115,6 +115,16 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           description="إذا أوقفته فسيُظهر الرابط أن المتجر غير موجود، وتتوقف الطلبات الجديدة. الطلبات السابقة لا تتأثر."
           className={cn('p-3 rounded-container border', s.active ? 'bg-[#F4FBF7] border-[#C8C8C8]' : 'bg-rose-50 border-rose-200')}
         />
+
+        {/* The store's own domain sits with its link: once it works it becomes the link above. */}
+        <div className="space-y-3 pt-3 border-t border-[#C8C8C8]">
+          <div className="flex items-center gap-2">
+            <Globe className="w-4 h-4 text-[#0F9D58]" />
+            <span className="flex-1 text-sm text-[#333333]">نطاق خاص (اختياري)</span>
+            <Status ok={domain?.status === 'active'} okText="يعمل" badText={domain ? 'قيد التفعيل' : 'غير مضاف'} />
+          </div>
+          <CustomDomainPanel domain={domain} setDomain={setDomain} />
+        </div>
       </SettingsCard>
 
       <Section id="info" open={open} setOpen={setOpen} icon={Store} title="بيانات المتجر" hint="الاسم والنبذة وشريط الإعلان التي تظهر لعملائك.">
@@ -238,17 +248,6 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
         </Field>
       </Section>
 
-      <Section
-        id="domain"
-        open={open}
-        setOpen={setOpen}
-        icon={Globe}
-        title="نطاق خاص (اختياري)"
-        hint="إذا كان لديك نطاق خاص بك، يمكنك أن تجعل متجرك يفتح عليه."
-        status={<Status ok={domain?.status === 'active'} okText="يعمل" badText={domain ? 'قيد التفعيل' : 'غير مضاف'} />}
-      >
-        <CustomDomainPanel domain={domain} setDomain={setDomain} />
-      </Section>
     </div>
   );
 };

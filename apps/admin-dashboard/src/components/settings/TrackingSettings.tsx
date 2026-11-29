@@ -1,8 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { BarChart3, Settings2 } from 'lucide-react';
 import { cn } from 'cn';
-import { useOrdersMatching } from '@/components/orders/use-orders-matching';
-import { fetchAllCustomers, type Customer } from '@/lib/customers-store';
 import type { Tracking } from './tracking/tracking-config';
 import type { AdPlatform } from '@/lib/settings-store';
 import type { FieldErrors } from '@/components/common/form';
@@ -24,23 +22,11 @@ import { WeeklyReportCard } from './tracking/WeeklyReportCard';
 
 /** The ads center separates performance reporting from the controls that configure tracking. */
 export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking>) => void; storeLink: string; errors?: FieldErrors }> = ({ t, set, storeLink, errors }) => {
-  // Every order, read only while this page is open, until the reports are counted on the server
-  // (dashboard cleanup plan, step 10).
-  const orders = useOrdersMatching('');
+  // Every figure on this page is counted on the server (`/admin/ads/*`); the page never reads every
+  // order or customer (owner, 2026-11-30).
   // Campaign links and the Meta domain check use the store's own domain once it works.
   const { domain } = useStoreDomain();
   const address = storeAddress(storeLink, domain);
-  // Every customer, read only while this page is open (audience exports need them all).
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  useEffect(() => {
-    let alive = true;
-    fetchAllCustomers()
-      .then((list) => alive && setCustomers(list))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
   const [section, setSection] = useState<'reports' | 'settings'>('reports');
   const [platformToEdit, setPlatformToEdit] = useState<AdPlatform | null>(null);
   const openRecentEvents = () => {
@@ -80,11 +66,11 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
         <div className="space-y-3" role="tabpanel">
           <TrackingOverviewCard t={t} set={set} />
           <CampaignPerformanceCard t={t} set={set} />
-          <AdReturnsCard t={t} set={set} orders={orders} />
-          <AudiencesCard customers={customers} />
-          <OrderSourcesCard orders={orders} />
+          <AdReturnsCard t={t} set={set} />
+          <AudiencesCard />
+          <OrderSourcesCard />
           <CampaignLinkCard storeLink={address} />
-          <WeeklyReportCard orders={orders} />
+          <WeeklyReportCard />
           <div id="recent-tracking-events">
             <RecentEventsCard
               onFixPlatform={(platform) => {

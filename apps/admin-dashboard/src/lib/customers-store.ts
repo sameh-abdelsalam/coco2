@@ -1,6 +1,7 @@
 import { createCollection } from '@/lib/collection'
 import { deleteRecords, fetchRecordsPage, saveRecord, type RecordsPageAnswer } from '@/lib/api/records'
 import { createSignal } from '@/lib/signal'
+import { api } from '@/lib/api/client'
 import { normalizePhone } from '@/lib/order-catalog'
 import type { CustomerRating } from '@/lib/customer-tier'
 
@@ -82,12 +83,15 @@ export type CustomersPage = Awaited<ReturnType<typeof fetchCustomersPage>>
 export const fetchCustomersPage = (query: string) =>
   fetchRecordsPage<Customer, RecordsPageAnswer<Customer> & { governorates: string[] }>(remoteCustomers, query)
 
-/** Every customer, page by page, for reports that need them all (only while such a page is open). */
-export async function fetchAllCustomers(): Promise<Customer[]> {
+/**
+ * Every customer of one list tab (a tier, or "all"), page by page, read only when a file is
+ * downloaded (ad audiences). They are not put in the store: it stays a cache of what screens show.
+ */
+export async function fetchCustomersOfTab(tab: string): Promise<Customer[]> {
   const all: Customer[] = []
   for (let page = 1; ; page++) {
-    const res = await fetchCustomersPage(`page=${page}&limit=200`)
-    all.push(...res.data)
-    if (all.length >= res.total || res.data.length === 0) return all
+    const res = await api<{ data: Customer[]; total: number }>('GET', `/admin/customers?tab=${tab}&page=${page}&limit=200`)
+    all.push(...(res.data ?? []))
+    if (all.length >= res.total || !res.data?.length) return all
   }
 }

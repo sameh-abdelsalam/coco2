@@ -9,6 +9,10 @@ export interface TrackingCardProps {
   set: (p: Partial<Tracking>) => void;
 }
 
+/** How an order source reads in the ads center (an unknown source shows as it is). */
+const SOURCE_LABELS: Record<string, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', whatsapp: 'واتساب', direct: 'مباشر', snapchat: 'سناب شات' };
+export const sourceLabel = (source: string) => SOURCE_LABELS[source] ?? source;
+
 /** Name of the platform sending server-side events, shown in hints. */
 export const PLATFORM_NAME = 'كوكو أوردرز';
 
