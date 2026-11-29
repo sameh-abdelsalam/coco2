@@ -1,3 +1,4 @@
+import { thumb } from '../../koko/images';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, CheckCircle2, Copy, PackageSearch, ShoppingBag, Truck } from 'lucide-react';
 import { KokoError } from '../../koko/client';
@@ -188,7 +189,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                   {order.items.map((item, idx) => (
                     <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/5 text-xs sm:text-sm">
                       <div className="flex items-center gap-3">
-                        {item.image && <img src={item.image} alt="" className="w-10 h-12 object-cover rounded-lg bg-neutral-900" />}
+                        {item.image && <img src={thumb(item.image)} alt="" loading="lazy" decoding="async" className="w-10 h-12 object-cover rounded-lg bg-neutral-900" />}
                         <div>
                           <div className="font-bold text-white">{item.name}</div>
                           {item.variant && <div className="text-[11px] text-neutral-400">الاختيار: {item.variant}</div>}

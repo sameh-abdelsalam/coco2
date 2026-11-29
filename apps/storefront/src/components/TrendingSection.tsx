@@ -1,3 +1,4 @@
+import { thumb } from '../koko/images';
 import React, { useState, useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { getLiveWebsiteCategories } from '../services/categoryService';
@@ -63,7 +64,7 @@ const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, on
               >
                 {/* Category Image */}
                 <img
-                  src={cat.image || undefined}
+                  src={thumb(cat.image) || undefined}
                   alt={cat.name}
                   loading={idx < 4 ? "eager" : "lazy"}
                   decoding="async"

@@ -1,3 +1,4 @@
+import { thumb } from '../../koko/images';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SectionBackgroundTitle } from '../SectionBackgroundTitle';
@@ -98,7 +99,9 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
                 <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#101012]">
                   {rel.images[0] && (
                     <img
-                      src={rel.images[0]}
+                      src={thumb(rel.images[0])}
+                      loading="lazy"
+                      decoding="async"
                       alt={rel.title}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"

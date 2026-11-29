@@ -1,3 +1,4 @@
+import { thumb } from '../koko/images';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Heart, ShoppingBag, Eye, ArrowRight, ChevronRight, ChevronLeft } from 'lucide-react';
 import { getLiveWebsiteProducts, getLiveWebsiteProductById } from '../services/productService';
@@ -181,7 +182,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
                   {/* Image Container */}
                   <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#101012]">
                     <img
-                      src={product.image || undefined}
+                      src={thumb(product.image) || undefined}
                       alt={product.title}
                       loading={idx < 8 ? "eager" : "lazy"}
                       decoding="async"

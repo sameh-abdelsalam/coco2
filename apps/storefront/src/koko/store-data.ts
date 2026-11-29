@@ -10,13 +10,15 @@ let products: ApiProduct[] = [];
 
 const PAGE_SIZE = 100;
 
+// The first page tells how many there are; the other pages are read at once, side by side, so a big
+// catalog costs one more round trip instead of one per page.
 async function loadAllProducts(): Promise<ApiProduct[]> {
-  const all: ApiProduct[] = [];
-  for (let page = 1; ; page++) {
-    const res = await koko.get<ApiProductPage>(`/products?limit=${PAGE_SIZE}&page=${page}`);
-    all.push(...res.data);
-    if (res.data.length < PAGE_SIZE || all.length >= res.total) return all;
-  }
+  const page = (n: number) => koko.get<ApiProductPage>(`/products?limit=${PAGE_SIZE}&page=${n}`);
+  const first = await page(1);
+  const pages = Math.ceil(first.total / PAGE_SIZE);
+  if (first.data.length < PAGE_SIZE || pages <= 1) return first.data;
+  const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) => page(i + 2)));
+  return [first.data, ...rest.map((r) => r.data)].flat();
 }
 
 export async function loadStoreData(): Promise<void> {

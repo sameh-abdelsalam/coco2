@@ -1,3 +1,4 @@
+import { thumb } from '../../koko/images';
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { WebsiteProduct } from '../../services/productService';
@@ -87,7 +88,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product, variant
                   : 'border-white/10 opacity-60 hover:opacity-100 hover:border-white/30'
               }`}
             >
-              <img src={img} alt="" className="w-full h-full object-contain" />
+              <img src={thumb(img)} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain" />
             </button>
           ))}
         </div>

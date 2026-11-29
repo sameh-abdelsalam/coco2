@@ -396,6 +396,11 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   product has "الظهور في جوجل" (`ProductSeoStep`: title, description, a preview of the result). Every
   store page sets its description, canonical address, link preview tags and structured data (Product
   with its offer and stock, BreadcrumbList, OnlineStore) in `apps/storefront/src/koko/seo.ts`.
+- Store speed (2026-11-29, goal: open in under 2.5 s on 4G): lists, carts, orders and gallery thumbnails
+  load the 480 px image (`koko/images.ts` `thumb`) instead of the 1600 px one, images below the first
+  screen load lazily, and the product pages are read side by side after the first. Every uploaded
+  image is already WebP in two sizes (made in the browser, checked by `internal/uploads`). Not measured
+  on a real phone yet.
 - The products table does not show draft or published.
 - Themes core (2026-11-28, `internal/themes`): the theme contract (every identifier, served at
   `/api/v1/themes/spec`), Liquid rendered on the server (open-source `osteele/liquid`, with the

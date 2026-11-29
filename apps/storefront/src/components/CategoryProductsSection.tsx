@@ -1,3 +1,4 @@
+import { thumb } from '../koko/images';
 import React, { useMemo } from 'react';
 import { ShoppingBag, Eye, ArrowLeft, Layers } from 'lucide-react';
 import { getLiveWebsiteCategories, productsOfCategory } from '../services/categoryService';
@@ -86,7 +87,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                     {/* Image Container */}
                     <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#101012]">
                       <img
-                        src={product.images[0] || undefined}
+                        src={thumb(product.images[0]) || undefined}
                         alt={product.title}
                         loading={catIdx < 2 || pIdx < 2 ? "eager" : "lazy"}
                         decoding="async"

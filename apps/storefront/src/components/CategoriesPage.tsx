@@ -1,3 +1,4 @@
+import { thumb } from '../koko/images';
 import React, { useEffect } from 'react';
 import { ArrowUpRight, Layers } from 'lucide-react';
 import { getLiveWebsiteCategories } from '../services/categoryService';
@@ -51,7 +52,9 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onBack, onSelect
             {/* Ambient Image Banner */}
             <div className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-[#101012] mb-4">
               <img
-                src={cat.image || undefined}
+                src={thumb(cat.image) || undefined}
+                  loading="lazy"
+                  decoding="async"
                 alt={cat.name}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"

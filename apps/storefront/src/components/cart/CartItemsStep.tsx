@@ -1,3 +1,4 @@
+import { thumb } from '../../koko/images';
 import React from 'react';
 import { AlertCircle, ArrowLeft, Minus, Plus, Trash2 } from 'lucide-react';
 import { formatEGP } from '../../koko/money';
@@ -40,7 +41,7 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
               className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl overflow-hidden bg-[#18181a] border border-white/10 cursor-pointer"
             >
               {item.image && (
-                <img src={item.image} alt={item.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                <img src={thumb(item.image)} alt={item.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
               )}
             </div>
 

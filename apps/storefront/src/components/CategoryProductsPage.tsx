@@ -1,3 +1,4 @@
+import { thumb } from '../koko/images';
 import React, { useState, useEffect } from 'react';
 import {
   ArrowRight,
@@ -237,7 +238,9 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
               {/* Image Container */}
               <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#101012]">
                 <img
-                  src={product.images[0] || undefined}
+                  src={thumb(product.images[0]) || undefined}
+                  loading="lazy"
+                  decoding="async"
                   alt={product.title}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
