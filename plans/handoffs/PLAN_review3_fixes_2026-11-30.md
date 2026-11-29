@@ -158,3 +158,11 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   clamp or truncate there, so the cut texts in the review came from the tester's text reading. Empty
   cells (`NotAvailable`) now say «لا يوجد» instead of «غير متوفر». Next: step 22 (store and list
   leftovers).
+- 2026-11-30: step 21 merged as #97. Step 22 (store and list leftovers), checked on the live store and
+  dashboard (page text, no screenshot): «بيبي» is the announcement the merchant typed in Settings, not
+  code; the empty categories «ا» and «اختبار مراجعة3» are hidden (one category, 23 products), already
+  fixed by #68; 23 in the store vs 24 in the dashboard is right (the dashboard counts one draft);
+  the dashboard product images load (H-16). Fixed: the success page title names the order («طلب
+  OR-…» instead of «تتبع الطلب»); the endless «قد يعجبك أيضًا» carousel draws the list three times,
+  now only the middle copy is read by screen readers; the no-photo box no longer shows the alt text
+  over it. H-17 (duplicate product name) is test data for the owner. Next: step 23 (session).

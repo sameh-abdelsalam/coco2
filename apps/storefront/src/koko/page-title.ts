@@ -20,11 +20,13 @@ const VIEW_TITLES: Record<StoreView, string> = {
 const byIdOrSlug = <T extends { id: string; slug?: string; name: string }>(list: T[], key: string | null) =>
   key ? list.find((item) => item.id === key || item.slug === key)?.name : undefined;
 
-export function storePageTitle(view: StoreView, productId: string | null, categoryId: string | null): string {
+export function storePageTitle(view: StoreView, productId: string | null, categoryId: string | null, orderNumber = ''): string {
   const store = storeConfig()?.store.name || 'المتجر';
   const page =
     (view === 'product_details' && byIdOrSlug(apiProducts(), productId)) ||
     (view === 'category_products' && byIdOrSlug(apiCategories(), categoryId)) ||
+    // A placed order's page names the order; the empty tracking page stays «تتبع الطلب» (review H-15).
+    (view === 'order_success' && orderNumber && `طلب ${orderNumber}`) ||
     VIEW_TITLES[view];
   return page ? `${page} | ${store}` : store;
 }

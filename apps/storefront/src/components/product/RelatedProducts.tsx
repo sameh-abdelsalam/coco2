@@ -93,6 +93,9 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
             {displayProducts.map((rel, idx) => (
               <div
                 key={`${rel.id}-loop-${rel._loopSet}-${idx}`}
+                // The loop draws the list three times; only the middle copy is read by screen readers and
+                // counted, so a product never shows as repeated (third live review, G-12).
+                aria-hidden={looping && rel._loopSet !== 2 ? true : undefined}
                 onClick={() => onSelectProduct(rel.id)}
                 className="shrink-0 w-full sm:w-[calc((100%-3.5rem)/3)] lg:w-[calc((100%-4.5rem)/4)] snap-center sm:snap-start snap-always group relative flex flex-col rounded-3xl bg-white/[0.02] border border-white/[0.08] hover:border-[#d8f946]/50 p-3.5 transition-all duration-300 hover:-translate-y-1 cursor-pointer shadow-lg"
               >

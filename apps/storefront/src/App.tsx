@@ -167,10 +167,10 @@ export default function App() {
 
   // The browser tab names the open page and the store.
   useEffect(() => {
-    document.title = storePageTitle(viewMode, selectedProductId, selectedCategoryId);
+    document.title = storePageTitle(viewMode, selectedProductId, selectedCategoryId, currentOrderId);
     // Description, canonical address, link preview and structured data for search engines.
     applyPageSeo(viewMode, selectedProductId, selectedCategoryId, window.location.origin + appPath('/'));
-  }, [viewMode, selectedProductId, selectedCategoryId]);
+  }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId]);
 
   // Instant scroll to top on view changes (ONLY for non-home page transitions)
   useEffect(() => {
