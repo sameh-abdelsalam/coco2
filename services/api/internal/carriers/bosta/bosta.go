@@ -156,7 +156,7 @@ func (a *Adapter) Create(ctx context.Context, c carriers.Credentials, _ string, 
 		"type": 10, // Deliver
 		"cod":  float64(r.COD) / 100,
 		"receiver": map[string]any{"firstName": first, "lastName": last, "phone": r.ReceiverPhone},
-		"dropOffAddress": map[string]any{"city": r.City, "zoneId": r.Zone, "districtId": r.Governorate, "firstLine": r.Address},
+		"dropOffAddress": map[string]any{"city": r.City, "zoneId": r.Zone, "districtId": r.District, "firstLine": r.Address},
 		"businessReference":       r.OrderNumber,
 		"uniqueBusinessReference": r.OrderNumber, // the dedupe key: the same order is never shipped twice
 		"notes":                   r.Notes,
@@ -232,4 +232,73 @@ func ParseWebhook(raw []byte) (string, carriers.Event, error) {
 		st = carriers.Delivered // the file: cod is sent only in the Delivered state
 	}
 	return w.TrackingNumber, carriers.Event{At: time.Now().UTC(), Status: st, Raw: strconv.Itoa(w.State), Reason: w.ExceptionReason, Attempts: w.NumberOfAttempts}, nil
+}
+
+// norm makes Arabic place names comparable (hamza forms, ta marbuta, alef maqsura, spaces).
+func norm(s string) string {
+	r := strings.NewReplacer("أ", "ا", "إ", "ا", "آ", "ا", "ة", "ه", "ى", "ي", " ", "", "-", "")
+	return r.Replace(strings.TrimSpace(s))
+}
+
+type bostaCity struct {
+	ID     string `json:"_id"`
+	Name   string `json:"name"`
+	NameAr string `json:"nameAr"`
+}
+
+type bostaDistrict struct {
+	ZoneID            string `json:"zoneId"`
+	ZoneOtherName     string `json:"zoneOtherName"`
+	DistrictID        string `json:"districtId"`
+	DistrictOtherName string `json:"districtOtherName"`
+	DropOff           bool   `json:"dropOffAvailability"`
+}
+
+// Resolve finds Bosta's city, zone and district for a governorate and area written in Arabic, from
+// Bosta's own lists (GET /cities and /cities/{id}/districts). An area Bosta does not list is
+// refused with a clear message rather than guessed.
+func (a *Adapter) Resolve(ctx context.Context, c carriers.Credentials, governorate, area string) (city, zone, district string, err error) {
+	var cities struct {
+		Data json.RawMessage `json:"data"`
+	}
+	if _, err = a.call(ctx, c, http.MethodGet, "/cities", nil, &cities); err != nil {
+		return
+	}
+	var list []bostaCity
+	if json.Unmarshal(cities.Data, &list) != nil {
+		var wrapped struct {
+			List []bostaCity `json:"list"`
+		}
+		_ = json.Unmarshal(cities.Data, &wrapped)
+		list = wrapped.List
+	}
+	var cityID string
+	for _, ct := range list {
+		if norm(ct.NameAr) == norm(governorate) || strings.EqualFold(ct.Name, governorate) {
+			city, cityID = ct.Name, ct.ID
+			break
+		}
+	}
+	if cityID == "" {
+		return "", "", "", fmt.Errorf("%w: بوسطة لا تشحن إلى محافظة %s", carriers.ErrRejected, governorate)
+	}
+	var ds struct {
+		Data []bostaDistrict `json:"data"`
+	}
+	if _, err = a.call(ctx, c, http.MethodGet, "/cities/"+url.PathEscape(cityID)+"/districts", nil, &ds); err != nil {
+		return
+	}
+	want := norm(area)
+	for _, exact := range []bool{true, false} {
+		for _, d := range ds.Data {
+			if !d.DropOff || want == "" {
+				continue
+			}
+			dn, zn := norm(d.DistrictOtherName), norm(d.ZoneOtherName)
+			if (exact && (dn == want || zn == want)) || (!exact && (strings.Contains(dn, want) || strings.Contains(zn, want))) {
+				return city, d.ZoneID, d.DistrictID, nil
+			}
+		}
+	}
+	return "", "", "", fmt.Errorf("%w: لم تُعرف منطقة «%s» لدى بوسطة. اكتب المنطقة كما تكتبها بوسطة", carriers.ErrRejected, area)
 }

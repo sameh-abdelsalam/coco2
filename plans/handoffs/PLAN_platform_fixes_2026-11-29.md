@@ -104,3 +104,11 @@ courier test account from the owner; without one, the step is built from the doc
   (2026-11-29) to show it to merchants on production for a live trial. Open [VERIFY]: staging host,
   webhook signing, state codes after 47, the AWB answer shape, city/district ids. Next: create a
   Bosta shipment from an order (route + order page button), city/district mapping, webhook receiver.
+- 2026-11-29: Bosta part 1 merged as #59 (shown to merchants). Part 2 in one PR: Bosta `Resolve` finds
+  city/zone/district from Bosta's own lists (`/cities`, `/cities/{id}/districts`, Arabic names
+  normalized; an unknown area is refused, never guessed); `POST /admin/carriers/{id}/shipments`
+  (orders.fulfil; confirmed or processing orders; never twice for one order; records the shipment
+  and its COD receivable), `GET .../shipments/{tracking}/label` (company PDF), `POST .../cancel`
+  (only where the company allows). The ship dialog shows «إنشاء شحنة في <الشركة>», fills the
+  tracking number and prints the company's waybill (`printPdf` in lib/print). Next: webhook
+  receiver + poller (status sync), then ShipBlu.

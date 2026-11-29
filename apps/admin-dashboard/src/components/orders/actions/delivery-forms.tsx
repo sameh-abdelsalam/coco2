@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CarrierShipButtons } from './CarrierShipButtons';
 import { cn } from 'cn';
 import { Chips, Field, FieldError, inputCls } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
@@ -110,6 +111,7 @@ export function ShipForm({ order, errors, runRef }: ActionFormProps) {
       <StatusChanger title="مناديب المتجر" options={options.filter((o) => o.group === 'courier')} value={carrier} onChange={setCarrier} />
       <FieldError message={errors.carrier} />
       {picked && quote.fromApp && <p className="text-[#555555]">سعر {quote.appName} لمحافظة العميل: {formatMoney(quote.price)}.</p>}
+      <CarrierShipButtons orderId={order.id} tracking={tracking} onTracking={setTracking} />
       <Field label="رقم البوليصة أو التتبع (اختياري)">
         <input value={tracking} onChange={(e) => setTracking(e.target.value)} dir="ltr" className={inputCls} />
       </Field>

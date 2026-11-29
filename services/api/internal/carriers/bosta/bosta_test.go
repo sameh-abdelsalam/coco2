@@ -97,3 +97,34 @@ func TestWebhookAndStates(t *testing.T) {
 		t.Fatal("named final states and unknown codes")
 	}
 }
+
+func TestResolveFromBostaLists(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/cities":
+			_, _ = w.Write([]byte(`{"data":[{"_id":"c1","name":"Cairo","nameAr":"القاهرة"},{"_id":"c2","name":"Alexandria","nameAr":"الإسكندرية"}]}`))
+		case "/cities/c1/districts":
+			_, _ = w.Write([]byte(`{"data":[{"zoneId":"z1","zoneOtherName":"القاهره الجديده","districtId":"d1","districtOtherName":"التجمع الاول - الحي 10","dropOffAvailability":true},{"zoneId":"z2","zoneOtherName":"مدينة نصر","districtId":"d2","districtOtherName":"مدينة نصر","dropOffAvailability":true}]}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	a := New()
+	a.Base = srv.URL
+	ctx := context.Background()
+	c := carriers.Credentials{"apiKey": "k"}
+	city, zone, district, err := a.Resolve(ctx, c, "القاهره", "مدينه نصر")
+	if err != nil || city != "Cairo" || zone != "z2" || district != "d2" {
+		t.Fatalf("exact = %s %s %s %v", city, zone, district, err)
+	}
+	if _, _, d, err := a.Resolve(ctx, c, "القاهرة", "التجمع الأول"); err != nil || d != "d1" {
+		t.Fatalf("partial = %s %v", d, err)
+	}
+	if _, _, _, err := a.Resolve(ctx, c, "أسوان", "x"); !errors.Is(err, carriers.ErrRejected) {
+		t.Fatalf("unknown governorate = %v", err)
+	}
+	if _, _, _, err := a.Resolve(ctx, c, "القاهرة", "منطقة غير موجودة"); !errors.Is(err, carriers.ErrRejected) {
+		t.Fatalf("unknown area = %v", err)
+	}
+}

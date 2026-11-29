@@ -149,6 +149,14 @@ func main() {
 	}
 	// Bosta is shown to merchants for the owner's live trial (owner, 2026-11-29).
 	carriersHandler := carriers.NewHandler(pool, carriers.NewRegistry(bosta.New()), carriers.NewStore(pool, carrierSealer))
+	carriersHandler.SetOrders(func(ctx context.Context, tid uuid.UUID, id string) (carriers.ShipOrder, error) {
+		o, err := ordersStore.Get(ctx, tid, id)
+		if err != nil {
+			return carriers.ShipOrder{}, err
+		}
+		return carriers.ShipOrder{ID: o.ID, Number: o.OrderNumber, Name: o.CustomerName, Phone: o.CustomerPhone, Governorate: o.CustomerGovernorate,
+			Area: o.CustomerArea, Address: o.CustomerAddress, Notes: o.Notes, Status: o.DeliveryStatus, Items: o.ItemsCount, COD: o.MoneySummary.DueOnDelivery}, nil
+	})
 	domainsHandler := domains.NewHandler(domainStore, cfg.StoreHost)
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
 	themeDesigns := themes.NewDesigns(pool)
@@ -246,6 +254,7 @@ func main() {
 				discountsHandler.Routes(r)
 				ordersHandler.Routes(r)
 				integrationsHandler.Routes(r)
+				carriersHandler.ShipRoutes(r) // shipments at a connected company (orders.fulfil)
 				collectionsHandler.Routes(r)
 				returnsHandler.Routes(r)
 				damagedHandler.Routes(r)

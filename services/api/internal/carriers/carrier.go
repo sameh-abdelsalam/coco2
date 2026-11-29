@@ -73,6 +73,7 @@ type ShipmentRequest struct {
 	Governorate   string
 	City          string
 	Zone          string
+	District      string
 	Address       string
 	Items         int
 	Description   string

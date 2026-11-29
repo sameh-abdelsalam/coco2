@@ -1,0 +1,223 @@
+package carriers
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/platform/money"
+)
+
+// ShipOrder is what a company needs from an order; the API fills it from the order engine.
+type ShipOrder struct {
+	ID, Number, Name, Phone, Governorate, Area, Address, Notes, Status string
+	Items                                                               int
+	COD                                                                 money.Piasters
+}
+
+// OrderSource reads an order for shipping (set from main, so this package never imports orders).
+type OrderSource func(ctx context.Context, tid uuid.UUID, orderID string) (ShipOrder, error)
+
+// Resolver is a company that needs its own city, zone and district ids for an address.
+type Resolver interface {
+	Resolve(ctx context.Context, c Credentials, governorate, area string) (city, zone, district string, err error)
+}
+
+// SetOrders turns on shipment creation from an order.
+func (h *Handler) SetOrders(src OrderSource) { h.orders = src }
+
+// ShipRoutes are the order-side routes (orders.manage, like the other order steps).
+func (h *Handler) ShipRoutes(r chi.Router) {
+	r.Post("/carriers/{id}/shipments", h.createShipment)
+	r.Get("/carriers/{id}/shipments/{tracking}/label", h.label)
+	r.Post("/carriers/{id}/shipments/{tracking}/cancel", h.cancel)
+}
+
+func (h *Handler) creds(ctx context.Context, tid uuid.UUID, id string) (Carrier, Credentials, string, error) {
+	c, ok := h.reg.Get(id)
+	if !ok {
+		return nil, nil, "", errors.New("unknown carrier")
+	}
+	for _, env := range []string{"prod", "test"} {
+		if cr, err := h.store.Load(ctx, tid, id, env); err == nil {
+			return c, cr, env, nil
+		}
+	}
+	return c, nil, "", ErrReconnect
+}
+
+// failure answers a company error in Arabic, without any credential.
+func failure(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, ErrReconnect):
+		httpx.Error(w, http.StatusConflict, "reconnect_required", "اربط حسابك لدى الشركة من صفحة طرق الشحن أولًا.", nil)
+	case errors.Is(err, ErrRejected):
+		msg := strings.TrimSpace(strings.TrimPrefix(err.Error(), ErrRejected.Error()+":"))
+		httpx.Error(w, http.StatusUnprocessableEntity, "courier_rejected", "رفضت الشركة الطلب: "+msg, nil)
+	case errors.Is(err, ErrUnsupported):
+		httpx.Error(w, http.StatusUnprocessableEntity, "unsupported", "الشركة لا تتيح هذا من الربط. نفّذه من لوحة الشركة.", nil)
+	default:
+		slog.Warn("carrier call failed", "error", err)
+		httpx.Error(w, http.StatusBadGateway, "courier_unavailable", "تعذّر الوصول إلى الشركة الآن. حاول بعد قليل.", nil)
+	}
+}
+
+func (h *Handler) markIfReconnect(ctx context.Context, tid uuid.UUID, carrier, env string, err error) {
+	if errors.Is(err, ErrReconnect) {
+		_ = h.store.MarkReconnect(ctx, tid, carrier, env)
+	}
+}
+
+func nullJSON(b []byte) any {
+	if len(b) == 0 {
+		return nil
+	}
+	return b
+}
+
+// createShipment creates the shipment at the company for an order and keeps its record and the
+// cash on delivery it should bring back. The order itself moves to shipped through the normal
+// "ship" step with the returned tracking number. The same order is never shipped twice.
+func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
+	if h.orders == nil {
+		httpx.Error(w, http.StatusServiceUnavailable, "off", "إنشاء الشحنات غير متاح الآن.", nil)
+		return
+	}
+	var req struct {
+		OrderID string `json:"orderId"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil || req.OrderID == "" {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	tid := auth.TenantID(r)
+	c, cr, env, err := h.creds(ctx, tid, chi.URLParam(r, "id"))
+	if c == nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "شركة الشحن غير متاحة.", nil)
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	o, err := h.orders(ctx, tid, req.OrderID)
+	if err != nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "الطلب غير موجود.", nil)
+		return
+	}
+	if o.Status != "confirmed" && o.Status != "processing" {
+		httpx.Error(w, http.StatusConflict, "bad_state", "تُنشأ الشحنة للطلب المؤكد أو قيد التجهيز فقط.", nil)
+		return
+	}
+	var existing string
+	_ = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT tracking_number FROM carrier_shipments WHERE tenant_id = $1 AND order_id::text = $2 AND carrier = $3 AND status <> 'cancelled'`,
+			tid, o.ID, c.ID()).Scan(&existing)
+	})
+	if existing != "" {
+		httpx.JSON(w, http.StatusOK, map[string]any{"trackingNumber": existing, "existing": true})
+		return
+	}
+	sr := ShipmentRequest{OrderNumber: o.Number, ReceiverName: o.Name, ReceiverPhone: o.Phone, Governorate: o.Governorate, City: o.Governorate,
+		Address: strings.Trim(strings.TrimSpace(o.Area+"، "+o.Address), "، "), Items: o.Items, COD: o.COD, Notes: o.Notes, Description: o.Number}
+	if res, ok := c.(Resolver); ok {
+		sr.City, sr.Zone, sr.District, err = res.Resolve(ctx, cr, o.Governorate, o.Area)
+		if err != nil {
+			h.markIfReconnect(ctx, tid, c.ID(), env, err)
+			failure(w, err)
+			return
+		}
+	}
+	sh, err := c.Create(ctx, cr, env, sr)
+	if err != nil {
+		h.markIfReconnect(ctx, tid, c.ID(), env, err)
+		failure(w, err)
+		return
+	}
+	events, _ := json.Marshal([]Event{{At: time.Now().UTC(), Status: sh.Status}})
+	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		var id uuid.UUID
+		if err := tx.QueryRow(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status, raw, cod_piasters, label, label_format, events)
+			VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), $10) RETURNING id`,
+			tid, o.ID, c.ID(), sh.TrackingNumber, string(sh.Status), nullJSON(sh.Raw), int64(sh.COD), sh.Label, sh.LabelFormat, events).Scan(&id); err != nil {
+			return err
+		}
+		if sh.COD > 0 {
+			_, err := tx.Exec(ctx, `INSERT INTO cod_receivables (shipment_id, tenant_id, order_id, expected_cod_piasters) VALUES ($1, $2, $3::uuid, $4)`,
+				id, tid, o.ID, int64(sh.COD))
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		// The shipment exists at the company; the tracking number is still returned to the merchant.
+		slog.Error("carrier shipment not recorded", "carrier", c.ID(), "tracking", sh.TrackingNumber, "error", err)
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{"trackingNumber": sh.TrackingNumber, "status": sh.Status})
+}
+
+// label returns the company's waybill for a shipment.
+func (h *Handler) label(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	tid := auth.TenantID(r)
+	c, cr, env, err := h.creds(ctx, tid, chi.URLParam(r, "id"))
+	if c == nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "شركة الشحن غير متاحة.", nil)
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	pdf, format, err := c.Label(ctx, cr, env, []string{chi.URLParam(r, "tracking")})
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if format == "pdf" {
+		w.Header().Set("Content-Type", "application/pdf")
+	}
+	_, _ = w.Write(pdf)
+}
+
+// cancel cancels a shipment where the company allows it through its API.
+func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
+	ctx, cancelCtx := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancelCtx()
+	tid := auth.TenantID(r)
+	c, cr, env, err := h.creds(ctx, tid, chi.URLParam(r, "id"))
+	if c == nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "شركة الشحن غير متاحة.", nil)
+		return
+	}
+	if err == nil && !c.Capabilities().Cancel {
+		err = ErrUnsupported
+	}
+	tracking := chi.URLParam(r, "tracking")
+	if err == nil {
+		err = c.Cancel(ctx, cr, env, tracking)
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	_ = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE carrier_shipments SET status = 'cancelled', updated_at = NOW() WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3`, tid, c.ID(), tracking)
+		return err
+	})
+	w.WriteHeader(http.StatusNoContent)
+}

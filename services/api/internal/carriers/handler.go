@@ -22,7 +22,8 @@ import (
 type Handler struct {
 	pool  *pgxpool.Pool
 	reg   *Registry
-	store *Store
+	store  *Store
+	orders OrderSource
 }
 
 func NewHandler(pool *pgxpool.Pool, reg *Registry, store *Store) *Handler {

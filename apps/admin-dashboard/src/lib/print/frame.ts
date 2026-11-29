@@ -47,3 +47,21 @@ export function printDocument(title: string, page: string, css: string, body: st
     });
   });
 }
+
+/** Prints a ready PDF (a shipping company's own waybill) through the same hidden frame. */
+export function printPdf(pdf: Blob): void {
+  const url = URL.createObjectURL(pdf);
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  frame.src = url;
+  frame.onload = () => {
+    frame.contentWindow?.focus();
+    frame.contentWindow?.print();
+    setTimeout(() => {
+      frame.remove();
+      URL.revokeObjectURL(url);
+    }, 60000);
+  };
+  document.body.appendChild(frame);
+}
