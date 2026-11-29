@@ -1,0 +1,107 @@
+// Package mcp is koko's MCP server (storefront plan S3c, owner 2026-11-29): the merchant connects
+// the AI tool they already use, and asks it in plain words to change the store's look. The tools
+// read the theme contract, the store's design and its products and categories, check templates and
+// save a checked design. Prices, stock, orders, customers and money have no tool.
+package mcp
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/platform/httpx"
+)
+
+// Token is a connected AI tool (the token itself is shown once, when it is made).
+type Token struct {
+	ID         string     `json:"id"`
+	Name       string     `json:"name"`
+	TokenEnd   string     `json:"tokenEnd"`
+	Token      string     `json:"token,omitempty"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+}
+
+func hashToken(t string) []byte { h := sha256.Sum256([]byte(t)); return h[:] }
+
+// Tokens keeps the AI tool tokens.
+type Tokens struct{ pool *pgxpool.Pool }
+
+func NewTokens(pool *pgxpool.Pool) *Tokens { return &Tokens{pool: pool} }
+
+// Tenant is the store a token opens (and marks it used).
+func (s *Tokens) Tenant(ctx context.Context, token string) (uuid.UUID, error) {
+	var tid uuid.UUID
+	err := s.pool.QueryRow(ctx, `UPDATE ai_tool_tokens SET last_used_at = NOW() WHERE token_hash = $1 RETURNING tenant_id`, hashToken(token)).Scan(&tid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, errors.New("unknown token")
+	}
+	return tid, err
+}
+
+// AdminRoutes (owner): GET/POST /ai-tools, DELETE /ai-tools/{id}.
+func (s *Tokens) AdminRoutes(r chi.Router) {
+	r.Get("/ai-tools", func(w http.ResponseWriter, r *http.Request) {
+		rows, err := s.pool.Query(r.Context(), `SELECT id::text, name, token_end, created_at, last_used_at FROM ai_tool_tokens WHERE tenant_id = $1 ORDER BY created_at`, auth.TenantID(r))
+		if err != nil {
+			httpx.Internal(w)
+			return
+		}
+		defer rows.Close()
+		out := []Token{}
+		for rows.Next() {
+			var t Token
+			if err := rows.Scan(&t.ID, &t.Name, &t.TokenEnd, &t.CreatedAt, &t.LastUsedAt); err != nil {
+				httpx.Internal(w)
+				return
+			}
+			out = append(out, t)
+		}
+		httpx.JSON(w, http.StatusOK, map[string]any{"data": out})
+	})
+	r.Post("/ai-tools", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Name string `json:"name"`
+		}
+		if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil || strings.TrimSpace(req.Name) == "" || len([]rune(req.Name)) > 60 {
+			httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "اكتب اسم الأداة.", map[string]string{"name": "اكتب اسم الأداة، مثل: ChatGPT."})
+			return
+		}
+		b := make([]byte, 24)
+		if _, err := rand.Read(b); err != nil {
+			httpx.Internal(w)
+			return
+		}
+		token := "koko_ai_" + hex.EncodeToString(b)
+		t := Token{Name: strings.TrimSpace(req.Name), Token: token, TokenEnd: token[len(token)-4:]}
+		if err := s.pool.QueryRow(r.Context(), `INSERT INTO ai_tool_tokens (tenant_id, name, token_hash, token_end) VALUES ($1, $2, $3, $4) RETURNING id::text, created_at`,
+			auth.TenantID(r), t.Name, hashToken(token), t.TokenEnd).Scan(&t.ID, &t.CreatedAt); err != nil {
+			httpx.Internal(w)
+			return
+		}
+		httpx.JSON(w, http.StatusCreated, map[string]any{"data": t})
+	})
+	r.Delete("/ai-tools/{id}", func(w http.ResponseWriter, r *http.Request) {
+		tag, err := s.pool.Exec(r.Context(), `DELETE FROM ai_tool_tokens WHERE tenant_id = $1 AND id::text = $2`, auth.TenantID(r), chi.URLParam(r, "id"))
+		if err != nil {
+			httpx.Internal(w)
+			return
+		}
+		if tag.RowsAffected() == 0 {
+			httpx.Error(w, http.StatusNotFound, "not_found", "الأداة غير موجودة.", nil)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+}

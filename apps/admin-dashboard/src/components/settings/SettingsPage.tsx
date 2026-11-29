@@ -11,6 +11,7 @@ import { ConfirmationSettings } from '@/components/settings/ConfirmationSettings
 import { StoreSettings } from '@/components/settings/StoreSettings';
 import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
 import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
+import { AiToolsCard } from '@/components/settings/AiToolsCard';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
 import { FormActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
@@ -126,7 +127,12 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
       <div key={active.id} className="space-y-3 min-w-0">
 
         {active.id === 'store' && <StoreSettings errors={errors} s={draft.store} set={(p) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }))} />}
-        {active.id === 'style' && <StoreDesignOffer />}
+        {active.id === 'style' && (
+          <>
+            <AiToolsCard />
+            <StoreDesignOffer />
+          </>
+        )}
         {active.id === 'tracking' && (
           <TrackingSettings errors={errors} t={draft.tracking} set={(p) => setDraft((d) => ({ ...d, tracking: { ...d.tracking, ...p } }))} storeLink={draft.store.link} />
         )}

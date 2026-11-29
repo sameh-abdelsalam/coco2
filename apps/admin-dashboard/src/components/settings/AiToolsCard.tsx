@@ -1,0 +1,122 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Field, inputCls } from '@/components/common/form';
+import { CopyField } from '@/components/common/CopyField';
+import { ConfirmDialog, DetailsTable } from '@/components/data-table';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { ApiError, API_URL, api, errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
+
+interface AiTool {
+  id: string;
+  name: string;
+  tokenEnd: string;
+  token?: string;
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
+const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/** The MCP server's address as the AI tool sees it (absolute, on the platform's domain). */
+const mcpUrl = () => new URL(`${API_URL}/mcp`, window.location.origin).href.replace('://dashboard.', '://');
+
+/**
+ * Connect the merchant's own AI tool (ChatGPT, Claude, Gemini...) to the store through koko's MCP
+ * server (storefront plan S3c, owner 2026-11-29). The tool can change only the store's look: it
+ * reads the products and categories but has no tool for prices, stock, orders, customers or money.
+ */
+export function AiToolsCard() {
+  const [list, setList] = useState<AiTool[] | null>(null);
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [created, setCreated] = useState<AiTool | null>(null);
+  const [removing, setRemoving] = useState<AiTool | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      const res = await api<{ data: AiTool[] }>('GET', '/admin/ai-tools');
+      setList(res.data);
+    } catch (e) {
+      setList([]);
+      notify.error('تعذّر تحميل الأدوات المربوطة', { description: errorMessage(e) });
+    }
+  }, []);
+  useEffect(() => void reload(), [reload]);
+
+  const add = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      const res = await api<{ data: AiTool }>('POST', '/admin/ai-tools', { name: name.trim() });
+      setCreated(res.data);
+      setName('');
+      notify.success(`تم إنشاء رمز ربط ${res.data.name}`, { description: 'انسخه الآن، فلن يظهر مرة أخرى.' });
+      await reload();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.fields.name || e.message : errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <SettingsCard
+      title="عدّل متجرك بأداة الذكاء الاصطناعي التي تستخدمها"
+      hint="اربط ChatGPT أو Claude أو Gemini بمتجرك، ثم اطلب منه بكلامك العادي: «خلّي المتجر أسود في دهبي وحط بانر العيد فوق». الأداة تغيّر شكل المتجر فقط، ولا تستطيع تغيير الأسعار أو المخزون أو الطلبات أو العملاء."
+    >
+      <ol className="list-decimal pr-5 space-y-1 text-xs text-[#333333]">
+        <li>اكتب اسم الأداة واضغط «إنشاء رمز ربط»، وانسخ الرمز.</li>
+        <li>في إعدادات الأداة أضف خادم MCP جديدًا بالعنوان التالي، واختر المصادقة بالرمز (Bearer) والصق الرمز.</li>
+        <li>اطلب من الأداة التعديل الذي تريده، وافتح متجرك لترى النتيجة. يمكنك إلغاء الربط في أي وقت من هنا.</li>
+      </ol>
+      <CopyField value={mcpUrl()} label="عنوان خادم MCP" />
+      {created?.token && (
+        <div className="rounded-container border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-900">
+          <p>رمز ربط {created.name}. انسخه الآن، فلن يظهر مرة أخرى. من يملك الرمز يستطيع تغيير شكل متجرك فقط.</p>
+          <CopyField value={created.token} label="رمز الربط" />
+        </div>
+      )}
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label="اسم الأداة" error={error} className="max-w-xs flex-1">
+          <input value={name} onChange={(e) => (setName(e.target.value), setError(''))} maxLength={60} placeholder="مثل: ChatGPT" className={inputCls} />
+        </Field>
+        <button type="button" onClick={() => void add()} disabled={saving || !name.trim()} className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50">
+          {saving ? <DotsSpinner /> : <Plus className="w-3.5 h-3.5" />}
+          إنشاء رمز ربط
+        </button>
+      </div>
+      {list === null ? (
+        <div className="flex justify-center py-3"><DotsSpinner /></div>
+      ) : list.length > 0 ? (
+        <DetailsTable
+          headers={['الأداة', 'الرمز', 'آخر استخدام', 'إلغاء الربط']}
+          rows={list.map((t) => [
+            t.name,
+            <span dir="ltr" className="font-mono">...{t.tokenEnd}</span>,
+            t.lastUsedAt ? timeFmt.format(new Date(t.lastUsedAt)) : 'لم تُستخدم بعد',
+            <button type="button" onClick={() => setRemoving(t)} aria-label={`إلغاء ربط ${t.name}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>,
+          ])}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={removing !== null}
+        destructive
+        title={`إلغاء ربط ${removing?.name ?? ''}`}
+        description="يتوقف رمز الربط فورًا، ولن تستطيع الأداة تعديل متجرك حتى تربطها من جديد."
+        confirmLabel="إلغاء الربط"
+        doneMessage="تم إلغاء الربط"
+        onConfirm={() => {
+          const t = removing;
+          setRemoving(null);
+          if (t) void api('DELETE', `/admin/ai-tools/${t.id}`).then(reload, (e) => notify.error('تعذّر إلغاء الربط', { description: errorMessage(e) }));
+        }}
+        onCancel={() => setRemoving(null)}
+      />
+    </SettingsCard>
+  );
+}

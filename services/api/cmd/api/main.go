@@ -33,6 +33,7 @@ import (
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/mail"
 	"koko/services/api/internal/managerauth"
+	"koko/services/api/internal/mcp"
 	"koko/services/api/internal/notify"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/paydevices"
@@ -141,6 +142,7 @@ func main() {
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
 	themeDesigns := themes.NewDesigns(pool)
 	themesHandler := themes.NewHandler(themeDesigns)
+	aiTokens := mcp.NewTokens(pool) // the AI tools a merchant connected
 	storefrontHandler := storefront.NewHandler(storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore).WithThemes(themeDesigns, cfg.StoreHost), limiter)
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
 	var imageStore uploads.Putter
@@ -187,6 +189,8 @@ func main() {
 		// Ad tracking: short campaign links and the product feed the ad platforms read (no login).
 		adsHandler.PublicRoutes(r)
 		themesHandler.SpecRoute(r) // the theme contract: every identifier a theme can use
+		// The merchant's own AI tool edits the store's look (MCP, its own token; design tools only).
+		mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).Routes(r)
 		storefrontHandler.FeedRoute(r, func(ctx context.Context, slug string) (uuid.UUID, string, error) {
 			var id uuid.UUID
 			var name string
@@ -254,6 +258,7 @@ func main() {
 					storeKeysHandler.AdminRoutes(r)     // store keys and allowed addresses open the store's data
 					domainsHandler.Routes(r)            // the store's own domain
 					webhooks.NewHandler(pool).Routes(r) // webhooks out to the store's own systems
+					aiTokens.AdminRoutes(r)             // connect or remove an AI tool
 				})
 			})
 		})

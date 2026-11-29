@@ -403,6 +403,12 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   and shipments, carriers, each day (CSV) and the best sellers. Sub-tabs: overview, التقارير, ad tracking
   (the real event log), shipping (carriers table). The fake figures, the fake WhatsApp send window, the
   fake waybill window and the fixed store name were deleted; buttons open the real screens.
+- The merchant's own AI tool (storefront plan S3c, 2026-11-29): koko's MCP server at `/api/v1/mcp`
+  (`internal/mcp`, JSON-RPC over HTTP, migration `0037`). Settings > ستايل المتجر > "عدّل متجرك بأداة
+  الذكاء الاصطناعي" makes a token (kept hashed, shown once) and shows the address. Tools: theme
+  contract, read the design, check a template, save a checked design (no scripts), list products and
+  categories (read only), the store link. No tool touches prices, stock, orders, customers or money.
+  Not built yet: a draft with a preview and a version history (a save publishes at once).
 - Connecting any store (storefront plan S6, 2026-11-29): `koko.js` (`apps/koko-js`, served at
   `/store/koko.js`: visit source, events, cart and checkout in a few calls), the OpenAPI file
   `services/api/openapi.yaml` (every public route, checked by `TestOpenAPICoversStorefrontRoutes`), the

@@ -1,0 +1,225 @@
+package mcp
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/themes"
+)
+
+// The MCP endpoint (POST /api/v1/mcp, "Streamable HTTP" with JSON answers): JSON-RPC 2.0 with
+// initialize, tools/list and tools/call. The AI tool sends "Authorization: Bearer koko_ai_...".
+
+const protocolVersion = "2025-06-18"
+
+// Server answers the AI tools.
+type Server struct {
+	tokens    *Tokens
+	designs   *themes.Designs
+	catalog   catalog.Store
+	storeHost string
+}
+
+func NewServer(tokens *Tokens, designs *themes.Designs, cat catalog.Store, storeHost string) *Server {
+	return &Server{tokens: tokens, designs: designs, catalog: cat, storeHost: storeHost}
+}
+
+type rpcRequest struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+
+type rpcError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+type rpcResponse struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id"`
+	Result  any             `json:"result,omitempty"`
+	Error   *rpcError       `json:"error,omitempty"`
+}
+
+// tool is one tool the AI can call.
+type tool struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	InputSchema map[string]any `json:"inputSchema"`
+}
+
+func obj(props map[string]any, required ...string) map[string]any {
+	s := map[string]any{"type": "object", "properties": props}
+	if len(required) > 0 {
+		s["required"] = required
+	}
+	return s
+}
+
+var tools = []tool{
+	{"get_theme_contract", "The theme contract: every section id, every data identifier ({{ product.name }}, {{ product.price | money }}...) and the platform blocks a template can place. Read it before writing templates.", obj(map[string]any{})},
+	{"get_design", "The store's current design: the Liquid template of each home section, the theme settings and the CSS. Empty means the store shows its built-in home.", obj(map[string]any{})},
+	{"check_template", "Checks one Liquid template without saving it: returns ok or the exact problem to fix (unknown identifier, forbidden script, parse error).", obj(map[string]any{"template": map[string]any{"type": "string"}}, "template")},
+	{"save_design", "Checks and saves the store's design. sections maps section ids to Liquid templates; style is the CSS; themeData the theme settings. Nothing is saved if any part fails: the answer lists each problem. Scripts are not allowed; buy buttons and checkout are platform blocks.", obj(map[string]any{
+		"sections":  map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
+		"style":     map[string]any{"type": "string"},
+		"themeData": map[string]any{"type": "object"},
+	}, "sections")},
+	{"list_products", "The store's products (read only): id, number, name, category, first price, image. Use them to place real products in sections.", obj(map[string]any{"search": map[string]any{"type": "string"}})},
+	{"list_categories", "The store's categories (read only): id, name, slug, image.", obj(map[string]any{})},
+	{"get_store_link", "The address of the live store, to look at the result.", obj(map[string]any{})},
+}
+
+// Routes: POST /mcp (and GET answers 405, as the transport allows when no stream is offered).
+func (s *Server) Routes(r chi.Router) {
+	r.Post("/mcp", s.handle)
+	r.Get("/mcp", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusMethodNotAllowed) })
+}
+
+func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
+	token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+	tid, err := s.tokens.Tenant(r.Context(), token)
+	if token == "" || err != nil {
+		w.Header().Set("WWW-Authenticate", `Bearer realm="koko"`)
+		http.Error(w, `{"error":"اربط الأداة من الإعدادات > ستايل المتجر وانسخ رمز الربط."}`, http.StatusUnauthorized)
+		return
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, 2<<20))
+	if err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	var req rpcRequest
+	if err := json.Unmarshal(body, &req); err != nil {
+		writeRPC(w, rpcResponse{JSONRPC: "2.0", ID: json.RawMessage("null"), Error: &rpcError{-32700, "parse error"}})
+		return
+	}
+	if len(req.ID) == 0 { // a notification (for example notifications/initialized): no answer
+		w.WriteHeader(http.StatusAccepted)
+		return
+	}
+	res := rpcResponse{JSONRPC: "2.0", ID: req.ID}
+	switch req.Method {
+	case "initialize":
+		res.Result = map[string]any{
+			"protocolVersion": protocolVersion,
+			"capabilities":    map[string]any{"tools": map[string]any{}},
+			"serverInfo":      map[string]any{"name": "koko-store-design", "version": "1.0.0"},
+			"instructions":    "You edit the look of one koko store. Read get_theme_contract first, then get_design. Write Liquid templates with the contract's identifiers only; check them with check_template; save with save_design. Product data, prices, stock and orders cannot be changed here. Answer the merchant in their language (usually Egyptian Arabic).",
+		}
+	case "ping":
+		res.Result = map[string]any{}
+	case "tools/list":
+		res.Result = map[string]any{"tools": tools}
+	case "tools/call":
+		var p struct {
+			Name      string          `json:"name"`
+			Arguments json.RawMessage `json:"arguments"`
+		}
+		_ = json.Unmarshal(req.Params, &p)
+		text, isErr := s.call(r.Context(), tid, p.Name, p.Arguments)
+		res.Result = map[string]any{"content": []map[string]any{{"type": "text", "text": text}}, "isError": isErr}
+	default:
+		res.Error = &rpcError{-32601, "method not found: " + req.Method}
+	}
+	writeRPC(w, res)
+}
+
+func writeRPC(w http.ResponseWriter, res rpcResponse) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(res)
+}
+
+func asJSON(v any) string {
+	b, _ := json.MarshalIndent(v, "", " ")
+	return string(b)
+}
+
+// call runs one tool; the text is what the AI reads, isErr says it should fix something.
+func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json.RawMessage) (string, bool) {
+	switch name {
+	case "get_theme_contract":
+		return asJSON(themes.Contract), false
+	case "get_design":
+		d, err := s.designs.Get(ctx, tid)
+		if err != nil {
+			return "تعذّر قراءة التصميم، حاول مرة أخرى.", true
+		}
+		return asJSON(d), false
+	case "check_template":
+		var a struct {
+			Template string `json:"template"`
+		}
+		_ = json.Unmarshal(args, &a)
+		if err := themes.Check(a.Template, themes.Untrusted); err != nil {
+			return err.Error(), true
+		}
+		return "ok", false
+	case "save_design":
+		var d themes.Design
+		if err := json.Unmarshal(args, &d); err != nil || len(d.Sections) == 0 {
+			return "أرسل sections بقالب لكل قسم على الأقل.", true
+		}
+		d.Trusted, d.Slug = false, "ai"
+		if d.ThemeData == nil {
+			d.ThemeData = map[string]any{}
+		}
+		if f := d.Validate(themes.Untrusted); len(f) > 0 {
+			return "لم يُحفظ شيء. أصلح هذه المشكلات ثم أعد الحفظ:\n" + asJSON(f), true
+		}
+		if err := s.designs.Save(ctx, tid, d); err != nil {
+			return "تعذّر الحفظ، حاول مرة أخرى.", true
+		}
+		return "تم حفظ التصميم ونشره على المتجر. افتح رابط المتجر من get_store_link لترى النتيجة.", false
+	case "list_products":
+		var a struct {
+			Search string `json:"search"`
+		}
+		_ = json.Unmarshal(args, &a)
+		list, err := s.catalog.ListProducts(ctx, tid)
+		if err != nil {
+			return "تعذّر قراءة المنتجات.", true
+		}
+		out := []map[string]any{}
+		for _, p := range list {
+			if p.Status != "" && p.Status != "published" {
+				continue
+			}
+			if a.Search != "" && !strings.Contains(strings.ToLower(p.Name), strings.ToLower(a.Search)) {
+				continue
+			}
+			price := ""
+			if len(p.Variants) > 0 {
+				price = p.Variants[0].Price.Format()
+			}
+			out = append(out, map[string]any{"id": p.ID, "number": p.Number, "name": p.Name, "category": p.Category, "price": price, "image": p.Image})
+			if len(out) >= 200 {
+				break
+			}
+		}
+		return asJSON(out), false
+	case "list_categories":
+		list, err := s.catalog.ListCategories(ctx, tid)
+		if err != nil {
+			return "تعذّر قراءة الأقسام.", true
+		}
+		return asJSON(list), false
+	case "get_store_link":
+		var slug string
+		if err := s.tokens.pool.QueryRow(ctx, `SELECT slug FROM tenants WHERE id = $1`, tid).Scan(&slug); err != nil {
+			return "تعذّر قراءة رابط المتجر.", true
+		}
+		return fmt.Sprintf("https://%s/store/%s/", s.storeHost, slug), false
+	}
+	return "أداة غير معروفة: " + name, true
+}
