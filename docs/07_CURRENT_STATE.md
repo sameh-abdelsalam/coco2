@@ -386,7 +386,9 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 - Ad tracking (built 2026-11-28, `internal/ads`, store `koko/tracking.ts`) is not tried with a
   merchant's real platform keys yet; the event log shows each platform's real answer. The weekly
   report card and the home page ad and shipping sub-tabs still show figures from the dashboard data.
-- Custom domains (built 2026-11-28) need the server step in `deploy/server-setup.sh` (the `koko-domains` nginx site and the certs folder) and a first trial with a real domain.
+- Custom domains (built 2026-11-28; tried by the owner with a real domain on 2026-11-30: it opens and the old link moves).
+  Once the domain works, the dashboard shows it as the store link (Settings > المتجر, campaign links, the Meta domain
+  check) through `storeAddress` in `lib/api/domain-api.ts`; the koko link stays the store's id for feeds.
   Old addresses move (2026-11-29): once a domain is active, every `kokoorders.online/store/<slug>/...` page answers a
   permanent 301 to the same page on the domain (`internal/domains/gate.go`, nginx `@store_page`), so a store keeps its
   Google ranking when it moves.

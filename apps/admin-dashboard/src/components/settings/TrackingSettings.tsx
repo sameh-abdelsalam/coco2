@@ -6,6 +6,7 @@ import { fetchAllCustomers, type Customer } from '@/lib/customers-store';
 import type { Tracking } from './tracking/tracking-config';
 import type { AdPlatform } from '@/lib/settings-store';
 import type { FieldErrors } from '@/components/common/form';
+import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
 import { PlatformsCard } from './tracking/PlatformsCard';
 import { PurchaseMomentCard } from './tracking/PurchaseMomentCard';
 import { TrackingHealthCard } from './tracking/TrackingHealthCard';
@@ -26,6 +27,9 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
   // Every order, read only while this page is open, until the reports are counted on the server
   // (dashboard cleanup plan, step 10).
   const orders = useOrdersMatching('');
+  // Campaign links and the Meta domain check use the store's own domain once it works.
+  const { domain } = useStoreDomain();
+  const address = storeAddress(storeLink, domain);
   // Every customer, read only while this page is open (audience exports need them all).
   const [customers, setCustomers] = useState<Customer[]>([]);
   useEffect(() => {
@@ -79,7 +83,7 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
           <AdReturnsCard t={t} set={set} orders={orders} />
           <AudiencesCard customers={customers} />
           <OrderSourcesCard orders={orders} />
-          <CampaignLinkCard storeLink={storeLink} />
+          <CampaignLinkCard storeLink={address} />
           <WeeklyReportCard orders={orders} />
           <div id="recent-tracking-events">
             <RecentEventsCard
@@ -96,7 +100,7 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
           <PurchaseMomentCard t={t} set={set} />
           <ConversionSignalsCard t={t} set={set} />
           <TrackingHealthCard t={t} onOpenRecentEvents={openRecentEvents} />
-          <IphoneReadinessCard t={t} set={set} storeLink={storeLink} />
+          <IphoneReadinessCard t={t} set={set} storeLink={address} />
           <ProductFeedCard storeLink={storeLink} />
         </div>
       )}

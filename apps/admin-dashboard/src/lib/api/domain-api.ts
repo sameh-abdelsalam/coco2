@@ -47,6 +47,12 @@ export function useStoreDomain() {
   return { domain, setDomain, reload };
 }
 
+/**
+ * The address customers use (without https): the store's own domain once it works, otherwise the
+ * koko link. The koko link itself stays the store's id (feeds, slug) and moves to the domain by 301.
+ */
+export const storeAddress = (link: string, domain?: StoreDomain | null) => (domain?.status === 'active' ? domain.domain : link);
+
 /** Saves the domain; returns the saved one, or the error for the field. */
 export async function saveStoreDomain(domain: string, withWww: boolean): Promise<{ data?: StoreDomain; error?: string }> {
   try {

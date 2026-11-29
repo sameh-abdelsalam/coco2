@@ -12,7 +12,7 @@ import { IMAGE_ACCEPT } from '@/lib/images';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SettingsCard } from './SettingsCard';
 import { CustomDomainPanel } from './CustomDomainPanel';
-import { useStoreDomain } from '@/lib/api/domain-api';
+import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
 
 type StoreData = Settings['store'];
 
@@ -61,7 +61,8 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
   const copied = isCopied();
   const logoRef = useRef<HTMLInputElement>(null);
   const { upload, uploading } = useImageUpload();
-  const url = `https://${s.link}`;
+  const url = `https://${storeAddress(s.link, domain)}`;
+  const onOwnDomain = domain?.status === 'active';
   const socialCount = [s.phone, s.whatsapp, s.email, s.social.facebook, s.social.instagram, s.social.tiktok].filter((x) => x.trim()).length;
 
   return (
@@ -97,7 +98,13 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           </div>
           <p className="flex items-center gap-1.5 text-[11px] text-[#737373]">
             <Info className="w-3.5 h-3.5" />
-            يُكتب عنوان المتجر مرة واحدة عند التسجيل ولا يتغيّر.
+            {onOwnDomain ? (
+              <span>
+                متجرك يفتح على نطاقك الخاص. الرابط الأساسي <span dir="ltr">{s.link}</span> ينتقل إليه تلقائيًا.
+              </span>
+            ) : (
+              'يُكتب عنوان المتجر مرة واحدة عند التسجيل ولا يتغيّر.'
+            )}
           </p>
         </div>
 
