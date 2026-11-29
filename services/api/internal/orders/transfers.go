@@ -153,7 +153,8 @@ func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) er
 		var msgID, channel, reference string
 		var amount money.Piasters
 		how := ""
-		if t.State == "checking" && t.Reference != "" {
+		// A failed transfer keeps the number the customer wrote, so money arriving late still matches.
+		if (t.State == "checking" || t.State == "failed") && t.Reference != "" {
 			err = tx.QueryRow(ctx, `SELECT id::text, channel, amount_piasters, reference FROM incoming_transfers WHERE tenant_id = $1
 				AND order_id IS NULL AND reference = $2 AND amount_piasters = $3 ORDER BY received_at LIMIT 1 FOR UPDATE`,
 				tid, t.Reference, missing).Scan(&msgID, &channel, &amount, &reference)
@@ -194,9 +195,12 @@ func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) er
 	return nil
 }
 
-// expireTransfers fails transfers that passed their waiting time (awaiting only, as in engine.ts).
+// expireTransfers fails transfers that passed their waiting time: still awaiting, or with a
+// transaction number the customer wrote that no received transfer matched (koko Pay matches by
+// itself, so nobody reviews it by hand; owner, 2026-11-30, third live review H-4). A failed transfer
+// is still matched if the money arrives later (matchTransfers).
 func (s *Store) expireTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
-	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' = 'awaiting'
+	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' IN ('awaiting', 'checking')
 		AND (transfer->>'deadline')::timestamptz <= $2`, tid, now)
 	if err != nil {
 		return err
@@ -211,9 +215,13 @@ func (s *Store) expireTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, n
 		}
 		minutes := st.settings.TransferTimeoutMinutes
 		t := *st.order.Transfer
-		t.State, t.FailReason = "failed", fmt.Sprintf("لم يصل التحويل خلال %d دقيقة", minutes)
+		reason := fmt.Sprintf("لم يصل التحويل خلال %d دقيقة", minutes)
+		if t.State == "checking" && t.Reference != "" {
+			reason = fmt.Sprintf("لم يصل تحويل يطابق رقم العملية %s خلال %d دقيقة", t.Reference, minutes)
+		}
+		t.State, t.FailReason = "failed", reason
 		st.order.Transfer = &t
-		st.note("money", fmt.Sprintf("فشل التحويل: لم يصل التحويل خلال %d دقيقة", minutes))
+		st.note("money", "فشل التحويل: "+reason)
 		if _, err := s.finishStep(st); err != nil {
 			return err
 		}

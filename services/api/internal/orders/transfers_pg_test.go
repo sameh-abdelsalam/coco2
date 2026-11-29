@@ -98,3 +98,36 @@ func TestTransferFailsAfterWaitingTime(t *testing.T) {
 		t.Fatalf("after remind: %s %s", got.Transfer.State, got.PaymentStatus)
 	}
 }
+
+// A transaction number the customer wrote that no received transfer matches fails at the deadline
+// too, and the money still matches if it arrives later (third live review, H-4).
+func TestCheckingTransferFailsAfterWaitingTime(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o := newWalletOrder(t, s, tid, 50000)
+	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "VF-777"); err != nil {
+		t.Fatal(err)
+	}
+
+	s.now = func() time.Time { return time.Now().Add(11 * time.Minute) }
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.Transfer.State != "failed" || got.Transfer.FailReason != "لم يصل تحويل يطابق رقم العملية VF-777 خلال 10 دقيقة" {
+		t.Fatalf("after waiting time: %s %q", got.Transfer.State, got.Transfer.FailReason)
+	}
+
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "vodafone_cash", Amount: 50000, Reference: "VF-777"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.Get(ctx, tid, o.ID)
+	if got.Transfer.State != "matched" {
+		t.Fatalf("late money must still match: %s", got.Transfer.State)
+	}
+}

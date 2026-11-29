@@ -85,3 +85,10 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   or address is no longer offered at checkout nor accepted (`offered` in `storefront/config.go`,
   test `TestPaymentMethodsNeedAnAccount`), and its settings page tells the merchant why. Next: step 4
   (RF-1003 linked to the wrong order).
+- 2026-11-30: step 3 merged as #83. Step 4 (H-2) in #84: RF-1003 was made for the first OR-10429,
+  which was later deleted; order numbers were the highest number + 1, so a new order took OR-10429.
+  The count now lives in op_counters (kind OR) and never goes back. RF-1003 itself is old test data.
+- 2026-11-30: step 5 (H-4): a transfer the customer gave a transaction number for («فحص التحويل»)
+  now fails at the deadline like an awaiting one, with the number in the reason, and a failed
+  transfer still matches by that number when the money arrives late (test
+  `TestCheckingTransferFailsAfterWaitingTime`). Next: step 6 (status counters counting twice).
