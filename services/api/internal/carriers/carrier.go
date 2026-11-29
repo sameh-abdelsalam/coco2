@@ -92,15 +92,17 @@ type Quote struct {
 
 // Capabilities says what a company allows through its API, so the dashboard never offers a
 // generic button the company refuses (for example cancel after pickup).
+// The JSON names are the ones the dashboard reads (CarrierConnectionsCard): without them the
+// connect form got no fields at all (owner, 2026-11-30).
 type Capabilities struct {
-	Webhooks        bool
-	Cancel          bool
-	CancelNote      string // shown when Cancel is false or limited, e.g. "من لوحة الشركة فقط"
-	Labels          bool
-	Quote           bool
-	Pickup          bool
-	RemittanceAPI   bool
-	CredentialField []Field // only the fields this company needs, in Arabic
+	Webhooks        bool    `json:"webhooks"`
+	Cancel          bool    `json:"cancel"`
+	CancelNote      string  `json:"cancelNote,omitempty"` // shown when Cancel is false or limited, e.g. "من لوحة الشركة فقط"
+	Labels          bool    `json:"labels"`
+	Quote           bool    `json:"quote"`
+	Pickup          bool    `json:"pickup"`
+	RemittanceAPI   bool    `json:"remittanceApi"`
+	CredentialField []Field `json:"credentialField"` // only the fields this company needs, in Arabic
 }
 
 // Field is one credential input of a company's connect form.

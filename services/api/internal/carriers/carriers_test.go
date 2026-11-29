@@ -166,3 +166,17 @@ func (p *pushStub) ParseHook(raw []byte) (string, Event, *money.Piasters, error)
 	}
 	return "T-1", Event{Status: Delivered}, nil, nil
 }
+
+// The dashboard's connect form reads the capabilities by these JSON names; without them it showed
+// no credential fields at all (owner, 2026-11-30).
+func TestCapabilitiesJSONNames(t *testing.T) {
+	b, err := json.Marshal(newStub("x", true).Capabilities())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"cancel":true`, `"cancelNote":"`, `"labels":true`, `"webhooks":true`, `"credentialField":[{"key":"apiKey","label":"مفتاح الربط","secret":true}]`} {
+		if !strings.Contains(string(b), want) {
+			t.Fatalf("missing %s in %s", want, b)
+		}
+	}
+}
