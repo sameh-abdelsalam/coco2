@@ -124,11 +124,30 @@ func depositRule(raw json.RawMessage) DepositRule {
 	return d
 }
 
-// paymentMethods are the installed and enabled payment apps, cash on delivery first.
+// offered says whether the store may show a payment app to customers: installed and enabled, and,
+// for a transfer (anything but cash on delivery), with at least one wallet number or address the
+// merchant filled in, so a customer is never told to transfer without knowing where (third live
+// review, H-3, 2026-11-30).
+func offered(a integrations.Integration) bool {
+	if a.Kind != "payment" || !a.Installed || !a.Enabled {
+		return false
+	}
+	if a.ID == CODMethod {
+		return true
+	}
+	for _, acc := range a.Settings.Accounts {
+		if strings.TrimSpace(acc) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// paymentMethods are the payment apps the store offers, cash on delivery first.
 func paymentMethods(apps []integrations.Integration) []PaymentMethod {
 	out := []PaymentMethod{}
 	for _, a := range apps {
-		if a.Kind != "payment" || !a.Installed || !a.Enabled {
+		if !offered(a) {
 			continue
 		}
 		m := PaymentMethod{ID: a.ID, Name: a.Name, PayOnDelivery: a.ID == CODMethod, ExtraFee: a.Settings.ExtraFee, MaxOrderValue: a.Settings.MaxOrderValue}
@@ -157,7 +176,7 @@ func storeCarrier(apps []integrations.Integration, governorate string) *integrat
 
 func paymentApp(apps []integrations.Integration, id string) *integrations.Integration {
 	for i := range apps {
-		if a := &apps[i]; a.Kind == "payment" && a.ID == id && a.Installed && a.Enabled {
+		if a := &apps[i]; a.ID == id && offered(*a) {
 			return a
 		}
 	}

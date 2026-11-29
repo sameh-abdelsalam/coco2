@@ -1,7 +1,7 @@
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { integrationsStore } from '@/lib/integrations-store';
@@ -74,6 +74,13 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
             <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.howItWorks}</p>
           </div>
         </header>
+
+        {usesAccounts && app.enabled && !app.settings.accounts?.some((a) => a.trim()) && (
+          <p className="flex items-start gap-2 p-3 rounded-container border border-amber-200 bg-amber-50 text-xs text-amber-800 leading-relaxed">
+            <TriangleAlert className="w-4 h-4 shrink-0" />
+            لا تظهر {app.name} لعملائك عند الدفع حتى تضيف {isWallet ? 'رقم محفظة' : 'رقمًا أو عنوانًا'} يحوّلون عليه.
+          </p>
+        )}
 
         {usesAccounts && (
           <div className="space-y-2">

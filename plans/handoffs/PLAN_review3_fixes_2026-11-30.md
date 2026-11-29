@@ -80,3 +80,8 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   2026-11-29, exactly while a deploy restarted the API (the same 10 s as step 1). Fixed by #81; the
   store client also sends GET and PATCH again (up to 3 tries) on 502-504, never a POST. Next: step 3
   (wallet number on the success page).
+- 2026-11-30: step 2 merged as #82. Step 3 (H-3 / F-11): the success page already shows the numbers
+  the merchant set; the test store's Vodafone Cash had none. A transfer method with no wallet number
+  or address is no longer offered at checkout nor accepted (`offered` in `storefront/config.go`,
+  test `TestPaymentMethodsNeedAnAccount`), and its settings page tells the merchant why. Next: step 4
+  (RF-1003 linked to the wrong order).
