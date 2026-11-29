@@ -403,6 +403,13 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   and shipments, carriers, each day (CSV) and the best sellers. Sub-tabs: overview, التقارير, ad tracking
   (the real event log), shipping (carriers table). The fake figures, the fake WhatsApp send window, the
   fake waybill window and the fixed store name were deleted; buttons open the real screens.
+- Connecting any store (storefront plan S6, 2026-11-29): `koko.js` (`apps/koko-js`, served at
+  `/store/koko.js`: visit source, events, cart and checkout in a few calls), the OpenAPI file
+  `services/api/openapi.yaml` (every public route, checked by `TestOpenAPICoversStorefrontRoutes`), the
+  developer guide `docs/15_DEVELOPER_GUIDE.md` (Arabic and English: keys, five calls, errors, limits,
+  webhooks, curl, JavaScript, PHP), and webhooks out (`internal/webhooks`, migration `0036`: order
+  created, status changed, payment confirmed, stock changed; signed with HMAC-SHA256, retried by
+  koko-worker, https and public addresses only, Settings > ربط المتجر > إشعارات لأنظمتك with the log).
 - Financial report (2026-11-29): the home page tab "المبالغ" (`MoneyPanel`, `GET /admin/reports/money`) reads the
   orders' money ledger by the time each amount moved: in by kind and channel, refunds, carrier fees, the
   net, cash remitted, what each carrier holds, is owed or has prepaid now, and every movement as a CSV.

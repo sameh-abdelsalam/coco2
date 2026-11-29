@@ -205,6 +205,9 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 	if err := announce(st.ctx, st.tx, st.tid, event, o, d, text); err != nil {
 		return OrderView{}, err
 	}
+	if err := queueWebhooks(st.ctx, st.tx, st.tid, st.before, o, d, st.created); err != nil {
+		return OrderView{}, err
+	}
 	saved, err := loadOrder(st.ctx, st.tx, st.tid, o.ID, false)
 	if err != nil {
 		return OrderView{}, err

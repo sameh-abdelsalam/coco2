@@ -11,6 +11,7 @@ import (
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/money"
+	"koko/services/api/internal/webhooks"
 )
 
 // Orders created from a return case, same as buildExchangeOrder and resendLostOrder in
@@ -103,6 +104,9 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		}
 	}
 	if err := s.AddOrderNote(ctx, tx, tid, o.ID, "exchange", createdLine+stockText); err != nil {
+		return FullOrder{}, err
+	}
+	if err := webhooks.EnqueueInTx(ctx, tx, tid, webhooks.OrderCreated, webhookOrder(o, d)); err != nil {
 		return FullOrder{}, err
 	}
 	if err := announce(ctx, tx, tid, "order.created", o, d, createdLine+stockText); err != nil {

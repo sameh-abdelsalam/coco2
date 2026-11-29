@@ -1,0 +1,171 @@
+# 15. Developer guide: connect any store to koko
+
+دليل المطور: ربط أي متجر بكوكو أوردرز. The Arabic part is first; the English part follows with the
+same content. The full list of routes is `services/api/openapi.yaml` (OpenAPI 3.1: generate a
+client in any language from it).
+
+---
+
+## بالعربية
+
+### ما الذي تحصل عليه
+
+أي موقع أو تطبيق، بأي لغة، يستطيع أن يعرض منتجات المتجر ويستقبل الطلبات عبر كوكو، فتمر طلباته
+بنفس التأكيد عبر واتساب، ومطابقة التحويلات، والشحن، والمرتجعات. الأسعار والإجماليات يحسبها
+الخادم دائمًا، ولا يقبل سعرًا يرسله الموقع.
+
+### المفاتيح
+
+من لوحة التحكم: الإعدادات > ربط المتجر.
+
+| المفتاح | أين يُستخدم | ماذا يفتح |
+| --- | --- | --- |
+| المفتاح العام `pk_live_...` | داخل المتصفح | عرض المنتجات، السلة، إتمام الطلب، تتبع الطلب. يعمل فقط من عناوين المتجر المسموح بها |
+| المفتاح السري `sk_live_...` | على خادمك فقط | كل ما سبق من أي مكان. لا تضعه أبدًا في صفحة أو تطبيق |
+
+يُرسل المفتاح في الترويسة `X-Store-Key`.
+
+### أسهل طريقة: سطر واحد
+
+```html
+<script src="https://kokoorders.online/store/koko.js" data-key="pk_live_..." async></script>
+```
+
+يسجل مصدر الزيارة (حملات الإعلانات وأرقام النقر)، ويرسل أحداث المتجر لمنصات الإعلانات من خادم
+كوكو، ويعطيك السلة والطلب:
+
+```js
+await Koko.cart.add('PRODUCT_ID', 'VARIANT_ID', 1);
+await Koko.cart.update({ governorate: 'القاهرة' });
+const order = await Koko.cart.checkout({ customerName: 'منى علي', customerPhone: '01012345678', address: 'الدقي، شارع التحرير' });
+// order.orderNumber = "OR-10401"، order.next = "confirmation" أو "transfer"
+```
+
+### طلب كامل في خمس خطوات (بدون koko.js)
+
+1. `GET /api/v1/storefront/config`: المتجر، طرق الدفع، المحافظات وأسعار شحنها.
+2. `GET /api/v1/storefront/products`: المنتجات (صفحة بعد صفحة).
+3. `POST /api/v1/storefront/carts` بالمنتجات: سلة مسعّرة من الخادم.
+4. `PATCH /api/v1/storefront/carts/{id}` بالمحافظة وطريقة الدفع: الإجمالي النهائي، و`problems`
+   يقول ما يمنع الطلب الآن لكل خانة.
+5. `POST /api/v1/storefront/carts/{id}/checkout` ببيانات العميل: رقم الطلب وما يدفعه العميل الآن
+   وعند الاستلام. إعادة نفس الطلب ترجع نفس الطلب ولا تنشئ طلبًا ثانيًا.
+
+### الأخطاء
+
+كل رفض يرجع `{"error": "رسالة بالعربية", "code": "...", "fields": {"customerPhone": "..."}}`، فاعرض
+رسالة كل خانة تحتها. رقم الهاتف المصري 11 رقمًا ويبدأ بـ 010 أو 011 أو 012 أو 015.
+
+### الحدود
+
+إتمام الطلب 20 مرة في الساعة لكل زائر، والأحداث 600 كل 10 دقائق، وتتبع الطلب 60 كل 10 دقائق.
+عند تجاوزها يرجع `429` ومعه `Retry-After`.
+
+### إشعارات لأنظمتك (Webhooks)
+
+من الإعدادات > ربط المتجر > إشعارات لأنظمتك: أضف عنوان `https` واختر الأحداث: طلب جديد
+(`order.created`)، تغيّر حالة الطلب (`order.status_changed`)، اكتمال الدفع (`payment.confirmed`)،
+تغيّر المخزون (`stock.changed`). يظهر المفتاح السري للعنوان مرة واحدة عند إضافته.
+
+كل إشعار طلب `POST` بجسم `{id, event, createdAt, data}` وثلاث ترويسات: `X-Koko-Event`،
+`X-Koko-Delivery`، و`X-Koko-Signature: t=<وقت>,v1=<توقيع>`. التوقيع هو HMAC-SHA256 للنص
+`<وقت>.<الجسم>` بالمفتاح السري. أي رد 2xx نجاح، وغيره يُعاد بعد دقيقة، ثم 5 دقائق، ثم 30 دقيقة،
+ثم ساعتين، ثم 6 ساعات. السجل في نفس الصفحة.
+
+---
+
+## In English
+
+### What you get
+
+Any website or app, in any language, can show the store's products and take orders through koko;
+its orders go through the same WhatsApp confirmation, transfer matching, shipping and returns.
+Prices and totals are always computed by the server; a price sent by the website is never used.
+
+### Keys
+
+In the dashboard: Settings > ربط المتجر.
+
+| Key | Where | What it opens |
+| --- | --- | --- |
+| Public `pk_live_...` | In the browser | Products, cart, checkout, order tracking; only from the store's allowed addresses |
+| Secret `sk_live_...` | Your server only | The same from anywhere. Never put it in a page or an app |
+
+Send the key in the `X-Store-Key` header.
+
+### The easiest way: one line
+
+```html
+<script src="https://kokoorders.online/store/koko.js" data-key="pk_live_..." async></script>
+```
+
+It records where the visit came from (campaign fields and ad click ids), sends the store's events
+to the ad platforms from koko's server, and gives you the cart and the order (see the Arabic part
+for the three calls).
+
+### A full order in five calls
+
+```bash
+KEY=pk_live_...
+API=https://kokoorders.online/api/v1/storefront
+curl -s -H "X-Store-Key: $KEY" $API/config
+curl -s -H "X-Store-Key: $KEY" "$API/products?limit=30"
+CART=$(curl -s -H "X-Store-Key: $KEY" -H 'Content-Type: application/json' \
+  -d '{"items":[{"productId":"PRODUCT_ID","quantity":1}]}' $API/carts | jq -r .id)
+curl -s -X PATCH -H "X-Store-Key: $KEY" -H 'Content-Type: application/json' \
+  -d '{"governorate":"القاهرة","payment":"cod"}' $API/carts/$CART
+curl -s -H "X-Store-Key: $KEY" -H 'Content-Type: application/json' \
+  -d '{"customerName":"منى علي","customerPhone":"01012345678","address":"الدقي"}' $API/carts/$CART/checkout
+```
+
+```js
+const api = (path, body, method = body ? 'POST' : 'GET') =>
+  fetch(`https://kokoorders.online/api/v1/storefront${path}`, {
+    method,
+    headers: { 'X-Store-Key': KEY, ...(body && { 'Content-Type': 'application/json' }) },
+    body: body && JSON.stringify(body),
+  }).then(async (r) => (r.ok ? r.json() : Promise.reject(await r.json())));
+```
+
+```php
+function koko($method, $path, $body = null) {
+  $ch = curl_init("https://kokoorders.online/api/v1/storefront$path");
+  curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => ['X-Store-Key: ' . getenv('KOKO_SECRET_KEY'), 'Content-Type: application/json'],
+    CURLOPT_POSTFIELDS => $body ? json_encode($body) : null]);
+  return json_decode(curl_exec($ch), true);
+}
+```
+
+### Errors
+
+Every refusal is `{"error": "<Arabic message>", "code": "...", "fields": {"<field>": "<message>"}}`:
+show each field's message under it. An Egyptian mobile is 11 digits starting with 010, 011, 012 or 015.
+
+### Limits
+
+Checkout 20 per hour per visitor, events 600 per 10 minutes, order tracking 60 per 10 minutes.
+Over a limit the API answers `429` with `Retry-After`.
+
+### Webhooks
+
+Settings > ربط المتجر > إشعارات لأنظمتك: add an `https` address and pick the events
+(`order.created`, `order.status_changed`, `payment.confirmed`, `stock.changed`). The address's
+secret is shown once, when it is added.
+
+Each delivery is a `POST` with `{id, event, createdAt, data}` and the headers `X-Koko-Event`,
+`X-Koko-Delivery` and `X-Koko-Signature: t=<unix>,v1=<hex>`, where the hex is HMAC-SHA256 of
+`<unix>.<raw body>` with the secret. Verify it and reject timestamps older than 5 minutes:
+
+```js
+import crypto from 'node:crypto';
+function verify(secret, header, rawBody) {
+  const [, t, v1] = header.match(/^t=(\d+),v1=([0-9a-f]+)$/) || [];
+  if (!t || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  const want = crypto.createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(v1));
+}
+```
+
+Any 2xx answer is a success; anything else is retried after 1 minute, 5 minutes, 30 minutes,
+2 hours and 6 hours, then marked failed. The delivery log is on the same page.

@@ -7,6 +7,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"koko/services/api/internal/events"
+	"koko/services/api/internal/platform/money"
+	"koko/services/api/internal/webhooks"
 )
 
 // Live events for the dashboard (GET /api/v1/events), sent when the order's transaction commits.
@@ -30,4 +32,52 @@ func announce(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, o Ful
 		DeliveryStatusLabel: StatusViewLabels[d.StatusView], PaymentStatus: d.PaymentStatus,
 		NeedsActionReason: d.NeedsActionReason, Text: text,
 	})
+}
+
+// WebhookOrder is what an order webhook carries (storefront plan S6).
+type WebhookOrder struct {
+	ID             string         `json:"id"`
+	Number         string         `json:"number"`
+	Channel        string         `json:"channel"`
+	DeliveryStatus string         `json:"deliveryStatus"`
+	StatusView     string         `json:"status"`
+	StatusLabel    string         `json:"statusLabel"`
+	PaymentStatus  string         `json:"paymentStatus"`
+	Total          money.Piasters `json:"total"`
+	PaidAmount     money.Piasters `json:"paidAmount"`
+	Customer       struct {
+		Name        string `json:"name"`
+		Phone       string `json:"phone"`
+		Governorate string `json:"governorate,omitempty"`
+	} `json:"customer"`
+	Items []OrderItem `json:"items"`
+}
+
+// webhookOrder builds the payload of an order event.
+func webhookOrder(o FullOrder, d derivedRow) WebhookOrder {
+	w := WebhookOrder{ID: o.ID, Number: o.OrderNumber, Channel: o.Channel, DeliveryStatus: o.DeliveryStatus, StatusView: d.StatusView,
+		StatusLabel: StatusViewLabels[d.StatusView], PaymentStatus: d.PaymentStatus, Total: o.Total, PaidAmount: d.PaidAmount, Items: o.Items}
+	if w.Items == nil {
+		w.Items = []OrderItem{}
+	}
+	w.Customer.Name, w.Customer.Phone, w.Customer.Governorate = o.CustomerName, o.CustomerPhone, o.CustomerGovernorate
+	return w
+}
+
+// queueWebhooks queues the store's webhooks for what this step changed: a new order, a new
+// delivery status, a payment that became complete.
+func queueWebhooks(ctx context.Context, tx pgx.Tx, tid uuid.UUID, before, after FullOrder, d derivedRow, created bool) error {
+	data := webhookOrder(after, d)
+	if created {
+		return webhooks.EnqueueInTx(ctx, tx, tid, webhooks.OrderCreated, data)
+	}
+	if after.DeliveryStatus != before.DeliveryStatus {
+		if err := webhooks.EnqueueInTx(ctx, tx, tid, webhooks.OrderStatusChanged, data); err != nil {
+			return err
+		}
+	}
+	if d.PaymentStatus == "paid" && before.PaymentStatus != "paid" {
+		return webhooks.EnqueueInTx(ctx, tx, tid, webhooks.PaymentConfirmed, data)
+	}
+	return nil
 }

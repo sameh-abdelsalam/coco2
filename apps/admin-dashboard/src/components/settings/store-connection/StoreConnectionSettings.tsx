@@ -6,6 +6,7 @@ import { Field, FieldError, FormActions, addRowBtnCls, inputCls } from '@/compon
 import { ConfirmDialog } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SecretKeysCard } from '@/components/settings/store-connection/SecretKeysCard';
+import { WebhooksCard } from './WebhooksCard';
 import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
 import { loadStoreConnection, rotatePublicKey, saveOrigins, testStoreKey, type StoreConnection } from '@/lib/api/store-connection-api';
@@ -85,6 +86,8 @@ export function StoreConnectionSettings() {
       <SecretKeysCard keys={conn.secretKeys} onChange={reload} />
 
       <OriginsCard saved={conn.origins} onSaved={(origins) => setConn({ ...conn, origins })} />
+
+      <WebhooksCard />
 
       <ConfirmDialog
         open={rotating}

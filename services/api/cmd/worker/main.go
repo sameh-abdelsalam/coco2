@@ -21,6 +21,7 @@ import (
 	"koko/services/api/internal/platform/logger"
 	"koko/services/api/internal/settings"
 	"koko/services/api/internal/storefront"
+	"koko/services/api/internal/webhooks"
 	"koko/services/api/internal/whatsapp"
 )
 
@@ -65,6 +66,7 @@ func main() {
 	// are in minutes and each pass reads every store's catalog.
 	shop := storefront.NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), ordersStore)
 	adsWorker := ads.NewWorker(pool, ads.NewSender())
+	hooksWorker := webhooks.NewWorker(pool)
 	// Custom domains: DNS checks, Let's Encrypt certificates and renewals, and the certificate files
 	// nginx reads by name, once a minute.
 	domainStore, err := domains.NewStore(pool, cfg.AppSecret)
@@ -90,6 +92,10 @@ func main() {
 			// Ad tracking: queue the order signals and send the queued events (with retries).
 			if err := adsWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
 				log.Error("ad events", "err", err)
+			}
+			// Webhooks out: send the queued deliveries, signed, with retries.
+			if err := hooksWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
+				log.Error("webhooks", "err", err)
 			}
 			if time.Since(lastCartSweep) >= time.Minute {
 				lastCartSweep = time.Now()

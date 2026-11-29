@@ -1,0 +1,226 @@
+openapi: 3.1.0
+info:
+  title: koko storefront API
+  version: "1.0"
+  description: |
+    The public API every koko store uses: koko's own store, a theme, or any website built in any
+    language (storefront plan S6). Amounts are in Egyptian pounds (EGP). Errors are
+    `{"error": "<Arabic message>", "code": "...", "fields": {"<field>": "<message>"}}`.
+    The developer guide is docs/15_DEVELOPER_GUIDE.md. Every route below is checked against the
+    code by `TestOpenAPICoversStorefrontRoutes`, so this file never misses one.
+servers:
+  - url: https://kokoorders.online/api/v1
+security:
+  - storeKey: []
+components:
+  securitySchemes:
+    storeKey:
+      type: apiKey
+      in: header
+      name: X-Store-Key
+      description: The store's public key (pk_live_...), safe in the browser; it works only from the store's allowed addresses. A secret key (sk_live_...) is for servers only.
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        code: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }
+    Totals:
+      type: object
+      properties:
+        products: { type: number }
+        codeDiscount: { type: number }
+        prepaidDiscount: { type: number }
+        shipping: { type: number }
+        freeShipping: { type: boolean }
+        codFee: { type: number }
+        extraFee: { type: number }
+        total: { type: number }
+        payNow: { type: number }
+        payOnDelivery: { type: number }
+    CartItem:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: { type: string }
+        variantId: { type: string }
+        quantity: { type: integer, minimum: 1 }
+    CartPatch:
+      type: object
+      description: Missing fields are kept by the server.
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/CartItem" } }
+        governorate: { type: string }
+        area: { type: string }
+        payment: { type: string, description: "cod or an installed wallet id" }
+        plan: { type: string, enum: [cod, wallet, deposit] }
+        coupon: { type: string }
+        customerName: { type: string }
+        customerPhone: { type: string, description: "Egyptian mobile, 11 digits starting with 010, 011, 012 or 015" }
+        step: { type: string, enum: [cart, details, shipping, payment] }
+        attribution: { type: object, description: "utm fields, fbclid, ttclid, gclid, fbp, fbc, ttp, gaClientId, landingPage, referrer" }
+    Cart:
+      type: object
+      properties:
+        id: { type: string }
+        items: { type: array, items: { type: object } }
+        governorate: { type: string }
+        area: { type: string }
+        payment: { type: string }
+        plan: { type: string }
+        coupon: { type: string }
+        totals: { $ref: "#/components/schemas/Totals" }
+        problems: { type: object, additionalProperties: { type: string }, description: "What stops the order now, per checkout field" }
+        orderNumber: { type: string }
+        step: { type: string }
+    Checkout:
+      type: object
+      required: [customerName, customerPhone, address]
+      properties:
+        customerName: { type: string }
+        customerPhone: { type: string }
+        customerAltPhone: { type: string }
+        governorate: { type: string }
+        area: { type: string }
+        address: { type: string }
+        notes: { type: string }
+        payment: { type: string }
+        plan: { type: string }
+    OrderResult:
+      type: object
+      properties:
+        orderNumber: { type: string, example: OR-10401 }
+        total: { type: number }
+        payNow: { type: number }
+        payOnDelivery: { type: number }
+        payment: { type: string }
+        accounts: { type: array, items: { type: string }, description: "Wallet numbers to transfer to" }
+        transferBy: { type: string }
+        next: { type: string, enum: [confirmation, transfer] }
+  responses:
+    Problem:
+      description: Refused, with the Arabic message and per-field messages
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+paths:
+  /stores/{slug}:
+    get:
+      summary: Find a store by its link name and get its public key (no key needed)
+      security: []
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "{name, slug, publicKey}" }, "404": { $ref: "#/components/responses/Problem" } }
+  /stores/by-host/{host}:
+    get:
+      summary: Find the store whose own domain is this host (no key needed)
+      security: []
+      parameters: [{ name: host, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "{name, slug, publicKey}" }, "404": { $ref: "#/components/responses/Problem" } }
+  /storefront/config:
+    get:
+      summary: The store's details, style, payment methods, shipping governorates and prices, deposit rule, tracking pixels
+      responses: { "200": { description: Config } }
+  /storefront/home:
+    get:
+      summary: The store's home page drawn from its theme (HTML with data-koko-* actions), when a theme is saved
+      responses: { "200": { description: Rendered home }, "404": { $ref: "#/components/responses/Problem" } }
+  /storefront/categories:
+    get:
+      summary: Published categories
+      responses: { "200": { description: "{data: [{id, name, slug, description, image}]}" } }
+  /storefront/products:
+    get:
+      summary: Published products, page by page
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 30, maximum: 100 } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: search, in: query, schema: { type: string } }
+      responses: { "200": { description: "{data, page, limit, total}" } }
+  /storefront/products/{ref}:
+    get:
+      summary: One product by id or number (PR-1001)
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Product }, "404": { $ref: "#/components/responses/Problem" } }
+  /storefront/events:
+    post:
+      summary: A store event (PageView, ViewContent, AddToCart, InitiateCheckout, AddPaymentInfo); koko forwards it from the server to the ad platforms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, eventId]
+              properties:
+                name: { type: string }
+                eventId: { type: string, description: "One id per event, shared with the browser pixel so it is counted once" }
+                url: { type: string }
+                cartId: { type: string }
+                value: { type: number }
+                items: { type: array, items: { type: object } }
+                attribution: { type: object }
+      responses: { "202": { description: Queued }, "429": { $ref: "#/components/responses/Problem" } }
+  /storefront/carts:
+    post:
+      summary: Start a cart (optionally with items); the server prices it
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/CartPatch" } } } }
+      responses: { "201": { description: Cart, content: { application/json: { schema: { $ref: "#/components/schemas/Cart" } } } } }
+  /storefront/carts/restore/{token}:
+    get:
+      summary: Reopen a cart from its recovery link
+      parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Cart }, "404": { $ref: "#/components/responses/Problem" } }
+  /storefront/carts/{id}:
+    get:
+      summary: A cart with its totals and what stops the order now
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Cart }, "404": { $ref: "#/components/responses/Problem" } }
+    patch:
+      summary: Change a cart; the answer is the repriced cart
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/CartPatch" } } } }
+      responses: { "200": { description: Cart }, "404": { $ref: "#/components/responses/Problem" } }
+  /storefront/carts/{id}/checkout:
+    post:
+      summary: Place the order (a retry returns the same order)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/Checkout" } } } }
+      responses:
+        "201": { description: The order, content: { application/json: { schema: { $ref: "#/components/schemas/OrderResult" } } } }
+        "422": { $ref: "#/components/responses/Problem" }
+  /storefront/orders/{number}:
+    get:
+      summary: Track an order (the customer's phone is required)
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: string } }
+        - { name: phone, in: query, required: true, schema: { type: string } }
+      responses: { "200": { description: Order tracking }, "404": { $ref: "#/components/responses/Problem" } }
+  /storefront/orders/{number}/transfer-reference:
+    post:
+      summary: The customer sends the wallet transaction number of their transfer
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [phone, reference], properties: { phone: { type: string }, reference: { type: string } } }
+      responses: { "200": { description: Saved }, "422": { $ref: "#/components/responses/Problem" } }
+webhooks:
+  order.created:
+    post:
+      summary: A new order (from the store, the dashboard or an exchange)
+      description: "Body {id, event, createdAt, data: {id, number, channel, deliveryStatus, status, statusLabel, paymentStatus, total, paidAmount, customer, items}}. Headers X-Koko-Event, X-Koko-Delivery and X-Koko-Signature: t=<unix>,v1=<hex HMAC-SHA256 of '<t>.<body>' with the endpoint secret>."
+      responses: { "200": { description: Any 2xx answer; other answers are retried after 1 min, 5 min, 30 min, 2 h, 6 h } }
+  order.status_changed:
+    post:
+      summary: The order's delivery status changed (same body as order.created)
+      responses: { "200": { description: Received } }
+  payment.confirmed:
+    post:
+      summary: The order became fully paid (same body as order.created)
+      responses: { "200": { description: Received } }
+  stock.changed:
+    post:
+      summary: "A variant's stock changed: {productId, productName, variantId, variantName, change, stock, reason, reference}"
+      responses: { "200": { description: Received } }

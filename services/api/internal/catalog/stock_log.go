@@ -15,6 +15,7 @@ import (
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/notify"
 	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/webhooks"
 )
 
 // The stock movement log and the low-stock alert (owner, 2026-11-29). Every change of a
@@ -62,6 +63,12 @@ func logMovement(ctx context.Context, tx pgx.Tx, tid uuid.UUID, variantID string
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO stock_movements (tenant_id, product_id, variant_id, product_name, variant_name, change, stock_after, reason, reference, created_by)
 		VALUES ($1, $2, $3::uuid, $4, $5, $6, $7, $8, $9, $10)`, tid, productID, variantID, product, variant, change, after, ref.Reason, ref.Reference, ref.By); err != nil {
+		return err
+	}
+	if err := webhooks.EnqueueInTx(ctx, tx, tid, webhooks.StockChanged, map[string]any{
+		"productId": productID.String(), "productName": product, "variantId": variantID, "variantName": variant,
+		"change": change, "stock": after, "reason": ref.Reason, "reference": ref.Reference,
+	}); err != nil {
 		return err
 	}
 	return warnLowStock(ctx, tx, tid, productID, product, variant, before, after)

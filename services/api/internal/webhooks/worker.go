@@ -1,0 +1,177 @@
+package webhooks
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/db"
+)
+
+// Worker sends the due deliveries of every store; koko-worker calls RunOnce every few seconds.
+type Worker struct {
+	pool   *pgxpool.Pool
+	client *http.Client
+	// checkURL refuses addresses koko will not call (CheckURL); tests replace it to reach a local server.
+	checkURL func(string) error
+}
+
+func NewWorker(pool *pgxpool.Pool) *Worker {
+	// The dialer resolves the host itself and connects only to a public address, so a name that
+	// points at a private network is refused even if it changes after the URL was checked.
+	d := &net.Dialer{Timeout: 5 * time.Second}
+	transport := &http.Transport{
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			host, port, err := net.SplitHostPort(addr)
+			if err != nil {
+				return nil, err
+			}
+			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+			if err != nil {
+				return nil, err
+			}
+			for _, ip := range ips {
+				if PublicIP(ip.IP) {
+					return d.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
+				}
+			}
+			return nil, errors.New("العنوان يشير إلى شبكة خاصة")
+		},
+		TLSHandshakeTimeout:   5 * time.Second,
+		ResponseHeaderTimeout: 10 * time.Second,
+	}
+	return &Worker{pool: pool, checkURL: CheckURL, client: &http.Client{Transport: transport, Timeout: 15 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+}
+
+type due struct {
+	id       uuid.UUID
+	url      string
+	secret   string
+	event    string
+	payload  []byte
+	attempts int
+}
+
+// RunOnce sends every due delivery of every store.
+func (w *Worker) RunOnce(ctx context.Context) error {
+	rows, err := w.pool.Query(ctx, `SELECT id FROM tenants`)
+	if err != nil {
+		return err
+	}
+	var tenants []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		tenants = append(tenants, id)
+	}
+	rows.Close()
+	var errs []error
+	for _, tid := range tenants {
+		if err := w.runTenant(ctx, tid, time.Now()); err != nil {
+			errs = append(errs, fmt.Errorf("tenant %s: %w", tid, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) error {
+	var list []due
+	// Claim the due deliveries (moving next_at ahead), so a second worker never sends one twice.
+	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT d.id, e.url, e.secret, d.event, d.payload, d.attempts FROM webhook_deliveries d
+			JOIN webhook_endpoints e ON e.id = d.endpoint_id
+			WHERE d.tenant_id = $1 AND d.status = 'pending' AND d.next_at <= $2 ORDER BY d.next_at LIMIT 50 FOR UPDATE OF d SKIP LOCKED`, tid, now)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var d due
+			if err := rows.Scan(&d.id, &d.url, &d.secret, &d.event, &d.payload, &d.attempts); err != nil {
+				rows.Close()
+				return err
+			}
+			list = append(list, d)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		for _, d := range list {
+			if _, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET next_at = $3 WHERE tenant_id = $1 AND id = $2`, tid, d.id, now.Add(2*time.Minute)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for _, d := range list {
+		code, sendErr := w.send(ctx, d, now)
+		if err := w.record(ctx, tid, d, code, sendErr, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Send makes one signed call; a 2xx answer is a success.
+func (w *Worker) send(ctx context.Context, d due, now time.Time) (int, error) {
+	if err := w.checkURL(d.url); err != nil {
+		return 0, errors.New("العنوان غير مسموح: يجب أن يبدأ بـ https وأن يكون على الإنترنت")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.url, bytes.NewReader(d.payload))
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "koko-webhooks/1")
+	req.Header.Set("X-Koko-Event", d.event)
+	req.Header.Set("X-Koko-Delivery", d.id.String())
+	req.Header.Set("X-Koko-Signature", Sign(d.secret, now, d.payload))
+	res, err := w.client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
+	if res.StatusCode < 200 || res.StatusCode > 299 {
+		return res.StatusCode, fmt.Errorf("أجاب الخادم بالرمز %d", res.StatusCode)
+	}
+	return res.StatusCode, nil
+}
+
+func (w *Worker) record(ctx context.Context, tid uuid.UUID, d due, code int, sendErr error, now time.Time) error {
+	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		attempts := d.attempts + 1
+		if sendErr == nil {
+			_, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET status = 'sent', attempts = $3, response_code = $4, error = '', sent_at = $5
+				WHERE tenant_id = $1 AND id = $2`, tid, d.id, attempts, code, now)
+			return err
+		}
+		status, next := "pending", now.Add(Backoff(attempts))
+		if attempts >= MaxAttempts {
+			status = "failed"
+		}
+		msg := sendErr.Error()
+		if len(msg) > 300 {
+			msg = msg[:300]
+		}
+		_, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET status = $3, attempts = $4, response_code = $5, error = $6, next_at = $7
+			WHERE tenant_id = $1 AND id = $2`, tid, d.id, status, attempts, code, msg, next)
+		return err
+	})
+}

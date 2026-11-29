@@ -1,0 +1,208 @@
+package webhooks
+
+import (
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/httpx"
+)
+
+// Endpoint is a webhook address of the store. The secret is shown in full only when it is made.
+type Endpoint struct {
+	ID        string    `json:"id"`
+	URL       string    `json:"url"`
+	Events    []string  `json:"events"`
+	Active    bool      `json:"active"`
+	Secret    string    `json:"secret,omitempty"`
+	SecretEnd string    `json:"secretEnd"` // the last 4 characters, to recognize it
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// Delivery is one row of the delivery log.
+type Delivery struct {
+	ID           string     `json:"id"`
+	EndpointID   string     `json:"endpointId"`
+	Event        string     `json:"event"`
+	Status       string     `json:"status"`
+	Attempts     int        `json:"attempts"`
+	ResponseCode int        `json:"responseCode"`
+	Error        string     `json:"error,omitempty"`
+	CreatedAt    time.Time  `json:"createdAt"`
+	SentAt       *time.Time `json:"sentAt,omitempty"`
+	NextAt       time.Time  `json:"nextAt"`
+}
+
+// Handler serves the owner's webhook routes under /admin.
+type Handler struct{ pool *pgxpool.Pool }
+
+func NewHandler(pool *pgxpool.Pool) *Handler { return &Handler{pool: pool} }
+
+// Routes: GET/POST /webhooks, DELETE /webhooks/{id}, POST /webhooks/{id}/test, GET /webhooks/deliveries.
+func (h *Handler) Routes(r chi.Router) {
+	r.Get("/webhooks", h.list)
+	r.Post("/webhooks", h.create)
+	r.Delete("/webhooks/{id}", h.delete)
+	r.Post("/webhooks/{id}/test", h.test)
+	r.Get("/webhooks/deliveries", h.deliveries)
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	tid := auth.TenantID(r)
+	out := []Endpoint{}
+	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `SELECT id::text, url, events, active, secret, created_at FROM webhook_endpoints WHERE tenant_id = $1 ORDER BY created_at`, tid)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var e Endpoint
+			var secret string
+			if err := rows.Scan(&e.ID, &e.URL, &e.Events, &e.Active, &secret, &e.CreatedAt); err != nil {
+				return err
+			}
+			e.SecretEnd = secret[max(len(secret)-4, 0):]
+			out = append(out, e)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": out, "events": Events})
+}
+
+func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		URL    string   `json:"url"`
+		Events []string `json:"events"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 8<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات غير صالحة.", nil)
+		return
+	}
+	if err := CheckURL(req.URL); err != nil {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "العنوان غير صالح.", map[string]string{"url": "اكتب عنوانًا يبدأ بـ https على خادمك (لا يُقبل عنوان محلي أو شبكة خاصة)."})
+		return
+	}
+	for _, e := range req.Events {
+		if !slices.Contains(Events, e) {
+			httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "حدث غير معروف: "+e, map[string]string{"events": "اختر من الأحداث المتاحة."})
+			return
+		}
+	}
+	secret, err := NewSecret()
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	tid := auth.TenantID(r)
+	e := Endpoint{URL: strings.TrimSpace(req.URL), Events: req.Events, Active: true, Secret: secret, SecretEnd: secret[len(secret)-4:]}
+	if e.Events == nil {
+		e.Events = []string{}
+	}
+	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		var n int
+		if err := tx.QueryRow(r.Context(), `SELECT COUNT(*) FROM webhook_endpoints WHERE tenant_id = $1`, tid).Scan(&n); err != nil {
+			return err
+		}
+		if n >= 10 {
+			return errTooMany
+		}
+		return tx.QueryRow(r.Context(), `INSERT INTO webhook_endpoints (tenant_id, url, secret, events) VALUES ($1, $2, $3, $4) RETURNING id::text, created_at`,
+			tid, e.URL, secret, e.Events).Scan(&e.ID, &e.CreatedAt)
+	})
+	if errors.Is(err, errTooMany) {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "الحد الأقصى 10 عناوين لكل متجر.", nil)
+		return
+	}
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{"data": e})
+}
+
+var errTooMany = errors.New("too many endpoints")
+
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	tid := auth.TenantID(r)
+	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), `DELETE FROM webhook_endpoints WHERE tenant_id = $1 AND id::text = $2`, tid, chi.URLParam(r, "id"))
+		if err == nil && tag.RowsAffected() == 0 {
+			return pgx.ErrNoRows
+		}
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.Error(w, http.StatusNotFound, "not_found", "العنوان غير موجود.", nil)
+		return
+	}
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// test queues a "ping" delivery to one endpoint, sent by the worker within seconds.
+func (h *Handler) test(w http.ResponseWriter, r *http.Request) {
+	tid := auth.TenantID(r)
+	id := chi.URLParam(r, "id")
+	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		env := Envelope{ID: uuid.NewString()}
+		tag, err := tx.Exec(r.Context(), `INSERT INTO webhook_deliveries (id, tenant_id, endpoint_id, event, payload)
+			SELECT $1, $2, e.id, 'ping', jsonb_build_object('id', $1::text, 'event', 'ping', 'createdAt', NOW(), 'data', $4::jsonb)
+			FROM webhook_endpoints e WHERE e.tenant_id = $2 AND e.id::text = $3`, env.ID, tid, id, `{"message": "تجربة من كوكو أوردرز"}`)
+		if err == nil && tag.RowsAffected() == 0 {
+			return pgx.ErrNoRows
+		}
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.Error(w, http.StatusNotFound, "not_found", "العنوان غير موجود.", nil)
+		return
+	}
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusAccepted, map[string]any{"message": "أُرسلت التجربة، وتظهر نتيجتها في السجل خلال ثوانٍ."})
+}
+
+func (h *Handler) deliveries(w http.ResponseWriter, r *http.Request) {
+	tid := auth.TenantID(r)
+	out := []Delivery{}
+	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `SELECT id::text, endpoint_id::text, event, status, attempts, response_code, error, created_at, sent_at, next_at
+			FROM webhook_deliveries WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`, tid)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var d Delivery
+			if err := rows.Scan(&d.ID, &d.EndpointID, &d.Event, &d.Status, &d.Attempts, &d.ResponseCode, &d.Error, &d.CreatedAt, &d.SentAt, &d.NextAt); err != nil {
+				return err
+			}
+			out = append(out, d)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": out})
+}

@@ -1,0 +1,134 @@
+/*!
+ * koko.js: connect any website to a koko store with one line (storefront plan S6, 2026-11-29).
+ *
+ *   <script src="https://kokoorders.online/store/koko.js" data-key="pk_live_..." async></script>
+ *
+ * It records where the visit came from (campaign fields and ad click ids, kept 30 days), sends the
+ * store's events to koko (which forwards them from the server to the ad platforms), and offers the
+ * cart and checkout in a few calls:
+ *
+ *   const cart = await Koko.cart.add('PRODUCT_ID', 'VARIANT_ID', 1);
+ *   await Koko.cart.update({ governorate: 'القاهرة' });
+ *   const order = await Koko.cart.checkout({ customerName, customerPhone, address });
+ *
+ * Every price and total comes from the server. Only the public key is used (safe in the browser);
+ * it works only from the addresses the merchant allowed in Settings > ربط المتجر.
+ */
+(function () {
+  'use strict';
+  if (window.Koko && window.Koko.version) return;
+
+  var script = document.currentScript || document.querySelector('script[data-key][src*="koko"]');
+  var KEY = (script && script.getAttribute('data-key')) || '';
+  var API = ((script && script.getAttribute('data-api')) || 'https://kokoorders.online/api/v1').replace(/\/$/, '');
+  var KEEP_DAYS = 30;
+  var STORE = 'koko:' + KEY.slice(-8);
+  var PARAMS = [['source', 'utm_source'], ['medium', 'utm_medium'], ['campaign', 'utm_campaign'], ['content', 'utm_content'],
+    ['term', 'utm_term'], ['fbclid', 'fbclid'], ['ttclid', 'ttclid'], ['gclid', 'gclid'], ['sccid', 'ScCid']];
+
+  function save(name, value) { try { localStorage.setItem(STORE + ':' + name, JSON.stringify(value)); } catch (e) { /* private mode */ } }
+  function load(name) { try { return JSON.parse(localStorage.getItem(STORE + ':' + name) || 'null'); } catch (e) { return null; } }
+  function cookie(name) { var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; }
+  function uid() { return (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random().toString(16).slice(2); }
+
+  // Where the visit came from: an ad visit replaces an earlier one (last ad click wins).
+  function captureAttribution() {
+    var url = new URL(window.location.href);
+    var now = {};
+    PARAMS.forEach(function (p) { var v = url.searchParams.get(p[1]); if (v) now[p[0]] = v.slice(0, 300); });
+    var fromAd = now.source || now.campaign || now.fbclid || now.ttclid || now.gclid || now.sccid;
+    var saved = load('attribution');
+    if (!fromAd && saved && Date.now() - saved.at < KEEP_DAYS * 86400000) return;
+    if (!fromAd && document.referrer && document.referrer.indexOf(window.location.origin) !== 0) now.referrer = document.referrer.slice(0, 500);
+    if (now.fbclid) now.fbc = 'fb.1.' + Date.now() + '.' + now.fbclid;
+    now.landingPage = (url.origin + url.pathname).slice(0, 500);
+    save('attribution', { at: Date.now(), value: now });
+  }
+
+  function attribution() {
+    var saved = load('attribution');
+    var a = Object.assign({}, (saved && Date.now() - saved.at < KEEP_DAYS * 86400000 && saved.value) || {});
+    var fbp = cookie('_fbp'), fbc = cookie('_fbc'), ttp = cookie('_ttp'), ga = cookie('_ga');
+    if (fbp) a.fbp = fbp;
+    if (fbc) a.fbc = fbc;
+    if (ttp) a.ttp = ttp;
+    if (ga) a.gaClientId = ga.split('.').slice(-2).join('.');
+    return a;
+  }
+
+  /** A failed call: the API's Arabic message and its per-field messages. */
+  function KokoError(status, message, fields) {
+    this.name = 'KokoError'; this.status = status; this.message = message; this.fields = fields || {};
+  }
+  KokoError.prototype = Object.create(Error.prototype);
+
+  function call(method, path, body) {
+    if (!KEY) return Promise.reject(new KokoError(0, 'koko.js: أضف data-key بالمفتاح العام للمتجر.'));
+    var headers = { 'X-Store-Key': KEY };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    return fetch(API + '/storefront' + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) })
+      .then(function (res) {
+        if (res.status === 204) return null;
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok) throw new KokoError(res.status, data.error || 'تعذر الاتصال بالمتجر.', data.fields);
+          return data && data.data !== undefined ? data.data : data;
+        });
+      });
+  }
+
+  /** Sends one store event (PageView, ViewContent, AddToCart, InitiateCheckout, AddPaymentInfo). */
+  function track(name, payload) {
+    payload = payload || {};
+    return call('POST', '/events', { name: name, eventId: payload.eventId || uid(), url: window.location.href, cartId: payload.cartId || cartId(),
+      value: payload.value, items: payload.items, attribution: attribution() }).catch(function () { return null; });
+  }
+
+  function cartId() { return load('cart') || ''; }
+
+  var cart = {
+    /** The current cart (created on first use). */
+    get: function () {
+      var id = cartId();
+      if (id) return call('GET', '/carts/' + encodeURIComponent(id)).catch(function (e) { if (e.status === 404) { save('cart', ''); return cart.get(); } throw e; });
+      return call('POST', '/carts', { items: [], attribution: attribution() }).then(function (c) { save('cart', c.id); return c; });
+    },
+    /** Changes the cart: items, governorate, area, payment, plan, coupon, customerName, customerPhone. */
+    update: function (patch) {
+      return cart.get().then(function (c) {
+        return call('PATCH', '/carts/' + encodeURIComponent(c.id), Object.assign({ attribution: attribution() }, patch));
+      });
+    },
+    /** Adds pieces of a product (and variant) to the cart. */
+    add: function (productId, variantId, quantity) {
+      return cart.get().then(function (c) {
+        var items = (c.items || []).map(function (i) { return { productId: i.productId, variantId: i.variantId, quantity: i.quantity }; });
+        var found = items.filter(function (i) { return i.productId === productId && (i.variantId || '') === (variantId || ''); })[0];
+        if (found) found.quantity += quantity || 1;
+        else items.push({ productId: productId, variantId: variantId || undefined, quantity: quantity || 1 });
+        track('AddToCart', { cartId: c.id, value: c.totals && c.totals.products });
+        return cart.update({ items: items });
+      });
+    },
+    /** Places the order: customerName, customerPhone, address (and optionally governorate, area, payment, plan, notes). */
+    checkout: function (details) {
+      return cart.get().then(function (c) {
+        return call('POST', '/carts/' + encodeURIComponent(c.id) + '/checkout', details).then(function (order) { save('cart', ''); return order; });
+      });
+    },
+  };
+
+  captureAttribution();
+
+  window.Koko = {
+    version: '1.0.0',
+    track: track,
+    cart: cart,
+    attribution: attribution,
+    config: function () { return call('GET', '/config'); },
+    products: function (query) { return call('GET', '/products' + (query ? '?' + new URLSearchParams(query).toString() : '')); },
+    product: function (ref) { return call('GET', '/products/' + encodeURIComponent(ref)); },
+    order: function (number, phone) { return call('GET', '/orders/' + encodeURIComponent(number) + '?phone=' + encodeURIComponent(phone)); },
+    Error: KokoError,
+  };
+  track('PageView');
+})();

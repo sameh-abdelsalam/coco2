@@ -2,6 +2,7 @@ package main
 
 import (
 	"koko/services/api/internal/themes"
+	"koko/services/api/internal/webhooks"
 	"strings"
 
 	"context"
@@ -246,12 +247,13 @@ func main() {
 					r.Use(auth.RequireRole("owner"))
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
-					settingsHandler.SaveRoute(r)    // the store's rules are the owner's
-					themesHandler.PutRoute(r)       // the store design: templates checked before saving
-					whatsappHandler.Routes(r)       // linking the store's number is the owner's
-					teamHandler.Routes(r)           // team members, permissions and performance
-					storeKeysHandler.AdminRoutes(r) // store keys and allowed addresses open the store's data
-					domainsHandler.Routes(r)        // the store's own domain
+					settingsHandler.SaveRoute(r)        // the store's rules are the owner's
+					themesHandler.PutRoute(r)           // the store design: templates checked before saving
+					whatsappHandler.Routes(r)           // linking the store's number is the owner's
+					teamHandler.Routes(r)               // team members, permissions and performance
+					storeKeysHandler.AdminRoutes(r)     // store keys and allowed addresses open the store's data
+					domainsHandler.Routes(r)            // the store's own domain
+					webhooks.NewHandler(pool).Routes(r) // webhooks out to the store's own systems
 				})
 			})
 		})
