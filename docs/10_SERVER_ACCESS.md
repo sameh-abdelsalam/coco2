@@ -134,6 +134,13 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
   Testing mode Google ends the Drive sign-in every 7 days; the monitor then emails that no copy
   reached Drive for 26 hours, and `rclone config reconnect koko-gdrive:` on the owner's PC plus a
   new copy of the config to the server fixes it. Moving the app to Production stops this.
+  The project shown as koko-backup has the ID `cryptic-tower-516019-e3`; its OAuth client is
+  "koko rclone backup", and opening it needs 2-step verification on the Google account. Google no
+  longer shows a secret after it is made: if the config loses it (on 2026-11-28 it was empty on the
+  PC and the server, so Drive answered invalid_client), add a new secret to the client, run
+  `rclone config update koko-gdrive client_secret <secret>` and `rclone config reconnect koko-gdrive:`
+  on the owner's PC, copy the PC's rclone.conf to `/root/.config/rclone/rclone.conf` (mode 600) and
+  run `systemctl start koko-backup.service`.
 - Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d koko /var/backups/koko/koko-db-<stamp>.dump`
   (stop `koko-api`, `koko-worker` and `koko-done` first).
 

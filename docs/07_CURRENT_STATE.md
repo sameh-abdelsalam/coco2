@@ -495,11 +495,11 @@ Left, in this order:
 1. Done 2026-11-29 (owner's go): the nginx part of `deploy/server-setup.sh` is applied (`koko` and
    `koko-domains` sites); robots.txt and sitemap.xml answer 200. Left: a first trial with a real
    custom domain.
-2. Backups (checked 2026-11-29): the daily backup, the Friday restore test and the 5-minute monitor
-   are installed and run. The copy to Google Drive fails since 2026-11-28 (rclone remote
-   `koko-gdrive`: "invalid_client, the provided client secret is invalid"); the last copy on Drive is
-   from 2026-11-27, newer backups exist only on the server. The owner reconnects it
-   (`rclone config reconnect koko-gdrive:` with the "koko backup" OAuth app's current secret).
+2. Done 2026-11-30: the daily backup, the Friday restore test and the 5-minute monitor run, and the
+   copy to Google Drive works again (it failed from 2026-11-28 because the rclone config had an
+   empty client secret). A new secret was added to the OAuth client, Drive was signed in again and
+   the config copied to the server; a backup run at once reached Drive (owner's Drive account
+   sameh.abdelsalam.2002).
 3. Owner trials: a real custom domain, ad tracking with a merchant's real keys, printing on real
    printers, confirmation and cart recovery on a linked WhatsApp number, koko Pay on a phone, the
    store on a real 4G phone (goal under 2.5 s), an AI tool connected through MCP.
