@@ -79,7 +79,7 @@ export function HomeHero({ o }: { o: Overview }) {
             ))}
           </div>
         )}
-        <p className="text-[11px] text-[#555555]">مع الشحن الآن: {formatMoney(o.heldByCarriers)}. في الطريق للتحصيل: {formatMoney(o.toCollect)}.</p>
+        <p className="text-[11px] text-[#555555]">لدى شركات الشحن الآن: {formatMoney(o.heldByCarriers)}. في الطريق للتحصيل: {formatMoney(o.toCollect)}.</p>
         <button type="button" onClick={() => navigate('/shipping')} className="motion-micro motion-press w-full bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs py-2.5 rounded-control cursor-pointer flex items-center justify-center gap-2">
           إدارة جهات الشحن
           <ArrowUpRight className="w-4 h-4" />

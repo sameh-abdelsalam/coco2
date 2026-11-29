@@ -75,14 +75,17 @@ export const FieldError: React.FC<{ message?: string; className?: string }> = ({
 
 /** After a failed save, scrolls to the first field error so the user sees what to fix. */
 /** Scrolls to the first field error and tells the user, in one notification, what needs fixing. */
-export const scrollToFirstError = () =>
+export const scrollToFirstError = () => {
+  window.dispatchEvent(new Event(FORM_ERRORS_EVENT));
+  return (
   // After React has drawn the errors; a timeout also runs when the tab is in the background.
   window.setTimeout(() => {
     const all = [...document.querySelectorAll('[data-field-error]')];
     all[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const first = (all[0] as HTMLElement | undefined)?.innerText.replace(/\s+/g, ' ').trim();
     notify.warning(all.length > 1 ? `راجع ${all.length} ${all.length === 2 ? 'حقلين' : all.length <= 10 ? 'حقول' : 'حقلًا'} قبل الحفظ` : 'راجع الحقل المحدد قبل الحفظ', { description: first || undefined, group: 'form-errors' });
-  }, 0);
+  }, 0));
+};
 
 /** Shown instead of an edit page when the record does not exist (for example it was deleted). */
 export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBack: () => void }> = ({ message, backLabel, onBack }) => (
@@ -164,15 +167,32 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
   </div>
 );
 
-/** Label above a control, with an optional hint and its error below it (red border while invalid). */
-export const Field: React.FC<{ label: string; hint?: string; error?: string; children: React.ReactNode; className?: string }> = ({ label, hint, error, children, className }) => (
-  <label className={cn('flex flex-col gap-1.5', error && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}>
-    <span className="text-xs font-bold text-[#555555]">{label}</span>
-    {children}
-    {hint && <span className="text-[11px] text-[#737373]">{hint}</span>}
-    <FieldError message={error} />
-  </label>
-);
+/** Fired by every failed save, so fields show their errors again after being edited. */
+const FORM_ERRORS_EVENT = 'koko-form-errors';
+
+/**
+ * Label above a control, with an optional hint and its error below it (red border while invalid).
+ * The error hides as soon as the field is edited (owner's review G-4) and shows again on the next
+ * failed save.
+ */
+export const Field: React.FC<{ label: string; hint?: string; error?: string; children: React.ReactNode; className?: string }> = ({ label, hint, error, children, className }) => {
+  const [edited, setEdited] = React.useState(false);
+  React.useEffect(() => setEdited(false), [error]);
+  React.useEffect(() => {
+    const reset = () => setEdited(false);
+    window.addEventListener(FORM_ERRORS_EVENT, reset);
+    return () => window.removeEventListener(FORM_ERRORS_EVENT, reset);
+  }, []);
+  const shown = edited ? undefined : error;
+  return (
+    <label onInput={() => error && setEdited(true)} onChange={() => error && setEdited(true)} className={cn('flex flex-col gap-1.5', shown && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}>
+      <span className="text-xs font-bold text-[#555555]">{label}</span>
+      {children}
+      {hint && <span className="text-[11px] text-[#737373]">{hint}</span>}
+      <FieldError message={shown} />
+    </label>
+  );
+};
 
 /**
  * Number input with its unit shown inside on the left (ج.م, جرام, سم, %).

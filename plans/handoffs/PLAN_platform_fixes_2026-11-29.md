@@ -63,3 +63,13 @@ courier test account from the owner; without one, the step is built from the doc
   (`integrations.Charge`); the 65 vs 50 gap is shipping cost plus pickup fee against the cost alone.
   Left open for a live check. 8: forgot password: `POST /auth/password/start|reset` (`auth/reset.go`,
   `TestPasswordReset`), `ResetPasswordForm` from the sign-in page. Next: step 9.
+- 2026-11-29: steps 6-8 merged as #54 (#53 closed: it was cut from an old branch).
+- 2026-11-29: steps 9-12 in one PR. 9: the shared `Field` hides its error as soon as the field is
+  edited and shows it again on the next failed save (`scrollToFirstError` fires `koko-form-errors`).
+  Lists needing a reload (F-17, G-7) not reproduced in code: pages read the stores; left for a live check.
+  10: no text in the reported places is cut by CSS; the "missing spaces" are block elements read
+  without a separator by the tester's text reader. Left as is. 11: delete team member:
+  `DELETE /admin/team/members/{id}` (owner only) sets `removed_at` (migration 0038), signs the member
+  out for good, frees the email, keeps the row for the logs; the webhooks card already had delete.
+  12: report money labels say what they hold: «صافي المبالغ المستلمة» (after refunds), «لدى شركات
+  الشحن ولم يُورَّد» (before fees). Next: step 13.

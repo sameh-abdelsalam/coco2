@@ -43,8 +43,8 @@ export function ReportsPanel() {
             <Stat label="نسبة الاستلام" value={o.deliveryRate === null ? 'لا توجد' : `${o.deliveryRate}%`} />
             <Stat label="المبيعات المستلمة" value={formatMoney(o.sales)} />
             <Stat label="متوسط الطلب المستلم" value={formatMoney(o.averageSale)} />
-            <Stat label="المبالغ المحصلة" value={formatMoney(o.received)} sub="تحويلات ونقدي بعد خصم المردود" />
-            <Stat label="مع الشحن لم يُورَّد" value={formatMoney(o.heldByCarriers)} tone="text-amber-700" />
+            <Stat label="صافي المبالغ المستلمة" value={formatMoney(o.received)} sub="التحويلات والنقدي بعد خصم المبالغ المردودة" />
+            <Stat label="لدى شركات الشحن ولم يُورَّد" value={formatMoney(o.heldByCarriers)} sub="قبل خصم رسوم الشحن والتحصيل" tone="text-amber-700" />
             <Stat label="في الطريق للتحصيل" value={formatMoney(o.toCollect)} />
             <Stat label="تأكيد تلقائي" value={o.autoConfirmed} sub="عملاء موثوقون" />
           </div>

@@ -61,6 +61,7 @@ export const loadMembers = async () => (await api<{ data: TeamMember[] }>('GET',
 export const createMember = async (m: MemberInput) => (await api<{ data: TeamMember }>('POST', '/admin/team/members', m)).data;
 export const updateMember = (id: string, m: MemberInput) => api<void>('PUT', `/admin/team/members/${id}`, m);
 export const setMemberPassword = (id: string, password: string) => api<void>('PUT', `/admin/team/members/${id}/password`, { password });
+export const removeMember = (id: string) => api<void>('DELETE', `/admin/team/members/${id}`);
 export const loadPerformance = async (from: string, to: string) =>
   (await api<{ data: MemberPerformance[] }>('GET', `/admin/team/performance?from=${from}&to=${to}`)).data ?? [];
 

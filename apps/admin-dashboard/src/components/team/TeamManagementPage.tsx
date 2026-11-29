@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, UserPlus } from 'lucide-react';
+import { Pencil, Trash2, UserPlus } from 'lucide-react';
 import { cn } from 'cn';
-import { DataTableToolbar, EmptyTableRow, RecordNo, TABLE_CARD } from '@/components/data-table';
+import { ConfirmDialog, DataTableToolbar, EmptyTableRow, RecordNo, TABLE_CARD } from '@/components/data-table';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { Chips } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
-import { loadMembers, loadPerformance, PERFORMANCE_ACTIONS, type MemberPerformance, type TeamMember } from '@/lib/api/team-api';
+import { loadMembers, loadPerformance, removeMember, PERFORMANCE_ACTIONS, type MemberPerformance, type TeamMember } from '@/lib/api/team-api';
 import { notify } from '@/lib/notify';
 import { numberMatches, urlSearch } from '@/lib/record-numbers';
 
@@ -23,6 +23,7 @@ export function TeamManagementPage() {
   // jump); the last result is kept so opening the page again shows it at once while it refreshes.
   const [data, setData] = useState<{ members: TeamMember[]; performance: MemberPerformance[] } | null>(lastLoaded);
   const [searchQuery, setSearchQuery] = useState(urlSearch);
+  const [removing, setRemoving] = useState<TeamMember | null>(null);
   const members = data?.members ?? null;
 
   const reload = useCallback(async () => {
@@ -74,7 +75,7 @@ export function TeamManagementPage() {
                 <th className="py-2.5 px-2 text-center font-bold">الصلاحيات</th>
                 <th className="py-2.5 px-2 text-center font-bold">الحالة</th>
                 <th className="py-2.5 px-2 text-center font-bold">آخر نشاط</th>
-                <th className="py-2.5 px-2 text-center font-bold">تعديل</th>
+                <th className="py-2.5 px-2 text-center font-bold">إجراءات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#C8C8C8]">
@@ -102,6 +103,17 @@ export function TeamManagementPage() {
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
+                    {m.role !== 'owner' && (
+                      <button
+                        type="button"
+                        onClick={() => setRemoving(m)}
+                        title="حذف"
+                        aria-label={`حذف ${m.name}`}
+                        className="motion-micro p-1.5 mr-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -116,6 +128,20 @@ export function TeamManagementPage() {
       <PerformanceCard initial={data!.performance} />
       </>
       )}
+      <ConfirmDialog
+        open={removing !== null}
+        destructive
+        title={`حذف ${removing?.name ?? ''} من الفريق`}
+        description="لا يستطيع العضو الدخول بعد الحذف، ويختفي من قائمة الفريق. تبقى عملياته السابقة في سجلات الطلبات باسمه."
+        confirmLabel="حذف العضو"
+        doneMessage="تم حذف العضو من الفريق"
+        onConfirm={() => {
+          const m = removing;
+          setRemoving(null);
+          if (m) void removeMember(m.id).then(reload, (e) => notify.error('تعذّر حذف العضو', { description: errorMessage(e) }));
+        }}
+        onCancel={() => setRemoving(null)}
+      />
     </div>
   );
 }

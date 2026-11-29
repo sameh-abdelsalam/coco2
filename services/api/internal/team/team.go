@@ -53,6 +53,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/team/members", h.create)
 	r.Put("/team/members/{id}", h.update)
 	r.Put("/team/members/{id}/password", h.password)
+	r.Delete("/team/members/{id}", h.remove)
 	r.Get("/team/performance", h.performance)
 }
 
@@ -66,7 +67,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(), `SELECT u.id::text, u.number, u.name, u.email, u.role, u.active, u.permissions,
 			(SELECT MAX(at) FROM team_activity a WHERE a.tenant_id = u.tenant_id AND a.user_id = u.id)
-			FROM users u WHERE u.tenant_id = $1 ORDER BY (u.role = 'owner') DESC, u.created_at`, tid)
+			FROM users u WHERE u.tenant_id = $1 AND u.removed_at IS NULL ORDER BY (u.role = 'owner') DESC, u.created_at`, tid)
 		if err != nil {
 			return err
 		}
@@ -227,6 +228,28 @@ func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 	}
 	if n == 0 {
 		httpx.Error(w, http.StatusNotFound, "not_found", "عضو الفريق غير موجود.", nil)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// remove takes a member off the team for good (review G-6): signed out of every action, hidden from
+// the list, the email freed. The row stays for the logs that name the member. Never the owner.
+func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
+	var n int64
+	err := db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), `UPDATE users SET removed_at = NOW(), active = false,
+			email = 'removed-' || id::text || '@removed.invalid'
+			WHERE tenant_id = $1 AND id::text = $2 AND role <> 'owner' AND removed_at IS NULL`, auth.TenantID(r), chi.URLParam(r, "id"))
+		n = tag.RowsAffected()
+		return err
+	})
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	if n == 0 {
+		httpx.Error(w, http.StatusNotFound, "not_found", "عضو الفريق غير موجود، أو هو مالك المتجر.", nil)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

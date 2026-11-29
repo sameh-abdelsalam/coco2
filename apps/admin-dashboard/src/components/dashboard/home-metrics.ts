@@ -6,7 +6,7 @@ import type { MetricCard } from '@/types';
 export function homeMetrics(o: Overview, period: string): MetricCard[] {
   const finished = o.delivered + o.refused;
   return [
-    { title: 'المبيعات المستلمة', value: formatMoney(o.sales), change: `${formatMoney(o.heldByCarriers)} مع الشحن لم يُورَّد بعد`, isPositive: true, timeframe: period },
+    { title: 'المبيعات المستلمة', value: formatMoney(o.sales), change: `${formatMoney(o.heldByCarriers)} لدى شركات الشحن ولم يُورَّد بعد`, isPositive: true, timeframe: period },
     { title: 'عدد الطلبات', value: `${o.orders} طلب`, change: `${o.delivered} استلمها العملاء`, isPositive: true, timeframe: period },
     { title: 'تحتاج تدخّلك', value: `${o.needsAction} طلب`, change: 'افتح تبويب تحتاج تدخّلك في الطلبات', isPositive: o.needsAction === 0, timeframe: 'الآن' },
     {
