@@ -27,9 +27,22 @@ const columns = `id, name, phone, alt_phone, has_whatsapp, governorate, address,
 // scanWithTotals reads a list row: the customer and the totals of their orders.
 func scanWithTotals(row pgx.Row) (Customer, error) {
 	var c Customer
+	var r Rating
 	err := row.Scan(&c.ID, &c.Name, &c.Phone, &c.AltPhone, &c.HasWhatsApp, &c.Governorate, &c.Address,
 		&c.DeliveredOrders, &c.RefusedOrders, &c.ReturnedOrders, &c.OpenOrders, &c.Notes, &c.Number, &c.Blocked, &c.BlockedReason,
-		&c.OrdersCount, &c.TotalSpent, &c.LastOrderDate)
+		&c.OrdersCount, &c.TotalSpent, &c.LastOrderDate, &r.Delivered, &r.Refused, &r.Returned, &r.Refused30d, &r.Rate, &r.ReturnRate, &r.Tier)
+	c.Rating = &r
+	return c, err
+}
+
+// scanRated reads a customer with its rating.
+func scanRated(row pgx.Row) (Customer, error) {
+	var c Customer
+	var r Rating
+	err := row.Scan(&c.ID, &c.Name, &c.Phone, &c.AltPhone, &c.HasWhatsApp, &c.Governorate, &c.Address,
+		&c.DeliveredOrders, &c.RefusedOrders, &c.ReturnedOrders, &c.OpenOrders, &c.Notes, &c.Number, &c.Blocked, &c.BlockedReason,
+		&r.Delivered, &r.Refused, &r.Returned, &r.Refused30d, &r.Rate, &r.ReturnRate, &r.Tier)
+	c.Rating = &r
 	return c, err
 }
 
@@ -44,7 +57,7 @@ func (s *PGStore) Get(ctx context.Context, tid uuid.UUID, id string) (Customer, 
 	var c Customer
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
-		c, err = scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM customers WHERE tenant_id = $1 AND id::text = $2`, tid, id))
+		c, err = scanRated(tx.QueryRow(ctx, `SELECT `+columns+`, `+RatingColumns+` FROM customers c `+RatingSQL+` WHERE c.tenant_id = $1 AND c.id::text = $2`, tid, id))
 		return err
 	})
 	return c, mapErr(err)
@@ -60,17 +73,17 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 		if t := tabSQL(p.Tab); t != "" {
 			where += " AND " + t
 		}
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM customers c WHERE `+where, args...).Scan(&page.Total); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM customers c `+RatingSQL+` WHERE `+where, args...).Scan(&page.Total); err != nil {
 			return err
 		}
 		args = append(args, p.Limit, (p.Page-1)*p.Limit)
-		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT %s, COALESCE(s.n, 0), COALESCE(s.total, 0)::bigint, COALESCE(s.last, '')
-			FROM customers c LEFT JOIN LATERAL (
+		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT %s, COALESCE(s.n, 0), COALESCE(s.total, 0)::bigint, COALESCE(s.last, ''), %s
+			FROM customers c %s LEFT JOIN LATERAL (
 				SELECT COUNT(*) AS n, SUM(o.total_piasters) AS total, (array_agg(o.order_date ORDER BY o.created_at DESC))[1] AS last
 				FROM orders o WHERE o.tenant_id = c.tenant_id
 				  AND regexp_replace(o.customer_phone, '[^0-9]', '', 'g') = regexp_replace(c.phone, '[^0-9]', '', 'g')
 			) s ON true
-			WHERE %s ORDER BY c.created_at DESC, c.id LIMIT $%d OFFSET $%d`, columns, where, len(args)-1, len(args)), args...)
+			WHERE %s ORDER BY c.created_at DESC, c.id LIMIT $%d OFFSET $%d`, columns, RatingColumns, RatingSQL, where, len(args)-1, len(args)), args...)
 		if err != nil {
 			return err
 		}
@@ -87,14 +100,29 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 			return err
 		}
 		// Tab counters over all of the store's customers, like the orders tabs.
-		var all, trusted, average, risky, blocked int
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE `+tabSQL("trusted")+`),
-			COUNT(*) FILTER (WHERE `+tabSQL("average")+`), COUNT(*) FILTER (WHERE `+tabSQL("risky")+`),
-			COUNT(*) FILTER (WHERE `+tabSQL("blocked")+`) FROM customers c WHERE c.tenant_id = $1`, tid).
-			Scan(&all, &trusted, &average, &risky, &blocked); err != nil {
+		counts, err := tx.Query(ctx, `SELECT COALESCE(r.tier, 'new'), COUNT(*) FROM customers c `+RatingSQL+` WHERE c.tenant_id = $1 GROUP BY 1`, tid)
+		if err != nil {
 			return err
 		}
-		page.TabCounts = map[string]int{"all": all, "trusted": trusted, "average": average, "risky": risky, "blocked": blocked}
+		byTier := map[string]int{}
+		all := 0
+		for counts.Next() {
+			var tier string
+			var n int
+			if err := counts.Scan(&tier, &n); err != nil {
+				counts.Close()
+				return err
+			}
+			byTier[tier], all = n, all+n
+		}
+		counts.Close()
+		if err := counts.Err(); err != nil {
+			return err
+		}
+		page.TabCounts = map[string]int{"all": all}
+		for tab, tier := range tierTabs {
+			page.TabCounts[tab] = byTier[tier]
+		}
 		govs, err := tx.Query(ctx, `SELECT DISTINCT governorate FROM customers WHERE tenant_id = $1 AND governorate <> '' ORDER BY 1`, tid)
 		if err != nil {
 			return err

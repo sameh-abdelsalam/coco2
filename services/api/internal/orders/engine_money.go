@@ -3,6 +3,7 @@ package orders
 import (
 	"errors"
 	"fmt"
+	"koko/services/api/internal/customers"
 	"strings"
 	"time"
 
@@ -134,9 +135,11 @@ func stepCompensation(s *step, in ActionInput) error {
 }
 
 // startConfirmation starts confirming a new order (after it is created, or once its transfer is
-// confirmed), same as startConfirmation in confirmation.ts: a trusted customer under the call
-// amount is confirmed at once; otherwise the WhatsApp message goes out (when linked and auto send is
-// on) or the order waits for the merchant.
+// confirmed). The customer's tier is decided again now (customer_rating) and written in the
+// activity log with what it needs: a trusted customer under the call amount is confirmed at once;
+// every other customer gets the WhatsApp message (when linked and auto send is on) or waits for the
+// merchant. Risky and critical customers also need a call (applyReply), critical ones a deposit
+// before processing (stepProcess).
 func startConfirmation(s *step) error {
 	o := &s.order
 	if o.DeliveryStatus != "new" || (o.Confirmation != nil && o.Confirmation.State == "confirmed") {
@@ -145,11 +148,14 @@ func startConfirmation(s *step) error {
 	if MoneySummary(*o).PrepaidMissing > 0 {
 		return nil
 	}
+	if err := s.rateCustomer(); err != nil {
+		return err
+	}
 	cs := s.settings
 	callNeeded := cs.CallAbove != nil && o.Total >= *cs.CallAbove
-	if cs.TrustedRate != nil && o.DeliverySuccessRate >= *cs.TrustedRate && !callNeeded {
+	if o.CustomerTier == customers.TierTrusted && !callNeeded {
 		saved := s.actor
-		s.actor = Actor{Name: fmt.Sprintf("تأكيد تلقائي، نسبة استلام العميل %d%%", o.DeliverySuccessRate)}
+		s.actor = Actor{Name: fmt.Sprintf("تأكيد تلقائي، عميل موثوق نسبة استلامه %d%%", o.DeliverySuccessRate)}
 		err := stepConfirm(s, ActionInput{Channel: "trusted"})
 		s.actor = saved
 		var stepErr *StepError
@@ -189,4 +195,29 @@ func integrationName(s *step, id string) string {
 		return id
 	}
 	return name
+}
+
+// rateCustomer decides the customer's tier for this order now and logs it with what it needs.
+func (s *step) rateCustomer() error {
+	o := &s.order
+	r, err := customers.RatingOf(s.ctx, s.tx, s.tid, o.CustomerPhone)
+	if err != nil {
+		return err
+	}
+	o.DeliverySuccessRate, o.CustomerTier = r.RateOr(100), r.Tier
+	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET customer_tier = $3, delivery_success_rate = $4 WHERE tenant_id = $1 AND id::text = $2`,
+		s.tid, o.ID, r.Tier, o.DeliverySuccessRate); err != nil {
+		return err
+	}
+	text := "تقييم العميل: " + customers.TierLabels[r.Tier]
+	if r.Rate != nil {
+		text += fmt.Sprintf(" (استلم %d من %d، %d%%)", r.Delivered, r.Delivered+r.Refused, *r.Rate)
+	}
+	s.note("message", text+". المطلوب: "+customers.TierActions[r.Tier])
+	return nil
+}
+
+// needsCall reports a tier that needs a phone call even after the customer confirms on WhatsApp.
+func needsCall(tier string) bool {
+	return tier == customers.TierRisky || tier == customers.TierCritical
 }

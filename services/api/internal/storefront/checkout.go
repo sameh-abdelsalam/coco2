@@ -2,7 +2,6 @@ package storefront
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"strings"
 
@@ -206,8 +205,8 @@ func resultFrom(o orders.FullOrder, methods []PaymentMethod) OrderResult {
 
 // customerBlocked reports a customer the store refuses (owner, 2026-11-28: the customer is blocked,
 // not one number): any saved customer whose main or extra number is one of the numbers typed at
-// checkout, blocked by the merchant or with at least the orderFlow setting autoBlockRefusals
-// refused orders.
+// checkout, or a typed number, whose tier is "blocked" (customer_rating: blocked by the merchant, or
+// refusals reaching orderFlow.autoBlockRefusals).
 func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phones ...string) (bool, error) {
 	var nums []string
 	for _, p := range phones {
@@ -218,26 +217,21 @@ func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID,
 	if len(nums) == 0 {
 		return false, nil
 	}
-	st, err := s.settings.Get(ctx, tid)
-	if err != nil {
-		return false, err
+	var blocked bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM customers c `+customers.RatingSQL+`
+		WHERE c.tenant_id = $1 AND (c.phone = ANY($2) OR (c.alt_phone <> '' AND c.alt_phone = ANY($2))) AND r.tier = 'blocked')`,
+		tid, nums).Scan(&blocked)
+	if err != nil || blocked {
+		return blocked, err
 	}
-	var f rawFlow
-	_ = json.Unmarshal(st.OrderFlow, &f)
-	rows, err := tx.Query(ctx, `SELECT blocked, refused_orders FROM customers
-		WHERE tenant_id = $1 AND (phone = ANY($2) OR (alt_phone <> '' AND alt_phone = ANY($2)))`, tid, nums)
-	if err != nil {
-		return false, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var c customers.Customer
-		if err := rows.Scan(&c.Blocked, &c.RefusedOrders); err != nil {
+	for _, n := range nums {
+		r, err := customers.RatingOf(ctx, tx, tid, n)
+		if err != nil {
 			return false, err
 		}
-		if customers.IsBlocked(c, f.AutoBlockRefusals) {
+		if r.Tier == customers.TierBlocked {
 			return true, nil
 		}
 	}
-	return false, rows.Err()
+	return false, nil
 }

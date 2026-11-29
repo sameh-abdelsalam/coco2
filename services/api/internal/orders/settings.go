@@ -77,8 +77,13 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 	}
 	s.TrustedRate, s.Message, s.NumberAge = c.TrustedRate, c.Message, c.NumberAge
 	s.ReplyConfirmed, s.ReplyChange, s.ReplyCancelled = c.ReplyConfirmed, c.ReplyChange, c.ReplyCancelled
-	if c.CallAbove != nil && *c.CallAbove > 0 {
-		p := money.FromEGP(*c.CallAbove)
+	// Orders from 1000 EGP need a call too unless the merchant set another amount (owner, 2026-11-29).
+	callAbove := 1000.0
+	if c.CallAbove != nil {
+		callAbove = *c.CallAbove
+	}
+	if callAbove > 0 {
+		p := money.FromEGP(callAbove)
 		s.CallAbove = &p
 	}
 	setBool(&s.WhatsAppEnabled, c.WhatsAppEnabled)

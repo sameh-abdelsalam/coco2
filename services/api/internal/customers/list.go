@@ -9,8 +9,7 @@ import (
 
 // Listing customers page by page with the same tabs and filters as the dashboard's customers
 // page (owner, 2026-11-29: big lists on the server). Rules match customers-list-config.ts:
-// tiers by delivery rate (trusted 90%+, average 75% to 89%, risky under 75%, no history = 100%),
-// blocked by hand or after orderFlow.autoBlockRefusals refusals.
+// the tabs are the customer tiers of customer_rating (migration 0034, rating.go).
 
 const (
 	defaultPageSize = 30 // TABLE_PAGE_SIZE in the dashboard
@@ -19,7 +18,7 @@ const (
 
 // ListParams are the list filters, read from the query string.
 type ListParams struct {
-	Tab         string // all | trusted | average | risky | blocked
+	Tab         string // all | trusted | average (good) | risky | critical | blocked | new
 	Governorate string
 	Search      string
 	Phone       string // one mobile, main or extra (normalized): the lookups of other screens
@@ -55,27 +54,14 @@ func ParseListParams(q url.Values) ListParams {
 	return p
 }
 
-// rateSQL is the delivery rate in percent, as DeliveryRateOf.
-const rateSQL = `(CASE WHEN c.delivered_orders + c.refused_orders = 0 THEN 100
-	ELSE round(c.delivered_orders * 100.0 / (c.delivered_orders + c.refused_orders)) END)`
+// tierTabs maps each list tab to its tier (customer_rating, migration 0034). "average" is the
+// tab id the dashboard already uses for the "good" tier.
+var tierTabs = map[string]string{"trusted": TierTrusted, "average": TierGood, "risky": TierRisky, "critical": TierCritical, "blocked": TierBlocked, "new": TierNew}
 
-// autoBlockSQL is the store's orderFlow.autoBlockRefusals (0: automatic block off).
-const autoBlockSQL = `COALESCE((SELECT (order_flow->>'autoBlockRefusals')::int FROM store_settings WHERE tenant_id = $1), 0)`
-
-// blockedSQL is IsBlocked in SQL.
-var blockedSQL = fmt.Sprintf(`(c.blocked OR (%[1]s > 0 AND c.refused_orders >= %[1]s))`, autoBlockSQL)
-
-// tabSQL is the condition of one tab ("" for all).
+// tabSQL is the condition of one tab ("" for all); the query joins RatingSQL as r.
 func tabSQL(tab string) string {
-	switch tab {
-	case "trusted":
-		return rateSQL + " >= 90"
-	case "average":
-		return rateSQL + " >= 75 AND " + rateSQL + " < 90"
-	case "risky":
-		return rateSQL + " < 75"
-	case "blocked":
-		return blockedSQL
+	if tier, ok := tierTabs[tab]; ok {
+		return "COALESCE(r.tier, 'new') = '" + tier + "'"
 	}
 	return ""
 }

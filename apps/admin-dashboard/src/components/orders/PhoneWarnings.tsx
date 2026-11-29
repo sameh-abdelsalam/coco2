@@ -4,7 +4,6 @@ import { fetchOrdersPage } from '@/lib/api/orders-api';
 import { useCollection } from '@/lib/collection';
 import { blockedText, isCustomerBlocked } from '@/lib/customers-store';
 import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
-import { settingsStore } from '@/lib/settings-store';
 import { ordersStore } from '@/lib/orders-store';
 import { normalizePhone } from '@/lib/order-catalog';
 import { parseOrderDate } from '@/lib/order-dates';
@@ -17,7 +16,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * save the order.
  */
 export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?: string }) {
-  const [settings] = useCollection(settingsStore);
   const [orders] = useCollection(ordersStore);
   const p = normalizePhone(phone);
   const customer = useCustomerOfPhone(phone);
@@ -35,7 +33,7 @@ export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?:
   }, [p]);
   if (p.length < 11) return null;
 
-  const blocked = customer && isCustomerBlocked(customer, settings[0]?.orderFlow.autoBlockRefusals ?? 0) ? blockedText(customer) : '';
+  const blocked = customer && isCustomerBlocked(customer) ? blockedText(customer) : '';
   const now = Date.now();
   const ids = new Set(sameNumber.phone === p ? sameNumber.ids : []);
   const recent = orders.filter((o) => {

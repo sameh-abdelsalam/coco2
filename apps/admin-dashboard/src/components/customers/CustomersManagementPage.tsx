@@ -149,7 +149,7 @@ export const CustomersManagementPage: React.FC = () => {
               <th className="py-3 px-1 text-center">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل عملاء هذه الصفحة" />
               </th>
-              {['العميل', 'التواصل', 'العنوان', 'نسبة الاستلام', 'الطلبات', 'إجمالي المشتريات', 'آخر طلب', 'إجراءات'].map((h) => (
+              {['العميل', 'التواصل', 'العنوان', 'التقييم', 'الطلبات', 'إجمالي المشتريات', 'آخر طلب', 'إجراءات'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-bold leading-tight">
                   {h}
                 </th>

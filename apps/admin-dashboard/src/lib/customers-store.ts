@@ -2,6 +2,7 @@ import { createCollection } from '@/lib/collection'
 import { deleteRecords, fetchRecordsPage, saveRecord, type RecordsPageAnswer } from '@/lib/api/records'
 import { createSignal } from '@/lib/signal'
 import { normalizePhone } from '@/lib/order-catalog'
+import type { CustomerRating } from '@/lib/customer-tier'
 
 export interface Customer {
   id: string
@@ -27,12 +28,8 @@ export interface Customer {
   ordersCount?: number
   totalSpent?: number
   lastOrderDate?: string
-}
-
-/** Delivery rate in percent; a customer without history counts as 100%. */
-export const deliveryRateOf = (c: Customer) => {
-  const done = c.deliveredOrders + c.refusedOrders
-  return done ? Math.round((c.deliveredOrders / done) * 100) : 100
+  /** Delivery rating and tier, decided by the server (customer_rating; `lib/customer-tier.ts`). */
+  rating?: CustomerRating
 }
 
 /**
@@ -45,16 +42,12 @@ export const customersStore = createCollection<Customer>([])
 /** Told when the server's customers may have changed, so an open customers list reads its page again. */
 export const customersChanged = createSignal()
 
-/**
- * True when the store refuses this customer: blocked by hand, or refused at least
- * `autoBlockRefusals` orders (0 turns it off). Same rule as customers.IsBlocked on the API.
- */
-export const isCustomerBlocked = (c: Pick<Customer, 'blocked' | 'refusedOrders'>, autoBlockRefusals: number) =>
-  !!c.blocked || (autoBlockRefusals > 0 && c.refusedOrders >= autoBlockRefusals)
+/** True when the store refuses this customer: the server's tier is blocked (or the merchant blocked them). */
+export const isCustomerBlocked = (c: Pick<Customer, 'blocked' | 'rating'>) => !!c.blocked || c.rating?.tier === 'blocked'
 
 /** Why the customer is blocked, in one line for the dashboard. */
-export const blockedText = (c: Pick<Customer, 'blocked' | 'blockedReason' | 'refusedOrders'>) =>
-  c.blocked ? (c.blockedReason?.trim() ? `عميل محظور: ${c.blockedReason.trim()}` : 'عميل محظور') : `عميل محظور تلقائيًا بعد رفض ${c.refusedOrders} طلبات`
+export const blockedText = (c: Pick<Customer, 'blocked' | 'blockedReason' | 'refusedOrders' | 'rating'>) =>
+  c.blocked ? (c.blockedReason?.trim() ? `عميل محظور: ${c.blockedReason.trim()}` : 'عميل محظور') : `عميل محظور تلقائيًا بعد رفض ${c.rating?.refused ?? c.refusedOrders} طلبات`
 
 /** The saved customer with this mobile number (main or extra), asked from the server. */
 export async function findCustomerByPhone(phone: string): Promise<Customer | undefined> {

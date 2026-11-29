@@ -153,6 +153,14 @@ export interface OrderFlowSettings {
   depositValue: number
   /** Refused orders after which a customer is blocked at checkout (0 = off). */
   autoBlockRefusals: number
+  /** Customer tiers (decided on the server, customer_rating): delivered orders before a customer can be trusted. */
+  minDeliveredForTrusted?: number
+  /** Refusals in the last 30 days that make a customer critical (0 = off). */
+  criticalRefusals30d?: number
+  /** The rate counts the newest this many finished orders... */
+  rateWindowOrders?: number
+  /** ...of the last this many months. */
+  rateWindowMonths?: number
 }
 
 const pixel = (): PixelSetting => ({ enabled: false, id: '', serverEvents: true })
@@ -192,7 +200,7 @@ export const settingsStore = createCollection<StoreSettings>([
       eventsPrioritized: false,
     },
     confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, autoCancelHours: 0, transferReminderAuto: true, transferReminderMinutes: 5 },
-    orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0, autoBlockRefusals: 0 },
+    orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12 },
   },
 ])
 

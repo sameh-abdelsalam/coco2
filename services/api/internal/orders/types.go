@@ -66,57 +66,59 @@ type OrderAttribution struct {
 }
 
 type FullOrder struct {
-	ID                      string             `json:"id"`
-	OrderNumber             string             `json:"orderNumber"`
-	Date                    string             `json:"date"`
-	Channel                 string             `json:"channel,omitempty"` // store | manual
-	Source                  string             `json:"source"`
-	SourceLabel             string             `json:"sourceLabel"`
-	SourceColor             string             `json:"sourceColor"`
-	CustomerName            string             `json:"customerName"`
-	CustomerPhone           string             `json:"customerPhone"`
-	CustomerCity            string             `json:"customerCity"`
-	CustomerAltPhone        string             `json:"customerAltPhone,omitempty"`
-	CustomerGovernorate     string             `json:"customerGovernorate,omitempty"`
-	CustomerArea            string             `json:"customerArea,omitempty"`
-	CustomerAddress         string             `json:"customerAddress,omitempty"`
-	CustomerDeliveredOrders *int               `json:"customerDeliveredOrders,omitempty"`
-	CustomerRefusedOrders   *int               `json:"customerRefusedOrders,omitempty"`
-	CustomerOpenOrders      *int               `json:"customerOpenOrders,omitempty"`
-	Items                   []OrderItem        `json:"items,omitempty"`
-	DeliverySuccessRate     int                `json:"deliverySuccessRate"`
-	ItemsCount              int                `json:"itemsCount"`
-	ItemsSummary            string             `json:"itemsSummary"`
-	Total                   money.Piasters     `json:"total"`
-	Currency                string             `json:"currency"`
-	PaymentMethod           string             `json:"paymentMethod"` // online | cod
-	PaymentStatus           string             `json:"paymentStatus"`
-	PaymentStatusLabel      string             `json:"paymentStatusLabel"`
-	DeliveryStatus          string             `json:"deliveryStatus"`
-	DeliveryStatusLabel     string             `json:"deliveryStatusLabel"`
-	StatusView              string             `json:"statusView,omitempty"`
-	PaymentPlan             string             `json:"paymentPlan,omitempty"` // cod | wallet | deposit
-	DepositAmount           money.Piasters     `json:"depositAmount,omitempty"`
-	Transfer                *TransferCheck     `json:"transfer,omitempty"`
-	Ledger                  []MoneyEntry       `json:"ledger,omitempty"`
-	PreviousDue             money.Piasters     `json:"previousDue,omitempty"`
-	DiscountCode            string             `json:"discountCode,omitempty"`
-	CodeDiscount            money.Piasters     `json:"codeDiscount,omitempty"`
-	ConfirmedBy             string             `json:"confirmedBy,omitempty"` // manual | auto
-	CancelledBy             string             `json:"cancelledBy,omitempty"` // manual | auto
-	Lost                    *LostRecord        `json:"lost,omitempty"`
-	Confirmation            *ConfirmationCheck `json:"confirmation,omitempty"`
-	StockHeld               bool               `json:"stockHeld,omitempty"`
-	Carrier                 string             `json:"carrier"`
-	PaymentChannel          string             `json:"paymentChannel,omitempty"`
-	PaidAmount              money.Piasters     `json:"paidAmount,omitempty"`
-	ShippingFee             money.Piasters     `json:"shippingFee,omitempty"`
-	CustomerHasWhatsApp     *bool              `json:"customerHasWhatsApp,omitempty"`
-	Notes                   string             `json:"notes,omitempty"`
-	CarrierLabel            string             `json:"carrierLabel"`
-	TrackingNumber          string             `json:"trackingNumber"`
-	Attribution             *OrderAttribution  `json:"attribution,omitempty"`
-	History                 []OrderEvent       `json:"history,omitempty"`
+	ID                      string      `json:"id"`
+	OrderNumber             string      `json:"orderNumber"`
+	Date                    string      `json:"date"`
+	Channel                 string      `json:"channel,omitempty"` // store | manual
+	Source                  string      `json:"source"`
+	SourceLabel             string      `json:"sourceLabel"`
+	SourceColor             string      `json:"sourceColor"`
+	CustomerName            string      `json:"customerName"`
+	CustomerPhone           string      `json:"customerPhone"`
+	CustomerCity            string      `json:"customerCity"`
+	CustomerAltPhone        string      `json:"customerAltPhone,omitempty"`
+	CustomerGovernorate     string      `json:"customerGovernorate,omitempty"`
+	CustomerArea            string      `json:"customerArea,omitempty"`
+	CustomerAddress         string      `json:"customerAddress,omitempty"`
+	CustomerDeliveredOrders *int        `json:"customerDeliveredOrders,omitempty"`
+	CustomerRefusedOrders   *int        `json:"customerRefusedOrders,omitempty"`
+	CustomerOpenOrders      *int        `json:"customerOpenOrders,omitempty"`
+	Items                   []OrderItem `json:"items,omitempty"`
+	DeliverySuccessRate     int         `json:"deliverySuccessRate"`
+	// The customer's tier when the confirmation started (customer_rating, migration 0034).
+	CustomerTier        string             `json:"customerTier,omitempty"`
+	ItemsCount          int                `json:"itemsCount"`
+	ItemsSummary        string             `json:"itemsSummary"`
+	Total               money.Piasters     `json:"total"`
+	Currency            string             `json:"currency"`
+	PaymentMethod       string             `json:"paymentMethod"` // online | cod
+	PaymentStatus       string             `json:"paymentStatus"`
+	PaymentStatusLabel  string             `json:"paymentStatusLabel"`
+	DeliveryStatus      string             `json:"deliveryStatus"`
+	DeliveryStatusLabel string             `json:"deliveryStatusLabel"`
+	StatusView          string             `json:"statusView,omitempty"`
+	PaymentPlan         string             `json:"paymentPlan,omitempty"` // cod | wallet | deposit
+	DepositAmount       money.Piasters     `json:"depositAmount,omitempty"`
+	Transfer            *TransferCheck     `json:"transfer,omitempty"`
+	Ledger              []MoneyEntry       `json:"ledger,omitempty"`
+	PreviousDue         money.Piasters     `json:"previousDue,omitempty"`
+	DiscountCode        string             `json:"discountCode,omitempty"`
+	CodeDiscount        money.Piasters     `json:"codeDiscount,omitempty"`
+	ConfirmedBy         string             `json:"confirmedBy,omitempty"` // manual | auto
+	CancelledBy         string             `json:"cancelledBy,omitempty"` // manual | auto
+	Lost                *LostRecord        `json:"lost,omitempty"`
+	Confirmation        *ConfirmationCheck `json:"confirmation,omitempty"`
+	StockHeld           bool               `json:"stockHeld,omitempty"`
+	Carrier             string             `json:"carrier"`
+	PaymentChannel      string             `json:"paymentChannel,omitempty"`
+	PaidAmount          money.Piasters     `json:"paidAmount,omitempty"`
+	ShippingFee         money.Piasters     `json:"shippingFee,omitempty"`
+	CustomerHasWhatsApp *bool              `json:"customerHasWhatsApp,omitempty"`
+	Notes               string             `json:"notes,omitempty"`
+	CarrierLabel        string             `json:"carrierLabel"`
+	TrackingNumber      string             `json:"trackingNumber"`
+	Attribution         *OrderAttribution  `json:"attribution,omitempty"`
+	History             []OrderEvent       `json:"history,omitempty"`
 }
 
 type MoneySummaryResult struct {

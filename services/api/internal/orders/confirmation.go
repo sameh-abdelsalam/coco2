@@ -178,6 +178,10 @@ func applyReply(s *step, reply Reply, note string) error {
 			s.setConfirmation("call_needed", fmt.Sprintf("أكد العميل عبر واتساب، والطلب %s يحتاج اتصالًا هاتفيًا أيضًا", o.Total.Format()), nil)
 			return nil
 		}
+		if needsCall(o.CustomerTier) {
+			s.setConfirmation("call_needed", "أكد العميل عبر واتساب، وتقييمه «"+customers.TierLabels[o.CustomerTier]+"» يحتاج اتصالًا هاتفيًا أيضًا", nil)
+			return nil
+		}
 		answered := false
 		err := tryStep(s, func() error {
 			if err := stepConfirm(s, ActionInput{Channel: "whatsapp"}); err != nil {

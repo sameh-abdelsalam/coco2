@@ -7,7 +7,8 @@ import { formatMoney } from '@/lib/money';
 import { cn } from 'cn';
 import { AccordionFields, ActionResultDialog, ConfirmDialog, textColorOf, type ActionResult } from '@/components/data-table';
 import { RecordNotFound, Step } from '@/components/common/form';
-import { getDeliveryAdvice } from '@/components/common/delivery-rate';
+import { TierBadge } from '@/components/common/tier-badge';
+import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { assignCarrier } from '@/lib/order-flow/steps';
@@ -177,15 +178,17 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             })()}
           </Step>
 
-          <Step title="سجل العميل" hint="كيف استلم العميل طلباته السابقة.">
+          <Step title="تقييم العميل" hint="كيف استلم العميل طلباته السابقة، وما يلزم قبل شحن هذا الطلب.">
             <AccordionFields
               fields={[
-                { label: 'نسبة الاستلام', value: order.deliverySuccessRate + '%' },
+                { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
+                { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
+                { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
                 { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
                 { label: 'رفض', value: order.customerRefusedOrders?.toString() },
               ]}
             />
-            <p className="text-xs text-[#555555]">{getDeliveryAdvice(order.deliverySuccessRate)}</p>
+            <p className={order.customerTier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>{TIER_ADVICE[order.customerTier ?? 'new']}</p>
           </Step>
 
           {order.attribution && (

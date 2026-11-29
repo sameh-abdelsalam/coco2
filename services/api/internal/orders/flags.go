@@ -24,20 +24,17 @@ type Flags struct {
 // digits keeps the digits of a phone column, so stored numbers compare like NormalizePhone.
 func digits(col string) string { return fmt.Sprintf(`regexp_replace(%s, '[^0-9]', '', 'g')`, col) }
 
-// autoBlockSQL is the store's orderFlow.autoBlockRefusals (0 when not set: automatic block off).
-const autoBlockSQL = `COALESCE((SELECT (order_flow->>'autoBlockRefusals')::int FROM store_settings WHERE tenant_id = $1), 0)`
-
 // duplicateJoin joins o2 = the other counted orders of the same mobile within a day of o.
 var duplicateJoin = fmt.Sprintf(`o2.tenant_id = o.tenant_id AND o2.id <> o.id
 	AND o2.delivery_status <> 'cancelled_before_ship' AND o.delivery_status <> 'cancelled_before_ship'
 	AND %s = %s AND o2.created_at BETWEEN o.created_at - interval '1 day' AND o.created_at + interval '1 day'`,
 	digits("o2.customer_phone"), digits("o.customer_phone"))
 
-// blockedJoin joins c = a blocked customer that has either number of o.
+// blockedJoin joins c = a customer with either number of o whose tier is blocked (customer_rating).
 var blockedJoin = fmt.Sprintf(`c.tenant_id = o.tenant_id
-	AND (c.blocked OR (%[1]s > 0 AND c.refused_orders >= %[1]s))
+	AND EXISTS (SELECT 1 FROM customer_rating(c.tenant_id, %[1]s, c.blocked) r WHERE r.tier = 'blocked')
 	AND (%[2]s IN (%[4]s, NULLIF(%[5]s, '')) OR (c.alt_phone <> '' AND %[3]s IN (%[4]s, NULLIF(%[5]s, ''))))`,
-	autoBlockSQL, digits("c.phone"), digits("c.alt_phone"), digits("o.customer_phone"), digits("o.customer_alt_phone"))
+	digits("c.phone"), digits("c.phone"), digits("c.alt_phone"), digits("o.customer_phone"), digits("o.customer_alt_phone"))
 
 // Conditions of the list filters (customer status), on the orders table aliased as o.
 var (

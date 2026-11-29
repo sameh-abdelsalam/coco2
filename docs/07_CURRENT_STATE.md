@@ -148,7 +148,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   directly; a team member needs a 6-digit code from a manager's authenticator app (one approval
   window, `ApprovalPrompt` and `usePinGate` in `PinGate.tsx`). With no app linked only the owner may
   act. The old owner PIN is gone (2026-11-26).
-- Confirmation (`confirmation.ts`): trusted customers are confirmed at once; otherwise the WhatsApp
+- Confirmation (`confirmation.ts`): trusted customers (the tier above) are confirmed at once; otherwise the WhatsApp
   request is sent (when linked and auto send is on) and followed by a poll (تأكيد / تعديل / إلغاء);
   a vote or the reply 1, 2, 3 confirms, asks for a change or cancels, and the matching answer is
   sent. Orders at or above the call amount still need a call; optional auto cancel.
@@ -169,7 +169,18 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   state in `use-product-form.ts`, validation in `product-draft.ts`, one file per step.
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
-- Customers: delivery-rate tabs (trusted 90% and up, average 75 to 89%, risky below 75%), contact
+- Customer tiers (owner, 2026-11-29): one SQL function, `customer_rating` (migration 0034), rates every
+  customer live from the orders (the newest `rateWindowOrders` 10 finished orders of the last
+  `rateWindowMonths` 12 months; a returned order counts as received and only raises the return rate)
+  and decides the tier: new (عميل جديد, no percent), trusted (موثوق: 3+ received and the trust rate,
+  auto-confirmed under the call amount, 1000 EGP by default), good (جيد, WhatsApp), risky (خطر,
+  WhatsApp and a call), critical (خطر جدًا: under 50% or 2 refusals in 30 days; call and a deposit,
+  processing refused until one is recorded), blocked (محظور: by hand or 3 refusals by default). The
+  customers list, its tabs (new tabs خطر جدًا and جدد), the record, the order engine (the tier is logged
+  when confirmation starts and kept in `orders.customer_tier`), the store checkout, the orders blocked
+  flag and cart recovery all read it; the dashboard only draws it (`lib/customer-tier.ts`, `TierBadge`:
+  "استلم 8 من 10 • 80%"). Settings > الطلبات والدفع > تقييم العملاء holds the numbers.
+- Customers: tier tabs, contact
   links (call, WhatsApp), address accordion, orders count, purchases and last order computed from the
   orders. Every saved order saves or updates its customer. Mobile numbers: `isEgyptMobile`, unique.
   Blocking (2026-11-28, migration `0030`): the customer page blocks a number with a reason; numbers

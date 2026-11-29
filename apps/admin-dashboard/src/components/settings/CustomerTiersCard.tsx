@@ -1,0 +1,49 @@
+import { Field, inputCls, integerDigits } from '@/components/common/form';
+import { SettingsCard } from '@/components/settings/SettingsCard';
+import { TierBadge } from '@/components/common/tier-badge';
+import { TIER_ACTIONS, TIER_RULES } from '@/lib/customer-tier';
+import type { OrderFlowSettings as Flow } from '@/lib/settings-store';
+
+/** A whole-number setting with its unit, its label and a one-line explanation. */
+function NumberSetting({ label, hint, unit, value, onChange }: { label: string; hint: string; unit: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <Field label={label} hint={hint}>
+      <div className="relative">
+        <input value={String(value)} onChange={(e) => onChange(Number(integerDigits(e.target.value)) || 0)} inputMode="numeric" className={`${inputCls} pl-14`} />
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{unit}</span>
+      </div>
+    </Field>
+  );
+}
+
+/**
+ * Settings > الطلبات والدفع > تقييم العملاء (owner, 2026-11-29): how each customer is rated from
+ * their past orders and what each tier needs before shipping. The server applies these numbers
+ * (customer_rating); the trust rate and the call amount are in Settings > تأكيد الطلبات.
+ */
+export function CustomerTiersCard({ n, f, setF }: { n: number; f: Flow; setF: (p: Partial<Flow>) => void }) {
+  return (
+    <SettingsCard
+      n={n}
+      title="تقييم العملاء"
+      hint="يُقيَّم كل عميل من طلباته المنتهية السابقة، ويحدد التقييم ما يلزم قبل شحن طلبه. الطلب المرتجع يُحسب طلبًا مستلمًا لأن العميل استلمه."
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        <NumberSetting label="عدد الرفض للحظر التلقائي" hint="بعد هذا العدد من الطلبات المرفوضة يُحظر الرقم في المتجر. اكتب 0 لإيقافه." unit="مرات" value={f.autoBlockRefusals ?? 3} onChange={(v) => setF({ autoBlockRefusals: v })} />
+        <NumberSetting label="أقل طلبات مستلمة للثقة" hint="لا يصبح العميل موثوقًا قبل أن يستلم هذا العدد من الطلبات." unit="طلبات" value={f.minDeliveredForTrusted ?? 3} onChange={(v) => setF({ minDeliveredForTrusted: v })} />
+        <NumberSetting label="رفض خلال 30 يوم للخطر الشديد" hint="إذا رفض العميل هذا العدد خلال آخر 30 يومًا يصبح تقييمه «خطر جدًا». اكتب 0 لإيقافه." unit="مرات" value={f.criticalRefusals30d ?? 2} onChange={(v) => setF({ criticalRefusals30d: v })} />
+        <NumberSetting label="عدد الطلبات المحسوبة" hint="تُحسب النسبة من أحدث هذا العدد من الطلبات المنتهية." unit="طلبات" value={f.rateWindowOrders ?? 10} onChange={(v) => setF({ rateWindowOrders: Math.max(v, 1) })} />
+        <NumberSetting label="مدة الطلبات المحسوبة" hint="الطلبات الأقدم من هذه المدة لا تُحسب، فيتحسن تقييم العميل مع الوقت." unit="شهرًا" value={f.rateWindowMonths ?? 12} onChange={(v) => setF({ rateWindowMonths: Math.max(v, 1) })} />
+      </div>
+      <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-xs">
+        {TIER_RULES.map((r) => (
+          <div key={r.tier} className="flex flex-wrap items-center gap-2 p-2.5">
+            <TierBadge tier={r.tier} compact />
+            <span className="text-[#333333] flex-1 min-w-[12rem]">{r.rule}</span>
+            <span className="text-[#0B5E3B]">{TIER_ACTIONS[r.tier]}</span>
+          </div>
+        ))}
+      </div>
+    </SettingsCard>
+  );
+}

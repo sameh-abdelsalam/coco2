@@ -3,7 +3,7 @@ import type { FullOrder } from '@/types';
 import type { OrderFlags } from '@/types';
 import { SelectionCheckbox, StableBadge, selectedRowClass, textColorOf } from '@/components/data-table';
 import { AccordionCell, rowClass } from '@/components/common/ModulePage';
-import { renderRateCircle } from '@/components/common/delivery-rate';
+import { TierBadge } from '@/components/common/tier-badge';
 import { PAYMENT_STATUSES, getPaymentStatus } from '@/lib/payment-status';
 import { formatTwoPartName } from '@/lib/names';
 import { ORDER_STATUS_LABELS, getStatusTextColor } from './order-statuses';
@@ -91,10 +91,10 @@ export function OrderRow({
           open={isOpen('delivery')}
           onClick={() => onTogglePanel('delivery')}
           controls={detailsId}
-          title="عرض تفاصيل نسبة الاستلام"
+          title="عرض تقييم العميل وما يلزم قبل الشحن"
           className="gap-0.5 px-1"
         >
-          {renderRateCircle(order.deliverySuccessRate)}
+          <TierBadge tier={order.customerTier} rate={order.deliverySuccessRate} />
         </AccordionCell>
       </td>
 

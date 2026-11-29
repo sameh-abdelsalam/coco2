@@ -1,3 +1,4 @@
+import type { CustomerTier } from '@/lib/customer-tier';
 import type { PaymentStatus } from '@/lib/payment-status';
 export interface Store {
   id: string;
@@ -65,6 +66,8 @@ export interface FullOrder {
   customerOpenOrders?: number;
   items?: OrderItem[];
   deliverySuccessRate: number; // e.g. 98, 86, 62
+  /** The customer's tier decided by the server when the confirmation started (`lib/customer-tier.ts`). */
+  customerTier?: CustomerTier;
   itemsCount: number;
   itemsSummary: string;
   total: number;

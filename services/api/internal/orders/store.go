@@ -299,10 +299,16 @@ func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, err
 }
 
 // fillCustomerRecord copies the customer's history (by phone) onto the new order, as the
-// dashboard shows it in the customer accordion and uses for the delivery-rate rules.
+// dashboard shows it in the customer accordion, with the delivery rate and tier of
+// customer_rating (a new customer keeps 100 in deliverySuccessRate, shown as "عميل جديد").
 func fillCustomerRecord(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o *FullOrder) error {
+	rating, err := customers.RatingOf(ctx, tx, tid, o.CustomerPhone)
+	if err != nil {
+		return err
+	}
+	o.DeliverySuccessRate, o.CustomerTier = rating.RateOr(100), rating.Tier
 	var delivered, refused, open int
-	err := tx.QueryRow(ctx, `SELECT delivered_orders, refused_orders, open_orders FROM customers
+	err = tx.QueryRow(ctx, `SELECT delivered_orders, refused_orders, open_orders FROM customers
 		WHERE tenant_id = $1 AND `+samePhone, tid, customers.NormalizePhone(o.CustomerPhone)).Scan(&delivered, &refused, &open)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -311,6 +317,5 @@ func fillCustomerRecord(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o *FullOr
 		return err
 	}
 	o.CustomerDeliveredOrders, o.CustomerRefusedOrders, o.CustomerOpenOrders = &delivered, &refused, &open
-	o.DeliverySuccessRate = customers.DeliveryRateOf(customers.Customer{DeliveredOrders: delivered, RefusedOrders: refused})
 	return nil
 }

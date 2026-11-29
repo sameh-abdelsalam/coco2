@@ -142,15 +142,11 @@ func cartScore(value money.Piasters, deliveryRate int, step string) int {
 // deliveryRate is the customer's share of delivered orders among finished ones (%); a customer with
 // no finished order counts as 70 (neutral). known reports whether they finished any order.
 func deliveryRate(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) (rate int, known bool, err error) {
-	var delivered, refused int
-	err = tx.QueryRow(ctx, `SELECT delivered_orders, refused_orders FROM customers WHERE tenant_id = $1 AND phone = $2`, tid, phone).Scan(&delivered, &refused)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && delivered+refused == 0) {
-		return 70, false, nil
+	r, err := customers.RatingOf(ctx, tx, tid, phone)
+	if err != nil || r.Rate == nil {
+		return 70, false, err
 	}
-	if err != nil {
-		return 0, false, err
-	}
-	return delivered * 100 / (delivered + refused), true, nil
+	return *r.Rate, true, nil
 }
 
 // registerAbandoned adds the idle carts with a phone and refreshes those the customer came back to.

@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react';
 import { exportToCsv } from '@/components/data-table';
-import { deliveryRateOf, type Customer } from '@/lib/customers-store';
+import type { Customer } from '@/lib/customers-store';
 import { SettingsCard } from '../SettingsCard';
 
 /** Downloads customers in the column names Meta expects for a custom audience (phone in international form). */
@@ -16,13 +16,14 @@ const downloadAudience = (list: Customer[], name: string) =>
     name,
   );
 
-/** Card 5: ready audiences to download: customers who receive (90%+), who refuse (under 75%), and all. */
+/** Card 5: ready audiences to download: trusted and good customers, risky and critical ones (the server's tiers), and all. */
 export function AudiencesCard({ customers }: { customers: Customer[] }) {
-  const receivers = customers.filter((c) => c.deliveredOrders > 0 && deliveryRateOf(c) >= 90);
-  const refusers = customers.filter((c) => c.refusedOrders > 0 && deliveryRateOf(c) < 75);
+  const tier = (c: Customer) => c.rating?.tier ?? 'new';
+  const receivers = customers.filter((c) => tier(c) === 'trusted' || tier(c) === 'good');
+  const refusers = customers.filter((c) => ['risky', 'critical', 'blocked'].includes(tier(c)));
   const audiences = [
-    { name: 'من يستلمون طلباتهم', hint: 'نسبة استلام 90% فأكثر. استخدمه كجمهور مشابه.', list: receivers, file: 'audience-receivers' },
-    { name: 'من يرفضون الاستلام', hint: 'نسبة استلام أقل من 75%. استبعده من إعلاناتك.', list: refusers, file: 'audience-refusers' },
+    { name: 'من يستلمون طلباتهم', hint: 'العملاء الموثوقون والجيدون. استخدمه كجمهور مشابه.', list: receivers, file: 'audience-receivers' },
+    { name: 'من يرفضون الاستلام', hint: 'العملاء بتقييم خطر أو خطر جدًا أو محظور. استبعده من إعلاناتك.', list: refusers, file: 'audience-refusers' },
     { name: 'كل العملاء', hint: 'كل من طلب من متجرك.', list: customers, file: 'audience-all' },
   ];
 

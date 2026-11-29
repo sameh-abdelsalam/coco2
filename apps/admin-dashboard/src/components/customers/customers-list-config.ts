@@ -1,18 +1,23 @@
 import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { CsvColumn } from '@/components/data-table';
-import { deliveryRateOf, type Customer } from '@/lib/customers-store';
+import type { Customer } from '@/lib/customers-store';
+import { TIER_LABELS, rateText } from '@/lib/customer-tier';
 
 export const PAGE_SIZE = TABLE_PAGE_SIZE;
 export const getCustomerId = (c: Customer) => c.id;
 
-/** Delivery-rate tiers used by the tabs. */
-export type Tier = 'trusted' | 'average' | 'risky';
+/**
+ * The tabs are the customer tiers the server decides (customer_rating). "average" is the tab id
+ * of the "جيد" tier, kept so old links still open it.
+ */
+export type Tier = 'trusted' | 'average' | 'risky' | 'critical' | 'new';
 export const TIERS: { id: Tier; label: string }[] = [
-  { id: 'trusted', label: 'موثوق (90% فأكثر)' },
-  { id: 'average', label: 'متوسط (75% - 89%)' },
-  { id: 'risky', label: 'مخاطرة (أقل من 75%)' },
+  { id: 'trusted', label: TIER_LABELS.trusted },
+  { id: 'average', label: TIER_LABELS.good },
+  { id: 'risky', label: TIER_LABELS.risky },
+  { id: 'critical', label: TIER_LABELS.critical },
+  { id: 'new', label: 'جدد' },
 ];
-export const tierOf = (rate: number): Tier => (rate >= 90 ? 'trusted' : rate >= 75 ? 'average' : 'risky');
 
 /** The accordion panels of a customer row. */
 export type CustomerPanel = 'contact' | 'address' | 'delivery';
@@ -42,7 +47,8 @@ export const CUSTOMER_CSV_COLUMNS: CsvColumn<Customer>[] = [
   { header: 'موبايل إضافي', value: (c) => c.altPhone ?? '' },
   { header: 'المحافظة', value: (c) => c.governorate },
   { header: 'العنوان', value: (c) => c.address },
-  { header: 'نسبة الاستلام', value: (c) => `${deliveryRateOf(c)}%` },
+  { header: 'التقييم', value: (c) => TIER_LABELS[c.rating?.tier ?? 'new'] },
+  { header: 'الاستلام', value: (c) => rateText(c.rating) },
   { header: 'الطلبات', value: (c) => c.ordersCount ?? 0 },
   { header: 'إجمالي المشتريات', value: (c) => c.totalSpent ?? 0 },
 ];

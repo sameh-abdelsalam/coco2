@@ -3,6 +3,7 @@ import { Chips, Field, inputCls, integerDigits, type FieldErrors } from '@/compo
 import { Switch } from '@/components/ui/switch';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import type { OrderFlowSettings as Flow } from '@/lib/settings-store';
+import { CustomerTiersCard } from '@/components/settings/CustomerTiersCard';
 
 /** Order-flow rules: wallet transfers, deposits, the return window, and approvals. */
 export const OrderFlowSettings: React.FC<{
@@ -50,14 +51,7 @@ export const OrderFlowSettings: React.FC<{
       </Field>
     </SettingsCard>
 
-    <SettingsCard n={4} title="العملاء كثيرو الرفض" hint="يُحظر العميل تلقائيًا في المتجر بعد هذا العدد من الطلبات المرفوضة. ويمكن حظر أي عميل أو إلغاء حظره من صفحة العميل.">
-      <Field label="الحظر بعد عدد مرات الرفض" hint="اكتب 0 لإيقاف الحظر التلقائي." className="max-w-xs">
-        <div className="relative">
-          <input value={String(f.autoBlockRefusals ?? 0)} onChange={(e) => setF({ autoBlockRefusals: Number(integerDigits(e.target.value)) || 0 })} inputMode="numeric" className={`${inputCls} pl-12`} />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">مرات</span>
-        </div>
-      </Field>
-    </SettingsCard>
+    <CustomerTiersCard n={4} f={f} setF={setF} />
 
   </div>
 );

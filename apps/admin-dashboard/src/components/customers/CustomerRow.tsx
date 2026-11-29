@@ -4,10 +4,9 @@ import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
 import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
-import { renderRateCircle, getDeliveryAdvice } from '@/components/common/delivery-rate';
-import { blockedText, deliveryRateOf, isCustomerBlocked, type Customer } from '@/lib/customers-store';
-import { useCollection } from '@/lib/collection';
-import { settingsStore } from '@/lib/settings-store';
+import { TierBadge } from '@/components/common/tier-badge';
+import { TIER_ADVICE } from '@/lib/customer-tier';
+import { blockedText, isCustomerBlocked, type Customer } from '@/lib/customers-store';
 import { formatMoney as money } from '@/lib/money';
 import { telLink, whatsappLink } from '@/lib/phone';
 import type { CustomerPanel } from './customers-list-config';
@@ -30,10 +29,8 @@ type Props = {
 
 /** One customer row and, when a panel is open, its details row. */
 export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, openPanel, onToggle, onEdit, onView, onDelete }) => {
-  const rate = deliveryRateOf(c);
+  const r = c.rating;
   const open = isOpen();
-  const [settings] = useCollection(settingsStore);
-  const autoBlockRefusals = settings[0]?.orderFlow.autoBlockRefusals ?? 0;
   return (
     <>
       <tr
@@ -49,7 +46,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
         <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">
           {c.name}
           <RecordNo number={c.number} />
-          {isCustomerBlocked(c, autoBlockRefusals) && <span className="block text-[10px] text-rose-700" title={blockedText(c)}>عميل محظور</span>}
+          {isCustomerBlocked(c) && <span className="block text-[10px] text-rose-700" title={blockedText(c)}>عميل محظور</span>}
         </td>
 
         {/* Contact: call and WhatsApp icons, details in the accordion */}
@@ -107,10 +104,10 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
             type="button"
             onClick={() => onToggle('delivery')}
             aria-expanded={isOpen('delivery')}
-            title="عرض تفاصيل نسبة الاستلام"
+            title="عرض تفاصيل تقييم العميل"
             className="motion-micro inline-flex items-center gap-0.5 px-1 py-0.5 rounded-control cursor-pointer"
           >
-            {renderRateCircle(rate)}
+            <TierBadge rating={r} />
             {chevron(isOpen('delivery'))}
           </button>
         </td>
@@ -212,12 +209,13 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
           {openPanel === 'delivery' && (
             <AccordionFields
               fields={[
-                { label: 'نسبة الاستلام', value: `${rate}%` },
-                { label: 'استلم', value: String(c.deliveredOrders) },
-                { label: 'رفض', value: String(c.refusedOrders) },
-                { label: 'أرجع بعد الاستلام', value: String(c.returnedOrders ?? 0) },
-                { label: 'ملغي أو قيد التنفيذ', value: String(c.openOrders) },
-                { label: 'نصيحة', value: getDeliveryAdvice(rate) },
+                { label: 'التقييم', value: <TierBadge rating={r} compact /> },
+                { label: 'نسبة الاستلام', value: r?.rate == null ? 'عميل جديد' : `${r.rate}%` },
+                { label: 'استلم', value: String(r?.delivered ?? 0) },
+                { label: 'رفض', value: String(r?.refused ?? 0) },
+                { label: 'أرجع بعد الاستلام', value: `${r?.returned ?? 0}${r && r.delivered ? ` (${r.returnRate}%)` : ''}` },
+                { label: 'قيد التنفيذ', value: String(c.openOrders) },
+                { label: 'المطلوب قبل الشحن', value: TIER_ADVICE[r?.tier ?? 'new'] },
               ]}
             />
           )}

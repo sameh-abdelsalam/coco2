@@ -3,7 +3,8 @@ import { AccordionFields, StatusNote } from '@/components/data-table';
 import { deliveryStatusNote } from './order-status-notes';
 import { DETAILS_ROW } from '@/components/common/ModulePage';
 import { AccordionRow } from '@/components/data-table/accordion-row';
-import { getDeliveryAdvice } from '@/components/common/delivery-rate';
+import { TierBadge } from '@/components/common/tier-badge';
+import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
 import { needsActionReason } from '@/lib/order-flow/rules';
 import { OrderActionsBar } from './actions/OrderActionsBar';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
@@ -65,12 +66,14 @@ export function OrderDetailsRow({
           ) : panel === 'delivery' ? (
             <AccordionFields
               fields={[
-                { label: 'نسبة الاستلام', value: order.deliverySuccessRate + '%' },
+                { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
+                { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
+                { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
                 { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
                 { label: 'رفض', value: order.customerRefusedOrders?.toString() },
                 { label: 'أرجع بعد الاستلام', value: String(returnedOrders ?? 0) },
                 { label: 'ملغي أو قيد التنفيذ', value: order.customerOpenOrders?.toString() },
-                { label: 'نصيحة', value: getDeliveryAdvice(order.deliverySuccessRate) },
+                { label: 'التفاصيل', value: TIER_ADVICE[order.customerTier ?? 'new'] },
               ]}
             />
           ) : (

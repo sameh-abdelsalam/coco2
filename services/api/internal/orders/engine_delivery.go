@@ -2,6 +2,7 @@ package orders
 
 import (
 	"fmt"
+	"koko/services/api/internal/customers"
 	"strings"
 
 	"koko/services/api/internal/catalog"
@@ -55,6 +56,10 @@ func stepConfirm(s *step, in ActionInput) error {
 
 func stepProcess(s *step, _ ActionInput) error {
 	o := &s.order
+	// A critical customer (خطر جدًا) pays a deposit before the order is prepared.
+	if o.CustomerTier == customers.TierCritical && MoneySummary(*o).Transferred <= 0 {
+		return refuse("لا يمكن التجهيز قبل تسجيل عربون: تقييم العميل «خطر جدًا» ويلزم دفع جزء من المبلغ قبل الشحن.")
+	}
 	if !o.StockHeld {
 		short, err := catalog.ShortagesInTx(s.ctx, s.tx, s.tid, stockItems(o.Items))
 		if err != nil {

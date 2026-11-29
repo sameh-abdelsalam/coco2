@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ShieldCheck, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
-import { deliveryRateOf, type Customer } from '@/lib/customers-store';
+import type { Customer } from '@/lib/customers-store';
+import { TierBadge } from '@/components/common/tier-badge';
+import { TIER_ADVICE } from '@/lib/customer-tier';
+import { AccordionFields, DetailsTable } from '@/components/data-table';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { fetchOrdersPage } from '@/lib/api/orders-api';
-import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import { formatMoney as money } from '@/lib/money';
 import { openPage } from '@/lib/notify';
 import type { FullOrder } from '@/types';
@@ -19,7 +21,7 @@ function useCustomerOrders(phone: string | undefined): FullOrder[] {
     setIds([]);
     if (!phone) return;
     let alive = true;
-    fetchOrdersPage(`customer=${encodeURIComponent(phone)}&limit=${TABLE_PAGE_SIZE}`)
+    fetchOrdersPage(`customer=${encodeURIComponent(phone)}&limit=10`)
       .then((res) => alive && setIds(res.ids))
       .catch(() => undefined);
     return () => {
@@ -38,7 +40,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Customer preview: orders count, purchases, delivery rate, address and the orders list. */
+/** Customer preview: the tier and its record (delivered, refused, returned, rates), what is needed before shipping, the address and the last 10 orders with their outcome. */
 export const CustomerPreviewDialog: React.FC<Props> = ({ customer, onClose }) => {
   const presence = usePresence(customer);
   const list = useCustomerOrders(presence.value?.phone);
@@ -73,24 +75,31 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, onClose }) =>
                 <span className="font-bold text-[#333333] block mt-0.5">{money(shown.totalSpent ?? 0)}</span>
               </div>
               <div>
-                <span className="text-[#555555] block">نسبة الاستلام</span>
-                <span className="font-bold text-[#0B5E3B] block mt-0.5 inline-flex items-center gap-1 justify-center">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  {deliveryRateOf(shown)}%
-                </span>
+                <span className="text-[#555555] block">التقييم</span>
+                <span className="block mt-0.5"><TierBadge rating={shown.rating} /></span>
               </div>
             </div>
+            <AccordionFields
+              fields={[
+                { label: 'استلم', value: String(shown.rating?.delivered ?? 0) },
+                { label: 'رفض', value: String(shown.rating?.refused ?? 0) },
+                { label: 'أرجع', value: String(shown.rating?.returned ?? 0) },
+                { label: 'نسبة الاستلام', value: shown.rating?.rate == null ? 'عميل جديد' : `${shown.rating.rate}%` },
+                { label: 'نسبة الإرجاع', value: `${shown.rating?.returnRate ?? 0}%` },
+              ]}
+            />
+            <p className="text-[#555555] leading-relaxed">{TIER_ADVICE[shown.rating?.tier ?? 'new']} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.</p>
             <p className="text-[#333333]">
               <span className="text-[#555555]">العنوان: </span>
               {shown.governorate}، {shown.address || 'غير متوفر'}
             </p>
-            <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8]">
-              {list.length === 0 ? (
-                <p className="px-3 py-3 text-center text-[#737373]">لا توجد طلبات لهذا العميل بعد.</p>
-              ) : (
-                list.map((o) => (
-                  <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                    {/* The order number opens the order (owner, 2026-11-26). */}
+            {list.length === 0 ? (
+              <p className="px-3 py-3 text-center text-[#737373] rounded-container border border-[#C8C8C8]">لا توجد طلبات لهذا العميل بعد.</p>
+            ) : (
+              <DetailsTable
+                headers={['آخر 10 طلبات', 'التاريخ', 'المبلغ', 'النتيجة']}
+                rows={list.map((o) => [
+                    // The order number opens the order (owner, 2026-11-26).
                     <button
                       type="button"
                       onClick={() => {
@@ -101,14 +110,13 @@ export const CustomerPreviewDialog: React.FC<Props> = ({ customer, onClose }) =>
                       className="motion-micro font-bold font-mono text-[#0B5E3B] underline underline-offset-2 cursor-pointer"
                     >
                       {o.orderNumber}
-                    </button>
-                    <span className="text-[#555555]">{o.date}</span>
-                    <span className="font-bold text-[#333333]">{money(o.total)}</span>
-                    <span className="text-[#555555]">{o.deliveryStatusLabel}</span>
-                  </div>
-                ))
-              )}
-            </div>
+                    </button>,
+                    <span className="text-[#555555]">{o.date}</span>,
+                    <span className="text-[#333333]">{money(o.total)}</span>,
+                    <span className="text-[#555555]">{o.deliveryStatusLabel}</span>,
+                  ])}
+              />
+            )}
           </div>
           <div className="p-4 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-end">
             <button
