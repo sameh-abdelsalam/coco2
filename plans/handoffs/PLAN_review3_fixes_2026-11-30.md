@@ -150,3 +150,6 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   الاستبدال» from the order's credit. OR-10430 «جديد» is right: its history shows it was reopened
   after the refusal. That showed a mistake in step 17: a reopened refunded order is collected
   again, so «لا يوجد» now follows the delivery status only. Next: step 21 (cut texts, «غير متوفر»).
+- 2026-11-30: step 20 merged as #95; #94 (another session: order details page as stacked tables)
+  merged too. Both deployed together. Docs updated (07 section 9 item 6, work board). Next: step 21
+  (cut texts, «غير متوفر»), worked in a separate worktree, never in the shared D:\koko checkout.

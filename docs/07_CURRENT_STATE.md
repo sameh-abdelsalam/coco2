@@ -510,8 +510,17 @@ Left, in this order:
    store on a real 4G phone (goal under 2.5 s), an AI tool connected through MCP.
 4. MCP: a draft with a preview link and a version history (today a save publishes at once).
 5. Done 2026-11-30: Settings > التتبع reads its figures from the server (`/admin/ads/sources`).
-   Next: the owner's third live review, plan `plans/handoffs/PLAN_review3_fixes_2026-11-30.md`.
-6. Postponed by the owner: koko's own store themes (up to 5, React or Liquid not decided), the
+6. The owner's third live review (2026-11-29), plan `plans/handoffs/PLAN_review3_fixes_2026-11-30.md`:
+   steps 0-20 done and live (#79 to #95): tracking figures on the server, carrier connect fields,
+   the API stops at once on deploy and the monitor ignores short restarts (script on the server),
+   the store retries during a restart, a transfer method needs a wallet number, order numbers are
+   never reused, a transfer under check fails at its deadline, status tabs add up, cart recovery by
+   WhatsApp only after a sent message, home latest orders from the server, no fake stock edit,
+   customers list opens full, old shipping overlaps no longer block, payment status in cases,
+   print explains skipped orders, door amount after refusal, copy the payment link
+   (`GET /admin/orders/{id}/pay-link`), replacement order label. Left: steps 21-23 (cut texts,
+   storefront leftovers, a session that never ends) and a WhatsApp message log (owner to decide).
+7. Postponed by the owner: koko's own store themes (up to 5, React or Liquid not decided), the
    WooCommerce and Shopify plugins (S8), order assignment to team members.
 
 Real-device trials (a linked WhatsApp number, koko Pay on a phone) are done by the owner as features
