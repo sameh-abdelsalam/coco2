@@ -55,4 +55,11 @@ courier test account from the owner; without one, the step is built from the doc
   figure left in the code (removed in #44); the install card's invented progress percentages replaced
   by the real install call with `DotsSpinner`. 5: queueing the confirmation now logs «في طريقها
   للإرسال»; «أُرسلت» is logged only when Koko Done reports the send (`orders.MarkSent`, worker "sent").
-  The template preview was not broken (its line breaks were lost by the tester's text reader). Next: step 6.
+  The template preview was not broken (its line breaks were lost by the tester's text reader). Merged #52.
+- 2026-11-29: steps 6-8 in one PR. 6: wallet and InstaPay settings always show the account-number
+  rows (they were hidden when an installed app had no `accounts` yet); the manual order already has
+  partial payment under a transfer method, and now says so under cash on delivery. 7: not reproduced
+  in code: the server writes the deduction and its movement row in one transaction
+  (`integrations.Charge`); the 65 vs 50 gap is shipping cost plus pickup fee against the cost alone.
+  Left open for a live check. 8: forgot password: `POST /auth/password/start|reset` (`auth/reset.go`,
+  `TestPasswordReset`), `ResetPasswordForm` from the sign-in page. Next: step 9.

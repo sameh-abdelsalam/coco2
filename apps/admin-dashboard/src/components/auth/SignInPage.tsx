@@ -4,6 +4,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { signIn } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
+import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
 
 /**
  * Sign-in screen, shown only when the dashboard runs on the API and nobody is signed in.
@@ -14,6 +15,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,6 +36,13 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
     }
   };
 
+  if (resetting)
+    return (
+      <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4">
+        <ResetPasswordForm onDone={() => setResetting(false)} />
+      </div>
+    );
+
   return (
     <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4">
       <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-4">
@@ -49,6 +58,9 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
         <Field label="كلمة المرور" error={errors.password}>
           <input type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
         </Field>
+        <button type="button" onClick={() => setResetting(true)} className="motion-micro block text-xs text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer">
+          نسيت كلمة المرور؟
+        </button>
         <button
           type="submit"
           disabled={busy}

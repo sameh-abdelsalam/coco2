@@ -22,6 +22,9 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
           <>
             <Chips label="كيف يدفع العميل؟" options={p.payApps.map((a) => ({ id: a.id, label: a.name }))} value={p.method} onChange={p.setMethod} />
             <FieldError message={errors.method} />
+            {!p.isWallet && p.flow.depositEnabled && (
+              <p className="text-[11px] text-[#555555]">للدفع الجزئي اختر طريقة دفع بالتحويل، ثم «دفع جزئي، والباقي عند الاستلام».</p>
+            )}
             {p.isWallet && (
               <>
                 {p.terms.accounts.length > 0 && <p className="text-[11px] text-[#555555]">يحوّل العميل على: {p.terms.accounts.join('، ')}</p>}

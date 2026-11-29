@@ -200,6 +200,8 @@ func main() {
 		// New stores sign up with a code sent to the owner's email (the old open register route is gone).
 		r.Post("/auth/signup/start", authHandler.SignupStart)
 		r.Post("/auth/signup/verify", authHandler.SignupVerify)
+		r.Post("/auth/password/start", authHandler.PasswordStart)
+		r.Post("/auth/password/reset", authHandler.PasswordReset)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
 		// The platform store opens a store from its link name (kokoorders.online/store/<slug>).

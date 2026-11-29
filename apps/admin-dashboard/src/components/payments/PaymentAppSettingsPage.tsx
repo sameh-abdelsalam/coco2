@@ -19,7 +19,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
   const app = integrationsStore.get(appId);
 
   const [enabled, setEnabled] = useState(app?.enabled ?? true);
-  const [accounts, setAccounts] = useState<string[]>(app?.settings.accounts ?? []);
+  const [accounts, setAccounts] = useState<string[]>(app?.settings.accounts?.length ? app.settings.accounts : ['']);
   const [prepaidDiscount, setPrepaidDiscount] = useState(toStr(app?.settings.prepaidDiscount));
   const [extraFee, setExtraFee] = useState(toStr(app?.settings.extraFee));
   const [maxOrderValue, setMaxOrderValue] = useState(toStr(app?.settings.maxOrderValue));
@@ -31,7 +31,8 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
     );
   }
 
-  const usesAccounts = app.settings.accounts !== undefined;
+  // Wallets always take their numbers, even when the installed app's settings have none yet (review F-11).
+  const usesAccounts = app.settings.accounts !== undefined || app.id === 'vodafone_cash' || app.id === 'instapay';
   const isWallet = app.id === 'vodafone_cash';
   const accountsLabel = isWallet ? 'أرقام المحفظة' : 'أرقام أو عناوين انستا باي';
 
