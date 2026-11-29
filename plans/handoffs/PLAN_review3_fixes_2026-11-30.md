@@ -127,3 +127,11 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   picks) saves normally and only the newer one is asked to stop them, in the dashboard
   (`servedElsewhere`) and the server (`Conflicts`, test `TestOldOverlapDoesNotBlockTheServingMethod`).
   Next: step 16 (bulk print count and loading).
+- 2026-11-30: steps 14-15 merged as #91. Step 16 (H-13): one of the two selected orders could not
+  get a waybill, so "طباعة 1 بوليصة" was right but unexplained; a warning now names the skipped
+  orders and why before the paper prompt. The print frame waits at most 5 s for fonts and images,
+  so a slow image no longer keeps the button loading. Step 17 (H-14): OR-10430 (refusal RF-1004,
+  16 of 40 refunded) showed «يحصّله المندوب 650»; the amounts table now shows «لا يوجد» for an order
+  refused, cancelled, fully returned, lost or refunded (display only, the ledger is unchanged).
+  Found: OR-10430 still has delivery status «جديد» although refusal RF-1004 was registered on it;
+  check in step 20 with the exchange items. Next: step 18 (stale screens, bars on 500 px).

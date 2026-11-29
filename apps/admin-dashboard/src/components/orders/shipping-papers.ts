@@ -23,6 +23,13 @@ export async function printOrderWaybills(orders: FullOrder[]): Promise<ActionRes
     return !reason;
   });
   if (ready.length === 0) return result;
+  // Say at once why fewer waybills than selected orders will print (third live review, H-13: two
+  // selected, "طباعة 1 بوليصة" with no reason).
+  if (result.failed.length > 0) {
+    notify.warning(`لن تُطبع بوليصة ${result.failed.length} من الطلبات المحددة`, {
+      description: result.failed.map((f) => `${f.label}: ${f.reason}`).join('\n'),
+    });
+  }
   const paper = await choosePaper('waybill', ready.length);
   // Cancelled: nothing printed and nothing to report.
   if (!paper) return { ...result, succeeded: [], failed: [] };

@@ -15,6 +15,9 @@ function planLabel(order: FullOrder, plan: keyof typeof PLAN_LABELS) {
   if (plan !== 'deposit' || credit <= 0) return PLAN_LABELS[plan];
   return credit >= order.total ? 'مغطى برصيد الاستبدال، ولا يوجد مبلغ مطلوب' : 'رصيد الاستبدال، والباقي عند الاستلام';
 }
+const NOT_DELIVERED = ['delivery_refused', 'cancelled_before_ship', 'full_return', 'lost'];
+const noDoorCollection = (o: FullOrder) => NOT_DELIVERED.includes(o.deliveryStatus) || o.paymentStatus === 'refunded';
+
 const when = (iso: string) => new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** The order's money: plan, what came in and went out (from the ledger), what is still due, and the money actions. */
@@ -30,7 +33,9 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
           { label: 'إجمالي الطلب', value: formatMoney(order.total) },
           { label: m.plan === 'deposit' ? 'الدفع الجزئي المطلوب' : 'المطلوب تحويله', value: m.prepaidRequired ? formatMoney(m.prepaidRequired) : undefined },
           { label: 'وصل من العميل', value: formatMoney(m.transferred + m.collected) },
-          { label: 'يحصّله المندوب', value: formatMoney(m.dueOnDelivery) },
+          // Nothing is collected at the door from an order that will not be delivered (refused,
+          // cancelled, returned, lost) or whose money was paid back (third live review, H-14).
+          { label: 'يحصّله المندوب', value: noDoorCollection(order) ? 'لا يوجد' : formatMoney(m.dueOnDelivery) },
           { label: 'مع شركة الشحن', value: m.heldByCarrier ? formatMoney(m.heldByCarrier) : undefined },
           { label: 'رُدّ للعميل', value: m.refunded ? formatMoney(m.refunded) : undefined },
         ]}

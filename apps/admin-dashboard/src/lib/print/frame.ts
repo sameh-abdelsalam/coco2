@@ -34,9 +34,14 @@ export function printDocument(title: string, page: string, css: string, body: st
     const win = frame.contentWindow!;
     const cleanup = () => frame.isConnected && frame.remove();
     // Wait for the font and images so nothing prints in a fallback font or blank.
-    const ready = (doc.fonts?.ready ?? Promise.resolve()).then(() =>
-      Promise.all([...doc.images].map((img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r)))))),
-    );
+    // Never longer than 5 s: an image that neither loads nor fails (a slow logo) used to keep the
+    // print button loading for ever (third live review, H-13).
+    const ready = Promise.race([
+      (doc.fonts?.ready ?? Promise.resolve()).then(() =>
+        Promise.all([...doc.images].map((img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r)))))),
+      ),
+      new Promise((r) => setTimeout(r, 5000)),
+    ]);
     ready.then(() => {
       win.addEventListener('afterprint', () => setTimeout(cleanup, 1000), { once: true });
       win.focus();
