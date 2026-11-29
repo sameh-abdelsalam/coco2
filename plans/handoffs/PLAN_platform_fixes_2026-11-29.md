@@ -137,3 +137,18 @@ courier test account from the owner; without one, the step is built from the doc
   `Packages[].BarCode`, GetPackageStatus, CancelPackage with `IsChanged`, GetAWB base64 PDF); the
   host, username, password and warehouse are connect fields from the account manager; polling only.
   Open [VERIFY]: the token path/form, status names, city/zone codes. Next: Aramex (REF 2.5), J&T.
+- 2026-11-29: Mylerz merged as #64. Last PR of this session: «استيراد كشف التحصيل» on each
+  connected company (`importCarrierStatement`, settles COD from the company's CSV statement).
+  STOPPED HERE, blocked on documents, not on code. Each company below needs its official API
+  documents from the company (the spec forbids inventing endpoints):
+  - Aramex (step 21): the developer page answers 403 and the service help 400 from outside; ask
+    Aramex for the Shipping/Tracking/Location API manuals and test account (SOAP or JSON).
+  - J&T Egypt (step 20): no public Egypt docs; the VIP portal and open-platform keys come from the
+    branch (hotline 15885), plus the area-code mapping.
+  - Turbo, QP Express, ABS (steps 22-23): no public docs; ask each company.
+  - iMile, SMSA (step 22): ask which API serves Egypt domestic COD and for sandbox keys.
+  Owner trials needed for what is built: connect Bosta, ShipBlu and Mylerz with real accounts,
+  create a shipment from a confirmed order, print the company waybill, watch the status update,
+  import a statement. Mylerz [VERIFY] the token path with its account manager.
+  Next session: when a company's documents arrive, build its adapter like `carriers/bosta`
+  (adapter + tests against a local server + `carriers/all`), one PR each.

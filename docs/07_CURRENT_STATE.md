@@ -468,7 +468,9 @@ steps before saving. Shipping companies with the merchant's own account: `intern
 company waybill, cancel where allowed), per-store status pushes (`/api/v1/carrier-hooks/...`) and
 polling in koko-worker, the order page shipments panel. Bosta is the first company (built only
 from its official OpenAPI) and is shown to merchants for the owner's live trial; it has not been
-tried on a real Bosta account yet. Not reproduced in code, left for a live check: the shipping
+tried on a real Bosta account yet. ShipBlu (#63) and Mylerz (#64) followed the same way, and each
+connected company card imports the company's CSV statement to settle cash on delivery. Aramex, J&T,
+Turbo, iMile, SMSA, QP and ABS wait for their official API documents from each company. Not reproduced in code, left for a live check: the shipping
 deduction gap (F-10) and lists needing a reload (F-17, G-7).
 
 Left, in this order:

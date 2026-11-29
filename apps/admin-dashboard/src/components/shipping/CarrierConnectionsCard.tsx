@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link2, Unlink } from 'lucide-react';
+import { FileUp, Link2, Unlink } from 'lucide-react';
+import { importCarrierStatement } from '@/lib/api/carriers-api';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { Field, inputCls, type FieldErrors } from '@/components/common/form';
 import { Chips } from '@/components/common/form';
@@ -74,6 +75,13 @@ export function CarrierConnectionsCard() {
               <div className="flex items-center gap-3">
                 <span className="flex-1 text-sm text-[#333333]">{c.name}</span>
                 <StatusPill ok={conn?.status === 'ok'} okText={conn?.environment === 'test' ? 'مربوط (تجربة)' : 'مربوط'} badText={conn ? 'يحتاج إعادة الربط' : 'غير مربوط'} />
+                {conn && (
+                  <label className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer" title="ملف CSV من الشركة فيه رقم الشحنة والمبلغ">
+                    <FileUp className="w-3.5 h-3.5" />
+                    استيراد كشف التحصيل
+                    <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importCarrierStatement(c.id, f); }} />
+                  </label>
+                )}
                 {conn ? (
                   <button type="button" onClick={() => setRemoving({ id: c.id, name: c.name, environment: conn.environment })} className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-rose-300 text-rose-700 cursor-pointer">
                     <Unlink className="w-3.5 h-3.5" />
