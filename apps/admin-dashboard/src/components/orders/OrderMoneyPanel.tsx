@@ -21,7 +21,9 @@ function planLabel(order: FullOrder, plan: keyof typeof PLAN_LABELS) {
   return credit >= order.total ? 'مغطى برصيد الاستبدال، ولا يوجد مبلغ مطلوب' : 'رصيد الاستبدال، والباقي عند الاستلام';
 }
 const NOT_DELIVERED = ['delivery_refused', 'cancelled_before_ship', 'full_return', 'lost'];
-const noDoorCollection = (o: FullOrder) => NOT_DELIVERED.includes(o.deliveryStatus) || o.paymentStatus === 'refunded';
+// The delivery status alone decides: a refunded order that was reopened is delivered again and
+// collected at the door, so the payment status is not used here.
+const noDoorCollection = (o: FullOrder) => NOT_DELIVERED.includes(o.deliveryStatus);
 
 /**
  * Copies the order's payment page link (the one sent to the customer on WhatsApp), so the merchant
@@ -70,7 +72,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
           { label: m.plan === 'deposit' ? 'الدفع الجزئي المطلوب' : 'المطلوب تحويله', value: m.prepaidRequired ? formatMoney(m.prepaidRequired) : undefined },
           { label: 'وصل من العميل', value: formatMoney(m.transferred + m.collected) },
           // Nothing is collected at the door from an order that will not be delivered (refused,
-          // cancelled, returned, lost) or whose money was paid back (third live review, H-14).
+          // cancelled, fully returned, lost; third live review, H-14).
           { label: 'يحصّله المندوب', value: noDoorCollection(order) ? 'لا يوجد' : formatMoney(m.dueOnDelivery) },
           { label: 'مع شركة الشحن', value: m.heldByCarrier ? formatMoney(m.heldByCarrier) : undefined },
           { label: 'رُدّ للعميل', value: m.refunded ? formatMoney(m.refunded) : undefined },

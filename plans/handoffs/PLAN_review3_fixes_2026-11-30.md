@@ -144,3 +144,9 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   waiting for a transfer (the link sent on WhatsApp), and the order's money panel has «نسخ رابط
   الدفع» (test in `TestPaymentPage`). /pay/<order number> stays invalid on purpose: the code is
   private. Next: step 20 (exchange variant picker, replacement label, OR-10430 status).
+- 2026-11-30: steps 18-19 merged as #93. Step 20 (G-10): the replacement variant picker exists since
+  #56 (before the review: «يُرسل بدلًا منها (اضغط لاختيار مقاس أو لون آخر)» in the case window).
+  The orders list wrote «كاش» under an exchange's replacement order; it now says «مغطى برصيد
+  الاستبدال» from the order's credit. OR-10430 «جديد» is right: its history shows it was reopened
+  after the refusal. That showed a mistake in step 17: a reopened refunded order is collected
+  again, so «لا يوجد» now follows the delivery status only. Next: step 21 (cut texts, «غير متوفر»).

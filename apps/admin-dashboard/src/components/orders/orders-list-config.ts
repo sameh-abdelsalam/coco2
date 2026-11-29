@@ -137,4 +137,10 @@ export const orderListQuery = (f: OrderFilterValues, page: number, limit = ORDER
 export const FIRST_ORDERS_PAGE_QUERY = orderListQuery({ statusId: 'all', paymentStatus: 'all', paymentMethod: 'all', customerStatus: 'all', search: '' }, 1);
 
 /** How the customer pays, shown small under the payment status. Old orders without a channel fall back to the method. */
-export const paymentMethodLabel = (o: FullOrder) => o.paymentChannel ?? (o.paymentMethod === 'cod' ? 'الدفع عند الاستلام' : 'دفع إلكتروني');
+export const paymentMethodLabel = (o: FullOrder) => {
+  // An exchange's replacement order is paid by the returned pieces' credit, not in cash (third live
+  // review, G-10: the list said «كاش» while the details said exchange credit).
+  const credit = (o.ledger ?? []).filter((e) => e.kind === 'credit').reduce((s, e) => s + e.amount, 0);
+  if (credit > 0) return credit >= o.total ? 'مغطى برصيد الاستبدال' : 'رصيد الاستبدال، والباقي عند الاستلام';
+  return o.paymentChannel ?? (o.paymentMethod === 'cod' ? 'الدفع عند الاستلام' : 'دفع إلكتروني');
+};
