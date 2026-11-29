@@ -485,7 +485,9 @@ CSV, Excel (xlsx) or a Google Sheets link; columns are matched by name with Arab
 synonyms (orders and products); Egyptian phones, governorates, amounts and dates are cleaned; a
 mapping step asks only for unmatched required columns, and the mapping is saved on the server for
 the team (`/admin/import-templates`, migration 0040). Company statements are read from any
-company's file. Not done: export templates. Not reproduced in code, left for a live check: the shipping
+company's file. Every export opens one window first (#74, #75): keep, order and rename the
+columns, Excel or CSV, and save the shape per export. Left: real company statement column names
+and a mapping step for statements. Not reproduced in code, left for a live check: the shipping
 deduction gap (F-10) and lists needing a reload (F-17, G-7).
 
 Left, in this order:
