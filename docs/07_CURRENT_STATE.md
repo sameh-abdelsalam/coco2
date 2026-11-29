@@ -471,7 +471,14 @@ from its official OpenAPI) and is shown to merchants for the owner's live trial;
 tried on a real Bosta account yet. ShipBlu (#63) and Mylerz (#64) followed the same way, and each
 connected company card imports the company's CSV statement to settle cash on delivery. Aramex and
 Turbo (#66) were built from public open-source clients (no open docs from either company). J&T,
-iMile, SMSA, QP and ABS wait for their official API documents from each company. Not reproduced in code, left for a live check: the shipping
+iMile, SMSA, QP and ABS wait for their official API documents from each company.
+
+Store (#68): no demo store left. The home shows the store's own name, announcement, description
+and product photos; the moving banners say only true things built from the store's data
+(`apps/storefront/src/koko/store-lines.ts`); the payments ribbon lists only installed methods;
+empty categories are hidden; each best seller shows once; a product without a photo shows a box
+icon; the demo pictures and logo are deleted. Not done: search in the mobile menu, koko's own
+themes and a theme picker. Not reproduced in code, left for a live check: the shipping
 deduction gap (F-10) and lists needing a reload (F-17, G-7).
 
 Left, in this order:
