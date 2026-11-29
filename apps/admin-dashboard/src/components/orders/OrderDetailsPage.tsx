@@ -25,6 +25,7 @@ import { CONFIRMATION_LABELS } from '@/lib/order-flow/confirmation';
 import { isShipped, needsActionReason } from '@/lib/order-flow/rules';
 import { OrderActionsBar } from './actions/OrderActionsBar';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
+import { OrderShipmentsPanel } from './OrderShipmentsPanel';
 import { orderSourceText } from '@/lib/order-sources';
 import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/client';
@@ -137,6 +138,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
           </Step>
 
           <Step title="الشحن والتوصيل" hint="الخطوات المتاحة لهذا الطلب الآن. كل خطوة تفتح نافذة تسألك ما يلزم.">
+            <OrderShipmentsPanel orderId={order.id} />
             <AccordionFields
               fields={[
                 { label: 'المسؤول عن الشحنة', value: order.carrierLabel },

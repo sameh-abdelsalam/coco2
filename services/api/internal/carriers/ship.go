@@ -42,6 +42,7 @@ func (h *Handler) ShipRoutes(r chi.Router) {
 	r.Post("/carriers/{id}/shipments", h.createShipment)
 	r.Get("/carriers/{id}/shipments/{tracking}/label", h.label)
 	r.Post("/carriers/{id}/shipments/{tracking}/cancel", h.cancel)
+	r.Get("/carrier-shipments", h.shipments)
 }
 
 func (h *Handler) creds(ctx context.Context, tid uuid.UUID, id string) (Carrier, Credentials, string, error) {
@@ -223,4 +224,51 @@ func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
 		return err
 	})
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// ShipmentView is a shipment as the order page shows it.
+type ShipmentView struct {
+	Carrier   string    `json:"carrier"`
+	Name      string    `json:"name"`
+	Tracking  string    `json:"trackingNumber"`
+	Status    Status    `json:"status"`
+	Attempts  int       `json:"attempts"`
+	Exception string    `json:"exceptionReason,omitempty"`
+	Events    []Event   `json:"events"`
+	CanCancel bool      `json:"canCancel"`
+	Updated   time.Time `json:"updatedAt"`
+}
+
+// shipments lists an order's shipments at the companies, newest first.
+func (h *Handler) shipments(w http.ResponseWriter, r *http.Request) {
+	tid := auth.TenantID(r)
+	out := []ShipmentView{}
+	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `SELECT carrier, tracking_number, status, attempts, COALESCE(exception_reason, ''), events, updated_at
+			FROM carrier_shipments WHERE tenant_id = $1 AND order_id::text = $2 ORDER BY created_at DESC`, tid, r.URL.Query().Get("orderId"))
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var v ShipmentView
+			var st string
+			var ev []byte
+			if err := rows.Scan(&v.Carrier, &v.Tracking, &st, &v.Attempts, &v.Exception, &ev, &v.Updated); err != nil {
+				return err
+			}
+			v.Status = Status(st)
+			_ = json.Unmarshal(ev, &v.Events)
+			if c, ok := h.reg.Get(v.Carrier); ok {
+				v.Name, v.CanCancel = c.Name(), c.Capabilities().Cancel && !v.Status.Terminal() && v.Status == Created
+			}
+			out = append(out, v)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": out})
 }

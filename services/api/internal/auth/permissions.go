@@ -86,6 +86,7 @@ var rules = []rule{
 	ruleOf("POST", "/orders/bulk/ship", "orders.fulfil"),
 	ruleOf("POST", "/carriers/[^/]+/shipments(/.*)?", "orders.fulfil"),
 	ruleOf("GET", "/carriers/[^/]+/shipments(/.*)?", "orders.fulfil", "orders.view"),
+	ruleOf("GET", "/carrier-shipments", "orders.view"),
 	ruleOf("POST", "/orders/bulk/status", "orders.confirm", "orders.fulfil"), // the step is checked in the handler (StepPermission)
 	ruleOf("POST", "/orders"+idSeg+"/transfer-reference", "money.transfers"),
 	ruleOf("GET", "/transfers/incoming", "orders.view", "money.transfers"),

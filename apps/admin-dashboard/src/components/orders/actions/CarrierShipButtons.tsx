@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { PackagePlus, Printer } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { API_URL, api, errorMessage, tokenStore } from '@/lib/api/client';
-import { printPdf } from '@/lib/print/frame';
+import { api, errorMessage } from '@/lib/api/client';
+import { printCarrierLabel } from '@/lib/api/carriers-api';
 import { notify } from '@/lib/notify';
 
 interface Connected { id: string; name: string; connections: { status: string }[] }
@@ -41,16 +41,8 @@ export function CarrierShipButtons({ orderId, tracking, onTracking }: { orderId:
 
   const print = async (id: string, t: string) => {
     setBusy('label');
-    try {
-      const res = await fetch(`${API_URL}/admin/carriers/${id}/shipments/${encodeURIComponent(t)}/label`, { headers: { Authorization: `Bearer ${tokenStore.get() ?? ''}` } });
-      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error?.message ?? 'تعذّر جلب البوليصة من الشركة.');
-      printPdf(await res.blob());
-      notify.success('تم فتح البوليصة للطباعة');
-    } catch (e) {
-      notify.error('تعذّرت طباعة البوليصة', { description: e instanceof Error ? e.message : errorMessage(e) });
-    } finally {
-      setBusy(null);
-    }
+    await printCarrierLabel(id, t);
+    setBusy(null);
   };
 
   return (

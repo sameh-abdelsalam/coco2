@@ -457,6 +457,20 @@ domain, store SEO, store speed, the home page and reports on server figures, the
 the notifications center, the stock movement log and the low-stock limit, koko.js, the OpenAPI
 file, the developer guide, webhooks out and the MCP server for the merchant's own AI tool.
 
+Done on 2026-11-29 from the owner's two live reviews (`plans/handoffs/PLAN_platform_fixes_2026-11-29.md`,
+PRs #51 to #62): home latest orders on live statuses, `?search=` in lists, form examples marked
+«مثال:», real install state, WhatsApp «أُرسلت» only on a real send, wallet numbers always editable,
+forgot password (`/auth/password/start|reset`), field errors clear on edit, delete team member
+(migration 0038), clearer report labels, exchange variant picker, browser-only pixel state, domain
+steps before saving. Shipping companies with the merchant's own account: `internal/carriers`
+(canonical statuses, sealed credentials, COD receivables and statement CSV matching, migration
+0039), owner routes `/admin/carriers`, shipments from an order (`/admin/carriers/{id}/shipments`,
+company waybill, cancel where allowed), per-store status pushes (`/api/v1/carrier-hooks/...`) and
+polling in koko-worker, the order page shipments panel. Bosta is the first company (built only
+from its official OpenAPI) and is shown to merchants for the owner's live trial; it has not been
+tried on a real Bosta account yet. Not reproduced in code, left for a live check: the shipping
+deduction gap (F-10) and lists needing a reload (F-17, G-7).
+
 Left, in this order:
 
 1. Done 2026-11-29 (owner's go): the nginx part of `deploy/server-setup.sh` is applied (`koko` and

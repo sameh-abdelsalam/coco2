@@ -120,3 +120,8 @@ courier test account from the owner; without one, the step is built from the doc
   `carriers.Poller` in koko-worker asks about open shipments (30 min, 15 for failed attempts,
   returns and holds; never finished ones). Tests: TestHookSecretsAndRefusals. Next: shipment status
   on the order page, then ShipBlu (REF 2.2).
+- 2026-11-29: status sync merged as #61. Order page shipments panel in one PR:
+  `GET /admin/carrier-shipments?orderId=` (orders.view), `OrderShipmentsPanel` (status in Arabic,
+  attempts, company reason, waybill print, cancel where allowed), shared `printCarrierLabel`
+  (lib/api/carriers-api.ts); docs/07 and CLAUDE.md updated. Next: ShipBlu (REF 2.2), then Mylerz,
+  J&T, Aramex; live Bosta trial with the owner's account.
