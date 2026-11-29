@@ -1,0 +1,110 @@
+package carriers
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/db"
+)
+
+// Poller asks the companies about open shipments: the fallback for a push that never came and the
+// only way for companies without pushes. Open shipments are asked every 30 minutes, failed
+// attempts, returns and holds every 15; finished ones never.
+type Poller struct {
+	h       *Handler
+	lastRun time.Time
+}
+
+func NewPoller(h *Handler) *Poller { return &Poller{h: h} }
+
+// RunOnce runs at most once every five minutes (the worker ticks faster).
+func (p *Poller) RunOnce(ctx context.Context) error {
+	if time.Since(p.lastRun) < 5*time.Minute {
+		return nil
+	}
+	p.lastRun = time.Now()
+	rows, err := p.h.pool.Query(ctx, `SELECT id FROM tenants`)
+	if err != nil {
+		return err
+	}
+	var tenants []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		tenants = append(tenants, id)
+	}
+	rows.Close()
+	for _, tid := range tenants {
+		if err := p.pollTenant(ctx, tid); err != nil && ctx.Err() != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type openShipment struct {
+	carrier, tracking string
+	status            Status
+	updated           time.Time
+}
+
+func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
+	var due []openShipment
+	err := db.WithTenantTx(ctx, p.h.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT carrier, tracking_number, status, updated_at FROM carrier_shipments
+			WHERE tenant_id = $1 AND status NOT IN ('delivered', 'returned', 'cancelled', 'lost_or_damaged') ORDER BY updated_at LIMIT 200`, tid)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var s openShipment
+			var st string
+			if err := rows.Scan(&s.carrier, &s.tracking, &st, &s.updated); err != nil {
+				return err
+			}
+			s.status = Status(st)
+			if wait, ok := NextPoll(s.status); ok && time.Since(s.updated) >= wait {
+				due = append(due, s)
+			}
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return err
+	}
+	for _, s := range due {
+		c, cr, env, err := p.h.creds(ctx, tid, s.carrier)
+		if c == nil || err != nil {
+			continue
+		}
+		callCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		sh, err := c.Get(callCtx, cr, env, s.tracking)
+		cancel()
+		if err != nil {
+			p.h.markIfReconnect(ctx, tid, c.ID(), env, err)
+			continue
+		}
+		ev := Event{At: time.Now().UTC(), Status: sh.Status}
+		if sh.Status == s.status || sh.Status == Unknown {
+			// Nothing new: only move the next ask forward.
+			_ = db.WithTenantTx(ctx, p.h.pool, tid, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, `UPDATE carrier_shipments SET updated_at = NOW() WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3`, tid, s.carrier, s.tracking)
+				return err
+			})
+			continue
+		}
+		var collected = &sh.COD
+		if sh.Status != Delivered || sh.COD == 0 {
+			collected = nil
+		}
+		_ = p.h.recordEvent(ctx, tid, s.carrier, s.tracking, ev, collected)
+	}
+	return nil
+}

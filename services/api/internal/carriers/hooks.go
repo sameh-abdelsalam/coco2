@@ -1,0 +1,126 @@
+package carriers
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/money"
+)
+
+// HookParser is a company that pushes status changes. It returns the tracking number, the event
+// and, when the push carries it, the cash collected (only on delivery).
+type HookParser interface {
+	ParseHook(raw []byte) (tracking string, ev Event, collected *money.Piasters, err error)
+}
+
+// Hook is where a company pushes a store's status changes, and the secret it sends back with each.
+type Hook struct {
+	URL    string
+	Secret string
+}
+
+// SetHooks turns on pushed status changes: publicURL is the API's public origin.
+func (h *Handler) SetHooks(publicURL, appSecret string) {
+	h.publicURL, h.appSecret = strings.TrimRight(publicURL, "/"), appSecret
+}
+
+// hookFor is a store's push address and secret for one company. The secret is derived from the
+// application secret, so nothing is stored and a store's secret opens no other store.
+func (h *Handler) hookFor(tid uuid.UUID, carrier string) (Hook, bool) {
+	if h.publicURL == "" || h.appSecret == "" {
+		return Hook{}, false
+	}
+	m := hmac.New(sha256.New, []byte(h.appSecret))
+	m.Write([]byte("carrier-hook|" + carrier + "|" + tid.String()))
+	return Hook{URL: h.publicURL + "/api/v1/carrier-hooks/" + carrier + "/" + tid.String(), Secret: hex.EncodeToString(m.Sum(nil))}, true
+}
+
+// PublicRoutes are reached by the companies themselves, with no session.
+func (h *Handler) PublicRoutes(r chi.Router) {
+	r.Post("/carrier-hooks/{carrier}/{tenant}", h.receiveHook)
+}
+
+// receiveHook checks the store's secret in constant time, reads the raw body before any parsing,
+// and records the status. A duplicate push changes nothing; the company always gets a fast answer.
+func (h *Handler) receiveHook(w http.ResponseWriter, r *http.Request) {
+	carrier := chi.URLParam(r, "carrier")
+	tid, err := uuid.Parse(chi.URLParam(r, "tenant"))
+	c, ok := h.reg.Get(carrier)
+	parser, canParse := c.(HookParser)
+	if err != nil || !ok || !canParse {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	hook, on := h.hookFor(tid, carrier)
+	got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !on || !hmac.Equal([]byte(got), []byte(hook.Secret)) {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	raw, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	tracking, ev, collected, err := parser.ParseHook(raw)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if err := h.recordEvent(r.Context(), tid, carrier, tracking, ev, collected); err != nil {
+		slog.Error("carrier hook not recorded", "carrier", carrier, "error", err)
+		w.WriteHeader(http.StatusInternalServerError) // the company sends it again
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
+// recordEvent stores a status change once (same status and same attempt count = duplicate), keeps
+// the history, and records the cash collected on delivery. The cash counts as remitted only when
+// the company's statement says so, never here.
+func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, tracking string, ev Event, collected *money.Piasters) error {
+	return db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		var id uuid.UUID
+		var status string
+		var attempts int
+		var events []byte
+		err := tx.QueryRow(ctx, `SELECT id, status, attempts, events FROM carrier_shipments WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3 FOR UPDATE`,
+			tid, carrier, tracking).Scan(&id, &status, &attempts, &events)
+		if err == pgx.ErrNoRows {
+			return nil // a shipment created outside koko: nothing to update
+		}
+		if err != nil {
+			return err
+		}
+		if ev.Status == Unknown || (Status(status) == ev.Status && ev.Attempts <= attempts) {
+			return nil
+		}
+		var list []Event
+		_ = json.Unmarshal(events, &list)
+		list = append(list, ev)
+		all, _ := json.Marshal(list)
+		if ev.Attempts < attempts {
+			ev.Attempts = attempts
+		}
+		if _, err := tx.Exec(ctx, `UPDATE carrier_shipments SET status = $2, attempts = $3, exception_reason = NULLIF($4, ''), events = $5, updated_at = NOW() WHERE id = $1`,
+			id, string(ev.Status), ev.Attempts, ev.Reason, all); err != nil {
+			return err
+		}
+		if ev.Status == Delivered && collected != nil {
+			_, err = tx.Exec(ctx, `UPDATE cod_receivables SET collected_piasters = $2, collected_at = NOW(), status = 'collected' WHERE shipment_id = $1 AND status = 'expected'`, id, int64(*collected))
+		}
+		return err
+	})
+}

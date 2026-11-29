@@ -133,6 +133,9 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 	}
 	sr := ShipmentRequest{OrderNumber: o.Number, ReceiverName: o.Name, ReceiverPhone: o.Phone, Governorate: o.Governorate, City: o.Governorate,
 		Address: strings.Trim(strings.TrimSpace(o.Area+"، "+o.Address), "، "), Items: o.Items, COD: o.COD, Notes: o.Notes, Description: o.Number}
+	if hook, ok := h.hookFor(tid, c.ID()); ok {
+		sr.Hook = hook
+	}
 	if res, ok := c.(Resolver); ok {
 		sr.City, sr.Zone, sr.District, err = res.Resolve(ctx, cr, o.Governorate, o.Area)
 		if err != nil {

@@ -1,0 +1,58 @@
+package carriers
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+)
+
+func TestHookSecretsAndRefusals(t *testing.T) {
+	h := NewHandler(nil, NewRegistry(newStub("hooky", true)), nil)
+	h.SetHooks("https://dashboard.example.com/", "0123456789abcdef0123456789abcdef")
+	a, b := uuid.New(), uuid.New()
+	ha, ok := h.hookFor(a, "hooky")
+	hb, _ := h.hookFor(b, "hooky")
+	if !ok || ha.Secret == hb.Secret || !strings.HasPrefix(ha.URL, "https://dashboard.example.com/api/v1/carrier-hooks/hooky/") {
+		t.Fatalf("hooks = %+v %+v", ha, hb)
+	}
+	r := chi.NewRouter()
+	h.PublicRoutes(r)
+	send := func(path, auth string) int {
+		req := httptest.NewRequest("POST", path, strings.NewReader(`{}`))
+		req.Header.Set("Authorization", auth)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	// The stub cannot parse pushes, an unknown company is not found, and another store's secret is refused.
+	if c := send("/carrier-hooks/hooky/"+a.String(), "Bearer "+ha.Secret); c != http.StatusNotFound {
+		t.Fatalf("company without pushes = %d", c)
+	}
+	if c := send("/carrier-hooks/nope/"+a.String(), "x"); c != http.StatusNotFound {
+		t.Fatalf("unknown company = %d", c)
+	}
+	h2 := NewHandler(nil, NewRegistry(&pushStub{newStub("pushy", true)}), nil)
+	h2.SetHooks("https://d.example.com", "0123456789abcdef0123456789abcdef")
+	r2 := chi.NewRouter()
+	h2.PublicRoutes(r2)
+	hp, _ := h2.hookFor(a, "pushy")
+	hpOther, _ := h2.hookFor(b, "pushy")
+	req := httptest.NewRequest("POST", "/carrier-hooks/pushy/"+a.String(), strings.NewReader(`{}`))
+	req.Header.Set("Authorization", "Bearer "+hpOther.Secret)
+	rec := httptest.NewRecorder()
+	r2.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized || hp.Secret == hpOther.Secret {
+		t.Fatalf("another store's secret = %d", rec.Code)
+	}
+	req = httptest.NewRequest("POST", "/carrier-hooks/pushy/"+a.String(), strings.NewReader(`not json`))
+	req.Header.Set("Authorization", "Bearer "+hp.Secret)
+	rec = httptest.NewRecorder()
+	r2.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad body with the right secret = %d", rec.Code)
+	}
+}

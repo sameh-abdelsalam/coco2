@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"koko/services/api/internal/carriers"
+	"koko/services/api/internal/platform/money"
 )
 
 const prodBase = "https://app.bosta.co/api/v2"
@@ -163,6 +164,11 @@ func (a *Adapter) Create(ctx context.Context, c carriers.Credentials, _ string, 
 		"specs":                   map[string]any{"packageDetails": map[string]any{"itemsCount": r.Items, "description": r.Description}},
 		"allowToOpenPackage":      false, // opening needs delivery images ([VERIFY] before offering it)
 	}
+	if r.Hook.URL != "" {
+		// The create body takes a push address and the Authorization header Bosta sends with each push.
+		body["webhookUrl"] = r.Hook.URL
+		body["webhookCustomHeaders"] = map[string]any{"Authorization": "Bearer " + r.Hook.Secret}
+	}
 	var out struct {
 		Data delivery `json:"data"`
 	}
@@ -301,4 +307,19 @@ func (a *Adapter) Resolve(ctx context.Context, c carriers.Credentials, governora
 		}
 	}
 	return "", "", "", fmt.Errorf("%w: لم تُعرف منطقة «%s» لدى بوسطة. اكتب المنطقة كما تكتبها بوسطة", carriers.ErrRejected, area)
+}
+
+// ParseHook reads a Bosta push for the carriers hook receiver; cod comes only on delivery.
+func (a *Adapter) ParseHook(raw []byte) (string, carriers.Event, *money.Piasters, error) {
+	tracking, ev, err := ParseWebhook(raw)
+	if err != nil {
+		return "", ev, nil, err
+	}
+	var w Webhook
+	_ = json.Unmarshal(raw, &w)
+	if w.COD != nil && ev.Status == carriers.Delivered {
+		p := carriers.Piasters(*w.COD)
+		return tracking, ev, &p, nil
+	}
+	return tracking, ev, nil, nil
 }

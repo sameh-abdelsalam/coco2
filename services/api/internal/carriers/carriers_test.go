@@ -156,3 +156,13 @@ func TestMatchStatementAndCSV(t *testing.T) {
 	}
 	var _ money.Piasters = matched[0].Remitted
 }
+
+// pushStub is a stub company that parses pushes.
+type pushStub struct{ *stub }
+
+func (p *pushStub) ParseHook(raw []byte) (string, Event, *money.Piasters, error) {
+	if !json.Valid(raw) || string(raw) == "{}" {
+		return "", Event{}, nil, ErrRejected
+	}
+	return "T-1", Event{Status: Delivered}, nil, nil
+}

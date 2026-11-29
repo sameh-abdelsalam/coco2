@@ -1,6 +1,8 @@
 package main
 
 import (
+	"koko/services/api/internal/carriers"
+	"koko/services/api/internal/carriers/bosta"
 	"context"
 	"koko/services/api/internal/ads"
 	"net"
@@ -67,6 +69,13 @@ func main() {
 	shop := storefront.NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), ordersStore)
 	adsWorker := ads.NewWorker(pool, ads.NewSender())
 	hooksWorker := webhooks.NewWorker(pool)
+	// Shipping companies: ask about open shipments (fallback for pushes, and companies without them).
+	carrierSealer, err := carriers.NewSealer(cfg.AppSecret)
+	if err != nil {
+		log.Error("carriers setup failed", "error", err)
+		os.Exit(1)
+	}
+	carrierPoller := carriers.NewPoller(carriers.NewHandler(pool, carriers.NewRegistry(bosta.New()), carriers.NewStore(pool, carrierSealer)))
 	// Custom domains: DNS checks, Let's Encrypt certificates and renewals, and the certificate files
 	// nginx reads by name, once a minute.
 	domainStore, err := domains.NewStore(pool, cfg.AppSecret)
@@ -96,6 +105,9 @@ func main() {
 			// Webhooks out: send the queued deliveries, signed, with retries.
 			if err := hooksWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
 				log.Error("webhooks", "err", err)
+			}
+			if err := carrierPoller.RunOnce(ctx); err != nil && ctx.Err() == nil {
+				log.Error("carrier polling", "err", err)
 			}
 			if time.Since(lastCartSweep) >= time.Minute {
 				lastCartSweep = time.Now()

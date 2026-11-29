@@ -23,7 +23,9 @@ type Handler struct {
 	pool  *pgxpool.Pool
 	reg   *Registry
 	store  *Store
-	orders OrderSource
+	orders    OrderSource
+	publicURL string
+	appSecret string
 }
 
 func NewHandler(pool *pgxpool.Pool, reg *Registry, store *Store) *Handler {

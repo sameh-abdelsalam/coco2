@@ -80,6 +80,7 @@ type ShipmentRequest struct {
 	COD           money.Piasters
 	Notes         string
 	AllowOpen     bool
+	Hook          Hook // where the company pushes status changes, when it can
 }
 
 // Quote is a company's price for a shipment.

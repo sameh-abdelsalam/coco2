@@ -112,3 +112,11 @@ courier test account from the owner; without one, the step is built from the doc
   (only where the company allows). The ship dialog shows «إنشاء شحنة في <الشركة>», fills the
   tracking number and prints the company's waybill (`printPdf` in lib/print). Next: webhook
   receiver + poller (status sync), then ShipBlu.
+- 2026-11-29: Bosta part 2 merged as #60. Status sync in one PR: each store gets its own push
+  address `POST /api/v1/carrier-hooks/{carrier}/{tenant}` and secret (HMAC of the app secret, never
+  stored), sent to Bosta in the create body (`webhookUrl`, `webhookCustomHeaders.Authorization`);
+  the receiver checks the secret in constant time, reads the raw body, skips duplicates, keeps the
+  history and attempts, records cash collected on delivery (remitted only by a statement).
+  `carriers.Poller` in koko-worker asks about open shipments (30 min, 15 for failed attempts,
+  returns and holds; never finished ones). Tests: TestHookSecretsAndRefusals. Next: shipment status
+  on the order page, then ShipBlu (REF 2.2).

@@ -149,6 +149,7 @@ func main() {
 	}
 	// Bosta is shown to merchants for the owner's live trial (owner, 2026-11-29).
 	carriersHandler := carriers.NewHandler(pool, carriers.NewRegistry(bosta.New()), carriers.NewStore(pool, carrierSealer))
+	carriersHandler.SetHooks(cfg.PublicURL, cfg.AppSecret)
 	carriersHandler.SetOrders(func(ctx context.Context, tid uuid.UUID, id string) (carriers.ShipOrder, error) {
 		o, err := ordersStore.Get(ctx, tid, id)
 		if err != nil {
@@ -221,6 +222,7 @@ func main() {
 		r.Post("/auth/signup/verify", authHandler.SignupVerify)
 		r.Post("/auth/password/start", authHandler.PasswordStart)
 		r.Post("/auth/password/reset", authHandler.PasswordReset)
+		carriersHandler.PublicRoutes(r) // status pushes from shipping companies (secret per store)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
 		// The platform store opens a store from its link name (kokoorders.online/store/<slug>).
