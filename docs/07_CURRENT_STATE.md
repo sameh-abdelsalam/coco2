@@ -451,31 +451,25 @@ printing for every paper size. Done on 2026-11-29 and live: the dashboard in pro
 orders from the server page by page (#32, #33), floating save buttons (#31, #34), one table look
 with 30 rows and bordered details tables.
 
-The owner's order (2026-11-28): finish the big lists, then shipping methods, then the home page and
-reports, then the notifications center, low-stock limit and stock movement log. Order assignment
-to team members stays postponed.
+Done on 2026-11-29 (owner: everything except the themes and the plugins, PRs #39 to #48): shipping
+methods the merchant adds with one method per governorate, customer tiers, 301 moves to a custom
+domain, store SEO, store speed, the home page and reports on server figures, the financial report,
+the notifications center, the stock movement log and the low-stock limit, koko.js, the OpenAPI
+file, the developer guide, webhooks out and the MCP server for the merchant's own AI tool.
 
-1. Big lists from the server, step 4: customers and abandoned carts paged, searched and counted on
-   the server (`plans/handoffs/PLAN_server_pages_2026-11-29.md`).
-2. Custom domains: the `koko-domains` nginx site is applied; a real domain trial waits for a domain the
-   owner points at the server.
-3. Shipping methods the merchant adds: `plans/handoffs/PLAN_shipping_carriers_2026-11-28.md` (owner,
-   2026-11-28): delete the linked company cards (Bosta, Aramex, Mylerz), any number of shipping companies,
-   couriers kept and checked end to end, one shipping method per governorate, the store priced per
-   governorate. Starts after the big lists. Carrier billing (five ways to pay a
-   company, the account and its movements) is already live (PRs #26, #27).
-4. Home page on real data in the same layout, then reports counted on the server (also lets
-   Settings > التتبع stop reading every order): `plans/handoffs/PLAN_dashboard_cleanup_2026-11-28.md`, step 10.
-5. koko's own store themes (owner, 2026-11-28): the 144 bought themes were dropped. A few free themes made
-   by koko with the quality of the current store (the owner said up to 5), plus the paid custom design by
-   the koko team. Not decided yet: how many to start with and whether they are built in React or Liquid
-   (the Liquid themes core stays for the AI tools, S3c).
-6. Remaining storefront phases: developer guide, `koko.js`, webhooks, WooCommerce and
-   Shopify plugins, the AI tools' MCP server: `plans/handoffs/PLAN_storefront_2026-11-26.md` (S3c, S6
-   to S8, then S0).
-7. Owner trials: ad tracking with a merchant's real platform keys, printing on real thermal and
-   office printers (scan the barcode and QR), cart recovery messages on a linked WhatsApp number.
-8. Before real customers: off-server backups with a tested restore and monitoring with alerts (S0).
+Left, in this order:
+
+1. Server step (needs the owner's go): apply the nginx part of `deploy/server-setup.sh` (the new
+   `koko` and `koko-domains` sites). Until then the 301 moves, robots.txt and the sitemaps are
+   deployed but nginx does not send their requests to the API; the store works as before.
+2. Before real customers: off-server backups with a tested restore and monitoring with alerts (S0).
+3. Owner trials: a real custom domain, ad tracking with a merchant's real keys, printing on real
+   printers, confirmation and cart recovery on a linked WhatsApp number, koko Pay on a phone, the
+   store on a real 4G phone (goal under 2.5 s), an AI tool connected through MCP.
+4. MCP: a draft with a preview link and a version history (today a save publishes at once).
+5. Settings > التتبع still reads the orders while it is open; move its figures to the reports API.
+6. Postponed by the owner: koko's own store themes (up to 5, React or Liquid not decided), the
+   WooCommerce and Shopify plugins (S8), order assignment to team members.
 
 Real-device trials (a linked WhatsApp number, koko Pay on a phone) are done by the owner as features
 land; problems found are reported and fixed then (owner, 2026-11-27).

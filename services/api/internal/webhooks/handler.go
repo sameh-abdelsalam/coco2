@@ -93,7 +93,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := CheckURL(req.URL); err != nil {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "العنوان غير صالح.", map[string]string{"url": "اكتب عنوانًا يبدأ بـ https على خادمك (لا يُقبل عنوان محلي أو شبكة خاصة)."})
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "العنوان غير صالح.", map[string]string{"url": "اكتب عنوان https على خادمك (لا يُقبل عنوان محلي أو شبكة خاصة)."})
 		return
 	}
 	for _, e := range req.Events {

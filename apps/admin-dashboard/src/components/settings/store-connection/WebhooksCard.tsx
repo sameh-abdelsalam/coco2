@@ -138,7 +138,7 @@ export function WebhooksCard() {
             />
           )}
           <div className="space-y-2 rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
-            <Field label="عنوان جديد" hint="يبدأ بـ https، على خادمك أو خدمتك (لا يُقبل عنوان محلي).">
+            <Field label="عنوان جديد" hint="عنوان https على خادمك أو خدمتك (لا يُقبل عنوان محلي).">
               <input value={url} onChange={(e) => (setUrl(e.target.value), setError(''))} dir="ltr" placeholder="https://example.com/koko/webhook" className={cn(inputCls, 'text-left')} />
             </Field>
             <div className="flex flex-wrap items-center gap-1.5">

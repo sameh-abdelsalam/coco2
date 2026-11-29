@@ -41,7 +41,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
         <td className="py-2 px-1.5 align-middle">
           <ProductThumb src={p.image} alt={p.name} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{p.name}<RecordNo number={p.number} /></td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{p.name}<RecordNo number={p.number} />{p.status === 'draft' && <span className="block text-[10px] text-amber-700" title="المسودة لا تظهر للعملاء في المتجر">مسودة، غير منشور</span>}</td>
         <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#555555] whitespace-nowrap">{p.code}</td>
         <td className="py-3 px-1.5 align-middle text-[#333333]">{p.category}</td>
         <td className="py-3 px-1.5 align-middle whitespace-nowrap"><PriceCell p={p} /></td>

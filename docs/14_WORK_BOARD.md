@@ -13,22 +13,17 @@ Rules:
 - When a task is done: move it to "Done" with what changed, how it was checked, and which docs were
   updated. Facts about the product go in `docs/07_CURRENT_STATE.md` and `docs/BACKEND_PROGRESS_LOG.md`,
   not here.
-- Plans in progress, in the owner's order (2026-11-28): `PLAN_server_pages_2026-11-29.md` (step 4 left),
-  `PLAN_dashboard_cleanup_2026-11-28.md` (step 10, home page and reports, last), then
-  `PLAN_shipping_carriers_2026-11-28.md`, then `PLAN_storefront_2026-11-26.md`. Finished plans and
-  handoffs are deleted; they are in git history.
+- Plans in progress: `PLAN_storefront_2026-11-26.md` (left: themes and plugins, postponed by the owner; S0). Finished plans and handoffs are deleted; they are in git history.
 
 ## In progress
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code | Owner's list of 2026-11-29: shipping methods, customer tiers, custom domain 301, store SEO, WebP, store speed, home and reports, notifications and stock, storefront phases, full review | `components/shipping`, `components/payments`, `internal/integrations`, `internal/storefront`, `internal/customers`, then the rest as each starts | 2026-11-29 | Shipping first (`feat/shipping-carriers`) |
+| (free) | | | | |
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 
-- Shipping methods the merchant adds: `plans/handoffs/PLAN_shipping_carriers_2026-11-28.md` (on `main`), after the dashboard cleanup work is merged.
-- Stores: koko's own themes (bought themes dropped, see `07_CURRENT_STATE.md` section 9), then the remaining phases of `plans/handoffs/PLAN_storefront_2026-11-26.md`.
-- Cart recovery message settings on the API (`recoverySettingsStore`, lost on refresh today).
+- The list in `07_CURRENT_STATE.md` section 9 ("Left, in this order").
 
 Finished plans on this board (WhatsApp link screen, WhatsApp messages and poll, storefront S1 to S3) are
 recorded in `07_CURRENT_STATE.md` and `BACKEND_PROGRESS_LOG.md`.
@@ -37,6 +32,7 @@ recorded in `07_CURRENT_STATE.md` and `BACKEND_PROGRESS_LOG.md`.
 
 | Who | Task | Result | Checked by |
 | --- | --- | --- | --- |
+| Claude Code | Owner's list of 2026-11-29 | PRs #39 to #48: shipping methods, customer tiers, 301 moves, store SEO and speed, home page and reports, financial report, notifications and stock log, koko.js, OpenAPI, developer guide, webhooks, MCP; review fixes | Go tests on local PostgreSQL (30 packages), dashboard and store builds, oxlint (0 errors), CI, deploy |
 | Claude Code | Dashboard no longer loads every order (2026-11-29) | PRs #32, #33: server filters, flags, counters and search for orders (migration `0033`), the orders page and every other screen ask the server for what they show, customer totals from the server; every table in `TABLE_CARD` with 30 rows; every details block a bordered `DetailsTable`; quiet test runner `tools/test-quiet.sh` | Go tests on local PostgreSQL, dashboard tsc and build, CI, deploy |
 | Claude Code | Dashboard in production only (2026-11-28) | PR #30: no sample data, real filters, blocked customers, CSV import, custom domains (`koko-domains` nginx site applied on the server) | Go tests, tsc and build, CI, deploy |
 | Claude Code (side session) | Floating save buttons (2026-11-29) | PRs #31, #34: `FormActions` floats at the bottom of the screen with its own space at the end of the page; honest empty table texts (`EmptyTableRow`); the orders list opens on its last answer | Dashboard tsc and build, CI, deploy |

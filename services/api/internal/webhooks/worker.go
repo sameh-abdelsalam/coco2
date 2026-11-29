@@ -131,7 +131,7 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 // Send makes one signed call; a 2xx answer is a success.
 func (w *Worker) send(ctx context.Context, d due, now time.Time) (int, error) {
 	if err := w.checkURL(d.url); err != nil {
-		return 0, errors.New("العنوان غير مسموح: يجب أن يبدأ بـ https وأن يكون على الإنترنت")
+		return 0, errors.New("العنوان غير مسموح: يجب أن يكون عنوان https على الإنترنت")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.url, bytes.NewReader(d.payload))
 	if err != nil {
