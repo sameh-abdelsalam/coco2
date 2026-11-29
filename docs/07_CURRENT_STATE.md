@@ -387,6 +387,9 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   merchant's real platform keys yet; the event log shows each platform's real answer. The weekly
   report card and the home page ad and shipping sub-tabs still show figures from the dashboard data.
 - Custom domains (built 2026-11-28) need the server step in `deploy/server-setup.sh` (the `koko-domains` nginx site and the certs folder) and a first trial with a real domain.
+  Old addresses move (2026-11-29): once a domain is active, every `kokoorders.online/store/<slug>/...` page answers a
+  permanent 301 to the same page on the domain (`internal/domains/gate.go`, nginx `@store_page`), so a store keeps its
+  Google ranking when it moves.
 - The products table does not show draft or published.
 - Themes core (2026-11-28, `internal/themes`): the theme contract (every identifier, served at
   `/api/v1/themes/spec`), Liquid rendered on the server (open-source `osteele/liquid`, with the

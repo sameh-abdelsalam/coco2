@@ -174,6 +174,7 @@ func main() {
 	payPage.PageRoute(r) // the customer's payment page, no login
 	// Let's Encrypt's check for a store's own domain (nginx sends it here from every domain).
 	domainsHandler.ChallengeRoute(r)
+	domainsHandler.GateRoute(r) // old store addresses move to the store's own domain (301)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		payPage.Routes(r)

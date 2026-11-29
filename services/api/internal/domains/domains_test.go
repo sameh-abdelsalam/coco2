@@ -47,3 +47,22 @@ func TestNextCheck(t *testing.T) {
 		t.Fatalf("backoff: %v %v %v", nextCheck(0), nextCheck(1), nextCheck(20))
 	}
 }
+
+// An old store address moves to the same page on the store's own domain.
+func TestRedirectTarget(t *testing.T) {
+	cases := []struct{ uri, domain, want string }{
+		{"/store/hala/", "hala.com", "https://hala.com/"},
+		{"/store/hala", "hala.com", "https://hala.com/"},
+		{"/store/hala/products/12?ref=fb", "hala.com", "https://hala.com/products/12?ref=fb"},
+		{"/store/hala/products/12", "", ""},
+		{"/other/hala", "hala.com", ""},
+	}
+	for _, c := range cases {
+		if got := RedirectTarget(c.uri, c.domain); got != c.want {
+			t.Errorf("RedirectTarget(%q, %q) = %q, want %q", c.uri, c.domain, got, c.want)
+		}
+	}
+	if slugOf("/store/hala/products?x=1") != "hala" || slugOf("/store/hala?x=1") != "hala" {
+		t.Error("slugOf")
+	}
+}

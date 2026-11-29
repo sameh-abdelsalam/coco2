@@ -198,7 +198,18 @@ server {
     include /etc/nginx/snippets/koko-api.conf;
     root /var/www/koko/web;
     location ^~ /store/assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/koko-headers.conf; }
-    location ^~ /store/ { try_files $uri /store/index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+    # Store pages ask the API first (internal/domains/gate.go): a store with an active domain answers a
+    # permanent 301 to the same page on its domain (keeps its Google ranking); others get index.html.
+    location ^~ /store/ { try_files $uri @store_page; include /etc/nginx/snippets/koko-headers.conf; }
+    location @store_page {
+        rewrite ^ /store-gate break;
+        proxy_pass http://koko_api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Original-URI $request_uri;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+    }
+    location = /_koko_store_index { internal; default_type text/html; alias /var/www/koko/web/store/index.html; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
     location = / { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
     location / { return 404; }
 }

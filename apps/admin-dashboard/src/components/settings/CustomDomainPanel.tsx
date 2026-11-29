@@ -92,7 +92,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
           {domain.message && <p className="text-[#555555] leading-relaxed">{domain.message}</p>}
           {domain.status === 'active' ? (
             <p className="text-[#555555]">
-              متجرك يفتح الآن على https://{domain.domain}. تُجدَّد شهادة الأمان تلقائيًا{domain.certExpiresAt ? `، وتنتهي الحالية في ${when(domain.certExpiresAt)}` : ''}.
+              متجرك يفتح الآن على https://{domain.domain}. تُجدَّد شهادة الأمان تلقائيًا{domain.certExpiresAt ? `، وتنتهي الحالية في ${when(domain.certExpiresAt)}` : ''}. كل روابط المتجر القديمة تنتقل تلقائيًا إلى نفس الصفحة على النطاق الجديد بتحويل دائم (301)، فيحتفظ المتجر بترتيبه في جوجل.
             </p>
           ) : (
             <>
@@ -113,7 +113,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
                 ))}
               </div>
               <p className="text-[11px] text-[#737373]">
-                يُفحص السجل تلقائيًا كل دقائق، وبعد ظهوره تُصدر شهادة الأمان وحدها. آخر فحص: {when(domain.checkedAt) || 'لم يتم بعد'}. يبقى رابط المتجر الأساسي يعمل دائمًا.
+                يُفحص السجل تلقائيًا كل دقائق، وبعد ظهوره تُصدر شهادة الأمان وحدها. آخر فحص: {when(domain.checkedAt) || 'لم يتم بعد'}. يبقى رابط المتجر الأساسي يعمل حتى يعمل النطاق، ثم تنتقل روابطه القديمة إلى النطاق بتحويل دائم يحفظ ترتيب المتجر في جوجل.
               </p>
             </>
           )}
@@ -132,7 +132,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
         open={confirmRemove}
         destructive
         title="فصل النطاق عن المتجر"
-        description={<>لن يفتح المتجر على {domain?.domain} بعد الآن، ويبقى رابط المتجر الأساسي يعمل.</>}
+        description={<>لن يفتح المتجر على {domain?.domain} بعد الآن، ويعود رابط المتجر الأساسي ليفتح المتجر مباشرة دون تحويل.</>}
         confirmLabel="فصل النطاق"
         onConfirm={async () => {
           const failed = await removeStoreDomain();
