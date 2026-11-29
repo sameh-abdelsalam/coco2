@@ -269,3 +269,24 @@ func newPayToken(tid uuid.UUID) (string, error) {
 	}
 	return base64.RawURLEncoding.EncodeToString(tid[:]) + base64.RawURLEncoding.EncodeToString(r), nil
 }
+
+// PayLinkOf returns the payment page address of an order that still waits for a transfer, so the
+// merchant can copy it and send it again (third live review, G-8: no link was shown anywhere).
+func (s *Store) PayLinkOf(ctx context.Context, tid uuid.UUID, orderID string) (string, error) {
+	var link string
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		o, err := loadOrder(ctx, tx, tid, orderID, false)
+		if err != nil {
+			return err
+		}
+		if o.Transfer == nil || o.Transfer.State == "matched" || MoneySummary(o).PrepaidMissing <= 0 {
+			return &StepError{Message: "لا ينتظر هذا الطلب تحويلًا، فلا يوجد له رابط دفع."}
+		}
+		link, err = payLink(ctx, tx, tid, orderID)
+		if err == nil && link == "" {
+			return &StepError{Message: "صفحة الدفع غير مفعّلة على هذا الخادم."}
+		}
+		return err
+	})
+	return link, err
+}

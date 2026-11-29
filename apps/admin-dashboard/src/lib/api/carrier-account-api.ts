@@ -52,10 +52,13 @@ export async function recordCarrierAccount(appId: string, action: AccountAction)
   if (typeof result === 'string') return result
   try {
     await api('POST', `/admin/integrations/${appId}/account`, action)
-    await Promise.all([loadIntegrations(), loadCarrierAccount(appId)])
-    return undefined
   } catch (e) {
     return errorMessage(e)
   }
+  // The movement is saved: the window closes at once and the balance reads again behind it. Before,
+  // it waited for both reads (and a failed read showed the saved movement as an error), so the
+  // dialog stayed open with its spinner (third live review, G-7).
+  void Promise.all([loadIntegrations(), loadCarrierAccount(appId)]).catch(() => undefined)
+  return undefined
 }
 

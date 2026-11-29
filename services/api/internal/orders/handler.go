@@ -29,6 +29,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/orders/bulk/status", h.BulkStatus)
 	r.Post("/orders/bulk/ship", h.BulkShip)
 	r.Post("/orders/{id}/transfer-reference", h.TransferReference)
+	r.Get("/orders/{id}/pay-link", h.PayLink)
 	r.Post("/orders/{id}/resend", h.Resend)
 	r.Get("/transfers/incoming", h.ListIncoming)
 	r.Post("/transfers/incoming", h.AddIncoming)
@@ -264,4 +265,14 @@ func (h *Handler) Resend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusCreated, map[string]any{"data": v, "message": "أُنشئ طلب إعادة الإرسال"})
+}
+
+// PayLink answers GET /admin/orders/{id}/pay-link with the order's payment page address.
+func (h *Handler) PayLink(w http.ResponseWriter, r *http.Request) {
+	link, err := h.store.PayLinkOf(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": map[string]string{"link": link}})
 }

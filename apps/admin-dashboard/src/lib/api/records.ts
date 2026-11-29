@@ -96,6 +96,9 @@ export function deleteRecords<T extends { id: string }>(r: RemoteResource<T>, id
     } finally {
       // Whatever was deleted before a failure is gone on the server too.
       await loadRecords(r);
+      // The sidebar and «تحتاج تدخّلك» counters and the open lists read again, so a delete never
+      // needs a page reload (third live review, G-7). Imported here to avoid a cycle with sync.ts.
+      void import('@/lib/api/sync').then((m) => m.refreshSideData());
     }
   });
 }

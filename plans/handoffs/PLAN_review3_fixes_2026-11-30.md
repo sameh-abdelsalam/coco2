@@ -135,3 +135,12 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   refused, cancelled, fully returned, lost or refunded (display only, the ledger is unchanged).
   Found: OR-10430 still has delivery status «جديد» although refusal RF-1004 was registered on it;
   check in step 20 with the exchange items. Next: step 18 (stale screens, bars on 500 px).
+- 2026-11-30: steps 16-17 merged as #92. Step 18 (G-7): the carrier balance dialog waited for two
+  reloads after a saved movement (and showed a failed reload as an error), so it stayed open with
+  its spinner; it now closes once saved and reads the balance behind it. Every delete now reads the
+  sidebar and «تحتاج تدخّلك» counters and the open lists again (`refreshSideData`). The floating
+  table bar's spacer follows the bar's real height, so on a narrow screen the pagination is not
+  under it. Step 19 (G-8): `GET /admin/orders/{id}/pay-link` gives the payment page of an order
+  waiting for a transfer (the link sent on WhatsApp), and the order's money panel has «نسخ رابط
+  الدفع» (test in `TestPaymentPage`). /pay/<order number> stays invalid on purpose: the code is
+  private. Next: step 20 (exchange variant picker, replacement label, OR-10430 status).

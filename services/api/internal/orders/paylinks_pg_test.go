@@ -36,6 +36,10 @@ func TestPaymentPage(t *testing.T) {
 	if len(token) != 8 || strings.ContainsAny(token, "01OIL") {
 		t.Fatalf("short code: %q", token)
 	}
+	// The dashboard copies the same link while the order waits (third live review, G-8).
+	if link, err := s.PayLinkOf(ctx, tid, o.ID); err != nil || !strings.HasSuffix(link, token) {
+		t.Fatalf("pay link for the dashboard: %q %v", link, err)
+	}
 	if _, err := s.PayInfoByToken(ctx, strings.ToLower(token)); err != nil {
 		t.Fatalf("small letters: %v", err)
 	}
@@ -57,6 +61,9 @@ func TestPaymentPage(t *testing.T) {
 	}
 	if info, _ = s.PayInfoByToken(ctx, token); info.State != "paid" {
 		t.Fatalf("after the receipt: %+v", info)
+	}
+	if _, err := s.PayLinkOf(ctx, tid, o.ID); err == nil {
+		t.Fatal("a paid order must have no pay link to copy")
 	}
 }
 

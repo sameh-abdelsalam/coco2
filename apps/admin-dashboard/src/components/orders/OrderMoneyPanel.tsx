@@ -1,4 +1,9 @@
-import { Search } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Link2, Search } from 'lucide-react';
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { api, errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
 import { AccordionFields, DetailsTable, NotAvailable, StatusNote } from '@/components/data-table';
 import { formatMoney } from '@/lib/money';
 import { MONEY_KIND_LABELS, moneySummary } from '@/lib/order-flow/ledger';
@@ -17,6 +22,37 @@ function planLabel(order: FullOrder, plan: keyof typeof PLAN_LABELS) {
 }
 const NOT_DELIVERED = ['delivery_refused', 'cancelled_before_ship', 'full_return', 'lost'];
 const noDoorCollection = (o: FullOrder) => NOT_DELIVERED.includes(o.deliveryStatus) || o.paymentStatus === 'refunded';
+
+/**
+ * Copies the order's payment page link (the one sent to the customer on WhatsApp), so the merchant
+ * can send it again by hand (third live review, G-8: no link was shown anywhere).
+ */
+function CopyPayLink({ orderId }: { orderId: string }) {
+  const { copy, isCopied } = useCopyToClipboard();
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const res = await api<{ data: { link: string } }>('GET', `/admin/orders/${orderId}/pay-link`);
+      copy(res.data.link);
+    } catch (e) {
+      notify.error('تعذّر نسخ رابط الدفع', { description: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void run()}
+      disabled={busy}
+      className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer disabled:opacity-60"
+    >
+      {busy ? <DotsSpinner /> : isCopied() ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Link2 className="w-3.5 h-3.5" />}
+      {isCopied() ? 'تم نسخ رابط الدفع' : 'نسخ رابط الدفع'}
+    </button>
+  );
+}
 
 const when = (iso: string) => new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -51,6 +87,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
           return <StatusNote tone="info" icon={Search} text={`أرسل العميل رقم العملية ${t.reference ?? ''}، ويجري فحص تحويل ${amount} عبر ${channel}.`} />;
         return <StatusNote tone="waiting" text={`في انتظار أن يحوّل العميل ${amount} عبر ${channel}. آخر موعد للتحويل الساعة ${deadline}، وبعده يصبح الطلب «فشل التحويل».`} />;
       })()}
+      {t && m.prepaidMissing > 0 && t.state !== 'matched' && <CopyPayLink orderId={order.id} />}
       {due > 0 && <p className="rounded-container bg-amber-50 text-amber-800 p-2 text-xs font-bold text-center">مستحق للعميل {formatMoney(due)}</p>}
       {!compact && (order.ledger ?? []).length > 0 && (
         <DetailsTable

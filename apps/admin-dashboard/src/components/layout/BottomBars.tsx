@@ -22,12 +22,22 @@ export const BottomBarsHost: React.FC = () => (
  */
 export const BottomBar: React.FC<{ spacer: string; children: React.ReactNode }> = ({ spacer, children }) => {
   const [host, setHost] = useState<HTMLElement | null>(null);
+  const [bar, setBar] = useState<HTMLDivElement | null>(null);
+  const [height, setHeight] = useState<number | null>(null);
   // The host is drawn after the page in the same commit, so it is looked up once mounted.
   useEffect(() => setHost(document.getElementById(HOST_ID)), []);
+  // On a narrow screen the bar wraps to more lines; the spacer follows its real height so the last
+  // content (the pagination) is never under it (third live review, G-7).
+  useEffect(() => {
+    if (!bar) return;
+    const ro = new ResizeObserver(() => setHeight(bar.offsetHeight));
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, [bar]);
   return (
     <>
-      <div aria-hidden="true" className={spacer} />
-      {host && createPortal(children, host)}
+      <div aria-hidden="true" className={spacer} style={height ? { height } : undefined} />
+      {host && createPortal(<div ref={setBar}>{children}</div>, host)}
     </>
   );
 };
