@@ -71,3 +71,12 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
 
 - 2026-11-30: plan written from the third review and the owner's answers. Step 0 done (tracking
   figures on the server, store link card). Next: step 1 (monitor false alarm on deploy).
+- 2026-11-30: step 0 merged as #79. Owner found the shipping company connect form empty: the API
+  sent `Capabilities` without JSON names; fixed in #80 (test `TestCapabilitiesJSONNames`).
+- 2026-11-30: step 1 merged as #81: request contexts end when shutdown starts, so the live-update
+  streams no longer hold a deploy restart for 10 s; `koko-monitor.sh` checks again after 30 s. The
+  monitor script still has to be copied to the server (owner's yes needed).
+- 2026-11-30: step 2 (H-1): the nginx log shows the failing «أضف للسلة» were 502s at 20:12:48-56 on
+  2026-11-29, exactly while a deploy restarted the API (the same 10 s as step 1). Fixed by #81; the
+  store client also sends GET and PATCH again (up to 3 tries) on 502-504, never a POST. Next: step 3
+  (wallet number on the success page).
