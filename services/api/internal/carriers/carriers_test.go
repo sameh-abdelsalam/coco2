@@ -1,0 +1,158 @@
+package carriers
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/platform/money"
+)
+
+// stub is a fake company: webhooks=true plays a webhook company, false a polling-only one.
+type stub struct {
+	id       string
+	webhooks bool
+	status   map[string]Status
+	picked   map[string]bool
+}
+
+func newStub(id string, webhooks bool) *stub {
+	return &stub{id: id, webhooks: webhooks, status: map[string]Status{}, picked: map[string]bool{}}
+}
+
+func (s *stub) ID() string   { return s.id }
+func (s *stub) Name() string { return s.id }
+func (s *stub) Capabilities() Capabilities {
+	return Capabilities{Webhooks: s.webhooks, Cancel: true, CancelNote: "قبل استلام المندوب فقط", Labels: true,
+		CredentialField: []Field{{Key: "apiKey", Label: "مفتاح الربط", Secret: true}}}
+}
+func (s *stub) Check(_ context.Context, c Credentials, _ string) error {
+	if c["apiKey"] != "good" {
+		return ErrReconnect
+	}
+	return nil
+}
+func (s *stub) Create(_ context.Context, _ Credentials, _ string, r ShipmentRequest) (Shipment, error) {
+	if r.ReceiverPhone == "" {
+		return Shipment{}, ErrRejected
+	}
+	t := "T-" + r.OrderNumber
+	s.status[t] = Created
+	raw, _ := json.Marshal(map[string]any{"tracking": t, "cod": float64(r.COD) / 100})
+	return Shipment{TrackingNumber: t, Status: Created, Raw: raw, COD: r.COD, Label: []byte("%PDF"), LabelFormat: "pdf"}, nil
+}
+func (s *stub) Get(_ context.Context, _ Credentials, _, t string) (Shipment, error) {
+	return Shipment{TrackingNumber: t, Status: s.status[t]}, nil
+}
+func (s *stub) Cancel(_ context.Context, _ Credentials, _, t string) error {
+	if s.picked[t] {
+		return ErrRejected
+	}
+	s.status[t] = Cancelled
+	return nil
+}
+func (s *stub) Label(context.Context, Credentials, string, []string) ([]byte, string, error) {
+	return []byte("%PDF"), "pdf", nil
+}
+func (s *stub) Quote(context.Context, Credentials, string, ShipmentRequest) (Quote, error) {
+	return Quote{Shipping: 5000, Estimated: !s.webhooks}, nil
+}
+
+func TestStubCarriersLifecycle(t *testing.T) {
+	ctx := context.Background()
+	reg := NewRegistry(newStub("hooky", true), newStub("polly", false))
+	if len(reg.All()) != 2 {
+		t.Fatal("registry")
+	}
+	for _, c := range reg.All() {
+		creds := Credentials{"apiKey": "good"}
+		if err := c.Check(ctx, Credentials{"apiKey": "bad"}, "test"); !errors.Is(err, ErrReconnect) {
+			t.Fatalf("%s bad creds = %v", c.ID(), err)
+		}
+		if _, err := c.Create(ctx, creds, "test", ShipmentRequest{OrderNumber: "OR-1"}); !errors.Is(err, ErrRejected) || Retryable(err) {
+			t.Fatalf("%s rejected create must not retry: %v", c.ID(), err)
+		}
+		sh, err := c.Create(ctx, creds, "test", ShipmentRequest{OrderNumber: "OR-1", ReceiverPhone: "01000000000", COD: Piasters(1250.5)})
+		if err != nil || sh.TrackingNumber == "" || sh.COD != 125050 || sh.LabelFormat != "pdf" || len(sh.Raw) == 0 {
+			t.Fatalf("%s create = %+v %v", c.ID(), sh, err)
+		}
+		if d, ok := NextPoll(sh.Status); !ok || d <= 0 {
+			t.Fatalf("%s open shipment must be polled", c.ID())
+		}
+		if err := c.Cancel(ctx, creds, "test", sh.TrackingNumber); err != nil {
+			t.Fatalf("%s cancel = %v", c.ID(), err)
+		}
+		got, _ := c.Get(ctx, creds, "test", sh.TrackingNumber)
+		if _, ok := NextPoll(got.Status); ok || got.Status != Cancelled {
+			t.Fatalf("%s cancelled must stop polling: %v", c.ID(), got.Status)
+		}
+	}
+}
+
+func TestStatusRules(t *testing.T) {
+	if len(AllStatuses) != 12 {
+		t.Fatalf("canonical statuses = %d, want 12", len(AllStatuses))
+	}
+	if RTO.Restocks() || !Returned.Restocks() {
+		t.Fatal("restock only on returned, never on rto started")
+	}
+	m := StatusMap{"DELIVERED": Delivered, "45": Delivered}
+	if m.Of(" delivered ") != Delivered || m.Of("45") != Delivered || m.Of("SOMETHING") != Unknown {
+		t.Fatal("status map")
+	}
+}
+
+func TestSealerBindsAndHides(t *testing.T) {
+	s, err := NewSealer("0123456789abcdef0123456789abcdef")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := uuid.New()
+	enc, err := s.Seal(tid, "bosta", "prod", Credentials{"apiKey": "super-secret-value"})
+	if err != nil || bytes.Contains(enc, []byte("super-secret-value")) {
+		t.Fatalf("sealed blob leaks the secret: %v", err)
+	}
+	c, err := s.Open(tid, "bosta", "prod", enc)
+	if err != nil || c["apiKey"] != "super-secret-value" {
+		t.Fatalf("open = %v %v", c, err)
+	}
+	if _, err := s.Open(tid, "bosta", "test", enc); err == nil {
+		t.Fatal("a blob must not open for another environment")
+	}
+	if _, err := s.Open(uuid.New(), "bosta", "prod", enc); err == nil {
+		t.Fatal("a blob must not open for another store")
+	}
+	// What the dashboard sees and what a log line prints never carry a credential value.
+	var logs bytes.Buffer
+	slog.New(slog.NewTextHandler(&logs, nil)).Info("connected", "connection", Connection{Carrier: "bosta", Environment: "prod", Status: "ok"})
+	out, _ := json.Marshal(Connection{Carrier: "bosta", Environment: "prod", Status: "ok"})
+	if strings.Contains(logs.String()+string(out), "super-secret-value") {
+		t.Fatal("credential value reached a log or an API answer")
+	}
+}
+
+func TestMatchStatementAndCSV(t *testing.T) {
+	csvText := string(rune(0xFEFF)) + "رقم الشحنة,المبلغ,الرسوم,المرجع\nT-1,975.00,25,R1\nT-2,400,0,R1\nT-9,10,0,R1\n"
+	lines, err := ParseStatementCSV(strings.NewReader(csvText))
+	if err != nil || len(lines) != 3 || lines[0].Amount != 97500 || lines[0].Fees != 2500 {
+		t.Fatalf("csv = %+v %v", lines, err)
+	}
+	open := []Receivable{{TrackingNumber: "T-1", Expected: 100000}, {TrackingNumber: "T-2", Expected: 50000}, {TrackingNumber: "T-3", Expected: 1000}}
+	matched, unknown := MatchStatement(open, lines)
+	if len(matched) != 2 || len(unknown) != 1 || unknown[0].TrackingNumber != "T-9" {
+		t.Fatalf("matched %+v unknown %+v", matched, unknown)
+	}
+	if matched[0].Status != "remitted" || matched[1].Status != "discrepancy" {
+		t.Fatalf("statuses = %s %s", matched[0].Status, matched[1].Status)
+	}
+	if _, err := ParseStatementCSV(strings.NewReader("a,b\n1,2\n")); err == nil {
+		t.Fatal("a file without the needed columns must be refused")
+	}
+	var _ money.Piasters = matched[0].Remitted
+}

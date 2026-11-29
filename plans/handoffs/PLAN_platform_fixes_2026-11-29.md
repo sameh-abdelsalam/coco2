@@ -82,3 +82,12 @@ courier test account from the owner; without one, the step is built from the doc
   longer promises an automatic report. Store images (G-1): products without a photo, a store theme
   matter, left with the theme work. 15: the domain field explains DNS, the certificate and the 301
   before saving (the DNS record and 301 note already showed after saving). Next: step 16.
+- 2026-11-29: steps 13-15 merged as #56. The review fixes (steps 1-15) are done.
+- 2026-11-29: step 16a (carrier core) in one PR: `internal/carriers` (Carrier interface, 12 canonical
+  statuses, `StatusMap`, `NextPoll`, `Retryable`, money to piasters at the boundary, `Registry`),
+  sealed credentials (`Sealer` AES-256-GCM bound to store+company+environment, `Store`), COD
+  statement CSV parsing and matching (`MatchStatement`, 2% discrepancy), migration 0039
+  (`merchant_carrier_credentials`, `carrier_shipments`, `cod_receivables`, RLS forced), tests with a
+  webhook stub and a polling stub. Next: 16b: HTTP routes (connect with health check, list,
+  disconnect, create shipment from an order, label, cancel per capability, CSV import),
+  `POST /webhooks/{carrier}` with raw body kept, poller in koko-worker, dashboard connect page.
