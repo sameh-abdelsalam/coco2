@@ -41,6 +41,7 @@ var Permissions = []Permission{
 	{"customers.manage", "العملاء", "إضافة العملاء وتعديلهم", "يضيف عميلًا ويعدّل بياناته."},
 	{"discounts.manage", "التسويق", "أكواد الخصم", "يرى أكواد الخصم ويضيفها ويعدلها."},
 	{"carts.view", "التسويق", "السلات المتروكة", "يرى السلات المتروكة ويحذفها."},
+	{"reports.view", "التقارير", "عرض التقارير والأرقام", "يرى أرقام الصفحة الرئيسية والتقارير: الطلبات والمبالغ ونسبة الاستلام وشركات الشحن."},
 	{"settings.manage", "الإعدادات", "الإعدادات وطرق الدفع والشحن", "يغيّر إعدادات المتجر ويثبّت طرق الدفع والشحن ويضبطها."},
 }
 
@@ -106,6 +107,8 @@ var rules = []rule{
 	ruleOf("POST", "/integrations"+idSeg+"/account", "settings.manage", "money.collections"),
 	ruleOf("POST", "/integrations(/.*)?", "settings.manage"),
 	ruleOf("PUT", "/integrations(/.*)?", "settings.manage"),
+	ruleOf("DELETE", "/integrations(/.*)?", "settings.manage"),
+	ruleOf("GET", "/reports(/.*)?", "reports.view"),
 	ruleOf("GET", "/collections(/.*)?", "money.collections"),
 	ruleOf("POST", "/collections(/.*)?", "money.collections"),
 	ruleOf("GET", "/(returns|damaged)(/.*)?", "returns.view", "returns.manage"),

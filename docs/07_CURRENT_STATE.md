@@ -396,6 +396,13 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
   product has "الظهور في جوجل" (`ProductSeoStep`: title, description, a preview of the result). Every
   store page sets its description, canonical address, link preview tags and structured data (Product
   with its offer and stock, BreadcrumbList, OnlineStore) in `apps/storefront/src/koko/seo.ts`.
+- Home page and reports (2026-11-29, `PLAN_dashboard_cleanup_2026-11-28.md` step 10): every figure is counted on the
+  server (`GET /admin/reports/overview`, `internal/reports`, permission `reports.view`) for a period chosen with
+  presets or the floating calendar: orders by result, delivery rate, sales of received orders, money
+  collected, cash with carriers and still to collect, WhatsApp and automatic confirmations, today's orders
+  and shipments, carriers, each day (CSV) and the best sellers. Sub-tabs: overview, التقارير, ad tracking
+  (the real event log), shipping (carriers table). The fake figures, the fake WhatsApp send window, the
+  fake waybill window and the fixed store name were deleted; buttons open the real screens.
 - Store speed (2026-11-29, goal: open in under 2.5 s on 4G): lists, carts, orders and gallery thumbnails
   load the 480 px image (`koko/images.ts` `thumb`) instead of the 1600 px one, images below the first
   screen load lazily, and the product pages are read side by side after the first. Every uploaded

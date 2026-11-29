@@ -40,6 +40,7 @@ import (
 	"koko/services/api/internal/platform/logger"
 	"koko/services/api/internal/platform/objectstore"
 	"koko/services/api/internal/platform/ratelimit"
+	"koko/services/api/internal/reports"
 	"koko/services/api/internal/returns"
 	"koko/services/api/internal/seo"
 	"koko/services/api/internal/settings"
@@ -108,6 +109,7 @@ func main() {
 	cartsHandler := carts.NewHandler(carts.NewStore(pool))
 	adsHandler := ads.NewHandler(ads.NewStore(pool))
 	attentionHandler := attention.NewHandler(attention.NewStore(pool)) // "تحتاج تدخّلك" counts per page
+	reportsHandler := reports.NewHandler(reports.NewStore(pool))       // home page and reports counted on the server
 	settingsStore := settings.NewStore(pool)
 	settingsHandler := settings.NewHandler(settingsStore)
 	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
@@ -232,6 +234,7 @@ func main() {
 				adsHandler.Routes(r) // ad tracking: events log, tests, performance, spend, links
 				themesHandler.Routes(r)
 				attentionHandler.Routes(r)
+				reportsHandler.Routes(r)
 				settingsHandler.Routes(r)
 				payDevicesHandler.Routes(r) // koko Pay phones: register, list, revoke (owner)
 				uploadsHandler.Routes(r)    // product and category images (catalog.manage)

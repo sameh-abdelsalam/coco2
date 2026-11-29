@@ -1,0 +1,90 @@
+import { useNavigate } from 'react-router-dom';
+import { ArrowUpRight, ClipboardCheck, PackageCheck, Truck } from 'lucide-react';
+import { SiWhatsapp } from 'react-icons/si';
+import type { Overview } from '@/lib/api/reports-api';
+import { formatMoney } from '@/lib/money';
+
+const pill = 'bg-[#F4FBF7] border border-[#C8C8C8] p-3.5 rounded-container';
+
+/**
+ * The two cards at the top of the home page: confirmation and shipping now (orders waiting for
+ * confirmation, the WhatsApp confirmation rate, shipped today) and the store's carriers. Every
+ * figure comes from the server; the buttons open the real screens.
+ */
+export function HomeHero({ o }: { o: Overview }) {
+  const navigate = useNavigate();
+  const waRate = o.whatsappSent ? Math.round((o.whatsappConfirmed / o.whatsappSent) * 100) : null;
+  const top = o.carriers.slice(0, 3);
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <section className="motion-enter lg:col-span-2 bg-white rounded-surface p-5 sm:p-6 border border-[#C8C8C8] shadow-xs flex flex-col justify-between gap-4">
+        <div>
+          <span className="inline-flex items-center gap-1.5 bg-[#EAF7F0] text-[#0B5E3B] border border-[#C8C8C8] px-3 py-1 rounded-badge text-xs">
+            <ClipboardCheck className="w-3.5 h-3.5" />
+            التأكيد والشحن
+          </span>
+          <h2 className="text-xl text-[#333333] mt-3">طلبات اليوم: {o.todayOrders}</h2>
+          <p className="text-xs text-[#555555] mt-1 leading-relaxed">
+            {o.autoConfirmed > 0 ? `${o.autoConfirmed} طلبًا تأكد تلقائيًا لعملاء موثوقين في هذه الفترة. ` : ''}
+            يُرسَل طلب التأكيد عبر واتساب تلقائيًا لكل طلب جديد، ويرد العميل برقم.
+          </p>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <div className={pill}>
+            <span className="text-[11px] text-[#555555] block">بانتظار التأكيد</span>
+            <span className="text-xl text-[#333333] mt-1 block">{o.new} طلب</span>
+          </div>
+          <div className={pill}>
+            <span className="text-[11px] text-[#555555] block">تأكيد عبر واتساب</span>
+            <span className="text-xl text-[#0B5E3B] mt-1 block">{waRate === null ? 'لم يُرسل بعد' : `${waRate}%`}</span>
+          </div>
+          <div className={pill}>
+            <span className="text-[11px] text-[#555555] block">شُحن اليوم</span>
+            <span className="text-xl text-[#333333] mt-1 block">{o.todayShipped} شحنة</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => navigate('/orders?tab=awaiting_confirmation')} className="motion-micro motion-press bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs px-4 py-2.5 rounded-control flex items-center gap-2 cursor-pointer">
+            <SiWhatsapp className="w-4 h-4" />
+            الطلبات بانتظار التأكيد
+          </button>
+          <button type="button" onClick={() => navigate('/orders?tab=processing')} className="motion-micro motion-press bg-white text-[#333333] border border-[#A8A8A8] text-xs px-4 py-2.5 rounded-control flex items-center gap-2 cursor-pointer">
+            <PackageCheck className="w-4 h-4 text-[#0F9D58]" />
+            تجهيز الطلبات وطباعة البوالص
+          </button>
+        </div>
+      </section>
+
+      <section className="motion-enter bg-white rounded-surface p-5 sm:p-6 border border-[#C8C8C8] shadow-xs flex flex-col justify-between gap-3">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-[#333333]">جهات الشحن</span>
+          <span className="w-8 h-8 rounded-icon bg-[#EAF7F0] flex items-center justify-center text-[#0F9D58]">
+            <Truck className="w-4 h-4" />
+          </span>
+        </div>
+        {top.length === 0 ? (
+          <p className="text-xs text-[#737373]">لم تُشحن طلبات في هذه الفترة بعد.</p>
+        ) : (
+          <div className="space-y-2">
+            {top.map((c) => (
+              <div key={c.carrier} className="flex items-center justify-between gap-2 p-2.5 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]">
+                <div className="min-w-0">
+                  <span className="block text-xs text-[#333333] truncate">{c.label}</span>
+                  <span className="block text-[10px] text-[#555555]">
+                    وصل {c.delivered}، رفض {c.refused}، في الطريق {c.onTheWay}
+                  </span>
+                </div>
+                <span className="text-xs text-[#0B5E3B] bg-white px-2 py-0.5 rounded-badge border border-[#C8C8C8] whitespace-nowrap">{c.shipments} شحنة</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="text-[11px] text-[#555555]">مع الشحن الآن: {formatMoney(o.heldByCarriers)}. في الطريق للتحصيل: {formatMoney(o.toCollect)}.</p>
+        <button type="button" onClick={() => navigate('/shipping')} className="motion-micro motion-press w-full bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs py-2.5 rounded-control cursor-pointer flex items-center justify-center gap-2">
+          إدارة جهات الشحن
+          <ArrowUpRight className="w-4 h-4" />
+        </button>
+      </section>
+    </div>
+  );
+}

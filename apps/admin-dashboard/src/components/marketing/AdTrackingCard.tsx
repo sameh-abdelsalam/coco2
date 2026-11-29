@@ -1,123 +1,102 @@
-import React from 'react';
-import { Share2, CheckCircle2, ShieldCheck, Zap, Activity } from 'lucide-react';
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowUpRight, CheckCircle2, Clock, Share2, XCircle } from 'lucide-react';
+import { DetailsTable } from '@/components/data-table';
+import { loadAdLog, useAdLog } from '@/lib/api/ads-api';
+import { useCollection } from '@/lib/collection';
+import { settingsStore, type AdPlatform } from '@/lib/settings-store';
 
-export const AdTrackingCard: React.FC = () => {
+const NAMES: Record<AdPlatform, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' };
+const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+function Result({ status, error }: { status: string; error?: string }) {
+  if (status === 'sent')
+    return (
+      <span className="inline-flex items-center gap-1 text-[#15803D]">
+        <CheckCircle2 className="w-3.5 h-3.5" />
+        وصل
+      </span>
+    );
+  if (status === 'pending')
+    return (
+      <span className="inline-flex items-center gap-1 text-[#555555]">
+        <Clock className="w-3.5 h-3.5" />
+        بانتظار الإرسال
+      </span>
+    );
   return (
-    <div className="bg-white border border-[#DCE8DF] rounded-surface p-6 sm:p-7 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-icon bg-[#EBF7EE] border border-[#BCE4C7] flex items-center justify-center text-[#0F9D58]">
-            <Share2 className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-slate-950">
-              منظومة تتبع الإعلانات وال CAPI المزدوجة
-            </h3>
-            <p className="text-xs text-slate-600">
-              ربط هجين (Browser Pixel + Server-Side Conversion API) لتفادي حجب الإعلانات و iOS 14.5+
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 bg-[#EBF7EE] border border-[#BCE4C7] px-3.5 py-1.5 rounded-full self-start sm:self-auto">
-          <Activity className="w-3.5 h-3.5 text-[#0F9D58]" />
-          <span className="text-[11px] font-bold text-[#0B5E3B]">
-            معدل المطابقة (EMQ): 9.4 / 10
-          </span>
-        </div>
-      </div>
-
-      {/* Grid of Ad Platforms */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-        {/* Meta / Facebook CAPI */}
-        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#0F9D58] transition-all">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold text-slate-900">ميتا (Meta & IG)</span>
-            <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
-              نشط CAPI
-            </span>
-          </div>
-          <div className="space-y-1 text-xs">
-            <div className="flex justify-between text-slate-600">
-              <span>Pixel ID:</span>
-              <span className=" text-slate-800 font-bold">98234710293</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>حالة الربط:</span>
-              <span className="text-[#0B5E3B] font-bold flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3 text-[#0F9D58]" />
-                متصل سيرفر
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* TikTok Events API */}
-        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#0F9D58] transition-all">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold text-slate-900">تيك توك (TikTok)</span>
-            <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
-              Events API
-            </span>
-          </div>
-          <div className="space-y-1 text-xs">
-            <div className="flex justify-between text-slate-600">
-              <span>Pixel ID:</span>
-              <span className=" text-slate-800 font-bold">CTK_883901</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>التكرار:</span>
-              <span className="text-[#0B5E3B] font-bold flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3 text-[#0F9D58]" />
-                Deduplication OK
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Google Enhanced Conversions */}
-        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#0F9D58] transition-all">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold text-slate-900">إعلانات جوجل</span>
-            <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
-              Enhanced V2
-            </span>
-          </div>
-          <div className="space-y-1 text-xs">
-            <div className="flex justify-between text-slate-600">
-              <span>Conversion ID:</span>
-              <span className=" text-slate-800 font-bold">AW-10928371</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>شفرة SHA-256:</span>
-              <span className="text-[#0B5E3B] font-bold">مفعلة</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Snapchat Conversions API */}
-        <div className="bg-[#FAFCFA] border border-[#EAF0EC] rounded-container p-4 hover:border-[#0F9D58] transition-all">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold text-slate-900">سناب شات</span>
-            <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">
-              CAPI Live
-            </span>
-          </div>
-          <div className="space-y-1 text-xs">
-            <div className="flex justify-between text-slate-600">
-              <span>Snap Pixel:</span>
-              <span className=" text-slate-800 font-bold">SNP_0091823</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>الأحداث:</span>
-              <span className="text-[#0B5E3B] font-bold flex items-center gap-1">
-                <Zap className="w-3 h-3 text-[#0F9D58]" />
-                Purchase + AddToCart
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <span className="inline-flex items-center gap-1 text-rose-700" title={error}>
+      <XCircle className="w-3.5 h-3.5" />
+      فشل
+    </span>
   );
-};
+}
+
+/**
+ * Ad tracking at a glance, from the real log of events the server sent (GET /admin/ads/events):
+ * the platforms turned on, the last day's sent, waiting and failed events, and the latest events.
+ * The settings and the full log are in Settings > تتبع الإعلانات.
+ */
+export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
+  const navigate = useNavigate();
+  const [settings] = useCollection(settingsStore);
+  const log = useAdLog();
+  useEffect(() => {
+    if (!log.loaded) void loadAdLog();
+  }, [log.loaded]);
+  const t = settings[0]?.tracking;
+  const on = (Object.keys(NAMES) as AdPlatform[]).filter((p) => t?.[p]?.enabled && t[p].id);
+  const stat = 'rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3';
+
+  return (
+    <section className="motion-enter bg-white border border-[#C8C8C8] rounded-surface p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="w-10 h-10 rounded-icon bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center text-[#0F9D58]">
+            <Share2 className="w-5 h-5" />
+          </span>
+          <div>
+            <h3 className="text-base text-[#333333]">تتبع الإعلانات</h3>
+            <p className="text-xs text-[#555555]">{on.length ? `مفعّل على: ${on.map((p) => NAMES[p]).join('، ')}` : 'لا توجد منصة إعلانات مفعّلة بعد.'}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/settings/tracking')}
+          className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+        >
+          إعدادات التتبع والسجل الكامل
+          <ArrowUpRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className={stat}>
+          <span className="block text-[11px] text-[#555555]">وصلت للمنصات (آخر يوم)</span>
+          <span className="block text-lg text-[#15803D]">{log.health.sent}</span>
+        </div>
+        <div className={stat}>
+          <span className="block text-[11px] text-[#555555]">بانتظار الإرسال</span>
+          <span className="block text-lg text-[#333333]">{log.health.pending}</span>
+        </div>
+        <div className={stat}>
+          <span className="block text-[11px] text-[#555555]">فشل إرسالها</span>
+          <span className={log.health.failed ? 'block text-lg text-rose-700' : 'block text-lg text-[#333333]'}>{log.health.failed}</span>
+        </div>
+      </div>
+      {log.events.length === 0 ? (
+        <p className="text-xs text-[#737373] text-center">{log.loaded ? 'لم تُرسل أحداث بعد. تظهر هنا بعد أول زيارة أو طلب من المتجر.' : 'جارٍ تحميل السجل...'}</p>
+      ) : (
+        <DetailsTable
+          headers={['الحدث', 'المنصة', 'الطلب', 'الوقت', 'النتيجة']}
+          rows={log.events.slice(0, rows).map((e) => [
+            e.event,
+            NAMES[e.platform] ?? e.platform,
+            e.orderNumber || '-',
+            timeFmt.format(new Date(e.at)),
+            <Result status={e.status} error={e.error} />,
+          ])}
+        />
+      )}
+    </section>
+  );
+}

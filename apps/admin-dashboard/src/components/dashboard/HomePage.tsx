@@ -1,302 +1,120 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SiWhatsapp } from 'react-icons/si';
-import { ArrowUpRight, Package, Share2, Truck } from 'lucide-react';
-import type { LiveOrder } from '@/types';
+import { BarChart3, Package, Share2, Truck } from 'lucide-react';
+import { cn } from 'cn';
 import { OverviewMetrics } from '@/components/dashboard/OverviewMetrics';
 import { LiveOrdersFeed } from '@/components/dashboard/LiveOrdersFeed';
 import { AdTrackingCard } from '@/components/marketing/AdTrackingCard';
-import { WhatsAppConfirmModal } from '@/components/orders/WhatsAppConfirmModal';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
+import { settingsStore } from '@/lib/settings-store';
+import { useOverview } from '@/lib/api/reports-api';
 import { toLiveOrder } from '@/components/orders/orders-list-config';
 import { homeMetrics } from './home-metrics';
+import { HomeHero } from './HomeHero';
+import { ReportsPanel } from './ReportsPanel';
+import { CarriersReport } from './CarriersReport';
+import { useReportPeriod } from './report-period';
 
-export type HomeSubTab = 'overview' | 'tracking' | 'shipping';
+export type HomeSubTab = 'overview' | 'reports' | 'tracking' | 'shipping';
+
+const TABS: { id: HomeSubTab; label: string; icon: typeof Package }[] = [
+  { id: 'overview', label: 'النظرة العامة والطلبات', icon: Package },
+  { id: 'reports', label: 'التقارير', icon: BarChart3 },
+  { id: 'tracking', label: 'تتبع الإعلانات', icon: Share2 },
+  { id: 'shipping', label: 'الشحن', icon: Truck },
+];
+
+const card = 'motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3';
+
+/** Overview: the cards and figures of a period, counted on the server, and the newest orders. */
+function OverviewTab() {
+  const navigate = useNavigate();
+  const period = useReportPeriod('last_30_days');
+  const { data, error } = useOverview(period.from, period.to);
+  const [allOrders] = useCollection(ordersStore);
+  const orders = allOrders.slice(0, 6).map(toLiveOrder);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">{period.picker}</div>
+      {!data ? (
+        <div className={cn(card, 'flex items-center justify-center py-10 text-xs text-[#555555]')}>{error || <DotsSpinner />}</div>
+      ) : (
+        <>
+          <HomeHero o={data} />
+          <OverviewMetrics metrics={homeMetrics(data, period.label)} />
+        </>
+      )}
+      <LiveOrdersFeed orders={orders} onConfirmWhatsApp={(order) => navigate(`/orders/${order.id}`)} />
+      <AdTrackingCard rows={3} />
+    </div>
+  );
+}
+
+/** Shipping: every carrier of the period with its cash, and a link to the shipping methods. */
+function ShippingTab() {
+  const navigate = useNavigate();
+  const period = useReportPeriod('last_30_days');
+  const { data } = useOverview(period.from, period.to);
+  return (
+    <section className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm text-[#333333]">جهات الشحن</h3>
+          <p className="text-xs text-[#555555]">شحنات الفترة ونتيجتها، والمبالغ التي مع كل جهة للمتجر الآن.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {period.picker}
+          <button type="button" onClick={() => navigate('/shipping')} className="motion-micro motion-press bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs px-4 py-2 rounded-control flex items-center gap-2 cursor-pointer">
+            <Truck className="w-4 h-4" />
+            إدارة جهات الشحن
+          </button>
+        </div>
+      </div>
+      {data ? <CarriersReport carriers={data.carriers} /> : <div className="flex justify-center py-6"><DotsSpinner /></div>}
+    </section>
+  );
+}
 
 /**
- * Home page with three sub-tabs (overview, ad tracking, shipping). The figures and the live feed come from the orders.
- * The chosen sub-tab is owned by the app shell so it is kept when the merchant leaves and comes back.
+ * Home page with four sub-tabs (overview, reports, ad tracking, shipping). Every figure is counted
+ * on the server (GET /admin/reports/overview) and every button opens the real screen. The chosen
+ * sub-tab is owned by the app shell so it is kept when the merchant leaves and comes back.
  */
 export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab; setHomeSubTab: (tab: HomeSubTab) => void }) {
-  const navigate = useNavigate();
-  const [allOrders] = useCollection(ordersStore);
-  const metrics = homeMetrics(allOrders);
-  const orders = allOrders.slice(0, 6).map(toLiveOrder);
-  const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
-  const [selectedOrderForWhatsApp, setSelectedOrderForWhatsApp] = useState<LiveOrder | null>(null);
-
-  const handleOpenWhatsApp = (order?: LiveOrder) => {
-    setSelectedOrderForWhatsApp(order || orders[0]);
-    setIsWhatsAppModalOpen(true);
-  };
-
+  const [settings] = useCollection(settingsStore);
+  const storeName = settings[0]?.store.name;
   return (
     <>
       <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-surface border border-[#C8C8C8] shadow-xs overflow-x-auto">
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setHomeSubTab('overview')}
-            className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
-              homeSubTab === 'overview'
-                ? 'bg-[#0F9D58] text-white shadow-xs'
-                : 'text-[#555555] hover:bg-[#EAF7F0] hover:text-[#0B5E3B]'
-            }`}
-          >
-            <Package className="w-4 h-4" />
-            <span>النظرة العامة والطلبات</span>
-          </button>
-
-          <button
-            onClick={() => setHomeSubTab('tracking')}
-            className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
-              homeSubTab === 'tracking'
-                ? 'bg-[#0F9D58] text-white shadow-xs'
-                : 'text-[#555555] hover:bg-[#EAF7F0] hover:text-[#0B5E3B]'
-            }`}
-          >
-            <Share2 className="w-4 h-4" />
-            <span>تتبع الإعلانات وال CAPI</span>
-          </button>
-
-          <button
-            onClick={() => setHomeSubTab('shipping')}
-            className={`px-4 py-2 rounded-control text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
-              homeSubTab === 'shipping'
-                ? 'bg-[#0F9D58] text-white shadow-xs'
-                : 'text-[#555555] hover:bg-[#EAF7F0] hover:text-[#0B5E3B]'
-            }`}
-          >
-            <Truck className="w-4 h-4" />
-            <span>شركات الشحن والبوالص</span>
-          </button>
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setHomeSubTab(t.id)}
+              className={cn(
+                'motion-micro px-4 py-2 rounded-control text-xs flex items-center gap-2 cursor-pointer whitespace-nowrap',
+                homeSubTab === t.id ? 'bg-[#0F9D58] text-white shadow-xs' : 'text-[#555555] hover:bg-[#EAF7F0] hover:text-[#0B5E3B]',
+              )}
+            >
+              <t.icon className="w-4 h-4" />
+              {t.label}
+            </button>
+          ))}
         </div>
-
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#EAF7F0] border border-[#C8C8C8] text-[11px] text-[#555555]">
-          <span>المتجر:</span>
-          <span className="font-bold text-[#333333]">متجر النور للأزياء</span>
-        </div>
+        {storeName && (
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#EAF7F0] border border-[#C8C8C8] text-[11px] text-[#555555]">
+            <span>المتجر:</span>
+            <span className="text-[#333333]">{storeName}</span>
+          </div>
+        )}
       </div>
 
-      {/* Sub-tab 1: Overview */}
-      {homeSubTab === 'overview' && (
-        <div className="space-y-5">
-          {/* Bento Grid: Clean White Cards with Lime Accents on Mint Canvas */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {/* Main Bento Card: WhatsApp Confirmations & Fulfillment Speed */}
-            <div className="lg:col-span-2 bg-white rounded-surface p-6 sm:p-7 border border-[#DCE8DF] shadow-xs flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center bg-[#EBF7EE] text-[#0B5E3B] border border-[#BCE4C7] px-3.5 py-1.5 rounded-full text-xs font-bold">
-                    <span>منظومة الشحن والتأكيدات</span>
-                  </div>
-                  <span className="text-[11px] font-bold text-[#0B5E3B] bg-[#EBF7EE] border border-[#BCE4C7] px-2.5 py-0.5 rounded-full">
-                    جاهز للتشغيل
-                  </span>
-                </div>
-
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-950 mt-4">
-                  تأكيد وشحن الطلبات عبر الواتساب والشركات
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed max-w-xl">
-                  إرسال رسائل تأكيد فورية بنقرة واحدة عبر WhatsApp Cloud API مع ربط مباشر بشركات الشحن (بوسطة وأرامكس) لتقليل ارتجاع الطلبات.
-                </p>
-              </div>
-
-              {/* 3 Metric Pills inside the card */}
-              <div className="grid grid-cols-3 gap-3 my-5 pt-4 border-t border-slate-100">
-                <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-3.5 rounded-container">
-                  <span className="text-[11px] text-slate-500 font-medium block">طلبات تحت التأكيد</span>
-                  <span className="text-xl font-bold text-slate-900 mt-1 block">384 طلب</span>
-                </div>
-                <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-3.5 rounded-container">
-                  <span className="text-[11px] text-slate-500 font-medium block">تأكيدات الواتساب</span>
-                  <span className="text-xl font-bold text-[#0F9D58] mt-1 block">99.4%</span>
-                </div>
-                <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-3.5 rounded-container">
-                  <span className="text-[11px] text-slate-500 font-medium block">تم شحنه اليوم</span>
-                  <span className="text-xl font-bold text-slate-900 mt-1 block">1,240 شحنة</span>
-                </div>
-              </div>
-
-              {/* Quick Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  onClick={() => handleOpenWhatsApp()}
-                  className="bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-5 py-3 rounded-control transition shadow-md shadow-[#0F9D58]/25 flex items-center gap-2 cursor-pointer"
-                >
-                  <SiWhatsapp className="w-4 h-4" />
-                  <span>إرسال تأكيد واتساب للطلبات الجديدة</span>
-                </button>
-
-                <button
-                  onClick={() => navigate("/shipping")}
-                  className="bg-[#FAFCFA] hover:bg-slate-100 text-slate-700 border border-[#DCE8DF] text-xs font-bold px-5 py-3 rounded-control transition flex items-center gap-2 cursor-pointer"
-                >
-                  <Truck className="w-4 h-4 text-[#0F9D58]" />
-                  <span>توليد بوالص الشحن (Bulk AWB)</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Secondary Bento Card: Multi-Carrier Shipping Integrations */}
-            <div className="bg-white rounded-surface p-6 sm:p-7 border border-[#DCE8DF] shadow-xs flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900">
-                    شركات الشحن المربوطة
-                  </span>
-                  <div className="w-8 h-8 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#0F9D58]">
-                    <Truck className="w-4 h-4" />
-                  </div>
-                </div>
-                <p className="text-[11px] text-slate-600 mt-1">
-                  ربط آلي للبوالص وتتبع الشحنات
-                </p>
-              </div>
-
-              <div className="space-y-3 my-4">
-                <div className="flex items-center justify-between p-3 rounded-container bg-[#FAFCFA] border border-slate-100">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#0F9D58]">
-                      <Package className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-slate-800 block">شركة بوسطة (Bosta)</span>
-                      <span className="text-[10px] text-slate-500">تغطية مصر والسعودية</span>
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-[#0B5E3B] bg-[#EBF7EE] px-2.5 py-1 rounded-full border border-[#BCE4C7]">
-                    840 شحنة
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between p-3 rounded-container bg-[#FAFCFA] border border-slate-100">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-icon bg-[#EBF7EE] flex items-center justify-center text-[#0F9D58]">
-                      <Truck className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-slate-800 block">أرامكس (Aramex)</span>
-                      <span className="text-[10px] text-slate-500">شحن دولي وسريع</span>
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-[#0B5E3B] bg-[#EBF7EE] px-2.5 py-1 rounded-full border border-[#BCE4C7]">
-                    400 شحنة
-                  </span>
-                </div>
-              </div>
-
-              <button
-                onClick={() => navigate("/shipping")}
-                className="w-full bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold py-3 rounded-control transition shadow-sm shadow-[#0F9D58]/25 cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>إدارة شركات الشحن والبوالص</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* KPI Cards in Clean Bento White Style */}
-          <OverviewMetrics metrics={metrics} />
-
-          {/* Live Orders Feed with clickable WhatsApp action on each order */}
-          <LiveOrdersFeed orders={orders} onConfirmWhatsApp={(order) => handleOpenWhatsApp(order)} />
-
-          {/* Ad Tracking & CAPI Summary Card */}
-          <AdTrackingCard />
-        </div>
-      )}
-
-      {/* Sub-tab 2: Ad Tracking & CAPI */}
-      {homeSubTab === 'tracking' && (
-        <div className="space-y-5">
-          <AdTrackingCard />
-          <div className="bg-white border border-[#DCE8DF] rounded-surface p-6 shadow-xs">
-            <h3 className="text-base font-bold text-slate-900 mb-2">
-              سجل إرسال أحداث ال CAPI (Event Log)
-            </h3>
-            <p className="text-xs text-slate-600 mb-4">
-              تفاصيل الأحداث المرسلة لحظياً إلى سيرفرات Meta و TikTok و Google
-            </p>
-            <div className="space-y-2 text-xs">
-              <div className="p-3 bg-[#FAFCFA] border border-slate-100 rounded-container flex items-center justify-between">
-                <span className="text-[#0B5E3B] font-bold">مكتمل بنجاح • Purchase Event</span>
-                <span className="text-slate-600">طلب رقم OR-10423 • Meta CAPI + TikTok API</span>
-                <span className="text-slate-500">منذ 12 ثانية</span>
-              </div>
-              <div className="p-3 bg-[#FAFCFA] border border-slate-100 rounded-container flex items-center justify-between">
-                <span className="text-[#0B5E3B] font-bold">مكتمل بنجاح • AddToCart Event</span>
-                <span className="text-slate-600">جلسة تسوق نشطة • Google Enhanced Conversions</span>
-                <span className="text-slate-500">منذ 45 ثانية</span>
-              </div>
-              <div className="p-3 bg-[#FAFCFA] border border-slate-100 rounded-container flex items-center justify-between">
-                <span className="text-[#0B5E3B] font-bold">مكتمل بنجاح • InitiateCheckout</span>
-                <span className="text-slate-600">عميل جديد • مزامنة منع تكرار الأحداث مكتملة</span>
-                <span className="text-slate-500">منذ دقيقة</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Sub-tab 3: Shipping */}
-      {homeSubTab === 'shipping' && (
-        <div className="space-y-5">
-          <div className="bg-white border border-[#DCE8DF] rounded-surface p-7 shadow-xs">
-            <div className="flex items-center justify-between pb-5 border-b border-slate-100">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">
-                  إدارة شركات الشحن وبوالص التوصيل
-                </h3>
-                <p className="text-xs text-slate-600 mt-1">
-                  الربط المباشر مع مزودي الخدمة وإصدار بوالص الشحن المجمعة
-                </p>
-              </div>
-              <button
-                onClick={() => navigate("/shipping")}
-                className="bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-5 py-2.5 rounded-control transition shadow-xs cursor-pointer flex items-center gap-2"
-              >
-                <Truck className="w-4 h-4" />
-                <span>إصدار بوالص جديدة</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
-              <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-5 rounded-container">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-bold text-slate-900">شركة بوسطة (Bosta)</span>
-                  <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">متصل</span>
-                </div>
-                <p className="text-xs text-slate-600">الربط السحابي الآلي نشط ومحدث</p>
-                <div className="mt-3 text-xs font-bold text-slate-700">840 شحنة تم تسليمها</div>
-              </div>
-
-              <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-5 rounded-container">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-bold text-slate-900">أرامكس (Aramex)</span>
-                  <span className="text-[10px] bg-[#EBF7EE] text-[#0B5E3B] font-bold px-2 py-0.5 rounded-full border border-[#BCE4C7]">متصل</span>
-                </div>
-                <p className="text-xs text-slate-600">الشحن الدولي والسريع متزامن</p>
-                <div className="mt-3 text-xs font-bold text-slate-700">400 شحنة تم تسليمها</div>
-              </div>
-
-              <div className="bg-[#FAFCFA] border border-[#EAF0EC] p-5 rounded-container">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-bold text-slate-900">سمسا (SMSA)</span>
-                  <span className="text-[10px] bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded-full border border-slate-200">جاهز للتفعيل</span>
-                </div>
-                <p className="text-xs text-slate-600">تغطية سريعة لجميع مدن المملكة</p>
-                <div className="mt-3 text-xs font-bold text-[#0F9D58] cursor-pointer hover:underline" onClick={() => navigate("/shipping")}>
-                  تفعيل الربط الآن
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <WhatsAppConfirmModal isOpen={isWhatsAppModalOpen} onClose={() => setIsWhatsAppModalOpen(false)} order={selectedOrderForWhatsApp} />
+      {homeSubTab === 'overview' && <OverviewTab />}
+      {homeSubTab === 'reports' && <ReportsPanel />}
+      {homeSubTab === 'tracking' && <AdTrackingCard rows={20} />}
+      {homeSubTab === 'shipping' && <ShippingTab />}
     </>
   );
 }

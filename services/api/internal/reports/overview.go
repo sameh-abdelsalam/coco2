@@ -1,0 +1,285 @@
+// Package reports counts the store's figures on the server (owner, 2026-11-29): the home page and
+// the reports read GET /admin/reports/overview instead of every order, so a store of any size
+// opens fast and every screen shows the same numbers.
+package reports
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/platform/money"
+)
+
+// Statuses of a finished order the customer received (returns and exchanges included).
+const receivedSQL = `('delivered', 'partial_return', 'full_return', 'exchanged')`
+
+// Overview is the store's figures for a period (orders created in it).
+type Overview struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+
+	Orders     int `json:"orders"`
+	New        int `json:"new"` // waiting for confirmation
+	Confirmed  int `json:"confirmed"`
+	Processing int `json:"processing"`
+	Shipped    int `json:"shipped"`
+	Delivered  int `json:"delivered"` // received, returns and exchanges included
+	Refused    int `json:"refused"`
+	Returned   int `json:"returned"`
+	Cancelled  int `json:"cancelled"`
+	Lost       int `json:"lost"`
+	// Percent of finished orders the customer received; nil when none finished.
+	DeliveryRate *int `json:"deliveryRate"`
+
+	// Sales: the totals of the orders the customers received.
+	Sales money.Piasters `json:"sales"`
+	// Money that came in for the period's orders (transfers, cash collected, compensation) less refunds.
+	Received money.Piasters `json:"received"`
+	// Cash the carriers and couriers still hold for the store (all periods).
+	HeldByCarriers money.Piasters `json:"heldByCarriers"`
+	// Cash still to collect on orders on their way.
+	ToCollect   money.Piasters `json:"toCollect"`
+	AverageSale money.Piasters `json:"averageSale"`
+
+	// Confirmation: WhatsApp requests sent, answered by confirming, and orders confirmed at once.
+	WhatsAppSent      int `json:"whatsappSent"`
+	WhatsAppConfirmed int `json:"whatsappConfirmed"`
+	AutoConfirmed     int `json:"autoConfirmed"`
+
+	// Today (Cairo): orders created and orders handed to a carrier.
+	TodayOrders  int `json:"todayOrders"`
+	TodayShipped int `json:"todayShipped"`
+	NeedsAction  int `json:"needsAction"`
+
+	Carriers []CarrierRow `json:"carriers"`
+	Days     []DayRow     `json:"days"`
+	Products []ProductRow `json:"products"`
+}
+
+// CarrierRow is one shipping company or courier over the period.
+type CarrierRow struct {
+	Carrier   string         `json:"carrier"`
+	Label     string         `json:"label"`
+	Shipments int            `json:"shipments"`
+	OnTheWay  int            `json:"onTheWay"`
+	Delivered int            `json:"delivered"`
+	Refused   int            `json:"refused"`
+	Held      money.Piasters `json:"held"` // cash it holds for the store now
+}
+
+// DayRow is one day of the period.
+type DayRow struct {
+	Date      string         `json:"date"`
+	Orders    int            `json:"orders"`
+	Delivered int            `json:"delivered"`
+	Sales     money.Piasters `json:"sales"`
+}
+
+// ProductRow is a product sold in the period (received orders).
+type ProductRow struct {
+	Name     string         `json:"name"`
+	Quantity int            `json:"quantity"`
+	Sales    money.Piasters `json:"sales"`
+}
+
+// Store reads the figures.
+type Store struct {
+	pool *pgxpool.Pool
+	loc  *time.Location
+}
+
+func NewStore(pool *pgxpool.Pool) *Store {
+	loc, err := time.LoadLocation("Africa/Cairo")
+	if err != nil {
+		loc = time.FixedZone("EET", 2*3600)
+	}
+	return &Store{pool: pool, loc: loc}
+}
+
+// Period reads from/to (YYYY-MM-DD, Cairo days, both included); the default is the last 30 days.
+func (s *Store) Period(from, to string, now time.Time) (time.Time, time.Time) {
+	today := now.In(s.loc)
+	end := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, s.loc).AddDate(0, 0, 1)
+	start := end.AddDate(0, 0, -30)
+	if t, err := time.ParseInLocation("2006-01-02", from, s.loc); err == nil {
+		start = t
+	}
+	if t, err := time.ParseInLocation("2006-01-02", to, s.loc); err == nil {
+		end = t.AddDate(0, 0, 1)
+	}
+	if !end.After(start) {
+		end = start.AddDate(0, 0, 1)
+	}
+	if end.Sub(start) > 400*24*time.Hour {
+		start = end.AddDate(0, 0, -400)
+	}
+	return start, end
+}
+
+// Overview counts the figures of the orders created in [start, end).
+func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now time.Time) (Overview, error) {
+	out := Overview{From: start.In(s.loc).Format("2006-01-02"), To: end.Add(-time.Second).In(s.loc).Format("2006-01-02"),
+		Carriers: []CarrierRow{}, Days: []DayRow{}, Products: []ProductRow{}}
+	today := now.In(s.loc)
+	dayStart := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, s.loc)
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var finished int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*),
+			COUNT(*) FILTER (WHERE delivery_status = 'new'),
+			COUNT(*) FILTER (WHERE delivery_status = 'confirmed'),
+			COUNT(*) FILTER (WHERE delivery_status = 'processing'),
+			COUNT(*) FILTER (WHERE delivery_status = 'shipped'),
+			COUNT(*) FILTER (WHERE delivery_status IN `+receivedSQL+`),
+			COUNT(*) FILTER (WHERE delivery_status = 'delivery_refused'),
+			COUNT(*) FILTER (WHERE delivery_status IN ('partial_return', 'full_return', 'exchanged')),
+			COUNT(*) FILTER (WHERE delivery_status = 'cancelled_before_ship'),
+			COUNT(*) FILTER (WHERE delivery_status = 'lost'),
+			COUNT(*) FILTER (WHERE delivery_status IN `+receivedSQL+` OR delivery_status = 'delivery_refused'),
+			COALESCE(SUM(total_piasters) FILTER (WHERE delivery_status IN `+receivedSQL+`), 0)::bigint,
+			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'whatsapp' AND COALESCE(confirmation->>'sentAt', '') <> ''),
+			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'whatsapp' AND confirmed_by IS NOT NULL AND confirmed_by <> ''),
+			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'trusted')
+			FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3`, tid, start, end).Scan(
+			&out.Orders, &out.New, &out.Confirmed, &out.Processing, &out.Shipped, &out.Delivered, &out.Refused,
+			&out.Returned, &out.Cancelled, &out.Lost, &finished, &out.Sales, &out.WhatsAppSent, &out.WhatsAppConfirmed, &out.AutoConfirmed); err != nil {
+			return err
+		}
+		if finished > 0 {
+			rate := int((float64(out.Delivered)/float64(finished))*100 + 0.5)
+			out.DeliveryRate = &rate
+		}
+		if out.Delivered > 0 {
+			out.AverageSale = out.Sales / money.Piasters(out.Delivered)
+		}
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(CASE WHEN l.kind = 'refund' THEN -l.amount_piasters ELSE l.amount_piasters END), 0)::bigint
+			FROM order_money_ledger l JOIN orders o ON o.id = l.order_id
+			WHERE l.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3
+			AND l.kind IN ('transfer', 'cod_collected', 'compensation', 'refund')`, tid, start, end).Scan(&out.Received); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'held'), 0)::bigint,
+			COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'out_for_delivery'), 0)::bigint
+			FROM collections WHERE tenant_id = $1`, tid).Scan(&out.HeldByCarriers, &out.ToCollect); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FILTER (WHERE created_at >= $2),
+			COUNT(*) FILTER (WHERE needs_action_reason <> '')
+			FROM orders WHERE tenant_id = $1`, tid, dayStart).Scan(&out.TodayOrders, &out.NeedsAction); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `SELECT COUNT(DISTINCT h.order_id) FROM order_history h
+			WHERE h.tenant_id = $1 AND h.kind = 'delivery' AND h.at >= $2 AND h.text LIKE 'سُلّم الطلب إلى %'`, tid, dayStart).Scan(&out.TodayShipped); err != nil {
+			return err
+		}
+		if err := s.carriers(ctx, tx, tid, start, end, &out); err != nil {
+			return err
+		}
+		if err := s.days(ctx, tx, tid, start, end, &out); err != nil {
+			return err
+		}
+		return s.products(ctx, tx, tid, start, end, &out)
+	})
+	return out, err
+}
+
+func (s *Store) carriers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Overview) error {
+	rows, err := tx.Query(ctx, `SELECT o.carrier, MAX(o.carrier_label), COUNT(*),
+		COUNT(*) FILTER (WHERE o.delivery_status = 'shipped'),
+		COUNT(*) FILTER (WHERE o.delivery_status IN `+receivedSQL+`),
+		COUNT(*) FILTER (WHERE o.delivery_status = 'delivery_refused'),
+		COALESCE((SELECT SUM(c.amount_piasters) FROM collections c WHERE c.tenant_id = $1 AND c.status = 'held'
+			AND c.holder = MAX(o.carrier_label)), 0)::bigint
+		FROM orders o WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND o.carrier <> ''
+		AND o.delivery_status IN ('shipped', 'delivered', 'partial_return', 'full_return', 'exchanged', 'delivery_refused', 'lost')
+		GROUP BY o.carrier ORDER BY COUNT(*) DESC LIMIT 30`, tid, start, end)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c CarrierRow
+		if err := rows.Scan(&c.Carrier, &c.Label, &c.Shipments, &c.OnTheWay, &c.Delivered, &c.Refused, &c.Held); err != nil {
+			return err
+		}
+		out.Carriers = append(out.Carriers, c)
+	}
+	return rows.Err()
+}
+
+func (s *Store) days(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Overview) error {
+	rows, err := tx.Query(ctx, `SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS d, COUNT(*),
+		COUNT(*) FILTER (WHERE delivery_status IN `+receivedSQL+`),
+		COALESCE(SUM(total_piasters) FILTER (WHERE delivery_status IN `+receivedSQL+`), 0)::bigint
+		FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 GROUP BY d ORDER BY d`, tid, start, end)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	byDay := map[string]DayRow{}
+	for rows.Next() {
+		var d DayRow
+		if err := rows.Scan(&d.Date, &d.Orders, &d.Delivered, &d.Sales); err != nil {
+			return err
+		}
+		byDay[d.Date] = d
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	// Every day of the period, so a chart has no gaps.
+	for t := start.In(s.loc); t.Before(end); t = t.AddDate(0, 0, 1) {
+		key := t.Format("2006-01-02")
+		d, ok := byDay[key]
+		if !ok {
+			d = DayRow{Date: key}
+		}
+		out.Days = append(out.Days, d)
+	}
+	return nil
+}
+
+func (s *Store) products(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Overview) error {
+	rows, err := tx.Query(ctx, `SELECT i.name, SUM(i.quantity)::int, SUM(i.quantity * i.unit_price_piasters)::bigint
+		FROM order_items i JOIN orders o ON o.id = i.order_id
+		WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND o.delivery_status IN `+receivedSQL+`
+		GROUP BY i.name ORDER BY SUM(i.quantity) DESC, i.name LIMIT 10`, tid, start, end)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var p ProductRow
+		if err := rows.Scan(&p.Name, &p.Quantity, &p.Sales); err != nil {
+			return err
+		}
+		out.Products = append(out.Products, p)
+	}
+	return rows.Err()
+}
+
+// Handler serves GET /admin/reports/overview?from=&to= (reports.view).
+type Handler struct{ store *Store }
+
+func NewHandler(store *Store) *Handler { return &Handler{store: store} }
+
+func (h *Handler) Routes(r chi.Router) { r.Get("/reports/overview", h.overview) }
+
+func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+	start, end := h.store.Period(r.URL.Query().Get("from"), r.URL.Query().Get("to"), now)
+	o, err := h.store.Overview(r.Context(), auth.TenantID(r), start, end, now)
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": o})
+}
