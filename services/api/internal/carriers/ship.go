@@ -192,9 +192,12 @@ func (h *Handler) label(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
-	if format == "pdf" {
-		w.Header().Set("Content-Type", "application/pdf")
+	if format == "url" {
+		// The company issues no waybill file: say so, with its tracking page.
+		httpx.Error(w, http.StatusUnprocessableEntity, "no_label_file", "الشركة لا تصدر ملف بوليصة. اطبع بوليصة كوكو، وصفحة تتبع الشحنة: "+string(pdf), nil)
+		return
 	}
+	w.Header().Set("Content-Type", "application/pdf")
 	_, _ = w.Write(pdf)
 }
 

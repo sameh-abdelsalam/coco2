@@ -1,0 +1,58 @@
+package turbo
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"koko/services/api/internal/carriers"
+)
+
+func TestAdapterAgainstLocalTurbo(t *testing.T) {
+	var body map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if body["authentication_key"] != "k" {
+			_, _ = w.Write([]byte(`{"success":false,"message":"Invalid authentication key"}`))
+			return
+		}
+		switch r.URL.Path {
+		case "/search-order":
+			_, _ = w.Write([]byte(`{"success":false,"message":"order not found"}`))
+		case "/add-order":
+			_, _ = w.Write([]byte(`{"success":true,"result":{"code":"TRB-100","bar_code":"TB123456","invoice_number":"OR-1"}}`))
+		case "/get-status":
+			_, _ = w.Write([]byte(`{"success":true,"result":{"status":"تم التسليم"}}`))
+		case "/delete-order":
+			_, _ = w.Write([]byte(`{"success":1}`))
+		}
+	}))
+	defer srv.Close()
+	a := New()
+	a.Base = srv.URL
+	ctx := context.Background()
+	c := carriers.Credentials{"authKey": "k", "clientCode": "C1"}
+	if err := a.Check(ctx, carriers.Credentials{"authKey": "x"}, "prod"); !errors.Is(err, carriers.ErrReconnect) {
+		t.Fatalf("bad key = %v", err)
+	}
+	if err := a.Check(ctx, c, "prod"); err != nil {
+		t.Fatalf("an unknown order is not a key problem: %v", err)
+	}
+	sh, err := a.Create(ctx, c, "prod", carriers.ShipmentRequest{OrderNumber: "OR-1", ReceiverName: "س", ReceiverPhone: "010", Governorate: "الجيزة", Zone: "الدقي", COD: carriers.Piasters(450)})
+	if err != nil || sh.TrackingNumber != "TB123456" || body["amount_to_be_collected"].(float64) != 450 || body["government"] != "الجيزة" {
+		t.Fatalf("create = %+v %v %v", sh, err, body)
+	}
+	got, err := a.Get(ctx, c, "prod", "TB123456")
+	if err != nil || got.Status != carriers.Delivered {
+		t.Fatalf("get = %+v %v", got, err)
+	}
+	if err := a.Cancel(ctx, c, "prod", "TB123456"); err != nil {
+		t.Fatalf("cancel = %v", err)
+	}
+	if statusOf("لم يتم التسليم") != carriers.FailedAttempt || statusOf("مرتجع") != carriers.RTO {
+		t.Fatal("status words")
+	}
+}

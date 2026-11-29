@@ -152,3 +152,14 @@ courier test account from the owner; without one, the step is built from the doc
   import a statement. Mylerz [VERIFY] the token path with its account manager.
   Next session: when a company's documents arrive, build its adapter like `carriers/bosta`
   (adapter + tests against a local server + `carriers/all`), one PR each.
+- 2026-11-29: owner asked to look for documents elsewhere. Built from public open-source clients
+  (sources named in each package comment), shown for trials:
+  - Aramex (`carriers/aramex`): JSON ShippingAPI.V2 (CreateShipments with CODS and
+    CashOnDeliveryAmount, TrackShipments, PrintLabel report 9201 downloaded at once; test host
+    ws.dev.aramex.net); no API cancel. [VERIFY] update codes, CODS, DOM/OND.
+  - Turbo (`carriers/turbo`): backoffice.turbo-eg.com/external-api (key in the body, add-order,
+    get-status then search-order, delete-order); no waybill file (its tracking page instead).
+    [VERIFY] status answer fields and words.
+  Not built, sources too weak: J&T Egypt (the only client hard-codes the time, turns TLS checks
+  off and never shows how the digest is made; the signing write-up found is unreachable), QP,
+  ABS, iMile, SMSA (nothing public). These still need the company's own documents.
