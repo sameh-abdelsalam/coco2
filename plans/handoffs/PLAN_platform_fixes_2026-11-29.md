@@ -125,3 +125,9 @@ courier test account from the owner; without one, the step is built from the doc
   attempts, company reason, waybill print, cancel where allowed), shared `printCarrierLabel`
   (lib/api/carriers-api.ts); docs/07 and CLAUDE.md updated. Next: ShipBlu (REF 2.2), then Mylerz,
   J&T, Aramex; live Bosta trial with the owner's account.
+- 2026-11-29: order shipments panel merged as #62. Step 18 ShipBlu in one PR: `carriers/shipblu`
+  from ShipBlu's docs and Postman collection only (key check `/merchants/`, governorates/cities/
+  zones resolving, create `/delivery-orders/` with `cash_amount` and `merchant_order_reference`,
+  read through `?tracking_number=`, PDF waybills one per page, 17 statuses, no API cancel, COD cap
+  10,000). `carriers/all.Registry()` is the one list for the API and the worker. Shown to merchants
+  for the owner's trial. Next: Mylerz (REF 2.3, docs behind account manager), J&T, Aramex.

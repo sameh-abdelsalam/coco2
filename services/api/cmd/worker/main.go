@@ -2,7 +2,7 @@ package main
 
 import (
 	"koko/services/api/internal/carriers"
-	"koko/services/api/internal/carriers/bosta"
+	carriersall "koko/services/api/internal/carriers/all"
 	"context"
 	"koko/services/api/internal/ads"
 	"net"
@@ -75,7 +75,7 @@ func main() {
 		log.Error("carriers setup failed", "error", err)
 		os.Exit(1)
 	}
-	carrierPoller := carriers.NewPoller(carriers.NewHandler(pool, carriers.NewRegistry(bosta.New()), carriers.NewStore(pool, carrierSealer)))
+	carrierPoller := carriers.NewPoller(carriers.NewHandler(pool, carriersall.Registry(), carriers.NewStore(pool, carrierSealer)))
 	// Custom domains: DNS checks, Let's Encrypt certificates and renewals, and the certificate files
 	// nginx reads by name, once a minute.
 	domainStore, err := domains.NewStore(pool, cfg.AppSecret)

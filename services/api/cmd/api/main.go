@@ -22,7 +22,7 @@ import (
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/carts"
 	"koko/services/api/internal/carriers"
-	"koko/services/api/internal/carriers/bosta"
+	carriersall "koko/services/api/internal/carriers/all"
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/collections"
 	"koko/services/api/internal/config"
@@ -147,8 +147,8 @@ func main() {
 		log.Error("carriers setup failed", "error", err)
 		os.Exit(1)
 	}
-	// Bosta is shown to merchants for the owner's live trial (owner, 2026-11-29).
-	carriersHandler := carriers.NewHandler(pool, carriers.NewRegistry(bosta.New()), carriers.NewStore(pool, carrierSealer))
+	// The companies are shown to merchants for the owner's live trials (owner, 2026-11-29).
+	carriersHandler := carriers.NewHandler(pool, carriersall.Registry(), carriers.NewStore(pool, carrierSealer))
 	carriersHandler.SetHooks(cfg.PublicURL, cfg.AppSecret)
 	carriersHandler.SetOrders(func(ctx context.Context, tid uuid.UUID, id string) (carriers.ShipOrder, error) {
 		o, err := ordersStore.Get(ctx, tid, id)
