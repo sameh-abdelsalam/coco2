@@ -1,0 +1,52 @@
+# Plan: platform fixes from the owner's two live reviews (2026-11-29)
+
+> **Status:** In progress
+> Source: the owner's "koko-platform-fixes-prompt" PDF (live test 2026-11-29, two reviews, items F-1..F-25, G-1..G-14).
+> Owner's scope (2026-11-29): fix the reported bugs only. Postponed: everything about the store theme
+> (F-13, P1-4, template parts of G-3/G-12), all of section P0/P1 features (pricing, trial, PDPL, legal
+> pages, onboarding, trust page, monthly report), no demo store, prices postponed. Courier integrations
+> are part of this plan (owner, 2026-11-29), after the fixes: steps 16 onward, full spec in
+> `plans/handoffs/REF_shipping_integrations_2026-11-29.md`.
+> Rules: CLAUDE.md, one PR per step, tests through `bash tools/test-quiet.sh`, no screenshots.
+
+## Steps (in order; verify each item still fails before fixing it)
+
+1. Home "latest orders" table shows the live delivery status (F-5).
+2. `?search=` in the URL filters orders and products and fills the search box (F-8).
+3. Forms open empty: manual order, product, category, customer edit (F-9).
+4. No fake figures or "connected" claims left; tracking card and install progress (F-1, F-3).
+5. WhatsApp log writes "sent" only on a real send; template preview spacing (F-4).
+6. Partial payment in the manual order (F-2); Vodafone Cash wallet number field shown at checkout (F-11).
+7. Shipping deduction: delivery dialog, ledger and movements log agree (F-10); edit order keeps the original shipping (G-11).
+8. Forgot-password link on login (F-18).
+9. Field errors clear when the field is corrected (G-4); lists refresh after actions (F-17, G-7).
+10. Truncated texts and missing spaces (G-9, G-13 wording).
+11. Delete team member, delete webhook address (G-6, G-14).
+12. Reports: label or unify the contradicting figures (G-5, F-22).
+13. Exchange: pick a different variant for the replacement (G-10).
+14. Server-side ad events not sending (G-2); storefront product images (G-1).
+15. Domain section: DNS steps and the real status (F-19, G-14).
+
+### Courier integrations (spec: `REF_shipping_integrations_2026-11-29.md`)
+
+Each courier is one PR and passes its acceptance rows before the next starts. A courier's card shows
+in the dashboard only once its API really works (CLAUDE.md, shipping methods). Live tests need a
+courier test account from the owner; without one, the step is built from the docs and says so.
+
+16. Carrier architecture: `Carrier` adapter interface, 12 canonical statuses, encrypted per-merchant
+    credentials, carrier pricing table, webhook receiver + polling fallback, labels through
+    `src/lib/print/`, COD receivables with CSV import, two stub adapters with tests (REF section 1).
+17. Bosta (REF 2.1).
+18. ShipBlu (REF 2.2).
+19. Mylerz (REF 2.3).
+20. J&T Express Egypt, with the area mapping table (REF 2.4).
+21. Aramex (REF 2.5).
+22. Turbo, iMile, SMSA, QP Express (REF 3.1 to 3.4), each only after its docs are confirmed.
+23. ABS and the international add-on (FedEx, DHL, UPS, prepaid only) last; never Fetchr or Sprint.
+
+## Progress log
+
+- 2026-11-29: plan written from the owner's PDF; next: step 1.
+- 2026-11-29: step 1 started, not committed: `toLiveOrder` (orders-list-config.ts) now carries
+  `statusLabel`/`statusColor`/`paymentLabel`, `LiveOrder` type extended, `LiveOrdersFeed.tsx` shows
+  them. Typecheck passes. Step 1 done (PR "Home latest orders: live status"). Next: step 2.

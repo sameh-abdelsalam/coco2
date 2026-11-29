@@ -28,6 +28,10 @@ export interface LiveOrder {
   status: 'pending' | 'processing' | 'completed' | 'cancelled';
   paymentStatus: 'paid' | 'pending' | 'failed';
   createdAt: string;
+  /** The order's real shown status and payment status (home page table). */
+  statusLabel?: string;
+  statusColor?: string;
+  paymentLabel?: string;
 }
 
 export interface Product {

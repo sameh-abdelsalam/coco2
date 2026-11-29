@@ -1,6 +1,6 @@
 import React from 'react';
 import type { LiveOrder } from '../../types';
-import { Clock, CheckCircle2, AlertCircle, ShoppingBag } from 'lucide-react';
+import { Clock, CheckCircle2, ShoppingBag } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { formatTwoPartName } from '@/lib/names';
 
@@ -73,24 +73,11 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
                     ) : (
                       <Clock className="w-3 h-3 text-amber-700" />
                     )}
-                    {order.paymentStatus === 'paid' ? 'مدفوع بالكامل' : 'غير مدفوع'}
+                    {order.paymentLabel ?? (order.paymentStatus === 'paid' ? 'مدفوع بالكامل' : 'غير مدفوع')}
                   </span>
                 </td>
-                <td className="py-3 px-2 text-center whitespace-nowrap">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-badge text-[10px] font-bold ${
-                      order.status === 'completed'
-                        ? 'bg-emerald-50 text-emerald-900 border border-emerald-300'
-                        : 'bg-[#EAF7F0] text-[#555555] border border-[#C8C8C8]'
-                    }`}
-                  >
-                    {order.status === 'completed' ? (
-                      <CheckCircle2 className="w-3 h-3 text-emerald-700" />
-                    ) : (
-                      <AlertCircle className="w-3 h-3 text-[#555555]" />
-                    )}
-                    {order.status === 'completed' ? 'مكتمل' : 'قيد التجهيز'}
-                  </span>
+                <td className={`py-3 px-2 text-center whitespace-nowrap text-[11px] ${order.statusColor ?? 'text-[#555555]'}`}>
+                  {order.statusLabel ?? (order.status === 'completed' ? 'مكتمل' : 'قيد التجهيز')}
                 </td>
                 <td className="py-3 px-2 text-[11px] text-[#555555] text-center whitespace-nowrap">
                   {order.createdAt}

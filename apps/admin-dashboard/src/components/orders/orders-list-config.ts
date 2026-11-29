@@ -6,6 +6,7 @@ import type { FullOrder, LiveOrder } from '@/types';
 import type { CsvColumn } from '@/components/data-table';
 import { PAYMENT_STATUSES, getPaymentStatus, isPaymentReceived } from '@/lib/payment-status';
 import { orderSourceText } from '@/lib/order-sources';
+import { STATUS_VIEW_LABELS, orderStatusView, getStatusTextColor } from '@/components/orders/order-statuses';
 
 export const ORDERS_PAGE_SIZE = TABLE_PAGE_SIZE;
 
@@ -48,6 +49,9 @@ export const toLiveOrder = (order: FullOrder): LiveOrder => ({
   status: order.deliveryStatus === 'delivered' ? 'completed' : 'pending',
   paymentStatus: isPaymentReceived(order.paymentStatus) ? 'paid' : 'pending',
   createdAt: order.date,
+  statusLabel: STATUS_VIEW_LABELS[order.statusView ?? orderStatusView(order)],
+  statusColor: getStatusTextColor(order),
+  paymentLabel: getPaymentStatus(order.paymentStatus).label,
 });
 
 type Option = { id: string; label: string };
