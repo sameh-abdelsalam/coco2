@@ -44,3 +44,8 @@
   company's Excel/CSV, finds tracking/amount/fees/ref columns by name (`STATEMENT_FIELDS`),
   cleans amounts and sends the API's statement CSV. Next: phase 3 (server templates), products
   and customers synonyms, phase 5 export templates.
+- 2026-11-29: phases 1, 2, 4 merged as #71. Phase 3 in one PR: migration 0040 `import_templates`
+  (tenant, target, header fingerprint, mapping; forced RLS), `GET|PUT /admin/import-templates`
+  (`internal/importtemplates`), `ImportDialog` loads a saved mapping for the file shape before
+  matching and saves the confirmed one on the server (whole team). Next: phase 5 export templates,
+  products and customers synonyms.

@@ -22,6 +22,7 @@ import (
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/carts"
 	"koko/services/api/internal/carriers"
+	"koko/services/api/internal/importtemplates"
 	carriersall "koko/services/api/internal/carriers/all"
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/collections"
@@ -257,6 +258,7 @@ func main() {
 				ordersHandler.Routes(r)
 				integrationsHandler.Routes(r)
 				carriersHandler.ShipRoutes(r) // shipments at a connected company (orders.fulfil)
+				importtemplates.NewHandler(pool).Routes(r) // saved column mappings for import files
 				collectionsHandler.Routes(r)
 				returnsHandler.Routes(r)
 				damagedHandler.Routes(r)

@@ -7,6 +7,7 @@ import { downloadCsvTemplate } from '@/lib/csv';
 import { readGoogleSheet, readSheetFile, type SheetRows } from '@/lib/sheets/read';
 import { applyMapping, autoMap, headerFingerprint, missingFields, type ColumnMapping, type SheetField } from '@/lib/sheets/match';
 import { notify } from '@/lib/notify';
+import { api, errorMessage } from '@/lib/api/client';
 
 /** One row read from the file: what will be saved, or why it cannot be. */
 export interface ImportRow<T> {
@@ -44,15 +45,18 @@ export interface ImportSpec<T> {
 const fieldsOf = (spec: ImportSpec<unknown>): SheetField[] =>
   spec.headers.map((h, i) => ({ key: h, label: h, required: i < 2, synonyms: spec.synonyms?.[h] ?? [] }));
 
-/** A column mapping saved for one file shape, kept in this browser (server templates: phase 3). */
-const savedKey = (spec: ImportSpec<unknown>, headers: string[]) => `koko.import.${spec.templateName}.${headerFingerprint(headers)}`;
-const loadSaved = (key: string): ColumnMapping | null => {
+/** The saved column mapping of one file shape, shared by the store's team (import templates API). */
+async function loadSaved(target: string, headers: string[]): Promise<ColumnMapping | null> {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null');
+    const res = await api<{ data: { mapping: ColumnMapping } }>('GET', `/admin/import-templates?target=${encodeURIComponent(target)}&fingerprint=${encodeURIComponent(headerFingerprint(headers))}`);
+    return res.data.mapping;
   } catch {
     return null;
   }
-};
+}
+
+const saveMapping = (target: string, headers: string[], mapping: ColumnMapping) =>
+  api('PUT', '/admin/import-templates', { target, fingerprint: headerFingerprint(headers), name: target, mapping });
 
 type Phase =
   | { kind: 'map'; file: string; headers: string[]; records: Record<string, string>[]; mapping: ColumnMapping; save: boolean }
@@ -98,7 +102,7 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
       return void notify.error('تعذّر قراءة الملف', { description: e instanceof Error ? e.message : 'تأكد أن الملف CSV أو Excel (xlsx).' });
     }
     if (!sheet.records.length) return void notify.error('الملف فارغ');
-    const mapping = loadSaved(savedKey(spec as ImportSpec<unknown>, sheet.headers)) ?? autoMap(fields, sheet.headers);
+    const mapping = (await loadSaved(spec.templateName, sheet.headers)) ?? autoMap(fields, sheet.headers);
     if (missingFields(fields, mapping).length) return setPhase({ kind: 'map', file: name, headers: sheet.headers, records: sheet.records, mapping, save: true });
     review(name, sheet.records, mapping);
   };
@@ -108,8 +112,8 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
     const missing = missingFields(fields, p.mapping);
     if (missing.length) return void notify.warning('اختر عمود كل حقل مطلوب', { description: missing.map((f) => f.label).join('، ') });
     if (p.save) {
-      localStorage.setItem(savedKey(spec as ImportSpec<unknown>, p.headers), JSON.stringify(p.mapping));
-      notify.success('تم حفظ ربط الأعمدة', { description: 'الملفات التي لها نفس الأعمدة تُقرأ مباشرة في المرة القادمة.' });
+      void saveMapping(spec.templateName, p.headers, p.mapping).catch((e) => notify.error('تعذّر حفظ ربط الأعمدة', { description: errorMessage(e) }));
+      notify.success('تم حفظ ربط الأعمدة', { description: 'الملفات التي لها نفس الأعمدة تُقرأ مباشرة في المرة القادمة، لكل فريق المتجر.' });
     }
     review(p.file, p.records, p.mapping);
   };
