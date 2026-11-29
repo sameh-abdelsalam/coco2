@@ -153,3 +153,8 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
 - 2026-11-30: step 20 merged as #95; #94 (another session: order details page as stacked tables)
   merged too. Both deployed together. Docs updated (07 section 9 item 6, work board). Next: step 21
   (cut texts, «غير متوفر»), worked in a separate worktree, never in the shared D:\koko checkout.
+- 2026-11-30: step 21 (G-9): the live Vodafone Cash settings and the payments page were read in the
+  browser (page text and element sizes, no screenshot): no text is cut and the code has no
+  clamp or truncate there, so the cut texts in the review came from the tester's text reading. Empty
+  cells (`NotAvailable`) now say «لا يوجد» instead of «غير متوفر». Next: step 22 (store and list
+  leftovers).

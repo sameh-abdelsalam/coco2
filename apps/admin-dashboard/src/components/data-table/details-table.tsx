@@ -49,4 +49,6 @@ export function DetailsTable({
 const cellCls = 'px-2 py-1.5 align-middle border-l border-[#C8C8C8] last:border-l-0';
 
 /** The muted text shown in a cell that has no value. */
-export const NotAvailable = () => <span className="text-[#737373]">غير متوفر</span>;
+// «لا يوجد», not «غير متوفر»: an empty cell means there is nothing (no channel, no reference), not
+// that koko failed to find a value (third live review, G-9 and G-13).
+export const NotAvailable = () => <span className="text-[#737373]">لا يوجد</span>;
