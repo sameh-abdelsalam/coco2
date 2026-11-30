@@ -161,3 +161,8 @@ Server changes need the owner's yes before deploy (`docs/10_SERVER_ACCESS.md`).
   tiles, `attentionReason`), indexes in migration 0048; the dashboard reads pages through
   `useServerPage`, stops loading them at sign-in, sidebar counters only from the server; browser
   reasons deleted. Next: part 3 (products, categories, discount codes and their pickers).
+- 2026-11-30: part 2 merged as #141 and deployed by hand (GitHub Actions refuses jobs: the account's
+  payment failed, so CI and the automatic deploy do not run). Checked on the server: release
+  `4138c59`, API and worker active, health 200, migration 0048 and its three indexes present. The
+  session that built it hit its limit; another session continues. Next: part 3 (products, categories,
+  discount codes and their pickers).
