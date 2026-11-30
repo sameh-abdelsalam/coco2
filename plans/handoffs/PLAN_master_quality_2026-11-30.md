@@ -39,3 +39,4 @@
 - 2026-11-30: #111 (A1-A6), #112 (A17, A19, A23), #113 (A62, A67, A68). Left important: A11-A12, A18, A20-A22, A24, A31-A42, A48-A51, A58-A60, A66, A71-A72 (server: owner's yes), A74, A77-A78, A84.
 - 2026-11-30: #114 (A31-A33, after #105 and #106), #115 (A41), #116 (A58). A11 waits for the owner (refuse or allow sign-in while Redis is down). A40 and A48 need their own change.
 - 2026-11-30: #118 (A48), #119 (A20, A22, A24, A59), #120 (A36, A37, A60, A72), #121 (A42, after #120), #122 (A40), last PR (A84). Left: A77, A78, A12, A18, A35, A49-A51, A66, A71, A74, A34. Merge order: #105, #106, #114; #120 then #121. Nothing merged yet.
+- 2026-11-30: merged everything through #124 and A49. Owner: the untested carrier adapters stay visible (A50). Waiting for the owner: A35 (security settings approval). Own projects: A18+A74 (order rules on the server), A34, A51, A66; A12 not done on purpose (a stopped member must leave at once).
