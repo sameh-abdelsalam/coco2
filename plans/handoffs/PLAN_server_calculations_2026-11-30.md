@@ -1,6 +1,6 @@
 # Plan: every calculation on the server, built for very large scale (2026-11-30)
 
-**Status:** In progress
+**Status:** Paused by the owner (2026-11-30); continue only when the owner asks
 
 Owner's request (2026-11-30): every calculation of the whole dashboard lives on the server, and the
 whole platform holds hundreds of thousands of users and orders, every merchant with a dashboard and
@@ -166,3 +166,12 @@ Server changes need the owner's yes before deploy (`docs/10_SERVER_ACCESS.md`).
   `4138c59`, API and worker active, health 200, migration 0048 and its three indexes present. The
   session that built it hit its limit; another session continues. Next: part 3 (products, categories,
   discount codes and their pickers).
+- 2026-11-30: paused by the owner before part 3 was written (no code changed). Where part 3 starts:
+  the server side copies `damaged/list.go` (ListParams, ListPage with tab counts and sums, indexes
+  in a new migration) for `catalog` products and categories and `discounts`; the dashboard copies
+  `damaged-store.ts` (`fetch*Page`, `*ListQuery`, cache, change signal) and the page's
+  `useServerPage`. Users of the whole lists to move to server search: `products-store`,
+  `categories-store`, `discounts-store`, `sync.ts` `sideData`, `CreateOrderPage`, `order-import`,
+  `product-import`, `use-product-form`, `ReplacementPicker`, `CreateDamagedPage`,
+  `order-flow/stock.ts`, `use-order-payment`, `RecoveryMessagesCard`. Next: part 3 when the owner
+  says to continue.

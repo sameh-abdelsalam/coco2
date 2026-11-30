@@ -20,11 +20,12 @@ Rules:
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
 | Claude Code (side session) | Master quality pass, seven phases (`PLAN_master_quality_2026-11-30.md`) | `PROJECT_MAP.md`, `AUDIT.md`, new docs files; code only per phase PR | 2026-11-30 | Phase 1 done |
-| Claude Code | Server calculations plan, phase 4 part 3: products, categories and discount codes paged on the server, pickers search the server (`PLAN_server_calculations_2026-11-30.md`) | `services/api/internal/catalog`, `services/api/internal/discounts`, a new migration, the dashboard's products, categories and discounts pages, their stores and pickers | 2026-11-30 | Parts 1 and 2 merged (#140, #141); the session that built them hit its limit |
-
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 
 - The list in `07_CURRENT_STATE.md` section 9 ("Left, in this order").
+- `PLAN_server_calculations_2026-11-30.md` phase 4 part 3 (products, categories and discount codes
+  paged on the server, pickers search the server), then phases 5 to 11. Paused by the owner on
+  2026-11-30; nothing of part 3 is written yet.
 
 Finished plans on this board (WhatsApp link screen, WhatsApp messages and poll, storefront S1 to S3) are
 recorded in `07_CURRENT_STATE.md` and `BACKEND_PROGRESS_LOG.md`.

@@ -266,7 +266,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   tiles and sends each row's `attentionReason`; the dashboard no longer loads these lists at sign-in,
   exports page through the server, and the sidebar counters come only from `GET /admin/attention`.
   The return window reads the cases of its order (`?orderId=`); a damaged piece opened from a link
-  is read through `RecordGate`. Indexes: migration 0048.
+  is read through `RecordGate`. Indexes: migration 0048. Products, categories and discount codes are
+  still loaded whole at sign-in (`sideData` in `lib/api/sync.ts`); paging them is the plan's phase 4
+  part 3, not started.
 - Returns: registered and edited only in `ReturnWizardModal` (order, what happened, pieces, shipping
   and money, review). Pieces return to stock or damaged goods only on arrival (`InspectReturnDialog`).
   Money settled from the returns page (`CaseMoneyDialog`: refund, collect, carry to the next order,
@@ -406,6 +408,9 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 - Deploy (owner's yes each time): `bash deploy/deploy-api.sh` (API, worker and dashboard from one
   commit), `bash deploy/deploy-storefront.sh` (store and intro page), `bash deploy/deploy-koko-done.sh`.
   Details in `10_SERVER_ACCESS.md`.
+- GitHub Actions (2026-11-30): every job is refused because the GitHub account's payment failed, so
+  CI and the automatic deploy do not run. Until the owner fixes billing, checks run locally
+  (`tools/test-quiet.sh`) and every merge is deployed by hand with `deploy/deploy-api.sh`.
 
 ## 8. Known gaps (checked 2026-11-28)
 
