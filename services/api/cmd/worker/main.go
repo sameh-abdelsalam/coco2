@@ -63,6 +63,22 @@ func main() {
 	wa := whatsapp.NewWorker(pool, rdb, whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), ordersStore, log)
 	host, _ := os.Hostname()
 	go wa.ReadEvents(ctx, "worker-"+host)
+	// WhatsApp delivery runs on its own: a slow Koko Done never holds up order timers, transfers,
+	// carts or carriers (audit A48).
+	go func() {
+		t := time.NewTicker(orders.SweepEvery)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if err := wa.Deliver(ctx); err != nil && ctx.Err() == nil {
+					log.Error("whatsapp delivery failed", "error", err)
+				}
+			}
+		}
+	}()
 
 	// Abandoned carts and their recovery messages (storefront plan S4), once a minute: the delays
 	// are in minutes and each pass reads every store's catalog.
@@ -117,9 +133,6 @@ func main() {
 				if err := domainsWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
 					log.Error("domains sweep failed", "error", err)
 				}
-			}
-			if err := wa.Deliver(ctx); err != nil && ctx.Err() == nil {
-				log.Error("whatsapp delivery failed", "error", err)
 			}
 		}
 	}

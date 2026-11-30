@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strings"
 	"time"
 
@@ -93,11 +94,36 @@ type queued struct {
 	poll            json.RawMessage // empty when the message has no poll
 }
 
+// HandedTimeout is how long a message handed to Koko Done may wait for its sent or failed result;
+// after it, it is marked failed so the merchant sees it and can send again (audit A48: it used to
+// stay «waiting» for ever when the result never came).
+const HandedTimeout = 30 * time.Minute
+
+// deliverStore claims the messages that fit the limits in a short transaction, then sends them with
+// no transaction or lock open (audit A48: up to 30 calls of 10 s each used to run inside one).
 func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
-	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+	now := w.now()
+	var batch []queued
+	var lost []string // confirmations whose result never came
+	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `UPDATE whatsapp_outbox SET status = 'failed', error = 'لم تصل نتيجة الإرسال من خدمة واتساب', done_at = $2
+			WHERE tenant_id = $1 AND status = 'handed' AND handed_at < $3
+			RETURNING CASE WHEN kind = 'confirmation' THEN COALESCE(order_id::text, '') ELSE '' END`, tid, now, now.Add(-HandedTimeout))
+		if err != nil {
+			return err
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if id != "" {
+				lost = append(lost, id)
+			}
+		}
 		var state, age string
 		var since *time.Time
-		err := tx.QueryRow(ctx, `SELECT l.state, l.connected_since, COALESCE(s.confirmation->>'numberAge', '')
+		err = tx.QueryRow(ctx, `SELECT l.state, l.connected_since, COALESCE(s.confirmation->>'numberAge', '')
 			FROM whatsapp_links l LEFT JOIN store_settings s ON s.tenant_id = l.tenant_id WHERE l.tenant_id = $1`, tid).Scan(&state, &since, &age)
 		if errors.Is(err, pgx.ErrNoRows) || state != "connected" {
 			return nil // not linked: messages wait
@@ -105,7 +131,6 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		if err != nil {
 			return err
 		}
-		now := w.now()
 		var lastDay, lastHour int
 		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FILTER (WHERE handed_at > $2), COUNT(*) FILTER (WHERE handed_at > $3)
 			FROM whatsapp_outbox WHERE tenant_id = $1 AND handed_at IS NOT NULL`, tid, now.Add(-24*time.Hour), now.Add(-time.Hour)).Scan(&lastDay, &lastHour); err != nil {
@@ -119,34 +144,60 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		if room <= 0 {
 			return nil
 		}
-		rows, err := tx.Query(ctx, `SELECT id::text, phone, text, poll FROM whatsapp_outbox WHERE tenant_id = $1 AND status = 'queued'
-			ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED`, tid, room)
+		// Claimed as handed now, so the limits count them and no other worker takes them.
+		rows, err = tx.Query(ctx, `UPDATE whatsapp_outbox SET status = 'handed', handed_at = $3, attempts = attempts + 1
+			WHERE id IN (SELECT id FROM whatsapp_outbox WHERE tenant_id = $1 AND status = 'queued' ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED)
+			RETURNING id::text, phone, text, poll, created_at`, tid, room, now)
 		if err != nil {
 			return err
 		}
-		var batch []queued
+		type row struct {
+			q  queued
+			at time.Time
+		}
+		var claimed []row
 		for rows.Next() {
-			var q queued
-			if err := rows.Scan(&q.id, &q.phone, &q.text, &q.poll); err != nil {
+			var r row
+			if err := rows.Scan(&r.q.id, &r.q.phone, &r.q.text, &r.q.poll, &r.at); err != nil {
 				rows.Close()
 				return err
 			}
-			batch = append(batch, q)
+			claimed = append(claimed, r)
 		}
 		rows.Close()
-		for _, q := range batch {
-			// Koko Done queues and paces the sending itself; the outbox id comes back on the result event.
-			if err := w.sender.SendMessage(ctx, tid.String(), q.phone, q.text, q.id, q.poll); err != nil {
-				_, _ = tx.Exec(ctx, `UPDATE whatsapp_outbox SET attempts = attempts + 1, error = $3 WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, q.id, err.Error())
-				return nil // Koko Done unreachable: try again next tick
-			}
-			if _, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET status = 'handed', handed_at = $3, attempts = attempts + 1
-				WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, q.id, now); err != nil {
-				return err
-			}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		sort.Slice(claimed, func(i, j int) bool { return claimed[i].at.Before(claimed[j].at) })
+		for _, r := range claimed {
+			batch = append(batch, r.q)
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	for _, orderID := range lost {
+		if err := w.orders.MarkSendFailed(ctx, tid, orderID, "لم تصل نتيجة الإرسال من خدمة واتساب"); err != nil {
+			w.log.Error("whatsapp lost result", "tenant", tid, "error", err)
+		}
+	}
+	for i, q := range batch {
+		// Koko Done queues and paces the sending itself; the outbox id comes back on the result event.
+		if err := w.sender.SendMessage(ctx, tid.String(), q.phone, q.text, q.id, q.poll); err != nil {
+			// Koko Done unreachable: this message and the rest go back to the queue for the next tick.
+			rest := make([]string, 0, len(batch)-i)
+			for _, r := range batch[i:] {
+				rest = append(rest, r.id)
+			}
+			return db.WithTenantTx(context.WithoutCancel(ctx), w.pool, tid, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET status = 'queued', handed_at = NULL, error = $3
+					WHERE tenant_id = $1 AND status = 'handed' AND id = ANY(koko_uuids($2))`, tid, rest, err.Error())
+				return err
+			})
+		}
+	}
+	return nil
 }
 
 // Event is one message of Koko Done's stream (services/koko-done/events.go).
