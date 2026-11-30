@@ -3,8 +3,10 @@ package ads
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -15,9 +17,19 @@ import (
 )
 
 // Handler serves the dashboard's ad tracking routes and the public short links.
-type Handler struct{ store *Store }
+type Handler struct {
+	store     *Store
+	storeHost string
+}
 
 func NewHandler(store *Store) *Handler { return &Handler{store: store} }
+
+// WithStoreHost sets the platform host every store opens on; campaign links may point only there or
+// to the store's own domain (audit A58).
+func (h *Handler) WithStoreHost(host string) *Handler {
+	h.storeHost = host
+	return h
+}
 
 // Routes are under /admin/ads.
 func (h *Handler) Routes(r chi.Router) {
@@ -187,6 +199,14 @@ func (h *Handler) createLink(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع بيانات الرابط.", f)
 		return
 	}
+	if ok, err := h.ownAddress(r, in.URL); err != nil {
+		httpx.Internal(w)
+		return
+	} else if !ok {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع بيانات الرابط.",
+			map[string]string{"url": "الرابط يجب أن يفتح صفحة من متجرك: رابط المتجر على المنصة أو نطاق متجرك الخاص."})
+		return
+	}
 	if in.Platform != "" && !validPlatform(in.Platform) {
 		in.Platform = ""
 	}
@@ -219,4 +239,34 @@ func (h *Handler) click(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, target, http.StatusFound)
+}
+
+// ownAddress says whether a link target opens the store itself: the platform host or the store's
+// own domain (with or without www). A short link on koko's domain used to send anyone to any site
+// the merchant typed, an open redirect (audit A58).
+func (h *Handler) ownAddress(r *http.Request, target string) (bool, error) {
+	if h.storeHost == "" {
+		return true, nil // development: no platform host set
+	}
+	u, err := url.Parse(strings.TrimSpace(target))
+	if err != nil {
+		return false, nil
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == strings.ToLower(hostOnly(h.storeHost)) {
+		return true, nil
+	}
+	domain, err := h.store.OwnDomain(r.Context(), auth.TenantID(r))
+	if err != nil || domain == "" {
+		return false, err
+	}
+	domain = strings.ToLower(domain)
+	return host == domain || host == "www."+domain, nil
+}
+
+func hostOnly(h string) string {
+	if u, err := url.Parse("https://" + strings.TrimPrefix(strings.TrimPrefix(h, "https://"), "http://")); err == nil {
+		return u.Hostname()
+	}
+	return h
 }

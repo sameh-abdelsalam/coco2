@@ -114,7 +114,7 @@ func main() {
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
 	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
 	cartsHandler := carts.NewHandler(carts.NewStore(pool))
-	adsHandler := ads.NewHandler(ads.NewStore(pool))
+	adsHandler := ads.NewHandler(ads.NewStore(pool)).WithStoreHost(cfg.StoreHost)
 	attentionHandler := attention.NewHandler(attention.NewStore(pool)) // "تحتاج تدخّلك" counts per page
 	reportsHandler := reports.NewHandler(reports.NewStore(pool))       // home page and reports counted on the server
 	settingsStore := settings.NewStore(pool)
