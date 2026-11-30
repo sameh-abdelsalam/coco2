@@ -15,7 +15,19 @@ import (
 // FindVariant: the product by name, then the variant by name, else its first variant. Each
 // variant row is locked (FOR UPDATE), so two orders can never take the same last piece.
 
-func lockVariant(ctx context.Context, tx pgx.Tx, tid uuid.UUID, name, variant string) (id string, stock int, ok bool, err error) {
+func lockVariant(ctx context.Context, tx pgx.Tx, tid uuid.UUID, it StockItem) (id string, stock int, ok bool, err error) {
+	if it.VariantID != "" {
+		err = tx.QueryRow(ctx, `SELECT id::text, stock FROM product_variants WHERE tenant_id = $1 AND id = $2::uuid FOR UPDATE`,
+			tid, it.VariantID).Scan(&id, &stock)
+		if err == nil {
+			return id, stock, true, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", 0, false, err
+		}
+		// The variant was deleted: try the name, as for old lines.
+	}
+	name, variant := it.Name, it.Variant
 	err = tx.QueryRow(ctx, `SELECT v.id::text, v.stock FROM product_variants v JOIN products p ON p.id = v.product_id
 		WHERE p.tenant_id = $1 AND p.name = $2
 		ORDER BY (v.name = $3) DESC, v.position, v.id LIMIT 1 FOR UPDATE OF v`, tid, name, variant).Scan(&id, &stock)
@@ -29,7 +41,7 @@ func lockVariant(ctx context.Context, tx pgx.Tx, tid uuid.UUID, name, variant st
 func ShortagesInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem) ([]string, error) {
 	var short []string
 	for _, it := range items {
-		_, stock, ok, err := lockVariant(ctx, tx, tid, it.Name, it.Variant)
+		_, stock, ok, err := lockVariant(ctx, tx, tid, it)
 		if err != nil {
 			return nil, err
 		}
@@ -67,7 +79,7 @@ func refOr(ref []StockRef, reason string) StockRef {
 
 func moveStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem, sign int, ref StockRef) error {
 	for _, it := range items {
-		id, before, ok, err := lockVariant(ctx, tx, tid, it.Name, it.Variant)
+		id, before, ok, err := lockVariant(ctx, tx, tid, it)
 		if err != nil {
 			return err
 		}
@@ -104,4 +116,16 @@ func UnitCostInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, name, variant s
 		return money.Piasters(*cost), nil
 	}
 	return 0, nil // never guessed (audit A41: 55% of the price was used)
+}
+
+// VariantIDInTx is the variant an order line names today (the same match as the stock moves),
+// or "" when no product has that name; it is saved on the line when the line is written.
+func VariantIDInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, name, variant string) (string, error) {
+	var id string
+	err := tx.QueryRow(ctx, `SELECT v.id::text FROM product_variants v JOIN products p ON p.id = v.product_id
+		WHERE p.tenant_id = $1 AND p.name = $2 ORDER BY (v.name = $3) DESC, v.position, v.id LIMIT 1`, tid, name, variant).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return id, err
 }

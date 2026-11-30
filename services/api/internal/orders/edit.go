@@ -44,7 +44,7 @@ func (r UpdateRequest) validate() FieldErrors {
 func stockItems(items []OrderItem) []catalog.StockItem {
 	out := make([]catalog.StockItem, len(items))
 	for i, it := range items {
-		out[i] = catalog.StockItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity}
+		out[i] = catalog.StockItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, VariantID: it.VariantID}
 	}
 	return out
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"errors"
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/platform/money"
 )
@@ -68,6 +69,19 @@ func (s *Store) ApplyReturnCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o
 // ReturnPiecesToStock puts a case's good pieces back in the stock when they arrive, same as
 // returnPiecesToStock in engine.ts; a refused order no longer holds its pieces.
 func (s *Store) ReturnPiecesToStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, good []OrderItem, refusal bool, text string, actor Actor) error {
+	if len(good) > 0 && orderID != "" {
+		// Returned pieces come back to the variant the order line was made for (audit A40).
+		for i := range good {
+			if good[i].VariantID != "" {
+				continue
+			}
+			err := tx.QueryRow(ctx, `SELECT COALESCE(variant_id::text, '') FROM order_items WHERE tenant_id = $1 AND order_id = $2::uuid
+				AND name = $3 AND variant = $4 LIMIT 1`, tid, orderID, good[i].Name, good[i].Variant).Scan(&good[i].VariantID)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
+	}
 	if len(good) > 0 {
 		if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(good), catalog.StockRef{Reason: catalog.ReasonReturn, Reference: returnRef(ctx, tx, tid, orderID), By: actor.Name}); err != nil {
 			return err

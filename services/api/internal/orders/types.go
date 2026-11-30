@@ -8,6 +8,9 @@ type OrderItem struct {
 	Quantity  int            `json:"quantity"`
 	UnitPrice money.Piasters `json:"unitPrice"`
 	Image     string         `json:"image,omitempty"`
+	// VariantID is the catalog variant the line was made for (stock moves by it, audit A40);
+	// kept on the server only.
+	VariantID string `json:"-"`
 }
 
 type OrderEvent struct {

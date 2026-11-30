@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"koko/services/api/internal/catalog"
 )
 
 // Reading and writing one order row and its child rows (items, ledger, history).
@@ -46,7 +47,7 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 		ids[i] = list[i].ID
 		byID[list[i].ID] = &list[i]
 	}
-	rows, err := tx.Query(ctx, `SELECT order_id::text, name, variant, quantity, unit_price_piasters, image
+	rows, err := tx.Query(ctx, `SELECT order_id::text, name, variant, quantity, unit_price_piasters, image, COALESCE(variant_id::text, '')
 		FROM order_items WHERE order_id = ANY(koko_uuids($1)) ORDER BY order_id, position`, ids)
 	if err != nil {
 		return err
@@ -54,7 +55,7 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 	for rows.Next() {
 		var oid string
 		var it OrderItem
-		if err := rows.Scan(&oid, &it.Name, &it.Variant, &it.Quantity, &it.UnitPrice, &it.Image); err != nil {
+		if err := rows.Scan(&oid, &it.Name, &it.Variant, &it.Quantity, &it.UnitPrice, &it.Image, &it.VariantID); err != nil {
 			rows.Close()
 			return err
 		}
@@ -179,12 +180,40 @@ func updateOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 }
 
 func replaceItems(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, items []OrderItem) error {
+	// Each line keeps the variant it was made for: the one it had (an edit sends lines without it),
+	// else the variant its name matches now (audit A40).
+	kept := map[string]string{}
+	rows, err := tx.Query(ctx, `SELECT name, variant, COALESCE(variant_id::text, '') FROM order_items WHERE tenant_id = $1 AND order_id = $2::uuid`, tid, orderID)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var n, v, id string
+		if err := rows.Scan(&n, &v, &id); err != nil {
+			rows.Close()
+			return err
+		}
+		kept[n+"|"+v] = id
+	}
+	rows.Close()
+	for i := range items {
+		if items[i].VariantID == "" {
+			items[i].VariantID = kept[items[i].Name+"|"+items[i].Variant]
+		}
+		if items[i].VariantID == "" {
+			id, err := catalog.VariantIDInTx(ctx, tx, tid, items[i].Name, items[i].Variant)
+			if err != nil {
+				return err
+			}
+			items[i].VariantID = id
+		}
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM order_items WHERE tenant_id = $1 AND order_id = koko_uuid($2)`, tid, orderID); err != nil {
 		return err
 	}
 	for i, it := range items {
-		if _, err := tx.Exec(ctx, `INSERT INTO order_items (tenant_id, order_id, name, variant, quantity, unit_price_piasters, image, position)
-			VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8)`, tid, orderID, it.Name, it.Variant, it.Quantity, it.UnitPrice, it.Image, i); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO order_items (tenant_id, order_id, name, variant, quantity, unit_price_piasters, image, position, variant_id)
+			VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, NULLIF($9, '')::uuid)`, tid, orderID, it.Name, it.Variant, it.Quantity, it.UnitPrice, it.Image, i, it.VariantID); err != nil {
 			return err
 		}
 	}
