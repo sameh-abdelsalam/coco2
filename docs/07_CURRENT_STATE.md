@@ -1,6 +1,6 @@
 # 07. Current state
 
-Last checked against the code and the live server: 2026-11-30 (domain move, #132).
+Last checked against the code and the live server: 2026-11-30 (end of day, #143: API `4138c59`, store and intro `9dd7ade`).
 Rules for working and for the UI are in `CLAUDE.md`. Where every file lives: `08_PROJECT_STRUCTURE.md`.
 Server details and deploy commands: `10_SERVER_ACCESS.md`. History of how the backend was built:
 `BACKEND_PROGRESS_LOG.md` and `plans/handoffs/`.
@@ -21,14 +21,27 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching), `koko-done`
-(WhatsApp sessions), PostgreSQL 18 (migrations up to `0025_store_links`), Redis 8, Postfix with DKIM
+(WhatsApp sessions), PostgreSQL 18 (migrations up to `0048_paged_lists`), Redis 8, Postfix with DKIM
 for the sign-up code email. Product images are stored in Cloudflare R2. The koko Pay Android app
 (`apps/koko-pay`) talks to the same API.
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays
 manual); the database is backed up daily and copied encrypted to the owner's Google Drive, a restore
 is tested every Friday, and a 5-minute monitor emails the owner on any failure. Details in
-`10_SERVER_ACCESS.md`.
+`10_SERVER_ACCESS.md`. Since 2026-11-30 GitHub refuses every Actions job (the account's payment
+failed), so CI and the automatic deploy do not run: checks run locally and merges are deployed by
+hand (section 7) until the owner fixes billing.
+
+Work of 2026-11-30 (PRs #77 to #143, all merged and live): the third live review (steps 9 to 23:
+honest counters, stable dialogs, order details as stacked tables, «لا يوجد» in empty cells, a
+dashboard that stays signed in); the master quality pass fixes (security of sign-in and admin routes,
+uuid lookups and indexes, carrier and remittance money in one path, Cairo dates, store HTML cleaning,
+lighter worker sweeps, WhatsApp delivery on its own, idempotency and migration safety); WhatsApp
+message log and company statements through the import window; the move to `cocoorders.com` and the
+intro site's terms, refund, prices and contact details; and the server calculations plan phases 0 to
+4 part 2 (load test, order and return money priced on the server, order steps from the API, customer
+tier on the row, returns, collections and damaged goods paged on the server). Paused by the owner:
+that plan's phase 4 part 3 onward (`PLAN_server_calculations_2026-11-30.md`).
 
 ## 2. Parts of the system
 
