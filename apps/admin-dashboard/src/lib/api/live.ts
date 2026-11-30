@@ -24,7 +24,7 @@ function apply(event: string, data: LiveOrder) {
   const isNew = !ordersStore.get(data.orderId);
   void refreshOrder(data.orderId);
   // A change made elsewhere may also have moved stock, customers, returns or collections.
-  refreshSideData();
+  refreshSideData(true);
   if (event === 'order.created' && isNew)
     notify.info('طلب جديد', { description: `${data.orderNumber}${data.customerName ? ` - ${data.customerName}` : ''}`, group: 'new-order', action: { label: 'فتح الطلب', onClick: () => openPage(`/orders/${data.orderId}`) } });
 }

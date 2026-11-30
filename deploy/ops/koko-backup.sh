@@ -17,6 +17,17 @@ pg_restore -l "$DIR/koko-db-$STAMP.dump" >/dev/null   # the file is a readable d
 
 tar -czf "$DIR/koko-config-$STAMP.tgz" -C / etc/nginx/sites-available etc/systemd/system/koko-*.service 2>/dev/null || true
 
+# The settings file holds APP_SECRET, the only key that opens the stored secrets (carrier accounts,
+# ad keys): without it a restored database cannot be used (audit A71). It leaves the server only to
+# an encrypted rclone remote (type crypt); otherwise it is kept here and the log says so.
+if [ -f /etc/koko/koko.env ]; then
+  if command -v rclone >/dev/null && rclone config show koko-offsite 2>/dev/null | grep -q "^type = crypt"; then
+    install -m 600 /etc/koko/koko.env "$DIR/koko-env-$STAMP.env"
+  else
+    echo "koko.env not copied offsite: the koko-offsite remote is not encrypted (type crypt)" >&2
+  fi
+fi
+
 find "$DIR" -maxdepth 1 -name 'koko-*' -mtime +14 -delete
 
 if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'koko-offsite:'; then

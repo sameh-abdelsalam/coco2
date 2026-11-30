@@ -40,17 +40,24 @@ export async function loadAllData() {
 }
 
 let timer: number | undefined;
+let lastRun = 0;
 
-/** Reads the lists a change may have moved again, at most once per half second. */
-export function refreshSideData() {
+/**
+ * Reads the lists a change may have moved again: half a second after this user's own change, and at
+ * most once every 15 seconds for changes made by others (live events), so a busy store with a few
+ * team members does not make every open dashboard read whole lists many times a minute (audit A77).
+ */
+export function refreshSideData(fromOthers = false) {
   window.clearTimeout(timer);
+  const wait = fromOthers ? Math.max(500, lastRun + 15000 - Date.now()) : 500;
   timer = window.setTimeout(() => {
+    lastRun = Date.now();
     void sideData().catch(() => undefined);
     // Customers are read page by page: an open customers list reads its page again.
     customersChanged.emit();
     cartsChanged.emit();
     void loadAttention();
-  }, 500);
+  }, wait);
 }
 
 /** After a write outside the order steps: the touched orders and the other lists. */

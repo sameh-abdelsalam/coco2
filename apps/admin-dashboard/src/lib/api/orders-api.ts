@@ -1,3 +1,4 @@
+import { runFew } from '@/lib/api/records';
 import { ApiError, api, withSharedApproval } from '@/lib/api/client';
 import { ordersChanged, ordersStore } from '@/lib/orders-store';
 import { putRecords } from '@/lib/api/records';
@@ -140,7 +141,7 @@ export async function updateOrder(o: FullOrder): Promise<FullOrder> {
  */
 export async function deleteOrders(ids: string[], pin?: string) {
   await withSharedApproval(async () => {
-    for (const id of ids) await api('DELETE', `/admin/orders/${id}`, undefined, { pin });
+    await runFew(ids, (id) => api('DELETE', `/admin/orders/${id}`, undefined, { pin }));
   });
   ordersStore.remove(ids);
   ordersChanged.emit();

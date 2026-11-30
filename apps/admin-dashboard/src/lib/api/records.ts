@@ -91,7 +91,7 @@ export function deleteRecords<T extends { id: string }>(r: RemoteResource<T>, id
   return attempt(async () => {
     try {
       await withSharedApproval(async () => {
-        for (const id of ids) await api('DELETE', `/admin${r.path}/${id}`);
+        await runFew(ids, (id) => api('DELETE', `/admin${r.path}/${id}`));
       });
     } finally {
       // Whatever was deleted before a failure is gone on the server too.
@@ -109,4 +109,12 @@ export function recordAction<T extends { id: string }>(r: RemoteResource<T>, met
     const res = await api<{ data: T }>(method, `/admin${r.path}/${subPath}`, body);
     putRecord(r.store, res.data);
   });
+}
+
+/**
+ * Runs a request per id, five at a time (audit A78: one after another, 200 deletes took 200 round
+ * trips). Stops at the first failure, like before.
+ */
+export async function runFew(ids: string[], one: (id: string) => Promise<unknown>, at = 5) {
+  for (let i = 0; i < ids.length; i += at) await Promise.all(ids.slice(i, i + at).map(one));
 }
