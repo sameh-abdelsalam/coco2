@@ -21,7 +21,7 @@ echo "Building API and worker ($SHA)"
   && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$OUT/koko-worker" ./cmd/worker)
 
 echo "Building dashboard"
-# Font files are kept out of git, so they come from this checkout.
+# The font files are in git; copying them from this checkout keeps older commits deployable.
 cp -r apps/admin-dashboard/public/fonts/. "$SRC/apps/admin-dashboard/public/fonts/"
 # Given through a file: Git Bash would turn an environment value starting with / into a Windows path.
 echo "VITE_API_URL=/api/v1" >"$SRC/apps/admin-dashboard/.env.production.local"

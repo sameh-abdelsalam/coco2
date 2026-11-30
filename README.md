@@ -45,4 +45,4 @@ Checks: dashboard `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`; s
 
 The repository `sameh-abdelsalam/koko` is private (owner, 2026-11-27). `.gitignore` keeps
 out `.access/`, env files, `node_modules`, builds, `.tools/`, the generated graph (except
-`GRAPH_REPORT.md`) and the font files. Changes enter `main` only through pull requests (`.githooks/pre-push`).
+`GRAPH_REPORT.md`). Everything else is in git, the font files too (owner, 2026-11-30). Changes enter `main` only through pull requests (`.githooks/pre-push`).

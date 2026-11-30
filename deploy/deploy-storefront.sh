@@ -10,7 +10,7 @@
 #   /api/, /pay/      -> the Go API, unchanged
 # The build comes from a clean copy of the commit (default HEAD), so uncommitted work is never
 # shipped; the previous upload is kept as web.old. The Vodafone font files (licence confirmed by the
-# owner on 2026-11-27) are kept out of git, so they are copied from this checkout; WITH_FONTS=0
+# owner on 2026-11-27) are in git since 2026-11-30; copying them from this checkout keeps older commits deployable; WITH_FONTS=0
 # skips them.
 set -euo pipefail
 SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
