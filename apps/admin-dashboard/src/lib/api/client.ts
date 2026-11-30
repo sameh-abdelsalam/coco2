@@ -8,24 +8,24 @@
 export const API_URL = String(import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
 
 
-const TOKEN_KEY = 'koko.token';
+/**
+ * The signed-in session's token, kept only in memory (audit A84: in localStorage any script on the
+ * page could read it). A reload stays signed in through the API's HttpOnly session cookie, which
+ * scripts cannot read: `restoreSession` asks the API for a fresh token with it.
+ */
+let memoryToken: string | null = null;
+try {
+  // A token saved by an older version moves to memory once and leaves the browser's storage.
+  memoryToken = localStorage.getItem('koko.token');
+  localStorage.removeItem('koko.token');
+} catch {
+  // Blocked storage: nothing to move.
+}
 
-/** The signed-in session's token. Kept in localStorage so a reload stays signed in. */
 export const tokenStore = {
-  get(): string | null {
-    try {
-      return localStorage.getItem(TOKEN_KEY);
-    } catch {
-      return null;
-    }
-  },
+  get: (): string | null => memoryToken,
   set(token: string | null) {
-    try {
-      if (token) localStorage.setItem(TOKEN_KEY, token);
-      else localStorage.removeItem(TOKEN_KEY);
-    } catch {
-      // Private mode or blocked storage: the session lasts until the page closes.
-    }
+    memoryToken = token;
   },
 };
 
@@ -98,7 +98,8 @@ const APPROVAL_NEEDED: Record<string, ApprovalKind> = { manager_code_required: '
 const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code', manager_code_reused: 'code' };
 
 async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, signal?: AbortSignal): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  // X-Koko-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Koko-Client': 'dashboard' };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   // Files go as multipart form data; the browser sets that content type with its boundary.

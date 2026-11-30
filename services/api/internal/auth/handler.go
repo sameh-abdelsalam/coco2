@@ -87,13 +87,15 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	setSession(w, r, token, h.jwtTTL)
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"token": token,
 		"user":  u,
 	})
 }
 
-func (h *Handler) Logout(w http.ResponseWriter, _ *http.Request) {
+func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
+	clearSession(w, r)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -122,6 +124,7 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
+	setSession(w, r, token, h.jwtTTL)
 	httpx.JSON(w, http.StatusOK, map[string]any{"token": token})
 }
 

@@ -15,7 +15,8 @@ export interface SessionUser {
 /** signedOut: show the sign-in screen; checking: a saved token is being verified; signedIn: ready. */
 type SessionState = { status: 'signedOut' } | { status: 'checking' } | { status: 'signedIn'; user: SessionUser };
 
-let state: SessionState = tokenStore.get() ? { status: 'checking' } : { status: 'signedOut' };
+// A session may live in the HttpOnly cookie, which this page cannot see, so the start always checks.
+let state: SessionState = { status: 'checking' };
 const listeners = new Set<() => void>();
 const setState = (next: SessionState) => {
   state = next;
@@ -36,8 +37,11 @@ export const currentUser = () => (state.status === 'signedIn' ? state.user : und
 
 /** Ends the session (sign out, or the API said the token is no longer valid). */
 export function signOut() {
+  const hadSession = state.status !== 'signedOut';
   tokenStore.set(null);
   setState({ status: 'signedOut' });
+  // The API clears its session cookie, so a reload does not sign back in.
+  if (hadSession) void api('POST', '/auth/logout').catch(() => undefined);
 }
 
 setUnauthorizedHandler(signOut);
@@ -83,6 +87,11 @@ export async function verifySignup(email: string, code: string) {
 export async function restoreSession() {
   if (state.status !== 'checking') return;
   try {
+    // No token in memory after a reload: the session cookie gets a fresh one.
+    if (!tokenStore.get()) {
+      const fresh = await api<{ token: string }>('POST', '/auth/refresh');
+      tokenStore.set(fresh.token);
+    }
     const res = await api<{ user: SessionUser; permissions?: string[] }>('GET', '/auth/me');
     setState({ status: 'signedIn', user: { ...res.user, permissions: res.permissions ?? [] } });
     void refreshToken();

@@ -52,6 +52,16 @@ func RequireAuthWith(secret string, devices DeviceVerifier) func(http.Handler) h
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), claimsCtxKey, claims)))
 				return
 			}
+			if hdr == "" {
+				// The dashboard's session cookie (cookie.go); a write must carry ClientHeader.
+				if ck, err := r.Cookie(SessionCookie); err == nil && ck.Value != "" {
+					if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get(ClientHeader) == "" {
+						httpx.Error(w, http.StatusForbidden, "forbidden", "طلب غير مسموح.", nil)
+						return
+					}
+					hdr = "Bearer " + ck.Value
+				}
+			}
 			if !strings.HasPrefix(hdr, "Bearer ") {
 				httpx.Error(w, http.StatusUnauthorized, "unauthorized", "يرجى تسجيل الدخول أولًا.", nil)
 				return

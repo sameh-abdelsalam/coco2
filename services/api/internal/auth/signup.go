@@ -303,5 +303,6 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
+	setSession(w, r, token, h.jwtTTL)
 	httpx.JSON(w, http.StatusCreated, map[string]any{"token": token, "user": u})
 }
