@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { SiWhatsapp } from "react-icons/si";
+import { SiFacebook, SiWhatsapp } from "react-icons/si";
 import { LINKS } from "../content";
 import { BrandName } from "./BrandName";
 import { Logo } from "./Logo";
@@ -24,7 +24,7 @@ export function Footer() {
             </p>
             <p className="flex items-center gap-2">
               <Phone size={14} className="text-brand shrink-0" />
-              <span dir="ltr">+20 102 316 0657</span>
+              <span dir="ltr">{LINKS.phone}</span>
             </p>
             <p className="flex items-center gap-2">
               <Mail size={14} className="text-brand shrink-0" />
@@ -40,6 +40,15 @@ export function Footer() {
               title="واتساب"
             >
               <SiWhatsapp size={16} className="text-[#25D366]" />
+            </a>
+            <a
+              href={LINKS.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-9 h-9 bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+              title="فيسبوك"
+            >
+              <SiFacebook size={16} className="text-white" />
             </a>
             <a
               href={`mailto:${LINKS.email}`}

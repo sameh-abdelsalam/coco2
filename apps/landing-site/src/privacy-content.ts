@@ -6,7 +6,7 @@ export type PolicyItem = { label?: string; text: string };
 export type PolicySection = { title: string; paragraphs?: string[]; items?: PolicyItem[]; after?: string[] };
 export type Policy = { title: string; updated: string; intro: string[]; sections: PolicySection[] };
 
-export const POLICY_EMAIL = "sameh.abdelsalam.2002@gmail.com";
+export const POLICY_EMAIL = "info@cocoorders.com";
 
 export const privacyAr: Policy = {
   title: "سياسة الخصوصية",

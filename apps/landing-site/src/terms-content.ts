@@ -90,8 +90,9 @@ export const termsAr: Policy = {
       title: "10. بيانات التواصل والاستفسارات",
       paragraphs: [
         "لأي استفسار بخصوص هذه الشروط والأحكام أو خدمات المنصة:",
-        "البريد الإلكتروني: sameh.abdelsalam.2002@gmail.com",
-        "الهاتف / واتساب: +20 102 316 0657",
+        "البريد الإلكتروني: info@cocoorders.com",
+        "الهاتف / واتساب: +20 103 503 6657",
+        "فيسبوك: facebook.com/CocoOrders",
         "العنوان: جمهورية مصر العربية، القاهرة",
       ],
     },
@@ -186,8 +187,9 @@ export const termsEn: Policy = {
       title: "10. Contact Information",
       paragraphs: [
         "For any inquiries regarding these Terms and Conditions or the platform:",
-        "Email: sameh.abdelsalam.2002@gmail.com",
-        "Phone / WhatsApp: +20 102 316 0657",
+        "Email: info@cocoorders.com",
+        "Phone / WhatsApp: +20 103 503 6657",
+        "Facebook: facebook.com/CocoOrders",
         "Address: Cairo, Arab Republic of Egypt",
       ],
     },

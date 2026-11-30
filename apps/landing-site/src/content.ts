@@ -20,8 +20,10 @@ import { SiWhatsapp } from "react-icons/si";
 export const LINKS = {
   login: "https://dashboard.cocoorders.com/",
   signup: "https://dashboard.cocoorders.com/?signup=1",
-  whatsapp: "https://wa.me/201023160657",
-  email: "sameh.abdelsalam.2002@gmail.com",
+  whatsapp: "https://wa.me/201035036657",
+  phone: "+20 103 503 6657",
+  facebook: "https://www.facebook.com/CocoOrders",
+  email: "info@cocoorders.com",
   site: "cocoorders.com",
 };
 

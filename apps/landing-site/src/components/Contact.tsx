@@ -1,7 +1,7 @@
-// Contact section: WhatsApp, email, address, and operating hours.
+// Contact section: WhatsApp, email, Facebook, address, and operating hours.
 import type { ReactNode } from "react";
 import { Clock, Mail, MapPin } from "lucide-react";
-import { SiWhatsapp } from "react-icons/si";
+import { SiFacebook, SiWhatsapp } from "react-icons/si";
 import { LINKS } from "../content";
 
 function ContactCard({
@@ -61,14 +61,14 @@ export function Contact() {
           </p>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-6">
           <ContactCard
             href={LINKS.whatsapp}
             external
             icon={<SiWhatsapp size={26} className="text-[#25D366]" />}
             title="واتساب"
             text="أسرع وسيلة للمحادثة المباشرة والرد السريع."
-            value="+20 102 316 0657"
+            value={LINKS.phone}
           />
           <ContactCard
             href={`mailto:${LINKS.email}`}
@@ -76,6 +76,14 @@ export function Contact() {
             title="البريد الإلكتروني"
             text="للمراسلات الرسمية والاستفسارات والتعاقدات."
             value={LINKS.email}
+          />
+          <ContactCard
+            href={LINKS.facebook}
+            external
+            icon={<SiFacebook size={26} className="text-[#1877F2]" />}
+            title="فيسبوك"
+            text="تابع آخر أخبار المنصة وتواصل معنا برسالة."
+            value="facebook.com/CocoOrders"
           />
           <ContactCard
             icon={<MapPin size={26} className="text-brand" />}

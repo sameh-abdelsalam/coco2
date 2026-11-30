@@ -61,8 +61,9 @@ export const refundAr: Policy = {
       title: "6. تقديم طلب الاسترداد والتواصل",
       paragraphs: [
         "لتقديم طلب استرداد أو إلغاء أو لأي استفسار مالي، يرجى التواصل مع فريق الدعم الفني:",
-        "البريد الإلكتروني: sameh.abdelsalam.2002@gmail.com",
-        "الهاتف / واتساب: +20 102 316 0657",
+        "البريد الإلكتروني: info@cocoorders.com",
+        "الهاتف / واتساب: +20 103 503 6657",
+        "فيسبوك: facebook.com/CocoOrders",
         "ساعات العمل: من السبت إلى الخميس (9:00 ص - 6:00 م بتوقيت القاهرة)، والدعم الفني الطارئ متاح على مدار الساعة.",
       ],
     },
@@ -128,8 +129,9 @@ export const refundEn: Policy = {
       title: "6. How to Request a Refund & Support",
       paragraphs: [
         "To submit a refund or cancellation request, please contact our support team:",
-        "Email: sameh.abdelsalam.2002@gmail.com",
-        "Phone / WhatsApp: +20 102 316 0657",
+        "Email: info@cocoorders.com",
+        "Phone / WhatsApp: +20 103 503 6657",
+        "Facebook: facebook.com/CocoOrders",
         "Working Hours: Saturday through Thursday (9:00 AM - 6:00 PM Cairo Time), with emergency technical support available 24/7.",
       ],
     },
