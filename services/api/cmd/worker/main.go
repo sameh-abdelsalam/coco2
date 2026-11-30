@@ -93,6 +93,22 @@ func main() {
 		os.Exit(1)
 	}
 	carrierPoller := carriers.NewPoller(carriers.NewHandler(pool, carriersall.Registry(), carriers.NewStore(pool, carrierSealer)))
+	// Carrier polling runs on its own: a slow shipping company never holds up order timers,
+	// transfers or messages (audit A49).
+	go func() {
+		t := time.NewTicker(orders.SweepEvery)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if err := carrierPoller.RunOnce(ctx); err != nil && ctx.Err() == nil {
+					log.Error("carrier polling", "err", err)
+				}
+			}
+		}
+	}()
 	// Custom domains: DNS checks, Let's Encrypt certificates and renewals, and the certificate files
 	// nginx reads by name, once a minute.
 	domainStore, err := domains.NewStore(pool, cfg.AppSecret)
@@ -123,9 +139,6 @@ func main() {
 			// Webhooks out: send the queued deliveries, signed, with retries.
 			if err := hooksWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
 				log.Error("webhooks", "err", err)
-			}
-			if err := carrierPoller.RunOnce(ctx); err != nil && ctx.Err() == nil {
-				log.Error("carrier polling", "err", err)
 			}
 			if time.Since(lastKeysCleanup) >= time.Hour {
 				lastKeysCleanup = time.Now()
