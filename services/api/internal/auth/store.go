@@ -204,7 +204,7 @@ func (s *PGStore) PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]stri
 		return tx.QueryRow(ctx, `SELECT permissions FROM users WHERE tenant_id = $1 AND id = $2 AND active`, tid, uid).Scan(&perms)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return []string{}, nil
+		return nil, ErrMemberStopped
 	}
 	return perms, err
 }

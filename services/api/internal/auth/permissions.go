@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"regexp"
 	"slices"
@@ -41,6 +42,7 @@ var Permissions = []Permission{
 	{"customers.manage", "العملاء", "إضافة العملاء وتعديلهم", "يضيف عميلًا ويعدّل بياناته."},
 	{"discounts.manage", "التسويق", "أكواد الخصم", "يرى أكواد الخصم ويضيفها ويعدلها."},
 	{"carts.view", "التسويق", "السلات المتروكة", "يرى السلات المتروكة ويحذفها."},
+	{"ads.manage", "التسويق", "الإعلانات والتتبع", "يرى أداء الحملات وسجل الأحداث، ويسجّل صرف الإعلانات، وينشئ روابط الحملات ويحذفها."},
 	{"reports.view", "التقارير", "عرض التقارير والأرقام", "يرى أرقام الصفحة الرئيسية والتقارير: الطلبات والمبالغ ونسبة الاستلام وشركات الشحن."},
 	{"settings.manage", "الإعدادات", "الإعدادات وطرق الدفع والشحن", "يغيّر إعدادات المتجر ويثبّت طرق الدفع والشحن ويضبطها."},
 }
@@ -60,7 +62,7 @@ func ValidPermissions(keys []string) []string {
 }
 
 // rule says which permission a route needs; any of Any is enough. An empty Any means every
-// signed-in member may use it.
+// signed-in member may use it (openRule).
 type rule struct {
 	method string
 	path   *regexp.Regexp
@@ -74,9 +76,30 @@ func ruleOf(method, pattern string, any ...string) rule {
 const idSeg = `/[^/]+`
 
 // rules: the first match wins. Reading what the create-order page needs (products, customers,
-// discount codes) is allowed with orders.edit too. Routes not listed are open to every member;
-// owner-only routes are guarded where they are registered.
+// discount codes) is allowed with orders.edit too. A route not listed is closed to every member
+// (audit A10): a new admin route stays the owner's until it gets a rule here. Owner-only routes
+// are also guarded where they are registered.
+func openRule(method, pattern string) rule { return ruleOf(method, pattern, []string{}...) }
+
 var rules = []rule{
+	// Open to every signed-in member: what every dashboard screen reads, and the member's own things.
+	openRule("GET", "/settings"),
+	openRule("GET", "/theme"),
+	openRule("GET", "/themes/spec"),
+	openRule("POST", "/theme/check"),
+	openRule("GET", "/attention"),
+	openRule("GET", "/notifications"),
+	openRule("POST", "/notifications/read"),
+	openRule("GET", "/integrations"),
+	openRule("GET", "/shipping/quote"),
+	openRule("GET", "/import-templates"),
+	openRule("PUT", "/import-templates"),
+	openRule("GET", "/pay-devices"),
+	openRule("POST", "/pay-devices"),
+	openRule("GET", "/manager-auth(/.*)?"),
+	openRule("POST", "/manager-auth(/.*)?"),
+	openRule("DELETE", "/manager-auth(/.*)?"),
+	ruleOf("GET", "/orders"+idSeg+"/pay-link", "orders.view"),
 	ruleOf("GET", "/orders", "orders.view"),
 	ruleOf("GET", "/orders"+idSeg, "orders.view"),
 	ruleOf("POST", "/orders", "orders.edit"),
@@ -120,6 +143,10 @@ var rules = []rule{
 	ruleOf("PUT", "/(returns|damaged)(/.*)?", "returns.manage"),
 	ruleOf("DELETE", "/(returns|damaged)(/.*)?", "returns.manage"),
 	ruleOf("GET", "/carts(/.*)?", "carts.view"),
+	ruleOf("GET", "/ads(/.*)?", "ads.manage"), // the owner gives it to whom they choose (owner, 2026-11-30)
+	ruleOf("POST", "/ads(/.*)?", "ads.manage"),
+	ruleOf("PUT", "/ads(/.*)?", "ads.manage"),
+	ruleOf("DELETE", "/ads(/.*)?", "ads.manage"),
 	ruleOf("POST", "/carts(/.*)?", "carts.view"),
 	ruleOf("DELETE", "/carts(/.*)?", "carts.view"),
 }
@@ -139,20 +166,24 @@ func StepPermission(action string) string {
 
 var stepPath = regexp.MustCompile(`^/api/v1/admin/orders/[^/]+/actions/([^/]+)$`)
 
-// RequiredPermissions is what a request needs (nil: any signed-in member).
-func RequiredPermissions(method, path string) []string {
+// RequiredPermissions is what a request needs: an empty list means any signed-in member, and
+// listed false means no rule names the route, so it is closed to members.
+func RequiredPermissions(method, path string) (need []string, listed bool) {
 	if method == http.MethodPost {
 		if m := stepPath.FindStringSubmatch(path); m != nil {
-			return []string{StepPermission(m[1])}
+			return []string{StepPermission(m[1])}, true
 		}
 	}
 	for _, ru := range rules {
 		if ru.method == method && ru.path.MatchString(path) {
-			return ru.any
+			return ru.any, true
 		}
 	}
-	return nil
+	return nil, false
 }
+
+// ErrMemberStopped: the member's account was stopped or removed; their token no longer works.
+var ErrMemberStopped = errors.New("member stopped")
 
 type permsKey struct{}
 
@@ -173,6 +204,11 @@ func RequirePermissions(store PermissionStore) func(http.Handler) http.Handler {
 			}
 			uid, _ := uuid.Parse(c.UserID)
 			perms, err := store.PermissionsOf(req.Context(), TenantID(req), uid)
+			if errors.Is(err, ErrMemberStopped) {
+				// A stopped member is signed out at once, not when the token ends (audit A9).
+				httpx.Error(w, http.StatusUnauthorized, "unauthorized", "تم إيقاف حسابك في هذا المتجر.", nil)
+				return
+			}
 			if err != nil {
 				httpx.Internal(w)
 				return
@@ -183,7 +219,12 @@ func RequirePermissions(store PermissionStore) func(http.Handler) http.Handler {
 				next.ServeHTTP(w, req.WithContext(ctx))
 				return
 			}
-			if need := RequiredPermissions(req.Method, strings.TrimSuffix(req.URL.Path, "/")); len(need) > 0 && !slices.ContainsFunc(need, func(p string) bool { return slices.Contains(perms, p) }) {
+			need, listed := RequiredPermissions(req.Method, strings.TrimSuffix(req.URL.Path, "/"))
+			if !listed {
+				httpx.Error(w, http.StatusForbidden, "forbidden", "هذا الإجراء متاح لمالك المتجر فقط.", nil)
+				return
+			}
+			if len(need) > 0 && !slices.ContainsFunc(need, func(p string) bool { return slices.Contains(perms, p) }) {
 				WriteNoPermission(w, need[0])
 				return
 			}

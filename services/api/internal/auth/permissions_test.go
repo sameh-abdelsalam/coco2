@@ -9,21 +9,26 @@ func TestRequiredPermissions(t *testing.T) {
 	cases := []struct {
 		method, path string
 		want         []string
+		listed       bool
 	}{
-		{"GET", "/api/v1/admin/orders", []string{"orders.view"}},
-		{"POST", "/api/v1/admin/orders", []string{"orders.edit"}},
-		{"POST", "/api/v1/admin/orders/o1/actions/confirm", []string{"orders.confirm"}},
-		{"POST", "/api/v1/admin/orders/o1/actions/ship", []string{"orders.fulfil"}},
-		{"POST", "/api/v1/admin/orders/o1/actions/confirm_transfer", []string{"money.transfers"}},
-		{"GET", "/api/v1/admin/products", []string{"catalog.view", "catalog.manage", "orders.edit"}},
-		{"PUT", "/api/v1/admin/products/p1", []string{"catalog.manage"}},
-		{"DELETE", "/api/v1/admin/customers/c1", []string{"customers.manage"}},
-		{"POST", "/api/v1/admin/returns/r1/receive", []string{"returns.manage"}},
-		{"GET", "/api/v1/admin/settings", nil},
+		{"GET", "/api/v1/admin/orders", []string{"orders.view"}, true},
+		{"POST", "/api/v1/admin/orders", []string{"orders.edit"}, true},
+		{"POST", "/api/v1/admin/orders/o1/actions/confirm", []string{"orders.confirm"}, true},
+		{"POST", "/api/v1/admin/orders/o1/actions/ship", []string{"orders.fulfil"}, true},
+		{"POST", "/api/v1/admin/orders/o1/actions/confirm_transfer", []string{"money.transfers"}, true},
+		{"GET", "/api/v1/admin/products", []string{"catalog.view", "catalog.manage", "orders.edit"}, true},
+		{"PUT", "/api/v1/admin/products/p1", []string{"catalog.manage"}, true},
+		{"DELETE", "/api/v1/admin/customers/c1", []string{"customers.manage"}, true},
+		{"POST", "/api/v1/admin/returns/r1/receive", []string{"returns.manage"}, true},
+		{"GET", "/api/v1/admin/settings", []string{}, true},
+		{"GET", "/api/v1/admin/orders/o1/pay-link", []string{"orders.view"}, true},
+		{"GET", "/api/v1/admin/employees", nil, false},
+		{"PUT", "/api/v1/admin/ads/spend", []string{"ads.manage"}, true},
+		{"POST", "/api/v1/admin/some-new-route", nil, false},
 	}
 	for _, c := range cases {
-		if got := RequiredPermissions(c.method, c.path); !slices.Equal(got, c.want) {
-			t.Errorf("%s %s: %v, want %v", c.method, c.path, got, c.want)
+		if got, listed := RequiredPermissions(c.method, c.path); !slices.Equal(got, c.want) || listed != c.listed {
+			t.Errorf("%s %s: %v %v, want %v %v", c.method, c.path, got, listed, c.want, c.listed)
 		}
 	}
 }

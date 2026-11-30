@@ -1,3 +1,4 @@
+import { can } from '@/lib/api/session';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, Package, Share2, Truck, Wallet } from 'lucide-react';
 import { cn } from 'cn';
@@ -50,7 +51,7 @@ function OverviewTab() {
         </>
       )}
       <LiveOrdersFeed orders={orders} onConfirmWhatsApp={(order) => navigate(`/orders/${order.id}`)} />
-      <AdTrackingCard rows={3} />
+      {can('ads.manage') && <AdTrackingCard rows={3} />}
     </div>
   );
 }
@@ -92,7 +93,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
     <>
       <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-surface border border-[#C8C8C8] shadow-xs overflow-x-auto">
         <div className="flex items-center gap-2">
-          {TABS.map((t) => (
+          {TABS.filter((t) => t.id !== 'tracking' || can('ads.manage')).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -118,7 +119,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
       {homeSubTab === 'overview' && <OverviewTab />}
       {homeSubTab === 'reports' && <ReportsPanel />}
       {homeSubTab === 'money' && <MoneyPanel />}
-      {homeSubTab === 'tracking' && <AdTrackingCard rows={20} />}
+      {homeSubTab === 'tracking' && can('ads.manage') && <AdTrackingCard rows={20} />}
       {homeSubTab === 'shipping' && <ShippingTab />}
     </>
   );
