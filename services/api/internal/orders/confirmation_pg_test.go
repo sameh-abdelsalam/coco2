@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/testdb"
 )
@@ -112,6 +113,7 @@ func TestBigOrderNeedsCallAndNoReplyTimer(t *testing.T) {
 	}
 
 	p := newCodOrder(t, s, tid, "ساعة", 1)
+	markOutboxSent(t, pool, tid) // the reply time starts once the message reached WhatsApp
 	s.now = func() time.Time { return time.Now().Add(7 * time.Hour) }
 	if err := s.Sweep(ctx); err != nil {
 		t.Fatal(err)
@@ -129,7 +131,15 @@ func TestAutoCancelUnconfirmed(t *testing.T) {
 	addProduct(t, s, tid, "قلم", 10)
 	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 24}`)
 	o := newCodOrder(t, s, tid, "قلم", 1)
+	// Still in the queue: the reply time has not started, so nothing is cancelled.
 	s.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
+	if err := s.Sweep(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Get(context.Background(), tid, o.ID); got.StatusView == "cancelled_auto" {
+		t.Fatal("cancelled while the message waited in the queue")
+	}
+	markOutboxSent(t, pool, tid)
 	if err := s.Sweep(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -198,5 +208,17 @@ func TestParseReply(t *testing.T) {
 	}
 	if _, ok := ParseReply("شكرًا"); ok {
 		t.Error("ordinary text is not a reply")
+	}
+}
+
+// markOutboxSent marks the queued WhatsApp messages of a store as sent when they were queued.
+func markOutboxSent(t *testing.T, pool *pgxpool.Pool, tid uuid.UUID) {
+	t.Helper()
+	err := db.WithTenantTx(context.Background(), pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(context.Background(), "UPDATE whatsapp_outbox SET status = 'sent', done_at = created_at WHERE tenant_id = $1 AND status = 'queued'", tid)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

@@ -236,6 +236,32 @@ func tryStep(s *step, run func() error, onRefused func(why string)) error {
 	return err
 }
 
+// confirmationDelivered says when the order's latest confirmation message reached WhatsApp: the
+// reply time starts then, not when the message was queued (audit A47: with at most 30 messages an
+// hour per number, a busy store's messages waited for hours and orders were marked «لم يرد العميل»
+// or cancelled before the customer received anything). queued is true while it still waits to be
+// sent; once handed to Koko Done it counts from then (or from when it was sent). A failed
+// message, or one from before the send time was kept, counts from queuedAt.
+func confirmationDelivered(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, queuedAt time.Time) (start time.Time, queued bool, err error) {
+	var status string
+	var done *time.Time
+	err = tx.QueryRow(ctx, `SELECT status, COALESCE(done_at, handed_at) FROM whatsapp_outbox
+		WHERE tenant_id = $1 AND order_id = $2::uuid AND kind = 'confirmation' ORDER BY created_at DESC LIMIT 1`, tid, orderID).Scan(&status, &done)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return queuedAt, false, nil
+	}
+	if err != nil {
+		return queuedAt, false, err
+	}
+	switch {
+	case status == "queued":
+		return queuedAt, true, nil
+	case (status == "sent" || status == "handed") && done != nil && done.After(queuedAt):
+		return *done, false, nil
+	}
+	return queuedAt, false, nil
+}
+
 // expireConfirmations handles no reply after the reply time and the optional auto cancel.
 func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
 	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new'
@@ -253,7 +279,14 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if err != nil {
 			continue
 		}
-		hours := now.Sub(sentAt).Hours()
+		start, queued, err := confirmationDelivered(ctx, tx, tid, id, sentAt)
+		if err != nil {
+			return err
+		}
+		if queued {
+			continue // the customer has not received it yet, so the reply time has not started
+		}
+		hours := now.Sub(start).Hours()
 		cs := st.settings
 		waitsMerchant := ConfirmationNeedsMerchant[c.State] || c.State == "waiting_reply"
 		switch {
