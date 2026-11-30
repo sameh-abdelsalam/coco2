@@ -166,3 +166,7 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   OR-…» instead of «تتبع الطلب»); the endless «قد يعجبك أيضًا» carousel draws the list three times,
   now only the middle copy is read by screen readers; the no-photo box no longer shows the alt text
   over it. H-17 (duplicate product name) is test data for the owner. Next: step 23 (session).
+- 2026-11-30: step 23: the dashboard stays signed in until the user signs out. Tokens last 30 days
+  (`JWT_TTL` default) and `POST /auth/refresh` renews one for an active account; the dashboard renews
+  on start and every 6 hours (`lib/api/session.ts`). A removed account gets no new token. Steps 0-23
+  are done; left only the WhatsApp message log (owner to decide).

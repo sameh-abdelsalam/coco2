@@ -69,7 +69,7 @@ func Load() (Config, error) {
 		MailName:      envOr("MAIL_FROM_NAME", "koko"),
 		WAAddr:        envOr("WA_ADDR", "127.0.0.1:8090"),
 		WAToken:       os.Getenv("WA_TOKEN"),
-		JWTTTL:        envDuration("JWT_TTL", 24*time.Hour),
+		JWTTTL:        envDuration("JWT_TTL", 30*24*time.Hour),
 		PublicURL:     envOr("PUBLIC_URL", "https://dashboard.kokoorders.online"),
 		PayURL:        envOr("PAY_URL", "https://kokoorders.online/pay/"),
 		StoreHost:     strings.ToLower(envOr("STORE_HOST", "kokoorders.online")),

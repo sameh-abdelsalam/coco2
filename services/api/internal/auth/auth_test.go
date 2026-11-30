@@ -123,6 +123,7 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	r.Group(func(r chi.Router) {
 		r.Use(RequireAuth(secret))
 		r.Get("/api/v1/auth/me", h.Me)
+		r.Post("/api/v1/auth/refresh", h.Refresh)
 		r.Group(func(r chi.Router) {
 			r.Use(RequireRole("owner"))
 			r.Post("/api/v1/admin/employees", h.CreateEmployee)
@@ -195,6 +196,22 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 		"name": "x", "email": "x@alnoor.com", "password": "secret1234",
 	}); res.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 for employee, got %d", res.Code)
+	}
+
+	// 5. A signed-in user gets a fresh token that works; no token, no refresh.
+	ref := doReq("POST", "/api/v1/auth/refresh", empToken, nil)
+	var refResp struct {
+		Token string `json:"token"`
+	}
+	_ = json.Unmarshal(ref.Body.Bytes(), &refResp)
+	if ref.Code != http.StatusOK || refResp.Token == "" {
+		t.Fatalf("refresh = %d, body = %s", ref.Code, ref.Body.String())
+	}
+	if res := doReq("GET", "/api/v1/auth/me", refResp.Token, nil); res.Code != http.StatusOK {
+		t.Fatalf("me with refreshed token = %d", res.Code)
+	}
+	if res := doReq("POST", "/api/v1/auth/refresh", "", nil); res.Code != http.StatusUnauthorized {
+		t.Fatalf("refresh without token = %d", res.Code)
 	}
 }
 

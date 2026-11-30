@@ -85,7 +85,30 @@ export async function restoreSession() {
   try {
     const res = await api<{ user: SessionUser; permissions?: string[] }>('GET', '/auth/me');
     setState({ status: 'signedIn', user: { ...res.user, permissions: res.permissions ?? [] } });
+    void refreshToken();
   } catch {
     signOut();
   }
+}
+
+/**
+ * The dashboard stays signed in until the user signs out (owner, 2026-11-30): the token is renewed
+ * on every start and every few hours while the dashboard is open, so it never runs out in use.
+ * A failed renewal keeps the current token; only a 401 (account removed) signs out, in `api`.
+ */
+async function refreshToken() {
+  if (!tokenStore.get()) return;
+  try {
+    const res = await api<{ token: string }>('POST', '/auth/refresh');
+    if (res.token && state.status === 'signedIn') tokenStore.set(res.token);
+  } catch {
+    /* offline or a server restart: try again on the next round */
+  }
+}
+
+const REFRESH_EVERY_MS = 6 * 60 * 60 * 1000;
+if (typeof window !== 'undefined') {
+  window.setInterval(() => {
+    if (state.status === 'signedIn') void refreshToken();
+  }, REFRESH_EVERY_MS);
 }

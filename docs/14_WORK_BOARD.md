@@ -19,7 +19,6 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code (session «حساب IONOS وتفعيل الدومين») | Third live review fixes, steps 21-23 (`plans/handoffs/PLAN_review3_fixes_2026-11-30.md`) | apps/storefront/src/** (texts, leftovers), apps/admin-dashboard/src/components/payments/*, components/shipping/ShippingPolicies.tsx, lib/integrations-store.ts, services/api/internal/auth/* (session length), the plan file | 2026-11-30 | Works in its own git worktree, never in D:koko. Two sessions share D:koko: never remove a worktree with `--force` while it has a node_modules junction (it deletes the real folder); remove the junctions with `rmdir` first. The order details page session finished (#94). |
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 
