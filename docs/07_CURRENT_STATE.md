@@ -491,8 +491,8 @@ synonyms (orders and products); Egyptian phones, governorates, amounts and dates
 mapping step asks only for unmatched required columns, and the mapping is saved on the server for
 the team (`/admin/import-templates`, migration 0040). Company statements are read from any
 company's file. Every export opens one window first (#74, #75): keep, order and rename the
-columns, Excel or CSV, and save the shape per export. Left: real company statement column names
-and a mapping step for statements. Not reproduced in code, left for a live check: the shipping
+columns, Excel or CSV, and save the shape per export. Company statements open the same import window: the merchant matches the columns once per company, can correct them any time («تعديل ربط الأعمدة»), and the choice is saved for the team. No fixed per-company column lists.
+Still Not reproduced in code, left for a live check: the shipping
 deduction gap (F-10) and lists needing a reload (F-17, G-7).
 
 Left, in this order:

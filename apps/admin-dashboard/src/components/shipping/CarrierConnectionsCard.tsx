@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FileUp, Link2, Unlink } from 'lucide-react';
-import { importCarrierStatement } from '@/lib/api/carriers-api';
+import { ImportDialog } from '@/components/common/ImportDialog';
+import { statementImportSpec } from './statement-import';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { Field, inputCls, type FieldErrors } from '@/components/common/form';
 import { Chips } from '@/components/common/form';
@@ -36,6 +37,8 @@ export function CarrierConnectionsCard() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<{ id: string; name: string; environment: string } | null>(null);
+  // The company whose statement is being imported; kept while the window closes so it never changes.
+  const [statementFor, setStatementFor] = useState<{ id: string; name: string; open: boolean } | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -76,11 +79,10 @@ export function CarrierConnectionsCard() {
                 <span className="flex-1 text-sm text-[#333333]">{c.name}</span>
                 <StatusPill ok={conn?.status === 'ok'} okText={conn?.environment === 'test' ? 'مربوط (تجربة)' : 'مربوط'} badText={conn ? 'يحتاج إعادة الربط' : 'غير مربوط'} />
                 {conn && (
-                  <label className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer" title="كشف الشركة كما هو (Excel أو CSV): يتعرف كوكو على أعمدة رقم الشحنة والمبلغ">
+                  <button type="button" onClick={() => setStatementFor({ id: c.id, name: c.name, open: true })} className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer" title="كشف الشركة كما هو: Excel أو CSV أو رابط Google Sheets">
                     <FileUp className="w-3.5 h-3.5" />
                     استيراد كشف التحصيل
-                    <input type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importCarrierStatement(c.id, f); }} />
-                  </label>
+                  </button>
                 )}
                 {conn ? (
                   <button type="button" onClick={() => setRemoving({ id: c.id, name: c.name, environment: conn.environment })} className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-rose-300 text-rose-700 cursor-pointer">
@@ -126,6 +128,9 @@ export function CarrierConnectionsCard() {
         }}
         onCancel={() => setRemoving(null)}
       />
+      {statementFor && (
+        <ImportDialog spec={statementImportSpec(statementFor.id, statementFor.name)} open={statementFor.open} onClose={() => setStatementFor({ ...statementFor, open: false })} />
+      )}
     </SettingsCard>
   );
 }

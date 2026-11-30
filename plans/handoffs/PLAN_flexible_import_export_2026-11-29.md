@@ -1,6 +1,6 @@
 # Plan: flexible import and export (any sheet, any company)
 
-> **Status:** In progress
+> **Status:** Done
 > Owner (2026-11-29): every shipping company and every merchant sheet has its own columns; imports
 > and exports must adapt without code changes. Agreed design: ready templates recognized by their
 > headers first, automatic cleaning of Egyptian data, manual column mapping only as a fallback and
@@ -71,3 +71,8 @@
   (default) or CSV; `exportToCsv` writes xlsx through write-excel-file (MIT), numbers kept as
   numbers. Left: ready statement column names per company from real files, a mapping step for
   statements. The plan's agreed phases are otherwise done.
+- 2026-11-30: statements through the import window (owner: flexible, each merchant sets it himself,
+  no fixed company lists). «استيراد كشف التحصيل» opens `ImportDialog` with `statementImportSpec`
+  (Excel, CSV or a Google Sheets link), the mapping is saved per company (`statement-<carrier>`),
+  the review step has «تعديل ربط الأعمدة», and the statement is sent in one request (`saveAll`).
+  The plan is complete.

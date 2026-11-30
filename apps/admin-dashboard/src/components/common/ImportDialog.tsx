@@ -31,7 +31,12 @@ export interface ImportSpec<T> {
   /** Reads every record of the file into items (several lines may make one item). */
   read: (records: Record<string, string>[]) => ImportRow<T>[];
   /** Saves one item; returns the error message, or undefined. */
-  save: (value: T) => Promise<string | undefined>;
+  save?: (value: T) => Promise<string | undefined>;
+  /**
+   * Saves every item in one request instead (a company statement is settled as a whole); returns
+   * the error message, or undefined. Takes the place of `save`.
+   */
+  saveAll?: (values: T[]) => Promise<string | undefined>;
   /** Word for the items in messages, for example "منتج". */
   noun: string;
   /**
@@ -60,7 +65,7 @@ const saveMapping = (target: string, headers: string[], mapping: ColumnMapping) 
 
 type Phase =
   | { kind: 'map'; file: string; headers: string[]; records: Record<string, string>[]; mapping: ColumnMapping; save: boolean }
-  | { kind: 'pick' } | { kind: 'review'; rows: ImportRow<unknown>[]; file: string } | { kind: 'saving'; done: number; total: number } | { kind: 'done'; saved: number; failed: ImportRow<unknown>[] };
+  | { kind: 'pick' } | { kind: 'review'; rows: ImportRow<unknown>[]; file: string; headers: string[]; records: Record<string, string>[]; mapping: ColumnMapping } | { kind: 'saving'; done: number; total: number } | { kind: 'done'; saved: number; failed: ImportRow<unknown>[] };
 
 /**
  * Importing from a CSV file (owner, 2026-11-28): download the template, pick the file, review the
@@ -89,8 +94,8 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
   const [link, setLink] = useState('');
   const fields = fieldsOf(spec as ImportSpec<unknown>);
 
-  const review = (file: string, records: Record<string, string>[], mapping: ColumnMapping) =>
-    setPhase({ kind: 'review', rows: spec.read(applyMapping(records, fields, mapping)) as ImportRow<unknown>[], file });
+  const review = (file: string, headers: string[], records: Record<string, string>[], mapping: ColumnMapping) =>
+    setPhase({ kind: 'review', rows: spec.read(applyMapping(records, fields, mapping)) as ImportRow<unknown>[], file, headers, records, mapping });
 
   // Any CSV, Excel or Google Sheet: a saved mapping for this file shape first, then matching by
   // column names; the mapping step only when a required column is still unknown.
@@ -104,7 +109,7 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
     if (!sheet.records.length) return void notify.error('الملف فارغ');
     const mapping = (await loadSaved(spec.templateName, sheet.headers)) ?? autoMap(fields, sheet.headers);
     if (missingFields(fields, mapping).length) return setPhase({ kind: 'map', file: name, headers: sheet.headers, records: sheet.records, mapping, save: true });
-    review(name, sheet.records, mapping);
+    review(name, sheet.headers, sheet.records, mapping);
   };
   const pick = (file: File | undefined) => (file ? open(file.name, () => readSheetFile(file)) : Promise.resolve());
 
@@ -115,13 +120,21 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
       void saveMapping(spec.templateName, p.headers, p.mapping).catch((e) => notify.error('تعذّر حفظ ربط الأعمدة', { description: errorMessage(e) }));
       notify.success('تم حفظ ربط الأعمدة', { description: 'الملفات التي لها نفس الأعمدة تُقرأ مباشرة في المرة القادمة، لكل فريق المتجر.' });
     }
-    review(p.file, p.records, p.mapping);
+    review(p.file, p.headers, p.records, p.mapping);
   };
 
   const run = async (rows: ImportRow<unknown>[]) => {
     const valid = rows.filter((r) => r.value !== undefined && !r.error);
     const failed: ImportRow<unknown>[] = [];
+    if (spec.saveAll) {
+      setPhase({ kind: 'saving', done: 0, total: valid.length });
+      const error = await spec.saveAll(valid.map((r) => r.value as T));
+      const saved = error ? 0 : valid.length;
+      setPhase({ kind: 'done', saved, failed: error ? [{ line: 0, label: spec.title, error }] : [] });
+      return;
+    }
     for (let i = 0; i < valid.length; i++) {
+      if (!spec.save) break;
       setPhase({ kind: 'saving', done: i, total: valid.length });
       const error = await spec.save(valid[i].value as T);
       if (error) failed.push({ ...valid[i], error });
@@ -190,7 +203,7 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
         {phase.kind === 'map' && (
           <>
             <p className="text-xs text-[#555555] leading-relaxed">
-              {phase.file}: لم يُعرف عمود بعض الحقول. اختر من أعمدة ملفك العمود المقابل لكل حقل.
+              {phase.file}: اختر من أعمدة ملفك العمود المقابل لكل حقل. الحقول التي عليها * مطلوبة.
             </p>
             <div className="space-y-2">
               {fields.map((f) => (
@@ -260,9 +273,20 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
           </>
         )}
         {phase.kind === 'review' && (
-          <button type="button" onClick={() => setPhase({ kind: 'pick' })} disabled={closing} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
-            ملف آخر
-          </button>
+          <>
+            <button type="button" onClick={() => setPhase({ kind: 'pick' })} disabled={closing} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
+              ملف آخر
+            </button>
+            {/* The merchant can always correct which column is which, not only when one is unknown. */}
+            <button
+              type="button"
+              onClick={() => setPhase({ kind: 'map', file: phase.file, headers: phase.headers, records: phase.records, mapping: phase.mapping, save: true })}
+              disabled={closing}
+              className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}
+            >
+              تعديل ربط الأعمدة
+            </button>
+          </>
         )}
         {phase.kind === 'review' && (
           <button
