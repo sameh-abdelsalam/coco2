@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api/client';
 import { loadOrders, refreshOrder } from '@/lib/api/orders-api';
 import { FIRST_ORDERS_PAGE_QUERY } from '@/components/orders/orders-list-config';
 import { loadAttention } from '@/lib/api/attention-api';
@@ -21,14 +22,25 @@ import { cartsChanged } from '@/lib/abandoned-carts-store';
  * again in one go, a moment later, instead of each screen guessing what changed.
  */
 
+/**
+ * A list the signed-in team member has no permission for is left empty instead of stopping the
+ * dashboard: one refused list (returns, collections) used to keep a customer-service member from
+ * opening the dashboard at all.
+ */
+const allowed = (p: Promise<unknown>) =>
+  p.catch((e) => {
+    if (e instanceof ApiError && e.status === 403) return;
+    throw e;
+  });
+
 const sideData = () =>
   Promise.all([
-    loadRecords(remoteProducts),
-    loadRecords(remoteDiscounts),
-    loadRecords(remoteDamaged),
-    loadRecords(remoteReturns),
-    loadRecords(remoteCollections),
-    loadIntegrations(),
+    allowed(loadRecords(remoteProducts)),
+    allowed(loadRecords(remoteDiscounts)),
+    allowed(loadRecords(remoteDamaged)),
+    allowed(loadRecords(remoteReturns)),
+    allowed(loadRecords(remoteCollections)),
+    allowed(loadIntegrations()),
   ]);
 
 /** Everything the dashboard shows, loaded once after sign-in (and after the stream reconnects). The first
@@ -36,7 +48,7 @@ const sideData = () =>
 export async function loadAllData() {
   // The first customers page too, so the customers list opens with its rows and counters (H-9);
   // a failure there never stops the sign-in.
-  await Promise.all([loadOrders(FIRST_ORDERS_PAGE_QUERY), fetchCustomersPage(FIRST_CUSTOMERS_PAGE_QUERY).catch(() => undefined), loadAttention(), loadSettings(), loadRecords(remoteCategories), sideData(), refreshWhatsApp()]);
+  await Promise.all([allowed(loadOrders(FIRST_ORDERS_PAGE_QUERY)), fetchCustomersPage(FIRST_CUSTOMERS_PAGE_QUERY).catch(() => undefined), allowed(loadAttention()), loadSettings(), allowed(loadRecords(remoteCategories)), sideData(), refreshWhatsApp()]);
 }
 
 let timer: number | undefined;

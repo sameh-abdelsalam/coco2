@@ -165,16 +165,13 @@ func TestWalletTransferThenSwitchToCash(t *testing.T) {
 	if _, err := s.RunAction(context.Background(), tid, o.ID, "confirm", ActionInput{}, owner); err == nil {
 		t.Fatal("confirm must be blocked while the transfer has not arrived")
 	}
-	o = run(t, s, tid, o.ID, "confirm_transfer", ActionInput{Amount: 200, Reference: "VF-1"})
-	if o.PaymentStatus != "awaiting_transfer" || o.MoneySummary.PrepaidMissing != 30000 {
-		t.Fatalf("partial transfer: %s missing %v", o.PaymentStatus, o.MoneySummary.PrepaidMissing)
+	// Only the exact amount owed confirms a transfer (owner, 2026-11-30).
+	if _, err := s.RunAction(context.Background(), tid, o.ID, "confirm_transfer", ActionInput{Amount: 200, Reference: "VF-1"}, owner); err == nil {
+		t.Fatal("a partial amount must be refused")
 	}
-	if _, err := s.RunAction(context.Background(), tid, o.ID, "confirm_transfer", ActionInput{Amount: 100, Reference: "VF-1"}, owner); err == nil {
-		t.Fatal("a used transaction number must be refused")
-	}
-	o = run(t, s, tid, o.ID, "switch_cod", ActionInput{})
-	if o.PaymentPlan != "deposit" || o.DepositAmount != 20000 || o.Transfer != nil || o.MoneySummary.DueOnDelivery != 30000 {
-		t.Fatalf("switch to cash keeps the transferred 200 as a deposit: plan %s deposit %v due %v", o.PaymentPlan, o.DepositAmount, o.MoneySummary.DueOnDelivery)
+	o = run(t, s, tid, o.ID, "confirm_transfer", ActionInput{Amount: 500, Reference: "VF-1"})
+	if o.MoneySummary.PrepaidMissing != 0 {
+		t.Fatalf("full transfer: missing %v", o.MoneySummary.PrepaidMissing)
 	}
 }
 

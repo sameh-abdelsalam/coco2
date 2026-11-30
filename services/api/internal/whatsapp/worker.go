@@ -94,10 +94,10 @@ type queued struct {
 	poll            json.RawMessage // empty when the message has no poll
 }
 
-// HandedTimeout is how long a message handed to Koko Done may wait for its sent or failed result;
+// HandedTimeout (6 hours, longer than any queue Koko Done keeps) is how long a message handed to Koko Done may wait for its sent or failed result;
 // after it, it is marked failed so the merchant sees it and can send again (audit A48: it used to
 // stay «waiting» for ever when the result never came).
-const HandedTimeout = 30 * time.Minute
+const HandedTimeout = 6 * time.Hour
 
 // deliverStore claims the messages that fit the limits in a short transaction, then sends them with
 // no transaction or lock open (audit A48: up to 30 calls of 10 s each used to run inside one).

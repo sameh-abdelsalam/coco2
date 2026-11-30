@@ -39,7 +39,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
     if (!p) return;
     setLines((prev) => [
       ...prev,
-      { productId: p.id, name: p.name, variants: p.variants, variant: p.variants[0], quantity: 1, unitPrice: p.price, image: p.image },
+      { productId: p.id, name: p.name, variants: p.variants, variant: p.variants[0], quantity: 1, unitPrice: p.prices[p.variants[0]] ?? p.price, image: p.image },
     ]);
     setProductQuery('');
   };
@@ -90,7 +90,10 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
               <span className="text-xs font-bold text-[#333333]">{l.name}</span>
               <select
                 value={l.variant}
-                onChange={(e) => updateLine(i, { variant: e.target.value })}
+                onChange={(e) => {
+                  const p = catalog.find((x) => x.id === l.productId);
+                  updateLine(i, { variant: e.target.value, unitPrice: p?.prices[e.target.value] ?? l.unitPrice });
+                }}
                 aria-label="المتغير"
                 className={cn(inputCls, 'h-9 text-xs cursor-pointer col-span-2 sm:col-span-1')}
               >

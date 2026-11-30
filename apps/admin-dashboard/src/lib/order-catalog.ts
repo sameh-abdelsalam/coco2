@@ -40,6 +40,8 @@ export interface CatalogProduct {
   name: string
   variants: string[]
   price: number
+  /** Each variant's own price: a line is priced by the variant chosen, never the cheapest one. */
+  prices: Record<string, number>
   image?: string
 }
 
@@ -49,6 +51,7 @@ export const toCatalog = (products: Product[]): CatalogProduct[] => products.map
   name: p.name,
   variants: p.variants.map((x) => x.name),
   price: Math.min(...p.variants.map((x) => x.price)),
+  prices: Object.fromEntries(p.variants.map((x) => [x.name, x.price])),
   image: p.image,
 }))
 

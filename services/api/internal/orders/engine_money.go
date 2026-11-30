@@ -24,8 +24,10 @@ func stepConfirmTransfer(s *step, in ActionInput) error {
 	if amount <= 0 {
 		return refuse("اكتب المبلغ الذي وصل.")
 	}
-	if amount > missing {
-		return refuse("المبلغ أكبر من المطلوب (%s).", missing.Format())
+	// A transfer confirms the order only with the exact amount owed (owner, 2026-11-30: a manual
+	// confirmation used to accept any amount, even one pound), the same rule as the automatic match.
+	if amount != missing {
+		return refuse("المبلغ يجب أن يساوي المطلوب بالضبط (%s).", missing.Format())
 	}
 	for _, e := range o.Ledger {
 		if e.Reference == ref {

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/money"
 )
@@ -140,7 +141,13 @@ func (s *Store) Create(ctx context.Context, tid uuid.UUID, d Item) (Item, error)
 		saved, err = scan(tx.QueryRow(ctx, `INSERT INTO damaged_items (tenant_id, product_name, variant, quantity, unit_cost_piasters,
 			source, order_number, reason, item_date, status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING `+columns,
 			tid, strings.TrimSpace(d.ProductName), d.Variant, d.Quantity, d.UnitCost, d.Source, d.OrderNumber, d.Reason, d.Date, d.Status))
-		return err
+		if err != nil || d.Source != "warehouse" {
+			return err
+		}
+		// A piece damaged in the warehouse leaves the stock (owner, 2026-11-30: it used to stay
+		// counted). Returned and shipping damage never came back to the stock, so nothing moves.
+		return catalog.HoldInTx(ctx, tx, tid, []catalog.StockItem{{Name: saved.ProductName, Variant: saved.Variant, Quantity: saved.Quantity}},
+			catalog.StockRef{Reason: catalog.ReasonEdit, Reference: "تالف " + saved.Number})
 	})
 	return saved, err
 }
