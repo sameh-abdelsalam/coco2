@@ -68,6 +68,9 @@ func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrive
 		if err != nil {
 			return err
 		}
+		// Lock and read every line first, then share the handover across them.
+		lines := make([]CollectionItem, 0, len(ids))
+		amounts := make([]money.Piasters, 0, len(ids))
 		for _, id := range ids {
 			var c CollectionItem
 			err := tx.QueryRow(ctx,
@@ -81,16 +84,22 @@ func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrive
 			if err != nil {
 				return err
 			}
-			RecordRemittance(&c, arrived, fees, ref, today)
+			lines = append(lines, c)
+			amounts = append(amounts, c.Amount)
+		}
+		arrivedOf, feesOf := SplitRemittance(amounts, arrived, fees)
+		for i := range lines {
+			c := &lines[i]
+			RecordRemittance(c, arrivedOf[i], feesOf[i], ref, today)
 			if _, err := tx.Exec(ctx,
 				`UPDATE collections SET fees_piasters = $1, status = $2, remitted_at = $3, remittance_ref = $4, short_amount_piasters = $5, remittance_number = $8
 				 WHERE tenant_id = $6 AND id = koko_uuid($7)`,
-				c.Fees, c.Status, c.RemittedAt, c.RemittanceRef, c.ShortAmount, tid, id, number,
+				c.Fees, c.Status, c.RemittedAt, c.RemittanceRef, c.ShortAmount, tid, c.ID, number,
 			); err != nil {
 				return err
 			}
 			if c.OrderID != "" && s.orders != nil {
-				if err := s.orders.RecordRemittance(ctx, tx, tid, c.OrderID, arrived+fees, fees, ref, actor); err != nil {
+				if err := s.orders.RecordRemittance(ctx, tx, tid, c.OrderID, arrivedOf[i]+feesOf[i], feesOf[i], ref, actor); err != nil {
 					return err
 				}
 			}

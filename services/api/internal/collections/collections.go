@@ -24,6 +24,32 @@ func NetAmount(c CollectionItem) money.Piasters {
 	return c.Amount - c.Fees
 }
 
+// SplitRemittance shares what arrived and the fees of one handover across its lines, in
+// proportion to each line's collected amount; the rounding remainder goes to the last line, so
+// the shares always add up to the totals (audit A30: the whole batch used to land on every line).
+func SplitRemittance(amounts []money.Piasters, arrived, fees money.Piasters) (arrivedOf, feesOf []money.Piasters) {
+	arrivedOf = make([]money.Piasters, len(amounts))
+	feesOf = make([]money.Piasters, len(amounts))
+	var total money.Piasters
+	for _, a := range amounts {
+		total += a
+	}
+	var givenArrived, givenFees money.Piasters
+	for i, a := range amounts {
+		if i == len(amounts)-1 {
+			arrivedOf[i], feesOf[i] = arrived-givenArrived, fees-givenFees
+			break
+		}
+		if total > 0 {
+			arrivedOf[i] = money.Piasters(int64(arrived) * int64(a) / int64(total))
+			feesOf[i] = money.Piasters(int64(fees) * int64(a) / int64(total))
+		}
+		givenArrived += arrivedOf[i]
+		givenFees += feesOf[i]
+	}
+	return arrivedOf, feesOf
+}
+
 func RecordRemittance(c *CollectionItem, arrived, fees money.Piasters, ref, date string) {
 	c.Fees = fees
 	c.RemittedAt = date

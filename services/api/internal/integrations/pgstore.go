@@ -65,9 +65,20 @@ func (s *PGStore) Get(ctx context.Context, tid uuid.UUID, id string) (Integratio
 }
 
 func getTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, out *Integration) error {
+	return readTx(ctx, tx, tid, id, out, "")
+}
+
+// lockTx reads an integration and locks its row until the transaction ends. Every read that
+// leads to a write uses it: the company balance and amount owed live in the settings, so two
+// shipments, or a shipment and a settings save, at the same moment used to lose one change (audit A45).
+func lockTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, out *Integration) error {
+	return readTx(ctx, tx, tid, id, out, " FOR UPDATE")
+}
+
+func readTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, out *Integration, lock string) error {
 	var raw []byte
 	err := tx.QueryRow(ctx,
-		`SELECT id, kind, name, installed, enabled, settings, number FROM integrations WHERE tenant_id = $1 AND id = $2`,
+		`SELECT id, kind, name, installed, enabled, settings, number FROM integrations WHERE tenant_id = $1 AND id = $2`+lock,
 		tid, id,
 	).Scan(&out.ID, &out.Kind, &out.Name, &out.Installed, &out.Enabled, &raw, &out.Number)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -122,7 +133,7 @@ func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) error
 func (s *PGStore) UpdateSettings(ctx context.Context, tid uuid.UUID, id string, enabled bool, settings IntegrationSettings) (Integration, error) {
 	var it Integration
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		if err := getTx(ctx, tx, tid, id, &it); err != nil {
+		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
 			return err
 		}
 		keepAccount(settings.Billing, it.Settings.Billing)
@@ -272,7 +283,7 @@ func (s *PGStore) Account(ctx context.Context, tid uuid.UUID, id string, limit i
 func (s *PGStore) RecordAccount(ctx context.Context, tid uuid.UUID, id string, a AccountAction, by string) (Integration, error) {
 	var it Integration
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		if err := getTx(ctx, tx, tid, id, &it); err != nil {
+		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
 			return err
 		}
 		b := it.Settings.Billing
@@ -345,7 +356,7 @@ func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier 
 		return "", nil
 	}
 	var it Integration
-	err := getTx(ctx, tx, tid, carrier, &it)
+	err := lockTx(ctx, tx, tid, carrier, &it)
 	if errors.Is(err, ErrNotFound) {
 		return "", nil
 	}
@@ -388,7 +399,7 @@ func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier 
 func (s *PGStore) UpdateBilling(ctx context.Context, tid uuid.UUID, id string, b ShippingBilling) (Integration, error) {
 	var it Integration
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		if err := getTx(ctx, tx, tid, id, &it); err != nil {
+		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
 			return err
 		}
 		if it.Kind != "shipping" || !it.Installed {
