@@ -11,15 +11,22 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/ttlcache"
+	"time"
 )
 
 // PGStore keeps customers in PostgreSQL inside the tenant's transaction.
 type PGStore struct {
 	pool *pgxpool.Pool
+	// Customers per tier for the tab counters, kept a minute per store: counting rates every
+	// customer of the store (audit A42), and the counters need not change by the second.
+	tierCounts *ttlcache.Cache[map[string]int]
 }
 
 // NewPGStore returns the PostgreSQL customers store.
-func NewPGStore(pool *pgxpool.Pool) *PGStore { return &PGStore{pool: pool} }
+func NewPGStore(pool *pgxpool.Pool) *PGStore {
+	return &PGStore{pool: pool, tierCounts: ttlcache.New[map[string]int](time.Minute)}
+}
 
 const columns = `id, name, phone, alt_phone, has_whatsapp, governorate, address,
 	delivered_orders, refused_orders, returned_orders, open_orders, notes, number, blocked, blocked_reason`
@@ -100,25 +107,11 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 			return err
 		}
 		// Tab counters over all of the store's customers, like the orders tabs.
-		counts, err := tx.Query(ctx, `SELECT COALESCE(r.tier, 'new'), COUNT(*) FROM customers c `+RatingSQL+` WHERE c.tenant_id = $1 GROUP BY 1`, tid)
+		byTier, err := s.tierCounts.Get(tid.String(), func() (map[string]int, error) { return countTiers(ctx, tx, tid) })
 		if err != nil {
 			return err
 		}
-		byTier := map[string]int{}
-		all := 0
-		for counts.Next() {
-			var tier string
-			var n int
-			if err := counts.Scan(&tier, &n); err != nil {
-				counts.Close()
-				return err
-			}
-			byTier[tier], all = n, all+n
-		}
-		counts.Close()
-		if err := counts.Err(); err != nil {
-			return err
-		}
+		all := byTier[""]
 		page.TabCounts = map[string]int{"all": all}
 		for tab, tier := range tierTabs {
 			page.TabCounts[tab] = byTier[tier]
@@ -228,4 +221,24 @@ func mapErr(err error) error {
 		return ErrPhoneExists
 	}
 	return err
+}
+
+// countTiers counts the store's customers per tier; the key "" holds the total.
+func countTiers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (map[string]int, error) {
+	rows, err := tx.Query(ctx, `SELECT COALESCE(r.tier, 'new'), COUNT(*) FROM customers c `+RatingSQL+` WHERE c.tenant_id = $1 GROUP BY 1`, tid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var tier string
+		var n int
+		if err := rows.Scan(&tier, &n); err != nil {
+			return nil, err
+		}
+		out[tier] = n
+		out[""] += n
+	}
+	return out, rows.Err()
 }
