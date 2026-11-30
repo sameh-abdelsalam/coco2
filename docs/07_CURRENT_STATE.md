@@ -1,6 +1,6 @@
 # 07. Current state
 
-Last checked against the code and the live server: 2026-11-29 (release `91bdb74`).
+Last checked against the code and the live server: 2026-11-30 (domain move, #132).
 Rules for working and for the UI are in `CLAUDE.md`. Where every file lives: `08_PROJECT_STRUCTURE.md`.
 Server details and deploy commands: `10_SERVER_ACCESS.md`. History of how the backend was built:
 `BACKEND_PROGRESS_LOG.md` and `plans/handoffs/`.
@@ -455,6 +455,53 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 
 ## 9. Next steps
 
+### Domain move to cocoorders.com (2026-11-30, #132)
+
+The owner bought `cocoorders.com` at LCN and wants koko only there, with nothing left on
+`kokoorders.online` (no redirects). Rules: `CLAUDE.md` section 1 and `docs/16` section 1. Server
+details: `10_SERVER_ACCESS.md` "Domain move".
+
+Done:
+- Cloudflare zone `cocoorders.com` (free plan, owner's account), nameservers changed at LCN to
+  `casey`/`mona.ns.cloudflare.com`. Records, all DNS only: A `@`, `dashboard`, `mail` to the server;
+  CNAME `www` to `cocoorders.com`; TXT SPF `v=spf1 a:mail.cocoorders.com ip4:<server> include:zohomail.com -all`;
+  TXT `mail._domainkey` (same DKIM key as before); TXT `_dmarc` `v=DMARC1; p=none; adkim=s; aspf=s`.
+  The MX record LCN left (`mailforward.lcn.com`) is still there.
+- Server: certificates, nginx (new names only; the old names no longer answer), `/etc/koko/koko.env`,
+  OpenDKIM and Postfix moved to the new domain. Checked: intro page, dashboard, store pages, API,
+  `/healthz`, robots, DKIM key test.
+- Code (#132, merged and deployed by CI): `BASE_DOMAIN` drives every public address; migration
+  `0046` moved the 4 saved store links; store, intro site, `koko.js`, koko Pay's API address, deploy
+  scripts, monitor and docs name the new domain.
+- Google Cloud project `koko-backup` (account sameh.abdelsalam.2002): branding home page
+  `https://cocoorders.com/`, privacy `https://cocoorders.com/privacy`, authorized domain
+  `cocoorders.com`. Its only client is a Desktop client (rclone), so no redirect address changes.
+- The database holds no image or other live address on the old domain (images are on the R2
+  `r2.dev` address). The old domain is left only in sent WhatsApp messages, old cart landing
+  addresses and expiring idempotency records.
+
+Left (in this order):
+1. koko Pay: the code points at `https://dashboard.cocoorders.com/api/v1`, but no new build was
+   made (owner, 2026-11-30: the app will be changed first). Installed apps still call the old domain
+   and stop until the new build is installed. Keep the Android package id `online.kokoorders.koko_pay`.
+2. Merchant domain `masrypay.online`: its `www` record at Hostinger is a CNAME to `kokoorders.online`
+   and is down; change it to `cocoorders.com` (the bare domain is an A record and works).
+3. Zoho Mail (the owner does it): domain added in Zoho (organization "Coco Orders"); still to do: the
+   TXT `zoho-verification=zb78184620.zmverify.zoho.com` on `@`, verify, then MX `mx.zoho.com` 10,
+   `mx2.zoho.com` 20, `mx3.zoho.com` 50 in place of the LCN MX, Zoho's DKIM record, and the mailbox
+   `info@cocoorders.com`. SPF already includes Zoho.
+4. Dropping the old domain for good needs the owner's yes (cannot be undone): delete the
+   `kokoorders.online` zone in Cloudflare and stop its registration, then on the server
+   `certbot delete` for `kokoorders.online` and `dashboard.kokoorders.online` and remove
+   `/etc/opendkim/keys/kokoorders.online`.
+5. Optional: reverse DNS (PTR) of the server to `mail.cocoorders.com` in the Contabo panel (better
+   mail delivery); add `cocoorders.com` to Google Search Console and submit the store sitemaps; the
+   koko-backup branding shows "verify branding" (sign-in still works, `drive.file` is not sensitive).
+6. `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` in `koko.env` were set by hand for the minutes before the
+   deploy; they equal the `BASE_DOMAIN` defaults and can be removed.
+7. The owner also has `cocoorders.co.uk` at LCN, unused.
+
+### Earlier work
 Done on 2026-11-28 and live: abandoned carts complete, ad tracking complete, the themes core,
 shipping management in production (carrier assignment, waybills, courier sheet) and professional
 printing for every paper size. Done on 2026-11-29 and live: the dashboard in production only (#30),

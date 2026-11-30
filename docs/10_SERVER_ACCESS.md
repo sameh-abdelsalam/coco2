@@ -52,6 +52,7 @@ Service user `koko` (no login); binaries owned by `deploy`; data in `/var/lib/ko
 
 Secrets: `/etc/koko/koko.env` (root:koko, 640), made on the server and never copied out. Variable
 names: `APP_ENV`, `APP_ADDR`, `APP_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_HOST`, `SMTP_PORT`,
+`BASE_DOMAIN` (and, set by hand during the domain move, `STORE_HOST`, `PUBLIC_URL`, `PAY_URL`),
 `MAIL_FROM`, `MAIL_FROM_NAME`, `WA_TOKEN`, `WA_ADDR`, `R2_ENDPOINT`, `R2_IMAGES_ACCESS_KEY_ID`,
 `R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET`, `R2_IMAGES_PUBLIC_URL`.
 
@@ -71,8 +72,28 @@ names: `APP_ENV`, `APP_ADDR`, `APP_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_H
   own domains. Port 80 sends `/.well-known/acme-challenge/` to the API and the rest to https; port 443
   reads the certificate named after the host from `/var/lib/koko/certs` (written by koko-worker,
   `CERT_DIR`; nginx is in the `koko` group to read it) and serves the store build at the root.
-- Backups of earlier site files: `/etc/nginx/sites-available/koko.bak-before-store` and
-  `koko.bak-before-web`.
+- Backups of earlier site files: `/etc/nginx/sites-available/koko.bak-before-store`,
+  `koko.bak-before-web` and `koko.bak-before-cocoorders`.
+
+### Domain move (2026-11-30, owner's go-ahead)
+
+koko moved from `kokoorders.online` to `cocoorders.com`; the old names no longer answer (they fall to
+`koko-domains`, which has no certificate for them). What changed on the server:
+- Certbot (webroot `/var/www/html`): certificates `cocoorders.com` (with www) and
+  `dashboard.cocoorders.com`. The old `kokoorders.online` and `dashboard.kokoorders.online`
+  certificates are still on disk and renewing until removed (`certbot delete`).
+- nginx site `koko`: every `kokoorders.online` name replaced by `cocoorders.com`.
+- `/etc/koko/koko.env`: `MAIL_FROM=no-reply@cocoorders.com`, `BASE_DOMAIN=cocoorders.com`, plus
+  `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` with the same values (redundant since #132 was deployed).
+- OpenDKIM: `Domain cocoorders.com`, key copied to `/etc/opendkim/keys/cocoorders.com/` (same key as
+  before, selector `mail`); the old key folder is still there.
+- Postfix: `myhostname mail.cocoorders.com`, `mydomain` and `myorigin` `cocoorders.com`;
+  `/etc/mailname` `mail.cocoorders.com`.
+- Backups made before the change: `/etc/koko/koko.env.bak-before-cocoorders`,
+  `/etc/opendkim.conf.bak-before-cocoorders`, `/etc/postfix/main.cf.bak-before-cocoorders` and the
+  nginx one above.
+What is left (koko Pay build, merchant records, Zoho, dropping the old zone): `07_CURRENT_STATE.md`
+section 9.
 
 ## Releases (what runs now)
 
