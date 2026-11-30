@@ -18,7 +18,9 @@ const (
 	ActionWhatsAppUnlink   Action = "whatsapp.unlink"
 	ActionSecuritySettings Action = "settings.security"
 
-	// Written to the audit log by the owner's own link and unlink routes; not gated.
+	// Linking a new authenticator and unlinking one: once an app is linked they need its code,
+	// even from the owner (EvenOwner), so a stolen owner session cannot swap or remove the app that
+	// guards refunds and deletes (owner 2026-11-30, audit A35).
 	ActionManagerEnable Action = "manager_auth.enable"
 	ActionManagerReset  Action = "manager_auth.reset"
 )
@@ -73,13 +75,13 @@ type Route struct {
 	// Steps, for the order step route: which {action} values are protected (the order steps
 	// with NeedsPin in internal/orders/rules.go, mirrored from the dashboard's rules.ts).
 	Steps map[string]Action
-	// EvenOwner: the owner must give a code too once a manager is linked (a stolen owner session
-	// alone cannot change security settings).
+	// EvenOwner: the owner must give a code too once an authenticator is linked (a stolen owner
+	// session alone cannot swap or remove it). With none linked yet the owner goes through.
 	EvenOwner bool
 }
 
 // Protected is the one list of sensitive endpoints: every step with needsPin, every delete
-// endpoint, and the security settings.
+// endpoint, and linking or unlinking an authenticator.
 var Protected = []Route{
 	{Method: "DELETE", Pattern: "/orders/{id}", Action: ActionOrderDelete},
 	{Method: "POST", Pattern: "/orders/{id}/actions/{action}", Steps: map[string]Action{
@@ -96,4 +98,6 @@ var Protected = []Route{
 	{Method: "DELETE", Pattern: "/carts/{id}", Action: ActionCartDelete},
 	{Method: "POST", Pattern: "/carts/bulk-delete", Action: ActionCartDelete},
 	{Method: "DELETE", Pattern: "/whatsapp/link", Action: ActionWhatsAppUnlink},
+	{Method: "POST", Pattern: "/manager-auth/setup", Action: ActionManagerEnable, EvenOwner: true},
+	{Method: "DELETE", Pattern: "/manager-auth/managers/{userId}", Action: ActionManagerReset, EvenOwner: true},
 }
