@@ -150,3 +150,9 @@ Server changes need the owner's yes before deploy (`docs/10_SERVER_ACCESS.md`).
   status and exchange difference; `Register` saves only the server's numbers, `POST
   /admin/returns/quote` feeds the window; the money status is shown, not picked (owner chose to keep
   the window's look). Shared `hooks/use-server-quote.ts`. Next: phase 3 (order money and steps from the API).
+- 2026-11-30: phase 3 merged as #139 and deployed. Phase 4, part 1 (the load test's first limit):
+  `customers.tier` kept on the row by triggers and a daily worker pass (migration 0047); customers
+  page picks its 30 rows before rating them, tabs and counters read the column (no minute cache);
+  the blocked flag and filter read it too. Local big store: page 773 to 11 ms, count 443 to 5 ms,
+  blocked filter 3.8 s to 95 ms, flags 1 ms. Next: phase 4 part 2 (paged lists for products,
+  discounts, categories, returns, collections, damaged goods).

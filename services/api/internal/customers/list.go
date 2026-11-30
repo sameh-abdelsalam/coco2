@@ -58,10 +58,10 @@ func ParseListParams(q url.Values) ListParams {
 // tab id the dashboard already uses for the "good" tier.
 var tierTabs = map[string]string{"trusted": TierTrusted, "average": TierGood, "risky": TierRisky, "critical": TierCritical, "blocked": TierBlocked, "new": TierNew}
 
-// tabSQL is the condition of one tab ("" for all); the query joins RatingSQL as r.
+// tabSQL is the condition of one tab ("" for all), on the tier kept on the customer row (migration 0047).
 func tabSQL(tab string) string {
 	if tier, ok := tierTabs[tab]; ok {
-		return "COALESCE(r.tier, 'new') = '" + tier + "'"
+		return "c.tier = '" + tier + "'"
 	}
 	return ""
 }

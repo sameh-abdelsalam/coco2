@@ -1,0 +1,13 @@
+DROP TRIGGER IF EXISTS store_settings_customer_tiers ON store_settings;
+DROP TRIGGER IF EXISTS orders_customer_tier_insert ON orders;
+DROP TRIGGER IF EXISTS orders_customer_tier_delete ON orders;
+DROP TRIGGER IF EXISTS orders_customer_tier ON orders;
+DROP TRIGGER IF EXISTS customers_tier ON customers;
+DROP FUNCTION IF EXISTS koko_settings_customer_tiers();
+DROP FUNCTION IF EXISTS koko_orders_customer_tier();
+DROP FUNCTION IF EXISTS koko_customers_tier();
+DROP FUNCTION IF EXISTS koko_refresh_store_tiers(UUID);
+DROP FUNCTION IF EXISTS koko_refresh_customer_tier(UUID, TEXT);
+DROP FUNCTION IF EXISTS koko_customer_tier(UUID, TEXT, BOOLEAN);
+DROP INDEX IF EXISTS idx_customers_tier;
+ALTER TABLE customers DROP COLUMN IF EXISTS tier;

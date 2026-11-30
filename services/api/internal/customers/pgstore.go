@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -11,21 +12,16 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/ttlcache"
-	"time"
 )
 
 // PGStore keeps customers in PostgreSQL inside the tenant's transaction.
 type PGStore struct {
 	pool *pgxpool.Pool
-	// Customers per tier for the tab counters, kept a minute per store: counting rates every
-	// customer of the store (audit A42), and the counters need not change by the second.
-	tierCounts *ttlcache.Cache[map[string]int]
 }
 
 // NewPGStore returns the PostgreSQL customers store.
 func NewPGStore(pool *pgxpool.Pool) *PGStore {
-	return &PGStore{pool: pool, tierCounts: ttlcache.New[map[string]int](time.Minute)}
+	return &PGStore{pool: pool}
 }
 
 const columns = `id, name, phone, alt_phone, has_whatsapp, governorate, address,
@@ -77,20 +73,26 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		where, args := p.whereClause()
 		args[0] = tid
+		// Tabs filter on the tier kept on the row; the full rating and the order totals are computed
+		// only for the page's rows after they are picked (load test 2026-11-30: rating every customer
+		// of a big store before the page was cut took 17.8 s).
 		if t := tabSQL(p.Tab); t != "" {
 			where += " AND " + t
 		}
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM customers c `+RatingSQL+` WHERE `+where, args...).Scan(&page.Total); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM customers c WHERE `+where, args...).Scan(&page.Total); err != nil {
 			return err
 		}
 		args = append(args, p.Limit, (p.Page-1)*p.Limit)
-		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT %s, COALESCE(s.n, 0), COALESCE(s.total, 0)::bigint, COALESCE(s.last, ''), %s
-			FROM customers c %s LEFT JOIN LATERAL (
+		rows, err := tx.Query(ctx, fmt.Sprintf(`WITH picked AS (
+				SELECT c.id, c.created_at FROM customers c WHERE %s ORDER BY c.created_at DESC, c.id LIMIT $%d OFFSET $%d
+			)
+			SELECT %s, COALESCE(s.n, 0), COALESCE(s.total, 0)::bigint, COALESCE(s.last, ''), %s
+			FROM picked JOIN customers c ON c.id = picked.id %s LEFT JOIN LATERAL (
 				SELECT COUNT(*) AS n, SUM(o.total_piasters) AS total, (array_agg(o.order_date ORDER BY o.created_at DESC))[1] AS last
 				FROM orders o WHERE o.tenant_id = c.tenant_id
 				  AND regexp_replace(o.customer_phone, '[^0-9]', '', 'g') = regexp_replace(c.phone, '[^0-9]', '', 'g')
 			) s ON true
-			WHERE %s ORDER BY c.created_at DESC, c.id LIMIT $%d OFFSET $%d`, columns, RatingColumns, RatingSQL, where, len(args)-1, len(args)), args...)
+			ORDER BY picked.created_at DESC, picked.id`, where, len(args)-1, len(args), prefixed(columns), RatingColumns, RatingSQL), args...)
 		if err != nil {
 			return err
 		}
@@ -106,8 +108,9 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 		if err := rows.Err(); err != nil {
 			return err
 		}
-		// Tab counters over all of the store's customers, like the orders tabs.
-		byTier, err := s.tierCounts.Get(tid.String(), func() (map[string]int, error) { return countTiers(ctx, tx, tid) })
+		// Tab counters over all of the store's customers, like the orders tabs (the stored tier makes
+		// them an index count, so they need no cache; audit A42).
+		byTier, err := countTiers(ctx, tx, tid)
 		if err != nil {
 			return err
 		}
@@ -223,9 +226,10 @@ func mapErr(err error) error {
 	return err
 }
 
-// countTiers counts the store's customers per tier; the key "" holds the total.
+// countTiers counts the store's customers per tier, from the tier kept on the row (migration
+// 0047, an index scan); the key "" holds the total.
 func countTiers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (map[string]int, error) {
-	rows, err := tx.Query(ctx, `SELECT COALESCE(r.tier, 'new'), COUNT(*) FROM customers c `+RatingSQL+` WHERE c.tenant_id = $1 GROUP BY 1`, tid)
+	rows, err := tx.Query(ctx, `SELECT tier, COUNT(*) FROM customers WHERE tenant_id = $1 GROUP BY 1`, tid)
 	if err != nil {
 		return nil, err
 	}
@@ -241,4 +245,13 @@ func countTiers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (map[string]int, 
 		out[""] += n
 	}
 	return out, rows.Err()
+}
+
+// prefixed puts "c." before each column of a list, for queries that join other tables.
+func prefixed(cols string) string {
+	parts := strings.Split(cols, ",")
+	for i, p := range parts {
+		parts[i] = "c." + strings.TrimSpace(p)
+	}
+	return strings.Join(parts, ", ")
 }

@@ -1,0 +1,55 @@
+package customers
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/db"
+)
+
+// RefreshTiersEvery is how often the worker refreshes the tiers kept on the customer rows.
+const RefreshTiersEvery = 24 * time.Hour
+
+// RefreshTiers refreshes the tier kept on every customer row (migration 0047), store by store.
+// Triggers keep it current when an order, a customer or the rating settings change; this daily pass
+// covers what only time changes: a refusal leaving the last 30 days, an order leaving the rating
+// window. It returns how many customers changed tier.
+func RefreshTiers(ctx context.Context, pool *pgxpool.Pool) (int, error) {
+	rows, err := pool.Query(ctx, `SELECT id FROM tenants`)
+	if err != nil {
+		return 0, err
+	}
+	var tenants []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		tenants = append(tenants, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	changed := 0
+	for _, tid := range tenants {
+		if ctx.Err() != nil {
+			return changed, ctx.Err()
+		}
+		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			var n int
+			err := tx.QueryRow(ctx, `SELECT koko_refresh_store_tiers($1)`, tid).Scan(&n)
+			changed += n
+			return err
+		})
+		if err != nil {
+			return changed, err
+		}
+	}
+	return changed, nil
+}

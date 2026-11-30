@@ -15,6 +15,7 @@ import (
 
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/config"
+	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/domains"
@@ -120,6 +121,7 @@ func main() {
 	domainsWorker := domains.NewWorker(domainStore, net.DefaultResolver, issuer, cfg.StoreHost, cfg.CertDir, log)
 	lastCartSweep := time.Time{}
 	lastKeysCleanup := time.Time{}
+	lastTierRefresh := time.Time{}
 
 	ticker := time.NewTicker(orders.SweepEvery)
 	defer ticker.Stop()
@@ -139,6 +141,15 @@ func main() {
 			// Webhooks out: send the queued deliveries, signed, with retries.
 			if err := hooksWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {
 				log.Error("webhooks", "err", err)
+			}
+			// Customer tiers that only time changes (a refusal leaving the last 30 days), once a day.
+			if time.Since(lastTierRefresh) >= customers.RefreshTiersEvery {
+				lastTierRefresh = time.Now()
+				if n, err := customers.RefreshTiers(ctx, pool); err != nil && ctx.Err() == nil {
+					log.Error("customer tier refresh failed", "error", err)
+				} else if n > 0 {
+					log.Info("customer tiers refreshed", "changed", n)
+				}
 			}
 			if time.Since(lastKeysCleanup) >= time.Hour {
 				lastKeysCleanup = time.Now()

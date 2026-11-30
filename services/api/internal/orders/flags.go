@@ -30,16 +30,23 @@ var duplicateJoin = fmt.Sprintf(`o2.tenant_id = o.tenant_id AND o2.id <> o.id
 	AND %s = %s AND o2.created_at BETWEEN o.created_at - interval '1 day' AND o.created_at + interval '1 day'`,
 	digits("o2.customer_phone"), digits("o.customer_phone"))
 
-// blockedJoin joins c = a customer with either number of o whose tier is blocked (customer_rating).
-var blockedJoin = fmt.Sprintf(`c.tenant_id = o.tenant_id
-	AND EXISTS (SELECT 1 FROM customer_rating(c.tenant_id, %[1]s, c.blocked) r WHERE r.tier = 'blocked')
-	AND (%[2]s IN (%[4]s, NULLIF(%[5]s, '')) OR (c.alt_phone <> '' AND %[3]s IN (%[4]s, NULLIF(%[5]s, ''))))`,
-	digits("c.phone"), digits("c.phone"), digits("c.alt_phone"), digits("o.customer_phone"), digits("o.customer_alt_phone"))
+// phoneCustomers are the blocked customers with either number of o (main or extra, against the
+// order's two numbers), found through the phone indexes and the tier kept on the row (migration
+// 0047; load test 2026-11-30: the old join rated every customer of the store, 12 s on a big one).
+var phoneCustomers = fmt.Sprintf(`(SELECT c.phone, c.blocked, c.blocked_reason, c.refused_orders FROM customers c
+		WHERE c.tenant_id = o.tenant_id AND c.tier = 'blocked' AND %[1]s IN (%[3]s, NULLIF(%[4]s, ''))
+	UNION
+	SELECT c.phone, c.blocked, c.blocked_reason, c.refused_orders FROM customers c
+		WHERE c.tenant_id = o.tenant_id AND c.tier = 'blocked' AND c.alt_phone <> '' AND %[2]s IN (%[3]s, NULLIF(%[4]s, '')))`, digits("c.phone"), digits("c.alt_phone"), digits("o.customer_phone"), digits("o.customer_alt_phone"))
 
 // Conditions of the list filters (customer status), on the orders table aliased as o.
 var (
 	isDuplicateSQL = `EXISTS (SELECT 1 FROM orders o2 WHERE ` + duplicateJoin + `)`
-	isBlockedSQL   = `EXISTS (SELECT 1 FROM customers c WHERE ` + blockedJoin + `)`
+	// isBlockedSQL matches each order's numbers against the numbers of the store's blocked customers
+	// (an uncorrelated subquery the planner hashes, over the stored tier). $1 is the tenant, as in
+	// every orders list filter.
+	isBlockedSQL = `(` + digits("o.customer_phone") + ` IN (SELECT p FROM ` + blockedPhones + ` b)
+		OR NULLIF(` + digits("o.customer_alt_phone") + `, '') IN (SELECT p FROM ` + blockedPhones + ` b))`
 )
 
 // loadFlags returns the flags of the given orders that have one, by order id.
@@ -69,7 +76,7 @@ func loadFlags(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []string) (map
 	}
 
 	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (o.id) o.id::text, c.blocked, c.blocked_reason, c.refused_orders
-		FROM orders o JOIN customers c ON `+blockedJoin+`
+		FROM orders o CROSS JOIN LATERAL `+phoneCustomers+` c
 		WHERE o.tenant_id = $1 AND o.id = ANY(koko_uuids($2)) ORDER BY o.id, c.blocked DESC`, tid, ids)
 	if err != nil {
 		return nil, err
@@ -87,3 +94,7 @@ func loadFlags(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []string) (map
 	}
 	return out, rows.Err()
 }
+
+// blockedPhones are the numbers (main and extra) of the store's blocked customers.
+var blockedPhones = `(SELECT unnest(ARRAY[` + digits("c.phone") + `, NULLIF(` + digits("c.alt_phone") + `, '')]) AS p
+	FROM customers c WHERE c.tenant_id = $1 AND c.tier = 'blocked')`

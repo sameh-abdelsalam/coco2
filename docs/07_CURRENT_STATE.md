@@ -182,6 +182,12 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   state in `use-product-form.ts`, validation in `product-draft.ts`, one file per step.
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
+- Customer tiers kept on the row (2026-11-30, migration 0047, plan phase 4): `customers.tier` holds
+  customer_rating's answer, refreshed by triggers (an order's status, number or date, a customer
+  saved or blocked, the store's rating settings) and by the worker once a day
+  (`customers.RefreshTiers`). The list's tabs and counters, and the orders filter and flag "محظور",
+  read it (load test fixes: customers page 773 to 11 ms, blocked filter 3.8 s to 95 ms on a store with
+  200,000 orders); the page rates in full only the 30 rows it shows.
 - Customer tiers (owner, 2026-11-29): one SQL function, `customer_rating` (migration 0034), rates every
   customer live from the orders (the newest `rateWindowOrders` 10 finished orders of the last
   `rateWindowMonths` 12 months; a returned order counts as received and only raises the return rate)
