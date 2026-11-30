@@ -38,9 +38,6 @@ export const useWhatsApp = () =>
 /** True when messages can be sent now (linked and connected). */
 export const whatsappReady = (s: WhatsAppStatus) => s.linked && s.connected;
 
-/** The same check outside React (the local confirmation rules). */
-export const isWhatsAppReady = () => whatsappReady(status);
-
 /** Reads the status again (on page open and while linking). A failed read keeps the last one. */
 export async function refreshWhatsApp(): Promise<WhatsAppStatus> {
   try {

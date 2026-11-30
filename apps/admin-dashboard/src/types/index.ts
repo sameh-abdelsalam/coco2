@@ -1,5 +1,7 @@
 import type { CustomerTier } from '@/lib/customer-tier';
 import type { PaymentStatus } from '@/lib/payment-status';
+import type { MoneySummary } from '@/lib/order-flow/ledger';
+import type { OrderActionId } from '@/lib/order-flow/rules';
 export interface Store {
   id: string;
   name: string;
@@ -79,7 +81,7 @@ export interface FullOrder {
   paymentMethod: 'online' | 'cod';
   paymentStatus: PaymentStatus;
   paymentStatusLabel: string;
-  /** The one source of the delivery status; the label below is derived from it by `withDerived`. */
+  /** The one source of the delivery status; the server derives the label below from it. */
   deliveryStatus: DeliveryStatusId;
   deliveryStatusLabel: string;
   /** The status shown in the list (derived, see `OrderStatusViewId`). */
@@ -125,6 +127,24 @@ export interface FullOrder {
   history?: OrderEvent[];
   /** Warnings computed by the server (`internal/orders/flags.go`); absent when there is none. */
   flags?: OrderFlags;
+  /** The order's money, computed by the server from the ledger. */
+  moneySummary?: MoneySummary;
+  /** The steps the server allows now, each with what blocks it. */
+  actions?: AvailableAction[];
+  /** Money the store still owes the customer (server). */
+  refundDue?: number;
+  /** Why the order waits for the merchant (server); empty when it does not. */
+  needsActionReason?: string;
+}
+
+/** A step the server allows for an order (`internal/orders/rules.go` AvailableAction). */
+export interface AvailableAction {
+  id: OrderActionId;
+  label: string;
+  group: 'delivery' | 'money';
+  tone: 'primary' | 'normal' | 'danger';
+  blocked: string | null;
+  needsPin: boolean;
 }
 
 /**

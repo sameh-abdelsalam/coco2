@@ -1,7 +1,7 @@
 /**
  * Single source of truth for order payment statuses (labels in Modern Standard Arabic).
- * The status of an order is computed from its money ledger by `derivePaymentStatus`
- * (src/lib/order-flow/ledger.ts); it is never picked by hand.
+ * The server computes an order's status from its money ledger (`internal/orders/ledger.go`);
+ * it is never picked by hand.
  */
 export const PAYMENT_STATUSES = [
   { id: 'unpaid', label: 'عند الاستلام', badge: 'bg-[#EAF7F0] text-[#333333] border border-[#C8C8C8]', solid: 'bg-[#555555]' },

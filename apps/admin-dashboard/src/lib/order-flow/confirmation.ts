@@ -1,10 +1,8 @@
-import { settingsStore } from '@/lib/settings-store'
-import { isWhatsAppReady } from '@/lib/api/whatsapp-api'
-import type { ConfirmationState, FullOrder } from '@/types'
+import type { ConfirmationState } from '@/types'
 
 /**
- * Labels of the confirmation states and whether WhatsApp can be used for an order. The server runs
- * the confirmation itself (WhatsApp request, poll, replies, reply time and auto cancel).
+ * Labels of the confirmation states. The server runs the confirmation itself (whether WhatsApp can
+ * be used, the request, poll, replies, reply time and auto cancel).
  */
 
 export const CONFIRMATION_LABELS: Record<ConfirmationState, string> = {
@@ -21,8 +19,3 @@ export const CONFIRMATION_LABELS: Record<ConfirmationState, string> = {
 
 /** States where the merchant has to do something. */
 export const CONFIRMATION_NEEDS_MERCHANT: ConfirmationState[] = ['manual', 'no_reply', 'change_requested', 'declined', 'send_failed', 'call_needed']
-
-const rules = () => settingsStore.get('default')!.confirmation
-
-/** WhatsApp messages can be sent for this order now. */
-export const canUseWhatsApp = (o: FullOrder) => isWhatsAppReady() && rules().whatsappEnabled && o.customerHasWhatsApp !== false

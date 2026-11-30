@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { FullOrder } from '@/types';
-import { withDerived } from '@/lib/order-flow/derive';
 import { isShipped } from '@/lib/order-flow/rules';
 import { useOrderPayment } from './use-order-payment';
 import { OrderPaymentSteps } from './OrderPaymentSteps';
@@ -78,7 +77,8 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       return;
     }
     const now = new Date();
-    const order: FullOrder = withDerived({
+    // The server derives the statuses and money of the saved order.
+    const order: FullOrder = {
       // Editing keeps the order's identity, statuses, money ledger, carrier and history.
       ...existing,
       id: existing?.id ?? `ord_${now.getTime()}`,
@@ -109,7 +109,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       carrier: existing?.carrier ?? '',
       carrierLabel: existing?.carrierLabel ?? '',
       ...pay.build(),
-    });
+    };
     void saveOnApi(order);
   };
 

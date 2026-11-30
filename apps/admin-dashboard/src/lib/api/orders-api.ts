@@ -6,8 +6,8 @@ import type { FullOrder } from '@/types';
 
 /**
  * Orders on the API. The server answers each order with its derived fields already computed
- * (statusView, paymentStatus, labels), the same ones `withDerived` gives, so the answer goes into
- * the `ordersStore` cache as is.
+ * (statusView, paymentStatus, labels, money summary, allowed steps, refund due, why it needs
+ * action), so the answer goes into the `ordersStore` cache as is and nothing is recomputed here.
  */
 
 interface OrdersPage {
