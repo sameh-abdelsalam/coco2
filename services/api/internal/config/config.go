@@ -85,7 +85,8 @@ func Load() (Config, error) {
 		},
 	}
 
-	var errs []string
+	errs := append([]string(nil), badEnv...)
+	badEnv = nil
 	if strings.TrimSpace(cfg.AppSecret) == "" {
 		errs = append(errs, "APP_SECRET is required")
 	} else if cfg.AppEnv != "development" && len(cfg.AppSecret) < 32 {
@@ -110,6 +111,10 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
+// badEnv lists variables set to a value that does not read (audit A6: a typo used to fall back to
+// the default unnoticed); Load refuses to start with them.
+var badEnv []string
+
 func envInt(key string, fallback int) int {
 	v := strings.TrimSpace(os.Getenv(key))
 	if v == "" {
@@ -117,6 +122,7 @@ func envInt(key string, fallback int) int {
 	}
 	n, err := strconv.Atoi(v)
 	if err != nil {
+		badEnv = append(badEnv, key+" is not a whole number")
 		return fallback
 	}
 	return n
@@ -129,6 +135,7 @@ func envDuration(key string, fallback time.Duration) time.Duration {
 	}
 	d, err := time.ParseDuration(v)
 	if err != nil {
+		badEnv = append(badEnv, key+" is not a duration such as 720h")
 		return fallback
 	}
 	return d

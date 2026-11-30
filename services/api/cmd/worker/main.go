@@ -20,6 +20,7 @@ import (
 	"koko/services/api/internal/domains"
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
 	"koko/services/api/internal/settings"
 	"koko/services/api/internal/storefront"
@@ -102,6 +103,7 @@ func main() {
 	issuer := &domains.ACMEIssuer{Directory: cfg.ACMEDirectory, Email: cfg.ACMEEmail, Keys: domainStore, Challenges: domainStore}
 	domainsWorker := domains.NewWorker(domainStore, net.DefaultResolver, issuer, cfg.StoreHost, cfg.CertDir, log)
 	lastCartSweep := time.Time{}
+	lastKeysCleanup := time.Time{}
 
 	ticker := time.NewTicker(orders.SweepEvery)
 	defer ticker.Stop()
@@ -124,6 +126,12 @@ func main() {
 			}
 			if err := carrierPoller.RunOnce(ctx); err != nil && ctx.Err() == nil {
 				log.Error("carrier polling", "err", err)
+			}
+			if time.Since(lastKeysCleanup) >= time.Hour {
+				lastKeysCleanup = time.Now()
+				if err := idempotency.Cleanup(ctx, pool); err != nil && ctx.Err() == nil {
+					log.Error("idempotency cleanup failed", "error", err)
+				}
 			}
 			if time.Since(lastCartSweep) >= time.Minute {
 				lastCartSweep = time.Now()

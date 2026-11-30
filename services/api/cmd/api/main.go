@@ -302,6 +302,10 @@ func main() {
 		Addr:              cfg.AppAddr,
 		Handler:           r,
 		ReadHeaderTimeout: 10 * time.Second,
+		// A slow or idle client never holds a connection for long (audit A5). No WriteTimeout: the
+		// live-update stream (SSE) stays open.
+		ReadTimeout: 60 * time.Second,
+		IdleTimeout: 120 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return baseCtx },
 	}
 	srv.RegisterOnShutdown(endRequests)

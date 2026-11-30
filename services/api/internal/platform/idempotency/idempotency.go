@@ -45,6 +45,14 @@ func Middleware(pool *pgxpool.Pool, tenantOf func(*http.Request) uuid.UUID) func
 				return
 			}
 			rec := &recorder{ResponseWriter: w, status: http.StatusOK}
+			// A panic in the handler released nothing, so a retry answered «قيد التنفيذ» for ever
+			// (audit A4): the key is released and the panic goes on to the recoverer.
+			defer func() {
+				if p := recover(); p != nil {
+					_ = release(context.WithoutCancel(r.Context()), pool, tid, key)
+					panic(p)
+				}
+			}()
 			next.ServeHTTP(rec, r)
 			// A server error may succeed on retry, so its key is released; anything else is final.
 			if rec.status >= 500 {
@@ -132,4 +140,26 @@ func (r *recorder) WriteHeader(code int) {
 func (r *recorder) Write(b []byte) (int, error) {
 	r.body.Write(b)
 	return r.ResponseWriter.Write(b)
+}
+
+// Cleanup deletes keys older than a day in every store (run by the worker): a retry comes within
+// seconds, and the table used to grow by one row per dashboard write for ever (audit A3).
+func Cleanup(ctx context.Context, pool *pgxpool.Pool) error {
+	rows, err := pool.Query(ctx, `SELECT id FROM tenants`)
+	if err != nil {
+		return err
+	}
+	tenants, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	for _, tid := range tenants {
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `DELETE FROM idempotency_keys WHERE tenant_id = $1 AND created_at < NOW() - INTERVAL '1 day'`, tid)
+			return err
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
