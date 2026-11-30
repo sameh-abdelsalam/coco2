@@ -260,6 +260,7 @@ func TestCreateNumbersAndValidates(t *testing.T) {
 func TestUpdateAndDelete(t *testing.T) {
 	pool := testdb.Open(t)
 	s := NewStore(pool)
+	s.SetPricer(keepPricer{})
 	tid := newTenant(t, pool)
 	ctx := context.Background()
 	o, err := s.Create(ctx, tid, CreateRequest{

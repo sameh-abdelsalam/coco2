@@ -3,13 +3,13 @@ package storefront
 import (
 	"encoding/json"
 	"koko/services/api/internal/ads"
-	"math"
 	"sort"
 	"strings"
 
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/money"
+	"koko/services/api/internal/pricing"
 	"koko/services/api/internal/settings"
 )
 
@@ -97,32 +97,8 @@ type rawStore struct {
 	Social              map[string]string `json:"social"`
 }
 
-type rawFlow struct {
-	DepositEnabled *bool    `json:"depositEnabled"`
-	DepositRule    string   `json:"depositRule"`
-	DepositValue   *float64 `json:"depositValue"`
-	// Refusals after which a number is blocked at checkout (0 or missing: off).
-	AutoBlockRefusals int `json:"autoBlockRefusals"`
-}
-
-// depositRule reads the deposit setting (dashboard defaults: on, the shipping price). The
-// dashboard saves amounts in pounds.
-func depositRule(raw json.RawMessage) DepositRule {
-	var f rawFlow
-	_ = json.Unmarshal(raw, &f)
-	d := DepositRule{Enabled: f.DepositEnabled == nil || *f.DepositEnabled, Rule: f.DepositRule}
-	if d.Rule == "" {
-		d.Rule = "shipping"
-	}
-	if f.DepositValue != nil {
-		if d.Rule == "percent" {
-			d.Percent = *f.DepositValue
-		} else {
-			d.Value = money.Piasters(math.Round(*f.DepositValue * 100))
-		}
-	}
-	return d
-}
+// depositRule reads the deposit setting (dashboard defaults: on, the shipping price).
+func depositRule(raw json.RawMessage) DepositRule { return pricing.DepositFromFlow(raw) }
 
 // offered says whether the store may show a payment app to customers: installed and enabled, and,
 // for a transfer (anything but cash on delivery), with at least one wallet number or address the
@@ -190,7 +166,7 @@ func shippingInfo(apps []integrations.Integration) ShippingInfo {
 	methods := map[string]*integrations.Integration{}
 	for _, g := range egypt.Governorates {
 		carrier := storeCarrier(apps, g.Name)
-		price, ok := shippingPrice(carrier, g.Name, "")
+		price, ok := pricing.ShippingPrice(carrier, g.Name, "")
 		if !ok {
 			continue
 		}
@@ -201,7 +177,7 @@ func shippingInfo(apps []integrations.Integration) ShippingInfo {
 		}
 		for _, a := range carrier.Settings.Rates[g.Name].Areas {
 			if name := strings.TrimSpace(a.Name); name != "" {
-				ap, _ := shippingPrice(carrier, g.Name, name)
+				ap, _ := pricing.ShippingPrice(carrier, g.Name, name)
 				q.Areas = append(q.Areas, AreaQuote{Name: name, Price: ap})
 			}
 		}

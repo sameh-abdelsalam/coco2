@@ -156,9 +156,5 @@ export const suggestShipping = (type: ReturnType, governorate: string, faultBy: 
 /** Refusals, returns and exchanges, loaded from the API after sign-in. */
 export const returnsStore = createCollection<ReturnCase>([])
 
-/** Amounts customers owe from earlier cases, waiting to be added to their next order. */
-export const carriedForPhone = (phone: string, normalize: (p: string) => string) =>
-  returnsStore.getAll().filter((c) => c.moneyStatus === 'carried_forward' && !c.carriedToOrder && normalize(c.customerPhone) === normalize(phone))
-
 /** Return cases on the API (`/admin/returns`). */
 export const remoteReturns = { store: returnsStore, path: '/returns' }

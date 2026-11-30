@@ -414,3 +414,9 @@ func (s *PGStore) UpdateBilling(ctx context.Context, tid uuid.UUID, id string, b
 	})
 	return it, err
 }
+
+// ListInTx is every app of the store, read inside the caller's transaction (an order is priced
+// and saved in one transaction).
+func ListInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]Integration, error) {
+	return listTx(ctx, tx, tid)
+}

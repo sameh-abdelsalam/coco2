@@ -103,6 +103,7 @@ var rules = []rule{
 	ruleOf("GET", "/orders", "orders.view"),
 	ruleOf("GET", "/orders"+idSeg, "orders.view"),
 	ruleOf("POST", "/orders", "orders.edit"),
+	ruleOf("POST", "/orders/quote", "orders.edit"), // the create page asks the server for the order's money
 	ruleOf("PUT", "/orders"+idSeg, "orders.edit"),
 	ruleOf("DELETE", "/orders"+idSeg, "orders.edit"),
 	ruleOf("POST", "/orders"+idSeg+"/resend", "orders.edit"),

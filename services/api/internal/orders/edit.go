@@ -64,6 +64,18 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 		if err != nil {
 			return err
 		}
+		// A new or changed line takes its catalog price; unchanged lines keep the price saved with them.
+		if s.pricer == nil {
+			return ErrNoPricer
+		}
+		priced, priceErrs, err := s.pricer.ItemPricesInTx(ctx, tx, tid, req.Items, o.Items)
+		if err != nil {
+			return err
+		}
+		for k, msg := range priceErrs {
+			errs[k] = msg
+		}
+		req.Items = priced
 		itemsChanged := !sameItems(o.Items, req.Items)
 		if itemsChanged && IsShipped(o) {
 			errs["products"] = "خرج الطلب للشحن، فلا يمكن تغيير منتجاته. سجّل مرتجعًا أو استبدالًا بدلًا من ذلك."

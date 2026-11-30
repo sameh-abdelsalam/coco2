@@ -4,7 +4,6 @@ import { cn } from 'cn';
 import { GovernorateSelect } from '@/components/common/GovernorateSelect';
 import { Chips, Field, Step, inputCls, type FieldErrors } from '@/components/common/form';
 import type { FullOrder } from '@/types';
-import type { ReturnCase } from '@/lib/returns-store';
 import { formatMoney } from '@/lib/money';
 import { AD_SOURCES, type AdSourceId } from '@/lib/order-sources';
 import type { OrderCustomer } from './use-order-customer';
@@ -17,14 +16,15 @@ type Props = {
   areas: string[];
   /** Amount the customer owes from earlier returns, and those cases. */
   owed: number;
-  owedCases: ReturnCase[];
+  /** Order numbers of the earlier cases the owed amount comes from. */
+  owedOrders: string[];
   addOwed: boolean;
   setAddOwed: (v: boolean) => void;
   errors: FieldErrors;
 };
 
 /** Step 1: the customer's mobile (a known one fills the rest), name, WhatsApp, address, area, an amount owed from a return, and the source. */
-export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, owedCases, addOwed, setAddOwed, errors }) => (
+export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, owedOrders, addOwed, setAddOwed, errors }) => (
     <Step n={1} className="z-30" title="بيانات العميل" hint="إذا كان الرقم لعميل سابق، تظهر بياناته تلقائيًا.">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="رقم الموبايل" error={errors.phone}>
@@ -86,7 +86,7 @@ export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, o
         <label className="flex items-start gap-2 rounded-container bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 cursor-pointer">
           <input type="checkbox" checked={addOwed} onChange={(e) => setAddOwed(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#0F9D58] cursor-pointer" />
           <span>
-            على هذا العميل <b>{formatMoney(owed)}</b> من مرتجع سابق ({owedCases.map((c) => c.orderNumber).join('، ')}). أضفها على هذا الطلب ليحصّلها المندوب.
+            على هذا العميل <b>{formatMoney(owed)}</b> من مرتجع سابق ({owedOrders.join('، ')}). أضفها على هذا الطلب ليحصّلها المندوب.
           </span>
         </label>
       )}

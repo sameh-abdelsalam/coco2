@@ -7,11 +7,9 @@ import (
 	"koko/services/api/internal/platform/money"
 )
 
-// CreateRequest is a new order from the dashboard's create-order page.
-//
-// Until shipping rates and payment apps move to the backend (phase O5), the dashboard computes the
-// shipping fee, fees and total as it does today and sends them; the API checks the rest (customer,
-// products, payment plan, deposit, transfer, discount code) with the dashboard's messages.
+// CreateRequest is a new order: from the dashboard's create-order page, a store checkout, or an
+// exchange or resend. A dashboard order says only what was chosen; CreateFromDashboard has the
+// server price it (Pricer) before saving, so the amounts below are always the server's.
 type CreateRequest struct {
 	// Channel is "store" for a store checkout (set by the server, never read from JSON); empty is
 	// an order typed in the dashboard.
@@ -37,6 +35,13 @@ type CreateRequest struct {
 	ShippingFee  money.Piasters `json:"shippingFee"`
 	PreviousDue  money.Piasters `json:"previousDue"`
 	DiscountCode string         `json:"discountCode"`
+	// ShippingManual: the merchant typed ShippingFee instead of the shipping method's price.
+	ShippingManual bool `json:"shippingManual"`
+	// AddCarried: collect what the customer owes from earlier returns with this order.
+	AddCarried bool `json:"addCarried"`
+	// ItemPricesManual: the lines carry the merchant's own piece prices (an imported file);
+	// otherwise every line takes its catalog price.
+	ItemPricesManual bool `json:"itemPricesManual"`
 
 	Carrier      string `json:"carrier"`
 	CarrierLabel string `json:"carrierLabel"`

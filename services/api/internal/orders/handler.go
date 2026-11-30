@@ -80,7 +80,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	v, err := h.store.Create(r.Context(), auth.TenantID(r), req, actorName(r))
+	v, err := h.store.CreateFromDashboard(r.Context(), auth.TenantID(r), req, actorName(r))
 	if err != nil {
 		writeError(w, err)
 		return

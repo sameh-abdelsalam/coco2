@@ -10,11 +10,21 @@ import { createOrder } from '@/lib/api/orders-api';
 import { errorMessage } from '@/lib/api/client';
 import type { FullOrder, OrderItem } from '@/types';
 
+/** An order read from the file, with what the merchant typed in it that the server must keep. */
+interface ImportedOrder {
+  order: FullOrder;
+  /** The file gave piece prices (the server still checks every product exists). */
+  itemPricesManual: boolean;
+  /** The file gave the shipping price. */
+  shippingManual: boolean;
+}
+
 /**
  * Importing orders from CSV (owner, 2026-11-28), for orders taken outside the store (a page's
  * messages, a sheet). One line per product: lines with the same "رقم الطلب في الملف" make one
  * order; without it every line is its own order. Every order is cash on delivery with the default
- * shipping method, and goes through the same server checks as the create-order page.
+ * shipping method, and goes through the same server checks as the create-order page; the server
+ * prices it (a piece or shipping price typed in the file is kept as the merchant's).
  */
 
 const H = {
@@ -34,7 +44,7 @@ const H = {
 
 const GOV_NAMES = new Set(GOVERNORATES.map((g) => g.name));
 
-function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
+function read(records: Record<string, string>[]): ImportRow<ImportedOrder>[] {
   const products = productsStore.getAll();
   const groups = new Map<string, { line: number; r: Record<string, string> }[]>();
   records.forEach((r, i) => {
@@ -43,7 +53,7 @@ function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
     groups.set(key, [...(groups.get(key) ?? []), { line: i + 2, r }]);
   });
 
-  const out: ImportRow<FullOrder>[] = [];
+  const out: ImportRow<ImportedOrder>[] = [];
   for (const lines of groups.values()) {
     const { line, r } = lines[0];
     const name = (r[H.name] ?? '').trim();
@@ -60,6 +70,7 @@ function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
     if (!(r[H.address] ?? '').trim()) problems.push('اكتب العنوان.');
 
     const items: OrderItem[] = [];
+    let typedPrice = false;
     for (const l of lines) {
       const pname = (l.r[H.product] ?? '').trim();
       const product = products.find((p) => p.name.trim() === pname);
@@ -75,6 +86,7 @@ function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
       }
       const qty = (l.r[H.quantity] ?? '') === '' ? 1 : cellNumber(l.r[H.quantity]);
       const price = (l.r[H.price] ?? '') === '' ? variant.price : cleanMoney(l.r[H.price]) ?? NaN;
+      if ((l.r[H.price] ?? '') !== '') typedPrice = true;
       if (!(qty >= 1) || !Number.isInteger(qty)) problems.push(`الكمية غير صحيحة (سطر ${l.line}).`);
       if (!(price >= 0)) problems.push(`سعر القطعة غير صحيح (سطر ${l.line}).`);
       items.push({ name: product.name, variant: product.hasVariants ? variant.name : undefined, quantity: qty, unitPrice: price, image: variant.image ?? product.image } as OrderItem);
@@ -90,34 +102,34 @@ function read(records: Record<string, string>[]): ImportRow<FullOrder>[] {
       out.push({ line, label, error: problems.join(' ') });
       continue;
     }
-    const total = productsTotal + shippingFee + (quote?.codFee ?? 0);
     out.push({
       line,
       label: `${label} - ${items.length} ${items.length === 1 ? 'منتج' : 'منتجات'}`,
       value: {
-        ...sourceFields('direct'),
-        customerName: name,
-        customerPhone: phone,
-        customerGovernorate: governorate,
-        customerArea: area,
-        customerAddress: (r[H.address] ?? '').trim(),
-        customerHasWhatsApp: true,
-        items,
-        notes: (r[H.notes] ?? '').trim() || undefined,
-        total,
-        shippingFee,
-        carrier: carrier!.id,
-        carrierLabel: carrier!.name,
-        paymentPlan: 'cod',
-        paymentMethod: 'cod',
-        paymentChannel: 'كاش',
-      } as FullOrder,
+        itemPricesManual: typedPrice,
+        shippingManual: Number.isFinite(typed),
+        order: {
+          ...sourceFields('direct'),
+          customerName: name,
+          customerPhone: phone,
+          customerGovernorate: governorate,
+          customerArea: area,
+          customerAddress: (r[H.address] ?? '').trim(),
+          customerHasWhatsApp: true,
+          items,
+          notes: (r[H.notes] ?? '').trim() || undefined,
+          shippingFee,
+          carrier: carrier!.id,
+          paymentPlan: 'cod',
+          paymentMethod: 'cod',
+        } as FullOrder,
+      },
     });
   }
   return out.sort((a, b) => a.line - b.line);
 }
 
-export const ORDER_IMPORT: ImportSpec<FullOrder> = {
+export const ORDER_IMPORT: ImportSpec<ImportedOrder> = {
   synonyms: {
     [H.name]: ['الاسم', 'اسم المستلم', 'العميل', 'customer', 'customer name', 'name', 'receiver', 'consignee'],
     [H.phone]: ['الهاتف', 'التليفون', 'رقم الهاتف', 'موبايل', 'phone', 'mobile', 'tel', 'رقم العميل'],
@@ -144,7 +156,7 @@ export const ORDER_IMPORT: ImportSpec<FullOrder> = {
   read,
   save: async (o) => {
     try {
-      await createOrder(o, false);
+      await createOrder(o.order, { startConfirmed: false, shippingManual: o.shippingManual, addCarried: false, itemPricesManual: o.itemPricesManual });
       return undefined;
     } catch (e) {
       return errorMessage(e);

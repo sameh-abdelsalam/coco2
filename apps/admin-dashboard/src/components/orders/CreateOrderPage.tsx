@@ -3,14 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import type { FullOrder } from '@/types';
 import { withDerived } from '@/lib/order-flow/derive';
 import { isShipped } from '@/lib/order-flow/rules';
-import { holdStock, releaseStock, stockShortages } from '@/lib/order-flow/stock';
 import { useOrderPayment } from './use-order-payment';
 import { OrderPaymentSteps } from './OrderPaymentSteps';
 import { useOrderCustomer } from './use-order-customer';
 import { OrderCustomerStep } from './OrderCustomerStep';
 import { OrderProductsStep, type CartLine } from './OrderProductsStep';
 import { toCatalog } from '@/lib/order-catalog';
-import { normalizePhone } from '@/lib/phone';
 import { ordersStore } from '@/lib/orders-store';
 import { productsStore } from '@/lib/products-store';
 import { useCollection } from '@/lib/collection';
@@ -20,7 +18,6 @@ import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { CURRENCY } from '@/lib/money';
 import { sourceFields } from '@/lib/order-sources';
 import { shippingAreas } from '@/lib/order-flow/payment-options';
-import { carriedForPhone, customerBalance } from '@/lib/returns-store';
 import { notify } from '@/lib/notify';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { createOrder, updateOrder } from '@/lib/api/orders-api';
@@ -52,12 +49,10 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
 
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const productsTotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-  // Amounts the customer owes from earlier returns, waiting for their next order.
-  const owedCases = existing ? [] : carriedForPhone(c.phone, normalizePhone);
-  const owed = owedCases.reduce((s, c) => s + Math.abs(customerBalance(c)), 0);
+  const items = lines.map(({ name: n, variant, quantity, unitPrice, image }) => ({ name: n, variant, quantity, unitPrice, image }));
+  // What the customer owes from earlier returns is added to this order unless the merchant unticks it.
   const [addOwed, setAddOwed] = useState(true);
-  const pay = useOrderPayment(existing, c.governorate, productsTotal, c.area || undefined, owed > 0 && addOwed ? owed : 0);
+  const pay = useOrderPayment(existing, { items, phone: c.phone, governorate: c.governorate, area: c.area || undefined, addCarried: addOwed });
   const areas = shippingAreas(pay.carrier, c.governorate);
   const locked = !!existing && isShipped(existing);
 
@@ -72,18 +67,10 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
     return e;
   };
 
-  const items = lines.map(({ name: n, variant, quantity, unitPrice, image }) => ({ name: n, variant, quantity, unitPrice, image }));
   const itemsChanged = !!existing && JSON.stringify(existing.items ?? []) !== JSON.stringify(items);
 
   const handleSave = () => {
     const list = validate();
-    // Pieces of an order that holds stock are swapped in the stock, so the new pieces must be available.
-    if (existing?.stockHeld && itemsChanged) {
-      releaseStock(existing.items ?? []);
-      const short = stockShortages(items);
-      holdStock(existing.items ?? []);
-      if (short.length) list.products = `المخزون لا يكفي: ${short.join('، ')}`;
-    }
     if (locked && itemsChanged) list.products = 'خرج الطلب للشحن، فلا يمكن تغيير منتجاته. سجّل مرتجعًا أو استبدالًا بدلًا من ذلك.';
     setErrors(list);
     if (Object.keys(list).length) {
@@ -129,7 +116,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
   /** On the API the server checks the order again, numbers it, holds stock and starts its confirmation. */
   const saveOnApi = async (order: FullOrder) => {
     try {
-      const saved = existing ? await updateOrder(order) : await createOrder(order, pay.startConfirmed);
+      const saved = existing ? await updateOrder(order) : await createOrder(order, { startConfirmed: pay.startConfirmed, shippingManual: pay.shippingManual, addCarried: addOwed });
       notify.success(existing ? 'تم حفظ تعديلات الطلب' : 'تم إنشاء الطلب', { description: existing ? saved.orderNumber : `${saved.orderNumber} - ${saved.customerName}` });
       navigate(`/orders/${saved.id}`);
     } catch (e) {
@@ -148,11 +135,11 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
 
   return (
     <div className="space-y-3 pb-8">
-      <OrderCustomerStep c={c} existing={existing} areas={areas} owed={owed} owedCases={owedCases} addOwed={addOwed} setAddOwed={setAddOwed} errors={errors} />
+      <OrderCustomerStep c={c} existing={existing} areas={areas} owed={existing ? 0 : pay.owed} owedOrders={pay.owedOrders} addOwed={addOwed} setAddOwed={setAddOwed} errors={errors} />
 
       <OrderProductsStep catalog={catalog} lines={lines} setLines={setLines} notes={notes} setNotes={setNotes} errors={errors} />
 
-      <OrderPaymentSteps p={pay} existing={existing} productsTotal={productsTotal} errors={errors} />
+      <OrderPaymentSteps p={pay} existing={existing} errors={errors} />
 
       <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ الطلب'} onSave={handleSave} onCancel={() => navigate('/orders')} />
     </div>

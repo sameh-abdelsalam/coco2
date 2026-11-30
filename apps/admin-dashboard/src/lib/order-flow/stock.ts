@@ -2,9 +2,9 @@ import { productsStore } from '@/lib/products-store'
 import type { OrderItem } from '@/types'
 
 /**
- * Stock follows orders: confirming an order takes its pieces out of the available stock,
- * cancelling, refusing or returning good pieces puts them back. Damaged pieces never come back.
- * Pieces of products that are not in the catalog (old orders) are not tracked.
+ * Stock as the dashboard shows it: shortages before a step and the cost of pieces. Stock itself
+ * moves only on the server (confirming takes pieces out; cancelling, refusing or returning good
+ * pieces puts them back). Pieces of products that are not in the catalog are not tracked.
  */
 
 const findVariant = (name: string, variant?: string) => {
@@ -26,21 +26,6 @@ export function stockShortages(items: OrderItem[]): string[] {
   return [...need.values()].filter((n) => n.qty > n.available).map((n) => `${n.label}: المتاح ${n.available} والمطلوب ${n.qty}`)
 }
 
-const move = (items: OrderItem[], sign: 1 | -1) => {
-  for (const i of items) {
-    const f = findVariant(i.name, i.variant)
-    if (!f) continue
-    productsStore.update(f.product.id, (p) => ({
-      ...p,
-      variants: p.variants.map((v) => (v.id === f.variant.id ? { ...v, stock: Math.max(v.stock + sign * i.quantity, 0) } : v)),
-    }))
-  }
-}
-
-/** Takes the pieces out of the available stock. */
-export const holdStock = (items: OrderItem[]) => move(items, -1)
-/** Puts the pieces back into the available stock. */
-export const releaseStock = (items: OrderItem[]) => move(items, 1)
 
 
 /** Purchase cost of one piece (EGP), used to value damaged and lost goods. */

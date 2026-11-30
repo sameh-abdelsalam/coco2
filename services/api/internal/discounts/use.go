@@ -30,3 +30,13 @@ func UseInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, code string, subtota
 	}
 	return Amount(d, subtotal), "", nil
 }
+
+// FindInTx reads a code inside the caller's transaction without counting a use (prices shown
+// before an order is saved); ok is false when the store has no such code.
+func FindInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, code string) (Discount, bool, error) {
+	d, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM discounts WHERE tenant_id = $1 AND code = $2`, tid, NormalizeCode(code)))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Discount{}, false, nil
+	}
+	return d, err == nil, err
+}

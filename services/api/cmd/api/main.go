@@ -49,6 +49,7 @@ import (
 	"koko/services/api/internal/platform/money"
 	"koko/services/api/internal/platform/objectstore"
 	"koko/services/api/internal/platform/ratelimit"
+	"koko/services/api/internal/pricing"
 	"koko/services/api/internal/reports"
 	"koko/services/api/internal/returns"
 	"koko/services/api/internal/seo"
@@ -109,6 +110,9 @@ func main() {
 	integrationsStore := integrations.NewPGStore(pool)
 	ordersStore.SetCarrierBilling(integrationsStore) // shipping prices and carrier accounts (O5)
 	ordersStore.SetPayURL(cfg.PayURL)
+	orderPricer := pricing.NewOrderPricer()
+	ordersStore.SetPricer(orderPricer) // dashboard orders are priced on the server (pricing phase 1)
+	quoteHandler := pricing.NewHandler(pool, orderPricer)
 	payPage := paypage.NewHandler(ordersStore, limiter)
 	ordersHandler := orders.NewHandler(ordersStore)
 	integrationsHandler := integrations.NewHandler(integrationsStore)
@@ -264,6 +268,7 @@ func main() {
 				customersHandler.Routes(r)
 				discountsHandler.Routes(r)
 				ordersHandler.Routes(r)
+				quoteHandler.Routes(r)
 				integrationsHandler.Routes(r)
 				carriersHandler.ShipRoutes(r)              // shipments at a connected company (orders.fulfil)
 				importtemplates.NewHandler(pool).Routes(r) // saved column mappings for import files

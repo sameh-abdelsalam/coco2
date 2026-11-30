@@ -41,6 +41,8 @@ type Store struct {
 	returnCases func(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]ReturnCaseMoney, error)
 	// billing prices shipments and charges carrier accounts (phase O5 sets the real one).
 	billing CarrierBilling
+	// pricer prices dashboard orders (internal/pricing; nil until main sets it).
+	pricer Pricer
 }
 
 // NewStore returns the orders store. Days are counted in Cairo time.

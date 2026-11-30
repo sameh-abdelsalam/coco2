@@ -407,9 +407,15 @@ func (s *Store) Carried(ctx context.Context, tid uuid.UUID, phone string) ([]Ret
 	var list []ReturnCase
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
-		list, err = queryCases(ctx, tx, `tenant_id = $1 AND money_status = 'carried_forward' AND carried_to_order = ''
-			AND regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2`, tid, customers.NormalizePhone(phone))
+		list, err = CarriedInTx(ctx, tx, tid, phone)
 		return err
 	})
 	return list, err
+}
+
+// CarriedInTx is Carried inside the caller's transaction: the order's price adds these amounts on
+// the server, and saving the order links the same cases to it (markCarriedCases).
+func CarriedInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) ([]ReturnCase, error) {
+	return queryCases(ctx, tx, `tenant_id = $1 AND money_status = 'carried_forward' AND carried_to_order = ''
+		AND regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2`, tid, customers.NormalizePhone(phone))
 }

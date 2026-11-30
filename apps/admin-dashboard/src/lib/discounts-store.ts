@@ -55,18 +55,6 @@ export const generateDiscountCode = () =>
 /** Discount codes, loaded from the API after sign-in. */
 export const discountsStore = createCollection<Discount>([])
 
-/** Amount a code takes off the products subtotal (never more than the subtotal). */
-export const discountAmount = (d: Discount, subtotal: number) =>
-  Math.min(d.type === 'percent' ? Math.round((subtotal * d.value) / 100) : d.value, subtotal)
-
-/** Why a code cannot be used on this order now, or undefined when it can. */
-export function discountBlocked(d: Discount, subtotal: number): string | undefined {
-  const state = discountStateOf(d)
-  if (state !== 'active') return `الكوبون ${d.code} ${DISCOUNT_STATES.find((s) => s.id === state)!.label}.`
-  if (d.minSubtotal && subtotal < d.minSubtotal) return `الكوبون ${d.code} للطلبات من ${d.minSubtotal.toLocaleString('en-US')} ج.م فأكثر.`
-  return undefined
-}
-
 
 /** Discount codes on the API (`/admin/discounts`). Uses are counted by the server when an order is saved. */
 export const remoteDiscounts = { store: discountsStore, path: '/discounts' }

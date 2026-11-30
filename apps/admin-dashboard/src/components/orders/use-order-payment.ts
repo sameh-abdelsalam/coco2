@@ -1,21 +1,33 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useCollection } from '@/lib/collection';
 import { integrationsStore } from '@/lib/integrations-store';
 import { settingsStore } from '@/lib/settings-store';
-import { formatMoney } from '@/lib/money';
-import { newEntry } from '@/lib/order-flow/ledger';
-import { activePaymentApps, activeShippingApps, paymentTerms, servingShippingApp, shippingQuote, suggestedDeposit } from '@/lib/order-flow/payment-options';
+import { activePaymentApps, activeShippingApps } from '@/lib/order-flow/payment-options';
 import type { FieldErrors } from '@/components/common/form';
-import type { FullOrder, PaymentPlan } from '@/types';
-import { discountAmount, discountBlocked, discountStateOf, discountsStore } from '@/lib/discounts-store';
+import type { FullOrder, OrderItem, PaymentPlan } from '@/types';
+import { discountStateOf, discountsStore } from '@/lib/discounts-store';
+import type { OrderQuoteRequest } from '@/lib/api/orders-api';
+import { useOrderQuote } from './use-order-quote';
+
+/** What the rest of the create page decides that the price depends on. */
+export interface OrderDraft {
+  items: OrderItem[];
+  phone: string;
+  governorate: string;
+  area?: string;
+  /** Collect what the customer owes from earlier returns with this order. */
+  addCarried: boolean;
+}
 
 /**
- * Payment and shipping of the create-order page, read from the installed payment and shipping apps:
- * the method and plan (cash on delivery, full transfer, or deposit), whether the transfer already
- * arrived, the shipping company and its price for the governorate, fees, discounts and limits.
- * When editing, the payment is kept as recorded (its money is changed from the order page).
+ * Payment and shipping of the create-order page: the choices (payment method and plan, whether the
+ * transfer already arrived, the shipping method, a typed shipping price or deposit, a discount
+ * code) and the order's money. A new order's money is the server's answer for these choices
+ * (`useOrderQuote`), the same amounts it saves; the page computes none of it (plan
+ * PLAN_server_calculations, phase 1). Editing keeps the payment as recorded (its money changes from
+ * the order page) and the server recomputes the total when saving.
  */
-export function useOrderPayment(existing: FullOrder | undefined, governorate: string, productsTotal: number, area?: string, previousDue = 0) {
+export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDraft) {
   const [apps] = useCollection(integrationsStore);
   const [discounts] = useCollection(discountsStore);
   const [settings] = useCollection(settingsStore);
@@ -28,70 +40,64 @@ export function useOrderPayment(existing: FullOrder | undefined, governorate: st
   const [deposit, setDeposit] = useState(existing?.depositAmount ? String(existing.depositAmount) : '');
   const [arrived, setArrived] = useState(false);
   const [reference, setReference] = useState('');
-  // A new order ships with the method that serves its governorate until the merchant picks another.
   const [chosenCarrier, setCarrier] = useState(existing?.carrier ?? '');
-  const carrier = chosenCarrier || servingShippingApp(governorate, apps)?.id || '';
   const [shipping, setShipping] = useState(existing?.shippingFee !== undefined ? String(existing.shippingFee) : '');
   const [shippingEdited, setShippingEdited] = useState(existing?.shippingFee !== undefined);
   const [startConfirmed, setStartConfirmed] = useState(false);
-
-  const isWallet = method !== 'cod';
-  const effPlan: PaymentPlan = existing ? plan : isWallet ? (plan === 'deposit' && flow.depositEnabled ? 'deposit' : 'wallet') : 'cod';
-  const payOnDelivery = effPlan !== 'wallet';
-  const quote = useMemo(() => shippingQuote(carrier, governorate, productsTotal, payOnDelivery, area), [carrier, governorate, productsTotal, payOnDelivery, area]);
-  const shippingFee = shippingEdited ? Number(shipping) || 0 : quote.price;
-  const terms = paymentTerms(method, productsTotal);
-  const discount = !existing && effPlan === 'wallet' ? terms.discount : 0;
   // A discount code comes off the products; editing keeps the code saved with the order.
   const [discountCode, setDiscountCode] = useState(existing?.discountCode ?? '');
-  const code = discountCode ? discounts.find((d) => d.code === discountCode) : undefined;
-  const codeBlocked = !existing && code ? discountBlocked(code, productsTotal) : undefined;
-  const codeDiscount = existing ? existing.codeDiscount ?? 0 : code && !codeBlocked ? discountAmount(code, productsTotal) : 0;
-  const extraFee = !existing && isWallet ? terms.extraFee : 0;
-  const codFee = !existing ? quote.codFee : 0;
-  // What the customer owed from an earlier return is collected with this order.
-  const carried = existing ? existing.previousDue ?? 0 : previousDue;
-  const total = Math.max(productsTotal - codeDiscount - discount + shippingFee + codFee + extraFee, 0) + carried;
-  const depositSuggested = suggestedDeposit(total, shippingFee);
-  const depositAmount = effPlan === 'deposit' ? Math.min(deposit === '' ? depositSuggested : Number(deposit) || 0, total) : 0;
-  const prepaidRequired = effPlan === 'wallet' ? total : depositAmount;
-  const paidNow = !existing && isWallet && arrived ? prepaidRequired : 0;
-  const dueOnDelivery = Math.max(total - (existing ? existing.paidAmount ?? 0 : paidNow), 0);
 
+  const isWallet = method !== 'cod';
+  const askedPlan: PaymentPlan = isWallet ? (plan === 'deposit' && flow.depositEnabled ? 'deposit' : 'wallet') : 'cod';
+  const typedShipping = shippingEdited && shipping.trim() !== '';
+  const request: OrderQuoteRequest | null = existing
+    ? null
+    : {
+        items: draft.items.map(({ name, variant, quantity }) => ({ name, variant, quantity })),
+        customerPhone: draft.phone,
+        customerGovernorate: draft.governorate,
+        customerArea: draft.area,
+        carrier: chosenCarrier,
+        paymentPlan: askedPlan,
+        transfer: isWallet ? { channel: method, arrived, reference: reference.trim() } : undefined,
+        discountCode,
+        shippingManual: typedShipping,
+        shippingFee: typedShipping ? Number(shipping) || 0 : 0,
+        depositAmount: askedPlan === 'deposit' ? Number(deposit) || 0 : 0,
+        addCarried: draft.addCarried,
+      };
+  const { quote, failed } = useOrderQuote(request);
+  const t = quote?.totals;
+
+  // Editing: the saved amounts, with the shipping price the merchant may change.
+  const productsTotal = draft.items.reduce((s, it) => s + it.unitPrice * it.quantity, 0);
+  const editShipping = Number(shipping) || 0;
+  const editTotal = existing ? Math.max(productsTotal - (existing.codeDiscount ?? 0) + editShipping, 0) + (existing.previousDue ?? 0) : 0;
+
+  const effPlan: PaymentPlan = existing ? plan : t?.plan ?? askedPlan;
+  const carrier = existing ? existing.carrier : chosenCarrier || quote?.carrier || '';
+  const total = existing ? editTotal : t?.total ?? 0;
+  const prepaidRequired = existing ? 0 : t?.payNow ?? 0;
+  const appAccounts = (payApps.find((a) => a.id === method)?.settings.accounts ?? []).filter(Boolean);
+
+  /** The server's problems for the payment and shipping fields (a new order only). */
   const validate = (e: FieldErrors) => {
-    if (existing) return;
-    if (!carrier) e.carrier = shipApps.length ? 'لا توجد جهة شحن تشحن إلى هذه المحافظة. اخترها هنا أو فعّل المحافظة في إدارة الشحن.' : 'أضف جهة شحن من إدارة الشحن أولًا، ثم اخترها هنا.';
-    else if (quote.missing && !(shippingEdited && shipping.trim() !== '')) e.shipping = `لا يوجد سعر شحن لهذه المحافظة عند ${quote.appName ?? 'طريقة الشحن'}. اكتب السعر هنا، أو أضفه من إدارة الشحن.`;
-    if (isWallet && terms.overLimit) e.method = `هذه الطريقة متاحة للطلبات حتى ${formatMoney(terms.max ?? 0)} فقط.`;
-    if (effPlan === 'deposit' && !(depositAmount > 0)) e.deposit = 'اكتب مبلغ الدفع الجزئي.';
-    if (effPlan === 'deposit' && depositAmount >= total) e.deposit = 'الدفع الجزئي أقل من إجمالي الطلب. اختر «تحويل المبلغ كاملًا» إذا كان سيحوّل الكل.';
-    if (isWallet && arrived && !reference.trim()) e.reference = 'اكتب رقم العملية كما يظهر في رسالة التحويل.';
-    if (codeBlocked) e.coupon = codeBlocked;
+    if (existing || !quote) return;
+    for (const [k, msg] of Object.entries(quote.errors)) if (k !== 'products' || !e.products) e[k] = msg;
   };
 
-  /** Payment and shipping fields of the order being saved. */
+  /** Payment and shipping fields of the order being saved; the server prices a new order again. */
   const build = (): Partial<FullOrder> => {
-    const app = shipApps.find((a) => a.id === carrier);
-    const shippingPart = { shippingFee, carrier, carrierLabel: app?.name ?? existing?.carrierLabel ?? '' };
-    if (existing) return { ...shippingPart, carrier: existing.carrier, carrierLabel: existing.carrierLabel };
-    const channelName = payApps.find((a) => a.id === method)?.name ?? 'كاش';
-    const base: Partial<FullOrder> = {
-      ...shippingPart,
-      previousDue: carried || undefined,
-      discountCode: code && !codeBlocked ? code.code : undefined,
-      codeDiscount: codeDiscount || undefined,
-      paymentPlan: effPlan,
-      paymentMethod: effPlan === 'wallet' ? 'online' : 'cod',
-      paymentChannel: channelName,
-      depositAmount: effPlan === 'deposit' ? depositAmount : undefined,
-      ledger: [],
-    };
-    if (!isWallet) return base;
-    const deadline = new Date(Date.now() + flow.transferTimeoutMinutes * 60000).toISOString();
+    if (existing) return { shippingFee: editShipping, carrier: existing.carrier, carrierLabel: existing.carrierLabel };
     return {
-      ...base,
-      transfer: { state: arrived ? 'matched' : 'awaiting', amount: prepaidRequired, channel: method, deadline, reference: arrived ? reference.trim() : undefined },
-      ledger: arrived ? [newEntry({ kind: 'transfer', amount: prepaidRequired, channel: method, reference: reference.trim(), by: 'إدخال يدوي' })] : [],
+      shippingFee: typedShipping ? Number(shipping) || 0 : t?.shipping ?? 0,
+      carrier,
+      discountCode: discountCode || undefined,
+      paymentPlan: askedPlan,
+      paymentMethod: askedPlan === 'wallet' ? 'online' : 'cod',
+      depositAmount: askedPlan === 'deposit' ? Number(deposit) || 0 : undefined,
+      transfer: isWallet ? { state: arrived ? 'matched' : 'awaiting', amount: prepaidRequired, channel: method, deadline: '', reference: arrived ? reference.trim() : undefined } : undefined,
+      ledger: [],
     };
   };
 
@@ -105,39 +111,51 @@ export function useOrderPayment(existing: FullOrder | undefined, governorate: st
     setPlan,
     deposit,
     setDeposit,
-    depositSuggested,
+    depositSuggested: quote?.depositSuggested ?? 0,
     arrived,
     setArrived,
     reference,
     setReference,
     carrier,
     setCarrier,
-    shipping: shippingEdited ? shipping : quote.missing ? '' : String(quote.price),
+    shipping: existing || typedShipping ? shipping : t && !quote.errors.shipping ? String(t.shipping) : '',
     setShipping: (v: string) => {
       setShipping(v);
       setShippingEdited(true);
     },
     resetShipping: () => setShippingEdited(false),
     shippingEdited,
-    quote,
-    terms,
+    /** The merchant typed a shipping price; the server keeps it instead of the method's price. */
+    shippingManual: typedShipping,
+    /** Where the shipping price came from, for the note under it. */
+    shippingSource: {
+      isFree: !!t?.freeShipping && !typedShipping,
+      fromApp: !!t && !typedShipping && !quote.errors.shipping,
+      missing: !!quote?.errors.shipping && !typedShipping,
+      appName: quote?.carrierLabel,
+    },
+    accounts: appAccounts,
     isWallet,
-    discount,
+    discount: t?.prepaidDiscount ?? 0,
     /** Codes that can be picked now (active ones), with the order's saved code kept when editing. */
     activeCodes: discounts.filter((d) => discountStateOf(d) === 'active' || d.code === existing?.discountCode),
     discountCode,
     setDiscountCode,
-    codeDiscount,
-    codeBlocked,
-    carried,
-    extraFee,
-    codFee,
-    shippingFee,
+    codeDiscount: existing ? existing.codeDiscount ?? 0 : t?.codeDiscount ?? 0,
+    carried: existing ? existing.previousDue ?? 0 : t?.carried ?? 0,
+    /** What the customer owes from earlier returns (shown with the choice to add it). */
+    owed: quote?.owed ?? 0,
+    owedOrders: quote?.owedOrders ?? [],
+    extraFee: t?.extraFee ?? 0,
+    codFee: t?.codFee ?? 0,
+    shippingFee: existing ? editShipping : t?.shipping ?? 0,
+    productsTotal: existing ? productsTotal : t?.products ?? 0,
     total,
-    depositAmount,
+    depositAmount: effPlan === 'deposit' ? t?.payNow ?? 0 : 0,
     prepaidRequired,
-    paidNow,
-    dueOnDelivery,
+    dueOnDelivery: existing ? Math.max(total - (existing.paidAmount ?? 0), 0) : t?.payOnDelivery ?? 0,
+    /** The server could not be asked; the totals on screen may be old. */
+    quoteFailed: failed,
     startConfirmed,
     setStartConfirmed,
     validate,

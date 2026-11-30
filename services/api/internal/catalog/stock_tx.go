@@ -129,3 +129,18 @@ func VariantIDInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, name, variant 
 	}
 	return id, err
 }
+
+// VariantPriceInTx is the catalog price of the variant an order line names: the variant with that
+// name, or the only variant of a product without choices. ok is false when the store has no such
+// product or the product has no variant with that name.
+func VariantPriceInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, name, variant string) (id string, price money.Piasters, ok bool, err error) {
+	var p int64
+	err = tx.QueryRow(ctx, `SELECT v.id::text, v.price_piasters FROM product_variants v JOIN products p ON p.id = v.product_id
+		WHERE p.tenant_id = $1 AND p.name = $2
+		AND (v.name = $3 OR (SELECT count(*) FROM product_variants o WHERE o.product_id = p.id) = 1)
+		ORDER BY (v.name = $3) DESC, v.position, v.id LIMIT 1`, tid, name, variant).Scan(&id, &p)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", 0, false, nil
+	}
+	return id, money.Piasters(p), err == nil, err
+}

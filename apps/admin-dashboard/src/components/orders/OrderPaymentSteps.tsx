@@ -11,7 +11,7 @@ import { Smartphone } from 'lucide-react';
 const money = (n: number) => formatMoney(Math.round(n));
 
 /** Steps 3 to 5 of the create-order page: payment, shipping, how the order starts, and the totals. */
-export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: OrderPayment; existing?: FullOrder; productsTotal: number; errors: FieldErrors }) {
+export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; existing?: FullOrder; errors: FieldErrors }) {
   const gateway = usePayGateway();
   return (
     <>
@@ -27,7 +27,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
             )}
             {p.isWallet && (
               <>
-                {p.terms.accounts.length > 0 && <p className="text-[11px] text-[#555555]">يحوّل العميل على: {p.terms.accounts.join('، ')}</p>}
+                {p.accounts.length > 0 && <p className="text-[11px] text-[#555555]">يحوّل العميل على: {p.accounts.join('، ')}</p>}
                 <Chips
                   label="ماذا يحوّل العميل؟"
                   options={[{ id: 'wallet', label: 'المبلغ كاملًا' }, ...(p.flow.depositEnabled ? [{ id: 'deposit', label: 'دفع جزئي، والباقي عند الاستلام' }] : [])]}
@@ -84,7 +84,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{CURRENCY}</span>
           </div>
           <span className="text-[11px] text-[#737373]">
-            {p.quote.isFree ? 'شحن مجاني حسب سياسة الشحن.' : p.quote.fromApp ? `من أسعار ${p.quote.appName} للمحافظة.` : p.quote.missing ? 'لا يوجد سعر لهذه المحافظة في إدارة الشحن.' : ''}
+            {p.shippingSource.isFree ? 'شحن مجاني حسب سياسة الشحن.' : p.shippingSource.fromApp ? `من أسعار ${p.shippingSource.appName} للمحافظة.` : p.shippingSource.missing ? 'لا يوجد سعر لهذه المحافظة في إدارة الشحن.' : ''}
             {p.shippingEdited && (
               <button type="button" onClick={p.resetShipping} className="mr-1 font-bold text-[#0B5E3B] cursor-pointer">
                 رجوع للسعر المحسوب
@@ -126,7 +126,7 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
         )}
         <dl className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-sm">
           {[
-            { label: 'المنتجات', value: productsTotal, show: true },
+            { label: 'المنتجات', value: p.productsTotal, show: true },
             { label: p.discountCode ? `كوبون ${p.discountCode}` : 'كوبون الخصم', value: -p.codeDiscount, show: p.codeDiscount > 0 },
             { label: 'خصم الدفع المقدم', value: -p.discount, show: p.discount > 0 },
             { label: 'الشحن', value: p.shippingFee, show: true },
@@ -145,9 +145,10 @@ export function OrderPaymentSteps({ p, existing, productsTotal, errors }: { p: O
             ))}
           <div className="flex items-center justify-between px-3 py-3 bg-[#EAF7F0] rounded-b-container">
             <dt className="font-bold text-[#0B5E3B]">يحصّله المندوب عند الاستلام</dt>
-            <dd className="font-bold text-lg text-[#0B5E3B]">{money(existing ? p.dueOnDelivery : p.plan === 'wallet' ? 0 : p.total - p.depositAmount)}</dd>
+            <dd className="font-bold text-lg text-[#0B5E3B]">{money(p.dueOnDelivery)}</dd>
           </div>
         </dl>
+        {!existing && p.quoteFailed && <p className="text-[11px] text-amber-700">تعذّر تحديث الحساب من الخادم الآن. يُحسب الطلب من جديد عند الحفظ.</p>}
       </Step>
     </>
   );

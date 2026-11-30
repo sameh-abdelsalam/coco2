@@ -52,6 +52,8 @@ interface RequestOptions {
   /** The authenticator code a team member typed for a protected step. */
   pin?: string;
   signal?: AbortSignal;
+  /** A POST that only reads (a price quote): no Idempotency-Key, so the server stores nothing for it. */
+  readOnly?: boolean;
 }
 
 /**
@@ -97,7 +99,7 @@ export async function withSharedApproval<T>(run: () => Promise<T>): Promise<T> {
 const APPROVAL_NEEDED: Record<string, ApprovalKind> = { manager_code_required: 'code' };
 const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code', manager_code_reused: 'code' };
 
-async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, signal?: AbortSignal): Promise<T> {
+async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, signal?: AbortSignal, readOnly = false): Promise<T> {
   // X-Koko-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Koko-Client': 'dashboard' };
   const token = tokenStore.get();
@@ -107,7 +109,7 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   // A fresh key on every try: the server keeps refused answers under a key, so a retry with the
   // approval must not reuse the first one.
-  if (method !== 'GET') headers['Idempotency-Key'] = crypto.randomUUID();
+  if (method !== 'GET' && !readOnly) headers['Idempotency-Key'] = crypto.randomUUID();
   if (approval) headers['X-Manager-Code'] = approval.value;
 
   let res: Response;
@@ -136,7 +138,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
   let approval: Approval | null | undefined = opts.pin ? { kind: approvalKind, value: opts.pin } : batchApproval;
   for (;;) {
     try {
-      const data = await send<T>(method, path, body, approval, opts.signal);
+      const data = await send<T>(method, path, body, approval, opts.signal, opts.readOnly);
       if (approval && batchApproval === null) batchApproval = approval;
       return data;
     } catch (e) {

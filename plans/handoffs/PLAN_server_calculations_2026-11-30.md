@@ -138,3 +138,9 @@ Server changes need the owner's yes before deploy (`docs/10_SERVER_ACCESS.md`).
   dashboard of a big store (orders flags and customers list through `customer_rating` and a cleaned
   phone join). Next: phase 1 (server prices for orders), with the flags and customers list fixes
   from the results.
+- 2026-11-30: phase 1 built (A1, A2): `internal/pricing` (one `Price` for the store checkout and the
+  dashboard), `OrderPricer` reads catalog prices, apps, code, deposit rule and carried cases in the
+  order's transaction; `CreateFromDashboard` prices before saving, `Update` reprices only new lines;
+  `POST /admin/orders/quote` feeds the create page (`use-order-quote.ts`); browser price, discount,
+  deposit and stock helpers deleted; Excel import keeps typed prices (`itemPricesManual`). Tests:
+  `pricing` unit and database tests. Next: phase 2 (server money for returns).

@@ -1,5 +1,4 @@
 import { integrationsStore, type Integration, type ShippingPrices } from '@/lib/integrations-store'
-import { settingsStore } from '@/lib/settings-store'
 import { servingMethodId } from '@/lib/shipping-coverage'
 
 /**
@@ -68,21 +67,6 @@ export function shippingQuote(appId: string | undefined, governorate: string, pr
   const isFree = !!free && productsTotal >= free
   const codFee = payOnDelivery ? app?.settings.policies?.codFee ?? 0 : 0
   return { price: isFree ? 0 : rate?.price ?? 0, codFee, isFree, fromApp, missing: !!governorate && !fromApp && !isFree, appName: app?.name }
-}
-
-/** Discount and extra fee of a payment method, and whether the order is above its limit. */
-export function paymentTerms(appId: string, productsTotal: number) {
-  const app = integrationsStore.getAll().find((a) => a.id === appId)
-  const discount = Math.round((productsTotal * (app?.settings.prepaidDiscount ?? 0)) / 100)
-  const max = app?.settings.maxOrderValue
-  return { discount, extraFee: app?.settings.extraFee ?? 0, overLimit: !!max && productsTotal > max, max, accounts: (app?.settings.accounts ?? []).filter(Boolean) }
-}
-
-/** Suggested deposit from the order-flow settings (shipping price, a fixed amount, or a percent). */
-export function suggestedDeposit(total: number, shipping: number) {
-  const f = settingsStore.get('default')!.orderFlow
-  const raw = f.depositRule === 'shipping' ? shipping : f.depositRule === 'fixed' ? f.depositValue : Math.round((total * f.depositValue) / 100)
-  return Math.min(Math.max(raw, 0), total)
 }
 
 /** Ways to pay a customer back: the store's installed wallets, or cash by hand. */

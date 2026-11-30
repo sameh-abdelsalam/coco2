@@ -137,8 +137,16 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   customer (a known mobile fills the rest; changing it clears them), products and notes, source for
   manual orders ("من أين جاء العميل؟"), payment from the installed apps (cash on delivery, full
   transfer, or الدفع الجزئي with the rest on delivery), shipping from the chosen carrier's
-  governorate or area price, discount code, an amount the customer owes from an earlier case
-  (`previousDue`), and the start status. koko Pay's connection is shown in the transfer step.
+  governorate or area price (or a price the merchant types), discount code, an amount the customer
+  owes from an earlier case (`previousDue`), and the start status. koko Pay's connection is shown
+  in the transfer step. Every amount of a new order is the server's (2026-11-30, plan
+  `PLAN_server_calculations_2026-11-30.md` phase 1): the page sends only the choices to
+  `POST /admin/orders/quote` (`use-order-quote.ts`, a moment after each change) and shows the answer;
+  saving prices the order again in the same transaction (`internal/pricing`, shared with the store
+  checkout), from catalog prices, the installed apps, the code, the deposit rule and the carried
+  cases. Editing reprices only new or changed lines from the catalog; stock moves only on the server.
+  Excel import keeps the piece and shipping prices typed in the file (`itemPricesManual`,
+  `shippingManual`); the server computes the rest.
 - Statuses: stored `DeliveryStatusId` (new, confirmed, processing, shipped, delivered, cancelled
   before shipping, refused, partial return, full return, exchanged, lost); the shown status
   (`orderStatusView`) splits confirmed and cancelled into manual and automatic, and shows

@@ -83,8 +83,12 @@ export async function refreshOrder(id: string) {
   }
 }
 
-/** Saves a new order from the create page (the server numbers it and starts its confirmation). */
-export async function createOrder(o: FullOrder, startConfirmed: boolean): Promise<FullOrder> {
+/**
+ * Saves a new order from the create page. The server prices it again from the merchant's choices
+ * (`shippingManual`: keep the typed shipping price; `addCarried`: add what the customer owes from
+ * earlier returns), then numbers it and starts its confirmation.
+ */
+export async function createOrder(o: FullOrder, opts: { startConfirmed: boolean; shippingManual: boolean; addCarried: boolean; itemPricesManual?: boolean }): Promise<FullOrder> {
   const res = await api<{ data: FullOrder }>('POST', '/admin/orders', {
     source: o.source,
     sourceLabel: o.sourceLabel,
@@ -98,17 +102,16 @@ export async function createOrder(o: FullOrder, startConfirmed: boolean): Promis
     customerHasWhatsApp: o.customerHasWhatsApp,
     items: o.items,
     notes: o.notes,
-    total: o.total,
     shippingFee: o.shippingFee,
-    previousDue: o.previousDue,
+    shippingManual: opts.shippingManual,
+    addCarried: opts.addCarried,
+    itemPricesManual: opts.itemPricesManual ?? false,
     discountCode: o.discountCode,
     carrier: o.carrier,
-    carrierLabel: o.carrierLabel,
     paymentPlan: o.paymentPlan,
-    paymentChannel: o.paymentChannel,
     depositAmount: o.depositAmount,
     transfer: o.transfer && { channel: o.transfer.channel, arrived: o.transfer.state === 'matched', reference: o.transfer.reference },
-    startConfirmed,
+    startConfirmed: opts.startConfirmed,
   });
   putOrder(res.data);
   return res.data;
@@ -145,4 +148,55 @@ export async function deleteOrders(ids: string[], pin?: string) {
   });
   ordersStore.remove(ids);
   ordersChanged.emit();
+}
+
+/** What the merchant chose on the create-order page; the server prices it (POST /admin/orders/quote). */
+export interface OrderQuoteRequest {
+  items: { name: string; variant?: string; quantity: number }[];
+  customerPhone: string;
+  customerGovernorate: string;
+  customerArea?: string;
+  carrier: string;
+  paymentPlan: 'cod' | 'wallet' | 'deposit';
+  transfer?: { channel: string; arrived: boolean; reference: string };
+  discountCode: string;
+  /** The merchant typed the shipping price (shippingFee) instead of the method's price. */
+  shippingManual: boolean;
+  shippingFee: number;
+  /** The deposit the merchant typed (0: the store's rule). */
+  depositAmount: number;
+  /** Collect what the customer owes from earlier returns with this order. */
+  addCarried: boolean;
+}
+
+/** The server's price of an order before it is saved: the same amounts it saves. */
+export interface OrderQuote {
+  totals: {
+    products: number;
+    codeDiscount: number;
+    prepaidDiscount: number;
+    shipping: number;
+    freeShipping: boolean;
+    codFee: number;
+    extraFee: number;
+    carried?: number;
+    total: number;
+    plan: 'cod' | 'wallet' | 'deposit';
+    payNow: number;
+    payOnDelivery: number;
+  };
+  owed: number;
+  owedOrders: string[];
+  depositSuggested: number;
+  carrier: string;
+  carrierLabel: string;
+  paymentChannel: string;
+  /** Problems keyed by the create page's fields, in the server's words. */
+  errors: Record<string, string>;
+}
+
+/** Asks the server for an order's money; nothing is saved. */
+export async function quoteOrder(req: OrderQuoteRequest, signal?: AbortSignal): Promise<OrderQuote> {
+  const res = await api<{ data: OrderQuote }>('POST', '/admin/orders/quote', req, { readOnly: true, signal });
+  return res.data;
 }
