@@ -108,6 +108,9 @@ func (s *Service) Home(ctx context.Context, tid uuid.UUID) (Home, error) {
 			// A broken section never takes the page down: it is skipped.
 			continue
 		}
+		if !d.Trusted {
+			html = themes.Clean(html) // written by the merchant or an AI tool (audit A63)
+		}
 		out.Sections = append(out.Sections, HomeSection{ID: id, HTML: html})
 	}
 	out.Themed, out.Slug, out.Style, out.ThemeData = true, d.Slug, d.Style, d.ThemeData
