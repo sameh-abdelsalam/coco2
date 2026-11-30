@@ -19,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/jackc/pgx/v5"
 	"koko/services/api/internal/attention"
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/carriers"
@@ -45,6 +46,7 @@ import (
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
+	"koko/services/api/internal/platform/money"
 	"koko/services/api/internal/platform/objectstore"
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/reports"
@@ -110,7 +112,8 @@ func main() {
 	payPage := paypage.NewHandler(ordersStore, limiter)
 	ordersHandler := orders.NewHandler(ordersStore)
 	integrationsHandler := integrations.NewHandler(integrationsStore)
-	collectionsHandler := collections.NewHandler(collections.NewPGStore(pool, ordersStore))
+	collectionsStore := collections.NewPGStore(pool, ordersStore)
+	collectionsHandler := collections.NewHandler(collectionsStore)
 	returnsHandler := returns.NewHandler(returns.NewStore(pool, ordersStore)) // also gives orders the open cases (O6)
 	damagedHandler := damaged.NewHandler(damaged.NewStore(pool))
 	cartsHandler := carts.NewHandler(carts.NewStore(pool))
@@ -150,7 +153,10 @@ func main() {
 		os.Exit(1)
 	}
 	// The companies are shown to merchants for the owner's live trials (owner, 2026-11-29).
-	carriersHandler := carriers.NewHandler(pool, carriersall.Registry(), carriers.NewStore(pool, carrierSealer))
+	carriersHandler := carriers.NewHandler(pool, carriersall.Registry(), carriers.NewStore(pool, carrierSealer)).
+		WithRemitter(func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, arrived, fees money.Piasters, ref, by string) error {
+			return collectionsStore.RemitOrderTx(ctx, tx, tid, orderID, arrived, fees, ref, orders.Actor{Name: by})
+		})
 	carriersHandler.SetHooks(cfg.PublicURL, cfg.AppSecret)
 	carriersHandler.SetOrders(func(ctx context.Context, tid uuid.UUID, id string) (carriers.ShipOrder, error) {
 		o, err := ordersStore.Get(ctx, tid, id)

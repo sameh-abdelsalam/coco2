@@ -14,6 +14,7 @@ import (
 type Receivable struct {
 	TrackingNumber string
 	Expected       money.Piasters
+	OrderID        string // the order the shipment carries
 }
 
 // StatementLine is one row of a company's remittance statement (from its API or a CSV upload).

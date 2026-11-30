@@ -19,7 +19,18 @@ import (
 )
 
 // Handler serves the shipping-company connections (owner only: they hold the store's accounts).
+// Remitter records a remittance for one order (collections.PGStore.RemitOrderTx, set from main so
+// this package never imports collections).
+type Remitter func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, arrived, fees money.Piasters, ref, by string) error
+
+// WithRemitter makes a statement import record remittances on the orders (audit A51).
+func (h *Handler) WithRemitter(f Remitter) *Handler {
+	h.remit = f
+	return h
+}
+
 type Handler struct {
+	remit     Remitter
 	pool      *pgxpool.Pool
 	reg       *Registry
 	store     *Store
@@ -148,7 +159,19 @@ func (h *Handler) statement(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		matched, unknown = MatchStatement(open, lines)
+		orderOf := map[string]string{}
+		for _, o := range open {
+			orderOf[o.TrackingNumber] = o.OrderID
+		}
 		for _, m := range matched {
+			// The remittance reaches the collections page and the order's money record too (A51);
+			// it also settles the receivable, so the update below finds it settled already.
+			if h.remit != nil && orderOf[m.TrackingNumber] != "" && m.Remitted+m.Fees > 0 {
+				c, _ := auth.ClaimsFromContext(r.Context())
+				if err := h.remit(r.Context(), tx, tid, orderOf[m.TrackingNumber], m.Remitted, m.Fees, m.Ref, c.Name); err != nil {
+					return err
+				}
+			}
 			if _, err := tx.Exec(r.Context(), `UPDATE cod_receivables SET remitted_piasters = $2, fees_piasters = $3, remittance_ref = $4, status = $5
 				WHERE shipment_id = $1`, ids[m.TrackingNumber], int64(m.Remitted), int64(m.Fees), m.Ref, m.Status); err != nil {
 				return err
@@ -164,7 +187,7 @@ func (h *Handler) statement(w http.ResponseWriter, r *http.Request) {
 }
 
 func openReceivables(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string) ([]Receivable, map[string]uuid.UUID, error) {
-	rows, err := tx.Query(ctx, `SELECT s.id, s.tracking_number, c.expected_cod_piasters FROM cod_receivables c
+	rows, err := tx.Query(ctx, `SELECT s.id, s.tracking_number, c.expected_cod_piasters, c.order_id::text FROM cod_receivables c
 		JOIN carrier_shipments s ON s.id = c.shipment_id
 		WHERE c.tenant_id = $1 AND s.carrier = $2 AND c.status IN ('expected', 'collected')`, tid, carrier)
 	if err != nil {
@@ -177,7 +200,7 @@ func openReceivables(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier stri
 		var id uuid.UUID
 		var rc Receivable
 		var exp int64
-		if err := rows.Scan(&id, &rc.TrackingNumber, &exp); err != nil {
+		if err := rows.Scan(&id, &rc.TrackingNumber, &exp, &rc.OrderID); err != nil {
 			return nil, nil, err
 		}
 		rc.Expected = money.Piasters(exp)
