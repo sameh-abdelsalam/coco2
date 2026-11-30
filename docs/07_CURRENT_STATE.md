@@ -2,6 +2,8 @@
 
 Last checked against the code and the live server: 2026-11-30 (end of day, #143: API `4138c59`, store and intro `9dd7ade`).
 Rules for working and for the UI are in `CLAUDE.md`. Where every file lives: `08_PROJECT_STRUCTURE.md`.
+Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
+whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
 Server details and deploy commands: `10_SERVER_ACCESS.md`. History of how the backend was built:
 `BACKEND_PROGRESS_LOG.md` and `plans/handoffs/`.
 
@@ -579,7 +581,7 @@ empty categories are hidden; each best seller shows once; a product without a ph
 icon; the demo pictures and logo are deleted; a store-wide search sits in the phone menu and the
 desktop bar. Not done: koko's own themes and a theme picker.
 
-Flexible import (#71 to #73, plan `PLAN_flexible_import_export_2026-11-29.md`): every import reads
+Flexible import (#71 to #73, plan finished and deleted): every import reads
 CSV, Excel (xlsx) or a Google Sheets link; columns are matched by name with Arabic and English
 synonyms (orders and products); Egyptian phones, governorates, amounts and dates are cleaned; a
 mapping step asks only for unmatched required columns, and the mapping is saved on the server for
@@ -604,7 +606,7 @@ Left, in this order:
    store on a real 4G phone (goal under 2.5 s), an AI tool connected through MCP.
 4. MCP: a draft with a preview link and a version history (today a save publishes at once).
 5. Done 2026-11-30: Settings > التتبع reads its figures from the server (`/admin/ads/sources`).
-6. The owner's third live review (2026-11-29), plan `plans/handoffs/PLAN_review3_fixes_2026-11-30.md`:
+6. The owner's third live review (2026-11-29), plan finished and deleted (in git history):
    steps 0-23 done (#79 to #98 and the session PR): tracking figures on the server, carrier connect fields,
    the API stops at once on deploy and the monitor ignores short restarts (script on the server),
    the store retries during a restart, a transfer method needs a wallet number, order numbers are

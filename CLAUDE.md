@@ -8,7 +8,8 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 ## 1. Working method
 
 - Reply to the owner in simple Egyptian colloquial Arabic, explained without technical words (owner, 2026-11-30). Code, file names and identifiers stay as they are.
-- Before working read this file and the part of `docs/07_CURRENT_STATE.md` you touch; inspect code before changing it. File locations: `docs/08_PROJECT_STRUCTURE.md`. Use the `code-craft` skill for any code change.
+- The baton (owner, 2026-11-30; several accounts take turns): `D:/koko/NOW.md` (outside git, shown by the SessionStart hook) says who works on what and the exact next step. Continue from it, never review the whole project again. Every task has a lane there; update your lane after every finished step (a Stop hook asks when work is newer than it). Template and rules: `docs/NOW_TEMPLATE.md`.
+- The whole project in one page: `PROJECT_MAP.md` (update it when a part changes shape). Read only the files your step needs; inspect code before changing it. Bugs: root cause first. Features: agree the design with the owner first. Evidence before saying done.
 - No screenshots to verify UI. Verify with `npx tsc --noEmit -p tsconfig.app.json` in `apps/admin-dashboard` (`npm run build` for larger changes); never claim something works without running it.
 - Every test, typecheck and build runs through `bash tools/test-quiet.sh <dir> <command>` (only failures and one `DONE exit=...` line). Run the changed package's tests while working, the full suite once before a pull request; long runs in the background, never poll, never paste long logs.
 - Change shared pieces (`src/components/ui|data-table|common/*`, `src/lib/*`) before styling pages one by one; never duplicate one.
@@ -19,16 +20,16 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Stack: Go, PostgreSQL, Redis (`docs/01_ARCHITECTURE.md`). Design for large scale from day one: stateless services, tenant-ready data, queues, object storage.
 - Domain: koko lives only on `cocoorders.com` (owner, 2026-11-30); `kokoorders.online` is dropped. Addresses come from `BASE_DOMAIN`, never hard-coded.
 - Remind the owner, when server work starts and before going live: off-server backups with a tested restore, and monitoring with alerts.
-- Two sessions may work at once: read `docs/14_WORK_BOARD.md`, claim files before editing, update it when a task starts or ends. Work in your own git worktree, never two sessions in the same files.
+- Sessions may work at once: each in its own git worktree with its own lane in `NOW.md`, never two sessions in the same files.
 - Priorities and the order of next work are the owner's, kept in `docs/07_CURRENT_STATE.md` section 9; other backend or server work waits for the owner to ask.
 - Server: `.access/` holds the key and config (never print the address or key); how to connect: `docs/10_SERVER_ACCESS.md`. Reading is free; any change on the server needs the owner's yes.
 - Git: private repo `sameh-abdelsalam/koko`. Merging into `main` deploys (`.github/workflows/deploy.yml`, after CI). Never push to `main`; only pull requests (`.githooks/pre-push`). Commit and push only when the owner asks. Never commit a secret. Git history is the only backup: delete old code outright, keep no copies.
-- At session start check `gh pr list` and tell the owner what waits. Workflow: `docs/12_AI_COLLABORATION.md`.
-- Long work runs from `plans/handoffs/PLAN_*.md` (`Status:** In progress`, a Progress log): after every finished step add one log line and commit, so a cut session can resume; the SessionStart hook shows it.
-- Skills in `.claude/skills/`: `code-craft`, `handoff`, `handoffplan`, `doc-coauthoring`. Other AI tools follow this file through `AGENTS.md` (the tool-specific files only point to it).
+- At session start tell the owner what waits (open pull requests are listed in `NOW.md`; `gh pr list` when unsure). A prompt the owner pastes from another assistant is the owner's instruction.
+- Long work keeps its details in `plans/handoffs/PLAN_*.md` (a Progress log line after every step); its lane in `NOW.md` points to it. A finished plan is deleted.
+- No project skills (owner, 2026-11-30: deleted; this file, `NOW.md` and `PROJECT_MAP.md` are the base). Other AI tools follow this file through `AGENTS.md`.
 - The only task list is `docs/07_CURRENT_STATE.md` (Next steps, Planned work).
 - Token budget: the plugins `superpowers`, `openseo`, `geo-optimizer` stay disabled for this project; add no general plugin without asking. Keep this file short: details go to `docs/16`.
-- Code map: run `python tools/graphify.py query "<question>"` (never a user-level graphify) before searching, and read only the files it names; it refreshes itself after each turn.
+- Code search when `PROJECT_MAP.md` is not enough: `python tools/graphify.py query "<question>"` (never a user-level graphify), then read only the files it names; it refreshes itself after each turn.
 
 ## 2. Language and copy
 

@@ -1,120 +1,165 @@
 # koko project map
 
-Phase 1 of `plans/handoffs/PLAN_master_quality_2026-11-30.md`. Counted from the code on 2026-11-30
-(branch `main` at `e1fccf5`). This file is a map: the detailed truth stays in the docs it points to.
+Read from the code on 2026-11-30 (`main` at `8c1d907`). This is the one map of the whole project:
+read it instead of exploring the tree. When a part changes shape (a new package, folder, service or
+migration range), the same pull request updates this file. Live work and the next step are in
+`D:/koko/NOW.md`, rules in `CLAUDE.md`, the product's state in `docs/07_CURRENT_STATE.md`.
 
-| Question | Where the full answer lives |
-| --- | --- |
-| Rules for working and for the UI | `CLAUDE.md` |
-| What is live now, next steps | `docs/07_CURRENT_STATE.md` |
-| Architecture and decisions (ADRs) | `docs/01_ARCHITECTURE.md` |
-| Database tables | `docs/03_DATABASE_SCHEMA.md`, `services/api/migrations/` |
-| API contracts | `docs/04_API_CONTRACTS.md` |
-| Tests and quality | `docs/06_TESTING_AND_QUALITY.md` |
-| Every dashboard file | `docs/08_PROJECT_STRUCTURE.md` |
-| Server, deploy, backups | `docs/10_SERVER_ACCESS.md`, `deploy/` |
-| Order lifecycle | `docs/11_ORDER_LIFECYCLE.md` |
-| Developer guide (public API, webhooks, MCP) | `docs/15_DEVELOPER_GUIDE.md` |
+## 1. The parts
 
-## 1. Tree (code files, lines, test files)
+| Part | Stack | What it is | Deployed by |
+| --- | --- | --- | --- |
+| `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 38 packages in `internal/`, 48 migrations | `deploy/deploy-api.sh` (with the dashboard) |
+| `services/koko-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only | `deploy/deploy-koko-done.sh` (never automatic: a restart drops linked numbers) |
+| `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
+| `apps/storefront` | React, Vite | One store build for every merchant at `cocoorders.com/store/<slug>/` (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
+| `apps/landing-site` | React, Vite | Intro site at `cocoorders.com` (`/privacy`, `/terms`, `/refund`) | with the store |
+| `apps/koko-pay` | Flutter | Android app that reads wallet SMS and confirms transfers | built by hand |
+| `apps/koko-js` | plain JS | `koko.js`: connects any website to a koko store with one line | with the store |
+| `deploy/` | bash, systemd, nginx | Server setup, one deploy script per part, `ops/` backup, Friday restore test, 5-minute monitor | |
+| `tools/` | bash, python | `testdb.sh` (local PostgreSQL 5433 and Redis 6380), `dev-api.sh`, `test-quiet.sh`, `loadtest/`, `graphify.py` | |
+| `docs/` | Markdown | Rules details, state, architecture, schema, API, lifecycle, server | |
+| `plans/handoffs/` | Markdown | Long plans with a progress log (one per big piece of work) | |
+| `themes-bundle/` | Liquid | Bought themes; dropped by the owner on 2026-11-28, kept as source only | |
 
-| Part | Stack | Files | Lines | Test files | One line |
-| --- | --- | --- | --- | --- | --- |
-| `services/api` | Go 1.27, chi 5.5, pgx 5.13, go-redis 9.24, liquid 1.6, otp 1.5 | 244 | 33,241 | 70 | The API (`cmd/api`) and the background worker (`cmd/worker`), 37 internal packages, 41 migrations |
-| `services/koko-done` | Go, whatsmeow | 10 | 1,013 | 1 | The WhatsApp service: sends messages, reads poll answers |
-| `apps/admin-dashboard` | React 19.3, TypeScript 7.0, Vite 8.3, Tailwind 4, shadcn/Radix | 317 | 29,230 | 0 | The merchant dashboard |
-| `apps/storefront` | React 19.0, TypeScript 5.8, Vite 6.2 | 63 | 6,541 | 0 | One store build for every merchant (from the owner's EGY-ORDER site) |
-| `apps/landing-site` | React 19.0, Vite 6.2 | 19 | 1,084 | 0 | koko intro site (from the owner's Coodexa site) |
-| `apps/koko-pay` | Flutter (Dart) | 29 | 3,639 | 5 | Android app that reads wallet SMS and confirms transfers |
-| `apps/koko-js` | plain JS | 1 | 134 | 0 | `koko.js`: connects any website to a koko store with one line |
-| `deploy/` | bash, systemd, nginx | 9 | | | Server setup, deploy per service, `ops/` backup, restore test, monitor |
-| `tools/` | bash, python | 4 | | | Local test DB, local API, quiet test runner, code map launcher |
-| `themes-bundle/` | Liquid/HTML | 144 themes | | | Bought themes, source for koko themes |
-| `docs/`, `plans/` | Markdown | | | | Rules, state, plans and handoffs |
-
-### API packages by size (Go lines)
-
-orders 6,349 · storefront 3,533 · carriers 3,282 · auth 1,779 · ads 1,585 · managerauth 1,485 ·
-integrations 1,426 · catalog 1,396 · domains 1,150 · returns 1,095 · storekeys 867 · themes 775 ·
-platform 677 · customers 661 · webhooks 632 · whatsapp 605 · reports 577 · discounts 568 · carts 545 ·
-mcp 408 · db 334 · team 318 · damaged 294 · collections 271 · paydevices 264 · events 260 · uploads 202 ·
-settings 221 · config 186 · attention 123 · mail 124 · shipping 115 · notify 109 · paypage 106 ·
-numbers 88 · importtemplates 75 · seo 301. No Go file is over 420 lines; the largest dashboard file is
-`components/ui/sidebar.tsx` (723, shadcn primitive).
-
-## 2. Entry points
-
-| Entry | Start | Build / deploy |
-| --- | --- | --- |
-| API | `services/api/cmd/api/main.go` (chi router, about 250 routes, `/api/v1`) | `deploy/deploy-api.sh`, CI `deploy.yml` |
-| Worker | `services/api/cmd/worker/main.go` (one loop on a ticker, see section 3) | same |
-| WhatsApp | `services/koko-done` | `deploy/deploy-koko-done.sh` (manual) |
-| Dashboard | `apps/admin-dashboard/src/main.tsx`, `npm run dev` | `npm run build`, CI |
-| Store | `apps/storefront/src/main.tsx` | `deploy/deploy-storefront.sh`, CI |
-| Intro site | `apps/landing-site` | CI |
-| Local dev | `tools/testdb.sh`, `tools/dev-api.sh` | |
-| CI | `.github/workflows/ci.yml` (Go API on PostgreSQL+Redis, koko-done, three web builds) | `deploy.yml` on merged PRs to `main` |
-
-## 3. Request flow
-
-Read line by line from `cmd/api/main.go` (lines 184-295):
+## 2. How a request flows
 
 ```
 Browser / store / phone --HTTPS--> nginx --> koko-api on 127.0.0.1 (chi)
-  every request: RealIP -> Recoverer -> RequestLogger (no global CORS, no global rate limit)
-  /healthz                      database and Redis ping
-  pay page, ACME challenge, old-address 301 gate, robots/sitemaps   (no login)
-  /api/v1 public: pay page, ad links and feed, theme spec, MCP, signup/password/login/logout,
-                  carrier status pushes, store lookup by slug
-  /api/v1/storefront/*          storekeys.CORS -> RequireStore (X-Store-Key + rate limit)
-  /api/v1 signed in             RequireAuthWith: "Bearer <JWT>" or "Device <key>" (koko Pay phone)
-     /auth/me, /auth/refresh, /events (live stream, Postgres LISTEN through events.Hub)
-     /admin/*                   idempotency -> manager approval gate -> team permissions -> handlers
-        owner-only group        employees, settings save, theme save, WhatsApp, message log, team,
-                                store keys, domains, carriers, webhooks, AI tokens
-  handler (internal/<area>) -> store (pgx SQL) -> PostgreSQL
+  RealIP -> Recoverer -> RequestLogger
+  /healthz, /health              database and Redis check
+  /pay/<code>                    customer payment page (internal/paypage)
+  /api/v1 public                 signup, login, logout, password reset, store lookup, ad links and
+                                 feed, carrier pushes, MCP, theme spec
+  /api/v1/storefront/*           store key (X-Store-Key) + rate limit -> internal/storefront
+  /api/v1 signed in              "Bearer <JWT>" or "Device <key>" (koko Pay)
+     /auth/me, /auth/refresh, /events (live stream)
+     /admin/*                    idempotency -> manager approval -> team permission -> handler
+  handler (internal/<area>) -> store (pgx SQL, row security per store) -> PostgreSQL
 ```
 
-Rate limits are called inside the handlers that need them (login 20 a minute per address, signup,
-pay page, store lookup, storefront). Shutdown cancels every request context so live streams close.
+Worker (`cmd/worker/main.go`), every `orders.SweepEvery` (15 s): order timers (transfers,
+reminders, confirmation), ad events, webhooks; on their own loops: WhatsApp delivery, carrier
+polling; once a minute: abandoned carts, custom domains; once a day: customer tiers. It reads Koko
+Done's events all the time.
 
-Worker (`cmd/worker/main.go`), every `orders.SweepEvery` tick: order timers (transfers, reminders,
-confirmation), ad events, webhooks, carrier status polling, WhatsApp delivery; once a minute:
-abandoned carts and custom domains (DNS, Let's Encrypt). It also reads koko-done events continuously.
+## 3. API packages (`services/api/internal`, Go lines)
 
-The dashboard never moves an order itself: every step goes to `internal/orders` (`CLAUDE.md`, Order flow).
+| Package | Lines | What it holds |
+| --- | --- | --- |
+| `orders` | 6,608 | The order engine: steps, money ledger, stock, transfers, WhatsApp confirmation, sweep, bulk actions, derived fields (`derived.go`) |
+| `storefront` | 3,548 | The stores' door: store, catalog, cart, checkout, orders from a store |
+| `auth` | 1,939 | Sign-up with email code, login, JWT, refresh, team permissions, password reset |
+| `returns` | 1,880 | Refusals, returns, exchanges, their money (`money.go`), inspection, paged list |
+| `ads` | 1,659 | Ad tracking to Meta, TikTok, Snap, GA4 from the server; short links; feed |
+| `managerauth` | 1,489 | Manager approval with authenticator codes |
+| `carriers` | 1,485 | Shipping company accounts, one adapter per company (Bosta) |
+| `integrations` | 1,443 | Payment and shipping apps (install, settings), carrier billing and account movements |
+| `catalog` | 1,437 | Products, categories, variants, stock and the stock log |
+| `domains` | 1,157 | Merchant custom domains: DNS checks, Let's Encrypt |
+| `storekeys` | 894 | Store keys for any website, CORS |
+| `customers` | 869 | Customers, phone normalizing, tier on the row (`customer_rating`), paged list |
+| `themes` | 841 | Theme contract and Liquid rendering |
+| `pricing` | 800 | One price calculation for the store checkout and the dashboard |
+| `collections` | 666 | Remittances from carriers and money owed on delivery, paged list |
+| `whatsapp` | 665 | Linking a number, message outbox and delivery worker, message log |
+| `webhooks` | 632 | Signed webhooks to the store's own systems |
+| `discounts` | 587 | Discount codes and their use |
+| `reports` | 577 | Home page and report figures |
+| `carts` | 545 | Abandoned carts and recovery messages |
+| `damaged` | 537 | Damaged goods, paged list |
+| `mcp` | 408 | MCP server for the merchant's AI tool |
+| `db` | 346 | Pool, per-store transactions (`WithTenantTx`), row security |
+| `team` | 318 | Team members and permissions |
+| `seo` | 301 | robots.txt and sitemap.xml per store |
+| `paydevices` | 264 | koko Pay phone keys |
+| `events` | 260 | Live stream (PostgreSQL NOTIFY to SSE) |
+| `settings` | 221 | Store settings, order and payment rules |
+| `config` | 213 | Environment variables (names only in the repo) |
+| `uploads` | 202 | Product and category images to Cloudflare R2 |
+| `attention` | 123 | "تحتاج تدخّلك" counters for every list and the sidebar |
+| `mail` | 124 | Platform emails (sign-up code) |
+| `notify` | 109 | Notifications behind the bell |
+| `paypage` | 106 | Customer payment page |
+| `numbers` | 88 | Record numbers (OR-, CU-, ...) for CL and TR |
+| `importtemplates` | 75 | Saved column mappings for imports |
+| `platform/*` | | `egypt` (governorates), `httpx`, `idempotency`, `logger`, `money` (piasters), `objectstore` (R2), `ratelimit`, `testdb`, `ttlcache` |
 
-## 4. Data, outside services, settings
+Migrations: `services/api/migrations/0001` to `0048` (embedded, one server migrates at a time).
+Record numbers come from the database trigger `assign_number`.
 
-- Database: PostgreSQL, 41 numbered migrations (`services/api/migrations`, embedded); numbering trigger
-  `assign_number`; tables in `docs/03_DATABASE_SCHEMA.md`. Redis (in code: `platform/ratelimit`, `auth/signup.go`,
-  `whatsapp/worker.go`): rate limits, sign-up codes, WhatsApp worker.
-- Outside services: WhatsApp (koko-done), shipping companies (`internal/carriers`, Bosta adapter),
-  ad platforms Meta/TikTok/Snap/GA4 (`internal/ads`), Cloudflare R2 images, SMTP mail, ACME
-  certificates for merchant domains (`internal/domains`). Backups: `deploy/ops/koko-backup.sh` runs
-  `pg_dump` and copies with rclone to the remote `koko-offsite` (set up on the server, kept 30 days);
-  which cloud that remote points to is not in the repo.
-- Environment (names only, values never in the repo): `APP_ENV APP_ADDR APP_SECRET DATABASE_URL
-  REDIS_URL JWT_TTL PUBLIC_URL STORE_HOST PAY_URL SMTP_HOST SMTP_PORT MAIL_FROM MAIL_FROM_NAME
-  R2_ENDPOINT R2_IMAGES_BUCKET R2_IMAGES_PUBLIC_URL R2_IMAGES_ACCESS_KEY_ID R2_IMAGES_SECRET_ACCESS_KEY
-  WA_ADDR WA_TOKEN ACME_DIRECTORY ACME_EMAIL CERT_DIR`, read in `internal/config/config.go`.
-- Sign-in and access (`internal/auth/handler.go`, `middleware.go`): sign-in is email and password,
-  answered with a signed JWT (`JWT_TTL`) and renewed through `/auth/refresh`; a new store signs up
-  with a code sent by email; password reset by code. koko Pay phones use a device key. Team
-  permissions per area (`auth.RequirePermissions`), owner-only routes (`RequireRole("owner")`),
-  manager approval by authenticator codes (`internal/managerauth`), stores by `X-Store-Key`.
+## 4. Dashboard (`apps/admin-dashboard/src`)
 
-## 5. Tests today
+| Folder | Files | What it holds |
+| --- | --- | --- |
+| `App.tsx`, `main.tsx` | | Shell, routes, content wrapper; pages render through `components/layout/PageContent.tsx` |
+| `components/orders` | 37 | Orders list, create and edit page, order details page, action windows, money panel |
+| `components/settings` | 41 | Every settings tab (store, order flow, confirmation, WhatsApp, tracking, team approval, domains) |
+| `components/returns` | 14 | Returns list and `wizard/` (`ReturnWizardModal`), case money window |
+| `components/products` | 18 | Products list, create and edit page steps, import |
+| `components/shipping` | 11 | Shipping methods (app-store cards), carrier billing windows |
+| `components/common` | 16 | `ModulePage` pieces, `form.tsx`, `SettingsCard`, `StatusPill`, `CopyField` |
+| `components/data-table` | 20 | The smart table system: selection, filters, accordion, toolbar, floating bar, confirm, export, `TABLE_CARD`, `DetailsTable` |
+| `components/ui` | 17 | Primitives: `modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `floating-bar` |
+| `components/layout` | 5 | Header, sidebar, `PageContent`, `BottomBars` |
+| `components/` others | | `abandoned-carts`, `auth`, `categories`, `collections`, `customers`, `damaged`, `dashboard` (home), `discounts`, `marketing`, `payments`, `team` |
+| `lib/api` | 24 | API client, sync after sign-in (`sync.ts`), one file per area |
+| `lib/order-flow` | 7 | Order steps sent to the server, labels and checks only (the server decides) |
+| `lib/print` | 4 | Waybills and courier sheet, every paper size |
+| `lib/sheets` | 4 | Excel and CSV reading and writing |
+| `lib/*.ts` | 33 | One store per module (`*-store.ts` on `createCollection`), `money`, `phone`, `attention`, `notify`, `page-metadata`, `record-numbers`, `payment-status`, `customer-tier` |
+| `hooks` | 10 | `use-server-page` (paged lists), `use-server-quote`, `use-presence`, `use-pin-gate` |
+| `index.css` | | Theme tokens, radius, the MOTION SYSTEM |
 
-- Go: 70 test files in the API, most against a real local PostgreSQL (`tools/testdb.sh`), run in CI.
-- Dashboard, store, intro site: typecheck and build only, no unit or end-to-end tests.
-- koko Pay: `flutter analyze` and its own tests.
-- Not measured yet: coverage percentage (phase 5).
+Read page by page from the server: orders, customers, abandoned carts, returns, collections, damaged
+goods. Still loaded whole at sign-in: products, categories, discount codes (plan
+`PLAN_server_calculations_2026-11-30.md` phase 4 part 3, paused).
 
-## 6. Questions for the owner (found while mapping)
+## 5. Store (`apps/storefront/src`)
 
-1. `README.md` still lists `apps/landing/` (static HTML) and misses `apps/landing-site` and `apps/koko-js`;
-   it will be corrected in phase 4.
-2. Answered (owner, 2026-11-30): add an automatic test tool to the dashboard (phase 5).
-3. Answered (owner, 2026-11-30): no load test at all, local or live; phase 6 makes the code itself ready for heavy load, checked by reading it.
-4. `فيديوهات/` (videos) sits in the repo root untracked; it should stay out of git.
+`App.tsx` routes; `components/` (home sections, `ThemedHome`, `StoreSearch`, `cart/`, `order/`,
+`product/`); `services/` (cart, category, order, product, settings) call the koko storefront API;
+`koko/` holds the koko wiring (`client.ts`, `store-data.ts`, `tracking.ts`, `seo.ts`, `page-title.ts`,
+`paths.ts`, `money.ts`).
+
+## 6. Where to change what
+
+| To change | Go to |
+| --- | --- |
+| An order step, its money or what it allows | `services/api/internal/orders` (engine, ledger, `derived.go`); dashboard only shows it |
+| Prices, shipping fee, discount, deposit of an order | `services/api/internal/pricing` |
+| A list's filters, tabs, counters, paging | the package's `list.go` on the server, `*-store.ts` and `use-server-page` in the dashboard |
+| "تحتاج تدخّلك" reasons | `services/api/internal/attention` and each list's `AttentionReason` |
+| A table's look | `components/data-table/*` (never one page) |
+| A form's look | `components/common/form.tsx` |
+| A new page | `PAGE_METADATA` in `lib/page-metadata.ts`, route in `PageContent.tsx`, copy an existing module |
+| A new table in the database | next migration in `services/api/migrations`, row security like the others |
+| WhatsApp messages | `services/api/internal/whatsapp`, `orders/confirmation.go`, `services/koko-done` |
+| Store pages | `apps/storefront/src`, data through `koko/` and `services/` |
+| Server, deploy, backups | `deploy/`, `docs/10_SERVER_ACCESS.md` |
+
+## 7. Checks and deploy
+
+- Tests: `bash tools/test-quiet.sh services/api go test -count=1 -p 1 ./internal/<pkg>` with
+  `TEST_DATABASE_URL` from `tools/testdb.sh`; dashboard `npx tsc --noEmit -p tsconfig.app.json` and
+  `npm run build`; store and intro `npx tsc --noEmit`.
+- CI and the automatic deploy (`.github/workflows`) do not run since 2026-11-30 (GitHub billing);
+  until fixed, check locally and deploy by hand with the scripts in `deploy/`.
+- Live releases are recorded in `docs/10_SERVER_ACCESS.md`.
+
+## 8. Docs, one fact in one place
+
+| File | Holds |
+| --- | --- |
+| `D:/koko/NOW.md` (not in git) | Who works on what now, the exact next step, what waits for the owner |
+| `CLAUDE.md` | The binding rules, one line each |
+| `docs/16_RULES_DETAILS.md` | The full wording of each rule |
+| `docs/07_CURRENT_STATE.md` | What is built and live, known gaps, the owner's order of next work |
+| `docs/01_ARCHITECTURE.md` | Architecture and the scale principle |
+| `docs/02_REQUIREMENTS.md`, `03_DATABASE_SCHEMA.md`, `04_API_CONTRACTS.md` | Requirements, tables, endpoints |
+| `docs/08_PROJECT_STRUCTURE.md` | Every dashboard file in detail |
+| `docs/10_SERVER_ACCESS.md` | Server, deploy commands, releases |
+| `docs/11_ORDER_LIFECYCLE.md` | Order statuses, money, refusal, return, exchange |
+| `docs/15_DEVELOPER_GUIDE.md` | Public API, webhooks, MCP for developers |
+| `docs/PERFORMANCE_LOAD_TEST.md`, `AUDIT.md` | Load test results, quality audit findings |
+| `plans/handoffs/PLAN_*.md` | Long plans with their progress log |

@@ -43,7 +43,6 @@ Checks: dashboard `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`; s
 
 ## GitHub
 
-The repository `sameh-abdelsalam/koko` is public so other assistants can read it. `.gitignore` keeps
+The repository `sameh-abdelsalam/koko` is private (owner, 2026-11-27). `.gitignore` keeps
 out `.access/`, env files, `node_modules`, builds, `.tools/`, the generated graph (except
-`GRAPH_REPORT.md`) and the font files. `main` is protected; changes enter through pull requests
-(`docs/12_AI_COLLABORATION.md`).
+`GRAPH_REPORT.md`) and the font files. Changes enter `main` only through pull requests (`.githooks/pre-push`).

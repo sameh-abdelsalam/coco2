@@ -8,7 +8,9 @@ to understand the project from its files, without relying on earlier conversatio
 | File | Holds |
 | --- | --- |
 | `CLAUDE.md` (repository root) | Binding rules: working method, language, visual system, tables, orders domain, numbering |
-| `AGENTS.md` | Points every other AI tool to `CLAUDE.md` and the skills |
+| `AGENTS.md` | Points every other AI tool to `CLAUDE.md`, `NOW.md` and `PROJECT_MAP.md` |
+| `D:/koko/NOW.md` (outside git) | The baton: work in progress, lanes, the exact next step (`docs/NOW_TEMPLATE.md`) |
+| `PROJECT_MAP.md` | The whole project in one page, and where to change what |
 | `docs/07_CURRENT_STATE.md` | What is live and built now, known gaps, next steps (the only task list) |
 | `docs/08_PROJECT_STRUCTURE.md` | Where every file lives, how to add a page, a module or an API package |
 | `docs/01_ARCHITECTURE.md` | Architecture decisions and the scale principle |
@@ -18,15 +20,13 @@ to understand the project from its files, without relying on earlier conversatio
 | `docs/06_TESTING_AND_QUALITY.md` | Checks before "done" and the targets for load tests |
 | `docs/10_SERVER_ACCESS.md` | Server access, what runs there, releases, deploy commands |
 | `docs/11_ORDER_LIFECYCLE.md` | The order lifecycle agreed with the owner |
-| `docs/12_AI_COLLABORATION.md` | How Claude Code and instinct work together through GitHub |
-| `docs/14_WORK_BOARD.md` | Which session works on what now, and claimed files |
 | `docs/BACKEND_PROGRESS_LOG.md` | History of the backend build, phase by phase (Arabic) |
-| `plans/handoffs/` | Phase plans and session handoffs; each starts with its status (history once finished) |
+| `plans/handoffs/` | Long plans with a progress log; deleted once finished |
 
 ## How to work
 
-1. Read `CLAUDE.md`, `docs/07_CURRENT_STATE.md` and `docs/14_WORK_BOARD.md`, then inspect the code
-   you are about to change.
+1. Read `CLAUDE.md` and `NOW.md` (the hook shows it), use `PROJECT_MAP.md` to find what you need,
+   then inspect only the code you are about to change.
 2. Keep changes focused. Reuse the shared components and data files instead of duplicating them.
 3. Verify with the checks in `07_CURRENT_STATE.md` section 7. Report results exactly; never claim
    untested work as done.

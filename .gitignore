@@ -34,3 +34,6 @@ apps/landing-site/public/fonts/
 
 # Python caches
 __pycache__/
+
+# The live baton between sessions (docs/NOW_TEMPLATE.md), shared by every worktree on this machine
+/NOW.md
