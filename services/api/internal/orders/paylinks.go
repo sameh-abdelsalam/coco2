@@ -87,7 +87,7 @@ func payLink(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (str
 		return "", nil
 	}
 	var token string
-	err := tx.QueryRow(ctx, `SELECT token FROM pay_links WHERE tenant_id = $1 AND order_id::text = $2`, tid, orderID).Scan(&token)
+	err := tx.QueryRow(ctx, `SELECT token FROM pay_links WHERE tenant_id = $1 AND order_id = koko_uuid($2)`, tid, orderID).Scan(&token)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if token, err = newPayCode(ctx, tx, tid); err != nil {
 			return "", err

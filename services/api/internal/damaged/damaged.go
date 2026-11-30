@@ -155,7 +155,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, d Item) (I
 		var err error
 		saved, err = scan(tx.QueryRow(ctx, `UPDATE damaged_items SET product_name=$3, variant=$4, quantity=$5,
 			unit_cost_piasters=$6, source=$7, reason=$8, item_date=$9, status=$10
-			WHERE tenant_id = $1 AND id::text = $2 RETURNING `+columns,
+			WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING `+columns,
 			tid, id, strings.TrimSpace(d.ProductName), d.Variant, d.Quantity, d.UnitCost, d.Source, d.Reason, d.Date, d.Status))
 		return err
 	})
@@ -170,7 +170,7 @@ func (s *Store) SetStatus(ctx context.Context, tid uuid.UUID, id, status string)
 	var saved Item
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
-		saved, err = scan(tx.QueryRow(ctx, `UPDATE damaged_items SET status = $3 WHERE tenant_id = $1 AND id::text = $2 RETURNING `+columns, tid, id, status))
+		saved, err = scan(tx.QueryRow(ctx, `UPDATE damaged_items SET status = $3 WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING `+columns, tid, id, status))
 		return err
 	})
 	return saved, err
@@ -179,7 +179,7 @@ func (s *Store) SetStatus(ctx context.Context, tid uuid.UUID, id, status string)
 // Delete removes a record.
 func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM damaged_items WHERE tenant_id = $1 AND id::text = $2`, tid, id)
+		tag, err := tx.Exec(ctx, `DELETE FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id)
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrNotFound
 		}

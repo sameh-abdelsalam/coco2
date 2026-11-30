@@ -110,7 +110,7 @@ func (s *Store) ListLinks(ctx context.Context, tid uuid.UUID) ([]Link, error) {
 func (s *Store) DeleteLink(ctx context.Context, tid uuid.UUID, id string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var code string
-		err := tx.QueryRow(ctx, `DELETE FROM ad_links WHERE tenant_id = $1 AND id::text = $2 RETURNING code`, tid, id).Scan(&code)
+		err := tx.QueryRow(ctx, `DELETE FROM ad_links WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING code`, tid, id).Scan(&code)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}

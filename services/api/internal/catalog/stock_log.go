@@ -58,7 +58,7 @@ func logMovement(ctx context.Context, tx pgx.Tx, tid uuid.UUID, variantID string
 	var product, variant string
 	var after int
 	if err := tx.QueryRow(ctx, `SELECT p.id, p.name, v.name, v.stock FROM product_variants v JOIN products p ON p.id = v.product_id
-		WHERE v.tenant_id = $1 AND v.id::text = $2`, tid, variantID).Scan(&productID, &product, &variant, &after); err != nil {
+		WHERE v.tenant_id = $1 AND v.id = koko_uuid($2)`, tid, variantID).Scan(&productID, &product, &variant, &after); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO stock_movements (tenant_id, product_id, variant_id, product_name, variant_name, change, stock_after, reason, reference, created_by)
@@ -95,7 +95,7 @@ func warnLowStock(ctx context.Context, tx pgx.Tx, tid, productID uuid.UUID, prod
 
 // variantStocks reads a product's variants (id to name and stock) before an edit.
 func variantStocks(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID string) (map[string]int, error) {
-	rows, err := tx.Query(ctx, `SELECT id::text, stock FROM product_variants WHERE tenant_id = $1 AND product_id::text = $2`, tid, productID)
+	rows, err := tx.Query(ctx, `SELECT id::text, stock FROM product_variants WHERE tenant_id = $1 AND product_id = koko_uuid($2)`, tid, productID)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +166,7 @@ func (s *PGStore) Movements(ctx context.Context, tid uuid.UUID, productID string
 			FROM stock_movements WHERE tenant_id = $1`
 		args := []any{tid}
 		if productID != "" {
-			q += ` AND product_id::text = $2`
+			q += ` AND product_id = koko_uuid($2)`
 			args = append(args, productID)
 		}
 		q += fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT %d`, limit)

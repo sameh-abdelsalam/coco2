@@ -44,7 +44,7 @@ func loadItems(ctx context.Context, tx pgx.Tx, list []ReturnCase) error {
 		list[i].Items = []ReturnItem{}
 	}
 	rows, err := tx.Query(ctx, `SELECT return_case_id::text, name, variant, quantity, unit_price_piasters, condition
-		FROM return_items WHERE return_case_id::text = ANY($1) ORDER BY return_case_id, position`, ids)
+		FROM return_items WHERE return_case_id = ANY(koko_uuids($1)) ORDER BY return_case_id, position`, ids)
 	if err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func queryCases(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]Re
 }
 
 func loadCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string) (ReturnCase, error) {
-	c, err := scanCase(tx.QueryRow(ctx, `SELECT `+caseColumns+` FROM return_cases WHERE tenant_id = $1 AND id::text = $2 FOR UPDATE`, tid, id))
+	c, err := scanCase(tx.QueryRow(ctx, `SELECT `+caseColumns+` FROM return_cases WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, id))
 	if err != nil {
 		return c, err
 	}
@@ -119,7 +119,7 @@ func updateCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase) err
 	_, err := tx.Exec(ctx, `UPDATE return_cases SET type=$3, fault_by=$4, reason=$5, shipping_cost_piasters=$6,
 		customer_share_piasters=$7, paid_by_customer_piasters=$8, surcharge_piasters=$9, status=$10, money_status=$11,
 		case_date=$12, notes=$13, return_tracking=$14, carried_to_order=$15, received=$16, governorate=$17
-		WHERE tenant_id = $1 AND id::text = $2`,
+		WHERE tenant_id = $1 AND id = koko_uuid($2)`,
 		tid, c.ID, c.Type, c.FaultBy, c.Reason, c.ShippingCost, c.CustomerShare, c.PaidByCustomer, c.Surcharge,
 		c.Status, c.MoneyStatus, c.Date, c.Notes, c.ReturnTracking, c.CarriedToOrder, c.Received, c.Governorate)
 	if err != nil {
@@ -129,7 +129,7 @@ func updateCase(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase) err
 }
 
 func replaceItems(ctx context.Context, tx pgx.Tx, tid uuid.UUID, caseID string, items []ReturnItem) error {
-	if _, err := tx.Exec(ctx, `DELETE FROM return_items WHERE tenant_id = $1 AND return_case_id::text = $2`, tid, caseID); err != nil {
+	if _, err := tx.Exec(ctx, `DELETE FROM return_items WHERE tenant_id = $1 AND return_case_id = koko_uuid($2)`, tid, caseID); err != nil {
 		return err
 	}
 	for i, it := range items {
@@ -164,7 +164,7 @@ func OpenCaseMoney(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]orders.Retu
 // so a piece is never returned twice (same as returnedQuantities).
 func returnedQuantities(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID, exceptCaseID string) (map[string]int, int, error) {
 	rows, err := tx.Query(ctx, `SELECT i.name, i.variant, i.quantity FROM return_items i JOIN return_cases c ON c.id = i.return_case_id
-		WHERE c.tenant_id = $1 AND c.order_id::text = $2 AND c.type <> 'refusal' AND c.id::text <> $3`, tid, orderID, exceptCaseID)
+		WHERE c.tenant_id = $1 AND c.order_id = koko_uuid($2) AND c.type <> 'refusal' AND c.id IS DISTINCT FROM koko_uuid($3)`, tid, orderID, exceptCaseID)
 	if err != nil {
 		return nil, 0, err
 	}

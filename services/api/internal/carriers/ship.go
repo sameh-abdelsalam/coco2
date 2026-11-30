@@ -125,7 +125,7 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 	}
 	var existing string
 	_ = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT tracking_number FROM carrier_shipments WHERE tenant_id = $1 AND order_id::text = $2 AND carrier = $3 AND status <> 'cancelled'`,
+		return tx.QueryRow(ctx, `SELECT tracking_number FROM carrier_shipments WHERE tenant_id = $1 AND order_id = koko_uuid($2) AND carrier = $3 AND status <> 'cancelled'`,
 			tid, o.ID, c.ID()).Scan(&existing)
 	})
 	if existing != "" {
@@ -248,7 +248,7 @@ func (h *Handler) shipments(w http.ResponseWriter, r *http.Request) {
 	out := []ShipmentView{}
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(), `SELECT carrier, tracking_number, status, attempts, COALESCE(exception_reason, ''), events, updated_at
-			FROM carrier_shipments WHERE tenant_id = $1 AND order_id::text = $2 ORDER BY created_at DESC`, tid, r.URL.Query().Get("orderId"))
+			FROM carrier_shipments WHERE tenant_id = $1 AND order_id = koko_uuid($2) ORDER BY created_at DESC`, tid, r.URL.Query().Get("orderId"))
 		if err != nil {
 			return err
 		}

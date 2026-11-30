@@ -72,7 +72,7 @@ func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrive
 			var c CollectionItem
 			err := tx.QueryRow(ctx,
 				`SELECT id::text, COALESCE(order_id::text, ''), amount_piasters, fees_piasters, status
-				 FROM collections WHERE tenant_id = $1 AND id::text = $2 FOR UPDATE`,
+				 FROM collections WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`,
 				tid, id,
 			).Scan(&c.ID, &c.OrderID, &c.Amount, &c.Fees, &c.Status)
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -84,7 +84,7 @@ func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrive
 			RecordRemittance(&c, arrived, fees, ref, today)
 			if _, err := tx.Exec(ctx,
 				`UPDATE collections SET fees_piasters = $1, status = $2, remitted_at = $3, remittance_ref = $4, short_amount_piasters = $5, remittance_number = $8
-				 WHERE tenant_id = $6 AND id::text = $7`,
+				 WHERE tenant_id = $6 AND id = koko_uuid($7)`,
 				c.Fees, c.Status, c.RemittedAt, c.RemittanceRef, c.ShortAmount, tid, id, number,
 			); err != nil {
 				return err
@@ -104,7 +104,7 @@ func (s *PGStore) ResolveShort(ctx context.Context, tid uuid.UUID, id, mode stri
 		var short money.Piasters
 		var fees money.Piasters
 		err := tx.QueryRow(ctx,
-			`SELECT short_amount_piasters, fees_piasters FROM collections WHERE tenant_id = $1 AND id::text = $2 AND status = 'short' FOR UPDATE`,
+			`SELECT short_amount_piasters, fees_piasters FROM collections WHERE tenant_id = $1 AND id = koko_uuid($2) AND status = 'short' FOR UPDATE`,
 			tid, id,
 		).Scan(&short, &fees)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -117,7 +117,7 @@ func (s *PGStore) ResolveShort(ctx context.Context, tid uuid.UUID, id, mode stri
 			fees += short
 		}
 		_, err = tx.Exec(ctx,
-			`UPDATE collections SET status = 'remitted', fees_piasters = $1, short_amount_piasters = 0 WHERE tenant_id = $2 AND id::text = $3`,
+			`UPDATE collections SET status = 'remitted', fees_piasters = $1, short_amount_piasters = 0 WHERE tenant_id = $2 AND id = koko_uuid($3)`,
 			fees, tid, id,
 		)
 		return err

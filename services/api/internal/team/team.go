@@ -188,7 +188,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		return tx.QueryRow(r.Context(), `UPDATE users SET name = $3, email = lower($4),
 			active = CASE WHEN role = 'owner' THEN true ELSE $5 END,
 			permissions = CASE WHEN role = 'owner' THEN permissions ELSE $6 END
-			WHERE tenant_id = $1 AND id::text = $2 RETURNING role`,
+			WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING role`,
 			tid, id, strings.TrimSpace(req.Name), strings.TrimSpace(req.Email), active, auth.ValidPermissions(req.Permissions)).Scan(&role)
 	})
 	switch {
@@ -218,7 +218,7 @@ func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 	}
 	var n int64
 	err = db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `UPDATE users SET password_hash = $3 WHERE tenant_id = $1 AND id::text = $2`, auth.TenantID(r), chi.URLParam(r, "id"), hash)
+		tag, err := tx.Exec(r.Context(), `UPDATE users SET password_hash = $3 WHERE tenant_id = $1 AND id = koko_uuid($2)`, auth.TenantID(r), chi.URLParam(r, "id"), hash)
 		n = tag.RowsAffected()
 		return err
 	})
@@ -240,7 +240,7 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 	err := db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
 		tag, err := tx.Exec(r.Context(), `UPDATE users SET removed_at = NOW(), active = false,
 			email = 'removed-' || id::text || '@removed.invalid'
-			WHERE tenant_id = $1 AND id::text = $2 AND role <> 'owner' AND removed_at IS NULL`, auth.TenantID(r), chi.URLParam(r, "id"))
+			WHERE tenant_id = $1 AND id = koko_uuid($2) AND role <> 'owner' AND removed_at IS NULL`, auth.TenantID(r), chi.URLParam(r, "id"))
 		n = tag.RowsAffected()
 		return err
 	})

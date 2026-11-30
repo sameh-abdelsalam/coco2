@@ -57,7 +57,7 @@ func (s *PGStore) Get(ctx context.Context, tid uuid.UUID, id string) (Customer, 
 	var c Customer
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
-		c, err = scanRated(tx.QueryRow(ctx, `SELECT `+columns+`, `+RatingColumns+` FROM customers c `+RatingSQL+` WHERE c.tenant_id = $1 AND c.id::text = $2`, tid, id))
+		c, err = scanRated(tx.QueryRow(ctx, `SELECT `+columns+`, `+RatingColumns+` FROM customers c `+RatingSQL+` WHERE c.tenant_id = $1 AND c.id = koko_uuid($2)`, tid, id))
 		return err
 	})
 	return c, mapErr(err)
@@ -165,7 +165,7 @@ func (s *PGStore) Update(ctx context.Context, tid uuid.UUID, id string, c Custom
 		c, err = scan(tx.QueryRow(ctx,
 			`UPDATE customers SET name = $3, phone = $4, alt_phone = $5, has_whatsapp = $6,
 			   governorate = $7, address = $8, notes = $9, blocked = $10, blocked_reason = $11
-			 WHERE tenant_id = $1 AND id::text = $2 RETURNING `+columns,
+			 WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING `+columns,
 			tid, id, c.Name, c.Phone, c.AltPhone, c.HasWhatsApp, c.Governorate, c.Address, c.Notes, c.Blocked, blockReason(c)))
 		return err
 	})
@@ -182,7 +182,7 @@ func blockReason(c Customer) string {
 
 func (s *PGStore) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	return mapErr(db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM customers WHERE tenant_id = $1 AND id::text = $2`, tid, id)
+		tag, err := tx.Exec(ctx, `DELETE FROM customers WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id)
 		if err == nil && tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}

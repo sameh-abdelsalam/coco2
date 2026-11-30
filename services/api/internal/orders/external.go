@@ -118,6 +118,6 @@ func (s *Store) AddOrderNote(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orde
 // returnRef is the order number the returned pieces belong to, for the stock log.
 func returnRef(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) string {
 	var n string
-	_ = tx.QueryRow(ctx, `SELECT order_number FROM orders WHERE tenant_id = $1 AND id::text = $2`, tid, orderID).Scan(&n)
+	_ = tx.QueryRow(ctx, `SELECT order_number FROM orders WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, orderID).Scan(&n)
 	return n
 }

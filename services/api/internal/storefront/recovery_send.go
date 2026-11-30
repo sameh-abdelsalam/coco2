@@ -29,7 +29,7 @@ func (s *Service) activeCoupon(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id
 	var d discounts.Discount
 	var startsAt, endsAt *string
 	err := tx.QueryRow(ctx, `SELECT code, type, value, max_uses, used, active, starts_at::text, ends_at::text
-		FROM discounts WHERE tenant_id = $1 AND id::text = $2`, tid, id).
+		FROM discounts WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id).
 		Scan(&d.Code, &d.Type, &d.Value, &d.MaxUses, &d.Used, &d.Active, &startsAt, &endsAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", nil

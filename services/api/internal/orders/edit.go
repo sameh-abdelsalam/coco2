@@ -155,7 +155,7 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 				return err
 			}
 		}
-		if _, err = tx.Exec(ctx, `DELETE FROM orders WHERE tenant_id = $1 AND id::text = $2`, tid, id); err != nil {
+		if _, err = tx.Exec(ctx, `DELETE FROM orders WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id); err != nil {
 			return err
 		}
 		return announce(ctx, tx, tid, "order.deleted", o, derivedRow{}, "")

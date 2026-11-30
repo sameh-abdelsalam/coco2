@@ -93,7 +93,7 @@ func (s *Tokens) AdminRoutes(r chi.Router) {
 		httpx.JSON(w, http.StatusCreated, map[string]any{"data": t})
 	})
 	r.Delete("/ai-tools/{id}", func(w http.ResponseWriter, r *http.Request) {
-		tag, err := s.pool.Exec(r.Context(), `DELETE FROM ai_tool_tokens WHERE tenant_id = $1 AND id::text = $2`, auth.TenantID(r), chi.URLParam(r, "id"))
+		tag, err := s.pool.Exec(r.Context(), `DELETE FROM ai_tool_tokens WHERE tenant_id = $1 AND id = koko_uuid($2)`, auth.TenantID(r), chi.URLParam(r, "id"))
 		if err != nil {
 			httpx.Internal(w)
 			return

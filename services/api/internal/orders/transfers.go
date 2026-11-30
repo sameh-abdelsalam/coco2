@@ -66,7 +66,7 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 			return err
 		}
 		// The phone shows at once whether this receipt paid an order.
-		return tx.QueryRow(ctx, `SELECT order_id::text FROM incoming_transfers WHERE tenant_id = $1 AND id::text = $2`, tid, in.ID).Scan(&in.OrderID)
+		return tx.QueryRow(ctx, `SELECT order_id::text FROM incoming_transfers WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, in.ID).Scan(&in.OrderID)
 	})
 	return in, err
 }
@@ -178,7 +178,7 @@ func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) er
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE incoming_transfers SET order_id = $3::uuid WHERE tenant_id = $1 AND id::text = $2`, tid, msgID, id); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE incoming_transfers SET order_id = $3::uuid WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, msgID, id); err != nil {
 			return err
 		}
 		st.addMoney(MoneyEntry{Kind: "transfer", Amount: amount, Channel: channel, Reference: reference, By: "auto"})

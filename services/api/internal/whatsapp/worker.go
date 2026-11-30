@@ -137,11 +137,11 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		for _, q := range batch {
 			// Koko Done queues and paces the sending itself; the outbox id comes back on the result event.
 			if err := w.sender.SendMessage(ctx, tid.String(), q.phone, q.text, q.id, q.poll); err != nil {
-				_, _ = tx.Exec(ctx, `UPDATE whatsapp_outbox SET attempts = attempts + 1, error = $3 WHERE tenant_id = $1 AND id::text = $2`, tid, q.id, err.Error())
+				_, _ = tx.Exec(ctx, `UPDATE whatsapp_outbox SET attempts = attempts + 1, error = $3 WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, q.id, err.Error())
 				return nil // Koko Done unreachable: try again next tick
 			}
 			if _, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET status = 'handed', handed_at = $3, attempts = attempts + 1
-				WHERE tenant_id = $1 AND id::text = $2`, tid, q.id, now); err != nil {
+				WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, q.id, now); err != nil {
 				return err
 			}
 		}
@@ -221,7 +221,7 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 		status := e.Type
 		var orderID, kind string
 		err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
-			return tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = $3, error = $4, done_at = NOW() WHERE tenant_id = $1 AND id::text = $2
+			return tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = $3, error = $4, done_at = NOW() WHERE tenant_id = $1 AND id = koko_uuid($2)
 				RETURNING COALESCE(order_id::text, ''), kind`, tid, e.Ref, status, e.Error).Scan(&orderID, &kind)
 		})
 		if errors.Is(err, pgx.ErrNoRows) {

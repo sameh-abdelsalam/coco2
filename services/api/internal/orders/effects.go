@@ -41,7 +41,7 @@ func (noCarrierBilling) Charge(context.Context, pgx.Tx, uuid.UUID, string, money
 
 // dropPendingCollection removes the order's cash line while it is still out for delivery.
 func dropPendingCollection(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) error {
-	_, err := tx.Exec(ctx, `DELETE FROM collections WHERE tenant_id = $1 AND order_id::text = $2 AND status = 'out_for_delivery'`, tid, orderID)
+	_, err := tx.Exec(ctx, `DELETE FROM collections WHERE tenant_id = $1 AND order_id = koko_uuid($2) AND status = 'out_for_delivery'`, tid, orderID)
 	return err
 }
 
@@ -57,11 +57,11 @@ func addCollection(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, h
 // was collected.
 func settleCollection(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, collected money.Piasters, today string) error {
 	if collected <= 0 {
-		_, err := tx.Exec(ctx, `DELETE FROM collections WHERE tenant_id = $1 AND order_id::text = $2 AND status <> 'remitted'`, tid, orderID)
+		_, err := tx.Exec(ctx, `DELETE FROM collections WHERE tenant_id = $1 AND order_id = koko_uuid($2) AND status <> 'remitted'`, tid, orderID)
 		return err
 	}
 	_, err := tx.Exec(ctx, `UPDATE collections SET status = 'held', amount_piasters = $3, collected_at = $4
-		WHERE tenant_id = $1 AND order_id::text = $2 AND status <> 'remitted'`, tid, orderID, collected, today)
+		WHERE tenant_id = $1 AND order_id = koko_uuid($2) AND status <> 'remitted'`, tid, orderID, collected, today)
 	return err
 }
 
@@ -105,7 +105,7 @@ func claimLostPieces(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderNumber 
 // markCasesRefunded closes the order's return cases that waited for a refund.
 func markCasesRefunded(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) error {
 	_, err := tx.Exec(ctx, `UPDATE return_cases SET money_status = 'refunded' WHERE tenant_id = $1
-		AND order_id::text = $2 AND money_status = 'refund_pending'`, tid, orderID)
+		AND order_id = koko_uuid($2) AND money_status = 'refund_pending'`, tid, orderID)
 	return err
 }
 

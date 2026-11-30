@@ -205,7 +205,7 @@ func (s *step) rateCustomer() error {
 		return err
 	}
 	o.DeliverySuccessRate, o.CustomerTier = r.RateOr(100), r.Tier
-	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET customer_tier = $3, delivery_success_rate = $4 WHERE tenant_id = $1 AND id::text = $2`,
+	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET customer_tier = $3, delivery_success_rate = $4 WHERE tenant_id = $1 AND id = koko_uuid($2)`,
 		s.tid, o.ID, r.Tier, o.DeliverySuccessRate); err != nil {
 		return err
 	}
