@@ -60,10 +60,10 @@ func TestDomainLifecycle(t *testing.T) {
 		t.Fatalf("another store took the domain: %v", err)
 	}
 
-	res := fakeResolver{"kokoorders.online": {"203.0.113.7"}}
+	res := fakeResolver{"cocoorders.com": {"203.0.113.7"}}
 	issuer := &fakeIssuer{}
 	dir := t.TempDir()
-	w := NewWorker(s, res, issuer, "kokoorders.online", dir, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	w := NewWorker(s, res, issuer, "cocoorders.com", dir, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	run := func() row {
 		t.Helper()
 		// Make this domain due now, whatever other tests left in the table.

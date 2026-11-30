@@ -7,12 +7,17 @@ Server details and deploy commands: `10_SERVER_ACCESS.md`. History of how the ba
 
 ## 1. What is live now
 
+Domain (owner, 2026-11-30): koko is on `cocoorders.com` only (registered at LCN, DNS on Cloudflare,
+records DNS only). `kokoorders.online` is dropped with no redirects. The API reads `BASE_DOMAIN`
+(default `cocoorders.com`) and builds the store host, dashboard address, pay links and sender from it;
+migration `0046` moved the saved store links.
+
 | Address | What it serves | Built from |
 | --- | --- | --- |
-| `https://dashboard.kokoorders.online` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
-| `https://kokoorders.online/` | Intro site (and `/privacy`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
-| `https://kokoorders.online/store/<slug>/` | The platform store, one build for every merchant | `apps/storefront` |
-| `https://kokoorders.online/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
+| `https://dashboard.cocoorders.com` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
+| `https://cocoorders.com/` | Intro site (and `/privacy`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
+| `https://cocoorders.com/store/<slug>/` | The platform store, one build for every merchant | `apps/storefront` |
+| `https://cocoorders.com/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching), `koko-done`
@@ -263,12 +268,12 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 ### 3.6 Settings (`src/components/settings/`, data in `src/lib/settings-store.ts`)
 
 Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only):
-- Store (`StoreSettings`): store link (set at sign-up, `kokoorders.online/store/<slug>`), storefront
+- Store (`StoreSettings`): store link (set at sign-up, `cocoorders.com/store/<slug>`), storefront
   on/off, store info, policies, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
 - Store style (`StoreDesignOffer`): a free design offer for paid plans; disabled because every store
   is on the free plan (`IS_FREE_PLAN`).
 - Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain
-  (and whether www opens too); the screen shows the DNS record to add (CNAME to kokoorders.online for
+  (and whether www opens too); the screen shows the DNS record to add (CNAME to cocoorders.com for
   a sub domain, A to the server's addresses for a bare domain) and the live status (waiting for DNS,
   issuing, working, not yet). koko-worker checks the DNS every few minutes, gets a free Let's Encrypt
   certificate by itself (HTTP check answered by any API server from `acme_challenges`), keeps it in
@@ -353,7 +358,7 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 - The home sections (hero, marquees, partners, gallery) are still fixed BigBoyz design content.
   The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is
   koko's own fixed template in Liquid, made from this home, rendered by the themes core.
-- `apps/landing-site`: koko's intro site at `kokoorders.online/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only koko's content: features koko has today, plans "announced soon", sign-up and login on dashboard.kokoorders.online, a contact section (WhatsApp, the owner's email). The name is written «كوكو أوردرز» and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Vodafone only, never bold, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html` and `web/privacy.html`, which nginx serves at `/` and `/privacy`, so nginx was not changed; fonts come from the live store release. Run locally with the `landing-site` launch entry (port 3001).
+- `apps/landing-site`: koko's intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only koko's content: features koko has today, plans "announced soon", sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp, the owner's email). The name is written «كوكو أوردرز» and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Vodafone only, never bold, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html` and `web/privacy.html`, which nginx serves at `/` and `/privacy`, so nginx was not changed; fonts come from the live store release. Run locally with the `landing-site` launch entry (port 3001).
 - Fonts: Vodafone everywhere (dashboard, store, intro page, sign-up email), licence confirmed by the
   owner; font files stay out of git and the deploy scripts upload them.
 
@@ -392,11 +397,11 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 - Custom domains (built 2026-11-28; tried by the owner with a real domain on 2026-11-30: it opens and the old link moves).
   Once the domain works, the dashboard shows it as the store link (Settings > المتجر, campaign links, the Meta domain
   check) through `storeAddress` in `lib/api/domain-api.ts`; the koko link stays the store's id for feeds.
-  Old addresses move (2026-11-29): once a domain is active, every `kokoorders.online/store/<slug>/...` page answers a
+  Old addresses move (2026-11-29): once a domain is active, every `cocoorders.com/store/<slug>/...` page answers a
   permanent 301 to the same page on the domain (`internal/domains/gate.go`, nginx `@store_page`), so a store keeps its
   Google ranking when it moves.
 - Store SEO (2026-11-29): robots.txt and sitemap.xml for every store on its own domain and at
-  `kokoorders.online/store/<slug>/sitemap.xml`, with a sitemap index at `kokoorders.online/sitemap.xml`
+  `cocoorders.com/store/<slug>/sitemap.xml`, with a sitemap index at `cocoorders.com/sitemap.xml`
   (`internal/seo`, published categories and products only; cart, checkout and tracking kept out). Each
   product has "الظهور في جوجل" (`ProductSeoStep`: title, description, a preview of the result). Every
   store page sets its description, canonical address, link preview tags and structured data (Product

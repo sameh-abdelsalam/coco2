@@ -12,8 +12,8 @@ func TestRobots(t *testing.T) {
 			t.Errorf("store robots missing %q:\n%s", want, got)
 		}
 	}
-	got = PlatformRobots("kokoorders.online")
-	for _, want := range []string{"Allow: /store/", "Disallow: /store/*/cart", "Disallow: /api/", "Sitemap: https://kokoorders.online/sitemap.xml"} {
+	got = PlatformRobots("cocoorders.com")
+	for _, want := range []string{"Allow: /store/", "Disallow: /store/*/cart", "Disallow: /api/", "Sitemap: https://cocoorders.com/sitemap.xml"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("platform robots missing %q:\n%s", want, got)
 		}

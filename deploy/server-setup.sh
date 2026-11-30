@@ -26,7 +26,7 @@ DATABASE_URL=postgres://koko:$DBPASS@127.0.0.1:5432/koko?sslmode=disable
 REDIS_URL=redis://:$REDISPASS@127.0.0.1:6379/0
 SMTP_HOST=127.0.0.1
 SMTP_PORT=25
-MAIL_FROM=no-reply@kokoorders.online
+MAIL_FROM=no-reply@cocoorders.com
 MAIL_FROM_NAME=koko
 EOF
   chown root:koko "$ENV"; chmod 640 "$ENV"
@@ -184,17 +184,17 @@ EOF
 cat > /etc/nginx/sites-available/koko <<'EOF'
 server {
     listen 80; listen [::]:80;
-    server_name kokoorders.online www.kokoorders.online dashboard.kokoorders.online;
+    server_name cocoorders.com www.cocoorders.com dashboard.cocoorders.com;
     location /.well-known/acme-challenge/ { root /var/www/html; }
     location / { return 301 https://$host$request_uri; }
 }
-# Central API (storefronts and integrations use kokoorders.online/api/), koko's intro page at /,
+# Central API (storefronts and integrations use cocoorders.com/api/), koko's intro page at /,
 # and the one platform store for every merchant at /store/<slug>/ (deploy/deploy-storefront.sh).
 server {
     listen 443 ssl; listen [::]:443 ssl; http2 on;
-    server_name kokoorders.online www.kokoorders.online;
-    ssl_certificate /etc/letsencrypt/live/kokoorders.online/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/kokoorders.online/privkey.pem;
+    server_name cocoorders.com www.cocoorders.com;
+    ssl_certificate /etc/letsencrypt/live/cocoorders.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/cocoorders.com/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     include /etc/nginx/snippets/koko-headers.conf;
     include /etc/nginx/snippets/koko-api.conf;
@@ -226,9 +226,9 @@ server {
 # Merchant dashboard (static Vite build) + the same API
 server {
     listen 443 ssl; listen [::]:443 ssl; http2 on;
-    server_name dashboard.kokoorders.online;
-    ssl_certificate /etc/letsencrypt/live/dashboard.kokoorders.online/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/dashboard.kokoorders.online/privkey.pem;
+    server_name dashboard.cocoorders.com;
+    ssl_certificate /etc/letsencrypt/live/dashboard.cocoorders.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/dashboard.cocoorders.com/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     include /etc/nginx/snippets/koko-headers.conf;
     include /etc/nginx/snippets/koko-api.conf;

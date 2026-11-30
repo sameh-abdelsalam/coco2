@@ -45,11 +45,18 @@ type Store interface {
 
 // PGStore implements Store on PostgreSQL with tenant RLS.
 type PGStore struct {
-	pool *pgxpool.Pool
+	pool      *pgxpool.Pool
+	storeHost string // a new store's link is <storeHost>/store/<slug>
 }
 
 func NewPGStore(pool *pgxpool.Pool) *PGStore {
 	return &PGStore{pool: pool}
+}
+
+// WithStoreHost sets the host every store opens on (config StoreHost).
+func (s *PGStore) WithStoreHost(host string) *PGStore {
+	s.storeHost = host
+	return s
 }
 
 func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSlug, ownerName, email, passwordHash string) (User, error) {
@@ -89,7 +96,7 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 		return User{}, err
 	}
 
-	storeJSON := fmt.Sprintf(`{"active":true,"name":%q,"link":"kokoorders.online/store/%s"}`, storeName, storeSlug)
+	storeJSON := fmt.Sprintf(`{"active":true,"name":%q,"link":"%s/store/%s"}`, storeName, s.storeHost, storeSlug)
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO store_settings (tenant_id, store) VALUES ($1, $2::jsonb)`,
 		tenantID, storeJSON,

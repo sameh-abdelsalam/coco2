@@ -34,7 +34,7 @@ func TestMCP(t *testing.T) {
 	}
 	designs := themes.NewDesigns(pool)
 	r := chi.NewRouter()
-	NewServer(NewTokens(pool), designs, catalog.NewPGStore(pool), "kokoorders.online").Routes(r)
+	NewServer(NewTokens(pool), designs, catalog.NewPGStore(pool), "cocoorders.com").Routes(r)
 	srv := httptest.NewServer(r)
 	defer srv.Close()
 

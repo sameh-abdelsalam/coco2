@@ -7,7 +7,7 @@ import { createLink, deleteLink, loadLinks, shortLinkUrl, type ShortLink } from 
 
 /**
  * Short campaign links with their click counts: the link built above becomes
- * kokoorders.online/api/v1/go/<code>, which opens it and counts every click.
+ * cocoorders.com/api/v1/go/<code>, which opens it and counts every click.
  */
 export const ShortLinks: React.FC<{ name: string; url: string; platform: string }> = ({ name, url, platform }) => {
   const [links, setLinks] = useState<ShortLink[]>([]);

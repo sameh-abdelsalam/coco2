@@ -125,7 +125,7 @@ func (h *Handler) ping(w http.ResponseWriter, r *http.Request) {
 }
 
 // LookupRoute serves GET /stores/{slug} (no key, no login): the platform store at
-// kokoorders.online/store/<slug> reads the store's name and public key from its link name, then
+// cocoorders.com/store/<slug> reads the store's name and public key from its link name, then
 // calls the storefront routes with that key. Limited per visitor address so names are not crawled.
 func (h *Handler) LookupRoute(r chi.Router, limiter ratelimit.Limiter) {
 	lookup := func(find func(r *http.Request) (PublicStore, error)) http.HandlerFunc {

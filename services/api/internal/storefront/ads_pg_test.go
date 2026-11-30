@@ -147,11 +147,11 @@ func TestAdTracking(t *testing.T) {
 		t.Fatalf("performance: %+v %v", perf, err)
 	}
 
-	feed, err := svc.Feed(ctx, tid, "متجر", "https://kokoorders.online/store/ad-"+suffix)
+	feed, err := svc.Feed(ctx, tid, "متجر", "https://cocoorders.com/store/ad-"+suffix)
 	if err != nil || !strings.Contains(string(feed), "ساعة "+suffix) || !strings.Contains(string(feed), "300.00 EGP") {
 		t.Fatalf("feed: %s %v", feed, err)
 	}
-	link, err := store.CreateLink(ctx, tid, "عيد", "https://kokoorders.online/store/ad-"+suffix+"?utm_source=facebook", "meta")
+	link, err := store.CreateLink(ctx, tid, "عيد", "https://cocoorders.com/store/ad-"+suffix+"?utm_source=facebook", "meta")
 	if err != nil {
 		t.Fatal(err)
 	}

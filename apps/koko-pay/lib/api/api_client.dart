@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 /// The koko API (services/api), the same one the dashboard uses. Change it with
 /// `--dart-define=KOKO_API=http://10.0.2.2:8080/api/v1` for a local API on the Android emulator.
-const apiBase = String.fromEnvironment('KOKO_API', defaultValue: 'https://dashboard.kokoorders.online/api/v1');
+const apiBase = String.fromEnvironment('KOKO_API', defaultValue: 'https://dashboard.cocoorders.com/api/v1');
 
 /// An error the API answered with ({error, code, fields}); [message] is already Arabic.
 class ApiError implements Exception {

@@ -74,7 +74,7 @@ func TestCartRecovery(t *testing.T) {
 	}
 	sweep := func(at time.Time) {
 		t.Helper()
-		if err := svc.sweepTenant(ctx, tid, "https://kokoorders.online/store/rc-"+suffix, at); err != nil {
+		if err := svc.sweepTenant(ctx, tid, "https://cocoorders.com/store/rc-"+suffix, at); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -117,7 +117,7 @@ func TestCartRecovery(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(text, "سارة") || !strings.Contains(text, "https://kokoorders.online/store/rc-"+suffix+"?cart=") || phone != "201012345678" {
+	if !strings.Contains(text, "سارة") || !strings.Contains(text, "https://cocoorders.com/store/rc-"+suffix+"?cart=") || phone != "201012345678" {
 		t.Fatalf("first message %q to %q", text, phone)
 	}
 

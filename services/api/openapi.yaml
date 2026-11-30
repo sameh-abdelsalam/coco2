@@ -9,7 +9,7 @@ info:
     The developer guide is docs/15_DEVELOPER_GUIDE.md. Every route below is checked against the
     code by `TestOpenAPICoversStorefrontRoutes`, so this file never misses one.
 servers:
-  - url: https://kokoorders.online/api/v1
+  - url: https://cocoorders.com/api/v1
 security:
   - storeKey: []
 components:

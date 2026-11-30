@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** The koko API address, for example https://kokoorders.online/api/v1 (default /api/v1). */
+  /** The koko API address, for example https://cocoorders.com/api/v1 (default /api/v1). */
   readonly VITE_KOKO_API_URL?: string;
   /** The store's public key (pk_live_...) from Settings > ربط المتجر in the koko dashboard. */
   readonly VITE_KOKO_STORE_KEY?: string;

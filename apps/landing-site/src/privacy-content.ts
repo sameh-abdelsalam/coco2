@@ -12,7 +12,7 @@ export const privacyAr: Policy = {
   title: "سياسة الخصوصية",
   updated: "آخر تحديث: 28 نوفمبر 2026",
   intro: [
-    "كوكو أوردرز منصة على kokoorders.online تتيح للتجار في مصر فتح متجر إلكتروني وإدارة الطلبات والتأكيد والتحويلات والشحن والمرتجعات. تشمل المنصة موقعها، ولوحة تحكم التاجر، ومتاجر التجار، وتطبيق koko Pay على Android.",
+    "كوكو أوردرز منصة على cocoorders.com تتيح للتجار في مصر فتح متجر إلكتروني وإدارة الطلبات والتأكيد والتحويلات والشحن والمرتجعات. تشمل المنصة موقعها، ولوحة تحكم التاجر، ومتاجر التجار، وتطبيق koko Pay على Android.",
     "توضح هذه السياسة البيانات التي تتعامل معها المنصة، وسبب ذلك، ومع من تُشارك، وكيف تُحمى، وما حقوق كل شخص في بياناته. تتعامل المنصة مع بيانات عملاء كل متجر نيابة عن التاجر صاحب المتجر، ولا تستخدمها لأي غرض آخر.",
   ],
   sections: [
@@ -97,7 +97,7 @@ export const privacyEn: Policy = {
   title: "Privacy Policy",
   updated: "Last updated: November 28, 2026",
   intro: [
-    "Koko Orders (كوكو أوردرز) is a platform at kokoorders.online that lets merchants in Egypt open an online store and manage orders, confirmation, wallet transfers, shipping and returns. It includes this website, the merchant dashboard, the merchants' stores and the koko Pay Android app.",
+    "Koko Orders (كوكو أوردرز) is a platform at cocoorders.com that lets merchants in Egypt open an online store and manage orders, confirmation, wallet transfers, shipping and returns. It includes this website, the merchant dashboard, the merchants' stores and the koko Pay Android app.",
     "This policy explains what data the platform handles, why, who it is shared with, how it is protected, and the rights of each person. The platform handles each store's customer data on behalf of the merchant who owns the store and for no other purpose.",
   ],
   sections: [

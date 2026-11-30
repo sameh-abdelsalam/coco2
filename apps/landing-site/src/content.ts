@@ -18,11 +18,11 @@ import {
 import { SiWhatsapp } from "react-icons/si";
 
 export const LINKS = {
-  login: "https://dashboard.kokoorders.online/",
-  signup: "https://dashboard.kokoorders.online/?signup=1",
+  login: "https://dashboard.cocoorders.com/",
+  signup: "https://dashboard.cocoorders.com/?signup=1",
   whatsapp: "https://wa.me/201023160657",
   email: "sameh.abdelsalam.2002@gmail.com",
-  site: "kokoorders.online",
+  site: "cocoorders.com",
 };
 
 export type Feature = {
@@ -59,7 +59,7 @@ export const features: Feature[] = [
     icon: Store,
     title: "متجر جاهز باسمك",
     description:
-      "متجر كامل على رابط kokoorders.online/store/اسم-متجرك بمنتجاتك وأقسامك وأسعارك وأكواد الخصم.",
+      "متجر كامل على رابط cocoorders.com/store/اسم-متجرك بمنتجاتك وأقسامك وأسعارك وأكواد الخصم.",
   },
   {
     icon: SiWhatsapp,

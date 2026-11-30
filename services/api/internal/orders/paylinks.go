@@ -22,7 +22,7 @@ import (
 // the wallet numbers and the time left, takes the transaction number, and turns to "paid" once the
 // koko Pay app on the merchant's phone reads the receipt and the API matches it.
 
-// payBaseURL is where the page is served (PAY_URL, for example https://kokoorders.online/pay/).
+// payBaseURL is where the page is served (PAY_URL, for example https://cocoorders.com/pay/).
 var payBaseURL = ""
 
 // SetPayURL sets the payment page address used in the links (empty: no links are sent).

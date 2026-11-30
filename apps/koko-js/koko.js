@@ -1,7 +1,7 @@
 /*!
  * koko.js: connect any website to a koko store with one line (storefront plan S6, 2026-11-29).
  *
- *   <script src="https://kokoorders.online/store/koko.js" data-key="pk_live_..." async></script>
+ *   <script src="https://cocoorders.com/store/koko.js" data-key="pk_live_..." async></script>
  *
  * It records where the visit came from (campaign fields and ad click ids, kept 30 days), sends the
  * store's events to koko (which forwards them from the server to the ad platforms), and offers the
@@ -20,7 +20,7 @@
 
   var script = document.currentScript || document.querySelector('script[data-key][src*="koko"]');
   var KEY = (script && script.getAttribute('data-key')) || '';
-  var API = ((script && script.getAttribute('data-api')) || 'https://kokoorders.online/api/v1').replace(/\/$/, '');
+  var API = ((script && script.getAttribute('data-api')) || 'https://cocoorders.com/api/v1').replace(/\/$/, '');
   var KEEP_DAYS = 30;
   var STORE = 'koko:' + KEY.slice(-8);
   var PARAMS = [['source', 'utm_source'], ['medium', 'utm_medium'], ['campaign', 'utm_campaign'], ['content', 'utm_content'],

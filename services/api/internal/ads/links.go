@@ -20,7 +20,7 @@ var (
 	ErrNotReady = errors.New("platform not ready")
 )
 
-// Link is a short campaign link: kokoorders.online/api/v1/go/<code> opens URL (the store with the
+// Link is a short campaign link: cocoorders.com/api/v1/go/<code> opens URL (the store with the
 // campaign fields) and counts the click.
 type Link struct {
 	ID          string     `json:"id"`

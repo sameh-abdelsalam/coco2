@@ -43,8 +43,8 @@ Node.js or PHP on it: everything is built on the developer machine and uploaded.
 | PostgreSQL 18 | Database `koko`, role `koko` (password, localhost only); extensions `pg_stat_statements`, `pgcrypto`, `citext`; tuning in `/etc/postgresql/18/main/conf.d/10-koko.conf` |
 | Redis 8 | `/etc/redis/koko.conf`: localhost only, password, 1 GB, `noeviction`, append-only |
 | nginx site `koko` | See below; shared pieces in `/etc/nginx/snippets/koko-api.conf` and `koko-headers.conf` |
-| Certificates | Certbot for `kokoorders.online` (with www) and `dashboard.kokoorders.online`, renewed automatically |
-| Email | Postfix (local only) with OpenDKIM for `kokoorders.online` (selector `mail`); sends the sign-up code |
+| Certificates | Certbot for `cocoorders.com` (with www) and `dashboard.cocoorders.com`, renewed automatically |
+| Email | Postfix (local only) with OpenDKIM for `cocoorders.com` (selector `mail`); sends the sign-up code |
 | Protection | ufw (SSH, 80, 443), fail2ban, SSH key only with root login off, automatic security updates, sysstat |
 
 Service user `koko` (no login); binaries owned by `deploy`; data in `/var/lib/koko`, logs in
@@ -61,11 +61,11 @@ names: `APP_ENV`, `APP_ADDR`, `APP_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_H
 - On both hosts: `/api/` to the API (30 requests a second per address with bursts, 20 MB uploads),
   `/api/v1/events` the live stream (no buffering, 1 hour), `/healthz`, and `/pay/` the customer
   payment page.
-- `kokoorders.online`: root `/var/www/koko/web`. `/` (`web/index.html`) and `/privacy` (`web/privacy.html`, linked from
+- `cocoorders.com`: root `/var/www/koko/web`. `/` (`web/index.html`) and `/privacy` (`web/privacy.html`, linked from
   Google's OAuth branding for the backup app) are both the built page of the intro site `apps/landing-site`, whose files
   are under `/store/_intro/`; `/store/` the platform store
   (any path falls back to `/store/index.html`), `/store/assets/` cached a year, anything else 404.
-- `dashboard.kokoorders.online`: root `/var/www/koko/dashboard`, assets cached a year, `index.html`
+- `dashboard.cocoorders.com`: root `/var/www/koko/dashboard`, assets cached a year, `index.html`
   never cached.
 - Site `koko-domains` (applied 2026-11-28): the default server for any other host, so stores on their
   own domains. Port 80 sends `/.well-known/acme-challenge/` to the API and the rest to https; port 443
@@ -129,7 +129,7 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
   OAuth client (Desktop app), scope `drive.file`, rclone remotes `koko-gdrive` and `koko-offsite`
   (crypt; its password is only with the owner, and without it the Drive copies cannot be opened).
   The config is `/root/.config/rclone/rclone.conf` on the server. The OAuth app is In production
-  since 2026-11-27 (branding: kokoorders.online, privacy policy /privacy), so the sign-in no longer
+  since 2026-11-27 (branding: cocoorders.com, privacy policy /privacy), so the sign-in no longer
   ends after 7 days. Before that, while the OAuth app was in
   Testing mode Google ends the Drive sign-in every 7 days; the monitor then emails that no copy
   reached Drive for 26 hours, and `rclone config reconnect koko-gdrive:` on the owner's PC plus a

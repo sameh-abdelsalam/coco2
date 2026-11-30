@@ -1,5 +1,5 @@
 // Package seo serves what search engines read about the stores (owner, 2026-11-29): robots.txt
-// and sitemap.xml for every store, on its own domain and at kokoorders.online/store/<slug>/, and a
+// and sitemap.xml for every store, on its own domain and at cocoorders.com/store/<slug>/, and a
 // sitemap index of the platform's stores. The page titles, descriptions and structured data are
 // set by the store itself (apps/storefront/src/koko/seo.ts).
 package seo
@@ -47,7 +47,7 @@ func (h *Handler) Routes(r chi.Router) {
 var private = []string{"/cart", "/checkout", "/order"}
 
 // Robots is a store's robots.txt; base is the store's address ("https://hala.com" or
-// "https://kokoorders.online/store/hala").
+// "https://cocoorders.com/store/hala").
 func Robots(base, pathPrefix string) string {
 	var b strings.Builder
 	b.WriteString("User-agent: *\nAllow: /\n")
@@ -58,7 +58,7 @@ func Robots(base, pathPrefix string) string {
 	return b.String()
 }
 
-// PlatformRobots is the robots.txt of kokoorders.online: the stores are open, the rest is not.
+// PlatformRobots is the robots.txt of cocoorders.com: the stores are open, the rest is not.
 func PlatformRobots(host string) string {
 	var b strings.Builder
 	b.WriteString("User-agent: *\nAllow: /$\nAllow: /store/\n")
@@ -208,7 +208,7 @@ func (h *Handler) storeSitemap(w http.ResponseWriter, r *http.Request, tid uuid.
 	writeXML(w, urlSet{NS: sitemapNS, URLs: urls})
 }
 
-// platformIndex lists the sitemap of every active store still at kokoorders.online/store/<slug>/.
+// platformIndex lists the sitemap of every active store still at cocoorders.com/store/<slug>/.
 func (h *Handler) platformIndex(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.pool.Query(r.Context(), `SELECT t.slug FROM tenants t WHERE t.status = 'active' AND t.slug <> ''
 		AND NOT EXISTS (SELECT 1 FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active') ORDER BY t.slug LIMIT 49000`)

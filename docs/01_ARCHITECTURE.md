@@ -65,7 +65,7 @@ One server runs every part as its own service, so each can move to its own serve
 
 | Target in the diagram | Built today |
 | --- | --- |
-| Storefronts on the Storefront API | One platform store (`apps/storefront`) for every merchant at `kokoorders.online/store/<slug>`; any other site connects with store keys (`X-Store-Key`, allowed addresses) |
+| Storefronts on the Storefront API | One platform store (`apps/storefront`) for every merchant at `cocoorders.com/store/<slug>`; any other site connects with store keys (`X-Store-Key`, allowed addresses) |
 | Cloudflare edge | Not in front yet; nginx serves everything. Product images are in Cloudflare R2 |
 | API gateway (Go) | `koko-api` with chi, behind nginx (rate limits, uploads, SSE) |
 | Storefront, admin and ledger services | Packages in one Go binary with clear boundaries (`services/api/internal/*`); the money ledger is per order, in piasters |
@@ -112,7 +112,7 @@ The components in the ADRs below (Redis, queues, the real-time engine, the ledge
 * **Justification:** Merchants have complete creative freedom (3D Canvas, WebGL, custom video feeds). High traffic on one store (e.g. Black Friday) has zero blast radius on other merchants.
 * **Update 2026-11-25 (owner):** koko is both the system and the store. There are no ready-made or automatic themes: each merchant's store style is made by hand by the koko team on request, on top of the central API. Store orders carry the ad source automatically from the store's tracking. This replaces the starter-store note below.
 * **Update 2026-11-26 (owner):** koko's main store is the owner's store in `apps/storefront`. Ready-made themes return: the 144 themes in `themes-bundle/` were bought with permission and become koko store themes, each one a design on top of the same storefront API (a merchant picks a theme; hand-made designs stay available on request).
-* **Now (2026-11-27):** every merchant's store is the one platform store at `kokoorders.online/store/<slug>` (replaces the 2026-11-24 "starter store" note). Merchants will shape it through themes they can fully edit (Liquid), and any own site connects with store keys. Plan: `plans/handoffs/PLAN_storefront_2026-11-26.md`.
+* **Now (2026-11-27):** every merchant's store is the one platform store at `cocoorders.com/store/<slug>` (replaces the 2026-11-24 "starter store" note). Merchants will shape it through themes they can fully edit (Liquid), and any own site connects with store keys. Plan: `plans/handoffs/PLAN_storefront_2026-11-26.md`.
 
 ### ADR-006: WhatsApp service (Koko Done)
 * **Status:** confirmed by the owner (2026-11-25).

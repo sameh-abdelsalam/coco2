@@ -18,7 +18,7 @@ up systemctl is-active --quiet koko-worker || problems+=("خدمة المهام 
 up curl -fs -m 10 -o /dev/null http://127.0.0.1:8090/healthz || problems+=("خدمة واتساب لا تستجيب (koko-done)")
 systemctl is-active --quiet postgresql@18-main || problems+=("قاعدة البيانات متوقفة (PostgreSQL)")
 systemctl is-active --quiet redis-server || problems+=("Redis متوقف")
-curl -fs -m 15 -o /dev/null https://kokoorders.online/ || problems+=("الموقع لا يفتح من الخارج (kokoorders.online)")
+curl -fs -m 15 -o /dev/null https://cocoorders.com/ || problems+=("الموقع لا يفتح من الخارج (cocoorders.com)")
 disk=$(df --output=pcent / | tail -1 | tr -dc 0-9)
 [ "$disk" -lt 85 ] || problems+=("مساحة القرص ممتلئة بنسبة $disk%")
 [ "$(age /var/backups/koko/LAST_OK)" -lt 93600 ] || problems+=("لم تنجح نسخة احتياطية منذ أكثر من 26 ساعة")
@@ -30,7 +30,7 @@ fi
 
 send() {
   printf 'To: %s\nFrom: koko <%s>\nSubject: %s\nContent-Type: text/plain; charset=UTF-8\n\n%s\n' \
-    "$ALERT_EMAIL" "${MAIL_FROM:-alerts@kokoorders.online}" "$1" "$2" | /usr/sbin/sendmail -t
+    "$ALERT_EMAIL" "${MAIL_FROM:-alerts@cocoorders.com}" "$1" "$2" | /usr/sbin/sendmail -t
 }
 
 body=$(printf '%s\n' "${problems[@]:-}")

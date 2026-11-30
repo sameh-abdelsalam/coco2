@@ -6,7 +6,7 @@
 
 ## 1. Business Vision & Platform Scope
 
-**koko** is a multi-tenant e-commerce platform for Egyptian merchants (`ج.م` / EGP). Every merchant gets a store at `kokoorders.online/store/<slug>` on the central Storefront API (themes the merchant can edit are planned; hand-made designs on request), can connect their own site with store keys, and a unified Merchant Admin Dashboard managing:
+**koko** is a multi-tenant e-commerce platform for Egyptian merchants (`ج.م` / EGP). Every merchant gets a store at `cocoorders.com/store/<slug>` on the central Storefront API (themes the merchant can edit are planned; hand-made designs on request), can connect their own site with store keys, and a unified Merchant Admin Dashboard managing:
 - Orders and the full order lifecycle engine (confirmation, preparation, shipping, delivery, refusal, return, exchange, lost/damaged shipments).
 - Immutable financial money ledger per order, wallet transfer matching, COD collections, and shipping company accounting.
 - Automatic WhatsApp confirmation and transfer reminders via **Koko Done** (`services/koko-done`).

@@ -28,7 +28,7 @@ client in any language from it).
 ### أسهل طريقة: سطر واحد
 
 ```html
-<script src="https://kokoorders.online/store/koko.js" data-key="pk_live_..." async></script>
+<script src="https://cocoorders.com/store/koko.js" data-key="pk_live_..." async></script>
 ```
 
 يسجل مصدر الزيارة (حملات الإعلانات وأرقام النقر)، ويرسل أحداث المتجر لمنصات الإعلانات من خادم
@@ -96,7 +96,7 @@ Send the key in the `X-Store-Key` header.
 ### The easiest way: one line
 
 ```html
-<script src="https://kokoorders.online/store/koko.js" data-key="pk_live_..." async></script>
+<script src="https://cocoorders.com/store/koko.js" data-key="pk_live_..." async></script>
 ```
 
 It records where the visit came from (campaign fields and ad click ids), sends the store's events
@@ -107,7 +107,7 @@ for the three calls).
 
 ```bash
 KEY=pk_live_...
-API=https://kokoorders.online/api/v1/storefront
+API=https://cocoorders.com/api/v1/storefront
 curl -s -H "X-Store-Key: $KEY" $API/config
 curl -s -H "X-Store-Key: $KEY" "$API/products?limit=30"
 CART=$(curl -s -H "X-Store-Key: $KEY" -H 'Content-Type: application/json' \
@@ -120,7 +120,7 @@ curl -s -H "X-Store-Key: $KEY" -H 'Content-Type: application/json' \
 
 ```js
 const api = (path, body, method = body ? 'POST' : 'GET') =>
-  fetch(`https://kokoorders.online/api/v1/storefront${path}`, {
+  fetch(`https://cocoorders.com/api/v1/storefront${path}`, {
     method,
     headers: { 'X-Store-Key': KEY, ...(body && { 'Content-Type': 'application/json' }) },
     body: body && JSON.stringify(body),
@@ -129,7 +129,7 @@ const api = (path, body, method = body ? 'POST' : 'GET') =>
 
 ```php
 function koko($method, $path, $body = null) {
-  $ch = curl_init("https://kokoorders.online/api/v1/storefront$path");
+  $ch = curl_init("https://cocoorders.com/api/v1/storefront$path");
   curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => ['X-Store-Key: ' . getenv('KOKO_SECRET_KEY'), 'Content-Type: application/json'],
     CURLOPT_POSTFIELDS => $body ? json_encode($body) : null]);

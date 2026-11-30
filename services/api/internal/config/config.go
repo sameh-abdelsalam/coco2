@@ -23,6 +23,9 @@ type Config struct {
 	WAAddr      string
 	WAToken     string
 	JWTTTL      time.Duration
+	// BaseDomain is koko's own domain (BASE_DOMAIN): the intro page and every store at its root,
+	// the dashboard at dashboard.<domain>. The addresses below default from it.
+	BaseDomain string
 	// PublicURL is the dashboard's public address (fonts used by emails).
 	PublicURL string
 	// PayURL is where customers open their payment page (orders.SetPayURL).
@@ -57,7 +60,9 @@ func (c ImagesConfig) Ready() bool {
 
 // Load reads configuration from environment variables and validates required values.
 func Load() (Config, error) {
+	base := strings.ToLower(envOr("BASE_DOMAIN", "cocoorders.com"))
 	cfg := Config{
+		BaseDomain:    base,
 		AppEnv:        envOr("APP_ENV", "development"),
 		AppAddr:       envOr("APP_ADDR", "127.0.0.1:8080"),
 		AppSecret:     os.Getenv("APP_SECRET"),
@@ -65,14 +70,14 @@ func Load() (Config, error) {
 		RedisURL:      os.Getenv("REDIS_URL"),
 		SMTPHost:      envOr("SMTP_HOST", "127.0.0.1"),
 		SMTPPort:      envInt("SMTP_PORT", 25),
-		MailFrom:      envOr("MAIL_FROM", "no-reply@kokoorders.online"),
+		MailFrom:      envOr("MAIL_FROM", "no-reply@"+base),
 		MailName:      envOr("MAIL_FROM_NAME", "koko"),
 		WAAddr:        envOr("WA_ADDR", "127.0.0.1:8090"),
 		WAToken:       os.Getenv("WA_TOKEN"),
 		JWTTTL:        envDuration("JWT_TTL", 30*24*time.Hour),
-		PublicURL:     envOr("PUBLIC_URL", "https://dashboard.kokoorders.online"),
-		PayURL:        envOr("PAY_URL", "https://kokoorders.online/pay/"),
-		StoreHost:     strings.ToLower(envOr("STORE_HOST", "kokoorders.online")),
+		PublicURL:     envOr("PUBLIC_URL", "https://dashboard."+base),
+		PayURL:        envOr("PAY_URL", "https://"+base+"/pay/"),
+		StoreHost:     strings.ToLower(envOr("STORE_HOST", base)),
 		CertDir:       envOr("CERT_DIR", "/var/lib/koko/certs"),
 		ACMEDirectory: envOr("ACME_DIRECTORY", ""),
 		ACMEEmail:     envOr("ACME_EMAIL", ""),

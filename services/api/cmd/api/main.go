@@ -96,7 +96,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	authStore := auth.NewPGStore(pool)
+	authStore := auth.NewPGStore(pool).WithStoreHost(cfg.StoreHost)
 	limiter := ratelimit.NewRedisLimiter(rdb)
 	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
 	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), cfg.PublicURL)
@@ -233,7 +233,7 @@ func main() {
 		carriersHandler.PublicRoutes(r) // status pushes from shipping companies (secret per store)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
-		// The platform store opens a store from its link name (kokoorders.online/store/<slug>).
+		// The platform store opens a store from its link name (<StoreHost>/store/<slug>).
 		storeKeysHandler.LookupRoute(r, limiter)
 
 		// The stores' door: recognized by X-Store-Key, browsers only from the store's addresses.

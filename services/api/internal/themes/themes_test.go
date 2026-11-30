@@ -10,7 +10,7 @@ import (
 
 func samplePage() Page {
 	return Page{
-		Store: Store{Name: "متجر النور", Slug: "noor", URL: "https://kokoorders.online/store/noor"},
+		Store: Store{Name: "متجر النور", Slug: "noor", URL: "https://cocoorders.com/store/noor"},
 		Products: []Product{
 			{ID: "p1", Name: `قميص <b>كتان</b>`, Category: "رجالي", Image: "https://cdn/x.jpg", HasVariants: true,
 				Variants: []Variant{{ID: "v1", Name: "M", Price: 450, CompareAt: 600, Availability: "in_stock"}, {ID: "v2", Name: "L", Price: 450, Availability: "sold_out"}}},

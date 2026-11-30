@@ -68,7 +68,7 @@ type Caller struct {
 
 type Store struct {
 	pool *pgxpool.Pool
-	// platformHosts serve every store (kokoorders.online/store/<slug>), so their browser calls are
+	// platformHosts serve every store (cocoorders.com/store/<slug>), so their browser calls are
 	// accepted for any store, on top of the store's own addresses.
 	platformHosts []string
 }

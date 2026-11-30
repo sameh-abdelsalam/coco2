@@ -13,29 +13,29 @@ func TestNormalize(t *testing.T) {
 		"www.example.com.":              "www.example.com",
 	}
 	for in, want := range ok {
-		if got, err := Normalize(in, "kokoorders.online"); err != nil || got != want {
+		if got, err := Normalize(in, "cocoorders.com"); err != nil || got != want {
 			t.Errorf("Normalize(%q) = %q, %v; want %q", in, got, err, want)
 		}
 	}
 	for _, in := range []string{"", "localhost", "1.2.3.4", "shop", "bad_name.com", "-a.com", "example.123"} {
-		if _, err := Normalize(in, "kokoorders.online"); err != ErrInvalid {
+		if _, err := Normalize(in, "cocoorders.com"); err != ErrInvalid {
 			t.Errorf("Normalize(%q) = %v, want ErrInvalid", in, err)
 		}
 	}
-	for _, in := range []string{"kokoorders.online", "store.kokoorders.online"} {
-		if _, err := Normalize(in, "kokoorders.online"); err != ErrPlatform {
+	for _, in := range []string{"cocoorders.com", "store.cocoorders.com"} {
+		if _, err := Normalize(in, "cocoorders.com"); err != ErrPlatform {
 			t.Errorf("Normalize(%q) = %v, want ErrPlatform", in, err)
 		}
 	}
 }
 
 func TestRecords(t *testing.T) {
-	sub := Records("shop.example.com", "kokoorders.online", []string{"203.0.113.7"})
-	if len(sub) != 1 || sub[0].Type != "CNAME" || sub[0].Name != "shop" || sub[0].Value != "kokoorders.online" {
+	sub := Records("shop.example.com", "cocoorders.com", []string{"203.0.113.7"})
+	if len(sub) != 1 || sub[0].Type != "CNAME" || sub[0].Name != "shop" || sub[0].Value != "cocoorders.com" {
 		t.Fatalf("sub domain: %+v", sub)
 	}
 	for _, apex := range []string{"example.com", "example.com.eg"} {
-		r := Records(apex, "kokoorders.online", []string{"203.0.113.7", "2001:db8::1"})
+		r := Records(apex, "cocoorders.com", []string{"203.0.113.7", "2001:db8::1"})
 		if len(r) != 1 || r[0].Type != "A" || r[0].Name != "@" || r[0].Value != "203.0.113.7" {
 			t.Fatalf("%s: %+v", apex, r)
 		}

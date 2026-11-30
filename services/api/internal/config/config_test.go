@@ -44,3 +44,18 @@ func TestLoad(t *testing.T) {
 		}
 	})
 }
+
+// The public addresses follow BASE_DOMAIN (cocoorders.com by default).
+func TestBaseDomain(t *testing.T) {
+	t.Setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
+	t.Setenv("DATABASE_URL", "postgres://localhost/koko")
+	t.Setenv("REDIS_URL", "redis://localhost:6379/0")
+	t.Setenv("BASE_DOMAIN", "Example.com")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.StoreHost != "example.com" || cfg.PublicURL != "https://dashboard.example.com" || cfg.PayURL != "https://example.com/pay/" || cfg.MailFrom != "no-reply@example.com" {
+		t.Fatalf("addresses: %+v", cfg)
+	}
+}

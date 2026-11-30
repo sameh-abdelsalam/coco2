@@ -1,7 +1,7 @@
 // Package mail sends the platform's own emails (sign-up codes) through the server's mail relay.
 //
 // On the server that relay is the local Postfix, which signs every message with DKIM for
-// kokoorders.online. The connection stays on the machine, so no TLS or login is used.
+// cocoorders.com. The connection stays on the machine, so no TLS or login is used.
 package mail
 
 import (

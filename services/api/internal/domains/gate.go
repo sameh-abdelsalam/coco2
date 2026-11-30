@@ -12,7 +12,7 @@ import (
 )
 
 // Moving a store to its own domain keeps its Google ranking (owner, 2026-11-29): once the domain
-// is active, every page of the old address kokoorders.online/store/<slug>/... answers a permanent
+// is active, every page of the old address cocoorders.com/store/<slug>/... answers a permanent
 // 301 to the same page on the domain (path and query kept). nginx sends the page requests of
 // /store/ here (deploy/server-setup.sh, @store_page); a store without an active domain gets the
 // store page itself through X-Accel-Redirect, so nothing changes for it.

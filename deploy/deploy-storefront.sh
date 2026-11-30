@@ -2,7 +2,7 @@
 # Build the platform store (apps/storefront) once for every merchant and upload it with koko's
 # intro page. Run from D:/koko with Git Bash:  bash deploy/deploy-storefront.sh [commit]
 #
-# Layout on the server (nginx site "koko", host kokoorders.online, root /var/www/koko/web):
+# Layout on the server (nginx site "koko", host cocoorders.com, root /var/www/koko/web):
 #   /, /privacy       -> web/index.html and web/privacy.html, both the built page of koko's intro site
 #                        (apps/landing-site); its files are under web/store/_intro/
 #   /store/<slug>/... -> web/store/index.html, the one store build; it reads the store's link name
@@ -52,4 +52,4 @@ rm -rf /var/www/koko/web.old
 if [ -d /var/www/koko/web ]; then mv /var/www/koko/web /var/www/koko/web.old; fi
 mv /var/www/koko/web.new /var/www/koko/web
 echo '$SHA' > /var/www/koko/web.RELEASE
-curl -fs -o /dev/null https://kokoorders.online/ && curl -fs -o /dev/null https://kokoorders.online/store/ && echo 'Up: https://kokoorders.online/ and /store/<slug> ($SHA)'"
+curl -fs -o /dev/null https://cocoorders.com/ && curl -fs -o /dev/null https://cocoorders.com/store/ && echo 'Up: https://cocoorders.com/ and /store/<slug> ($SHA)'"

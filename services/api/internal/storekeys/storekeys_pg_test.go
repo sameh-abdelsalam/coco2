@@ -97,7 +97,7 @@ func TestStoreBySlug(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := NewStore(pool)
-	s.AllowPlatform("https://www.KokoOrders.online/store/")
+	s.AllowPlatform("https://www.CocoOrders.com/store/")
 
 	p, err := s.BySlug(ctx, strings.ToUpper(slug))
 	if err != nil || p.Slug != slug || !strings.HasPrefix(p.PublicKey, "pk_live_") {
@@ -111,7 +111,7 @@ func TestStoreBySlug(t *testing.T) {
 		t.Fatalf("unknown slug: %v", err)
 	}
 	c, err := s.Verify(ctx, p.PublicKey)
-	if err != nil || c.TenantID != u.TenantID || !Allowed("https://kokoorders.online", c.Origins) || Allowed("https://evil.example", c.Origins) {
+	if err != nil || c.TenantID != u.TenantID || !Allowed("https://cocoorders.com", c.Origins) || Allowed("https://evil.example", c.Origins) {
 		t.Fatalf("platform origin: %+v %v", c, err)
 	}
 }
