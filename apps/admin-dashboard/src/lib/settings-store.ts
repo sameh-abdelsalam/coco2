@@ -123,6 +123,8 @@ export interface StoreSettings {
     replyCancelled?: string
     /** Hours to wait for a reply before marking the order as needing action. */
     replyHours: number
+    /** Hours a message handed to the WhatsApp service may wait for its sent result before it counts as failed. */
+    sendResultHours?: number
     /** Cancel unconfirmed orders automatically after this many hours (0 = never). */
     autoCancelHours: number
     /** Orders at or above this value need a phone call too (EGP, empty = never). */
@@ -201,7 +203,7 @@ export const settingsStore = createCollection<StoreSettings>([
       domainVerified: false,
       eventsPrioritized: false,
     },
-    confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, autoCancelHours: 0, transferReminderAuto: true, transferReminderMinutes: 5 },
+    confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, sendResultHours: 6, autoCancelHours: 0, transferReminderAuto: true, transferReminderMinutes: 5 },
     orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },
   },
 ])

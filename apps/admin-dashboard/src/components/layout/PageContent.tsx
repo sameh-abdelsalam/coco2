@@ -1,3 +1,4 @@
+import { pageAllowed } from '@/components/app-sidebar';
 import { OrdersManagementPage } from '@/components/orders/OrdersManagementPage';
 import { CreateOrderPage } from '@/components/orders/CreateOrderPage';
 import { OrderDetailsPage } from '@/components/orders/OrderDetailsPage';
@@ -57,6 +58,8 @@ export function PageContent({
   const { activePage: page, editId, orderId, appId, settingsTab } = route;
 
   if (!BUILT_PAGES.includes(page)) return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
+  // A page the member has no permission for never opens, even from a typed address: home instead.
+  if (!pageAllowed(page)) return <HomePage homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />;
 
   switch (page) {
     case 'home':

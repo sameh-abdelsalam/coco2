@@ -17,12 +17,13 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
         [
           ['replyHours', 'مهلة الرد', 'بعدها يظهر الطلب في تبويب «يحتاج إلى إجراء».'],
           ['autoCancelHours', 'إلغاء الطلب غير المؤكد تلقائيًا بعد', 'اكتب 0 لعدم الإلغاء التلقائي.'],
+          ['sendResultHours', 'مهلة نتيجة إرسال الرسالة', 'إذا لم تصل نتيجة إرسال الرسالة خلالها تُعد فاشلة ويمكن إرسالها مرة أخرى.'],
         ] as const
       ).map(([k, label, hint]) => (
         <label key={k} className="flex flex-col gap-1.5">
           <span className="text-xs font-bold text-[#555555]">{label}</span>
           <div className="relative">
-            <input value={String(c[k])} onChange={(e) => set({ [k]: Number(e.target.value.replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
+            <input value={String(c[k] ?? 6)} onChange={(e) => set({ [k]: Number(e.target.value.replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ساعة</span>
           </div>
           <span className="text-[11px] text-[#737373]">{hint}</span>

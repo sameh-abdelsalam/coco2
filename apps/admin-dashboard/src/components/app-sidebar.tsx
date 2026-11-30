@@ -108,7 +108,8 @@ const PAGE_PERMISSIONS: Record<string, string[] | "owner"> = {
   settings: "owner",
 }
 
-const allowed = (id: string) => {
+/** Whether the signed-in member may open a page; the sidebar and the page itself both use it. */
+export const pageAllowed = (id: string) => {
   const need = PAGE_PERMISSIONS[id]
   if (!need) return true
   if (need === "owner") return sessionUser()?.role === "owner"
@@ -118,7 +119,7 @@ const allowed = (id: string) => {
 export function AppSidebar({ activeId = "home", onNavigateTab, ...props }: AppSidebarProps) {
   useSession() // the menu follows the signed-in member's permissions
   const sections = navSections
-    .map((s) => ({ ...s, items: s.items.filter((i) => allowed(i.id)) }))
+    .map((s) => ({ ...s, items: s.items.filter((i) => pageAllowed(i.id)) }))
     .filter((s) => s.items.length > 0)
   const handleSelect = (id: string) => {
     onNavigateTab?.(id)

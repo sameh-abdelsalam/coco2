@@ -106,9 +106,18 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 	var batch []queued
 	var lost []string // confirmations whose result never came
 	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		// The store sets how long a result may take (Settings > order confirmation); 6 hours when not set.
+		timeout := HandedTimeout
+		var hours *float64
+		if err := tx.QueryRow(ctx, `SELECT (confirmation->>'sendResultHours')::numeric FROM store_settings WHERE tenant_id = $1`, tid).Scan(&hours); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if hours != nil && *hours > 0 {
+			timeout = time.Duration(*hours * float64(time.Hour))
+		}
 		rows, err := tx.Query(ctx, `UPDATE whatsapp_outbox SET status = 'failed', error = 'لم تصل نتيجة الإرسال من خدمة واتساب', done_at = $2
 			WHERE tenant_id = $1 AND status = 'handed' AND handed_at < $3
-			RETURNING CASE WHEN kind = 'confirmation' THEN COALESCE(order_id::text, '') ELSE '' END`, tid, now, now.Add(-HandedTimeout))
+			RETURNING CASE WHEN kind = 'confirmation' THEN COALESCE(order_id::text, '') ELSE '' END`, tid, now, now.Add(-timeout))
 		if err != nil {
 			return err
 		}
