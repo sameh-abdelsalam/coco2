@@ -12,8 +12,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which parts changed: each check runs only for its own part, to save Actions minutes (owner,
+  # 2026-11-30). A change to the workflows runs every check.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.f.outputs.api }}
+      done: ${{ steps.f.outputs.done }}
+      dashboard: ${{ steps.f.outputs.dashboard }}
+      storefront: ${{ steps.f.outputs.storefront }}
+      landing: ${{ steps.f.outputs.landing }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          filters: |
+            ci: &ci
+              - ".github/workflows/**"
+            api:
+              - *ci
+              - "services/api/**"
+            done:
+              - *ci
+              - "services/koko-done/**"
+            dashboard:
+              - *ci
+              - "apps/admin-dashboard/**"
+            storefront:
+              - *ci
+              - "apps/storefront/**"
+            landing:
+              - *ci
+              - "apps/landing-site/**"
+
   api:
     name: Go API (PostgreSQL + Redis)
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -53,6 +92,8 @@ jobs:
 
   koko-done:
     name: Go Koko Done
+    needs: changes
+    if: needs.changes.outputs.done == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -71,6 +112,8 @@ jobs:
 
   dashboard:
     name: Dashboard typecheck and build
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -90,6 +133,8 @@ jobs:
 
   storefront:
     name: Store typecheck and build
+    needs: changes
+    if: needs.changes.outputs.storefront == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -107,6 +152,8 @@ jobs:
 
   landing-site:
     name: Intro site typecheck and build
+    needs: changes
+    if: needs.changes.outputs.landing == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
