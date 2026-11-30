@@ -1,4 +1,4 @@
-// Header tabs and which one is current: the privacy page has its own tab; on the landing page the
+// Header tabs and which one is current: policy pages have their own tabs; on the landing page the
 // current tab follows the section in view while scrolling.
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -8,9 +8,10 @@ export type NavTab = { id: string; label: string; href: string };
 export const NAV_TABS: NavTab[] = [
   { id: "home", label: "الرئيسية", href: "/" },
   { id: "features", label: "المميزات", href: "/#features" },
-  { id: "plans", label: "الخطط", href: "/#plans" },
+  { id: "plans", label: "الخطط والأسعار", href: "/#plans" },
   { id: "faq", label: "الأسئلة الشائعة", href: "/#faq" },
   { id: "contact", label: "تواصل معنا", href: "/#contact" },
+  { id: "terms", label: "الشروط والأحكام", href: "/terms" },
   { id: "privacy", label: "سياسة الخصوصية", href: "/privacy" },
 ];
 
@@ -23,7 +24,7 @@ export function useActiveTab(): string {
   const [section, setSection] = useState("home");
 
   useEffect(() => {
-    if (pathname === "/privacy") return;
+    if (pathname === "/privacy" || pathname === "/terms" || pathname === "/refund") return;
     const onScroll = () => {
       let current = "home";
       for (const id of SECTION_IDS) {
@@ -37,5 +38,8 @@ export function useActiveTab(): string {
     return () => window.removeEventListener("scroll", onScroll);
   }, [pathname]);
 
-  return pathname === "/privacy" ? "privacy" : section;
+  if (pathname === "/privacy") return "privacy";
+  if (pathname === "/terms") return "terms";
+  if (pathname === "/refund") return "refund";
+  return section;
 }

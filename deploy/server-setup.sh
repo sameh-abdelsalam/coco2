@@ -221,6 +221,9 @@ server {
     }
     location = /_koko_store_index { internal; default_type text/html; alias /var/www/koko/web/store/index.html; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
     location = / { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+    location = /privacy { try_files /privacy.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+    location = /terms { try_files /terms.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
+    location = /refund { try_files /refund.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
     location / { return 404; }
 }
 # Merchant dashboard (static Vite build) + the same API

@@ -1,4 +1,4 @@
-// koko intro site shell: the landing page at / and the privacy policy at /privacy.
+// koko intro site shell: the landing page at / and policy pages (/privacy, /terms, /refund).
 import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Navbar } from "./components/Navbar";
@@ -11,6 +11,8 @@ import { Contact } from "./components/Contact";
 import { Cta } from "./components/Cta";
 import { Footer } from "./components/Footer";
 import { PrivacyPage } from "./components/PrivacyPage";
+import { TermsPage } from "./components/TermsPage";
+import { RefundPage } from "./components/RefundPage";
 
 function LandingPage() {
   return (
@@ -43,6 +45,8 @@ export default function App() {
       <main className="pt-24 lg:pt-32">
         <Routes>
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/refund" element={<RefundPage />} />
           <Route path="*" element={<LandingPage />} />
         </Routes>
       </main>

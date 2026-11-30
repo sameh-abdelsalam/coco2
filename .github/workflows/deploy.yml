@@ -88,8 +88,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/apps/koko-js/koko.js" "$RUNNER_TEMP/web/store/koko.js"
 
       # The intro site (apps/landing-site): its files under /store/_intro/ (served by the /store/
-      # block of nginx), its one page at / and /privacy (nginx serves web/index.html and
-      # web/privacy.html there). Its fonts come from the live release, like the store's.
+      # block of nginx), its one page at /, /privacy, /terms and /refund (nginx serves web/index.html and
+      # web/privacy.html, terms.html, refund.html there). Its fonts come from the live release, like the store's.
       - name: Build intro site
         working-directory: apps/landing-site
         run: |
@@ -102,6 +102,8 @@ jobs:
           cp -r dist/. "$RUNNER_TEMP/web/store/_intro/"
           cp dist/index.html "$RUNNER_TEMP/web/index.html"
           cp dist/index.html "$RUNNER_TEMP/web/privacy.html"
+          cp dist/index.html "$RUNNER_TEMP/web/terms.html"
+          cp dist/index.html "$RUNNER_TEMP/web/refund.html"
           tar -C "$RUNNER_TEMP/web" -czf "$GITHUB_WORKSPACE/out/web.tgz" .
 
       - name: SSH access

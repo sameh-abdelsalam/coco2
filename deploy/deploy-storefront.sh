@@ -41,6 +41,8 @@ mkdir -p .build/web/store/_intro
 cp -r "$SRC/apps/landing-site/dist/." .build/web/store/_intro/
 cp "$SRC/apps/landing-site/dist/index.html" .build/web/index.html
 cp "$SRC/apps/landing-site/dist/index.html" .build/web/privacy.html
+cp "$SRC/apps/landing-site/dist/index.html" .build/web/terms.html
+cp "$SRC/apps/landing-site/dist/index.html" .build/web/refund.html
 tar -C .build/web -czf .build/web.tgz .
 
 echo "Uploading"

@@ -15,7 +15,7 @@ migration `0046` moved the saved store links.
 | Address | What it serves | Built from |
 | --- | --- | --- |
 | `https://dashboard.cocoorders.com` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
-| `https://cocoorders.com/` | Intro site (and `/privacy`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
+| `https://cocoorders.com/` | Intro site (and `/privacy`, `/terms`, `/refund`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
 | `https://cocoorders.com/store/<slug>/` | The platform store, one build for every merchant | `apps/storefront` |
 | `https://cocoorders.com/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
@@ -36,7 +36,7 @@ is tested every Friday, and a 5-minute monitor emails the owner on any failure. 
 | --- | --- | --- |
 | Dashboard | `apps/admin-dashboard` | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui on Radix, react-router-dom, date-fns, lucide-react, react-icons, qrcode |
 | Store | `apps/storefront` | React 19, Vite, Tailwind 4; the owner's BigBoyz store rewired to the storefront API |
-| Intro site | `apps/landing-site` | React 19, Vite, Tailwind 4, motion, react-router-dom, react-icons; live at `/` and `/privacy` |
+| Intro site | `apps/landing-site` | React 19, Vite, Tailwind 4, motion, react-router-dom, react-icons; live at `/`, `/privacy`, `/terms` and `/refund` |
 | koko Pay | `apps/koko-pay` | Flutter (Android) |
 | API and worker | `services/api` (`cmd/api`, `cmd/worker`) | Go, chi, pgx, go-redis, pquerna/otp |
 | WhatsApp service | `services/koko-done` | Go on whatsmeow |
@@ -358,7 +358,7 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 - The home sections (hero, marquees, partners, gallery) are still fixed BigBoyz design content.
   The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is
   koko's own fixed template in Liquid, made from this home, rendered by the themes core.
-- `apps/landing-site`: koko's intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only koko's content: features koko has today, plans "announced soon", sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp, the owner's email). The name is written «كوكو أوردرز» and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Vodafone only, never bold, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html` and `web/privacy.html`, which nginx serves at `/` and `/privacy`, so nginx was not changed; fonts come from the live store release. Run locally with the `landing-site` launch entry (port 3001).
+- `apps/landing-site`: koko's intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only koko's content: features koko has today, three plans priced in ج.م (290, 590, 990 a month) with a 14-day refund guarantee and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp, the owner's email). The name is written «كوكو أوردرز» and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Vodafone only, never bold, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`; the live nginx needs the same three locations applied on the server); fonts come from the live store release. Run locally with the `landing-site` launch entry (port 3001).
 - Fonts: Vodafone everywhere (dashboard, store, intro page, sign-up email), licence confirmed by the
   owner; font files stay out of git and the deploy scripts upload them.
 
