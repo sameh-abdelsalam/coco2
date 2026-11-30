@@ -3,6 +3,7 @@ package returns
 import (
 	"context"
 	"errors"
+	"net/url"
 	"testing"
 
 	"github.com/google/uuid"
@@ -239,5 +240,59 @@ func TestCaseMoneyFromServer(t *testing.T) {
 		Money: MoneyChoices{ShippingCost: amount(3600), Payer: "fixed", FixedShare: 5000}}, EditID: c.ID})
 	if errs["share"] == "" {
 		t.Fatalf("share above the cost: %v", errs)
+	}
+}
+
+// The returns list is filtered, counted, summed and paged on the server.
+func TestListPage(t *testing.T) {
+	f := setup(t)
+	refusal := f.shipped()
+	returned := f.shipped()
+	f.step(returned.ID, "deliver", orders.ActionInput{})
+	if _, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "refusal", OrderID: refusal.ID, Items: shirts(2, "good"),
+		FaultBy: "customer", Status: "in_transit"}, Money: MoneyChoices{ShippingCost: amount(4500), Payer: "customer"}}, owner); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: returned.ID, Items: shirts(1, "good"),
+		FaultBy: "store", Status: "awaiting"}, Money: MoneyChoices{ShippingCost: amount(3600), Payer: "store"}}, owner); err != nil {
+		t.Fatal(err)
+	}
+	list := func(q string) Page {
+		t.Helper()
+		v, _ := url.ParseQuery(q)
+		p, err := f.cases.ListPage(f.ctx, f.tid, ParseListParams(v))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	all := list("")
+	if all.Total != 2 || all.TabCounts["all"] != 2 || all.TabCounts[AttentionTab] != 2 || all.TabCounts["in_transit"] != 1 || all.TabCounts["awaiting"] != 1 {
+		t.Fatalf("all: total %d counts %v", all.Total, all.TabCounts)
+	}
+	// Refusal: the customer owes 45; return: the store owes the 280 paid for the shirt.
+	if all.Summary.Shipping != 8100 || all.Summary.CustomerShare != 4500 || all.Summary.OwedByCustomers != 4500 || all.Summary.OwedToCustomers != 28000 {
+		t.Fatalf("summary: %+v", all.Summary)
+	}
+	if all.Cases[0].Type != "return" || all.Cases[0].AttentionReason != "مبلغ مستحق للعميل" {
+		t.Fatalf("newest first with its reason: %s %q", all.Cases[0].Type, all.Cases[0].AttentionReason)
+	}
+	if p := list("type=refusal"); p.Total != 1 || p.Cases[0].Type != "refusal" || p.TabCounts["all"] != 2 /* counters cover every case */ {
+		t.Fatalf("type filter: %d %v", p.Total, p.TabCounts)
+	}
+	if p := list("fault=store&money=refund_pending"); p.Total != 1 || p.Cases[0].Type != "return" {
+		t.Fatalf("fault and money: %d", p.Total)
+	}
+	if p := list("tab=in_transit"); p.Total != 1 || p.TabCounts["all"] != 2 || p.Summary.Shipping != 4500 {
+		t.Fatalf("tab: %d %v %+v", p.Total, p.TabCounts, p.Summary)
+	}
+	if p := list("search=" + url.QueryEscape(returned.OrderNumber)); p.Total != 1 || p.Cases[0].OrderNumber != returned.OrderNumber {
+		t.Fatalf("search by order: %d", p.Total)
+	}
+	if p := list("limit=1&page=2"); p.Total != 2 || len(p.Cases) != 1 || p.Cases[0].Type != "refusal" {
+		t.Fatalf("second page: %d %d", p.Total, len(p.Cases))
+	}
+	if cases, err := f.cases.ForOrder(f.ctx, f.tid, returned.ID); err != nil || len(cases) != 1 {
+		t.Fatalf("cases of one order: %d %v", len(cases), err)
 	}
 }

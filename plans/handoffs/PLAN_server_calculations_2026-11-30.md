@@ -156,3 +156,8 @@ Server changes need the owner's yes before deploy (`docs/10_SERVER_ACCESS.md`).
   the blocked flag and filter read it too. Local big store: page 773 to 11 ms, count 443 to 5 ms,
   blocked filter 3.8 s to 95 ms, flags 1 ms. Next: phase 4 part 2 (paged lists for products,
   discounts, categories, returns, collections, damaged goods).
+- 2026-11-30: phase 4 part 1 merged as #140 and deployed (migration 0047 live). Part 2 built: returns,
+  collections and damaged goods paged on the server (filters, search, tab counters over every record,
+  tiles, `attentionReason`), indexes in migration 0048; the dashboard reads pages through
+  `useServerPage`, stops loading them at sign-in, sidebar counters only from the server; browser
+  reasons deleted. Next: part 3 (products, categories, discount codes and their pickers).

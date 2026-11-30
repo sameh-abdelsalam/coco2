@@ -19,6 +19,7 @@ func NewHandler(store *Store) *Handler { return &Handler{store: store} }
 // Routes mounts the damaged goods endpoints under /api/v1/admin.
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/damaged", h.List)
+	r.Get("/damaged/{id}", h.Get)
 	r.Post("/damaged", h.Create)
 	r.Put("/damaged/{id}", h.Update)
 	r.Put("/damaged/{id}/status", h.SetStatus)
@@ -46,13 +47,24 @@ func decode(w http.ResponseWriter, r *http.Request) (Item, bool) {
 	return d, true
 }
 
+// List answers one page of the damaged goods list (tab, source, search, page; counters and sums).
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	list, err := h.store.List(r.Context(), auth.TenantID(r))
+	page, err := h.store.ListPage(r.Context(), auth.TenantID(r), ParseListParams(r.URL.Query()))
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+	httpx.JSON(w, http.StatusOK, page)
+}
+
+// Get answers one damaged piece (the edit page opened from a link).
+func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
+	d, err := h.store.Get(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": d})
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {

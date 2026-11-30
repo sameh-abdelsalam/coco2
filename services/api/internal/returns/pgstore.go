@@ -61,7 +61,12 @@ func loadItems(ctx context.Context, tx pgx.Tx, list []ReturnCase) error {
 }
 
 func queryCases(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]ReturnCase, error) {
-	rows, err := tx.Query(ctx, `SELECT `+caseColumns+` FROM return_cases WHERE `+where+` ORDER BY created_at DESC`, args...)
+	return queryCasesTail(ctx, tx, where+" ORDER BY created_at DESC", args...)
+}
+
+// queryCasesTail reads cases matching a condition followed by its own order and limit.
+func queryCasesTail(ctx context.Context, tx pgx.Tx, whereAndTail string, args ...any) ([]ReturnCase, error) {
+	rows, err := tx.Query(ctx, `SELECT `+caseColumns+` FROM return_cases WHERE `+whereAndTail, args...)
 	if err != nil {
 		return nil, err
 	}

@@ -50,13 +50,24 @@ func writeError(w http.ResponseWriter, err error) {
 	}
 }
 
+// List answers one page of the returns list (tab, filters, search, page; counters and sums), or,
+// with ?orderId=, every case of one order (the return window counts the pieces already returned).
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	list, err := h.store.List(r.Context(), auth.TenantID(r))
+	if id := r.URL.Query().Get("orderId"); id != "" {
+		list, err := h.store.ForOrder(r.Context(), auth.TenantID(r), id)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+		return
+	}
+	page, err := h.store.ListPage(r.Context(), auth.TenantID(r), ParseListParams(r.URL.Query()))
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+	httpx.JSON(w, http.StatusOK, page)
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {

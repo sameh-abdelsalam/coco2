@@ -3,6 +3,7 @@ package collections
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -38,14 +39,24 @@ func actorFrom(r *http.Request) orders.Actor {
 	return orders.Actor{Name: c.Name}
 }
 
+// List answers one page of the collections list (tab, filters, search, page; counters, tiles and
+// holders). Month boundaries are Cairo days.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	list, err := h.store.List(r.Context(), tenantFrom(r), r.URL.Query().Get("status"))
+	page, err := h.store.ListPage(r.Context(), tenantFrom(r), ParseListParams(r.URL.Query()), time.Now().In(cairo))
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+	httpx.JSON(w, http.StatusOK, page)
 }
+
+// cairo is the store's time zone (every koko store is in Egypt).
+var cairo = func() *time.Location {
+	if loc, err := time.LoadLocation("Africa/Cairo"); err == nil {
+		return loc
+	}
+	return time.FixedZone("EET", 2*60*60)
+}()
 
 func (h *Handler) Remit(w http.ResponseWriter, r *http.Request) {
 	var req struct {

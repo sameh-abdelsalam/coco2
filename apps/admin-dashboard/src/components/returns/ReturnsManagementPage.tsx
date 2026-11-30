@@ -2,8 +2,8 @@ import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
-import { ATTENTION_LABEL, ATTENTION_TAB, returnAttention, openedOnAttention } from '@/lib/attention';
-import React, { useMemo, useState } from 'react';
+import { ATTENTION_LABEL, ATTENTION_TAB, openedOnAttention } from '@/lib/attention';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, Plus, Scale, Trash2, Undo2, Wallet } from 'lucide-react';
 import {
@@ -20,14 +20,23 @@ import {
 } from '@/components/data-table';
 import { FiltersCard, Stat, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { MONEY_STATUSES, RETURN_STATUSES, RETURN_TYPES, customerBalance, returnsStore, type ReturnCase } from '@/lib/returns-store';
+import { MONEY_STATUSES, RETURN_STATUSES, RETURN_TYPES, cachedReturnsPage, customerBalance, fetchReturnsPage, returnsChanged, returnsStore, type ReturnCase, type ReturnsPage } from '@/lib/returns-store';
+import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { ReturnWizardModal, type ReturnWizardRequest } from './wizard/ReturnWizardModal';
 import { InspectReturnDialog, type InspectRequest } from './InspectReturnDialog';
 import { CaseMoneyDialog, type CaseMoneyRequest } from './CaseMoneyDialog';
 import { deleteReturnCase, settleReturnCase } from '@/lib/api/returns-api';
 import { reportFailure } from '@/lib/api/records';
-import { PAGE_SIZE, RETURN_CSV_COLUMNS, matchesReturn, money, type ReturnPanel } from './returns-list-config';
+import { PAGE_SIZE, RETURN_CSV_COLUMNS, money, returnsListQuery, type ReturnPanel } from './returns-list-config';
 import { ReturnRow } from './ReturnRow';
+
+const RETURNS_LIST: ServerList<ReturnCase, ReturnsPage> = {
+  store: returnsStore,
+  fetchPage: fetchReturnsPage,
+  cached: cachedReturnsPage,
+  changed: returnsChanged,
+  errorTitle: 'تعذّر تحميل المرتجعات',
+};
 
 export const ReturnsManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -45,7 +54,6 @@ export const ReturnsManagementPage: React.FC = () => {
   // The sidebar counter opens the attention tab (?tab=attention).
   const [activeTab, setActiveTab] = useState(() => (openedOnAttention() ? ATTENTION_TAB : 'all'));
   const { open: expanded, isOpen, toggle } = useRowAccordion<ReturnPanel>();
-  const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<ReturnCase | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
@@ -64,21 +72,28 @@ export const ReturnsManagementPage: React.FC = () => {
     setActiveTab('all');
   };
 
-  const filtered = useMemo(
-    () => cases.filter((c) => (activeTab === ATTENTION_TAB ? !!returnAttention(c) : true) && matchesReturn(c, { tab: activeTab === ATTENTION_TAB ? 'all' : activeTab, type: typeFilter, money: moneyFilter, fault: faultFilter, search: searchQuery })),
-    [cases, activeTab, typeFilter, moneyFilter, faultFilter, searchQuery],
-  );
+  // The server filters, counts, sums and pages the cases (plan PLAN_server_calculations, phase 4);
+  // the page number belongs to one set of filters, so changing a filter goes back to page 1.
+  const filters = { tab: activeTab, type: typeFilter, money: moneyFilter, fault: faultFilter, search: searchQuery };
+  const filterKey = returnsListQuery(filters, 1);
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const currentPage = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = (page: number) => setPageState({ key: filterKey, page });
+  const list = useServerPage(RETURNS_LIST, returnsListQuery(filters, currentPage), searchQuery);
+  const pageRows = list.rows;
+  const totalPages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
+  const selection = useRowSelection({ pageRows, availableRows: cases, getId: (c: ReturnCase) => c.id });
+  const clearSelection = selection.clear;
+  useEffect(() => clearSelection(), [filterKey, clearSelection]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const selection = useRowSelection({ pageRows, availableRows: filtered, getId: (c: ReturnCase) => c.id });
-
-  // Summary over the filtered cases
-  const shippingTotal = filtered.reduce((s, c) => s + c.shippingCost, 0);
-  const customerShareTotal = filtered.reduce((s, c) => s + c.customerShare, 0);
-  const owedToCustomers = filtered.filter((c) => c.moneyStatus === 'refund_pending').reduce((s, c) => s + Math.max(customerBalance(c), 0), 0);
-  const owedByCustomers = filtered.filter((c) => c.moneyStatus === 'collect_pending').reduce((s, c) => s + Math.max(-customerBalance(c), 0), 0);
+  // Sums over the filtered cases, from the server.
+  const sums = list.page?.summary;
+  const shippingTotal = sums?.shipping ?? 0;
+  const customerShareTotal = sums?.customerShare ?? 0;
+  const owedToCustomers = sums?.owedToCustomers ?? 0;
+  const owedByCustomers = sums?.owedByCustomers ?? 0;
 
   const stamp = () => todayISO();
   const selectionActions: TableAction[] = [
@@ -86,7 +101,20 @@ export const ReturnsManagementPage: React.FC = () => {
     { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
-    { id: 'export-filtered', label: `تصدير كل النتائج (${filtered.length})`, icon: Download, onRun: () => exportToCsv(filtered, RETURN_CSV_COLUMNS, `returns-filtered-${stamp()}`) },
+    {
+      id: 'export-filtered',
+      label: `تصدير كل النتائج (${list.total})`,
+      icon: Download,
+      onRun: async () => {
+        const all: ReturnCase[] = [];
+        for (let page = 1; ; page++) {
+          const res = await fetchReturnsPage(returnsListQuery(filters, page, 200));
+          all.push(...res.data);
+          if (all.length >= res.total || res.data.length === 0) break;
+        }
+        exportToCsv(all, RETURN_CSV_COLUMNS, `returns-filtered-${stamp()}`);
+      },
+    },
   ];
 
   return (
@@ -133,7 +161,7 @@ export const ReturnsManagementPage: React.FC = () => {
       <StatusTabs
         value={activeTab}
         onChange={setActiveTab}
-        tabs={[{ id: 'all', label: 'الكل', count: cases.length }, { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: cases.filter((c) => !!returnAttention(c)).length, attention: true }, ...RETURN_STATUSES.map((s) => ({ id: s.id, label: s.label, count: cases.filter((c) => c.status === s.id).length }))]}
+        tabs={[{ id: 'all', label: 'الكل', count: list.tabCounts.all ?? 0 }, { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: list.tabCounts[ATTENTION_TAB] ?? 0, attention: true }, ...RETURN_STATUSES.map((s) => ({ id: s.id, label: s.label, count: list.tabCounts[s.id] ?? 0 }))]}
       />
 
       <div className={TABLE_CARD}>
@@ -151,8 +179,8 @@ export const ReturnsManagementPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
-            {pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={10} filtered={hasActive} empty="لا توجد حالات مسجلة بعد." noMatch="لا توجد حالات مطابقة للبحث أو الفلاتر." />
+            {list.loading || pageRows.length === 0 ? (
+              <EmptyTableRow colSpan={10} loading={list.loading} filtered={hasActive} empty="لا توجد حالات مسجلة بعد." noMatch="لا توجد حالات مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <React.Fragment key={c.id}>
@@ -170,13 +198,13 @@ export const ReturnsManagementPage: React.FC = () => {
                   onWaive={() => setWaiving(c)}
                   onInspect={(status) => setInspect({ c, status })}
                 />
-                {activeTab === ATTENTION_TAB && <AttentionStrip reason={returnAttention(c)} colSpan={10} />}
+                {activeTab === ATTENTION_TAB && <AttentionStrip reason={c.attentionReason} colSpan={10} />}
                 </React.Fragment>
               ))
             )}
           </tbody>
         </table>
-        <TablePagination page={safePage} totalPages={totalPages} onPage={setPage} shown={pageRows.length} total={filtered.length} noun="حالة" />
+        <TablePagination page={safePage} totalPages={totalPages} onPage={setPage} shown={pageRows.length} total={list.total} noun="حالة" />
       </div>
 
       <FloatingActionBar
@@ -186,7 +214,7 @@ export const ReturnsManagementPage: React.FC = () => {
         activeFilterCount={activeCount}
         onClearFilters={reset}
         filterActions={filterActions}
-        filteredCount={filtered.length}
+        filteredCount={list.total}
       />
 
       <ConfirmDialog

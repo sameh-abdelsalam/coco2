@@ -31,6 +31,8 @@ type Item struct {
 	Reason      string         `json:"reason,omitempty"`
 	Date        string         `json:"date"`
 	Status      string         `json:"status"`
+	// AttentionReason is why the piece waits for the merchant (list answers only; never stored).
+	AttentionReason string `json:"attentionReason,omitempty"`
 }
 
 // SourceLabels and StatusLabels match DAMAGE_SOURCES and DAMAGE_STATUSES.
@@ -104,27 +106,6 @@ func scan(row pgx.Row) (Item, error) {
 		return d, ErrNotFound
 	}
 	return d, err
-}
-
-// List returns the store's damaged pieces, newest first.
-func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]Item, error) {
-	list := []Item{}
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 ORDER BY created_at DESC`, tid)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			d, err := scan(rows)
-			if err != nil {
-				return err
-			}
-			list = append(list, d)
-		}
-		return rows.Err()
-	})
-	return list, err
 }
 
 // Create records a damaged piece by hand (warehouse damage, mostly).

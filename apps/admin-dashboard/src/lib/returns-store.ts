@@ -1,4 +1,7 @@
 import { createCollection } from '@/lib/collection'
+import { fetchRecordsPage, putRecords, type RecordsPageAnswer } from '@/lib/api/records'
+import { createSignal } from '@/lib/signal'
+import { api } from '@/lib/api/client'
 
 /** Refused delivery, return of pieces, or exchange. */
 export type ReturnType = 'refusal' | 'return' | 'exchange'
@@ -102,6 +105,8 @@ export interface ReturnCase {
   /** Replacement order created when an exchange is registered. */
   exchangeOrderId?: string
   exchangeOrderNumber?: string
+  /** Why the case waits for the merchant (sent by the server with the list). */
+  attentionReason?: string
 }
 
 export const itemsValue = (items: ReturnItem[]) => items.reduce((s, i) => s + i.unitPrice * i.quantity, 0)
@@ -112,8 +117,46 @@ export const itemsValue = (items: ReturnItem[]) => items.reduce((s, i) => s + i.
  */
 export const customerBalance = (c: Pick<ReturnCase, 'paidByCustomer' | 'customerShare' | 'surcharge'>) => c.paidByCustomer - c.customerShare - (c.surcharge ?? 0)
 
-/** Refusals, returns and exchanges, loaded from the API after sign-in. */
+/**
+ * The return cases the dashboard has read: the returns page asks the server for its page
+ * (`fetchReturnsPage`, plan PLAN_server_calculations phase 4), and the return window for the cases
+ * of one order (`loadCasesOfOrder`). It is a cache of what screens show, never the whole list.
+ */
 export const returnsStore = createCollection<ReturnCase>([])
+
+/** Told when the server's cases may have changed, so an open returns list reads its page again. */
+export const returnsChanged = createSignal()
 
 /** Return cases on the API (`/admin/returns`). */
 export const remoteReturns = { store: returnsStore, path: '/returns' }
+
+/** Sums of the filtered cases, for the page's tiles. */
+export interface ReturnsSummary {
+  shipping: number
+  customerShare: number
+  owedToCustomers: number
+  owedByCustomers: number
+}
+
+type ReturnsAnswer = RecordsPageAnswer<ReturnCase> & { summary: ReturnsSummary }
+
+/** One page of the returns list (tab counters and the sums of the filtered cases). */
+export type ReturnsPage = ReturnsAnswer & { ids: string[]; tabCounts: Record<string, number> }
+
+const pageCache = new Map<string, ReturnsPage>()
+
+/** Reads one page of the returns list (`query` from `returnsListQuery`) into the cache. */
+export async function fetchReturnsPage(query: string): Promise<ReturnsPage> {
+  const page = await fetchRecordsPage<ReturnCase, ReturnsAnswer>(remoteReturns, query)
+  pageCache.set(query, page)
+  return page
+}
+
+/** The last answer for a list query, so the list opens full instead of empty. */
+export const cachedReturnsPage = (query: string) => pageCache.get(query) ?? null
+
+/** Reads every case of one order into the cache (the pieces it already returned). */
+export async function loadCasesOfOrder(orderId: string) {
+  const res = await api<{ data: ReturnCase[] }>('GET', `/admin/returns?orderId=${encodeURIComponent(orderId)}`)
+  putRecords(returnsStore, res.data ?? [])
+}

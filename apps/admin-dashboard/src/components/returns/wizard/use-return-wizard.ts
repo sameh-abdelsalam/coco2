@@ -5,6 +5,7 @@ import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import {
+  loadCasesOfOrder,
   payerOf,
   returnsStore,
   type ReturnCase,
@@ -127,6 +128,21 @@ export function useReturnWizard(request: ReturnWizardRequest) {
     setLines(linesFromOrder(o, type === 'refusal', returnedOf(o, type)));
     setErrors({});
   };
+
+  // The order's other cases are read from the server when the window opens on an order, so the pieces
+  // already returned are left out (the dashboard holds only the cases it has shown).
+  useEffect(() => {
+    if (!orderId || existing) return;
+    let live = true;
+    void loadCasesOfOrder(orderId).then(() => {
+      const o = ordersStore.get(orderId);
+      if (live && o) setLines(linesFromOrder(o, type === 'refusal', returnedOf(o, type)));
+    });
+    return () => {
+      live = false;
+    };
+    // Only when the order changes: the type change sets its own lines.
+  }, [orderId]);
 
   const changeType = (t: CaseType) => {
     setType(t);

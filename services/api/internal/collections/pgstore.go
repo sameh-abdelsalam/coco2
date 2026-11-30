@@ -30,36 +30,6 @@ func NewPGStore(pool *pgxpool.Pool, orders OrderRemitter) *PGStore {
 	return &PGStore{pool: pool, orders: orders}
 }
 
-func (s *PGStore) List(ctx context.Context, tid uuid.UUID, status string) ([]CollectionItem, error) {
-	var out []CollectionItem
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		q := `SELECT id::text, COALESCE(order_id::text, ''), order_number, customer_name, holder, holder_type,
-		      amount_piasters, fees_piasters, status, collected_at, remitted_at, remittance_ref, short_amount_piasters, remittance_number
-		      FROM collections WHERE tenant_id = $1`
-		args := []any{tid}
-		if status != "" && status != "all" {
-			q += ` AND status = $2`
-			args = append(args, status)
-		}
-		q += ` ORDER BY created_at DESC`
-		rows, err := tx.Query(ctx, q, args...)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var c CollectionItem
-			if err := rows.Scan(&c.ID, &c.OrderID, &c.OrderNumber, &c.CustomerName, &c.Holder, &c.HolderType,
-				&c.Amount, &c.Fees, &c.Status, &c.CollectedAt, &c.RemittedAt, &c.RemittanceRef, &c.ShortAmount, &c.RemittanceNumber); err != nil {
-				return err
-			}
-			out = append(out, c)
-		}
-		return rows.Err()
-	})
-	return out, err
-}
-
 func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrived, fees money.Piasters, ref string, actor orders.Actor) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		return s.RemitTx(ctx, tx, tid, ids, arrived, fees, ref, actor)

@@ -45,6 +45,8 @@ type ReturnCase struct {
 	Received            bool           `json:"received,omitempty"`
 	ExchangeOrderID     string         `json:"exchangeOrderId,omitempty"`
 	ExchangeOrderNumber string         `json:"exchangeOrderNumber,omitempty"`
+	// AttentionReason is why the case waits for the merchant (list answers only; never stored).
+	AttentionReason string `json:"attentionReason,omitempty"`
 }
 
 // TypeLabels name the case types (RETURN_TYPES).

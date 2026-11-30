@@ -37,17 +37,6 @@ type ValidationError struct{ Fields FieldErrors }
 
 func (e *ValidationError) Error() string { return "validation" }
 
-// List returns the store's cases, newest first.
-func (s *Store) List(ctx context.Context, tid uuid.UUID) ([]ReturnCase, error) {
-	var list []ReturnCase
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var err error
-		list, err = queryCases(ctx, tx, `tenant_id = $1`, tid)
-		return err
-	})
-	return list, err
-}
-
 // Get returns one case.
 func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (ReturnCase, error) {
 	var c ReturnCase

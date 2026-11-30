@@ -261,6 +261,12 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 ### 3.5 Returns, damaged goods, collections, abandoned carts
 
+- Lists read page by page from the server (2026-11-30, plan phase 4): returns, collections and
+  damaged goods join orders and customers. The server filters, searches, counts every tab, sums the
+  tiles and sends each row's `attentionReason`; the dashboard no longer loads these lists at sign-in,
+  exports page through the server, and the sidebar counters come only from `GET /admin/attention`.
+  The return window reads the cases of its order (`?orderId=`); a damaged piece opened from a link
+  is read through `RecordGate`. Indexes: migration 0048.
 - Returns: registered and edited only in `ReturnWizardModal` (order, what happened, pieces, shipping
   and money, review). Pieces return to stock or damaged goods only on arrival (`InspectReturnDialog`).
   Money settled from the returns page (`CaseMoneyDialog`: refund, collect, carry to the next order,

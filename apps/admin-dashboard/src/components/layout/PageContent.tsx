@@ -6,11 +6,13 @@ import { RecordGate } from '@/components/common/RecordGate';
 import { ordersStore } from '@/lib/orders-store';
 import { refreshOrder } from '@/lib/api/orders-api';
 import { customersStore, remoteCustomers } from '@/lib/customers-store';
+import { damagedStore, remoteDamaged } from '@/lib/damaged-store';
 import { loadRecord } from '@/lib/api/records';
 
 /** How each record page reads a record the dashboard has not read yet. */
 const ORDER_GATE = { has: (id: string) => !!ordersStore.get(id), load: refreshOrder };
 const CUSTOMER_GATE = { has: (id: string) => !!customersStore.get(id), load: (id: string) => loadRecord(remoteCustomers, id) };
+const DAMAGED_GATE = { has: (id: string) => !!damagedStore.get(id), load: (id: string) => loadRecord(remoteDamaged, id) };
 import { ProductsManagementPage } from '@/components/products/ProductsManagementPage';
 import { CreateProductPage } from '@/components/products/CreateProductPage';
 import { CategoriesManagementPage } from '@/components/categories/CategoriesManagementPage';
@@ -109,7 +111,7 @@ export function PageContent({
     case 'damaged/new':
       return <CreateDamagedPage />;
     case 'damaged/edit':
-      return <CreateDamagedPage key={editId} editId={editId} />;
+      return <RecordGate key={editId} id={editId} {...DAMAGED_GATE}><CreateDamagedPage editId={editId} /></RecordGate>;
     case 'collections':
       return <CollectionsManagementPage />;
     case 'settings':

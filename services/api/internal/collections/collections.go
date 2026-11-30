@@ -18,6 +18,8 @@ type CollectionItem struct {
 	// RemittanceNumber is the remittance's CL- number, the same for every order handed over together.
 	RemittanceNumber string         `json:"remittanceNumber,omitempty"`
 	ShortAmount      money.Piasters `json:"shortAmount,omitempty"`
+	// AttentionReason is why the amount waits for the merchant (list answers only; never stored).
+	AttentionReason string `json:"attentionReason,omitempty"`
 }
 
 func NetAmount(c CollectionItem) money.Piasters {

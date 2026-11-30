@@ -2,7 +2,6 @@ import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { CsvColumn } from '@/components/data-table';
 import { MONEY_STATUSES, RETURN_STATUSES, RETURN_TYPES, customerBalance, type MoneyStatus, type ReturnCase, type ReturnStatus, type ReturnType } from '@/lib/returns-store';
 import { formatMoney } from '@/lib/money';
-import { numberMatches } from '@/lib/record-numbers';
 
 export const PAGE_SIZE = TABLE_PAGE_SIZE;
 /** Amounts are shown without a sign; the label says who owes whom. */
@@ -23,15 +22,18 @@ export type ReturnPanel = 'items' | 'shipping' | 'money' | 'status';
 
 export type ReturnFilters = { tab: string; type: string; money: string; fault: string; search: string };
 
-/** Whether a case passes the tab, the filters and the search (number, order, customer, phone). */
-export function matchesReturn(c: ReturnCase, f: ReturnFilters): boolean {
-  const q = f.search.trim().toLowerCase();
-  if (f.tab !== 'all' && c.status !== f.tab) return false;
-  if (f.type !== 'all' && c.type !== f.type) return false;
-  if (f.money !== 'all' && c.moneyStatus !== f.money) return false;
-  if (f.fault !== 'all' && c.faultBy !== f.fault) return false;
-  if (q && !numberMatches(c.number, q) && !c.orderNumber.toLowerCase().includes(q) && !c.customerName.toLowerCase().includes(q) && !c.customerPhone.includes(q)) return false;
-  return true;
+/**
+ * The server query of one page of the returns list: the server filters, searches (case or order
+ * number, customer, phone), counts the tabs and sums the filtered cases.
+ */
+export function returnsListQuery(f: ReturnFilters, page: number, limit = PAGE_SIZE): string {
+  const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (f.tab !== 'all') q.set('tab', f.tab);
+  if (f.type !== 'all') q.set('type', f.type);
+  if (f.money !== 'all') q.set('money', f.money);
+  if (f.fault !== 'all') q.set('fault', f.fault);
+  if (f.search.trim()) q.set('search', f.search.trim());
+  return q.toString();
 }
 
 export const RETURN_CSV_COLUMNS: CsvColumn<ReturnCase>[] = [

@@ -10,9 +10,9 @@ import { remoteCategories } from '@/lib/categories-store';
 import { remoteProducts } from '@/lib/products-store';
 import { customersChanged, fetchCustomersPage, FIRST_CUSTOMERS_PAGE_QUERY } from '@/lib/customers-store';
 import { remoteDiscounts } from '@/lib/discounts-store';
-import { remoteDamaged } from '@/lib/damaged-store';
-import { remoteReturns } from '@/lib/returns-store';
-import { remoteCollections } from '@/lib/collections-store';
+import { damagedChanged } from '@/lib/damaged-store';
+import { returnsChanged } from '@/lib/returns-store';
+import { collectionsChanged } from '@/lib/collections-store';
 import { cartsChanged } from '@/lib/abandoned-carts-store';
 
 /**
@@ -37,9 +37,6 @@ const sideData = () =>
   Promise.all([
     allowed(loadRecords(remoteProducts)),
     allowed(loadRecords(remoteDiscounts)),
-    allowed(loadRecords(remoteDamaged)),
-    allowed(loadRecords(remoteReturns)),
-    allowed(loadRecords(remoteCollections)),
     allowed(loadIntegrations()),
   ]);
 
@@ -67,6 +64,10 @@ export function refreshSideData(fromOthers = false) {
     void sideData().catch(() => undefined);
     // Customers are read page by page: an open customers list reads its page again.
     customersChanged.emit();
+    // Return cases too: an open returns list reads its page again.
+    returnsChanged.emit();
+    collectionsChanged.emit();
+    damagedChanged.emit();
     cartsChanged.emit();
     void loadAttention();
   }, wait);

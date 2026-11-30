@@ -1,5 +1,6 @@
 import { createCollection } from '@/lib/collection'
-import { deleteRecords, recordAction, saveRecord } from '@/lib/api/records'
+import { deleteRecords, fetchRecordsPage, recordAction, saveRecord, type RecordsPageAnswer } from '@/lib/api/records'
+import { createSignal } from '@/lib/signal'
 
 /** Where a damaged item came from. */
 export type DamageSource = 'return' | 'warehouse' | 'shipping'
@@ -38,26 +39,63 @@ export interface DamagedItem {
   /** ISO date. */
   date: string
   status: DamageStatus
+  /** Why the piece waits for the merchant (sent by the server with the list). */
+  attentionReason?: string
 }
 
 export const damageLoss = (d: DamagedItem) => (d.status === 'repaired' || d.status === 'claimed' ? 0 : d.quantity * d.unitCost)
 
 
-
-/** Damaged goods, loaded from the API after sign-in. */
+/**
+ * The damaged pieces the dashboard has read: the damaged goods page asks the server for its page
+ * (`fetchDamagedPage`, plan PLAN_server_calculations phase 4). A cache, never the whole list.
+ */
 export const damagedStore = createCollection<DamagedItem>([])
+
+/** Told when the server's pieces may have changed, so an open damaged goods list reads its page again. */
+export const damagedChanged = createSignal()
 
 /** Damaged goods on the API (`/admin/damaged`). */
 export const remoteDamaged = { store: damagedStore, path: '/damaged' }
 
+/** One page of the damaged goods list, with the tab counters and the sums of the filtered pieces. */
+export type DamagedPage = RecordsPageAnswer<DamagedItem> & {
+  ids: string[]
+  tabCounts: Record<string, number>
+  summary: { loss: number; pieces: number; pending: number; recovered: number }
+}
+
+const pageCache = new Map<string, DamagedPage>()
+
+/** Reads one page of the damaged goods list (`query` from `damagedListQuery`) into the cache. */
+export async function fetchDamagedPage(query: string): Promise<DamagedPage> {
+  const page = await fetchRecordsPage<DamagedItem, DamagedPage>(remoteDamaged, query)
+  pageCache.set(query, page)
+  return page
+}
+
+/** The last answer for a list query, so the list opens full instead of empty. */
+export const cachedDamagedPage = (query: string) => pageCache.get(query) ?? null
+
+/** The server query of one page of the damaged goods list (the server filters, searches and counts). */
+export function damagedListQuery(f: { tab: string; source: string; search: string }, page: number, limit = 30): string {
+  const q = new URLSearchParams({ page: String(page), limit: String(limit) })
+  if (f.tab !== 'all') q.set('tab', f.tab)
+  if (f.source !== 'all') q.set('source', f.source)
+  if (f.search.trim()) q.set('search', f.search.trim())
+  return q.toString()
+}
+
 type DamagedInput = Omit<DamagedItem, 'id' | 'date'>
 
+/** After a write, an open damaged goods list reads its page and counters again. */
+const changed = <T,>(p: Promise<T>) =>
+  p.finally(() => damagedChanged.emit())
+
 /** Saves a new damaged record or changes one; returns the error message, or undefined when saved. */
-export const saveDamaged = (existingId: string | undefined, data: DamagedInput) =>
-  saveRecord(remoteDamaged, existingId, data)
+export const saveDamaged = (existingId: string | undefined, data: DamagedInput) => changed(saveRecord(remoteDamaged, existingId, data))
 
 /** Records what happened to the damaged pieces. */
-export const setDamageStatus = (id: string, status: DamageStatus) =>
-  recordAction(remoteDamaged, 'PUT', `${id}/status`, { status })
+export const setDamageStatus = (id: string, status: DamageStatus) => changed(recordAction(remoteDamaged, 'PUT', `${id}/status`, { status }))
 
-export const deleteDamaged = (ids: string[]) => deleteRecords(remoteDamaged, ids)
+export const deleteDamaged = (ids: string[]) => changed(deleteRecords(remoteDamaged, ids))

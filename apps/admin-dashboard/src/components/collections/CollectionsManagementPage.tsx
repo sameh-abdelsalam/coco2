@@ -1,9 +1,9 @@
-import { isoDay, todayISO } from '@/lib/order-dates';
+import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
-import { ATTENTION_LABEL, ATTENTION_TAB, collectionAttention, openedOnAttention } from '@/lib/attention';
-import React, { useMemo, useState } from 'react';
+import { ATTENTION_LABEL, ATTENTION_TAB, openedOnAttention } from '@/lib/attention';
+import React, { useEffect, useState } from 'react';
 import { RemitDialog } from './RemitDialog';
 import { CarrierAccountsCard } from './CarrierAccountsCard';
 import { useNavigate } from 'react-router-dom';
@@ -22,12 +22,23 @@ import {
 } from '@/components/data-table';
 import { FiltersCard, Stat, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { COLLECTION_STATUSES, collectionsStore, netAmount, type CollectionItem } from '@/lib/collections-store';
+import { COLLECTION_STATUSES, cachedCollectionsPage, collectionsChanged, collectionsStore, fetchCollectionsPage, type CollectionItem, type CollectionTile, type CollectionsPage } from '@/lib/collections-store';
+import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { resolveShort } from '@/lib/api/collections-api';
 import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
-import { COLLECTION_CSV_COLUMNS, PAGE_SIZE, matchesCollection, type CollectionPanel } from './collections-list-config';
+import { COLLECTION_CSV_COLUMNS, PAGE_SIZE, collectionsListQuery, type CollectionPanel } from './collections-list-config';
 import { CollectionRow } from './CollectionRow';
+
+const COLLECTIONS_LIST: ServerList<CollectionItem, CollectionsPage> = {
+  store: collectionsStore,
+  fetchPage: fetchCollectionsPage,
+  cached: cachedCollectionsPage,
+  changed: collectionsChanged,
+  errorTitle: 'تعذّر تحميل التحصيلات',
+};
+
+const NO_TILE: CollectionTile = { amount: 0, count: 0 };
 
 /**
  * Cash-on-delivery money held by shipping companies and couriers until they remit it.
@@ -44,13 +55,10 @@ export const CollectionsManagementPage: React.FC = () => {
   // The sidebar counter opens the attention tab (?tab=attention).
   const [activeTab, setActiveTab] = useState(() => (openedOnAttention() ? ATTENTION_TAB : 'all'));
   const { open: expanded, isOpen, toggle } = useRowAccordion<CollectionPanel>();
-  const [page, setPage] = useState(1);
   /** Orders the remittance window is open for: the selected ones, or one row from its actions. */
   const [remitItems, setRemitItems] = useState<CollectionItem[] | null>(null);
   /** A short remittance being settled: the missing amount arrived, or it is accepted as fees. */
   const [settling, setSettling] = useState<{ c: CollectionItem; arrived: boolean } | null>(null);
-
-  const holders = useMemo(() => [...new Set(items.map((c) => c.holder))], [items]);
 
   const { activeCount, hasActive } = useActiveFilters([
     { key: 'tab', value: activeTab, defaultValue: 'all' },
@@ -65,24 +73,29 @@ export const CollectionsManagementPage: React.FC = () => {
     setActiveTab('all');
   };
 
-  const filtered = useMemo(
-    () => items.filter((c) => (activeTab === ATTENTION_TAB ? !!collectionAttention(c) : true) && matchesCollection(c, { tab: activeTab === ATTENTION_TAB ? 'all' : activeTab, holder: holderFilter, type: typeFilter, search: searchQuery })),
-    [items, activeTab, holderFilter, typeFilter, searchQuery],
-  );
+  // The server filters, counts, sums and pages the amounts (plan PLAN_server_calculations, phase 4);
+  // the page number belongs to one set of filters, so changing a filter goes back to page 1.
+  const filters = { tab: activeTab, holder: holderFilter, type: typeFilter, search: searchQuery };
+  const filterKey = collectionsListQuery(filters, 1);
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const currentPage = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = (page: number) => setPageState({ key: filterKey, page });
+  const list = useServerPage(COLLECTIONS_LIST, collectionsListQuery(filters, currentPage), searchQuery);
+  const pageRows = list.rows;
+  const totalPages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
+  const selection = useRowSelection({ pageRows, availableRows: items, getId: (c: CollectionItem) => c.id });
+  const clearSelection = selection.clear;
+  useEffect(() => clearSelection(), [filterKey, clearSelection]);
+  const holders = list.page?.holders ?? [];
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const selection = useRowSelection({ pageRows, availableRows: filtered, getId: (c: CollectionItem) => c.id });
-
-  // Summary over everything (not only the filtered rows): what the store is waiting for.
-  const held = items.filter((c) => c.status === 'held');
-  const sum = (list: CollectionItem[]) => list.reduce((s, c) => s + netAmount(c), 0);
-  const heldCompanies = held.filter((c) => c.holderType === 'company');
-  const heldCouriers = held.filter((c) => c.holderType === 'courier');
-  const notCollected = items.filter((c) => c.status === 'out_for_delivery');
-  const monthStart = isoDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-  const remittedThisMonth = items.filter((c) => c.status === 'remitted' && (c.remittedAt ?? '') >= monthStart);
+  // The four tiles cover every amount of the store (what it waits for), from the server.
+  const tiles = list.page?.summary;
+  const heldCompanies = tiles?.heldCompanies ?? NO_TILE;
+  const heldCouriers = tiles?.heldCouriers ?? NO_TILE;
+  const notCollected = tiles?.notCollected ?? NO_TILE;
+  const remittedThisMonth = tiles?.remittedThisMonth ?? NO_TILE;
 
   // Bulk remittance: only money that is collected and not yet remitted.
   const remittable = selection.selectedRows.filter((c) => c.status === 'held');
@@ -98,7 +111,20 @@ export const CollectionsManagementPage: React.FC = () => {
     { id: 'export', label: 'تصدير المحدد', icon: Download, onRun: () => exportToCsv(selection.selectedRows, csv, `collections-selected-${stamp()}`) },
   ];
   const filterActions: TableAction[] = [
-    { id: 'export-filtered', label: `تصدير كل النتائج (${filtered.length})`, icon: Download, onRun: () => exportToCsv(filtered, csv, `collections-filtered-${stamp()}`) },
+    {
+      id: 'export-filtered',
+      label: `تصدير كل النتائج (${list.total})`,
+      icon: Download,
+      onRun: async () => {
+        const all: CollectionItem[] = [];
+        for (let page = 1; ; page++) {
+          const res = await fetchCollectionsPage(collectionsListQuery(filters, page, 200));
+          all.push(...res.data);
+          if (all.length >= res.total || res.data.length === 0) break;
+        }
+        exportToCsv(all, csv, `collections-filtered-${stamp()}`);
+      },
+    },
   ];
 
   return (
@@ -114,10 +140,10 @@ export const CollectionsManagementPage: React.FC = () => {
           </div>
         </header>
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <Stat label="لدى شركات الشحن" value={money(sum(heldCompanies))} sub={`${heldCompanies.length} طلب`} tone="text-amber-600" />
-          <Stat label="لدى المناديب" value={money(sum(heldCouriers))} sub={`${heldCouriers.length} طلب`} tone="text-amber-600" />
-          <Stat label="لم يُحصَّل بعد" value={money(sum(notCollected))} sub={`${notCollected.length} طلب في الطريق`} />
-          <Stat label="وُرِّد هذا الشهر" value={money(sum(remittedThisMonth))} sub={`${remittedThisMonth.length} طلب`} tone="text-[#0B5E3B]" />
+          <Stat label="لدى شركات الشحن" value={money(heldCompanies.amount)} sub={`${heldCompanies.count} طلب`} tone="text-amber-600" />
+          <Stat label="لدى المناديب" value={money(heldCouriers.amount)} sub={`${heldCouriers.count} طلب`} tone="text-amber-600" />
+          <Stat label="لم يُحصَّل بعد" value={money(notCollected.amount)} sub={`${notCollected.count} طلب في الطريق`} />
+          <Stat label="وُرِّد هذا الشهر" value={money(remittedThisMonth.amount)} sub={`${remittedThisMonth.count} طلب`} tone="text-[#0B5E3B]" />
         </div>
       </section>
 
@@ -151,9 +177,9 @@ export const CollectionsManagementPage: React.FC = () => {
         value={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: 'all', label: 'الكل', count: items.length },
-          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: items.filter((c) => !!collectionAttention(c)).length, attention: true },
-          ...COLLECTION_STATUSES.map((s) => ({ id: s.id, label: s.label, count: items.filter((c) => c.status === s.id).length })),
+          { id: 'all', label: 'الكل', count: list.tabCounts.all ?? 0 },
+          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: list.tabCounts[ATTENTION_TAB] ?? 0, attention: true },
+          ...COLLECTION_STATUSES.map((s) => ({ id: s.id, label: s.label, count: list.tabCounts[s.id] ?? 0 })),
         ]}
       />
 
@@ -172,8 +198,8 @@ export const CollectionsManagementPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
-            {pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={8} filtered={hasActive} empty="لا توجد مبالغ مسجلة بعد." noMatch="لا توجد مبالغ مطابقة للبحث أو الفلاتر." />
+            {list.loading || pageRows.length === 0 ? (
+              <EmptyTableRow colSpan={8} loading={list.loading} filtered={hasActive} empty="لا توجد مبالغ مسجلة بعد." noMatch="لا توجد مبالغ مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <React.Fragment key={c.id}>
@@ -189,13 +215,13 @@ export const CollectionsManagementPage: React.FC = () => {
                   onRemit={() => setRemitItems([c])}
                   onSettle={(arrived) => setSettling({ c, arrived })}
                 />
-                {activeTab === ATTENTION_TAB && <AttentionStrip reason={collectionAttention(c)} colSpan={8} />}
+                {activeTab === ATTENTION_TAB && <AttentionStrip reason={c.attentionReason} colSpan={8} />}
                 </React.Fragment>
               ))
             )}
           </tbody>
         </table>
-        <TablePagination page={safePage} totalPages={totalPages} onPage={setPage} shown={pageRows.length} total={filtered.length} noun="مبلغ" />
+        <TablePagination page={safePage} totalPages={totalPages} onPage={setPage} shown={pageRows.length} total={list.total} noun="مبلغ" />
       </div>
 
       <FloatingActionBar
@@ -205,7 +231,7 @@ export const CollectionsManagementPage: React.FC = () => {
         activeFilterCount={activeCount}
         onClearFilters={reset}
         filterActions={filterActions}
-        filteredCount={filtered.length}
+        filteredCount={list.total}
       />
 
       <RemitDialog

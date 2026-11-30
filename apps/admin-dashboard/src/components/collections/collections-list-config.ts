@@ -2,7 +2,6 @@ import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import { cn } from 'cn';
 import type { CsvColumn } from '@/components/data-table';
 import { COLLECTION_STATUSES, netAmount, type CollectionItem, type CollectionStatus } from '@/lib/collections-store';
-import { numberMatches } from '@/lib/record-numbers';
 
 export const PAGE_SIZE = TABLE_PAGE_SIZE;
 export const statusOf = (id: CollectionStatus) => COLLECTION_STATUSES.find((s) => s.id === id)!;
@@ -17,14 +16,14 @@ export type CollectionPanel = 'amount' | 'status';
 
 export type CollectionFilters = { tab: string; holder: string; type: string; search: string };
 
-/** Whether an amount passes the tab, the holder and type filters and the search (remittance number, order, customer). */
-export function matchesCollection(c: CollectionItem, f: CollectionFilters): boolean {
-  const q = f.search.trim().toLowerCase();
-  if (f.tab !== 'all' && c.status !== f.tab) return false;
-  if (f.holder !== 'all' && c.holder !== f.holder) return false;
-  if (f.type !== 'all' && c.holderType !== f.type) return false;
-  if (q && !numberMatches(c.remittanceNumber, q) && !c.orderNumber.toLowerCase().includes(q) && !c.customerName.toLowerCase().includes(q)) return false;
-  return true;
+/** The server query of one page of the collections list (the server filters, searches and counts). */
+export function collectionsListQuery(f: CollectionFilters, page: number, limit = PAGE_SIZE): string {
+  const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (f.tab !== 'all') q.set('tab', f.tab);
+  if (f.holder !== 'all') q.set('holder', f.holder);
+  if (f.type !== 'all') q.set('type', f.type);
+  if (f.search.trim()) q.set('search', f.search.trim());
+  return q.toString();
 }
 
 export const COLLECTION_CSV_COLUMNS: CsvColumn<CollectionItem>[] = [
