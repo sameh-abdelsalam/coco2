@@ -134,6 +134,12 @@ func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orde
 // the number the money came from being the customer's own mobile on the order. Anything else never
 // matches by itself.
 func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
+	// Nothing to match without an unused receipt: every waiting and failed order used to be loaded
+	// and locked on every sweep, for ever (audit A23).
+	var unused bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM incoming_transfers WHERE tenant_id = $1 AND order_id IS NULL)`, tid).Scan(&unused); err != nil || !unused {
+		return err
+	}
 	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1
 		AND transfer->>'state' IN ('awaiting', 'checking', 'failed') AND delivery_status <> 'cancelled_before_ship'
 		ORDER BY created_at`, tid)

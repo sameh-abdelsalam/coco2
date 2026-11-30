@@ -93,7 +93,7 @@ func (s *step) log(kind, text string) {
 	}
 	s.events = append(s.events, OrderEvent{Kind: kind, Text: fmt.Sprintf("%s (%s)", text, s.actor.Name)})
 	if s.actor.ApprovedBy != "" {
-		s.events = append(s.events, OrderEvent{Kind: "approval", Text: fmt.Sprintf("وافق %s على الإجراء بالرقم السري", s.actor.ApprovedBy)})
+		s.events = append(s.events, OrderEvent{Kind: "approval", Text: fmt.Sprintf("وافق %s على الإجراء بكود تطبيق المصادقة", s.actor.ApprovedBy)})
 	}
 }
 
