@@ -20,9 +20,9 @@ import (
 
 // Handler serves the shipping-company connections (owner only: they hold the store's accounts).
 type Handler struct {
-	pool  *pgxpool.Pool
-	reg   *Registry
-	store  *Store
+	pool      *pgxpool.Pool
+	reg       *Registry
+	store     *Store
 	orders    OrderSource
 	publicURL string
 	appSecret string

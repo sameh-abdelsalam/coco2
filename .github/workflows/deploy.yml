@@ -147,7 +147,15 @@ jobs:
           # Restart and check health; a failed start fails the run with the service log.
           sudo -n systemctl restart koko-api
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8080/healthz >/dev/null && break; sleep 1; done
-          curl -fs http://127.0.0.1:8080/healthz >/dev/null || { echo 'koko-api did not start'; sudo -n journalctl -u koko-api -n 40 --no-pager; exit 1; }
+          if ! curl -fs http://127.0.0.1:8080/healthz >/dev/null; then
+            echo 'koko-api did not start'; sudo -n journalctl -u koko-api -n 40 --no-pager
+            # Put the previous binaries back so the store keeps working (audit A68).
+            cd /opt/koko/bin
+            for b in koko-api koko-worker; do [ -f $b.old ] && mv -f $b.old $b; done
+            sudo -n systemctl restart koko-api; sudo -n systemctl restart koko-worker
+            echo 'The previous release was put back.'
+            exit 1
+          fi
           sudo -n systemctl restart koko-worker
           sleep 2
           systemctl is-active --quiet koko-worker || { echo 'koko-worker did not start'; sudo -n journalctl -u koko-worker -n 40 --no-pager; exit 1; }

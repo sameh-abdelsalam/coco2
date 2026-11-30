@@ -21,10 +21,9 @@ import (
 
 	"koko/services/api/internal/attention"
 	"koko/services/api/internal/auth"
-	"koko/services/api/internal/carts"
 	"koko/services/api/internal/carriers"
-	"koko/services/api/internal/importtemplates"
 	carriersall "koko/services/api/internal/carriers/all"
+	"koko/services/api/internal/carts"
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/collections"
 	"koko/services/api/internal/config"
@@ -34,6 +33,7 @@ import (
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/domains"
 	"koko/services/api/internal/events"
+	"koko/services/api/internal/importtemplates"
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/mail"
 	"koko/services/api/internal/managerauth"
@@ -259,7 +259,7 @@ func main() {
 				discountsHandler.Routes(r)
 				ordersHandler.Routes(r)
 				integrationsHandler.Routes(r)
-				carriersHandler.ShipRoutes(r) // shipments at a connected company (orders.fulfil)
+				carriersHandler.ShipRoutes(r)              // shipments at a connected company (orders.fulfil)
 				importtemplates.NewHandler(pool).Routes(r) // saved column mappings for import files
 				collectionsHandler.Routes(r)
 				returnsHandler.Routes(r)
@@ -279,16 +279,16 @@ func main() {
 					r.Use(auth.RequireRole("owner"))
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
-					settingsHandler.SaveRoute(r)        // the store's rules are the owner's
-					themesHandler.PutRoute(r)           // the store design: templates checked before saving
-					whatsappHandler.Routes(r)           // linking the store's number is the owner's
+					settingsHandler.SaveRoute(r)           // the store's rules are the owner's
+					themesHandler.PutRoute(r)              // the store design: templates checked before saving
+					whatsappHandler.Routes(r)              // linking the store's number is the owner's
 					whatsapp.NewLogHandler(pool).Routes(r) // the message log: every message, its time and status
-					teamHandler.Routes(r)               // team members, permissions and performance
-					storeKeysHandler.AdminRoutes(r)     // store keys and allowed addresses open the store's data
-					domainsHandler.Routes(r)            // the store's own domain
-					carriersHandler.Routes(r)           // shipping companies with the merchant's own accounts
-					webhooks.NewHandler(pool).Routes(r) // webhooks out to the store's own systems
-					aiTokens.AdminRoutes(r)             // connect or remove an AI tool
+					teamHandler.Routes(r)                  // team members, permissions and performance
+					storeKeysHandler.AdminRoutes(r)        // store keys and allowed addresses open the store's data
+					domainsHandler.Routes(r)               // the store's own domain
+					carriersHandler.Routes(r)              // shipping companies with the merchant's own accounts
+					webhooks.NewHandler(pool).Routes(r)    // webhooks out to the store's own systems
+					aiTokens.AdminRoutes(r)                // connect or remove an AI tool
 				})
 			})
 		})

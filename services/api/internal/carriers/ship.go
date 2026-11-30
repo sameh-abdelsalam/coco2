@@ -22,8 +22,8 @@ import (
 // ShipOrder is what a company needs from an order; the API fills it from the order engine.
 type ShipOrder struct {
 	ID, Number, Name, Phone, Governorate, Area, Address, Notes, Status string
-	Items                                                               int
-	COD                                                                 money.Piasters
+	Items                                                              int
+	COD                                                                money.Piasters
 }
 
 // OrderSource reads an order for shipping (set from main, so this package never imports orders).

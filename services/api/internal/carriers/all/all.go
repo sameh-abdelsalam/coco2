@@ -4,11 +4,13 @@ package all
 
 import (
 	"koko/services/api/internal/carriers"
-	"koko/services/api/internal/carriers/bosta"
-	"koko/services/api/internal/carriers/shipblu"
-	"koko/services/api/internal/carriers/mylerz"
 	"koko/services/api/internal/carriers/aramex"
+	"koko/services/api/internal/carriers/bosta"
+	"koko/services/api/internal/carriers/mylerz"
+	"koko/services/api/internal/carriers/shipblu"
 	"koko/services/api/internal/carriers/turbo"
 )
 
-func Registry() *carriers.Registry { return carriers.NewRegistry(bosta.New(), shipblu.New(), mylerz.New(), aramex.New(), turbo.New()) }
+func Registry() *carriers.Registry {
+	return carriers.NewRegistry(bosta.New(), shipblu.New(), mylerz.New(), aramex.New(), turbo.New())
+}

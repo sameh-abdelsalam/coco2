@@ -154,10 +154,10 @@ func (a *Adapter) Create(ctx context.Context, c carriers.Credentials, _ string, 
 	}
 	first, last, _ := strings.Cut(strings.TrimSpace(r.ReceiverName), " ")
 	body := map[string]any{
-		"type": 10, // Deliver
-		"cod":  float64(r.COD) / 100,
-		"receiver": map[string]any{"firstName": first, "lastName": last, "phone": r.ReceiverPhone},
-		"dropOffAddress": map[string]any{"city": r.City, "zoneId": r.Zone, "districtId": r.District, "firstLine": r.Address},
+		"type":                    10, // Deliver
+		"cod":                     float64(r.COD) / 100,
+		"receiver":                map[string]any{"firstName": first, "lastName": last, "phone": r.ReceiverPhone},
+		"dropOffAddress":          map[string]any{"city": r.City, "zoneId": r.Zone, "districtId": r.District, "firstLine": r.Address},
 		"businessReference":       r.OrderNumber,
 		"uniqueBusinessReference": r.OrderNumber, // the dedupe key: the same order is never shipped twice
 		"notes":                   r.Notes,

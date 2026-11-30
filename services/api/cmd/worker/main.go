@@ -1,10 +1,10 @@
 package main
 
 import (
-	"koko/services/api/internal/carriers"
-	carriersall "koko/services/api/internal/carriers/all"
 	"context"
 	"koko/services/api/internal/ads"
+	"koko/services/api/internal/carriers"
+	carriersall "koko/services/api/internal/carriers/all"
 	"net"
 	"os"
 	"os/signal"
