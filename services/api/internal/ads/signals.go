@@ -3,6 +3,7 @@ package ads
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -41,11 +42,21 @@ func QueueSignals(ctx context.Context, tx pgx.Tx, tid uuid.UUID, cfg Config, now
 	if !active {
 		return nil
 	}
+	// Only orders changed since the last run (with a minute of overlap; ad_signals keeps each signal
+	// once), instead of the whole week every 15 seconds (audit A59).
+	var since time.Time
+	if err := tx.QueryRow(ctx, `SELECT checked_at FROM ad_signal_marks WHERE tenant_id = $1`, tid).Scan(&since); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO ad_signal_marks (tenant_id, checked_at) VALUES ($1, $2)
+		ON CONFLICT (tenant_id) DO UPDATE SET checked_at = EXCLUDED.checked_at`, tid, now); err != nil {
+		return err
+	}
 	rows, err := tx.Query(ctx, `SELECT o.id, o.order_number, o.delivery_status, o.payment_status, o.payment_plan, o.customer_name,
 			o.customer_phone, o.customer_governorate, o.total_piasters, o.created_at,
 			COALESCE(c.attribution::text, '{}'), COALESCE(c.client_ip, ''), COALESCE(c.user_agent, '')
 		FROM orders o LEFT JOIN storefront_carts c ON c.tenant_id = o.tenant_id AND c.order_id = o.id
-		WHERE o.tenant_id = $1 AND o.channel = 'store' AND o.created_at > $2`, tid, now.Add(-SignalWindow))
+		WHERE o.tenant_id = $1 AND o.channel = 'store' AND o.created_at > $2 AND o.updated_at > $3`, tid, now.Add(-SignalWindow), since.Add(-time.Minute))
 	if err != nil {
 		return err
 	}

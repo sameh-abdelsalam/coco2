@@ -2,6 +2,8 @@ package orders
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -21,10 +23,18 @@ func (s *Store) Sweep(ctx context.Context) error {
 		return err
 	}
 	now := s.now()
+	var firstErr error
 	for _, tid := range tenants {
 		err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 			var mine bool
 			if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtext('orders-sweep:' || $1))`, tid.String()).Scan(&mine); err != nil || !mine {
+				return err
+			}
+			// A store with nothing waiting costs this one query (audit A22).
+			var open bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM orders WHERE tenant_id = $1 AND (
+				transfer->>'state' IN ('awaiting', 'checking', 'failed')
+				OR (delivery_status = 'new' AND COALESCE(confirmation->>'sentAt', '') <> '')))`, tid).Scan(&open); err != nil || !open {
 				return err
 			}
 			if err := s.matchTransfers(ctx, tx, tid); err != nil {
@@ -39,10 +49,11 @@ func (s *Store) Sweep(ctx context.Context) error {
 			return s.expireConfirmations(ctx, tx, tid, now)
 		})
 		if err != nil {
-			return err
+			// One store's problem never stops the timers of the stores after it (audit A22).
+			firstErr = errors.Join(firstErr, fmt.Errorf("store %s: %w", tid, err))
 		}
 	}
-	return nil
+	return firstErr
 }
 
 // tenantIDs lists the stores. The tenants table has no row security; it holds no merchant data.

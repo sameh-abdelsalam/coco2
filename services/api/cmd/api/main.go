@@ -306,7 +306,7 @@ func main() {
 		// live-update stream (SSE) stays open.
 		ReadTimeout: 60 * time.Second,
 		IdleTimeout: 120 * time.Second,
-		BaseContext:       func(net.Listener) context.Context { return baseCtx },
+		BaseContext: func(net.Listener) context.Context { return baseCtx },
 	}
 	srv.RegisterOnShutdown(endRequests)
 

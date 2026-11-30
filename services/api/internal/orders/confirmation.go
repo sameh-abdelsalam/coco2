@@ -264,8 +264,18 @@ func confirmationDelivered(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderI
 
 // expireConfirmations handles no reply after the reply time and the optional auto cancel.
 func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
+	// Only orders whose first deadline has passed are loaded (audit A20: every waiting order was
+	// loaded and locked on every tick).
+	fs, err := loadFlowSettings(ctx, tx, tid)
+	if err != nil {
+		return err
+	}
+	hours := fs.ReplyHours
+	if fs.AutoCancelHours > 0 && fs.AutoCancelHours < hours {
+		hours = fs.AutoCancelHours
+	}
 	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new'
-		AND COALESCE(confirmation->>'sentAt', '') <> ''`, tid)
+		AND (CASE WHEN confirmation->>'sentAt' ~ '^[0-9]{4}-' THEN (confirmation->>'sentAt')::timestamptz END) <= $2`, tid, now.Add(-time.Duration(hours)*time.Hour))
 	if err != nil {
 		return err
 	}
@@ -310,8 +320,14 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 // autoRemindTransfers sends the automatic WhatsApp reminder once per order, after the minutes set
 // in Settings, for transfers that have not arrived (autoRemindTransfers in transfers.ts).
 func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
+	// Only transfers whose reminder time has come are loaded (audit A20).
+	fs, err := loadFlowSettings(ctx, tx, tid)
+	if err != nil || !fs.TransferReminderAuto {
+		return err
+	}
 	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' = 'awaiting'
-		AND COALESCE(transfer->>'remindedAt', '') = ''`, tid)
+		AND COALESCE(transfer->>'remindedAt', '') = '' 
+		AND (CASE WHEN transfer->>'deadline' ~ '^[0-9]{4}-' THEN (transfer->>'deadline')::timestamptz END) <= $2`, tid, now.Add(time.Duration(fs.TransferTimeoutMinutes-fs.TransferReminderMins)*time.Minute))
 	if err != nil {
 		return err
 	}

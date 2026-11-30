@@ -60,6 +60,11 @@ func (s *Store) ruleContext(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (Rule
 	if err != nil {
 		return RuleContext{}, err
 	}
+	return s.ruleContextWith(ctx, tx, tid, fs)
+}
+
+// ruleContextWith is ruleContext with the settings already read (a step reads them once, audit A24).
+func (s *Store) ruleContextWith(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSettings) (RuleContext, error) {
 	ready, err := whatsappReady(ctx, tx, tid, fs)
 	if err != nil {
 		return RuleContext{}, err

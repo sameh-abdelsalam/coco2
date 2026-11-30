@@ -161,11 +161,11 @@ func (s *Store) beginStep(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id stri
 	if err != nil {
 		return nil, err
 	}
-	rc, err := s.ruleContext(ctx, tx, tid)
+	fs, err := loadFlowSettings(ctx, tx, tid)
 	if err != nil {
 		return nil, err
 	}
-	fs, err := loadFlowSettings(ctx, tx, tid)
+	rc, err := s.ruleContextWith(ctx, tx, tid, fs)
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +177,7 @@ func (s *Store) beginStep(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id stri
 // when the money moved it (as changeOrder does), then returns the saved order.
 func (s *Store) finishStep(st *step) (OrderView, error) {
 	// A step may change what the rules read (a refund closes return cases), so read it again.
-	rc, err := s.ruleContext(st.ctx, st.tx, st.tid)
+	rc, err := s.ruleContextWith(st.ctx, st.tx, st.tid, st.settings)
 	if err != nil {
 		return OrderView{}, err
 	}
