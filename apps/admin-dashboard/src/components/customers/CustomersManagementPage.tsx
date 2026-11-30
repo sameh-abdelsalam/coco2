@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import React, { useEffect, useState } from 'react';
@@ -76,7 +77,7 @@ export const CustomersManagementPage: React.FC = () => {
   const clearSelection = selection.clear;
   useEffect(() => clearSelection(), [filterKey, clearSelection]);
 
-  const stamp = () => new Date().toISOString().slice(0, 10);
+  const stamp = () => todayISO();
 
   const selectionActions: TableAction[] = [
     {

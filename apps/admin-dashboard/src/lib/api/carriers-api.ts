@@ -1,4 +1,10 @@
 import { API_URL, errorMessage, tokenStore } from '@/lib/api/client';
+
+/** The API answers {"error": "<Arabic text>"} (audit A76: it used to be read as error.message, so the real reason never showed). */
+const errorText = (data: unknown): string | undefined => {
+  const e = (data as { error?: unknown } | null)?.error;
+  return typeof e === 'string' && e ? e : undefined;
+};
 import { printPdf } from '@/lib/print/frame';
 import { notify } from '@/lib/notify';
 
@@ -8,7 +14,7 @@ export async function printCarrierLabel(carrier: string, tracking: string): Prom
     const res = await fetch(`${API_URL}/admin/carriers/${carrier}/shipments/${encodeURIComponent(tracking)}/label`, {
       headers: { Authorization: `Bearer ${tokenStore.get() ?? ''}` },
     });
-    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error?.message ?? 'تعذّر جلب البوليصة من الشركة.');
+    if (!res.ok) throw new Error(errorText(await res.json().catch(() => null)) ?? 'تعذّر جلب البوليصة من الشركة.');
     printPdf(await res.blob());
     notify.success('تم فتح البوليصة للطباعة');
   } catch (e) {
@@ -38,7 +44,7 @@ export async function sendCarrierStatement(carrier: string, lines: CarrierStatem
       body: csv,
     });
     const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(data?.error?.message ?? 'تعذّر قراءة الكشف.');
+    if (!res.ok) throw new Error(errorText(data) ?? 'تعذّر قراءة الكشف.');
     const matched: { status: string }[] = data?.matched ?? [];
     const gaps = matched.filter((m) => m.status === 'discrepancy').length;
     const unknown = (data?.unknown ?? []).length;

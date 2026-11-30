@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import { ImportButton } from '@/components/common/ImportDialog';
@@ -75,7 +76,7 @@ export const ProductsManagementPage: React.FC = () => {
 
   const selection = useRowSelection({ pageRows: pageProducts, availableRows: filteredProducts, getId: getProductId });
 
-  const stamp = () => new Date().toISOString().slice(0, 10);
+  const stamp = () => todayISO();
 
   const selectionActions: TableAction[] = [
     {

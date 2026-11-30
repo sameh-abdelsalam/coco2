@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import React, { useMemo, useState } from 'react';
@@ -65,7 +66,7 @@ export const CategoriesManagementPage: React.FC = () => {
   const selection = useRowSelection({ pageRows, availableRows: filtered, getId: getCategoryId });
 
   const csvColumns = categoryCsvColumns((c) => productsOf(c).length);
-  const stamp = () => new Date().toISOString().slice(0, 10);
+  const stamp = () => todayISO();
 
   const selectionActions: TableAction[] = [
     {

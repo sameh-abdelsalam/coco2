@@ -1,3 +1,4 @@
+import { isoDay, todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
@@ -80,14 +81,14 @@ export const CollectionsManagementPage: React.FC = () => {
   const heldCompanies = held.filter((c) => c.holderType === 'company');
   const heldCouriers = held.filter((c) => c.holderType === 'courier');
   const notCollected = items.filter((c) => c.status === 'out_for_delivery');
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
+  const monthStart = isoDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const remittedThisMonth = items.filter((c) => c.status === 'remitted' && (c.remittedAt ?? '') >= monthStart);
 
   // Bulk remittance: only money that is collected and not yet remitted.
   const remittable = selection.selectedRows.filter((c) => c.status === 'held');
 
   const csv = COLLECTION_CSV_COLUMNS;
-  const stamp = () => new Date().toISOString().slice(0, 10);
+  const stamp = () => todayISO();
 
   /** Closes a short remittance: the missing money arrived (a remittance line), or it becomes the holder's fees. */
   const settleShort = (c: CollectionItem, arrived: boolean) =>

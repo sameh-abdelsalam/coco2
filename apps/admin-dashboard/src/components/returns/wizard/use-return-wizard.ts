@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/order-dates';
 import { useEffect, useMemo, useState } from 'react';
 import { refreshOrder } from '@/lib/api/orders-api';
 import { useCollection } from '@/lib/collection';
@@ -176,7 +177,7 @@ export function useReturnWizard(request: ReturnWizardRequest) {
       status,
       // A refund paid now is recorded on the order right after the case is saved.
       moneyStatus: refundChosen ? 'refund_pending' : effMoneyStatus,
-      date: existing?.date ?? new Date().toISOString().slice(0, 10),
+      date: existing?.date ?? todayISO(),
     };
     const replacements = chosen.map((l) => ({ name: l.newName, variant: l.newVariant.trim() || undefined, quantity: l.quantity, unitPrice: l.newPrice }));
     const { newOrder, error } = await saveReturnCaseRemote(c, !existing, replacements);

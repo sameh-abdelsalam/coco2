@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/order-dates';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, RefreshCw, X } from 'lucide-react';
@@ -9,7 +10,7 @@ import { discountsStore, generateDiscountCode, saveDiscount, type DiscountType }
 import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, UnitInput, inputCls } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
-const toIso = (d?: Date) => (d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) : undefined);
+const toIso = (d?: Date) => (d ? isoDay(d) : undefined);
 const fromIso = (s?: string) => (s ? new Date(`${s}T00:00:00`) : undefined);
 
 /** Add a discount code, or edit one when `editId` is given. */

@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/order-dates';
 import { RecordNo, OrderLink } from '@/components/data-table/record-no';
 import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
@@ -97,7 +98,7 @@ export const DamagedManagementPage: React.FC = () => {
     { header: 'الحالة', value: (d) => statusOf(d.status).label },
     { header: 'التاريخ', value: (d) => d.date },
   ];
-  const stamp = () => new Date().toISOString().slice(0, 10);
+  const stamp = () => todayISO();
   const selectionActions: TableAction[] = [
     { id: 'export', label: 'تصدير المحدد', icon: Download, variant: 'primary', onRun: () => exportToCsv(selection.selectedRows, csv, `damaged-selected-${stamp()}`) },
     { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },

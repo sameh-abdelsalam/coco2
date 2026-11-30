@@ -16,3 +16,12 @@ export function parseOrderDate(text: string): Date | undefined {
   const [, y, mo, d, h = '0', mi = '0'] = m
   return new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi))
 }
+
+/** Today's date in Cairo as yyyy-mm-dd: the day the merchant sees, never the UTC day (audit A83). */
+export const todayISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+
+/**
+ * A calendar day picked on the device as yyyy-mm-dd. toISOString() turns the device's midnight into
+ * UTC, which in Cairo is the day before: picking 5 November sent 4 November.
+ */
+export const isoDay = (d: Date) => d.toLocaleDateString('en-CA');

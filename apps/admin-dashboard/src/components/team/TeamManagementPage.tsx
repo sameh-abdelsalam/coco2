@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/order-dates';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pencil, Trash2, UserPlus } from 'lucide-react';
@@ -156,7 +157,7 @@ const PERIODS = [
 ];
 const DEFAULT_PERIOD = '7';
 
-const dayText = (d: Date) => d.toISOString().slice(0, 10);
+const dayText = isoDay;
 const periodRange = (days: string): [string, string] => [dayText(new Date(Date.now() - (Number(days) - 1) * 86400000)), dayText(new Date())];
 
 /**

@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import React, { useMemo, useState } from 'react';
@@ -61,7 +62,7 @@ export const DiscountsManagementPage: React.FC = () => {
   const selection = useRowSelection({ pageRows, availableRows: filtered, getId: getDiscountId });
 
   const csvColumns = DISCOUNT_CSV_COLUMNS;
-  const stamp = () => new Date().toISOString().slice(0, 10);
+  const stamp = () => todayISO();
 
   const setActiveFor = (ids: Set<string>, active: boolean) => void setDiscountsActive([...ids], active).then(reportFailure);
 

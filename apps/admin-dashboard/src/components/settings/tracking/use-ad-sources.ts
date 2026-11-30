@@ -1,8 +1,9 @@
+import { isoDay } from '@/lib/order-dates';
 import { useEffect, useState } from 'react';
 import { loadSources, type SourceRow } from '@/lib/api/ads-api';
 
 /** A date as the API reads it (YYYY-MM-DD). */
-export const apiDay = (d: Date) => d.toISOString().slice(0, 10);
+export const apiDay = isoDay;
 
 /** The first day of the current month (the spend the merchant types is per month). */
 export const monthStart = () => {

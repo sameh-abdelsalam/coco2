@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/order-dates';
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { exportToCsv } from '@/components/data-table';
@@ -48,7 +49,7 @@ export function AudiencesCard() {
     setBusy(a.file);
     try {
       const lists = await Promise.all(a.tabs.map(fetchCustomersOfTab));
-      downloadAudience(lists.flat(), `${a.file}-${new Date().toISOString().slice(0, 10)}`);
+      downloadAudience(lists.flat(), `${a.file}-${todayISO()}`);
     } catch (e) {
       notify.error('تعذّر تنزيل الجمهور', { description: errorMessage(e) });
     } finally {

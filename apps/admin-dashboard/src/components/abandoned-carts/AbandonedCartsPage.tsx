@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, cartAttention, openedOnAttention } from '@/lib/attention';
@@ -79,7 +80,7 @@ export const AbandonedCartsPage: React.FC = () => {
   useEffect(() => {
     let alive = true;
     const load = () => {
-      const d = statsKey === 'all' ? { from: '2000-01-01', to: new Date().toISOString().slice(0, 10) } : { from: statsKey.split('|')[0], to: statsKey.split('|')[1] };
+      const d = statsKey === 'all' ? { from: '2000-01-01', to: todayISO() } : { from: statsKey.split('|')[0], to: statsKey.split('|')[1] };
       fetchCartStats(d.from, d.to)
         .then((st) => alive && setStats(st))
         .catch(() => undefined);
@@ -97,7 +98,7 @@ export const AbandonedCartsPage: React.FC = () => {
   const clearSelection = selection.clear;
   useEffect(() => clearSelection(), [filterKey, clearSelection]);
 
-  const stamp = () => new Date().toISOString().slice(0, 10);
+  const stamp = () => todayISO();
   const selectionActions: TableAction[] = [
     { id: 'export', label: 'تصدير المحدد', icon: Download, variant: 'primary', onRun: () => exportToCsv(selection.selectedRows, CART_CSV_COLUMNS, `carts-selected-${stamp()}`) },
     { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },

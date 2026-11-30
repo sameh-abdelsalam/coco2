@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
@@ -79,7 +80,7 @@ export const ReturnsManagementPage: React.FC = () => {
   const owedToCustomers = filtered.filter((c) => c.moneyStatus === 'refund_pending').reduce((s, c) => s + Math.max(customerBalance(c), 0), 0);
   const owedByCustomers = filtered.filter((c) => c.moneyStatus === 'collect_pending').reduce((s, c) => s + Math.max(-customerBalance(c), 0), 0);
 
-  const stamp = () => new Date().toISOString().slice(0, 10);
+  const stamp = () => todayISO();
   const selectionActions: TableAction[] = [
     { id: 'export', label: 'تصدير المحدد', icon: Download, variant: 'primary', onRun: () => exportToCsv(selection.selectedRows, RETURN_CSV_COLUMNS, `returns-selected-${stamp()}`) },
     { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },

@@ -1,3 +1,4 @@
+import { isoDay } from '@/lib/order-dates';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Field, UnitInput, chipCls, inputCls } from '@/components/common/form';
@@ -12,7 +13,7 @@ const RANGES = [
   { days: 90, label: 'آخر 90 يومًا' },
 ];
 
-const day = (d: Date) => d.toISOString().slice(0, 10);
+const day = isoDay;
 const platformName = (id: string) => PLATFORMS.find((p) => p.key === id)?.name.split(' ')[0] ?? (id === 'direct' ? 'بدون إعلان' : id);
 const platformIcon = (id: string) => PLATFORMS.find((p) => p.key === id)?.icon;
 
