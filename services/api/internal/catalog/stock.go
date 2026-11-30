@@ -81,7 +81,8 @@ func ReleaseStock(products []Product, items []StockItem) {
 	}
 }
 
-// UnitCostOf returns the purchase cost (or 55% of price as fallback, matching frontend stock.ts).
+// UnitCostOf returns the purchase cost the merchant set; zero (unknown) when none is set. A cost is
+// never guessed (audit A41: 55% of the price was used).
 func UnitCostOf(products []Product, name, variant string) money.Piasters {
 	pi, vi, ok := FindVariant(products, name, variant)
 	if !ok {
@@ -91,8 +92,7 @@ func UnitCostOf(products []Product, name, variant string) money.Piasters {
 	if v.CostPrice != nil {
 		return *v.CostPrice
 	}
-	// Whole pounds, like Math.round(price * 0.55) in the dashboard.
-	return money.FromEGP(float64(int64(v.Price.EGP()*0.55 + 0.5)))
+	return 0
 }
 
 // PiecesCost returns total purchase cost for a slice of items.

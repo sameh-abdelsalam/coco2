@@ -207,7 +207,7 @@ export const DamagedManagementPage: React.FC = () => {
                         {expanded?.panel === 'loss' && (
                           <AccordionFields
                             fields={[
-                              { label: 'تكلفة القطعة', value: money(d.unitCost) },
+                              { label: 'تكلفة القطعة', value: d.unitCost ? money(d.unitCost) : 'غير محددة: أضف سعر التكلفة في صفحة المنتج' },
                               { label: 'الكمية', value: String(d.quantity) },
                               { label: 'الخسارة', value: money(damageLoss(d)) },
                               { label: 'رقم الطلب', value: d.orderNumber },

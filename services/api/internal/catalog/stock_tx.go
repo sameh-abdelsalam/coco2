@@ -87,14 +87,13 @@ func moveStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem,
 	return nil
 }
 
-// UnitCostInTx is the purchase cost of one piece, same rule as UnitCostOf: the cost price, or
-// 55% of the price in whole pounds; zero when the product is not in the catalog.
+// UnitCostInTx is the purchase cost of one piece, same rule as UnitCostOf: the cost price the
+// merchant set; zero (unknown) when none is set or the product is not in the catalog.
 func UnitCostInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, name, variant string) (money.Piasters, error) {
-	var price money.Piasters
 	var cost *int64
-	err := tx.QueryRow(ctx, `SELECT v.price_piasters, v.cost_price_piasters FROM product_variants v
+	err := tx.QueryRow(ctx, `SELECT v.cost_price_piasters FROM product_variants v
 		JOIN products p ON p.id = v.product_id WHERE p.tenant_id = $1 AND p.name = $2
-		ORDER BY (v.name = $3) DESC, v.position, v.id LIMIT 1`, tid, name, variant).Scan(&price, &cost)
+		ORDER BY (v.name = $3) DESC, v.position, v.id LIMIT 1`, tid, name, variant).Scan(&cost)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	}
@@ -104,5 +103,5 @@ func UnitCostInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, name, variant s
 	if cost != nil {
 		return money.Piasters(*cost), nil
 	}
-	return money.FromEGP(float64(int64(price.EGP()*0.55 + 0.5))), nil
+	return 0, nil // never guessed (audit A41: 55% of the price was used)
 }
