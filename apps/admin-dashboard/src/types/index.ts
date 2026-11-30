@@ -79,7 +79,7 @@ export interface FullOrder {
   paymentMethod: 'online' | 'cod';
   paymentStatus: PaymentStatus;
   paymentStatusLabel: string;
-  /** The one source of the delivery status; the label below is derived from it by `changeOrder`. */
+  /** The one source of the delivery status; the label below is derived from it by `withDerived`. */
   deliveryStatus: DeliveryStatusId;
   deliveryStatusLabel: string;
   /** The status shown in the list (derived, see `OrderStatusViewId`). */

@@ -139,7 +139,7 @@ All motion tokens and utilities live in the "MOTION SYSTEM" section of `src/inde
 - Governorates (names only) and the product catalog helpers live in `src/lib/order-catalog.ts`. Shipping prices are only the ones the merchant sets on a shipping method (no fixed fallback), and payment methods are only the platform's installed apps (cash on delivery, Vodafone Cash, InstaPay); every filter and list shows only what is installed and turned on (owner, 2026-11-28).
 - Orders created from the create-order page are kept in `src/lib/orders-store.ts` until a backend exists.
 - Customer tiers (owner, 2026-11-29) are decided only by the SQL function `customer_rating` (migration 0034): the API, the store checkout, cart recovery and the order engine read it, and the dashboard only draws it (`lib/customer-tier.ts`, `TierBadge`). Never compute a delivery rate or a tier anywhere else. A rate is never shown bare: "استلم 8 من 10 • 80%"; a new customer shows "عميل جديد" without a percent.
-- Change an existing order only through `changeOrder` (`src/lib/order-history.ts`), so its activity log stays complete.
+- Every change to an existing order goes through the order engine on the server (`services/api/internal/orders`), which keeps its activity log complete.
 
 ### Returns
 

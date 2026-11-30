@@ -65,4 +65,4 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Every module: list page, full-width create page, edit route; data in `createCollection` stores through `src/lib/api/`; production only, no sample data.
 - Orders: every status change and amount goes through the server order engine; screens show only allowed next steps; payment statuses come from the ledger. Lifecycle: `docs/11_ORDER_LIFECYCLE.md`.
 - Every record number is two letters, a dash and a running number, given by the API; every number opens its record.
-- Returns are registered only in `ReturnWizardModal`; customer tiers only from SQL `customer_rating`; change an order only through `changeOrder`.
+- Returns are registered only in `ReturnWizardModal`; customer tiers only from SQL `customer_rating`; every order change goes through the order engine on the server.

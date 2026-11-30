@@ -52,11 +52,4 @@ export const toCatalog = (products: Product[]): CatalogProduct[] => products.map
   image: p.image,
 }))
 
-/** Normalizes Egyptian mobile numbers: digits only, without the +20 / 0020 prefix. */
-export const normalizePhone = (phone: string) => {
-  const digits = phone.replace(/\D/g, '')
-  if (digits.startsWith('0020')) return '0' + digits.slice(4)
-  if (digits.startsWith('20') && digits.length === 12) return '0' + digits.slice(2)
-  return digits
-}
 

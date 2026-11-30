@@ -2,6 +2,14 @@
 export const phoneDigits = (v: string): string =>
   v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '');
 
+/** One form for matching Egyptian mobiles: English digits only, without the +20 / 0020 prefix. */
+export const normalizePhone = (phone: string) => {
+  const digits = phoneDigits(phone);
+  if (digits.startsWith("0020")) return "0" + digits.slice(4);
+  if (digits.startsWith("20") && digits.length === 12) return "0" + digits.slice(2);
+  return digits;
+};
+
 /** Egyptian mobile: 11 digits starting with 010, 011, 012 or 015. */
 export const isEgyptMobile = (v: string): boolean => /^01[0125]\d{8}$/.test(phoneDigits(v));
 

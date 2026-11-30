@@ -5,7 +5,7 @@ import { useCollection } from '@/lib/collection';
 import { blockedText, isCustomerBlocked } from '@/lib/customers-store';
 import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
 import { ordersStore } from '@/lib/orders-store';
-import { normalizePhone } from '@/lib/order-catalog';
+import { normalizePhone } from '@/lib/phone';
 import { parseOrderDate } from '@/lib/order-dates';
 
 const DAY_MS = 24 * 60 * 60 * 1000;

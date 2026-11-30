@@ -2,7 +2,7 @@ import { createCollection } from '@/lib/collection'
 import { deleteRecords, fetchRecordsPage, saveRecord, type RecordsPageAnswer } from '@/lib/api/records'
 import { createSignal } from '@/lib/signal'
 import { api } from '@/lib/api/client'
-import { normalizePhone } from '@/lib/order-catalog'
+import { normalizePhone } from '@/lib/phone'
 import type { CustomerRating } from '@/lib/customer-tier'
 
 export interface Customer {

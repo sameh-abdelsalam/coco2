@@ -19,6 +19,7 @@ Rules:
 
 | Who | Task | Files claimed | Started | Notes |
 | --- | --- | --- | --- | --- |
+| Claude Code (side session) | Master quality pass, seven phases (`PLAN_master_quality_2026-11-30.md`) | `PROJECT_MAP.md`, `AUDIT.md`, new docs files; code only per phase PR | 2026-11-30 | Phase 1 done |
 
 ## Free to take (in order; current state and the full list are in `07_CURRENT_STATE.md` section 9)
 

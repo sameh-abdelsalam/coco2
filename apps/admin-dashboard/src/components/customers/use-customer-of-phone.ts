@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useCollection } from '@/lib/collection';
-import { normalizePhone } from '@/lib/order-catalog';
+import { normalizePhone } from '@/lib/phone';
 import { customersStore, findCustomerByPhone, type Customer } from '@/lib/customers-store';
 
 /**

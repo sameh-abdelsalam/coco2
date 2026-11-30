@@ -31,7 +31,8 @@ export const DISCOUNT_STATES: { id: DiscountState; label: string; color: string 
   { id: 'stopped', label: 'موقوف', color: 'text-rose-600' },
 ]
 
-const today = () => new Date().toISOString().slice(0, 10)
+/** Today in Cairo, the same day the server checks a code against (`discounts.Today`). */
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })
 
 /** The state a merchant sees: stopped, not started yet, ended, used up, or active. */
 export const discountStateOf = (d: Discount): DiscountState => {

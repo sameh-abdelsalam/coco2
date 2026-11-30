@@ -109,5 +109,14 @@ func Validate(d Discount, used int) map[string]string {
 	return errs
 }
 
-// Today is the date the dashboard compares against (UTC yyyy-mm-dd, like toISOString().slice(0, 10)).
-func Today() string { return time.Now().UTC().Format("2006-01-02") }
+// cairo is the day start and end dates are counted in (days are Cairo days).
+var cairo = func() *time.Location {
+	if loc, err := time.LoadLocation("Africa/Cairo"); err == nil {
+		return loc
+	}
+	return time.FixedZone("EET", 2*60*60)
+}()
+
+// Today is the Cairo date (yyyy-mm-dd) start and end dates are compared against, the same day
+// the dashboard shows (discounts-store.ts), so the two never disagree after midnight.
+func Today() string { return time.Now().In(cairo).Format("2006-01-02") }

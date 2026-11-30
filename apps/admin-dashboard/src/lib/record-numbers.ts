@@ -39,10 +39,7 @@ export function parseNumber(text: string): string | null {
 /** The page that shows a record (the list pages open their record through ?q=<number>). */
 export function pageOfNumber(number: string): string | null {
   const kind = number.slice(0, 2);
-  if (kind === 'OR') {
-    const o = ordersStore.getAll().find((x) => x.orderNumber === number);
-    return o ? `/orders/${o.id}` : `/orders?q=${number}`;
-  }
+  if (kind === "OR") return orderPageOf(number);
   const list: Record<string, string> = {
     CU: '/customers',
     RF: '/returns',
