@@ -1,6 +1,6 @@
 # Plan: fixes from the owner's third live review (2026-11-30)
 
-> **Status:** In progress
+> **Status:** Done
 > Source: `koko-platform-fixes-prompt.md` (owner's Downloads), section "THIRD REVIEW FINDINGS" (live test
 > 2026-11-29 19:56-20:26, items H-1..H-18 and the items still open from reviews 1-2). Reviews 1 and 2
 > were handled in `PLAN_platform_fixes_2026-11-29.md` (PRs #51 to #68).
@@ -170,3 +170,6 @@ Owner cleanup (not code): delete team members EM-102 and EM-103; test order OR-1
   (`JWT_TTL` default) and `POST /auth/refresh` renews one for an active account; the dashboard renews
   on start and every 6 hours (`lib/api/session.ts`). A removed account gets no new token. Steps 0-23
   are done; left only the WhatsApp message log (owner to decide).
+- 2026-11-30: WhatsApp message log (owner's go): Settings > تأكيد الطلبات shows every message with its
+  time, customer, order, kind and status (tabs sent / waiting / failed); a row opens the text and the
+  failure reason. `GET /admin/whatsapp/messages`, migration 0041 (`done_at`). The plan is complete.

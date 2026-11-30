@@ -1,0 +1,54 @@
+import { api } from '@/lib/api/client';
+
+/**
+ * The WhatsApp message log (owner, 2026-11-30): every message the store sent or tried to send,
+ * read page by page from `GET /admin/whatsapp/messages`.
+ */
+
+export type WaLogStatus = 'waiting' | 'sent' | 'failed';
+export type WaLogTab = 'all' | WaLogStatus;
+
+export interface WaLogMessage {
+  id: string;
+  kind: 'confirmation' | 'transfer_reminder' | 'cart_recovery' | string;
+  status: WaLogStatus;
+  phone: string;
+  text: string;
+  error?: string;
+  orderId?: string;
+  orderNumber?: string;
+  customer?: string;
+  createdAt: string;
+  doneAt?: string;
+}
+
+export interface WaLogPage {
+  data: WaLogMessage[];
+  total: number;
+  counts: Record<WaLogTab, number>;
+  pageSize: number;
+}
+
+export const WA_KIND_LABEL: Record<string, string> = {
+  confirmation: 'تأكيد طلب',
+  transfer_reminder: 'تذكير بالتحويل',
+  cart_recovery: 'استرجاع سلة متروكة',
+};
+
+export const WA_STATUS: Record<WaLogStatus, { label: string; cls: string }> = {
+  waiting: { label: 'في انتظار الإرسال', cls: 'text-amber-700' },
+  sent: { label: 'أُرسلت', cls: 'text-[#15803D]' },
+  failed: { label: 'لم تُرسل', cls: 'text-rose-700' },
+};
+
+export const fetchWaLog = (tab: WaLogTab, page: number) =>
+  api<WaLogPage>('GET', `/admin/whatsapp/messages?page=${page}${tab === 'all' ? '' : `&status=${tab}`}`);
+
+/** "2026/11/30 14:05" with English digits. */
+export const formatWaTime = (iso?: string) =>
+  iso
+    ? new Date(iso).toLocaleString('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '')
+    : '';
+
+/** Shows a stored international number (2010...) as the local one (010...). */
+export const localPhone = (p: string) => (p.startsWith('20') ? `0${p.slice(2)}` : p);

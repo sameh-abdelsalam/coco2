@@ -11,6 +11,7 @@ import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
 import { Bullets } from './confirmation/confirmation-parts';
 import { LinkNumberCard } from './confirmation/LinkNumberCard';
 import { ConfirmationMessagesCard } from './confirmation/ConfirmationMessagesCard';
+import { MessageLogCard } from './confirmation/MessageLogCard';
 import { HowItWorksCard, LimitsCard } from './confirmation/HowItWorksCards';
 import { ConfirmationRulesCards } from './confirmation/ConfirmationRulesCards';
 
@@ -38,6 +39,7 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
     <div className="space-y-3">
       <LinkNumberCard c={c} set={set} storeName={storeName} wa={wa} connected={connected} waiting={waiting} onOpenQr={() => setQrOpen(true)} onUnlink={() => setConfirmUnlink(true)} />
       <ConfirmationMessagesCard c={c} set={set} storeName={storeName} connected={connected} />
+      <MessageLogCard />
       <HowItWorksCard />
       <ConfirmationRulesCards c={c} set={set} connected={connected} errors={errors} />
       <LimitsCard />

@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -87,5 +89,30 @@ func TestDeliverAndResult(t *testing.T) {
 	})
 	if status != "sent" {
 		t.Fatalf("status: %s", status)
+	}
+
+	// The message log shows it as sent with its time; the failed tab is empty.
+	logOf := func(tab string) (items []LogMessage, counts map[string]int) {
+		const secret = "0123456789abcdef0123456789abcdef"
+		token, _ := auth.SignJWT(secret, auth.Claims{TenantID: tid.String(), UserID: u.ID.String(), Role: "owner"}, time.Hour, time.Now())
+		req := httptest.NewRequest("GET", "/whatsapp/messages?status="+tab, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		auth.RequireAuth(secret)(http.HandlerFunc(NewLogHandler(pool).List)).ServeHTTP(rec, req)
+		var body struct {
+			Data   []LogMessage   `json:"data"`
+			Counts map[string]int `json:"counts"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != 200 {
+			t.Fatalf("log %q: %d %s", tab, rec.Code, rec.Body.String())
+		}
+		return body.Data, body.Counts
+	}
+	items, counts := logOf("")
+	if len(items) != 1 || items[0].Status != "sent" || items[0].DoneAt == nil || counts["sent"] != 1 {
+		t.Fatalf("log: %+v %v", items, counts)
+	}
+	if failed, _ := logOf("failed"); len(failed) != 0 {
+		t.Fatalf("failed tab: %+v", failed)
 	}
 }

@@ -520,7 +520,7 @@ Left, in this order:
    print explains skipped orders, door amount after refusal, copy the payment link
    (`GET /admin/orders/{id}/pay-link`), replacement order label, empty cells say «لا يوجد», store
    leftovers (#98), and the dashboard stays signed in until the user signs out (30-day token renewed
-   by `POST /auth/refresh` on start and every 6 hours). Left: a WhatsApp message log (owner to decide).
+   by `POST /auth/refresh` on start and every 6 hours). The WhatsApp message log is in Settings > تأكيد الطلبات (`GET /admin/whatsapp/messages`, migration 0041 `done_at`): every message, its time, customer, order and status, with its text and failure reason in the row details.
 7. Postponed by the owner: koko's own store themes (up to 5, React or Liquid not decided), the
    WooCommerce and Shopify plugins (S8), order assignment to team members.
 

@@ -1,0 +1,108 @@
+import React, { useEffect, useState } from 'react';
+import { SiWhatsapp } from 'react-icons/si';
+import { SettingsCard } from '../SettingsCard';
+import { AccordionCell, DETAILS_ROW, StatusTabs, TablePagination } from '@/components/common/ModulePage';
+import { AccordionRow, DetailsTable, EmptyTableRow, NotAvailable, OrderLink, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE, useRowAccordion } from '@/components/data-table';
+import { notify } from '@/lib/notify';
+import { errorMessage } from '@/lib/api/client';
+import { fetchWaLog, formatWaTime, localPhone, WA_KIND_LABEL, WA_STATUS, type WaLogPage, type WaLogTab } from '@/lib/api/whatsapp-log-api';
+
+const COLS = 6;
+const EMPTY_COUNTS = { all: 0, waiting: 0, sent: 0, failed: 0 };
+
+/**
+ * سجل الرسائل (owner, 2026-11-30): every WhatsApp message the store sent or tried to send, when,
+ * and what happened to it. Opening a row shows the message text and, for a failed one, why.
+ */
+export const MessageLogCard: React.FC = () => {
+  const [tab, setTab] = useState<WaLogTab>('all');
+  const [page, setPage] = useState(1);
+  const [res, setRes] = useState<WaLogPage | null>(null);
+  const acc = useRowAccordion<'text'>();
+
+  useEffect(() => {
+    let live = true;
+    fetchWaLog(tab, page)
+      .then((r) => live && setRes(r))
+      .catch((e) => live && notify.error('تعذّر تحميل سجل الرسائل', { description: errorMessage(e) }));
+    return () => {
+      live = false;
+    };
+  }, [tab, page]);
+
+  const counts = res?.counts ?? EMPTY_COUNTS;
+  const rows = res?.data ?? [];
+  const totalPages = Math.max(1, Math.ceil((res?.total ?? 0) / (res?.pageSize || TABLE_PAGE_SIZE)));
+  const choose = (t: WaLogTab) => {
+    setTab(t);
+    setPage(1);
+  };
+
+  return (
+    <SettingsCard title="سجل الرسائل" hint="كل رسالة واتساب أرسلها المتجر للعملاء: وقتها، ولمن، وهل وصلت. اضغط على الرسالة لقراءة نصها.">
+      <StatusTabs
+        value={tab}
+        onChange={choose}
+        tabs={[
+          { id: 'all', label: 'الكل', count: counts.all },
+          { id: 'sent', label: 'أُرسلت', count: counts.sent },
+          { id: 'waiting', label: 'في انتظار الإرسال', count: counts.waiting },
+          { id: 'failed', label: 'لم تُرسل', count: counts.failed, attention: true },
+        ]}
+      />
+      <div className={TABLE_CARD}>
+        <table className="table-auto w-full even-cols text-xs text-center">
+          <thead className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333]">
+            <tr>
+              <th className="px-2 py-2.5">وقت الطلب</th>
+              <th className="px-2 py-2.5">العميل</th>
+              <th className="px-2 py-2.5">الطلب</th>
+              <th className="px-2 py-2.5">نوع الرسالة</th>
+              <th className="px-2 py-2.5">الحالة</th>
+              <th className="px-2 py-2.5">وقت الإرسال</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#C8C8C8]">
+            {rows.length === 0 && (
+              <EmptyTableRow colSpan={COLS} loading={!res} filtered={tab !== 'all'} empty="لا توجد رسائل مرسلة بعد." noMatch="لا توجد رسائل مطابقة لهذا التبويب." />
+            )}
+            {rows.map((m) => {
+              const open = acc.isOpen(m.id);
+              const st = WA_STATUS[m.status];
+              return (
+                <React.Fragment key={m.id}>
+                  <tr className={open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : undefined}>
+                    <td className="px-2 py-2.5">{formatWaTime(m.createdAt)}</td>
+                    <td className="px-2 py-2.5">
+                      <div>{m.customer || <span className="text-[#737373]">عميل</span>}</div>
+                      <div className="text-[#555555]" dir="ltr">{localPhone(m.phone)}</div>
+                    </td>
+                    <td className="px-2 py-2.5">{m.orderNumber ? <OrderLink orderNumber={m.orderNumber} /> : <NotAvailable />}</td>
+                    <td className="px-2 py-2.5">
+                      <AccordionCell open={open} onClick={() => acc.toggle(m.id, 'text')} title="عرض نص الرسالة">
+                        <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366] shrink-0" />
+                        <span>{WA_KIND_LABEL[m.kind] ?? 'رسالة'}</span>
+                      </AccordionCell>
+                    </td>
+                    <td className={`px-2 py-2.5 ${st.cls}`}>{st.label}</td>
+                    <td className="px-2 py-2.5">{m.doneAt ? formatWaTime(m.doneAt) : <NotAvailable />}</td>
+                  </tr>
+                  <AccordionRow open={open} colSpan={COLS} className={DETAILS_ROW}>
+                    <div className="w-0 min-w-full space-y-2">
+                      {m.status === 'failed' && <StatusNote tone="danger" text={`لم تصل الرسالة للعميل${m.error ? `: ${m.error}` : '.'}`} />}
+                      {m.status === 'waiting' && <StatusNote tone="waiting" text="الرسالة في الطابور، وتُرسل عندما يكون رقم واتساب متصلًا وفي حدود الإرسال اليومي." />}
+                      <DetailsTable headers={['نص الرسالة']} rows={[[<p key="t" className="whitespace-pre-line text-right leading-relaxed">{m.text}</p>]]} />
+                    </div>
+                  </AccordionRow>
+                </React.Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+        {(res?.total ?? 0) > 0 && (
+          <TablePagination page={page} totalPages={totalPages} onPage={setPage} shown={rows.length} total={res?.total ?? 0} noun="رسالة" />
+        )}
+      </div>
+    </SettingsCard>
+  );
+};

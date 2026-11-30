@@ -221,7 +221,7 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 		status := e.Type
 		var orderID, kind string
 		err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
-			return tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = $3, error = $4 WHERE tenant_id = $1 AND id::text = $2
+			return tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = $3, error = $4, done_at = NOW() WHERE tenant_id = $1 AND id::text = $2
 				RETURNING COALESCE(order_id::text, ''), kind`, tid, e.Ref, status, e.Error).Scan(&orderID, &kind)
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
