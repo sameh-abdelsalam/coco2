@@ -84,7 +84,7 @@ func writeError(w http.ResponseWriter, err error) {
 }
 
 func (h *Handler) config(w http.ResponseWriter, r *http.Request) {
-	c, err := h.svc.Config(r.Context(), storekeys.TenantID(r))
+	c, err := h.svc.PublicConfig(r.Context(), storekeys.TenantID(r))
 	if err != nil {
 		writeError(w, err)
 		return

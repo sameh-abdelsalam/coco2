@@ -46,7 +46,7 @@ func price(p int64) string { return fmt.Sprintf("%.2f EGP", float64(p)/100) }
 
 // Feed returns the product feed of a store; storeLink is https://host/store/<slug>.
 func (s *Service) Feed(ctx context.Context, tid uuid.UUID, storeName, storeLink string) ([]byte, error) {
-	page, err := s.Products(ctx, tid, ProductQuery{Limit: 10000, Page: 1})
+	page, err := s.Products(ctx, tid, ProductQuery{all: true, Page: 1}) // every product (audit A27: 10000 was cut to 24)
 	if err != nil {
 		return nil, err
 	}

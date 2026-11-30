@@ -112,6 +112,8 @@ type ProductQuery struct {
 	Sort     string // newest (default) | price_asc | price_desc
 	Page     int
 	Limit    int
+	// all returns every product in one page (the product feed); never set from a request.
+	all bool
 }
 
 // ProductPage is one page of products with the total count.
@@ -152,7 +154,9 @@ func listProducts(products []catalog.Product, categories []catalog.Category, q P
 	case "price_desc":
 		sort.SliceStable(list, func(i, j int) bool { return list[i].PriceFrom > list[j].PriceFrom })
 	}
-	if q.Limit < 1 || q.Limit > 100 {
+	if q.all {
+		q.Limit = max(len(list), 1)
+	} else if q.Limit < 1 || q.Limit > 100 {
 		q.Limit = 24
 	}
 	if q.Page < 1 {

@@ -60,7 +60,7 @@ func (s *Service) Home(ctx context.Context, tid uuid.UUID) (Home, error) {
 	if err != nil || len(d.Sections) == 0 {
 		return out, err
 	}
-	cfg, err := s.Config(ctx, tid)
+	cfg, err := s.PublicConfig(ctx, tid)
 	if err != nil {
 		return out, err
 	}

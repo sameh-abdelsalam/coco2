@@ -35,6 +35,14 @@ type Service struct {
 	loc          *time.Location
 	designs      *themes.Designs
 	storeHost    string
+	// Public catalog and settings kept for browseTTL (cache.go).
+	browse  *ttlCache[catalogSnapshot]
+	configs *ttlCache[Config]
+}
+
+type catalogSnapshot struct {
+	products   []catalog.Product
+	categories []catalog.Category
 }
 
 func NewService(pool *pgxpool.Pool, cat catalog.Store, set *settings.Store, apps *integrations.PGStore, disc *discounts.PGStore, ord *orders.Store) *Service {
@@ -42,12 +50,18 @@ func NewService(pool *pgxpool.Pool, cat catalog.Store, set *settings.Store, apps
 	if err != nil {
 		loc = time.UTC
 	}
-	return &Service{pool: pool, catalog: cat, settings: set, integrations: apps, discounts: disc, orders: ord, loc: loc}
+	return &Service{pool: pool, catalog: cat, settings: set, integrations: apps, discounts: disc, orders: ord, loc: loc,
+		browse: newTTLCache[catalogSnapshot](), configs: newTTLCache[Config]()}
 }
 
 func (s *Service) today() string { return time.Now().In(s.loc).Format("2006-01-02") }
 
-// Config returns the store's public details and checkout options.
+// PublicConfig is Config kept for browseTTL, for the pages visitors browse; checkout reads Config.
+func (s *Service) PublicConfig(ctx context.Context, tid uuid.UUID) (Config, error) {
+	return s.configs.get(tid.String(), func() (Config, error) { return s.Config(context.WithoutCancel(ctx), tid) })
+}
+
+// Config returns the store's public details and checkout options, read fresh.
 func (s *Service) Config(ctx context.Context, tid uuid.UUID) (Config, error) {
 	var slug, name string
 	if err := s.pool.QueryRow(ctx, `SELECT slug, name FROM tenants WHERE id = $1`, tid).Scan(&slug, &name); err != nil {
@@ -66,14 +80,25 @@ func (s *Service) Config(ctx context.Context, tid uuid.UUID) (Config, error) {
 
 // Categories returns the published categories.
 func (s *Service) Categories(ctx context.Context, tid uuid.UUID) ([]Category, error) {
-	all, err := s.catalog.ListCategories(ctx, tid)
+	_, all, err := s.catalogData(ctx, tid)
 	if err != nil {
 		return nil, err
 	}
 	return publicCategories(all), nil
 }
 
+// catalogData is the store's catalog for browsing, kept for browseTTL (shared, never changed by callers).
 func (s *Service) catalogData(ctx context.Context, tid uuid.UUID) ([]catalog.Product, []catalog.Category, error) {
+	snap, err := s.browse.get(tid.String(), func() (catalogSnapshot, error) {
+		// Shared by every visitor waiting on this load, so one cancelled request never fails the others.
+		p, c, err := s.catalogFresh(context.WithoutCancel(ctx), tid)
+		return catalogSnapshot{p, c}, err
+	})
+	return snap.products, snap.categories, err
+}
+
+// catalogFresh reads the catalog from the database: cart pricing and checkout use it.
+func (s *Service) catalogFresh(ctx context.Context, tid uuid.UUID) ([]catalog.Product, []catalog.Category, error) {
 	products, err := s.catalog.ListProducts(ctx, tid)
 	if err != nil {
 		return nil, nil, err
