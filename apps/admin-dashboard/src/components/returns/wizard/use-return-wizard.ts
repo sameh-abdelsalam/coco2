@@ -5,26 +5,21 @@ import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import {
-  customerBalance,
-  defaultMoneyStatus,
   payerOf,
-  payerShare,
   returnsStore,
-  suggestShipping,
-  type MoneyStatus,
   type ReturnCase,
   type ReturnStatus,
   type ReturnType as CaseType,
   type ShippingPayer,
 } from '@/lib/returns-store';
 import { returnedQuantities } from '@/lib/return-registration';
-import { saveReturnCaseRemote } from '@/lib/api/returns-api';
+import { quoteReturnCase, saveReturnCaseRemote, type CaseMoneyChoices, type CaseQuoteRequest } from '@/lib/api/returns-api';
+import { useServerQuote } from '@/hooks/use-server-quote';
 import { refundCustomer } from '@/lib/order-flow/steps';
 import { refundChannels } from '@/lib/order-flow/payment-options';
 import type { FullOrder } from '@/types';
-import { moneySummary } from '@/lib/order-flow/ledger';
 import { currentActor } from '@/components/common/PinGate';
-import { WIZARD_STEPS, caseTypeBlocked, daysSinceDelivery, exchangeDifference, linesFromCase, linesFromOrder, validateStep, type LineDraft, type WizardStepId } from './return-wizard-logic';
+import { WIZARD_STEPS, caseTypeBlocked, daysSinceDelivery, linesFromCase, linesFromOrder, validateStep, type LineDraft, type WizardStepId } from './return-wizard-logic';
 import { settingsStore } from '@/lib/settings-store';
 import { notify } from '@/lib/notify';
 
@@ -60,7 +55,6 @@ export function useReturnWizard(request: ReturnWizardRequest) {
   /** Refusal with money paid in advance: deduct the shipping and refund the rest, keep it all, or refund it all. */
   const [depositChoice, setDepositChoice] = useState<'deduct' | 'keep' | 'refund_all'>('deduct');
 
-  const suggestion = suggestShipping(type, governorate, faultBy, order?.customerArea);
   const [shippingCost, setShippingCost] = useState<number | undefined>(existing?.shippingCost);
   /** Who pays the shipping; undefined follows the shipping policy until the user picks. */
   const [payer, setPayer] = useState<ShippingPayer | undefined>();
@@ -74,32 +68,50 @@ export function useReturnWizard(request: ReturnWizardRequest) {
   const [paidByCustomer, setPaidByCustomer] = useState<number | undefined>(existing?.paidByCustomer);
   const [status, setStatus] = useState<ReturnStatus>(existing?.status ?? 'awaiting');
   const [returnTracking, setReturnTracking] = useState(existing?.returnTracking ?? '');
-  const [moneyStatus, setMoneyStatus] = useState<MoneyStatus | undefined>(existing?.moneyStatus);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [stepIndex, setStepIndex] = useState(existing || request.orderId ? 1 : 0);
   const [saved, setSaved] = useState<{ caseId: string; newOrder?: FullOrder; refundError?: string } | null>(null);
 
   const chosen = lines.filter((l) => l.include && l.quantity > 0);
   const chosenValue = chosen.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
-  // Defaults follow the order and the default shipping method until the merchant types a value.
-  const effShipping = shippingCost ?? suggestion.cost;
-  const net = order ? moneySummary(order).net : 0;
-  const difference = type === 'exchange' ? exchangeDifference(chosen) : 0;
-  // What the customer already paid for these pieces, from the order's money ledger.
-  const paidDefault = !order ? 0 : type === 'refusal' ? net : type === 'return' ? Math.min(chosenValue, net) : Math.max(-difference, 0);
-  const effPaid = paidByCustomer ?? paidDefault;
-  // Editing opens on the saved share; a new case opens on the shipping method's policy.
-  const effPayer: ShippingPayer = payer ?? (existing ? payerOf(existing.customerShare, existing.shippingCost) : payerOf(suggestion.customerShare, effShipping));
-  const payerAmount = payerShare(effPayer, effShipping, customerShare ?? (existing?.customerShare ?? suggestion.customerShare));
-  // A refusal paid in advance: keep it all, refund it all, or deduct the customer's shipping part.
-  const effShare = type === 'refusal' && effPaid > 0 ? (depositChoice === 'keep' ? effPaid : depositChoice === 'refund_all' ? 0 : payerAmount) : payerAmount;
+  // The money is the server's answer for the merchant's choices (plan PLAN_server_calculations,
+  // phase 2): shipping cost and payer follow the shipping method until the merchant picks, what the
+  // customer paid comes from the order's ledger (it can only be lowered), and the money status
+  // follows the balance. Editing opens on the saved share.
+  const editPayer: ShippingPayer | undefined = existing ? payerOf(existing.customerShare, existing.shippingCost) : undefined;
+  const choices: CaseMoneyChoices = {
+    shippingCost: shippingCost ?? null,
+    payer: payer ?? editPayer ?? '',
+    fixedShare: customerShare ?? existing?.customerShare ?? 0,
+    paidOverride: existing ? null : paidByCustomer ?? null,
+    depositChoice,
+    surcharge: surcharge ?? 0,
+  };
+  const replacements = chosen.map((l) => ({ name: l.newName, variant: l.newVariant.trim() || undefined, quantity: l.quantity, unitPrice: l.newPrice }));
+  const quoteReq: CaseQuoteRequest | null =
+    order || existing
+      ? {
+          case: { type, orderId: order?.id ?? existing?.orderId, governorate, faultBy, items: chosen.map(({ name, variant, quantity, unitPrice, condition }) => ({ name, variant, quantity, unitPrice, condition })) },
+          replacements: type === 'exchange' ? replacements : [],
+          money: choices,
+          editId: existing?.id,
+        }
+      : null;
+  const { answer, failed: moneyFailed } = useServerQuote(quoteReturnCase, quoteReq);
+  const m = answer?.money;
+  const suggestion = { cost: m?.suggestedCost ?? 0, customerShare: m?.suggestedShare ?? 0, methodName: m?.methodName };
+  const effShipping = m?.shippingCost ?? shippingCost ?? 0;
+  const effPaid = m?.paid ?? 0;
+  const effPayer: ShippingPayer = payer ?? editPayer ?? m?.payer ?? 'store';
+  const effShare = m?.customerShare ?? 0;
   const hasCustomerDamage = chosen.some((l) => l.condition === 'customer_damaged');
-  const effSurcharge = hasCustomerDamage ? surcharge ?? 0 : 0;
-  const balance = customerBalance({ paidByCustomer: effPaid, customerShare: effShare, surcharge: effSurcharge });
-  /** Exchange: what the replacement order collects at the door (diff + shipping share + surcharge), or 0 when the store owes. */
-  const exchangeDue = type === 'exchange' ? Math.max(difference + effShare + effSurcharge - Math.max(-difference, 0), 0) : 0;
+  const effSurcharge = m?.surcharge ?? 0;
+  const balance = m?.balance ?? 0;
+  const difference = m?.difference ?? 0;
+  /** Exchange: what the replacement order collects at the door, or 0 when the store owes. */
+  const exchangeDue = m?.exchangeDue ?? 0;
   const canRefundNow = balance > 0 && Boolean(order);
-  const effMoneyStatus = moneyStatus ?? (type === 'exchange' ? (balance > 0 ? 'refund_pending' : 'none') : defaultMoneyStatus(balance));
+  const effMoneyStatus = m?.moneyStatus ?? existing?.moneyStatus ?? 'none';
   const refundChosen = refundNow && canRefundNow && !existing;
 
   // Returns and exchanges after the merchant's return window still save, with a warning.
@@ -179,8 +191,7 @@ export function useReturnWizard(request: ReturnWizardRequest) {
       moneyStatus: refundChosen ? 'refund_pending' : effMoneyStatus,
       date: existing?.date ?? todayISO(),
     };
-    const replacements = chosen.map((l) => ({ name: l.newName, variant: l.newVariant.trim() || undefined, quantity: l.quantity, unitPrice: l.newPrice }));
-    const { newOrder, error } = await saveReturnCaseRemote(c, !existing, replacements);
+    const { newOrder, error } = await saveReturnCaseRemote(c, !existing, replacements, choices);
     if (error) return void notify.error('تعذّر حفظ الحالة', { description: error });
     const refundError = refundChosen && c.orderId ? await refundCustomer(c.orderId, { channel: refund.channel || refundChannels()[0], to: refund.to || order?.customerPhone || '', reference: refund.reference }, actor) : undefined;
     setSaved({ caseId: c.id, newOrder, refundError });
@@ -217,7 +228,8 @@ export function useReturnWizard(request: ReturnWizardRequest) {
     effMoneyStatus,
     difference,
     exchangeDue,
-    net,
+    /** The server could not be asked; the amounts on screen may be old. */
+    moneyFailed,
     depositChoice,
     setDepositChoice,
     lateReturn,
@@ -236,7 +248,6 @@ export function useReturnWizard(request: ReturnWizardRequest) {
     canRefundNow,
     refundChosen,
     setLines,
-    setMoneyStatus,
     status,
     setStatus,
     errors,

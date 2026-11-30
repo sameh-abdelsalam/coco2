@@ -1,6 +1,4 @@
 import { createCollection } from '@/lib/collection'
-import type { CostPolicy } from '@/lib/integrations-store'
-import { ratesFor, servingShippingApp } from '@/lib/order-flow/payment-options'
 
 /** Refused delivery, return of pieces, or exchange. */
 export type ReturnType = 'refusal' | 'return' | 'exchange'
@@ -55,10 +53,6 @@ export const SHIPPING_PAYERS: { id: ShippingPayer; label: string }[] = [
   { id: 'half', label: 'مناصفة' },
   { id: 'fixed', label: 'مبلغ محدد' },
 ]
-
-/** The customer's part of a shipping cost for a payer choice (fixed uses the typed amount). */
-export const payerShare = (payer: ShippingPayer, cost: number, fixed = 0) =>
-  payer === 'store' ? 0 : payer === 'customer' ? cost : payer === 'half' ? Math.round(cost / 2) : fixed
 
 /** The payer choice that matches a suggested share, so the window opens on the shipping policy. */
 export const payerOf = (share: number, cost: number): ShippingPayer =>
@@ -117,41 +111,6 @@ export const itemsValue = (items: ReturnItem[]) => items.reduce((s, i) => s + i.
  * customer (refund), negative means the customer owes the store (collect).
  */
 export const customerBalance = (c: Pick<ReturnCase, 'paidByCustomer' | 'customerShare' | 'surcharge'>) => c.paidByCustomer - c.customerShare - (c.surcharge ?? 0)
-
-/** Money status that matches the balance, used as the default when a case is registered. */
-export const defaultMoneyStatus = (balance: number): MoneyStatus => (balance > 0 ? 'refund_pending' : balance < 0 ? 'collect_pending' : 'none')
-
-/** Applies a who-pays rule to a shipping cost. */
-export const applyCostPolicy = (policy: CostPolicy | undefined, cost: number) => {
-  switch (policy?.rule ?? 'customer_full') {
-    case 'store':
-      return 0
-    case 'customer_half':
-      return Math.round(cost / 2)
-    case 'customer_fixed':
-      return policy?.fixedAmount ?? 0
-    default:
-      return cost
-  }
-}
-
-/**
- * Shipping cost and customer share suggested from the method that serves the governorate:
- * its return or exchange price for the governorate (or the area inside it), and its who-pays policy
- * (the store-fault policy when the fault is the store's).
- */
-export const suggestShipping = (type: ReturnType, governorate: string, faultBy: 'customer' | 'store', area?: string) => {
-  const method = servingShippingApp(governorate)
-  const rate = ratesFor(method?.id, governorate, area)
-  const policies = method?.settings.policies
-  const cost = (type === 'exchange' ? rate?.exchangePrice : rate?.returnPrice) ?? 0
-  const storeFault = faultBy === 'store' && type !== 'refusal'
-  const policy = storeFault ? policies?.storeFault ?? { rule: 'store' as const } : type === 'refusal' ? policies?.refusal : type === 'return' ? policies?.returns : policies?.exchange
-  const customerShare = applyCostPolicy(policy, cost)
-  return { cost, customerShare, methodName: method?.name }
-}
-
-
 
 /** Refusals, returns and exchanges, loaded from the API after sign-in. */
 export const returnsStore = createCollection<ReturnCase>([])

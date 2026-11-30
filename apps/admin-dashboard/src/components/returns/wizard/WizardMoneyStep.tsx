@@ -3,7 +3,7 @@ import { Chips, Field, FieldError, inputCls } from '@/components/common/form';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { formatMoney } from '@/lib/money';
 import { refundChannels } from '@/lib/order-flow/payment-options';
-import { MONEY_STATUSES, SHIPPING_PAYERS, type MoneyStatus, type ShippingPayer } from '@/lib/returns-store';
+import { MONEY_STATUSES, SHIPPING_PAYERS, type ShippingPayer } from '@/lib/returns-store';
 import type { ReturnWizard } from './use-return-wizard';
 
 /** Who owes whom, as one sentence. */
@@ -112,7 +112,13 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
         </div>
       )}
 
-      {w.type !== 'exchange' && !w.refundChosen && <Chips label="حالة المبالغ" options={MONEY_STATUSES} value={w.effMoneyStatus} onChange={(v) => w.setMoneyStatus(v as MoneyStatus)} />}
+      {w.type !== 'exchange' && !w.refundChosen && (
+        <p className="text-xs text-[#555555]">
+          حالة المبالغ: <span className={MONEY_STATUSES.find((s) => s.id === w.effMoneyStatus)?.color}>{MONEY_STATUSES.find((s) => s.id === w.effMoneyStatus)?.label}</span>
+          <span className="block text-[11px] text-[#737373] mt-0.5">تُحسب من المبالغ أعلاه. الرد والتحصيل والتنازل يُسجَّلون من صفحة المرتجعات بعد الحفظ.</span>
+        </p>
+      )}
+      {w.moneyFailed && <p className="text-[11px] text-amber-700">تعذّر تحديث المبالغ من الخادم الآن. تُحسب من جديد عند الحفظ.</p>}
     </div>
   );
 }

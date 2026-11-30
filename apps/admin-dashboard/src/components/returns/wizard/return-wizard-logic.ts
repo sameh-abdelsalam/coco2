@@ -41,9 +41,6 @@ export const linesFromOrder = (o: FullOrder | undefined, all: boolean, returned?
 export const linesFromCase = (c: ReturnCase): LineDraft[] =>
   c.items.map((i) => ({ ...i, ordered: i.quantity, include: true, newName: i.name, newVariant: i.variant ?? '', newPrice: i.unitPrice }));
 
-/** Price difference of an exchange: positive means the customer pays more, negative means the store owes the customer. */
-export const exchangeDifference = (chosen: LineDraft[]) => chosen.reduce((s, l) => s + (l.newPrice - l.unitPrice) * l.quantity, 0);
-
 /** Errors of one step, keyed by field. */
 export function validateStep(
   id: WizardStepId,

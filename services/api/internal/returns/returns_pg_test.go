@@ -97,7 +97,7 @@ func TestRefusalThenPiecesArrive(t *testing.T) {
 	f := setup(t)
 	o := f.shipped()
 	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "refusal", OrderID: o.ID, Items: shirts(2, "good"),
-		FaultBy: "customer", ShippingCost: 4500, CustomerShare: 4500, Status: "in_transit"}}, owner)
+		FaultBy: "customer", Status: "in_transit"}, Money: MoneyChoices{ShippingCost: amount(4500), Payer: "customer"}}, owner)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestReturnRefundAndNoPieceTwice(t *testing.T) {
 		t.Fatalf("delivered: %s", o.PaymentStatus)
 	}
 	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(1, "good"),
-		FaultBy: "customer", ShippingCost: 3600, CustomerShare: 1800, PaidByCustomer: 28000, Status: "awaiting"}}, owner)
+		FaultBy: "customer", Status: "awaiting"}, Money: MoneyChoices{ShippingCost: amount(3600), Payer: "half"}}, owner)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,8 @@ func TestExchangeCreatesReplacementOrder(t *testing.T) {
 	f.step(o.ID, "deliver", orders.ActionInput{})
 	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{
 		Case: ReturnCase{Type: "exchange", OrderID: o.ID, Items: shirts(1, "good"), FaultBy: "customer",
-			ShippingCost: 8500, CustomerShare: 4000, Status: "awaiting"},
+			Status: "awaiting"},
+		Money:        MoneyChoices{ShippingCost: amount(8500), Payer: "fixed", FixedShare: 4000},
 		Replacements: []orders.ReplacementItem{{Name: "بنطلون", Quantity: 1, UnitPrice: 40000}},
 	}, owner)
 	if err != nil {
@@ -199,5 +200,44 @@ func TestRefusalBlockedBeforeShipping(t *testing.T) {
 	var ve *ValidationError
 	if !errors.As(err, &ve) || ve.Fields["type"] != "رفض الاستلام يكون بعد خروج الشحنة. الطلب الآن «جديد»، ويمكنك إلغاؤه من صفحة الطلب." {
 		t.Fatalf("refusal before shipping: %v", err)
+	}
+}
+
+// The return window sends choices; the money is the server's: a paid amount above the order's
+// ledger, a settled money status or a share sent in the case are all ignored, and the quote gives
+// the same numbers the case is saved with.
+func TestCaseMoneyFromServer(t *testing.T) {
+	f := setup(t)
+	o := f.shipped()
+	f.step(o.ID, "deliver", orders.ActionInput{})
+	req := RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(1, "good"), FaultBy: "customer", Status: "awaiting",
+		PaidByCustomer: 99999999, CustomerShare: 0, ShippingCost: 1, MoneyStatus: "refunded"},
+		Money: MoneyChoices{ShippingCost: amount(3600), Payer: "half", PaidOverride: amount(99999999)}}
+
+	q, errs, err := f.cases.Quote(f.ctx, f.tid, QuoteRequest{RegisterRequest: req})
+	if err != nil || len(errs) != 0 {
+		t.Fatalf("quote: %v %v", err, errs)
+	}
+	if q.Paid != 28000 || q.CustomerShare != 1800 || q.Balance != 26200 || q.MoneyStatus != "refund_pending" {
+		t.Fatalf("quote money: %+v", q)
+	}
+	c, err := f.cases.Register(f.ctx, f.tid, req, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.PaidByCustomer != q.Paid || c.CustomerShare != q.CustomerShare || c.ShippingCost != 3600 || c.MoneyStatus != "refund_pending" {
+		t.Fatalf("saved: paid %v share %v cost %v %s", c.PaidByCustomer, c.CustomerShare, c.ShippingCost, c.MoneyStatus)
+	}
+
+	// Editing keeps what the customer paid; a typed share above the cost is refused.
+	edit, _, err := f.cases.Quote(f.ctx, f.tid, QuoteRequest{RegisterRequest: RegisterRequest{Case: ReturnCase{Items: shirts(1, "good"), FaultBy: "customer"},
+		Money: MoneyChoices{ShippingCost: amount(3600), Payer: "customer"}}, EditID: c.ID})
+	if err != nil || edit.Paid != 28000 || edit.Balance != 24400 {
+		t.Fatalf("edit quote: %+v %v", edit, err)
+	}
+	_, errs, _ = f.cases.Quote(f.ctx, f.tid, QuoteRequest{RegisterRequest: RegisterRequest{Case: ReturnCase{Items: shirts(1, "good"), FaultBy: "customer"},
+		Money: MoneyChoices{ShippingCost: amount(3600), Payer: "fixed", FixedShare: 5000}}, EditID: c.ID})
+	if errs["share"] == "" {
+		t.Fatalf("share above the cost: %v", errs)
 	}
 }

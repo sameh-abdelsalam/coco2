@@ -6,8 +6,8 @@ import { activePaymentApps, activeShippingApps } from '@/lib/order-flow/payment-
 import type { FieldErrors } from '@/components/common/form';
 import type { FullOrder, OrderItem, PaymentPlan } from '@/types';
 import { discountStateOf, discountsStore } from '@/lib/discounts-store';
-import type { OrderQuoteRequest } from '@/lib/api/orders-api';
-import { useOrderQuote } from './use-order-quote';
+import { quoteOrder, type OrderQuoteRequest } from '@/lib/api/orders-api';
+import { useServerQuote } from '@/hooks/use-server-quote';
 
 /** What the rest of the create page decides that the price depends on. */
 export interface OrderDraft {
@@ -23,7 +23,7 @@ export interface OrderDraft {
  * Payment and shipping of the create-order page: the choices (payment method and plan, whether the
  * transfer already arrived, the shipping method, a typed shipping price or deposit, a discount
  * code) and the order's money. A new order's money is the server's answer for these choices
- * (`useOrderQuote`), the same amounts it saves; the page computes none of it (plan
+ * (`useServerQuote`), the same amounts it saves; the page computes none of it (plan
  * PLAN_server_calculations, phase 1). Editing keeps the payment as recorded (its money changes from
  * the order page) and the server recomputes the total when saving.
  */
@@ -66,7 +66,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
         depositAmount: askedPlan === 'deposit' ? Number(deposit) || 0 : 0,
         addCarried: draft.addCarried,
       };
-  const { quote, failed } = useOrderQuote(request);
+  const { answer: quote, failed } = useServerQuote(quoteOrder, request);
   const t = quote?.totals;
 
   // Editing: the saved amounts, with the shipping price the merchant may change.

@@ -144,3 +144,9 @@ Server changes need the owner's yes before deploy (`docs/10_SERVER_ACCESS.md`).
   `POST /admin/orders/quote` feeds the create page (`use-order-quote.ts`); browser price, discount,
   deposit and stock helpers deleted; Excel import keeps typed prices (`itemPricesManual`). Tests:
   `pricing` unit and database tests. Next: phase 2 (server money for returns).
+- 2026-11-30: phase 1 merged as #137 and deployed by hand (Actions minutes out). Phase 2 built (A3):
+  `returns/money.go` computes a case's shipping cost and customer part (method prices and policies),
+  what the customer paid (order ledger; the window may only lower it), surcharge, balance, money
+  status and exchange difference; `Register` saves only the server's numbers, `POST
+  /admin/returns/quote` feeds the window; the money status is shown, not picked (owner chose to keep
+  the window's look). Shared `hooks/use-server-quote.ts`. Next: phase 3 (order money and steps from the API).

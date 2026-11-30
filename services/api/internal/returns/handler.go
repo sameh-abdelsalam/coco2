@@ -21,6 +21,7 @@ func NewHandler(store *Store) *Handler { return &Handler{store: store} }
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/returns", h.List)
 	r.Post("/returns", h.Register)
+	r.Post("/returns/quote", h.Quote)
 	r.Get("/returns/carried", h.Carried)
 	r.Get("/returns/{id}", h.Get)
 	r.Put("/returns/{id}", h.Update)
@@ -139,4 +140,19 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم حذف الحالة"})
+}
+
+// Quote answers the return window with the case's money as the server computes it; nothing is saved.
+func (h *Handler) Quote(w http.ResponseWriter, r *http.Request) {
+	var req QuoteRequest
+	if err := httpx.DecodeJSON(r, &req, 256<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الحالة غير صالحة.", nil)
+		return
+	}
+	m, errs, err := h.store.Quote(r.Context(), auth.TenantID(r), req)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": map[string]any{"money": m, "errors": errs}})
 }

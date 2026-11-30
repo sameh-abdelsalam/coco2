@@ -64,6 +64,8 @@ func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (ReturnCase, 
 type RegisterRequest struct {
 	Case         ReturnCase               `json:"case"`
 	Replacements []orders.ReplacementItem `json:"replacements"`
+	// Money is what the merchant chose; the case's amounts are computed from it (money.go).
+	Money MoneyChoices `json:"money"`
 }
 
 // Register saves a new case: the original order moves to its new status, the trip is charged to
@@ -101,9 +103,14 @@ func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest
 		if c.Date == "" {
 			c.Date = s.now().UTC().Format("2006-01-02")
 		}
-		if c.MoneyStatus == "" {
-			c.MoneyStatus = DefaultMoneyStatus(c.CustomerBalance())
+		m, errs, err := caseMoneyInTx(ctx, tx, tid, c, original, req.Replacements, req.Money)
+		if err != nil {
+			return err
 		}
+		if len(errs) > 0 {
+			return &ValidationError{Fields: errs}
+		}
+		c.ShippingCost, c.CustomerShare, c.PaidByCustomer, c.Surcharge, c.MoneyStatus = m.ShippingCost, m.CustomerShare, m.Paid, m.Surcharge, m.MoneyStatus
 		wantReceive := (c.Status == "received" || c.Status == "closed") && !c.Received
 		c.Received = false
 
@@ -229,6 +236,10 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		c.ExchangeOrderID, c.ExchangeOrderNumber, c.CarriedToOrder = prev.ExchangeOrderID, prev.ExchangeOrderNumber, prev.CarriedToOrder
 		wantReceive := (c.Status == "received" || c.Status == "closed") && !prev.Received
 		c.Received = prev.Received
+		// A surcharge is for pieces the customer damaged only.
+		if !hasCustomerDamage(c.Items) {
+			c.Surcharge = 0
+		}
 		// Money moves only through the server's steps: what the customer paid stays, a settled
 		// status stays, and an open one follows the balance (audit A32).
 		c.PaidByCustomer = prev.PaidByCustomer

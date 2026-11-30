@@ -141,7 +141,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   owes from an earlier case (`previousDue`), and the start status. koko Pay's connection is shown
   in the transfer step. Every amount of a new order is the server's (2026-11-30, plan
   `PLAN_server_calculations_2026-11-30.md` phase 1): the page sends only the choices to
-  `POST /admin/orders/quote` (`use-order-quote.ts`, a moment after each change) and shows the answer;
+  `POST /admin/orders/quote` (`hooks/use-server-quote.ts`, a moment after each change) and shows the answer;
   saving prices the order again in the same transaction (`internal/pricing`, shared with the store
   checkout), from catalog prices, the installed apps, the code, the deposit rule and the carried
   cases. Editing reprices only new or changed lines from the catalog; stock moves only on the server.
@@ -258,7 +258,11 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Returns: registered and edited only in `ReturnWizardModal` (order, what happened, pieces, shipping
   and money, review). Pieces return to stock or damaged goods only on arrival (`InspectReturnDialog`).
   Money settled from the returns page (`CaseMoneyDialog`: refund, collect, carry to the next order,
-  waive). A new exchange creates a linked replacement order. Return window days in Settings.
+  waive). A new exchange creates a linked replacement order. Return window days in Settings. The
+  window's money (shipping cost and the customer's part from the method, what the customer paid
+  from the order's ledger, balance, money status, exchange difference) is the server's answer to
+  `POST /admin/returns/quote` (`useServerQuote`, 2026-11-30, plan phase 2); the merchant can type a
+  cost, pick who pays, lower what was paid, and the money status is shown, not picked.
 - Damaged goods: loss at purchase cost; sources return, shipping, warehouse; statuses awaiting
   decision, written off, repaired, returned to supplier, compensated.
 - Collections: money held by carriers and couriers, remittance window (`RemitDialog`) with fees and
