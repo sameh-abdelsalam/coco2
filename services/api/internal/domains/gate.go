@@ -69,7 +69,9 @@ func (h *Handler) GateRoute(r chi.Router) {
 	r.Get("/store-gate", func(w http.ResponseWriter, r *http.Request) {
 		uri := r.Header.Get("X-Original-URI")
 		if slug := slugOf(uri); slug != "" && slug != "assets" {
-			domain, err := h.store.ActiveDomainOfSlug(r.Context(), slug)
+			domain, err := h.gate.Get(strings.ToLower(slug), func() (string, error) {
+				return h.store.ActiveDomainOfSlug(context.WithoutCancel(r.Context()), slug)
+			})
 			if err == nil {
 				if target := RedirectTarget(uri, domain); target != "" {
 					w.Header().Set("Cache-Control", "public, max-age=3600")

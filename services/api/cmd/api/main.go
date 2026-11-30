@@ -233,7 +233,7 @@ func main() {
 		// The stores' door: recognized by X-Store-Key, browsers only from the store's addresses.
 		r.Route("/storefront", func(r chi.Router) {
 			r.Use(storekeys.CORS)
-			r.Use(storekeys.RequireStore(storeKeys, limiter))
+			r.Use(storekeys.RequireStore(storekeys.Cached(storeKeys, 30*time.Second), limiter))
 			storeKeysHandler.StorefrontRoutes(r)
 			storefrontHandler.Routes(r)
 		})

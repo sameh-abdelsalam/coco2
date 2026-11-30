@@ -131,7 +131,9 @@ gzip_comp_level 5;
 gzip_min_length 1024;
 gzip_proxied any;
 gzip_types text/css application/javascript application/json image/svg+xml text/plain;
-limit_req_zone $binary_remote_addr zone=koko_api:20m rate=30r/s;
+# Many mobile customers in Egypt share one address, so the limit per address is generous; the API
+# limits each store's visitors and each store itself (audit A72).
+limit_req_zone $binary_remote_addr zone=koko_api:20m rate=100r/s;
 limit_req_status 429;
 upstream koko_api { server 127.0.0.1:8080; keepalive 64; }
 EOF
@@ -150,7 +152,7 @@ location /api/v1/events {
     proxy_read_timeout 1h;
 }
 location /api/ {
-    limit_req zone=koko_api burst=60 nodelay;
+    limit_req zone=koko_api burst=200 nodelay;
     proxy_pass http://koko_api;
     proxy_http_version 1.1;
     proxy_set_header Connection "";

@@ -13,14 +13,36 @@ import (
 
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/ratelimit"
+	"koko/services/api/internal/platform/ttlcache"
 )
 
 // HeaderKey is the header every store request carries.
 const HeaderKey = "X-Store-Key"
 
-// Requests per minute one store may send (all its visitors together). Generous on purpose: it stops
-// a runaway script, not a busy store.
-const perMinute = 1200
+// Requests per minute one visitor address may send to a store, and a ceiling for the whole store
+// against a runaway script (audit A37: 1,200 a minute for all visitors together refused a busy
+// campaign at about 4 visitors a second). One page view makes several requests, and many mobile
+// customers in Egypt share one address, so both are generous.
+const (
+	perVisitorMinute = 600
+	perStoreMinute   = 30000
+)
+
+// Cached keeps each verified key for ttl in this server's memory, so a store request does not
+// check its key in the database every time (audit A36). A stopped key or a changed address list
+// takes effect within ttl.
+func Cached(v Verifier, ttl time.Duration) Verifier {
+	return &cachedVerifier{v: v, cache: ttlcache.New[Caller](ttl)}
+}
+
+type cachedVerifier struct {
+	v     Verifier
+	cache *ttlcache.Cache[Caller]
+}
+
+func (c *cachedVerifier) Verify(ctx context.Context, key string) (Caller, error) {
+	return c.cache.Get(key, func() (Caller, error) { return c.v.Verify(context.WithoutCancel(ctx), key) })
+}
 
 type ctxKey struct{}
 
@@ -109,7 +131,12 @@ func RequireStore(v Verifier, limiter ratelimit.Limiter) func(http.Handler) http
 			}
 			if limiter != nil {
 				// A limiter error lets the request through: Redis trouble must not close the stores.
-				if ok, _, retry, err := limiter.Allow(r.Context(), "store:"+c.TenantID.String(), perMinute, time.Minute); err == nil && !ok {
+				if ok, _, retry, err := limiter.Allow(r.Context(), "store-visitor:"+c.TenantID.String()+":"+r.RemoteAddr, perVisitorMinute, time.Minute); err == nil && !ok {
+					w.Header().Set("Retry-After", retryAfter(retry))
+					httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة، حاول بعد قليل.", nil)
+					return
+				}
+				if ok, _, retry, err := limiter.Allow(r.Context(), "store:"+c.TenantID.String(), perStoreMinute, time.Minute); err == nil && !ok {
 					w.Header().Set("Retry-After", retryAfter(retry))
 					httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة من هذا المتجر، حاول بعد قليل.", nil)
 					return
