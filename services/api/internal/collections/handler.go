@@ -78,7 +78,7 @@ func (h *Handler) ResolveShort(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "اختر طريقة تسوية العجز.", nil)
 		return
 	}
-	err := h.store.ResolveShort(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Mode)
+	err := h.store.ResolveShort(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Mode, actorFrom(r))
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
 		return

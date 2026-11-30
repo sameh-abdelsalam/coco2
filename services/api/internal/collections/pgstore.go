@@ -108,14 +108,18 @@ func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrive
 	})
 }
 
-func (s *PGStore) ResolveShort(ctx context.Context, tid uuid.UUID, id, mode string) error {
+// ResolveShort settles a short line: the missing money arrived, or it was a fee (mode "fees").
+// Either way the order's money record gets the same line (audit A31: only the collection line
+// changed, so the order showed less remitted than really arrived).
+func (s *PGStore) ResolveShort(ctx context.Context, tid uuid.UUID, id, mode string, actor orders.Actor) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var short money.Piasters
 		var fees money.Piasters
+		var orderID, ref string
 		err := tx.QueryRow(ctx,
-			`SELECT short_amount_piasters, fees_piasters FROM collections WHERE tenant_id = $1 AND id = koko_uuid($2) AND status = 'short' FOR UPDATE`,
+			`SELECT short_amount_piasters, fees_piasters, COALESCE(order_id::text, ''), remittance_ref FROM collections WHERE tenant_id = $1 AND id = koko_uuid($2) AND status = 'short' FOR UPDATE`,
 			tid, id,
-		).Scan(&short, &fees)
+		).Scan(&short, &fees, &orderID, &ref)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -125,10 +129,19 @@ func (s *PGStore) ResolveShort(ctx context.Context, tid uuid.UUID, id, mode stri
 		if mode == "fees" {
 			fees += short
 		}
-		_, err = tx.Exec(ctx,
+		if _, err := tx.Exec(ctx,
 			`UPDATE collections SET status = 'remitted', fees_piasters = $1, short_amount_piasters = 0 WHERE tenant_id = $2 AND id = koko_uuid($3)`,
 			fees, tid, id,
-		)
-		return err
+		); err != nil {
+			return err
+		}
+		if orderID == "" || s.orders == nil || short <= 0 {
+			return nil
+		}
+		fee := money.Piasters(0)
+		if mode == "fees" {
+			fee = short
+		}
+		return s.orders.RecordRemittance(ctx, tx, tid, orderID, short, fee, ref, actor)
 	})
 }

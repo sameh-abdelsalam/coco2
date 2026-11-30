@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/money"
 )
 
@@ -159,3 +160,21 @@ func (c ReturnCase) validate(isNew bool, replacements int) FieldErrors {
 	}
 	return e
 }
+
+// PricesFromOrder sets each returned piece's price to its price on the original order, so a
+// return or an exchange credit is never worth what the window typed (audit A33). A piece the order
+// does not have keeps its price (overReturned refuses pieces that were never ordered).
+func PricesFromOrder(items []ReturnItem, order []orders.OrderItem) {
+	for i := range items {
+		for _, o := range order {
+			if o.Name == items[i].Name && o.Variant == items[i].Variant {
+				items[i].UnitPrice = o.UnitPrice
+				break
+			}
+		}
+	}
+}
+
+// settledMoney are the money statuses only the server's steps reach (refund with approval,
+// collection, carrying to the next order, waiving): an edit never sets or clears them (audit A32).
+var settledMoney = map[string]bool{"refunded": true, "collected": true, "carried_forward": true, "waived": true}

@@ -96,6 +96,7 @@ func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest
 				c.Governorate = o.CustomerGovernorate
 			}
 			original = &o
+			PricesFromOrder(c.Items, o.Items)
 		}
 		if c.Date == "" {
 			c.Date = s.now().UTC().Format("2006-01-02")
@@ -215,6 +216,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 			if err != nil {
 				return err
 			}
+			PricesFromOrder(c.Items, o.Items)
 			if why, err := overReturned(ctx, tx, tid, o, c, id); err != nil || why != "" {
 				if err != nil {
 					return err
@@ -227,6 +229,14 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		c.ExchangeOrderID, c.ExchangeOrderNumber, c.CarriedToOrder = prev.ExchangeOrderID, prev.ExchangeOrderNumber, prev.CarriedToOrder
 		wantReceive := (c.Status == "received" || c.Status == "closed") && !prev.Received
 		c.Received = prev.Received
+		// Money moves only through the server's steps: what the customer paid stays, a settled
+		// status stays, and an open one follows the balance (audit A32).
+		c.PaidByCustomer = prev.PaidByCustomer
+		if settledMoney[prev.MoneyStatus] {
+			c.MoneyStatus = prev.MoneyStatus
+		} else {
+			c.MoneyStatus = DefaultMoneyStatus(c.CustomerBalance())
+		}
 		if err := updateCase(ctx, tx, tid, c); err != nil {
 			return err
 		}
