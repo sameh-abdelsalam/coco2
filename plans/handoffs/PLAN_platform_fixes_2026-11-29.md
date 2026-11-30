@@ -1,6 +1,6 @@
 # Plan: platform fixes from the owner's two live reviews (2026-11-29)
 
-> **Status:** In progress
+> **Status:** Paused (2026-11-30). The reported fixes are done and live; shipping companies built: Bosta (shown for the owner's trial), ShipBlu, Mylerz, Aramex, Turbo. Left: J&T, iMile, SMSA, QP and ABS, waiting for their official API documents (spec `REF_shipping_integrations_2026-11-29.md`). Continue only when the owner asks.
 > Source: the owner's "koko-platform-fixes-prompt" PDF (live test 2026-11-29, two reviews, items F-1..F-25, G-1..G-14).
 > Owner's scope (2026-11-29): fix the reported bugs only. Postponed: everything about the store theme
 > (F-13, P1-4, template parts of G-3/G-12), all of section P0/P1 features (pricing, trial, PDPL, legal

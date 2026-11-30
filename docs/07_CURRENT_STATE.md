@@ -410,7 +410,7 @@ revocable device key (`internal/paydevices`, migration `0015`); an always-on ser
 from chosen senders and SIMs and chosen apps' notifications, reads amount, transaction number and
 optionally the sender's mobile with templates marked on a real receipt, and sends them to
 `POST /admin/transfers/incoming`. Intro screens are in Egyptian colloquial (owner's exception).
-Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
+The build plan is finished and deleted (in git history); left: a trial on a real phone (section 9).
 
 ## 7. Run, check and deploy
 
@@ -499,32 +499,28 @@ Plan and status: `plans/handoffs/PLAN_koko_pay_app_2026-11-26.md`.
 
 ## 9. Next steps
 
-### Domain move to cocoorders.com (2026-11-30, #132)
+The history of finished work (the domain move, the reviews, imports, carriers, store) was moved to
+`BACKEND_PROGRESS_LOG.md` on 2026-11-30. Work in progress: `D:/koko/NOW.md`. Paused plans:
+`plans/handoffs/` (each starts with what is left).
 
-The owner bought `cocoorders.com` at LCN and wants koko only there, with nothing left on
-`kokoorders.online` (no redirects). Rules: `CLAUDE.md` section 1 and `docs/16` section 1. Server
-details: `10_SERVER_ACCESS.md` "Domain move".
+Left, in this order:
 
-Done:
-- Cloudflare zone `cocoorders.com` (free plan, owner's account), nameservers changed at LCN to
-  `casey`/`mona.ns.cloudflare.com`. Records, all DNS only: A `@`, `dashboard`, `mail` to the server;
-  CNAME `www` to `cocoorders.com`; TXT SPF `v=spf1 a:mail.cocoorders.com ip4:<server> include:zohomail.com -all`;
-  TXT `mail._domainkey` (same DKIM key as before); TXT `_dmarc` `v=DMARC1; p=none; adkim=s; aspf=s`.
-  The MX record LCN left (`mailforward.lcn.com`) is still there.
-- Server: certificates, nginx (new names only; the old names no longer answer), `/etc/koko/koko.env`,
-  OpenDKIM and Postfix moved to the new domain. Checked: intro page, dashboard, store pages, API,
-  `/healthz`, robots, DKIM key test.
-- Code (#132, merged and deployed by CI): `BASE_DOMAIN` drives every public address; migration
-  `0046` moved the 4 saved store links; store, intro site, `koko.js`, koko Pay's API address, deploy
-  scripts, monitor and docs name the new domain.
-- Google Cloud project `koko-backup` (account sameh.abdelsalam.2002): branding home page
-  `https://cocoorders.com/`, privacy `https://cocoorders.com/privacy`, authorized domain
-  `cocoorders.com`. Its only client is a Desktop client (rclone), so no redirect address changes.
-- The database holds no image or other live address on the old domain (images are on the R2
-  `r2.dev` address). The old domain is left only in sent WhatsApp messages, old cart landing
-  addresses and expiring idempotency records.
+1. GitHub billing (owner): every Actions job is refused since 2026-11-30; until fixed, check
+   locally and deploy by hand.
+2. Owner trials: a real custom domain, ad tracking with a merchant's real keys, printing on real
+   printers, confirmation and cart recovery on a linked WhatsApp number, koko Pay on a phone, the
+   store on a real 4G phone (goal under 2.5 s), an AI tool connected through MCP, a real Bosta account.
+   Not reproduced in code, left for a live check: the shipping deduction gap (F-10) and lists
+   needing a reload (F-17, G-7).
+3. MCP: a draft with a preview link and a version history (today a save publishes at once).
+4. Server calculations plan, phase 4 part 3 onward (paused by the owner).
+5. Postponed by the owner: koko's own store themes (up to 5, React or Liquid not decided), the
+   WooCommerce and Shopify plugins (S8), order assignment to team members, the other shipping
+   companies (waiting for their API documents).
 
-Left (in this order):
+Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details in
+`10_SERVER_ACCESS.md` "Domain move"):
+
 1. koko Pay: the code points at `https://dashboard.cocoorders.com/api/v1`, but no new build was
    made (owner, 2026-11-30: the app will be changed first). Installed apps still call the old domain
    and stop until the new build is installed. Keep the Android package id `online.kokoorders.koko_pay`.
@@ -544,81 +540,6 @@ Left (in this order):
 6. `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` in `koko.env` were set by hand for the minutes before the
    deploy; they equal the `BASE_DOMAIN` defaults and can be removed.
 7. The owner also has `cocoorders.co.uk` at LCN, unused.
-
-### Earlier work
-Done on 2026-11-28 and live: abandoned carts complete, ad tracking complete, the themes core,
-shipping management in production (carrier assignment, waybills, courier sheet) and professional
-printing for every paper size. Done on 2026-11-29 and live: the dashboard in production only (#30),
-orders from the server page by page (#32, #33), floating save buttons (#31, #34), one table look
-with 30 rows and bordered details tables.
-
-Done on 2026-11-29 (owner: everything except the themes and the plugins, PRs #39 to #48): shipping
-methods the merchant adds with one method per governorate, customer tiers, 301 moves to a custom
-domain, store SEO, store speed, the home page and reports on server figures, the financial report,
-the notifications center, the stock movement log and the low-stock limit, koko.js, the OpenAPI
-file, the developer guide, webhooks out and the MCP server for the merchant's own AI tool.
-
-Done on 2026-11-29 from the owner's two live reviews (`plans/handoffs/PLAN_platform_fixes_2026-11-29.md`,
-PRs #51 to #62): home latest orders on live statuses, `?search=` in lists, form examples marked
-«مثال:», real install state, WhatsApp «أُرسلت» only on a real send, wallet numbers always editable,
-forgot password (`/auth/password/start|reset`), field errors clear on edit, delete team member
-(migration 0038), clearer report labels, exchange variant picker, browser-only pixel state, domain
-steps before saving. Shipping companies with the merchant's own account: `internal/carriers`
-(canonical statuses, sealed credentials, COD receivables and statement CSV matching, migration
-0039), owner routes `/admin/carriers`, shipments from an order (`/admin/carriers/{id}/shipments`,
-company waybill, cancel where allowed), per-store status pushes (`/api/v1/carrier-hooks/...`) and
-polling in koko-worker, the order page shipments panel. Bosta is the first company (built only
-from its official OpenAPI) and is shown to merchants for the owner's live trial; it has not been
-tried on a real Bosta account yet. ShipBlu (#63) and Mylerz (#64) followed the same way, and each
-connected company card imports the company's CSV statement to settle cash on delivery. Aramex and
-Turbo (#66) were built from public open-source clients (no open docs from either company). J&T,
-iMile, SMSA, QP and ABS wait for their official API documents from each company.
-
-Store (#68): no demo store left. The home shows the store's own name, announcement, description
-and product photos; the moving banners say only true things built from the store's data
-(`apps/storefront/src/koko/store-lines.ts`); the payments ribbon lists only installed methods;
-empty categories are hidden; each best seller shows once; a product without a photo shows a box
-icon; the demo pictures and logo are deleted; a store-wide search sits in the phone menu and the
-desktop bar. Not done: koko's own themes and a theme picker.
-
-Flexible import (#71 to #73, plan finished and deleted): every import reads
-CSV, Excel (xlsx) or a Google Sheets link; columns are matched by name with Arabic and English
-synonyms (orders and products); Egyptian phones, governorates, amounts and dates are cleaned; a
-mapping step asks only for unmatched required columns, and the mapping is saved on the server for
-the team (`/admin/import-templates`, migration 0040). Company statements are read from any
-company's file. Every export opens one window first (#74, #75): keep, order and rename the
-columns, Excel or CSV, and save the shape per export. Company statements open the same import window: the merchant matches the columns once per company, can correct them any time («تعديل ربط الأعمدة»), and the choice is saved for the team. No fixed per-company column lists.
-Still Not reproduced in code, left for a live check: the shipping
-deduction gap (F-10) and lists needing a reload (F-17, G-7).
-
-Left, in this order:
-
-1. Done 2026-11-29 (owner's go): the nginx part of `deploy/server-setup.sh` is applied (`koko` and
-   `koko-domains` sites); robots.txt and sitemap.xml answer 200. Left: a first trial with a real
-   custom domain.
-2. Done 2026-11-30: the daily backup, the Friday restore test and the 5-minute monitor run, and the
-   copy to Google Drive works again (it failed from 2026-11-28 because the rclone config had an
-   empty client secret). A new secret was added to the OAuth client, Drive was signed in again and
-   the config copied to the server; a backup run at once reached Drive (owner's Drive account
-   sameh.abdelsalam.2002).
-3. Owner trials: a real custom domain, ad tracking with a merchant's real keys, printing on real
-   printers, confirmation and cart recovery on a linked WhatsApp number, koko Pay on a phone, the
-   store on a real 4G phone (goal under 2.5 s), an AI tool connected through MCP.
-4. MCP: a draft with a preview link and a version history (today a save publishes at once).
-5. Done 2026-11-30: Settings > التتبع reads its figures from the server (`/admin/ads/sources`).
-6. The owner's third live review (2026-11-29), plan finished and deleted (in git history):
-   steps 0-23 done (#79 to #98 and the session PR): tracking figures on the server, carrier connect fields,
-   the API stops at once on deploy and the monitor ignores short restarts (script on the server),
-   the store retries during a restart, a transfer method needs a wallet number, order numbers are
-   never reused, a transfer under check fails at its deadline, status tabs add up, cart recovery by
-   WhatsApp only after a sent message, home latest orders from the server, no fake stock edit,
-   customers list opens full, old shipping overlaps no longer block, payment status in cases,
-   print explains skipped orders, door amount after refusal, copy the payment link
-   (`GET /admin/orders/{id}/pay-link`), replacement order label, empty cells say «لا يوجد», store
-   leftovers (#98), and the dashboard stays signed in until the user signs out (30-day token renewed
-   by `POST /auth/refresh` on start and every 6 hours). The WhatsApp message log is in Settings > تأكيد الطلبات (`GET /admin/whatsapp/messages`, migration 0041 `done_at`): every message, its time, customer, order and status, with its text and failure reason in the row details.
-7. Postponed by the owner: koko's own store themes (up to 5, React or Liquid not decided), the
-   WooCommerce and Shopify plugins (S8), order assignment to team members.
 
 Real-device trials (a linked WhatsApp number, koko Pay on a phone) are done by the owner as features
 land; problems found are reported and fixed then (owner, 2026-11-27).

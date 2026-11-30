@@ -1,6 +1,6 @@
 # Plan: master quality pass (2026-11-30)
 
-> **Status:** In progress
+> **Status:** Paused (2026-11-30). Phases 1-3 done (through #124; findings and fixes in `AUDIT.md`). Left: phases 4-7 and the rows the last log line names. Continue only when the owner asks.
 > Source: owner's prompt `master-software-project-prompt.md` (Downloads), seven phases.
 > Adapted to koko (CLAUDE.md wins where they clash): the repo keeps its own layout
 > (`docs/08_PROJECT_STRUCTURE.md`), never the prompt's generic `backend/frontend` tree; existing docs

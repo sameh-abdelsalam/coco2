@@ -1,6 +1,6 @@
 # Plan: the central API for stores (any store, any language, fully connected)
 
-> **Status (checked 2026-11-29):** In progress. S1, S1b, S2, S3, S4 (abandoned carts), S5 (ads and tracking), S6 (koko.js, OpenAPI, developer guide, webhooks; customer accounts postponed), S7 (custom domains with 301 moves) and S3c (the MCP server; draft and version history left) are live, and the themes core of S3b. The bought themes were dropped by the owner (2026-11-28): koko's own fixed Liquid template, made from the current store home, replaces them. Next: that template, S3c, S6 to S8; S0 (backups, alerts, limits) at the end.
+> **Status (2026-11-30):** Paused; continue only when the owner asks. S1, S1b, S2, S3, S4 (abandoned carts), S5 (ads and tracking), S6 (koko.js, OpenAPI, developer guide, webhooks; customer accounts postponed), S7 (custom domains with 301 moves) and S3c (the MCP server; draft and version history left) are live, and the themes core of S3b. The bought themes were dropped by the owner (2026-11-28): koko's own fixed Liquid template, made from the current store home, replaces them. Next: that template, S3c, S6 to S8; S0 (backups, alerts, limits) at the end.
 
 Owner's request (2026-11-26): koko's base is a complete store for every merchant, built on one
 central API, so that any store, written in any language, works on the platform and is fully
