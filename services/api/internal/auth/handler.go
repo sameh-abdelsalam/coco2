@@ -58,12 +58,9 @@ type loginReq struct {
 }
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
-	if h.limiter != nil {
-		allowed, _, _, err := h.limiter.Allow(r.Context(), "login:"+r.RemoteAddr, 20, time.Minute)
-		if err == nil && !allowed {
-			httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات تسجيل دخول كثيرة. انتظر دقيقة ثم حاول مجددًا.", nil)
-			return
-		}
+	if !h.allow(r, "login:"+r.RemoteAddr, 20, time.Minute) {
+		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات تسجيل دخول كثيرة. انتظر دقيقة ثم حاول مجددًا.", nil)
+		return
 	}
 
 	var req loginReq

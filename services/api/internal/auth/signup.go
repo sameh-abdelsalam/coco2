@@ -13,6 +13,7 @@ import (
 	"math/big"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -108,12 +109,51 @@ func newCode() (string, error) {
 }
 
 // allow reports whether a client is under its limit; without a limiter everything is allowed.
+// When Redis cannot count (it is down) the limit is counted in this server's memory instead
+// (audit A11, owner 2026-11-30): guessing stays limited, and the owner with the right password
+// still signs in.
 func (h *Handler) allow(r *http.Request, key string, limit int, window time.Duration) bool {
 	if h.limiter == nil {
 		return true
 	}
 	ok, _, _, err := h.limiter.Allow(r.Context(), key, limit, window)
-	return err != nil || ok
+	if err != nil {
+		slog.Error("rate limit in Redis unavailable, counting in memory", "key", strings.SplitN(key, ":", 2)[0], "error", err)
+		return localLimit.allow(key, limit, window, time.Now())
+	}
+	return ok
+}
+
+// memoryLimit counts attempts in memory while Redis is down.
+type memoryLimit struct {
+	mu   sync.Mutex
+	hits map[string]memoryHits
+}
+
+type memoryHits struct {
+	count int
+	until time.Time
+}
+
+var localLimit = &memoryLimit{hits: map[string]memoryHits{}}
+
+func (m *memoryLimit) allow(key string, limit int, window time.Duration, now time.Time) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if len(m.hits) > 10000 {
+		for k, v := range m.hits {
+			if now.After(v.until) {
+				delete(m.hits, k)
+			}
+		}
+	}
+	h := m.hits[key]
+	if now.After(h.until) {
+		h = memoryHits{until: now.Add(window)}
+	}
+	h.count++
+	m.hits[key] = h
+	return h.count <= limit
 }
 
 func validateSignup(req *registerReq) map[string]string {
