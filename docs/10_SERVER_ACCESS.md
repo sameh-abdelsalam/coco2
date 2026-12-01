@@ -118,6 +118,8 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
   `/var/www/koko/web` (previous upload kept as `web.old`). The Vodafone fonts come from the local
   checkout (licence confirmed by the owner); `WITH_FONTS=0` skips them.
 - `bash deploy/deploy-koko-done.sh`: builds Koko Done, uploads, restarts, health check.
+- `deploy-api.sh` runs one at a time (lock `.build/deploy-api.lock`) and switches nothing unless the
+  uploaded files match the build byte for byte (2026-12-01: two deploys at once broke the worker).
 - After a deploy, record the release in `docs/10_SERVER_ACCESS.md` (this table) and commit it.
 
 ### Automatic deploy from GitHub (owner, 2026-11-27)

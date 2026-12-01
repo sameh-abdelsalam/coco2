@@ -210,7 +210,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Products (`src/components/products/`): image, name, code (PR-), category, price (one piece, with
   the old price struck through, or "لكل متغير سعر"), stock, variants accordion. Create/edit: images
   uploaded at once to R2 in two WebP sizes (`useImageUpload`), variants switch (main variants with
-  sub-variants), optional store page content, weight and size, category, publishing switch. Form
+  sub-variants); a variant with one row has its own price and stock with no sub-variant name
+  (a black shirt is just "أسود"; owner, 2026-12-01), names are asked once a second row is added, optional store page content, weight and size, category, publishing switch. Form
   state in `use-product-form.ts`, validation in `product-draft.ts`, one file per step.
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".

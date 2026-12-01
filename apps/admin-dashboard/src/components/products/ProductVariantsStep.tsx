@@ -12,7 +12,7 @@ import type { ProductForm } from './use-product-form';
 export function ProductVariantsStep({ form, errors }: { form: ProductForm; errors: FieldErrors }) {
   const { hasVariants, setHasVariants, mains, setMains, single, setSingle } = form;
   return (
-    <Step n={3} title="المتغيرات" hint="متغير رئيسي مثل اللون بصورته، وبداخله متغيرات فرعية مثل المقاسات بسعر بيعها ومخزونها. الأكواد تُنشأ تلقائيًا ويمكنك تغييرها.">
+    <Step n={3} title="المتغيرات" hint="كل متغير، مثل اللون، له صورته وسعره ومخزونه. أضف تحته متغيرات فرعية، مثل المقاسات، فقط إذا كان له أكثر من نوع. الأكواد تُنشأ تلقائيًا ويمكنك تغييرها.">
       <Switch
         checked={hasVariants}
         onChange={setHasVariants}
@@ -54,6 +54,10 @@ export function ProductVariantsStep({ form, errors }: { form: ProductForm; error
 /** One main variant: image, name and SKU on top, then its sub-variant rows. */
 function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main: MainVariantDraft; index: number }) {
   const { code, mains, setMains, updateMain, updateSub } = form;
+  // One row: the price and stock of the variant itself (one unnamed row) (owner,
+  // 2026-12-01: a black shirt is just "أسود"). Names are asked for once there are several rows.
+  const one = m.subs.length === 1 && !m.subs[0].name.trim();
+  const cols = one ? 'lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_2.25rem]' : 'lg:grid-cols-[1.5fr_1.5fr_1fr_1fr_1fr_1fr_2.25rem]';
   return (
     <div className="rounded-container border border-[#C8C8C8] overflow-hidden">
       <div className="flex flex-wrap items-end gap-2 p-3 bg-[#EAF7F0] border-b border-[#C8C8C8]">
@@ -85,13 +89,14 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
           disabled={mains.length === 1}
         />
         <p className="basis-full text-[11px] text-[#555555]">
-          سعر البيع والمخزون في المتغيرات الفرعية. إجمالي المخزون: <span className="font-bold text-[#333333]">{mainStock(m)}</span>
+          {one ? 'سعر البيع والمخزون لهذا المتغير.' : 'سعر البيع والمخزون في المتغيرات الفرعية. إجمالي المخزون:'}{' '}
+          {!one && <span className="font-bold text-[#333333]">{mainStock(m)}</span>}
         </p>
       </div>
 
       <div className="p-3 space-y-2">
-        <div className="hidden lg:grid grid-cols-[1.5fr_1.5fr_1fr_1fr_1fr_1fr_2.25rem] gap-2 text-[11px] font-bold text-[#555555] px-1">
-          <span>المتغير الفرعي</span>
+        <div className={cn('hidden lg:grid gap-2 text-[11px] font-bold text-[#555555] px-1', cols)}>
+          {!one && <span>المتغير الفرعي</span>}
           <span>الكود (SKU)</span>
           <span>سعر البيع</span>
           <span>قبل الخصم (اختياري)</span>
@@ -100,14 +105,16 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
           <span />
         </div>
         {m.subs.map((s, j) => (
-          <div key={s.key} className="motion-enter grid grid-cols-2 lg:grid-cols-[1.5fr_1.5fr_1fr_1fr_1fr_1fr_2.25rem] gap-2 items-center">
-            <input
-              value={s.name}
-              onChange={(e) => updateSub(m.key, s.key, { name: e.target.value })}
-              placeholder="L"
-              aria-label={`المتغير الفرعي ${j + 1}`}
-              className={smallInputCls}
-            />
+          <div key={s.key} className={cn('motion-enter grid grid-cols-2 gap-2 items-center', cols)}>
+            {!one && (
+              <input
+                value={s.name}
+                onChange={(e) => updateSub(m.key, s.key, { name: e.target.value })}
+                placeholder="L"
+                aria-label={`المتغير الفرعي ${j + 1}`}
+                className={smallInputCls}
+              />
+            )}
             <input
               value={s.sku}
               onChange={(e) => updateSub(m.key, s.key, { sku: e.target.value.toUpperCase() })}

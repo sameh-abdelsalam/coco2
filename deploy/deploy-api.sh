@@ -12,9 +12,14 @@ SHA="$(git rev-parse --short "$REF")"
 SRC=".build/release-$SHA"
 OUT="$(pwd)/.build"
 
-rm -rf "$SRC" && mkdir -p .build
+mkdir -p .build
+# One deploy at a time (2026-12-01: two deploys run together overwrote each other's uploads and put a
+# broken worker on the server). The lock is a directory, made in one step or not at all.
+LOCK=".build/deploy-api.lock"
+mkdir "$LOCK" 2>/dev/null || { echo "Another deploy is running ($LOCK). Wait for it, or remove the folder if none runs."; exit 1; }
+rm -rf "$SRC"
 git worktree add --detach "$SRC" "$REF" >/dev/null
-trap 'git worktree remove --force "$SRC" >/dev/null 2>&1 || true' EXIT
+trap 'git worktree remove --force "$SRC" >/dev/null 2>&1 || true; rmdir "$LOCK" 2>/dev/null || true' EXIT
 
 echo "Building API and worker ($SHA)"
 (cd "$SRC/services/api" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$OUT/koko-api" ./cmd/api \
@@ -33,6 +38,10 @@ echo "Uploading"
 "${SSH[@]}" 'cat > /opt/koko/bin/koko-api.new && chmod 755 /opt/koko/bin/koko-api.new' < .build/koko-api
 "${SSH[@]}" 'cat > /opt/koko/bin/koko-worker.new && chmod 755 /opt/koko/bin/koko-worker.new' < .build/koko-worker
 "${SSH[@]}" 'cat > /tmp/koko-dashboard.tgz' < .build/dashboard.tgz
+# Nothing is switched unless every file on the server is exactly the one built here.
+SUMS="$(cd .build && sha256sum koko-api koko-worker dashboard.tgz | awk '{printf "%s ", $1}')"
+REMOTE="$("${SSH[@]}" 'sha256sum /opt/koko/bin/koko-api.new /opt/koko/bin/koko-worker.new /tmp/koko-dashboard.tgz' | awk '{printf "%s ", $1}')"
+[ "$SUMS" = "$REMOTE" ] || { echo "Upload does not match the build, nothing was switched"; exit 1; }
 
 echo "Switching to the new release"
 "${SSH[@]}" "set -e
