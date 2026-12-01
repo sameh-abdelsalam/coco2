@@ -99,7 +99,7 @@ section 9.
 
 | What | Where the running commit is written | Now |
 | --- | --- | --- |
-| API, worker, dashboard | `/opt/koko/RELEASE` | `a85ed7d` (2026-12-01, deployed by hand with `deploy/deploy-api.sh`: #148 to #154, up to the payments, shipping and collections review and uninstall only when settled; checked live: all services active) |
+| API, worker, dashboard | `/opt/koko/RELEASE` | `a95a378` (2026-12-02, deployed by hand with `deploy/deploy-api.sh`: #156 order account and saved price breakdown, one shipment per order; migration 0049 applied and checked; all services active) |
 | Store and intro page | `/var/www/koko/web.RELEASE` | `11b0efe` (2026-12-01 06:40, written by a store deploy that did not come from this session; it ran at the same time as an API deploy) |
 | Koko Done | (no release file; binary dated 2026-11-26) | built from `services/koko-done` |
 
