@@ -235,8 +235,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   Cairo time; every saved payment or shipping setting is checked on the server (`integrations/
   validate.go`: no negative prices or fees, percents 0 to 100, courier numbers, who-pays rules);
   a company account that holds money or a debt is never lost: its payment mode cannot change and
-  the company cannot be deleted until it is settled, uninstalling keeps it and installing again
-  brings it back; a shipping method with orders being prepared or shipped cannot be uninstalled;
+  the company can be neither deleted nor uninstalled until it is settled, and a shipping method
+  with orders being prepared or shipped cannot be uninstalled (owner: everything closed first);
   the unused `GET /admin/shipping/quote` route is removed. Tests: `collections/remit_pg_test.go`,
   `integrations/account_pg_test.go` (`TestOpenAccountIsKept`).
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new

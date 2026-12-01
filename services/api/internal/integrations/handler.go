@@ -73,6 +73,10 @@ func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Uninstall(w http.ResponseWriter, r *http.Request) {
 	open, err := h.store.Uninstall(r.Context(), tenantFrom(r), chi.URLParam(r, "id"))
+	if errors.Is(err, ErrAccountOpen) {
+		httpx.Error(w, http.StatusConflict, "account_open", "حساب الشركة فيه رصيد أو مبلغ مستحق. سوِّه أولًا (دفعة أو تصحيح إلى صفر)، ثم ألغِ التثبيت.", nil)
+		return
+	}
 	if errors.Is(err, ErrOpenShipments) {
 		httpx.Error(w, http.StatusConflict, "conflict", "لدى هذه الطريقة "+strconv.Itoa(open)+" طلب قيد التجهيز أو الشحن. انقلها إلى جهة أخرى أو انتظر وصولها، ثم ألغِ التثبيت.", nil)
 		return

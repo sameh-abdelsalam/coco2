@@ -197,9 +197,8 @@ func TestCompaniesOneMethodPerGovernorate(t *testing.T) {
 	}
 }
 
-// A company account holding money is never lost (2026-12-01 review): its payment mode cannot change
-// and the company cannot be deleted until it is settled, an uninstall keeps it, and installing again
-// brings it back.
+// A company account holding money is never lost (owner, 2026-12-01): its payment mode cannot change,
+// and the company can be neither deleted nor uninstalled, until the account is settled.
 func TestOpenAccountIsKept(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
@@ -226,15 +225,18 @@ func TestOpenAccountIsKept(t *testing.T) {
 	if _, err := s.DeleteCompany(ctx, tid, co.ID); !errors.Is(err, ErrAccountOpen) {
 		t.Fatalf("delete with a balance: %v", err)
 	}
-	if _, err := s.Uninstall(ctx, tid, co.ID); err != nil {
-		t.Fatal(err)
+	if _, err := s.Uninstall(ctx, tid, co.ID); !errors.Is(err, ErrAccountOpen) {
+		t.Fatalf("uninstall with a balance: %v", err)
 	}
 	got, err := s.Get(ctx, tid, co.ID)
-	if err != nil || got.Settings.Billing == nil || got.Settings.Billing.Balance != 50000 {
-		t.Fatalf("uninstall lost the balance: %+v %v", got.Settings.Billing, err)
+	if err != nil || !got.Installed || got.Settings.Billing == nil || got.Settings.Billing.Balance != 50000 {
+		t.Fatalf("a refused uninstall changed the company: %+v %v", got, err)
 	}
-	again, err := s.Install(ctx, tid, co.ID, "shipping", "شركة", IntegrationSettings{})
-	if err != nil || again.Settings.Billing == nil || again.Settings.Billing.Balance != 50000 {
-		t.Fatalf("install again lost the balance: %+v %v", again.Settings.Billing, err)
+	// Settled to zero, everything is closed: now it can be uninstalled.
+	if _, err := s.RecordAccount(ctx, tid, co.ID, AccountAction{Kind: EntryAdjust, Amount: 0, Note: "تسوية"}, "المالك"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Uninstall(ctx, tid, co.ID); err != nil {
+		t.Fatalf("uninstall after settling: %v", err)
 	}
 }

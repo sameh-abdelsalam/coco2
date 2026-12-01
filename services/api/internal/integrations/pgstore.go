@@ -130,10 +130,9 @@ func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name str
 	return it, err
 }
 
-// Uninstall turns an app off and clears its settings. A shipping method with orders being
-// prepared or on their way is kept (their cash and costs still belong to it), and a company
-// account that still holds money or a debt survives the uninstall, so nothing owed disappears
-// (2026-12-01 review).
+// Uninstall turns an app off and clears its settings. A shipping method is uninstalled only when
+// everything is closed: no order being prepared or on its way, and a company account with no
+// money and no debt (owner, 2026-12-01).
 func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int, error) {
 	open := 0
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
@@ -141,7 +140,6 @@ func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int,
 		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
 			return err
 		}
-		var kept IntegrationSettings
 		if it.Kind == "shipping" {
 			if err := tx.QueryRow(ctx,
 				`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND carrier = $2 AND delivery_status IN ('processing', 'shipped')`,
@@ -152,15 +150,16 @@ func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int,
 			if open > 0 {
 				return ErrOpenShipments
 			}
+			// Nothing is uninstalled while the company account still holds money or a debt (owner,
+			// 2026-12-01: settle everything first).
 			if accountOpen(it.Settings.Billing) {
-				kept.Billing = it.Settings.Billing
+				return ErrAccountOpen
 			}
 		}
-		raw, _ := json.Marshal(kept)
 		_, err := tx.Exec(ctx,
-			`UPDATE integrations SET installed = false, enabled = false, settings = $3::jsonb, updated_at = NOW()
+			`UPDATE integrations SET installed = false, enabled = false, settings = '{}'::jsonb, updated_at = NOW()
 			 WHERE tenant_id = $1 AND id = $2`,
-			tid, id, string(raw),
+			tid, id,
 		)
 		return err
 	})
