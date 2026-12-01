@@ -13,6 +13,7 @@ import (
 	"koko/services/api/internal/notify"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/money"
+	"koko/services/api/internal/pricing"
 )
 
 // CheckoutInput is what the customer types at checkout. Governorate, area, payment and plan may
@@ -116,6 +117,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			Notes:               in.Notes,
 			Total:               cart.Totals.Total,
 			ShippingFee:         cart.Totals.Shipping,
+			Pricing:             pricing.OrderPricingOf(cart.Totals),
 			DiscountCode:        "",
 			Carrier:             carrier.ID,
 			CarrierLabel:        carrier.Name,

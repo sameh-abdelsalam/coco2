@@ -24,6 +24,18 @@ import { CONFIRMATION_LABELS } from '@/lib/order-flow/confirmation';
 import { isShipped, needsActionReason } from '@/lib/order-flow/rules';
 import { OrderActionsBar } from './actions/OrderActionsBar';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
+import { OrderPricingPanel } from './OrderPricingPanel';
+import type { FullOrder } from '@/types';
+
+const CONFIRMED_WITH: Record<string, string> = { whatsapp: 'برد العميل على واتساب', phone: 'باتصال هاتفي', trusted: 'تلقائيًا لأن العميل موثوق', manual: 'يدويًا' };
+
+/** How the order was confirmed, or where its confirmation stands. */
+function confirmationText(o: FullOrder): string {
+  const c = o.confirmation;
+  if (o.deliveryStatus === 'new') return c ? CONFIRMATION_LABELS[c.state] : 'لم يتأكد بعد';
+  if (o.deliveryStatus === 'cancelled_before_ship') return o.cancelledBy === 'auto' ? 'أُلغي تلقائيًا' : 'أُلغي يدويًا';
+  return `تأكد ${CONFIRMED_WITH[c?.channel ?? ''] ?? (o.confirmedBy === 'auto' ? 'تلقائيًا' : 'يدويًا')}`;
+}
 import { OrderShipmentsPanel } from './OrderShipmentsPanel';
 import { orderSourceText } from '@/lib/order-sources';
 import { notify } from '@/lib/notify';
@@ -111,6 +123,24 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
       <div className="space-y-3">
           <Step title="المنتجات" hint="ما طلبه العميل، وملاحظات الطلب.">
             <OrderProductsPanel order={order} />
+          </Step>
+
+          <Step title="حساب الطلب" hint="كيف حُسب إجمالي الطلب بندًا بندًا، وما يُدفع مقدمًا وما يُحصَّل عند الاستلام.">
+            <OrderPricingPanel order={order} />
+          </Step>
+
+          <Step title="بيانات الطلب" hint="من أين جاء الطلب، وكيف تأكد، وحالة القطع في المخزون.">
+            <AccordionFields
+              fields={[
+                { label: 'تاريخ الطلب', value: order.date },
+                { label: 'جاء من', value: order.channel === 'store' ? 'المتجر الإلكتروني' : 'لوحة التحكم' },
+                { label: 'المصدر', value: orderSourceText(order) },
+                { label: 'التأكيد', value: confirmationText(order) },
+                { label: 'القطع', value: order.stockHeld ? 'محجوزة من المخزون' : 'غير محجوزة' },
+                { label: 'عدد القطع', value: String(order.itemsCount) },
+              ]}
+            />
+            {order.confirmation?.customerNote && <p className="text-xs text-[#555555]">طلب العميل: {order.confirmation.customerNote}</p>}
           </Step>
 
           <Step title="الدفع" hint="كل مبلغ دخل أو خرج لهذا الطلب، وحالة الدفع محسوبة منه تلقائيًا.">

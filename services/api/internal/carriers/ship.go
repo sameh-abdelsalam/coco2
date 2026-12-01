@@ -123,54 +123,83 @@ func (h *Handler) createShipment(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusConflict, "bad_state", "تُنشأ الشحنة للطلب المؤكد أو قيد التجهيز فقط.", nil)
 		return
 	}
+	// One creation per order at a time (2026-12-01 review): two taps at once used to find no shipment
+	// each and create two at the company, both billed. The order's lock is held from the check until
+	// the new shipment is saved, so the second tap finds the first one.
 	var existing string
-	_ = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT tracking_number FROM carrier_shipments WHERE tenant_id = $1 AND order_id = koko_uuid($2) AND carrier = $3 AND status <> 'cancelled'`,
+	var sh Shipment
+	var callErr error
+	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('carrier-ship:' || $1::text || ':' || $2))`, tid, o.ID); err != nil {
+			return err
+		}
+		err := tx.QueryRow(ctx, `SELECT tracking_number FROM carrier_shipments WHERE tenant_id = $1 AND order_id = koko_uuid($2) AND carrier = $3 AND status <> 'cancelled'`,
 			tid, o.ID, c.ID()).Scan(&existing)
+		if err == nil || !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		sh, callErr = h.createAtCompany(ctx, tid, c, cr, env, o)
+		if callErr != nil {
+			return nil
+		}
+		return saveShipment(ctx, tx, tid, c.ID(), o.ID, sh)
 	})
 	if existing != "" {
 		httpx.JSON(w, http.StatusOK, map[string]any{"trackingNumber": existing, "existing": true})
 		return
 	}
+	if callErr != nil {
+		failure(w, callErr)
+		return
+	}
+	if err != nil {
+		if sh.TrackingNumber == "" {
+			httpx.Internal(w)
+			return
+		}
+		// The shipment exists at the company; the tracking number is still returned to the merchant.
+		slog.Error("carrier shipment not recorded", "carrier", c.ID(), "tracking", sh.TrackingNumber, "error", err)
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{"trackingNumber": sh.TrackingNumber, "status": sh.Status})
+}
+
+// createAtCompany sends one order to the company and returns its shipment.
+func (h *Handler) createAtCompany(ctx context.Context, tid uuid.UUID, c Carrier, cr Credentials, env string, o ShipOrder) (Shipment, error) {
 	sr := ShipmentRequest{OrderNumber: o.Number, ReceiverName: o.Name, ReceiverPhone: o.Phone, Governorate: o.Governorate, City: o.Governorate,
 		Address: strings.Trim(strings.TrimSpace(o.Area+"، "+o.Address), "، "), Items: o.Items, COD: o.COD, Notes: o.Notes, Description: o.Number}
 	if hook, ok := h.hookFor(tid, c.ID()); ok {
 		sr.Hook = hook
 	}
 	if res, ok := c.(Resolver); ok {
+		var err error
 		sr.City, sr.Zone, sr.District, err = res.Resolve(ctx, cr, o.Governorate, o.Area)
 		if err != nil {
 			h.markIfReconnect(ctx, tid, c.ID(), env, err)
-			failure(w, err)
-			return
+			return Shipment{}, err
 		}
 	}
 	sh, err := c.Create(ctx, cr, env, sr)
 	if err != nil {
 		h.markIfReconnect(ctx, tid, c.ID(), env, err)
-		failure(w, err)
-		return
 	}
+	return sh, err
+}
+
+// saveShipment keeps the company's shipment and the cash on delivery it should bring back.
+func saveShipment(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier, orderID string, sh Shipment) error {
 	events, _ := json.Marshal([]Event{{At: time.Now().UTC(), Status: sh.Status}})
-	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		var id uuid.UUID
-		if err := tx.QueryRow(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status, raw, cod_piasters, label, label_format, events)
+	var id uuid.UUID
+	if err := tx.QueryRow(ctx, `INSERT INTO carrier_shipments (tenant_id, order_id, carrier, tracking_number, status, raw, cod_piasters, label, label_format, events)
 			VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), $10) RETURNING id`,
-			tid, o.ID, c.ID(), sh.TrackingNumber, string(sh.Status), nullJSON(sh.Raw), int64(sh.COD), sh.Label, sh.LabelFormat, events).Scan(&id); err != nil {
-			return err
-		}
-		if sh.COD > 0 {
-			_, err := tx.Exec(ctx, `INSERT INTO cod_receivables (shipment_id, tenant_id, order_id, expected_cod_piasters) VALUES ($1, $2, $3::uuid, $4)`,
-				id, tid, o.ID, int64(sh.COD))
-			return err
-		}
-		return nil
-	})
-	if err != nil {
-		// The shipment exists at the company; the tracking number is still returned to the merchant.
-		slog.Error("carrier shipment not recorded", "carrier", c.ID(), "tracking", sh.TrackingNumber, "error", err)
+		tid, orderID, carrier, sh.TrackingNumber, string(sh.Status), nullJSON(sh.Raw), int64(sh.COD), sh.Label, sh.LabelFormat, events).Scan(&id); err != nil {
+		return err
 	}
-	httpx.JSON(w, http.StatusCreated, map[string]any{"trackingNumber": sh.TrackingNumber, "status": sh.Status})
+	if sh.COD <= 0 {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO cod_receivables (shipment_id, tenant_id, order_id, expected_cod_piasters) VALUES ($1, $2, $3::uuid, $4)`,
+		id, tid, orderID, int64(sh.COD))
+	return err
 }
 
 // label returns the company's waybill for a shipment.

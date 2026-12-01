@@ -48,6 +48,23 @@ export interface Product {
   status: 'in_stock' | 'low_stock' | 'out_of_stock';
 }
 
+/** Every amount an order's total was made from (`internal/orders` OrderPricing), EGP. */
+export interface OrderPricing {
+  products: number;
+  codeDiscount?: number;
+  /** Discount for paying the whole amount by transfer. */
+  prepaidDiscount?: number;
+  shipping: number;
+  freeShipping?: boolean;
+  /** Fee for paying on delivery. */
+  codFee?: number;
+  /** The payment method's own fee. */
+  extraFee?: number;
+  /** Owed from an earlier return case. */
+  carried?: number;
+  total: number;
+}
+
 export interface FullOrder {
   id: string;
   orderNumber: string;
@@ -129,6 +146,8 @@ export interface FullOrder {
   flags?: OrderFlags;
   /** The order's money, computed by the server from the ledger. */
   moneySummary?: MoneySummary;
+  /** How the server made the total (every amount, EGP); absent on orders saved before 2026-12-02. */
+  pricing?: OrderPricing;
   /** The steps the server allows now, each with what blocks it. */
   actions?: AvailableAction[];
   /** Money the store still owes the customer (server). */

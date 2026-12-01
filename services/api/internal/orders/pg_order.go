@@ -19,7 +19,7 @@ const orderColumns = `id::text, order_number, order_date, channel, source, sourc
 	shipping_fee_piasters, previous_due_piasters, discount_code, code_discount_piasters, currency,
 	payment_method, payment_plan, payment_channel, deposit_amount_piasters, delivery_status,
 	COALESCE(confirmed_by, ''), COALESCE(cancelled_by, ''), stock_held, carrier, carrier_label,
-	tracking_number, transfer, confirmation, lost, attribution, notes, customer_tier`
+	tracking_number, transfer, confirmation, lost, attribution, notes, customer_tier, pricing`
 
 func scanOrder(row pgx.Row) (FullOrder, error) {
 	var o FullOrder
@@ -31,7 +31,7 @@ func scanOrder(row pgx.Row) (FullOrder, error) {
 		&o.ShippingFee, &o.PreviousDue, &o.DiscountCode, &o.CodeDiscount, &o.Currency,
 		&o.PaymentMethod, &o.PaymentPlan, &o.PaymentChannel, &o.DepositAmount, &o.DeliveryStatus,
 		&o.ConfirmedBy, &o.CancelledBy, &o.StockHeld, &o.Carrier, &o.CarrierLabel,
-		&o.TrackingNumber, &o.Transfer, &o.Confirmation, &o.Lost, &o.Attribution, &o.Notes, &o.CustomerTier)
+		&o.TrackingNumber, &o.Transfer, &o.Confirmation, &o.Lost, &o.Attribution, &o.Notes, &o.CustomerTier, &o.Pricing)
 	o.CustomerHasWhatsApp = &hasWhatsApp
 	return o, err
 }
@@ -138,9 +138,9 @@ func insertOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		previous_due_piasters, discount_code, code_discount_piasters, currency, payment_method, payment_plan,
 		payment_channel, deposit_amount_piasters, delivery_status, confirmed_by, cancelled_by, stock_held, carrier,
 		carrier_label, tracking_number, transfer, confirmation, lost, attribution, notes,
-		status_view, payment_status, paid_amount_piasters, needs_action_reason, waits_for_transfer)
+		status_view, payment_status, paid_amount_piasters, needs_action_reason, waits_for_transfer, pricing)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,
-		$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,$48)
+		$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,$48,$49)
 		RETURNING id::text`,
 		tid, o.OrderNumber, o.Date, o.Channel, o.Source, o.SourceLabel,
 		o.SourceColor, o.CustomerName, o.CustomerPhone, o.CustomerAltPhone, o.CustomerCity, o.CustomerGovernorate,
@@ -149,7 +149,7 @@ func insertOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		o.PreviousDue, o.DiscountCode, o.CodeDiscount, o.Currency, o.PaymentMethod, PaymentPlanOf(o),
 		o.PaymentChannel, o.DepositAmount, o.DeliveryStatus, nullIfEmpty(o.ConfirmedBy), nullIfEmpty(o.CancelledBy),
 		o.StockHeld, o.Carrier, o.CarrierLabel, o.TrackingNumber, o.Transfer, o.Confirmation, o.Lost, o.Attribution, o.Notes,
-		d.StatusView, d.PaymentStatus, d.PaidAmount, d.NeedsActionReason, d.WaitsForTransfer,
+		d.StatusView, d.PaymentStatus, d.PaidAmount, d.NeedsActionReason, d.WaitsForTransfer, o.Pricing,
 	).Scan(&id)
 	return id, err
 }
@@ -165,7 +165,7 @@ func updateOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		deposit_amount_piasters=$26, delivery_status=$27, confirmed_by=$28, cancelled_by=$29, stock_held=$30,
 		carrier=$31, carrier_label=$32, tracking_number=$33, transfer=$34, confirmation=$35, lost=$36,
 		attribution=$37, notes=$38, status_view=$39, payment_status=$40, paid_amount_piasters=$41,
-		needs_action_reason=$42, waits_for_transfer=$43
+		needs_action_reason=$42, waits_for_transfer=$43, pricing=$44
 		WHERE tenant_id = $1 AND id = koko_uuid($2)`,
 		tid, o.ID, o.Channel, o.Source, o.SourceLabel, o.SourceColor,
 		o.CustomerName, o.CustomerPhone, o.CustomerAltPhone, o.CustomerCity, o.CustomerGovernorate,
@@ -175,7 +175,7 @@ func updateOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		o.DepositAmount, o.DeliveryStatus, nullIfEmpty(o.ConfirmedBy), nullIfEmpty(o.CancelledBy), o.StockHeld,
 		o.Carrier, o.CarrierLabel, o.TrackingNumber, o.Transfer, o.Confirmation, o.Lost,
 		o.Attribution, o.Notes, d.StatusView, d.PaymentStatus, d.PaidAmount,
-		d.NeedsActionReason, d.WaitsForTransfer)
+		d.NeedsActionReason, d.WaitsForTransfer, o.Pricing)
 	return err
 }
 

@@ -109,6 +109,9 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 	// Saving ignores every amount the browser sent and stores the server's.
 	w.Total, w.ShippingFee, w.PreviousDue, w.DepositAmount = 1, 0, 0, 0
 	v, err := store.CreateFromDashboard(ctx, tid, w, "المالك")
+	if err == nil && (v.Pricing == nil || v.Pricing.PrepaidDiscount != 11000 || v.Pricing.ExtraFee != 500 || v.Pricing.CodeDiscount != 11000 || v.Pricing.Total != v.Total) {
+		t.Fatalf("saved pricing: %+v", v.Pricing)
+	}
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -179,8 +182,13 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 	if edited.Items[0].UnitPrice != 55000 || edited.Items[1].UnitPrice != 50000 {
 		t.Fatalf("edit prices: %+v", edited.Items)
 	}
-	// Same as the edit page: products 1600 - saved code 110 + shipping 60 + the earlier due 40.
-	if want := money.Piasters(160000 - 11000 + 6000 + 4000); edited.Total != want {
+	// The agreed amounts stay (2026-12-02: an edit used to drop the transfer discount and the payment
+	// fee): products 1600 - saved code 110 - transfer discount 110 + shipping 60 + payment fee 5 + the
+	// earlier due 40.
+	if want := money.Piasters(160000 - 11000 - 11000 + 6000 + 500 + 4000); edited.Total != want {
 		t.Fatalf("edit total %v, want %v", edited.Total, want)
+	}
+	if p := edited.Pricing; p == nil || p.Products != 160000 || p.PrepaidDiscount != 11000 || p.ExtraFee != 500 || p.Total != edited.Total {
+		t.Fatalf("edit pricing: %+v", p)
 	}
 }

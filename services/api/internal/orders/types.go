@@ -122,6 +122,23 @@ type FullOrder struct {
 	TrackingNumber      string             `json:"trackingNumber"`
 	Attribution         *OrderAttribution  `json:"attribution,omitempty"`
 	History             []OrderEvent       `json:"history,omitempty"`
+	// Pricing is how the total was made; nil on orders saved before 2026-12-02.
+	Pricing *OrderPricing `json:"pricing,omitempty"`
+}
+
+// OrderPricing keeps every amount the order's total was made from (owner, 2026-12-01: the order
+// page shows each one). Products, shipping, code discount and the carried amount are also kept in
+// their own columns; this adds what was lost before.
+type OrderPricing struct {
+	Products        money.Piasters `json:"products"`
+	CodeDiscount    money.Piasters `json:"codeDiscount,omitempty"`
+	PrepaidDiscount money.Piasters `json:"prepaidDiscount,omitempty"`
+	Shipping        money.Piasters `json:"shipping"`
+	FreeShipping    bool           `json:"freeShipping,omitempty"`
+	CodFee          money.Piasters `json:"codFee,omitempty"`
+	ExtraFee        money.Piasters `json:"extraFee,omitempty"`
+	Carried         money.Piasters `json:"carried,omitempty"`
+	Total           money.Piasters `json:"total"`
 }
 
 type MoneySummaryResult struct {

@@ -79,6 +79,7 @@ erDiagram
   - `confirmation JSONB` (`ConfirmationCheck`: `state`, `channel`, `sentAt`, `customerNote`)
   - `lost JSONB` (`LostRecord`)
   - `attribution JSONB` (`OrderAttribution`)
+  - `pricing JSONB` (`OrderPricing`, migration 0049, 2026-12-02): every amount the total was made from (products, code discount, transfer discount, shipping and free shipping, cash on delivery fee, payment method fee, carried amount, total); NULL on older orders
   - `notes TEXT`
 - **`order_items`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE`, `product_id UUID`, `variant_id UUID`, `name TEXT NOT NULL`, `variant TEXT`, `quantity INT NOT NULL`, `unit_price_piasters BIGINT NOT NULL`, `image TEXT`.
 - **`order_money_ledger`** (append-only): `id UUID PK`, `tenant_id UUID NOT NULL`, `order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE`, `at TIMESTAMPTZ NOT NULL DEFAULT NOW()`, `kind TEXT NOT NULL CHECK (kind IN ('transfer', 'credit', 'cod_collected', 'refund', 'remittance', 'compensation', 'charge'))`, `amount_piasters BIGINT NOT NULL`, `fee_piasters BIGINT NOT NULL DEFAULT 0`, `channel TEXT`, `reference TEXT`, `actor_by TEXT`, `note TEXT`.

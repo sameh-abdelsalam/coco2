@@ -121,8 +121,19 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			products += it.UnitPrice * money.Piasters(it.Quantity)
 		}
 		o.ItemsSummary = strings.Join(names, " + ")
-		// Same as the edit page: the saved code discount stays, no new fees, the earlier due stays.
-		o.Total = max(products-o.CodeDiscount+o.ShippingFee, 0) + o.PreviousDue
+		// The saved discounts and fees stay as agreed (the cash on delivery fee, the payment fee, the
+		// transfer discount: before 2026-12-02 an edit dropped them from the total), no new ones,
+		// and the earlier due stays.
+		var prepaidDiscount, codFee, extraFee money.Piasters
+		if p := o.Pricing; p != nil {
+			prepaidDiscount, codFee, extraFee = p.PrepaidDiscount, p.CodFee, p.ExtraFee
+		}
+		o.Total = max(products-o.CodeDiscount-prepaidDiscount+o.ShippingFee+codFee+extraFee, 0) + o.PreviousDue
+		if o.Pricing != nil {
+			p := *o.Pricing
+			p.Products, p.Shipping, p.FreeShipping, p.Total = products, o.ShippingFee, p.FreeShipping && o.ShippingFee == 0, o.Total
+			o.Pricing = &p
+		}
 
 		rc, err := s.ruleContext(ctx, tx, tid)
 		if err != nil {

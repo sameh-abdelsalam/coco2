@@ -45,6 +45,8 @@ type CreateRequest struct {
 
 	Carrier      string `json:"carrier"`
 	CarrierLabel string `json:"carrierLabel"`
+	// Pricing is how the server made the total (set by the server, never read from JSON).
+	Pricing *OrderPricing `json:"-"`
 	// StartConfirmed: the merchant already confirmed with the customer by phone.
 	StartConfirmed bool `json:"startConfirmed"`
 
@@ -178,6 +180,7 @@ func (r CreateRequest) newOrder(codeDiscount money.Piasters, transferDeadline st
 		TrackingNumber:      "-",
 		Notes:               strings.TrimSpace(r.Notes),
 		Attribution:         r.Attribution,
+		Pricing:             r.Pricing,
 	}
 	if codeDiscount > 0 {
 		o.DiscountCode = r.DiscountCode

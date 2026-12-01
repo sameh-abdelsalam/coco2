@@ -239,6 +239,16 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   with orders being prepared or shipped cannot be uninstalled (owner: everything closed first);
   the unused `GET /admin/shipping/quote` route is removed. Tests: `collections/remit_pg_test.go`,
   `integrations/account_pg_test.go` (`TestOpenAccountIsKept`).
+- Order account and details (2026-12-02, owner): every order keeps how its total was made
+  (`orders.pricing`, migration 0049, saved by the dashboard pricer and the store checkout), and the
+  order page shows it in "حساب الطلب" (`OrderPricingPanel`: products, code and transfer discounts,
+  shipping or free shipping, cash on delivery fee, payment method fee, carried amount, total, then
+  what is paid ahead and on delivery; an older order shows what its stored amounts do not explain
+  as one line) and "بيانات الطلب" (date, entered from, source, how it was confirmed, stock held,
+  pieces). An edit keeps the agreed transfer discount and fees in the total (before, it dropped
+  them), on the server and on the edit page. Creating a shipment at a company holds a per-order
+  lock from the check to the save, so two taps cannot create two billed shipments. Settings save
+  notifications name the server's reasons.
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
 - Stock rules on the server (checked against the code 2026-12-01; `catalog/stock_tx.go`,
@@ -567,7 +577,7 @@ The history of finished work (the domain move, the reviews, imports, carriers, s
 
 Left, in this order:
 
-0. The owner's list from 2026-12-01 (details in `NOW.md`): finish the payments, shipping and
+0. The owner's list from 2026-12-01 (details in `NOW.md`; the review and the order page done 2026-12-02): finish the payments, shipping and
    collections review (dashboard pages, carrier adapters and hooks, pay page, koko Pay phones,
    server logs, speed); a complete order details page with every money line and detail; the fake
    orders page once its design is agreed.
@@ -630,4 +640,4 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
   confirmation messages, so it is meant for new or risky numbers only, not every customer.
 - Fake orders page (asked 2026-12-01, design not agreed yet): mark an order as fake, list such
   orders on their own page, count them in the customer's file with a warning.
-- Moving WhatsApp to the official Cloud API (owner's choice, later).
+- Official WhatsApp (owner, 2026-12-01: decided to move; which way still to choose). Two ways without company papers: (a) recommended, Meta's own WhatsApp Cloud API: each store makes its free Meta business account and app (done with the owner on a call), adds its own payment card in Meta, and gives koko its phone number id and a permanent system user token; koko pays nothing and adds no fee, messages cost only Meta's price. (b) Gupshup: the owner opens a Gupshup account per store by hand and tops it up in dollars, a small fee per message on top of Meta's price. Either way the store's keys are sealed in koko like carrier credentials and never shown again, koko sends through the API and gets replies and button taps on its own address, each store's message templates (confirmation, reminders, recovery) must be approved, an unverified business starts with about 250 new customers a day, and Koko Done stays until every store has moved. To check first: whether the number can stay on the WhatsApp Business app (coexistence).

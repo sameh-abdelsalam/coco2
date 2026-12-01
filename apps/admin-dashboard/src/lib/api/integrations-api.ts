@@ -50,7 +50,11 @@ async function attemptWithFields(run: () => Promise<unknown>): Promise<SaveResul
     await loadIntegrations();
     return undefined;
   } catch (e) {
-    return { error: errorMessage(e), fields: e instanceof ApiError ? e.fields : {} };
+    const fields = e instanceof ApiError ? e.fields : {};
+    // The notification names the actual reasons: some fields the server checks have no input of
+    // their own on the page (2026-12-01 review).
+    const reasons = [...new Set(Object.values(fields))].slice(0, 3).join('\n');
+    return { error: reasons || errorMessage(e), fields };
   }
 }
 

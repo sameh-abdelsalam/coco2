@@ -72,7 +72,12 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   // Editing: the saved amounts, with the shipping price the merchant may change.
   const productsTotal = draft.items.reduce((s, it) => s + it.unitPrice * it.quantity, 0);
   const editShipping = Number(shipping) || 0;
-  const editTotal = existing ? Math.max(productsTotal - (existing.codeDiscount ?? 0) + editShipping, 0) + (existing.previousDue ?? 0) : 0;
+  // The agreed discounts and fees stay on an edit, as the server does (orders/edit.go, 2026-12-02).
+  const kept = existing?.pricing;
+  const editTotal = existing
+    ? Math.max(productsTotal - (existing.codeDiscount ?? 0) - (kept?.prepaidDiscount ?? 0) + editShipping + (kept?.codFee ?? 0) + (kept?.extraFee ?? 0), 0) +
+      (existing.previousDue ?? 0)
+    : 0;
 
   // The merchant's choice shows at once (owner, 2026-12-01: the buttons waited for the server's
   // answer and felt slow); the amounts under it still come from the server.

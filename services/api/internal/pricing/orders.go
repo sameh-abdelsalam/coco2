@@ -218,6 +218,7 @@ func (p *OrderPricer) ApplyInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 	req.PreviousDue = t.Carried
 	req.Total = t.Total
 	req.PaymentPlan = t.Plan
+	req.Pricing = OrderPricingOf(t)
 	req.PaymentChannel = q.PaymentChannel
 	req.Carrier, req.CarrierLabel = q.Carrier, q.CarrierLabel
 	req.DepositAmount = 0
@@ -250,4 +251,19 @@ func abs(v money.Piasters) money.Piasters {
 		return -v
 	}
 	return v
+}
+
+// OrderPricingOf is what an order keeps of its totals: every amount its total was made from.
+func OrderPricingOf(t Totals) *orders.OrderPricing {
+	return &orders.OrderPricing{
+		Products:        t.Products,
+		CodeDiscount:    t.CodeDiscount,
+		PrepaidDiscount: t.PrepaidDiscount,
+		Shipping:        t.Shipping,
+		FreeShipping:    t.FreeShipping,
+		CodFee:          t.CodFee,
+		ExtraFee:        t.ExtraFee,
+		Carried:         t.Carried,
+		Total:           t.Total,
+	}
 }
