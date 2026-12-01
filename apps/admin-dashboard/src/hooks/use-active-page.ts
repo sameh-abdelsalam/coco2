@@ -4,8 +4,8 @@ import { PAGE_METADATA } from '@/lib/page-metadata';
 
 /** Modules whose records open the shared create page in edit mode at /<module>/<id>/edit. */
 const EDIT_ROUTE = /^\/(orders|products|categories|customers|discounts|damaged|team)\/([^/]+)\/edit\/?$/;
-/** Order details page: /orders/<id> (not "new"). */
-const ORDER_ROUTE = /^\/orders\/(?!new\/?$)([^/]+)\/?$/;
+/** A record's own page: /orders/<id>, /products/<id>, /customers/<id> (not "new"). */
+const DETAILS_ROUTE = /^\/(orders|products|customers)\/(?!new\/?$)([^/]+)\/?$/;
 /** App settings pages of the app-store modules: /payments/<app-id>, /shipping/<app-id>. */
 const APP_ROUTE = /^\/(payments|shipping)\/([^/]+)\/?$/;
 /** Settings tabs: /settings/<tab>. */
@@ -20,13 +20,13 @@ export function useActivePage() {
   const location = useLocation();
   const editMatch = location.pathname.match(EDIT_ROUTE);
   const appMatch = location.pathname.match(APP_ROUTE);
-  const orderMatch = location.pathname.match(ORDER_ROUTE);
+  const detailsMatch = location.pathname.match(DETAILS_ROUTE);
   const settingsMatch = location.pathname.match(SETTINGS_ROUTE);
 
   const activePage = useMemo(() => {
     if (editMatch) return `${editMatch[1]}/edit`;
     if (appMatch) return `${appMatch[1]}/app`;
-    if (orderMatch) return 'orders/details';
+    if (detailsMatch) return `${detailsMatch[1]}/details`;
     if (settingsMatch) return 'settings';
     const path = location.pathname.replace(/^\//, '');
     if (!path || path === 'dashboard' || path === 'home') return 'home';
@@ -40,8 +40,8 @@ export function useActivePage() {
     activePage,
     /** Record id on an edit page. */
     editId: editMatch?.[2],
-    /** Order id on the order details page. */
-    orderId: orderMatch?.[1],
+    /** Record id on a details page (order, product, customer). */
+    detailsId: detailsMatch?.[2],
     /** App id on a payment or shipping app settings page. */
     appId: appMatch?.[2],
     /** Tab on the settings page. */

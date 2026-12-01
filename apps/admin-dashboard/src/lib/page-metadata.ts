@@ -108,6 +108,16 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     description: 'كل ما يخص الطلب: المنتجات والدفع والشحن والعميل، وتغيير الحالات وسجل الحركات.',
     backTo: 'orders',
   },
+  'products/details': {
+    title: 'تفاصيل المنتج',
+    description: 'كل ما يخص المنتج: الأسعار والمخزون لكل متغير، والصور، وصفحته في المتجر، وحركة المخزون.',
+    backTo: 'products',
+  },
+  'customers/details': {
+    title: 'تفاصيل العميل',
+    description: 'كل ما يخص العميل: بيانات التواصل، وتقييمه، وطلباته.',
+    backTo: 'customers',
+  },
   'orders/new': {
     title: 'إنشاء طلب',
     description: 'أدخل بيانات العميل والمنتجات والدفع، ثم راجع الحساب واحفظ الطلب.',
@@ -152,4 +162,4 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
 };
 
 /** Pages that have a real screen; every other route shows the placeholder card. */
-export const BUILT_PAGES = ['home', 'orders', 'orders/new', 'orders/edit', 'orders/details', 'products', 'products/new', 'products/edit', 'categories', 'categories/new', 'categories/edit', 'customers', 'customers/new', 'customers/edit', 'discounts', 'discounts/new', 'discounts/edit', 'payments', 'payments/app', 'abandoned-carts', 'shipping', 'shipping/app', 'returns', 'damaged', 'damaged/new', 'damaged/edit', 'collections', 'team', 'team/new', 'team/edit', 'settings'];
+export const BUILT_PAGES = ['home', 'orders', 'orders/new', 'orders/edit', 'orders/details', 'products', 'products/new', 'products/edit', 'products/details', 'categories', 'categories/new', 'categories/edit', 'customers', 'customers/new', 'customers/edit', 'customers/details', 'discounts', 'discounts/new', 'discounts/edit', 'payments', 'payments/app', 'abandoned-carts', 'shipping', 'shipping/app', 'returns', 'damaged', 'damaged/new', 'damaged/edit', 'collections', 'team', 'team/new', 'team/edit', 'settings'];

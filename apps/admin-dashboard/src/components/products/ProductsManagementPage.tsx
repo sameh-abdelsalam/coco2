@@ -25,7 +25,6 @@ import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/Mo
 import { STOCK_STATUSES, productStock, stockStatusOf, type Product, type StockStatus } from '@/lib/products-data';
 import { PAGE_SIZE, PRODUCT_CSV_COLUMNS, getProductId, matchesProduct } from './products-list-config';
 import { ProductRow } from './ProductRow';
-import { ProductPreviewDialog } from './ProductPreviewDialog';
 
 export const ProductsManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -44,7 +43,6 @@ export const ProductsManagementPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
 
   // Dialogs
-  const [viewing, setViewing] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState<Product | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
@@ -191,7 +189,7 @@ export const ProductsManagementPage: React.FC = () => {
                   expanded={expandedId === p.id}
                   onToggle={() => setExpandedId(expandedId === p.id ? null : p.id)}
                   onEdit={() => navigate(`/products/${p.id}/edit`)}
-                  onView={() => setViewing(p)}
+                  onView={() => navigate(`/products/${p.id}`)}
                   onDelete={() => setDeleting(p)}
                 />
               ))
@@ -242,7 +240,6 @@ export const ProductsManagementPage: React.FC = () => {
         onCancel={() => setDeleting(null)}
       />
 
-      <ProductPreviewDialog product={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 };

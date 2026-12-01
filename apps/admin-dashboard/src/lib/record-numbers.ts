@@ -1,4 +1,6 @@
 import { ordersStore } from '@/lib/orders-store';
+import { productsStore } from '@/lib/products-store';
+import { customersStore } from '@/lib/customers-store';
 
 /**
  * The unified numbering (owner, 2026-11-26): two letters per kind, a dash and a running number
@@ -40,6 +42,15 @@ export function parseNumber(text: string): string | null {
 export function pageOfNumber(number: string): string | null {
   const kind = number.slice(0, 2);
   if (kind === "OR") return orderPageOf(number);
+  // Products and customers have their own page (owner, 2026-12-01) once the dashboard has read them.
+  if (kind === 'PR') {
+    const p = productsStore.getAll().find((x) => x.number === number);
+    if (p) return `/products/${p.id}`;
+  }
+  if (kind === 'CU') {
+    const c = customersStore.getAll().find((x) => x.number === number);
+    if (c) return `/customers/${c.id}`;
+  }
   const list: Record<string, string> = {
     CU: '/customers',
     RF: '/returns',

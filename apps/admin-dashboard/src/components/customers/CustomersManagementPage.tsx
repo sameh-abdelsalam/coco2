@@ -23,7 +23,6 @@ import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { reportFailure } from '@/lib/api/records';
 import { BLOCKED_TAB, PAGE_SIZE, TIERS, CUSTOMER_CSV_COLUMNS, getCustomerId, customerListQuery, type CustomerPanel, type CustomerTab } from './customers-list-config';
 import { CustomerRow } from './CustomerRow';
-import { CustomerPreviewDialog } from './CustomerPreviewDialog';
 
 const CUSTOMERS_LIST: ServerList<Customer, CustomersPage> = {
   store: customersStore,
@@ -43,7 +42,6 @@ export const CustomersManagementPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<CustomerTab>('all');
   const { open: expanded, isOpen, toggle } = useRowAccordion<CustomerPanel>();
 
-  const [viewing, setViewing] = useState<Customer | null>(null);
   const [deleting, setDeleting] = useState<Customer | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
@@ -172,7 +170,7 @@ export const CustomersManagementPage: React.FC = () => {
                   openPanel={expanded?.panel}
                   onToggle={(panel) => toggle(c.id, panel)}
                   onEdit={() => navigate(`/customers/${c.id}/edit`)}
-                  onView={() => setViewing(c)}
+                  onView={() => navigate(`/customers/${c.id}`)}
                   onDelete={() => setDeleting(c)}
                 />
               ))
@@ -233,7 +231,6 @@ export const CustomersManagementPage: React.FC = () => {
         onCancel={() => setDeleting(null)}
       />
 
-      <CustomerPreviewDialog customer={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 };

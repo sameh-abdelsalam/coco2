@@ -1,0 +1,151 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, Pencil, Phone, Trash2, UserRound } from 'lucide-react';
+import { SiWhatsapp } from 'react-icons/si';
+import { AccordionFields, ConfirmDialog, DetailsTable } from '@/components/data-table';
+import { OrderLink } from '@/components/data-table/record-no';
+import { RecordNotFound, Step } from '@/components/common/form';
+import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn, detailsSecondaryBtn } from '@/components/common/details-header';
+import { TierBadge } from '@/components/common/tier-badge';
+import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
+import { useCollection } from '@/lib/collection';
+import { blockedText, customersStore, deleteCustomers, isCustomerBlocked } from '@/lib/customers-store';
+import { reportFailure } from '@/lib/api/records';
+import { formatMoney as money } from '@/lib/money';
+import { telLink, whatsappLink } from '@/lib/phone';
+import { useCustomerOrders } from './use-customer-orders';
+
+/**
+ * Full page of one customer at /customers/<id> (owner, 2026-12-01, laid out like the order's page):
+ * contact and address, the delivery rating and what it needs before shipping, the totals, and the
+ * customer's orders, each number opening its order.
+ */
+export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
+  const navigate = useNavigate();
+  const [customers] = useCollection(customersStore);
+  const customer = customers.find((c) => c.id === customerId);
+  const orders = useCustomerOrders(customer?.phone);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  if (!customer) {
+    return <RecordNotFound message="هذا العميل غير موجود. ربما حُذف." backLabel="العودة إلى العملاء" onBack={() => navigate('/customers')} />;
+  }
+  const c = customer;
+  const tier = c.rating?.tier ?? 'new';
+
+  return (
+    <div className="space-y-3 pb-8">
+      <DetailsHeader
+        media={
+          <span className="w-10 h-10 rounded-icon bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center text-[#0B5E3B]">
+            <UserRound className="w-5 h-5" />
+          </span>
+        }
+        title={c.name}
+        subtitle={
+          <>
+            <span dir="ltr" className="font-mono">{c.number}</span>
+            {c.lastOrderDate ? ` - آخر طلب ${c.lastOrderDate}` : ''}
+          </>
+        }
+        actions={
+          <>
+            <button type="button" onClick={() => navigate(`/customers/${c.id}/edit`)} className={detailsPrimaryBtn}>
+              <Pencil className="w-3.5 h-3.5" />
+              تعديل العميل
+            </button>
+            <a href={whatsappLink(c.phone)} target="_blank" rel="noreferrer" className={detailsSecondaryBtn}>
+              <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
+              واتساب
+            </a>
+            <a href={telLink(c.phone)} className={detailsSecondaryBtn}>
+              <Phone className="w-3.5 h-3.5" />
+              اتصال
+            </a>
+            <button type="button" onClick={() => setConfirmDelete(true)} className={detailsDangerBtn}>
+              <Trash2 className="w-3.5 h-3.5" />
+              حذف
+            </button>
+          </>
+        }
+      >
+        <AccordionFields
+          fields={[
+            { label: 'التقييم', value: <TierBadge rating={c.rating} compact /> },
+            { label: 'عدد الطلبات', value: String(c.ordersCount ?? 0) },
+            { label: 'إجمالي المشتريات', value: money(c.totalSpent ?? 0) },
+            { label: 'طلبات مفتوحة', value: String(c.openOrders ?? 0) },
+          ]}
+        />
+        {isCustomerBlocked(c) && (
+          <div className="flex items-center gap-2 rounded-container bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs font-bold text-rose-700">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            {blockedText(c)}
+          </div>
+        )}
+      </DetailsHeader>
+
+      <div className="space-y-3">
+        <Step title="بيانات التواصل والتوصيل" hint="الأرقام والعنوان المحفوظة للعميل.">
+          <AccordionFields
+            fields={[
+              { label: 'الاسم', value: c.name },
+              { label: 'الموبايل', value: c.phone, ltr: true },
+              { label: 'موبايل إضافي', value: c.altPhone || '-', ltr: true },
+              { label: 'عليه واتساب', value: c.hasWhatsApp ? 'نعم' : 'لا' },
+              { label: 'المحافظة', value: c.governorate || '-' },
+              { label: 'العنوان', value: c.address || 'غير متوفر' },
+            ]}
+          />
+          {c.notes && <p className="text-xs text-[#555555] leading-relaxed">ملاحظات: {c.notes}</p>}
+        </Step>
+
+        <Step title="تقييم العميل" hint="كيف استلم العميل طلباته، وما يلزم قبل شحن طلبه القادم.">
+          <AccordionFields
+            fields={[
+              { label: 'استلم', value: String(c.rating?.delivered ?? c.deliveredOrders ?? 0) },
+              { label: 'رفض', value: String(c.rating?.refused ?? c.refusedOrders ?? 0) },
+              { label: 'أرجع', value: String(c.rating?.returned ?? c.returnedOrders ?? 0) },
+              { label: 'نسبة الاستلام', value: c.rating?.rate == null ? 'عميل جديد' : `${c.rating.rate}%` },
+              { label: 'نسبة الإرجاع', value: `${c.rating?.returnRate ?? 0}%` },
+              { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[tier] },
+            ]}
+          />
+          <p className={tier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>
+            {TIER_ADVICE[tier]} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.
+          </p>
+        </Step>
+
+        <Step title="طلبات العميل" hint="أحدث طلبات العميل، الأحدث أولًا. رقم الطلب يفتحه.">
+          {orders === null ? null : orders.length === 0 ? (
+            <p className="text-xs text-[#737373] text-center py-4">لا توجد طلبات لهذا العميل بعد.</p>
+          ) : (
+            <DetailsTable
+              headers={['رقم الطلب', 'التاريخ', 'المبلغ', 'الحالة']}
+              rows={orders.map((o) => [
+                <OrderLink orderNumber={o.orderNumber} />,
+                <span className="text-[#555555]">{o.date}</span>,
+                money(o.total),
+                <span className="text-[#555555]">{o.deliveryStatusLabel}</span>,
+              ])}
+            />
+          )}
+        </Step>
+      </div>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        destructive
+        title={`حذف ${c.name}`}
+        description={<>سيتم حذف العميل {c.name} نهائيًا، وتبقى طلباته كما هي. لا يمكن التراجع عن هذا الإجراء.</>}
+        confirmLabel="حذف العميل"
+        onConfirm={() => {
+          setConfirmDelete(false);
+          void deleteCustomers([c.id]).then(reportFailure);
+          navigate('/customers');
+        }}
+        onCancel={() => setConfirmDelete(false)}
+      />
+    </div>
+  );
+}

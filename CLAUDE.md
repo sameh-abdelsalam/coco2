@@ -60,7 +60,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 
 - Every table uses `src/components/data-table/`, sits in `TABLE_CARD`, 30 rows a page, `EmptyTableRow`, `table-auto w-full even-cols`, centered cells, no hover backgrounds, no horizontal scroll.
 - Details open in `AccordionRow` as a bordered `DetailsTable` / `AccordionFields`; variants use `VariantTag`.
-- Row actions edit, preview, delete (delete confirms); edit navigates to `/<module>/<id>/edit`; bulk actions only in `FloatingActionBar`.
+- Row actions edit, preview, delete (delete confirms); edit navigates to `/<module>/<id>/edit`; preview of orders, products and customers opens the record's own page `/<module>/<id>` (`DetailsHeader`); bulk actions only in `FloatingActionBar`.
 
 ## 6. Modules and data (details: `docs/16` section 6)
 

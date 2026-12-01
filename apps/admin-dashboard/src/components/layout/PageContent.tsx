@@ -2,6 +2,8 @@ import { pageAllowed } from '@/components/app-sidebar';
 import { OrdersManagementPage } from '@/components/orders/OrdersManagementPage';
 import { CreateOrderPage } from '@/components/orders/CreateOrderPage';
 import { OrderDetailsPage } from '@/components/orders/OrderDetailsPage';
+import { ProductDetailsPage } from '@/components/products/ProductDetailsPage';
+import { CustomerDetailsPage } from '@/components/customers/CustomerDetailsPage';
 import { RecordGate } from '@/components/common/RecordGate';
 import { ordersStore } from '@/lib/orders-store';
 import { refreshOrder } from '@/lib/api/orders-api';
@@ -57,7 +59,7 @@ export function PageContent({
   homeSubTab: HomeSubTab;
   setHomeSubTab: (tab: HomeSubTab) => void;
 }) {
-  const { activePage: page, editId, orderId, appId, settingsTab } = route;
+  const { activePage: page, editId, detailsId, appId, settingsTab } = route;
 
   if (!BUILT_PAGES.includes(page)) return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
   // A page the member has no permission for never opens, even from a typed address: home instead.
@@ -71,7 +73,11 @@ export function PageContent({
     case 'orders/new':
       return <CreateOrderPage />;
     case 'orders/details':
-      return <RecordGate key={orderId} id={orderId} {...ORDER_GATE}><OrderDetailsPage orderId={orderId} /></RecordGate>;
+      return <RecordGate key={detailsId} id={detailsId} {...ORDER_GATE}><OrderDetailsPage orderId={detailsId} /></RecordGate>;
+    case 'products/details':
+      return <ProductDetailsPage key={detailsId} productId={detailsId} />;
+    case 'customers/details':
+      return <RecordGate key={detailsId} id={detailsId} {...CUSTOMER_GATE}><CustomerDetailsPage customerId={detailsId} /></RecordGate>;
     case 'orders/edit':
       return <RecordGate key={editId} id={editId} {...ORDER_GATE}><CreateOrderPage editId={editId} /></RecordGate>;
     case 'products':

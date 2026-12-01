@@ -126,9 +126,9 @@ the step and shows the server's answer (`lib/order-flow/steps.ts`).
 | --- | --- | --- |
 | Home | `/` | - |
 | Orders | `/orders`, details `/orders/<id>` | `/orders/new`, `/orders/<id>/edit` |
-| Products | `/products` | `/products/new`, `/products/<id>/edit` |
+| Products | `/products`, details `/products/<id>` | `/products/new`, `/products/<id>/edit` |
 | Categories | `/categories` | `/categories/new`, `/categories/<id>/edit` |
-| Customers | `/customers` | `/customers/new`, `/customers/<id>/edit` |
+| Customers | `/customers`, details `/customers/<id>` | `/customers/new`, `/customers/<id>/edit` |
 | Discount codes | `/discounts` | `/discounts/new`, `/discounts/<id>/edit` |
 | Payments (app store) | `/payments` | `/payments/<app-id>` (settings) |
 | Shipping (app store) | `/shipping` | `/shipping/<app-id>` (settings) |
@@ -213,6 +213,13 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   sub-variants); a variant with one row has its own price and stock with no sub-variant name
   (a black shirt is just "أسود"; owner, 2026-12-01), names are asked once a second row is added, optional store page content, weight and size, category, publishing switch. Form
   state in `use-product-form.ts`, validation in `product-draft.ts`, one file per step.
+- Product and customer pages (2026-12-01, owner): the preview button and the PR- and CU- numbers
+  open `/products/<id>` (`ProductDetailsPage`: price, stock, status and code, images, every variant
+  with all its prices and stock, store page and Google text, shipping size, stock movements) and
+  `/customers/<id>` (`CustomerDetailsPage`: totals and tier, WhatsApp and call, contact and address,
+  rating with what is needed before shipping, the newest 30 orders), laid out like the order's page
+  with the shared `DetailsHeader`. The old preview windows are gone. A sub-page (details, edit, new)
+  now needs the same permission as its module (`pageAllowed`).
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
 - Stock rules on the server (checked against the code 2026-12-01; `catalog/stock_tx.go`,

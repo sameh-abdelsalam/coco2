@@ -2,9 +2,8 @@ import { openPage } from '@/lib/notify';
 import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Check, Copy, Pencil, Printer, Trash2 } from 'lucide-react';
+import { AlertTriangle, Pencil, Printer, Trash2 } from 'lucide-react';
 import { formatMoney } from '@/lib/money';
-import { cn } from 'cn';
 import { AccordionFields, ActionResultDialog, ConfirmDialog, textColorOf, type ActionResult } from '@/components/data-table';
 import { RecordNotFound, Step } from '@/components/common/form';
 import { TierBadge } from '@/components/common/tier-badge';
@@ -14,7 +13,6 @@ import { ordersStore } from '@/lib/orders-store';
 import { assignCarrier } from '@/lib/order-flow/steps';
 import { currentActor } from '@/components/common/PinGate';
 import { getPaymentStatus } from '@/lib/payment-status';
-import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { getStatusTextColor } from './order-statuses';
 import { OrderProductsPanel } from './OrderProductsPanel';
 import { OrderCarrierPanel } from './OrderCarrierPanel';
@@ -31,12 +29,7 @@ import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/client';
 import { printOrderWaybills } from './shipping-papers';
 import { deleteOrders } from '@/lib/api/orders-api';
-
-/** Header buttons: clear on white (owner, 2026-11-28). Edit is the main one; delete is red. */
-const actionBtn = 'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3.5 rounded-control border text-xs cursor-pointer';
-const primaryBtn = cn(actionBtn, 'bg-[#0F9D58] border-[#0F9D58] text-white hover:bg-[#0B5E3B] hover:border-[#0B5E3B]');
-const secondaryBtn = cn(actionBtn, 'bg-[#EAF7F0] border-[#0F9D58]/40 text-[#0B5E3B] hover:bg-[#D9F2E4]');
-const dangerBtn = cn(actionBtn, 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100');
+import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn, detailsSecondaryBtn } from '@/components/common/details-header';
 
 /**
  * Full page of one order at /orders/<id>: the order, its statuses and how to change them,
@@ -53,7 +46,6 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
   // The owner's PIN typed for the delete; on the API it goes with the request.
   const deletePin = useRef<string | undefined>(undefined);
   const [labelResult, setLabelResult] = useState<ActionResult | null>(null);
-  const { copy, isCopied } = useCopyToClipboard();
 
   if (!order) {
     return <RecordNotFound message="هذا الطلب غير موجود. ربما حُذف." backLabel="العودة إلى الطلبات" onBack={() => navigate('/orders')} />;
@@ -73,38 +65,29 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
   return (
     <div className="space-y-3 pb-8">
       {/* Header: number and source with the actions, then the statuses as tiles, then what needs action */}
-      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <OrderSourceIcon source={order.source} label={orderSourceText(order)} />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-base sm:text-lg font-bold text-[#333333] font-mono" dir="ltr">{order.orderNumber}</h2>
-                <button type="button" onClick={() => copy(order.orderNumber, order.id)} title="نسخ رقم الطلب" aria-label="نسخ رقم الطلب" className="motion-micro p-1.5 rounded-icon text-[#555555] cursor-pointer">
-                  {isCopied(order.id) ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-              <p className="text-xs text-[#555555]">
-                {order.date} - من {orderSourceText(order)}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => navigate(`/orders/${order.id}/edit`)} className={primaryBtn}>
+      <DetailsHeader
+        media={<OrderSourceIcon source={order.source} label={orderSourceText(order)} />}
+        title={order.orderNumber}
+        titleMono
+        copyLabel="نسخ رقم الطلب"
+        subtitle={<>{order.date} - من {orderSourceText(order)}</>}
+        actions={
+          <>
+            <button type="button" onClick={() => navigate(`/orders/${order.id}/edit`)} className={detailsPrimaryBtn}>
               <Pencil className="w-3.5 h-3.5" />
               تعديل الطلب
             </button>
-            <button type="button" onClick={printLabel} className={secondaryBtn}>
+            <button type="button" onClick={printLabel} className={detailsSecondaryBtn}>
               <Printer className="w-3.5 h-3.5" />
               طباعة البوليصة
             </button>
-            <button type="button" onClick={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setConfirmDelete(true); })} className={dangerBtn}>
+            <button type="button" onClick={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setConfirmDelete(true); })} className={detailsDangerBtn}>
               <Trash2 className="w-3.5 h-3.5" />
               حذف
             </button>
-          </div>
-        </div>
-
+          </>
+        }
+      >
         {/* The statuses as one details table (owner, 2026-11-30: tables stacked, nothing side by side). */}
         <AccordionFields
           fields={[
@@ -121,7 +104,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             يحتاج إجراء: {actionReason}
           </div>
         )}
-      </section>
+      </DetailsHeader>
 
       {/* Every section full width, one under the other (owner, 2026-11-30). */}
       <div className="space-y-3">
@@ -165,7 +148,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               return c ? (
                 <button
                   type="button"
-                  onClick={() => openPage(`/customers?q=${c.number ?? c.phone}`)}
+                  onClick={() => openPage(`/customers/${c.id}`)}
                   className="motion-micro mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer"
                 >
                   فتح ملف العميل <span dir="ltr" className="font-mono">{c.number}</span>

@@ -99,8 +99,8 @@ section 9.
 
 | What | Where the running commit is written | Now |
 | --- | --- | --- |
-| API, worker, dashboard | `/opt/koko/RELEASE` | `4138c59` (2026-11-30, #141 deployed by hand with `deploy/deploy-api.sh`: GitHub Actions refuses to start jobs because the account's payment failed, so CI and the automatic deploy do not run; migration 0048 applied and its three indexes checked) |
-| Store and intro page | `/var/www/koko/web.RELEASE` | `9dd7ade` (2026-11-30, deployed by hand with `deploy/deploy-storefront.sh`: intro site contact details #136; checked live) |
+| API, worker, dashboard | `/opt/koko/RELEASE` | `a688b58` (2026-12-01, deployed by hand with `deploy/deploy-api.sh`: #148 to #150, sign-in screens, variants, safe deploys; checked live: all services active) |
+| Store and intro page | `/var/www/koko/web.RELEASE` | `11b0efe` (2026-12-01 06:40, written by a store deploy that did not come from this session; it ran at the same time as an API deploy) |
 | Koko Done | (no release file; binary dated 2026-11-26) | built from `services/koko-done` |
 
 Release history is in `git log` (commits "Docs: server runs release ..."). Migrations run up to
