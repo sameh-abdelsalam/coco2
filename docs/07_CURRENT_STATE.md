@@ -229,6 +229,16 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   shipping and the cash on delivery fee behind switches, the four "who pays" questions as closed rows
   showing the chosen answer; "one price for many governorates" in three numbered steps with switches
   instead of checkboxes.
+- Payments, shipping and collections review (2026-12-01, owner): a remittance line is remitted
+  once only (before, the same money could be written twice on an order); the remittance window
+  takes only collected money of one company or courier, never more than was collected, dated in
+  Cairo time; every saved payment or shipping setting is checked on the server (`integrations/
+  validate.go`: no negative prices or fees, percents 0 to 100, courier numbers, who-pays rules);
+  a company account that holds money or a debt is never lost: its payment mode cannot change and
+  the company cannot be deleted until it is settled, uninstalling keeps it and installing again
+  brings it back; a shipping method with orders being prepared or shipped cannot be uninstalled;
+  the unused `GET /admin/shipping/quote` route is removed. Tests: `collections/remit_pg_test.go`,
+  `integrations/account_pg_test.go` (`TestOpenAccountIsKept`).
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
 - Stock rules on the server (checked against the code 2026-12-01; `catalog/stock_tx.go`,

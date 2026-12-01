@@ -1,6 +1,7 @@
 package integrations
 
 import (
+	"errors"
 	"time"
 
 	"koko/services/api/internal/platform/money"
@@ -124,4 +125,16 @@ func chargeText(b ShippingBilling, name string, cost money.Piasters) (string, st
 		return EntryCharge, ". أُضيف " + cost.Format() + " إلى المبلغ المستحق إلى " + name + "، والإجمالي " + b.Owed.Format()
 	}
 	return "", ""
+}
+
+// accountOpen reports a company account that still holds the store's money or a debt.
+func accountOpen(b *ShippingBilling) bool { return b != nil && (b.Balance != 0 || b.Owed != 0) }
+
+// ErrAccountOpen refuses changing how the store pays a company, or deleting the company, while its
+// account still holds money or a debt: the amount would leave the screens (2026-12-01 review).
+var ErrAccountOpen = errors.New("account still open")
+
+// modeChangeAllowed is false when the payment mode changes while the account is still open.
+func modeChangeAllowed(stored, saved *ShippingBilling) bool {
+	return !accountOpen(stored) || saved == nil || saved.Mode == stored.Mode
 }

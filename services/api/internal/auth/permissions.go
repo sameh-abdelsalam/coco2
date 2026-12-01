@@ -91,7 +91,6 @@ var rules = []rule{
 	openRule("GET", "/notifications"),
 	openRule("POST", "/notifications/read"),
 	openRule("GET", "/integrations"),
-	openRule("GET", "/shipping/quote"),
 	openRule("GET", "/import-templates"),
 	openRule("PUT", "/import-templates"),
 	openRule("GET", "/pay-devices"),

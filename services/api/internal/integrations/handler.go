@@ -11,7 +11,6 @@ import (
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/money"
 )
 
 type Handler struct {
@@ -32,7 +31,6 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Delete("/integrations/{id}", h.DeleteCompany)
 	r.Get("/integrations/{id}/account", h.Account)
 	r.Post("/integrations/{id}/account", h.RecordAccount)
-	r.Get("/shipping/quote", h.ShippingQuote)
 }
 
 func tenantFrom(r *http.Request) uuid.UUID {
@@ -57,8 +55,12 @@ func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 		Name     string              `json:"name"`
 		Settings IntegrationSettings `json:"settings"`
 	}
-	if err := httpx.DecodeJSON(r, &req, 512<<10); err != nil || req.Kind == "" || req.Name == "" {
+	if err := httpx.DecodeJSON(r, &req, 512<<10); err != nil || !ValidKind(req.Kind) || strings.TrimSpace(req.Name) == "" || len([]rune(req.Name)) > 80 {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات التطبيق غير صالحة.", nil)
+		return
+	}
+	if errs := req.Settings.Validate(); len(errs) > 0 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع إعدادات التطبيق.", errs)
 		return
 	}
 	it, err := h.store.Install(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Kind, req.Name, req.Settings)
@@ -70,7 +72,11 @@ func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Uninstall(w http.ResponseWriter, r *http.Request) {
-	err := h.store.Uninstall(r.Context(), tenantFrom(r), chi.URLParam(r, "id"))
+	open, err := h.store.Uninstall(r.Context(), tenantFrom(r), chi.URLParam(r, "id"))
+	if errors.Is(err, ErrOpenShipments) {
+		httpx.Error(w, http.StatusConflict, "conflict", "لدى هذه الطريقة "+strconv.Itoa(open)+" طلب قيد التجهيز أو الشحن. انقلها إلى جهة أخرى أو انتظر وصولها، ثم ألغِ التثبيت.", nil)
+		return
+	}
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
 		return
@@ -91,16 +97,18 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
 		return
 	}
-	if req.Settings.Billing != nil {
-		if errs := req.Settings.Billing.Validate(); len(errs) > 0 {
-			httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع طريقة الدفع لشركة الشحن.", errs)
-			return
-		}
+	if errs := req.Settings.Validate(); len(errs) > 0 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع الإعدادات المحددة.", errs)
+		return
 	}
 	it, err := h.store.UpdateSettings(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Enabled, req.Settings)
 	var cov *CoverageError
 	if errors.As(err, &cov) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "بعض المحافظات تشحنها طريقة أخرى. أوقفها هناك أولًا.", coverageErrors(cov))
+		return
+	}
+	if errors.Is(err, ErrAccountOpen) {
+		writeAccountOpen(w)
 		return
 	}
 	if errors.Is(err, ErrNotFound) {
@@ -149,27 +157,6 @@ func (h *Handler) RecordAccount(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) ShippingQuote(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	carrier := q.Get("carrier")
-	gov := q.Get("governorate")
-	area := q.Get("area")
-	payOnDelivery := q.Get("payOnDelivery") == "true"
-	totalEGP, _ := strconv.ParseFloat(q.Get("productsTotal"), 64)
-
-	it, err := h.store.Get(r.Context(), tenantFrom(r), carrier)
-	if errors.Is(err, ErrNotFound) {
-		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
-		return
-	}
-	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
-		return
-	}
-	res := ShippingQuote(it, gov, money.FromEGP(totalEGP), payOnDelivery, area)
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": res})
-}
-
 // coverageErrors keys each taken governorate as "rate:<name>", the field the dashboard shows
 // the message under.
 func coverageErrors(cov *CoverageError) map[string]string {
@@ -210,6 +197,8 @@ func (h *Handler) DeleteCompany(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "شركة الشحن غير موجودة.", nil)
 	case errors.Is(err, ErrOpenShipments):
 		httpx.Error(w, http.StatusConflict, "conflict", "لدى الشركة "+strconv.Itoa(open)+" طلب قيد التجهيز أو الشحن. انقلها إلى جهة أخرى أو انتظر وصولها، ثم احذف الشركة.", nil)
+	case errors.Is(err, ErrAccountOpen):
+		httpx.Error(w, http.StatusConflict, "conflict", "حساب الشركة فيه رصيد أو مبلغ مستحق. سوِّه من صفحة التحصيلات أولًا، ثم احذف الشركة.", nil)
 	case err != nil:
 		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
 	default:
@@ -229,6 +218,10 @@ func (h *Handler) UpdateBilling(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	it, err := h.store.UpdateBilling(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req)
+	if errors.Is(err, ErrAccountOpen) {
+		writeAccountOpen(w)
+		return
+	}
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "شركة الشحن غير موجودة.", nil)
 		return
@@ -238,4 +231,9 @@ func (h *Handler) UpdateBilling(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"data": it})
+}
+
+// writeAccountOpen refuses a payment mode change while the company account still holds money or a debt.
+func writeAccountOpen(w http.ResponseWriter) {
+	httpx.Error(w, http.StatusConflict, "account_open", "حساب الشركة فيه رصيد أو مبلغ مستحق. سوِّه أولًا (دفعة أو تصحيح إلى صفر)، ثم غيّر طريقة الدفع.", nil)
 }

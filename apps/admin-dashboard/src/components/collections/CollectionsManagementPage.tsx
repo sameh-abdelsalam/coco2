@@ -1,3 +1,4 @@
+import { notify } from '@/lib/notify';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
@@ -107,7 +108,18 @@ export const CollectionsManagementPage: React.FC = () => {
   const settleShort = (c: CollectionItem, arrived: boolean) =>
     void resolveShort(c.id, arrived).then(reportFailure);
   const selectionActions: TableAction[] = [
-    { id: 'remit', label: `تسجيل توريد (${remittable.length})`, icon: HandCoins, variant: 'primary', hidden: remittable.length === 0, onRun: () => setRemitItems(remittable) },
+    {
+      id: 'remit',
+      label: `تسجيل توريد (${remittable.length})`,
+      icon: HandCoins,
+      variant: 'primary',
+      hidden: remittable.length === 0,
+      // One handover comes from one company or courier (the server refuses a mix too).
+      onRun: () => {
+        if (new Set(remittable.map((c) => c.holder)).size > 1) notify.warning('التوريد الواحد يكون من جهة واحدة', { description: 'اختر طلبات شركة واحدة أو مندوب واحد، ثم سجّل التوريد.' });
+        else setRemitItems(remittable);
+      },
+    },
     { id: 'export', label: 'تصدير المحدد', icon: Download, onRun: () => exportToCsv(selection.selectedRows, csv, `collections-selected-${stamp()}`) },
   ];
   const filterActions: TableAction[] = [

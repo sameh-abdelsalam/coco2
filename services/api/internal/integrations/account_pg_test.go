@@ -196,3 +196,45 @@ func TestCompaniesOneMethodPerGovernorate(t *testing.T) {
 		t.Fatalf("couriers are not a company: %v", err)
 	}
 }
+
+// A company account holding money is never lost (2026-12-01 review): its payment mode cannot change
+// and the company cannot be deleted until it is settled, an uninstall keeps it, and installing again
+// brings it back.
+func TestOpenAccountIsKept(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ok-"+suffix, "المالك", "ok-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	s := NewPGStore(pool)
+	co, err := s.AddCompany(ctx, tid, "شركة")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.UpdateBilling(ctx, tid, co.ID, ShippingBilling{Mode: ModePrepaid}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RecordAccount(ctx, tid, co.ID, AccountAction{Kind: EntryTopUp, Amount: 50000}, "المالك"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.UpdateBilling(ctx, tid, co.ID, ShippingBilling{Mode: ModeInvoice}); !errors.Is(err, ErrAccountOpen) {
+		t.Fatalf("mode change with a balance: %v", err)
+	}
+	if _, err := s.DeleteCompany(ctx, tid, co.ID); !errors.Is(err, ErrAccountOpen) {
+		t.Fatalf("delete with a balance: %v", err)
+	}
+	if _, err := s.Uninstall(ctx, tid, co.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Get(ctx, tid, co.ID)
+	if err != nil || got.Settings.Billing == nil || got.Settings.Billing.Balance != 50000 {
+		t.Fatalf("uninstall lost the balance: %+v %v", got.Settings.Billing, err)
+	}
+	again, err := s.Install(ctx, tid, co.ID, "shipping", "شركة", IntegrationSettings{})
+	if err != nil || again.Settings.Billing == nil || again.Settings.Billing.Balance != 50000 {
+		t.Fatalf("install again lost the balance: %+v %v", again.Settings.Billing, err)
+	}
+}

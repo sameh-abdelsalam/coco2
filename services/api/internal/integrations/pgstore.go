@@ -94,10 +94,27 @@ func readTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, out *Integ
 }
 
 func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name string, settings IntegrationSettings) (Integration, error) {
-	keepAccount(settings.Billing, nil) // a new install starts with an empty account
-	raw, _ := json.Marshal(settings)
 	var it Integration
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		// Installing again keeps the company account (balance, amount owed) the row already holds:
+		// only a brand new install starts with an empty account (2026-12-01 review).
+		var stored Integration
+		switch err := lockTx(ctx, tx, tid, id, &stored); {
+		case errors.Is(err, ErrNotFound):
+			keepAccount(settings.Billing, nil)
+		case err != nil:
+			return err
+		default:
+			if stored.Kind != kind {
+				return ErrNotFound
+			}
+			if settings.Billing == nil && accountOpen(stored.Settings.Billing) {
+				b := *stored.Settings.Billing
+				settings.Billing = &b
+			}
+			keepAccount(settings.Billing, stored.Settings.Billing)
+		}
+		raw, _ := json.Marshal(settings)
 		_, err := tx.Exec(ctx,
 			`INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings, updated_at)
 			 VALUES ($1, $2, $3, $4, true, true, $5::jsonb, NOW())
@@ -113,21 +130,41 @@ func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name str
 	return it, err
 }
 
-func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) error {
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx,
-			`UPDATE integrations SET installed = false, enabled = false, settings = '{}'::jsonb, updated_at = NOW()
-			 WHERE tenant_id = $1 AND id = $2`,
-			tid, id,
-		)
-		if err != nil {
+// Uninstall turns an app off and clears its settings. A shipping method with orders being
+// prepared or on their way is kept (their cash and costs still belong to it), and a company
+// account that still holds money or a debt survives the uninstall, so nothing owed disappears
+// (2026-12-01 review).
+func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int, error) {
+	open := 0
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var it Integration
+		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return ErrNotFound
+		var kept IntegrationSettings
+		if it.Kind == "shipping" {
+			if err := tx.QueryRow(ctx,
+				`SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND carrier = $2 AND delivery_status IN ('processing', 'shipped')`,
+				tid, id,
+			).Scan(&open); err != nil {
+				return err
+			}
+			if open > 0 {
+				return ErrOpenShipments
+			}
+			if accountOpen(it.Settings.Billing) {
+				kept.Billing = it.Settings.Billing
+			}
 		}
-		return nil
+		raw, _ := json.Marshal(kept)
+		_, err := tx.Exec(ctx,
+			`UPDATE integrations SET installed = false, enabled = false, settings = $3::jsonb, updated_at = NOW()
+			 WHERE tenant_id = $1 AND id = $2`,
+			tid, id, string(raw),
+		)
+		return err
 	})
+	return open, err
 }
 
 func (s *PGStore) UpdateSettings(ctx context.Context, tid uuid.UUID, id string, enabled bool, settings IntegrationSettings) (Integration, error) {
@@ -135,6 +172,9 @@ func (s *PGStore) UpdateSettings(ctx context.Context, tid uuid.UUID, id string, 
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
 			return err
+		}
+		if !modeChangeAllowed(it.Settings.Billing, settings.Billing) {
+			return ErrAccountOpen
 		}
 		keepAccount(settings.Billing, it.Settings.Billing)
 		settings.IsDefault = false // replaced by one method per governorate (coverage.go)
@@ -235,6 +275,13 @@ func (s *PGStore) DeleteCompany(ctx context.Context, tid uuid.UUID, id string) (
 		}
 		if open > 0 {
 			return ErrOpenShipments
+		}
+		var it Integration
+		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
+			return err
+		}
+		if accountOpen(it.Settings.Billing) {
+			return ErrAccountOpen
 		}
 		tag, err := tx.Exec(ctx, `DELETE FROM integrations WHERE tenant_id = $1 AND id = $2 AND kind = 'shipping'`, tid, id)
 		if err != nil {
@@ -404,6 +451,9 @@ func (s *PGStore) UpdateBilling(ctx context.Context, tid uuid.UUID, id string, b
 		}
 		if it.Kind != "shipping" || !it.Installed {
 			return ErrNotFound
+		}
+		if !modeChangeAllowed(it.Settings.Billing, &b) {
+			return ErrAccountOpen
 		}
 		keepAccount(&b, it.Settings.Billing)
 		it.Settings.Billing = &b

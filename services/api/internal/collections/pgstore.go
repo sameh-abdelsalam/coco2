@@ -17,6 +17,11 @@ import (
 
 var ErrNotFound = errors.New("سجل التحصيل غير موجود.")
 
+// RemitError is a remittance the server refuses, with the message the merchant sees.
+type RemitError struct{ Message string }
+
+func (e *RemitError) Error() string { return e.Message }
+
 type OrderRemitter interface {
 	RecordRemittance(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, amount, fee money.Piasters, reference string, actor orders.Actor) error
 }
@@ -30,9 +35,14 @@ func NewPGStore(pool *pgxpool.Pool, orders OrderRemitter) *PGStore {
 	return &PGStore{pool: pool, orders: orders}
 }
 
+// Remit records a handover the merchant typed in the remittance window: only money already
+// collected (held), all from one company or courier, and never more than was collected.
 func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrived, fees money.Piasters, ref string, actor orders.Actor) error {
+	if arrived <= 0 || fees < 0 {
+		return &RemitError{Message: "اكتب المبلغ الذي وصلك، والرسوم لا تكون أقل من صفر."}
+	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return s.RemitTx(ctx, tx, tid, ids, arrived, fees, ref, actor)
+		return s.remitTx(ctx, tx, tid, ids, arrived, fees, ref, actor, true)
 	})
 }
 
@@ -49,35 +59,52 @@ func (s *PGStore) RemitOrderTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, or
 	if err != nil || len(ids) == 0 {
 		return err
 	}
-	return s.RemitTx(ctx, tx, tid, ids, arrived, fees, ref, actor)
+	return s.remitTx(ctx, tx, tid, ids, arrived, fees, ref, actor, false)
 }
 
-// RemitTx is Remit inside the caller's transaction.
-func (s *PGStore) RemitTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []string, arrived, fees money.Piasters, ref string, actor orders.Actor) error {
-	today := time.Now().UTC().Format("2006-01-02")
-	// One CL- number for everything handed over together.
-	number, err := numbers.Next(ctx, tx, tid, numbers.Remittance)
-	if err != nil {
-		return err
-	}
+// remitTx shares one handover across its lines inside the caller's transaction. A line already
+// remitted (or short) is refused, so the same money can never be written twice on an order
+// (2026-12-01 review). byHand is the remittance window: held lines of one holder, at most what
+// was collected; a company statement may also settle a line still out for delivery.
+func (s *PGStore) remitTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []string, arrived, fees money.Piasters, ref string, actor orders.Actor, byHand bool) error {
+	today := time.Now().In(cairo).Format("2006-01-02")
 	// Lock and read every line first, then share the handover across them.
 	lines := make([]CollectionItem, 0, len(ids))
 	amounts := make([]money.Piasters, 0, len(ids))
+	var total money.Piasters
 	for _, id := range ids {
 		var c CollectionItem
 		err := tx.QueryRow(ctx,
-			`SELECT id::text, COALESCE(order_id::text, ''), amount_piasters, fees_piasters, status
+			`SELECT id::text, COALESCE(order_id::text, ''), COALESCE(order_number, ''), holder, amount_piasters, fees_piasters, status
 			 FROM collections WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`,
 			tid, id,
-		).Scan(&c.ID, &c.OrderID, &c.Amount, &c.Fees, &c.Status)
+		).Scan(&c.ID, &c.OrderID, &c.OrderNumber, &c.Holder, &c.Amount, &c.Fees, &c.Status)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
+		if c.Status == "remitted" || c.Status == "short" {
+			return &RemitError{Message: "الطلب " + c.OrderNumber + " سُجّل توريده من قبل."}
+		}
+		if byHand && c.Status != "held" {
+			return &RemitError{Message: "الطلب " + c.OrderNumber + " لم يُحصَّل مبلغه بعد."}
+		}
+		if byHand && len(lines) > 0 && c.Holder != lines[0].Holder {
+			return &RemitError{Message: "التوريد الواحد يكون من جهة واحدة. اختر طلبات شركة واحدة أو مندوب واحد."}
+		}
 		lines = append(lines, c)
 		amounts = append(amounts, c.Amount)
+		total += c.Amount
+	}
+	if byHand && arrived+fees > total {
+		return &RemitError{Message: "المبلغ والرسوم أكبر من المحصَّل (" + total.Format() + ")."}
+	}
+	// One CL- number for everything handed over together.
+	number, err := numbers.Next(ctx, tx, tid, numbers.Remittance)
+	if err != nil {
+		return err
 	}
 	arrivedOf, feesOf := SplitRemittance(amounts, arrived, fees)
 	for i := range lines {

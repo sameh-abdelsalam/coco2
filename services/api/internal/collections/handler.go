@@ -3,6 +3,7 @@ package collections
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -65,11 +66,20 @@ func (h *Handler) Remit(w http.ResponseWriter, r *http.Request) {
 		Fees          money.Piasters `json:"fees"`
 		Reference     string         `json:"reference"`
 	}
-	if err := httpx.DecodeJSON(r, &req, 64<<10); err != nil || len(req.CollectionIDs) == 0 {
+	if err := httpx.DecodeJSON(r, &req, 64<<10); err != nil || len(req.CollectionIDs) == 0 || len(req.CollectionIDs) > 500 {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات التوريد غير صالحة.", nil)
 		return
 	}
-	err := h.store.Remit(r.Context(), tenantFrom(r), req.CollectionIDs, req.ArrivedAmount, req.Fees, req.Reference, actorFrom(r))
+	if len([]rune(req.Reference)) > 120 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "مرجع التوريد أطول من المسموح.", nil)
+		return
+	}
+	err := h.store.Remit(r.Context(), tenantFrom(r), req.CollectionIDs, req.ArrivedAmount, req.Fees, strings.TrimSpace(req.Reference), actorFrom(r))
+	var re *RemitError
+	if errors.As(err, &re) {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", re.Message, nil)
+		return
+	}
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
 		return
