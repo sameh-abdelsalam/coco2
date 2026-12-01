@@ -159,6 +159,7 @@ func Quote(app Integration, governorate, area string, due money.Piasters) orders
 		Pickup:     pickup,
 		Collection: coll,
 		Billing:    mode,
+		Unpriced:   !ok || (r.Cost == nil && r.Price == nil),
 	}
 }
 

@@ -67,19 +67,33 @@ type moneyInput struct {
 	Items        []ReturnItem // priced from the order
 	Replacements []orders.ReplacementItem
 	OrderNet     money.Piasters // what the customer paid on the order (transfers and collections less refunds)
-	Apps         []integrations.Integration
-	Choices      MoneyChoices
+	// Carrier is the shipping method that carried the order (its prices are the return trip's).
+	Carrier string
+	Apps    []integrations.Integration
+	Choices MoneyChoices
 }
 
-// suggestShipping is the serving method's return or exchange price and the customer's part by its
-// policy (suggestShipping in returns-store.ts). A store fault on a return or an exchange follows
-// the store-fault rule, the store by default.
+// suggestShipping is the return or exchange price of the company that carried the order, and the
+// customer's part by its policy. The trip back is charged to that company's account, so its own
+// prices count (2026-12-02 review: before, the method serving the governorate today was used, even
+// when another company carried the order). Without one (a store courier, a removed company) the
+// method serving the governorate is used. A store fault on a return or an exchange follows the
+// store-fault rule, the store by default.
 func suggestShipping(in moneyInput) (cost, share money.Piasters, method string) {
-	m := integrations.ServingMethod(in.Apps, in.Governorate)
+	m := carrierApp(in.Apps, in.Carrier)
+	if m == nil {
+		m = integrations.ServingMethod(in.Apps, in.Governorate)
+	}
 	if m == nil {
 		return 0, 0, ""
 	}
-	if r, ok := integrations.RatesFor(m.Settings.Rates, in.Governorate, in.Area); ok {
+	// The carrier's prices count even if it no longer serves the governorate: it carried this order.
+	rates := m.Settings.Rates
+	if g, found := rates[in.Governorate]; found && !g.Ships {
+		g.Ships = true
+		rates = map[string]integrations.GovernorateRate{in.Governorate: g}
+	}
+	if r, ok := integrations.RatesFor(rates, in.Governorate, in.Area); ok {
 		p := r.ReturnPrice
 		if in.Type == "exchange" {
 			p = r.ExchangePrice
@@ -229,6 +243,7 @@ func caseMoneyInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c ReturnCase, 
 	if original != nil {
 		in.OrderNet = original.MoneySummary.Net
 		in.Area = original.CustomerArea
+		in.Carrier = original.Carrier
 	}
 	m := computeMoney(in)
 	errs := FieldErrors{}
@@ -300,4 +315,15 @@ func hasCustomerDamage(items []ReturnItem) bool {
 		}
 	}
 	return false
+}
+
+// carrierApp is the installed shipping app with this id, or nil (a store courier "courier:NAME",
+// a removed company).
+func carrierApp(apps []integrations.Integration, id string) *integrations.Integration {
+	for i := range apps {
+		if apps[i].ID == id && apps[i].Kind == "shipping" && apps[i].Installed {
+			return &apps[i]
+		}
+	}
+	return nil
 }

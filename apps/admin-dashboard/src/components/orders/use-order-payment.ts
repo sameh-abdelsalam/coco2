@@ -8,6 +8,7 @@ import type { FullOrder, OrderItem, PaymentPlan } from '@/types';
 import { discountStateOf, discountsStore } from '@/lib/discounts-store';
 import { quoteOrder, type OrderQuoteRequest } from '@/lib/api/orders-api';
 import { useServerQuote } from '@/hooks/use-server-quote';
+import { isEgyptMobile } from '@/lib/phone';
 
 /** What the rest of the create page decides that the price depends on. */
 export interface OrderDraft {
@@ -54,19 +55,22 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
     ? null
     : {
         items: draft.items.map(({ name, variant, quantity }) => ({ name, variant, quantity })),
-        customerPhone: draft.phone,
+        // The price asks again only when something that changes it changes (2026-12-02: every key
+        // of the phone, the transaction number and the transfer answer used to ask again): the phone
+        // counts once it is a whole number (it finds amounts owed from earlier returns).
+        customerPhone: isEgyptMobile(draft.phone) ? draft.phone : '',
         customerGovernorate: draft.governorate,
         customerArea: draft.area,
         carrier: chosenCarrier,
         paymentPlan: askedPlan,
-        transfer: isWallet ? { channel: method, arrived, reference: reference.trim() } : undefined,
+        transfer: isWallet ? { channel: method, arrived: false, reference: '' } : undefined,
         discountCode,
         shippingManual: typedShipping,
         shippingFee: typedShipping ? Number(shipping) || 0 : 0,
         depositAmount: askedPlan === 'deposit' ? Number(deposit) || 0 : 0,
         addCarried: draft.addCarried,
       };
-  const { answer: quote, failed } = useServerQuote(quoteOrder, request);
+  const { answer: quote, failed, pending } = useServerQuote(quoteOrder, request);
   const t = quote?.totals;
 
   // Editing: the saved amounts, with the shipping price the merchant may change.
@@ -143,7 +147,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
     },
     accounts: appAccounts,
     isWallet,
-    discount: t?.prepaidDiscount ?? 0,
+    discount: existing ? kept?.prepaidDiscount ?? 0 : t?.prepaidDiscount ?? 0,
     /** Codes that can be picked now (active ones), with the order's saved code kept when editing. */
     activeCodes: discounts.filter((d) => discountStateOf(d) === 'active' || d.code === existing?.discountCode),
     discountCode,
@@ -153,8 +157,8 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
     /** What the customer owes from earlier returns (shown with the choice to add it). */
     owed: quote?.owed ?? 0,
     owedOrders: quote?.owedOrders ?? [],
-    extraFee: t?.extraFee ?? 0,
-    codFee: t?.codFee ?? 0,
+    extraFee: existing ? kept?.extraFee ?? 0 : t?.extraFee ?? 0,
+    codFee: existing ? kept?.codFee ?? 0 : t?.codFee ?? 0,
     shippingFee: existing ? editShipping : t?.shipping ?? 0,
     productsTotal: existing ? productsTotal : t?.products ?? 0,
     total,
@@ -163,6 +167,8 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
     dueOnDelivery: existing ? Math.max(total - (existing.paidAmount ?? 0), 0) : t?.payOnDelivery ?? 0,
     /** The server could not be asked; the totals on screen may be old. */
     quoteFailed: failed,
+    /** A newer answer is on its way (the amounts on screen are the last ones). */
+    quotePending: !existing && pending,
     startConfirmed,
     setStartConfirmed,
     validate,

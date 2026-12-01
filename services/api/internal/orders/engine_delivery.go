@@ -124,6 +124,10 @@ func stepShip(s *step, in ActionInput) error {
 	} else {
 		text += "، ولا يوجد مبلغ للتحصيل"
 	}
+	if fee.Unpriced {
+		// Said on the order instead of a silent zero cost (2026-12-02 review).
+		billingText += ". لا يوجد سعر شحن لهذا العنوان عند " + in.CarrierLabel + "، فلم تُحسب تكلفة الشحنة"
+	}
 	s.log("delivery", text+billingText)
 	return nil
 }

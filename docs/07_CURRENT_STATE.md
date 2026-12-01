@@ -249,6 +249,16 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   them), on the server and on the edit page. Creating a shipment at a company holds a per-order
   lock from the check to the save, so two taps cannot create two billed shipments. Settings save
   notifications name the server's reasons.
+- Shipping review (2026-12-02, owner): the price on the create-order page is asked 120 ms after a
+  change instead of 250, only for what changes it (the phone once it is a whole number, never the
+  transaction number or the transfer answer), with `DotsSpinner` by the total while the answer
+  comes (the server answers in 2 to 3 ms, measured live); the edit page lists the saved fees and
+  transfer discount. The trip back of a refusal, return or exchange is priced by the company that
+  carried the order (its prices even if it no longer serves the governorate), then the governorate's
+  method when there is none, and charged to that company (`returns/money.go` `suggestShipping`);
+  before, the governorate's method was priced even when another company carried the order. A
+  shipment with no price for its address says so in the order's log instead of a silent zero cost.
+  The customer tier is colored text with no background or frame everywhere.
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
 - Stock rules on the server (checked against the code 2026-12-01; `catalog/stock_tx.go`,

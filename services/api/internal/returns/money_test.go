@@ -119,3 +119,21 @@ func TestComputeMoney(t *testing.T) {
 		t.Fatalf("no method: %+v", m)
 	}
 }
+
+// The return trip is priced by the company that carried the order, not by the method serving the
+// governorate today (2026-12-02 review); without a carrier app the serving method is used.
+func TestReturnTripPricedByTheOrdersCarrier(t *testing.T) {
+	apps := couriers(nil)
+	apps = append(apps, integrations.Integration{ID: "co_b", Kind: "shipping", Name: "شركة ب", Installed: true,
+		Settings: integrations.IntegrationSettings{Rates: map[string]integrations.GovernorateRate{"القاهرة": {Ships: false,
+			ShippingPrices: integrations.ShippingPrices{ReturnPrice: amount(7000)}}}}})
+	in := moneyInput{Type: "return", FaultBy: "customer", Governorate: "القاهرة", Apps: apps}
+	if cost, _, name := suggestShipping(in); cost != 4500 || name != "مناديب المتجر" {
+		t.Fatalf("no carrier: %v %s", cost, name)
+	}
+	in.Carrier = "co_b"
+	// The company stopped serving Cairo, but it carried this order: its own price, not the couriers'.
+	if cost, _, name := suggestShipping(in); cost != 7000 || name != "شركة ب" {
+		t.Fatalf("carrier b: %v %s", cost, name)
+	}
+}

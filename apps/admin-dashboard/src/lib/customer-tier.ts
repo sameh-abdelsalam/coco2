@@ -50,17 +50,17 @@ export const TIER_ADVICE: Record<CustomerTier, string> = {
   blocked: 'هذا الرقم محظور، والمتجر لا يقبل منه طلبات جديدة.',
 }
 
-/** Badge colors: text and background in the tier's tone. */
+/** Tier text colors, never a background or frame (owner, 2026-12-02). */
 export const TIER_TONES: Record<CustomerTier, string> = {
-  new: 'bg-sky-50 text-sky-800 border-sky-200',
-  trusted: 'bg-[#DCFCE7] text-[#15803D] border-green-200',
-  good: 'bg-[#EAF7F0] text-[#0B5E3B] border-[#C8C8C8]',
-  risky: 'bg-amber-50 text-amber-800 border-amber-200',
-  critical: 'bg-rose-50 text-rose-700 border-rose-200',
-  blocked: 'bg-rose-100 text-rose-800 border-rose-300',
+  new: 'text-sky-800',
+  trusted: 'text-[#15803D]',
+  good: 'text-[#0B5E3B]',
+  risky: 'text-amber-800',
+  critical: 'text-rose-700',
+  blocked: 'text-rose-800',
 }
 
-/** "استلم 8 من 10 • 80%", or empty for a new customer (who shows only the badge). */
+/** "استلم 8 من 10 • 80%", or empty for a new customer (who shows only the tier). */
 export function rateText(r?: CustomerRating): string {
   if (!r || r.rate === null) return ''
   return `استلم ${r.delivered} من ${r.delivered + r.refused} • ${r.rate}%`

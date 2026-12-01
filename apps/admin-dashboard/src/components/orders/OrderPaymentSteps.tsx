@@ -1,3 +1,4 @@
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { cn } from 'cn';
 import { Chips, Field, FieldError, Step, inputCls, type FieldErrors } from '@/components/common/form';
 import { CURRENCY, formatMoney } from '@/lib/money';
@@ -140,7 +141,11 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
             .map((row) => (
               <div key={row.label} className="flex items-center justify-between px-3 py-2.5">
                 <dt className={cn('text-[#555555]', row.strong && 'font-bold text-[#333333]')}>{row.label}</dt>
-                <dd className={cn('font-bold text-[#333333]', row.strong && 'text-base')}>{money(row.value)}</dd>
+                <dd className={cn('font-bold text-[#333333] inline-flex items-center gap-2', row.strong && 'text-base')}>
+                  {/* The total is being updated after a change (it stays on screen meanwhile). */}
+                  {row.strong && p.quotePending && <DotsSpinner />}
+                  {money(row.value)}
+                </dd>
               </div>
             ))}
           <div className="flex items-center justify-between px-3 py-3 bg-[#EAF7F0] rounded-b-container">

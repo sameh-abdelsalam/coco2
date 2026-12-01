@@ -19,6 +19,8 @@ import (
 type CarrierQuote struct {
 	Shipping, Pickup, Collection money.Piasters
 	Billing                      string // deduct (from collections) | prepaid | invoice
+	// Unpriced: the company has no price for the place, so the shipment cost is not known (2026-12-02).
+	Unpriced bool
 }
 
 // CarrierBilling prices a shipment and charges the carrier account (prepaid balance or monthly
