@@ -567,6 +567,10 @@ The history of finished work (the domain move, the reviews, imports, carriers, s
 
 Left, in this order:
 
+0. The owner's list from 2026-12-01 (details in `NOW.md`): finish the payments, shipping and
+   collections review (dashboard pages, carrier adapters and hooks, pay page, koko Pay phones,
+   server logs, speed); a complete order details page with every money line and detail; the fake
+   orders page once its design is agreed.
 1. GitHub billing (owner): every Actions job is refused since 2026-11-30; until fixed, check
    locally and deploy by hand.
 2. Owner trials: a real custom domain, ad tracking with a merchant's real keys, printing on real
