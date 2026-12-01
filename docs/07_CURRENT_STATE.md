@@ -108,8 +108,8 @@ the step and shows the server's answer (`lib/order-flow/steps.ts`).
 - Leaving and entering (2026-12-01): the user's own sign-out (`logOut` in `lib/api/session.ts`) clears
   the session cookie and opens the dashboard fresh on its home page, so the next sign-in, of the same
   account or another, starts at home with nothing of the previous account in memory. A new store
-  opens fresh on its home page too. A session that only expired keeps its page, and signing back in
-  as the same user returns to it; another account opens fresh on home. The confirmation ("تم تسجيل
+  opens fresh on its home page too. Every sign-in opens home (owner, 2026-12-01), never the page that
+  was open before, also after a session that only expired. The confirmation ("تم تسجيل
   الخروج", "تم إنشاء متجرك") survives the reload and shows once. Field errors on the sign-in, sign-up
   and reset screens show again on every failed try (`reshowFieldErrors`, `scrollToFirstError`).
 - Sign-in limit today (`auth/handler.go` Login): 20 tries a minute per internet address (nginx sends

@@ -17,12 +17,9 @@ type SessionState = { status: 'signedOut' } | { status: 'checking' } | { status:
 
 // A session may live in the HttpOnly cookie, which this page cannot see, so the start always checks.
 let state: SessionState = { status: 'checking' };
-/** The last user signed in on this page, so another account never opens on their page or data. */
-let lastUserId: string | undefined;
 const listeners = new Set<() => void>();
 const setState = (next: SessionState) => {
   state = next;
-  if (next.status === 'signedIn') lastUserId = next.user.id;
   listeners.forEach((l) => l());
 };
 
@@ -68,9 +65,7 @@ setUnauthorizedHandler(signOut);
 
 /**
  * The user's own sign-out: the API clears the session cookie first, then the dashboard opens fresh
- * on its home page, so the next sign-in (the same account or another) starts there, never on the
- * page left open. A session that only expired keeps its page (signOut), so signing back in returns
- * to it.
+ * on its home page with the sign-in screen.
  */
 export async function logOut() {
   tokenStore.set(null);
@@ -78,14 +73,14 @@ export async function logOut() {
   openFreshHome('تم تسجيل الخروج');
 }
 
-/** Signs in with email and password; throws ApiError with the API's message when refused. */
+/**
+ * Signs in with email and password; throws ApiError with the API's message when refused. Every
+ * sign-in opens the dashboard fresh on its home page (owner, 2026-12-01), never on the page open
+ * before: the session cookie signs the user in again on the fresh page.
+ */
 export async function signIn(email: string, password: string) {
-  const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/login', { email: email.trim(), password });
-  tokenStore.set(res.token);
-  // Another account after an expired session: start fresh on the home page.
-  if (lastUserId && lastUserId !== res.user.id) return openFreshHome();
-  const me = await api<{ permissions?: string[] }>('GET', '/auth/me').catch(() => ({ permissions: [] as string[] }));
-  setState({ status: 'signedIn', user: { ...res.user, permissions: me.permissions ?? [] } });
+  await api('POST', '/auth/login', { email: email.trim(), password });
+  openFreshHome();
 }
 
 /**
