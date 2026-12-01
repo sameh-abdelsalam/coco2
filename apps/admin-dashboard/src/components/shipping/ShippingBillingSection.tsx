@@ -1,5 +1,7 @@
 import { cn } from 'cn';
 import { Collapse } from '@/components/ui/collapse';
+import { Switch } from '@/components/ui/switch';
+import { formatMoney } from '@/lib/money';
 import { Chips, Field, FieldError, inputCls, integerDigits, type FieldErrors } from '@/components/common/form';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { CarrierAccountPanel } from '@/components/shipping/CarrierAccountPanel';
@@ -34,6 +36,9 @@ export function ShippingBillingSection({
 }) {
   const set = (patch: Partial<ShippingBilling>) => onBilling({ ...billing, ...patch });
   const pickup = PICKUP.find((p) => p.id === fees.pickupMode);
+  // Collection fees are on while either part is set (0 counts: the switch was turned on).
+  const collecting = fees.collectionPercent !== undefined || fees.collectionFixed !== undefined;
+  const exampleFee = Math.round(((1000 * (fees.collectionPercent ?? 0)) / 100 + (fees.collectionFixed ?? 0)) * 100) / 100;
   return (
     <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-5">
       <header>
@@ -73,39 +78,52 @@ export function ShippingBillingSection({
 
       <CarrierAccountPanel appId={appId} draft={billing} />
 
-      <div className="space-y-2 max-w-2xl border-t border-[#C8C8C8] pt-4">
-        <Chips
-          label="هل تأخذ الشركة رسومًا عندما يستلم مندوبها الشحنات من متجرك؟"
-          options={PICKUP}
-          value={fees.pickupMode}
-          onChange={(v) => onFees({ ...fees, pickupMode: v as CarrierFees['pickupMode'] })}
-        />
+      {/* The company's two extra fees, each in its own card with what it means (owner, 2026-12-01). */}
+      <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2 max-w-2xl">
+        <div>
+          <span className="block text-xs font-bold text-[#333333]">رسوم استلام الشحنات من المتجر</span>
+          <span className="block text-[11px] text-[#737373] mt-0.5">بعض الشركات تأخذ مبلغًا عندما يأتي مندوبها إلى المتجر ليأخذ الشحنات.</span>
+        </div>
+        <Chips label="هل تأخذ الشركة هذه الرسوم؟" options={PICKUP} value={fees.pickupMode} onChange={(v) => onFees({ ...fees, pickupMode: v as CarrierFees['pickupMode'] })} />
         {pickup?.hint && <p className="text-xs text-[#737373]">{pickup.hint}</p>}
         <Collapse open={fees.pickupMode !== 'none'} innerClassName="pt-1">
           <MoneyInput className="max-w-[12rem]" value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
         </Collapse>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-        <Field label="رسوم التحصيل: نسبة من المبلغ" hint="ما تأخذه الشركة من المبلغ الذي تحصّله من العميل عند التوصيل.">
-          <div className="relative">
-            <input
-              value={fees.collectionPercent === undefined ? '' : String(fees.collectionPercent)}
-              onChange={(e) => {
-                const v = e.target.value.replace(/[^\d.]/g, '');
-                onFees({ ...fees, collectionPercent: v === '' ? undefined : Math.min(Number(v), 100) });
-              }}
-              inputMode="decimal"
-              placeholder="0"
-              aria-label="نسبة رسوم التحصيل"
-              className={`${inputCls} pl-10`}
-            />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">%</span>
+      <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2 max-w-2xl">
+        <Switch
+          checked={collecting}
+          onChange={(on) => onFees({ ...fees, collectionPercent: on ? fees.collectionPercent ?? 0 : undefined, collectionFixed: on ? fees.collectionFixed ?? 0 : undefined })}
+          label="رسوم تحصيل المبلغ من العميل"
+          description="في الدفع عند الاستلام يحصّل المندوب المبلغ من العميل، وتأخذ الشركة منه رسومها قبل أن تحوّل لك الباقي: نسبة من المبلغ، أو مبلغ ثابت لكل طلب، أو الاثنان معًا."
+        />
+        <Collapse open={collecting} innerClassName="pt-2 space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="نسبة من المبلغ المحصّل">
+              <div className="relative">
+                <input
+                  value={fees.collectionPercent ? String(fees.collectionPercent) : ''}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/[^\d.]/g, '');
+                    onFees({ ...fees, collectionPercent: v === '' ? 0 : Math.min(Number(v), 100) });
+                  }}
+                  inputMode="decimal"
+                  placeholder="0"
+                  aria-label="نسبة رسوم التحصيل"
+                  className={`${inputCls} pl-10`}
+                />
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">%</span>
+              </div>
+            </Field>
+            <Field label="مبلغ ثابت لكل طلب">
+              <MoneyInput value={fees.collectionFixed || undefined} onChange={(v) => onFees({ ...fees, collectionFixed: v ?? 0 })} label="رسوم التحصيل لكل طلب" />
+            </Field>
           </div>
-        </Field>
-        <Field label="رسوم التحصيل: مبلغ ثابت لكل طلب" hint="يُضاف إلى النسبة إن وُجدت.">
-          <MoneyInput value={fees.collectionFixed} onChange={(v) => onFees({ ...fees, collectionFixed: v })} label="رسوم التحصيل لكل طلب" />
-        </Field>
+          <p className="text-xs text-[#0B5E3B]">
+            مثال: طلب حسابه 1,000 ج.م تأخذ الشركة منه {formatMoney(exampleFee)} وتحوّل لك {formatMoney(1000 - exampleFee)}.
+          </p>
+        </Collapse>
       </div>
     </section>
   );

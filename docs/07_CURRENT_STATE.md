@@ -220,6 +220,15 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   rating with what is needed before shipping, the newest 30 orders), laid out like the order's page
   with the shared `DetailsHeader`. The old preview windows are gone. A sub-page (details, edit, new)
   now needs the same permission as its module (`pageAllowed`).
+- Screens changed 2026-12-01 (owner): block and unblock a customer with a reason from the customer's
+  page and the order's page (`BlockCustomerButton`; an automatic block shows no button); the order's
+  product search lists every variant with its SKU, stock and price and finds by product name, variant,
+  product code or SKU, and adding the same product and variant again raises its quantity; the
+  "full amount or part" buttons answer at once; shipping company: pickup fees and collection fees in
+  their own cards, collection fees behind a switch with a worked example; shipping policies: free
+  shipping and the cash on delivery fee behind switches, the four "who pays" questions as closed rows
+  showing the chosen answer; "one price for many governorates" in three numbered steps with switches
+  instead of checkboxes.
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
 - Stock rules on the server (checked against the code 2026-12-01; `catalog/stock_tx.go`,
@@ -601,4 +610,10 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
   take the visitor's address from Cloudflare (`set_real_ip_from` with Cloudflare's address ranges and
   `real_ip_header CF-Connecting-IP` in `deploy/server-setup.sh`), or every sign-in limit and the
   nginx request limits count all visitors as one and lock everyone out together.
+- Proving the number at checkout (agreed 2026-12-01 to add later, design to be discussed): a code
+  sent on WhatsApp before a store order is placed, so a fake order cannot use someone else's
+  number. Each linked number sends at most 30 messages an hour and the code would take from the
+  confirmation messages, so it is meant for new or risky numbers only, not every customer.
+- Fake orders page (asked 2026-12-01, design not agreed yet): mark an order as fake, list such
+  orders on their own page, count them in the customer's file with a warning.
 - Moving WhatsApp to the official Cloud API (owner's choice, later).

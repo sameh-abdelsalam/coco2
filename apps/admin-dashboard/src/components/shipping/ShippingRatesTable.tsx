@@ -11,10 +11,10 @@ import type { GovernorateRate, ShippingPrices } from '@/lib/integrations-store';
 
 /** The four prices of a governorate or an area, in table order. */
 export const PRICE_FIELDS: { key: keyof ShippingPrices; label: string; hint: string }[] = [
-  { key: 'price', label: 'سعر الشحن', hint: 'ما يدفعه العميل' },
-  { key: 'cost', label: 'تكلفتك على الشركة', hint: 'فارغة = نفس السعر' },
-  { key: 'returnPrice', label: 'سعر الرجوع', hint: 'رفض الاستلام والمرتجع' },
-  { key: 'exchangePrice', label: 'سعر الاستبدال', hint: 'ذهابًا وإيابًا' },
+  { key: 'price', label: 'سعر الشحن', hint: 'ما يدفعه العميل مقابل الشحن' },
+  { key: 'cost', label: 'تكلفتك على الشركة', hint: 'ما تدفعه أنت للشركة، اتركها فارغة إذا كانت مثل سعر الشحن' },
+  { key: 'returnPrice', label: 'سعر الرجوع', hint: 'سعر رجوع الشحنة عند رفض الاستلام أو المرتجع' },
+  { key: 'exchangePrice', label: 'سعر الاستبدال', hint: 'سعر مشوار الاستبدال، ذهابًا وإيابًا' },
 ];
 
 type Panel = 'prices' | 'areas';

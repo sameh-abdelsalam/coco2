@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Collapse } from '@/components/ui/collapse';
+import { Switch } from '@/components/ui/switch';
 import { cn } from 'cn';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
 
@@ -36,12 +38,24 @@ export const MoneyInput: React.FC<{ value?: number; onChange: (v?: number) => vo
   </div>
 );
 
-const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; onChange: (v: CostPolicy) => void }> = ({ title, hint, value, onChange }) => (
-  <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
-    <div className="pb-1.5 border-b border-[#0F9D58]/30">
-      <span className="block text-xs font-bold text-[#333333]">{title}</span>
-      <span className="block text-[11px] text-[#737373] mt-0.5">{hint}</span>
-    </div>
+/** The chosen answer in words, shown on the closed row. */
+const ruleText = (v: CostPolicy) =>
+  v.rule === 'customer_fixed' && v.fixedAmount ? `مبلغ ثابت على العميل: ${v.fixedAmount} ج.م` : RULES.find((r) => r.id === v.rule)?.label ?? '';
+
+/** One "who pays" question as a row that opens on a tap (owner, 2026-12-01), closed at first with the chosen answer showing. */
+const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; onChange: (v: CostPolicy) => void }> = ({ title, hint, value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  return (
+  <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7]">
+    <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="motion-micro w-full flex items-center justify-between gap-3 p-3 text-right cursor-pointer">
+      <span className="min-w-0">
+        <span className="block text-xs font-bold text-[#333333]">{title}</span>
+        <span className="block text-[11px] text-[#0B5E3B] mt-0.5">{ruleText(value)}</span>
+      </span>
+      <ChevronDown className={cn('motion-micro w-4 h-4 shrink-0 text-[#555555]', open && 'rotate-180')} />
+    </button>
+    <Collapse open={open} innerClassName="px-3 pb-3 space-y-2">
+    <span className="block text-[11px] text-[#737373]">{hint}</span>
     <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-1.5">
       {RULES.map((r) => (
         <button
@@ -62,8 +76,10 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
     <Collapse open={!!(value.rule === 'customer_fixed')} innerClassName="pt-2">
       <MoneyInput className="max-w-[12rem]" value={value.fixedAmount} onChange={(v) => onChange({ ...value, fixedAmount: v })} label={`${title}: المبلغ الثابت`} />
     </Collapse>
+    </Collapse>
   </div>
-);
+  );
+};
 
 /** Shipping cost policies: free shipping threshold, COD fee, and who pays refusals, returns and exchanges. */
 export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: Policies) => void }> = ({ value, onChange }) => {
@@ -75,17 +91,30 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
         <p className="text-xs text-[#555555] mt-0.5">الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.</p>
       </header>
 
+      {/* On and off switches, the amount under them (owner, 2026-12-01). Off saves nothing. */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#555555]">شحن مجاني إذا بلغ الطلب</span>
-          <MoneyInput value={value.freeShippingFrom} onChange={(v) => set({ freeShippingFrom: v })} label="شحن مجاني إذا بلغ الطلب" />
-          <span className="text-[11px] text-[#737373]">يُطبّق في المتجر الإلكتروني عندما تكون هذه الطريقة هي الافتراضية.</span>
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#555555]">رسوم التحصيل عند الاستلام</span>
-          <MoneyInput value={value.codFee} onChange={(v) => set({ codFee: v })} label="رسوم التحصيل عند الاستلام" />
-          <span className="text-[11px] text-[#737373]">تُضاف إلى الطلب إذا اختار العميل الدفع عند الاستلام.</span>
-        </label>
+        <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
+          <Switch
+            checked={value.freeShippingFrom !== undefined}
+            onChange={(on) => set({ freeShippingFrom: on ? 0 : undefined })}
+            label="شحن مجاني للطلبات الكبيرة"
+            description="الشحن مجاني للعميل إذا بلغت قيمة المنتجات المبلغ الذي تكتبه، في المتجر الإلكتروني."
+          />
+          <Collapse open={value.freeShippingFrom !== undefined} innerClassName="pt-2.5">
+            <MoneyInput className="max-w-[12rem]" value={value.freeShippingFrom || undefined} onChange={(v) => set({ freeShippingFrom: v ?? 0 })} label="الشحن مجاني إذا بلغ الطلب" />
+          </Collapse>
+        </div>
+        <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
+          <Switch
+            checked={value.codFee !== undefined}
+            onChange={(on) => set({ codFee: on ? 0 : undefined })}
+            label="رسوم على الدفع عند الاستلام"
+            description="مبلغ يُضاف إلى حساب الطلب إذا اختار العميل الدفع عند الاستلام."
+          />
+          <Collapse open={value.codFee !== undefined} innerClassName="pt-2.5">
+            <MoneyInput className="max-w-[12rem]" value={value.codFee || undefined} onChange={(v) => set({ codFee: v ?? 0 })} label="رسوم الدفع عند الاستلام" />
+          </Collapse>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -3,6 +3,7 @@ import { Minus, Package, Plus, Search, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import type { OrderItem } from '@/types';
 import { Field, FieldError, Step, inputCls, type FieldErrors } from '@/components/common/form';
+import { VariantTag } from '@/components/data-table';
 import type { toCatalog } from '@/lib/order-catalog';
 import { formatMoney } from '@/lib/money';
 
@@ -28,19 +29,32 @@ type Props = {
 export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, notes, setNotes, errors }) => {
   const [productQuery, setProductQuery] = useState('');
 
+  // Every variant is its own result (owner, 2026-12-01): the right color and size are picked from the
+  // search, never after adding. A product matches by its name or code, a variant by its name or SKU.
   const searchResults = useMemo(() => {
-    const q = productQuery.trim();
+    const q = productQuery.trim().toLowerCase();
     if (!q) return [];
-    return catalog.filter((p) => p.name.includes(q)).slice(0, 6);
+    const found: { productId: string; name: string; variant: string; sku: string; price: number; stock: number }[] = [];
+    for (const p of catalog) {
+      const productHit = p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q);
+      for (const v of p.variants) {
+        const sku = p.skus[v] ?? '';
+        if (productHit || v.toLowerCase().includes(q) || sku.toLowerCase().includes(q))
+          found.push({ productId: p.id, name: p.name, variant: v, sku, price: p.prices[v] ?? p.price, stock: p.stocks[v] ?? 0 });
+      }
+    }
+    return found.slice(0, 12);
   }, [productQuery, catalog]);
 
-  const addProduct = (productId: string) => {
+  const addProduct = (productId: string, variant: string) => {
     const p = catalog.find((x) => x.id === productId);
     if (!p) return;
-    setLines((prev) => [
-      ...prev,
-      { productId: p.id, name: p.name, variants: p.variants, variant: p.variants[0], quantity: 1, unitPrice: p.prices[p.variants[0]] ?? p.price, image: p.image },
-    ]);
+    // The same product and variant already in the order: one more piece on that line, never a second line.
+    setLines((prev) =>
+      prev.some((l) => l.productId === p.id && l.variant === variant)
+        ? prev.map((l) => (l.productId === p.id && l.variant === variant ? { ...l, quantity: l.quantity + 1 } : l))
+        : [...prev, { productId: p.id, name: p.name, variants: p.variants, variant, quantity: 1, unitPrice: p.prices[variant] ?? p.price, image: p.image }],
+    );
     setProductQuery('');
   };
 
@@ -54,27 +68,34 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
         <input
           value={productQuery}
           onChange={(e) => setProductQuery(e.target.value)}
-          placeholder="ابحث عن منتج لإضافته"
+          placeholder="ابحث باسم المنتج أو المتغير أو الكود"
           className={cn(inputCls, 'pr-9', errors.products && '!border-rose-400')}
         />
         {searchResults.length > 0 && (
-          <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#C8C8C8] rounded-container shadow-lg overflow-hidden">
-            {searchResults.map((p) => (
-              <li key={p.id}>
+          <ul className="motion-enter absolute z-10 mt-1 w-full max-h-80 overflow-y-auto bg-white border border-[#C8C8C8] rounded-container shadow-lg">
+            {searchResults.map((r) => (
+              <li key={`${r.productId}:${r.variant}`}>
                 <button
                   type="button"
-                  onClick={() => addProduct(p.id)}
-                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
+                  onClick={() => addProduct(r.productId, r.variant)}
+                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs text-right hover:bg-[#EAF7F0] cursor-pointer"
                 >
-                  <span className="font-bold text-[#333333]">{p.name}</span>
-                  <span className="text-[#555555]">{money(p.price)}</span>
+                  <span className="min-w-0 flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold text-[#333333]">{r.name}</span>
+                    {r.variant !== 'أساسي' && <VariantTag name={r.variant} />}
+                    {r.sku && <span dir="ltr" className="font-mono text-[11px] text-[#737373]">{r.sku}</span>}
+                  </span>
+                  <span className="shrink-0 flex items-center gap-3">
+                    <span className={r.stock > 0 ? 'text-[#555555]' : 'text-rose-700'}>{r.stock > 0 ? `المتاح ${r.stock}` : 'نفد'}</span>
+                    <span className="font-bold text-[#333333]">{money(r.price)}</span>
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
         )}
         {productQuery.trim() && searchResults.length === 0 && (
-          <p className="mt-1.5 text-xs text-[#737373]">لا يوجد منتج بهذا الاسم.</p>
+          <p className="mt-1.5 text-xs text-[#737373]">لا يوجد منتج أو متغير أو كود بهذا البحث.</p>
         )}
       </div>
 
@@ -91,8 +112,12 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
               <select
                 value={l.variant}
                 onChange={(e) => {
+                  const variant = e.target.value;
                   const p = catalog.find((x) => x.id === l.productId);
-                  updateLine(i, { variant: e.target.value, unitPrice: p?.prices[e.target.value] ?? l.unitPrice });
+                  const same = lines.findIndex((x, j) => j !== i && x.productId === l.productId && x.variant === variant);
+                  // Switching to a variant that already has its line adds the pieces to it.
+                  if (same >= 0) setLines((prev) => prev.map((x, j) => (j === same ? { ...x, quantity: x.quantity + l.quantity } : x)).filter((_, j) => j !== i));
+                  else updateLine(i, { variant, unitPrice: p?.prices[variant] ?? l.unitPrice });
                 }}
                 aria-label="المتغير"
                 className={cn(inputCls, 'h-9 text-xs cursor-pointer col-span-2 sm:col-span-1')}

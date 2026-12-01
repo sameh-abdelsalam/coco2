@@ -14,6 +14,7 @@ import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
 import { telLink, whatsappLink } from '@/lib/phone';
 import { useCustomerOrders } from './use-customer-orders';
+import { BlockCustomerButton } from './BlockCustomerButton';
 
 /**
  * Full page of one customer at /customers/<id> (owner, 2026-12-01, laid out like the order's page):
@@ -62,6 +63,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               <Phone className="w-3.5 h-3.5" />
               اتصال
             </a>
+            <BlockCustomerButton customer={c} />
             <button type="button" onClick={() => setConfirmDelete(true)} className={detailsDangerBtn}>
               <Trash2 className="w-3.5 h-3.5" />
               حذف

@@ -1,5 +1,6 @@
 import { openPage } from '@/lib/notify';
 import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
+import { BlockCustomerButton } from '@/components/customers/BlockCustomerButton';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Pencil, Printer, Trash2 } from 'lucide-react';
@@ -143,18 +144,18 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               ]}
             />
             {/* The customer's file, by their number (unified numbering). */}
-            {(() => {
-              const c = customer;
-              return c ? (
+            {customer && (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => openPage(`/customers/${c.id}`)}
-                  className="motion-micro mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer"
+                  onClick={() => openPage(`/customers/${customer.id}`)}
+                  className="motion-micro inline-flex items-center gap-1 text-xs font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer"
                 >
-                  فتح ملف العميل <span dir="ltr" className="font-mono">{c.number}</span>
+                  فتح ملف العميل <span dir="ltr" className="font-mono">{customer.number}</span>
                 </button>
-              ) : null;
-            })()}
+                <BlockCustomerButton customer={customer} />
+              </div>
+            )}
           </Step>
 
           <Step title="تقييم العميل" hint="كيف استلم العميل طلباته السابقة، وما يلزم قبل شحن هذا الطلب.">

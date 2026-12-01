@@ -74,7 +74,9 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   const editShipping = Number(shipping) || 0;
   const editTotal = existing ? Math.max(productsTotal - (existing.codeDiscount ?? 0) + editShipping, 0) + (existing.previousDue ?? 0) : 0;
 
-  const effPlan: PaymentPlan = existing ? plan : t?.plan ?? askedPlan;
+  // The merchant's choice shows at once (owner, 2026-12-01: the buttons waited for the server's
+  // answer and felt slow); the amounts under it still come from the server.
+  const effPlan: PaymentPlan = existing ? plan : askedPlan;
   const carrier = existing ? existing.carrier : chosenCarrier || quote?.carrier || '';
   const total = existing ? editTotal : t?.total ?? 0;
   const prepaidRequired = existing ? 0 : t?.payNow ?? 0;

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Copy, Search, Wand2 } from 'lucide-react';
 import { cn } from 'cn';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
+import { Switch } from '@/components/ui/switch';
 import { GOVERNORATES } from '@/lib/order-catalog';
 import type { GovernorateRate, ShippingPrices } from '@/lib/integrations-store';
 import { PRICE_FIELDS, ShippingRatesTable } from './ShippingRatesTable';
@@ -114,14 +115,18 @@ export const ShippingPricingSection: React.FC<{
       {/* Bulk fill */}
       <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-3">
         <div className="pb-1.5 border-b border-[#0F9D58]/30">
-          <span className="block text-xs font-bold text-[#333333]">املأ الكل مرة واحدة</span>
-          <span className="block text-[11px] text-[#737373] mt-0.5">إذا كانت الأسعار واحدة في كل المحافظات فاكتبها هنا مرة واحدة، ثم عدّل المختلف فقط.</span>
+          <span className="block text-xs font-bold text-[#333333]">سعر واحد لمحافظات كثيرة</span>
+          <span className="block text-[11px] text-[#737373] mt-0.5">
+            إذا كانت أسعارك واحدة في أغلب المحافظات، فاكتبها هنا مرة واحدة واضغط «طبّق»، ثم عدّل المحافظات المختلفة فقط من الجدول بالأسفل.
+          </span>
         </div>
+        <span className="block text-xs font-bold text-[#555555]">1. اكتب الأسعار</span>
         <PriceInputs value={bulk} onChange={setBulk} labelPrefix="الملء الجماعي" withHints />
+        <span className="block text-xs font-bold text-[#555555]">2. اختر المحافظات التي تأخذ هذه الأسعار</span>
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all' as const, label: 'كل المحافظات' },
-            { id: 'selected' as const, label: `المحافظات المحددة (${selected.size})` },
+            { id: 'selected' as const, label: `المحافظات التي حددتها في الجدول (${selected.size})` },
           ].map((t) => (
             <button
               key={t.id}
@@ -137,15 +142,20 @@ export const ShippingPricingSection: React.FC<{
             </button>
           ))}
         </div>
-        <div className="flex flex-col gap-1.5 text-xs text-[#333333]">
-          <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} className="w-4 h-4 accent-[#0F9D58]" />
-            الخانات الفارغة فقط (لا تغيّر ما فيه رقم)
-          </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={resetAreas} onChange={(e) => setResetAreas(e.target.checked)} className="w-4 h-4 accent-[#0F9D58]" />
-            المناطق تتبع سعر محافظتها (يُحذف أي سعر خاص بمنطقة)
-          </label>
+        <span className="block text-xs font-bold text-[#555555]">3. اختيارات إضافية</span>
+        <div className="flex flex-col gap-2.5 rounded-container border border-[#C8C8C8] bg-white p-3">
+          <Switch
+            checked={onlyEmpty}
+            onChange={setOnlyEmpty}
+            label="لا تغيّر الأسعار المكتوبة"
+            description="تُكتب الأسعار في المحافظات التي ليس لها سعر بعد، وتبقى المحافظات التي لها سعر كما هي."
+          />
+          <Switch
+            checked={resetAreas}
+            onChange={setResetAreas}
+            label="احذف أسعار المناطق الخاصة"
+            description="إذا كتبت من قبل سعرًا مختلفًا لمنطقة داخل محافظة، يُحذف وتأخذ المنطقة سعر محافظتها."
+          />
         </div>
         <div className="flex items-center gap-3">
           <button
