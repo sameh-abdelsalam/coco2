@@ -26,7 +26,8 @@
 ## 2. Auth & Security
 
 - `POST /api/v1/auth/signup/start` — `{storeName, storeSlug, name, email, password}`: checks the fields and the reserved link names, emails a 6-digit code (10 minutes, 5 tries, limits per client and per email). `POST /api/v1/auth/signup/verify` — `{email, code}`: creates the store and the owner and signs in. The old open `/auth/register` is gone.
-- `POST /api/v1/auth/login` — `{email, password}` → a 24-hour JWT and the user (`id`, `name`, `role`, `tenantId`, permissions). Limits per client.
+- `POST /api/v1/auth/login` — `{email, password}` → a JWT (30 days, `JWT_TTL`) in the body and an HttpOnly session cookie, and the user (`id`, `tenantId`, `name`, `email`, `role`, `active`, `number`). A stopped account or a wrong email or password gets the same `401`. 20 tries a minute per client. `POST /api/v1/auth/refresh` (signed in) gives a fresh token; the dashboard calls it on start and every 6 hours.
+- `POST /api/v1/auth/password/start` — `{email}`: emails a 6-digit reset code (10 minutes, 5 tries); the answer is the same whether the email has an account or not. `POST /api/v1/auth/password/reset` — `{email, code, password}`: saves the new password; the user then signs in with it.
 - `POST /api/v1/auth/logout` — Ends the session.
 - `GET /api/v1/auth/me` — Current user and store. Also accepts a koko Pay device key.
 - Team (owner only, `internal/team`): `GET /admin/team/permissions`, `GET/POST /admin/team/members`, `PUT /admin/team/members/{id}`, `PUT /admin/team/members/{id}/password`, `GET /admin/team/performance?from=&to=`. Older routes `GET/POST /admin/employees` (owner only) are still mounted.

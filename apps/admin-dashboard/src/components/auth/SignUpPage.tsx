@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Field, inputCls, type FieldErrors } from '@/components/common/form';
+import { Field, inputCls, reshowFieldErrors, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { startSignup, verifySignup, type SignupDetails } from '@/lib/api/session';
@@ -48,6 +48,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
     } catch (err) {
       setErrors(fieldsOf(err));
       setStep('details');
+      reshowFieldErrors();
       notify.error('تعذّر إرسال الكود', { description: errorMessage(err) });
     } finally {
       setBusy(false);
@@ -63,22 +64,25 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim())) list.email = 'اكتب بريدًا إلكترونيًا صحيحًا.';
     if (details.password.length < 8) list.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
     setErrors(list);
-    if (Object.keys(list).length) return;
+    if (Object.keys(list).length) return void scrollToFirstError();
     void sendCode();
   };
 
   const submitCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(code.trim())) return setErrors({ code: 'اكتب الكود المكوّن من 6 أرقام.' });
+    if (!/^\d{6}$/.test(code.trim())) {
+      setErrors({ code: 'اكتب الكود المكوّن من 6 أرقام.' });
+      return void scrollToFirstError();
+    }
     setBusy(true);
     try {
       await verifySignup(details.email, code);
-      notify.success('تم إنشاء متجرك', { description: details.storeName.trim() });
     } catch (err) {
       const fields = fieldsOf(err);
       setErrors(fields.code ? { code: fields.code } : fields);
       // A refused store link or email means going back to the details.
       if (fields.storeSlug || fields.email) setStep('details');
+      reshowFieldErrors();
       notify.error('تعذّر إنشاء الحساب', { description: errorMessage(err) });
     } finally {
       setBusy(false);

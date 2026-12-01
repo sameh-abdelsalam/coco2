@@ -171,6 +171,12 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
 const FORM_ERRORS_EVENT = 'koko-form-errors';
 
 /**
+ * Shows every field's error again after a failed try whose own notification is already shown (a
+ * server refusal): without it a field edited since the last try keeps its unchanged error hidden.
+ */
+export const reshowFieldErrors = () => window.dispatchEvent(new Event(FORM_ERRORS_EVENT));
+
+/**
  * Label above a control, with an optional hint and its error below it (red border while invalid).
  * The error hides as soon as the field is edited (owner's review G-4) and shows again on the next
  * failed save.

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Field, inputCls, type FieldErrors } from '@/components/common/form';
+import { Field, inputCls, reshowFieldErrors, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { signIn } from '@/lib/api/session';
@@ -23,13 +23,14 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
     if (!email.trim()) list.email = 'اكتب البريد الإلكتروني.';
     if (!password) list.password = 'اكتب كلمة المرور.';
     setErrors(list);
-    if (Object.keys(list).length) return;
+    if (Object.keys(list).length) return void scrollToFirstError();
     setBusy(true);
     try {
       await signIn(email, password);
     } catch (err) {
       const message = errorMessage(err);
       setErrors(err instanceof ApiError && err.status === 401 ? { password: message } : {});
+      reshowFieldErrors();
       notify.error('تعذّر تسجيل الدخول', { description: message });
     } finally {
       setBusy(false);

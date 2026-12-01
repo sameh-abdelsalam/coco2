@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { SignInPage } from '@/components/auth/SignInPage';
 import { SignUpPage } from '@/components/auth/SignUpPage';
 import { errorMessage } from '@/lib/api/client';
-import { restoreSession, signOut, useSession } from '@/lib/api/session';
+import { logOut, restoreSession, takeNotice, useSession } from '@/lib/api/session';
 import { loadAllData } from '@/lib/api/sync';
 import { startLiveStream } from '@/lib/api/live';
 import { notify } from '@/lib/notify';
@@ -30,6 +30,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void restoreSession();
+    // The confirmation of the step that opened the page fresh (sign-out, new store).
+    const notice = takeNotice();
+    if (notice) notify.success(notice);
   }, []);
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             </button>
             <button
               type="button"
-              onClick={signOut}
+              onClick={() => void logOut()}
               className="motion-micro motion-press px-4 py-2 rounded-control border border-[#A8A8A8] bg-white text-sm text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
             >
               تسجيل الخروج

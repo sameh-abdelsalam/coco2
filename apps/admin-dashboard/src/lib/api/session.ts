@@ -17,11 +17,31 @@ type SessionState = { status: 'signedOut' } | { status: 'checking' } | { status:
 
 // A session may live in the HttpOnly cookie, which this page cannot see, so the start always checks.
 let state: SessionState = { status: 'checking' };
+/** The last user signed in on this page, so another account never opens on their page or data. */
+let lastUserId: string | undefined;
 const listeners = new Set<() => void>();
 const setState = (next: SessionState) => {
   state = next;
+  if (next.status === 'signedIn') lastUserId = next.user.id;
   listeners.forEach((l) => l());
 };
+
+/**
+ * Opens the dashboard's home page as a fresh page: the address goes back to the start and nothing
+ * the previous account loaded stays in memory. The session cookie signs the new account back in.
+ */
+const NOTICE_KEY = 'koko-notice';
+const openFreshHome = (notice?: string) => {
+  if (notice) sessionStorage.setItem(NOTICE_KEY, notice);
+  window.location.replace(import.meta.env.BASE_URL);
+};
+
+/** The confirmation left by the step that opened the page fresh (sign-out, new store), once. */
+export function takeNotice(): string | null {
+  const notice = sessionStorage.getItem(NOTICE_KEY);
+  sessionStorage.removeItem(NOTICE_KEY);
+  return notice;
+}
 
 /** Current session; re-renders when it changes. */
 export const useSession = () =>
@@ -46,10 +66,24 @@ export function signOut() {
 
 setUnauthorizedHandler(signOut);
 
+/**
+ * The user's own sign-out: the API clears the session cookie first, then the dashboard opens fresh
+ * on its home page, so the next sign-in (the same account or another) starts there, never on the
+ * page left open. A session that only expired keeps its page (signOut), so signing back in returns
+ * to it.
+ */
+export async function logOut() {
+  tokenStore.set(null);
+  await api('POST', '/auth/logout').catch(() => undefined);
+  openFreshHome('تم تسجيل الخروج');
+}
+
 /** Signs in with email and password; throws ApiError with the API's message when refused. */
 export async function signIn(email: string, password: string) {
   const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/login', { email: email.trim(), password });
   tokenStore.set(res.token);
+  // Another account after an expired session: start fresh on the home page.
+  if (lastUserId && lastUserId !== res.user.id) return openFreshHome();
   const me = await api<{ permissions?: string[] }>('GET', '/auth/me').catch(() => ({ permissions: [] as string[] }));
   setState({ status: 'signedIn', user: { ...res.user, permissions: me.permissions ?? [] } });
 }
@@ -76,11 +110,11 @@ export interface SignupDetails {
 /** Checks the details and emails a 6-digit code (sending again replaces the old code). */
 export const startSignup = (d: SignupDetails) => api<{ message: string; expiresIn: number }>('POST', '/auth/signup/start', d);
 
-/** The right code creates the store and its owner and signs them in. */
+/** The right code creates the store and its owner and signs them in; a new store always opens on its home page. */
 export async function verifySignup(email: string, code: string) {
   const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/signup/verify', { email: email.trim(), code: code.trim() });
   tokenStore.set(res.token);
-  setState({ status: 'signedIn', user: res.user });
+  openFreshHome('تم إنشاء متجرك');
 }
 
 /** On start, checks a saved token once; an expired one shows the sign-in screen. */

@@ -72,7 +72,7 @@ One server runs every part as its own service, so each can move to its own serve
 | Real-time engine (Centrifugo) | SSE from the API itself, fed by PostgreSQL `LISTEN/NOTIFY` so every API server sees every change |
 | Background workers (Asynq, Redis Streams) | `koko-worker` with timers over PostgreSQL rows and an outbox; Redis stream only for WhatsApp events |
 | Redis atomic inventory (Lua) | Stock held in PostgreSQL with row locks (see ADR-005) |
-| Redis sessions and rate limits | Stateless 24-hour JWT; rate limits and pending sign-ups in Redis |
+| Redis sessions and rate limits | Stateless JWT (30 days, `JWT_TTL`; the dashboard renews it every 6 hours and on start, kept in an HttpOnly cookie); rate limits and pending sign-ups and resets in Redis (counted in memory while Redis is down) |
 | PostgreSQL with RLS | PostgreSQL 18, every tenant table with forced row-level security |
 | WhatsApp | Koko Done (ADR-006) |
 

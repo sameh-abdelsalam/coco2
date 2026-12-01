@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Field, inputCls, type FieldErrors } from '@/components/common/form';
+import { Field, inputCls, reshowFieldErrors, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
@@ -19,6 +19,7 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
   const fail = (title: string, err: unknown) => {
     const message = errorMessage(err);
     setErrors(err instanceof ApiError ? err.fields : {});
+    reshowFieldErrors();
     notify.error(title, { description: message });
   };
 

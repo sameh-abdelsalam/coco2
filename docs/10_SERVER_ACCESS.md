@@ -170,3 +170,13 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
 New stores sign up at the dashboard (`?signup=1`) with a 6-digit code emailed through the local
 Postfix (`/api/v1/auth/signup/start` and `/verify`: 10 minutes, 5 tries, limits per client and per
 email). The old open `/api/v1/auth/register` route is gone.
+
+## Wipe of all stores (2026-12-01, owner's yes)
+
+Every store and account was deleted on the owner's word ("الكل ع السيرفر الحقيقي"): 10 stores, 20
+accounts, 27 orders, 11 products, 21 customers (`TRUNCATE tenants CASCADE`), and the linked WhatsApp
+phone of the deleted store (`wa_sessions` and the `whatsmeow_*` tables, Koko Done restarted).
+Kept: `schema_migrations`, `acme_account` (certificates), product images in R2 (now unused). A full
+`pg_dump` taken right before is on the owner's computer at `D:/koko-backups/koko-before-wipe-20261201.dump`
+(outside git; it holds secrets) and on the server at `/tmp/koko-before-wipe-20261201.dump`; it was
+restored into a throwaway database with the same counts before the wipe.

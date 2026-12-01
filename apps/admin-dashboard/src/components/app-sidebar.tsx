@@ -16,8 +16,7 @@ import {
   UsersRound,
 } from "lucide-react"
 
-import { can, currentUser as sessionUser, signOut, useSession } from "@/lib/api/session"
-import { notify } from "@/lib/notify"
+import { can, currentUser as sessionUser, logOut, useSession } from "@/lib/api/session"
 import { NavMain, type NavSection } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
 import { PlatformBrand } from "@/components/platform-brand"
@@ -29,11 +28,8 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar"
 
-/** Ends the session; the sign-in screen opens in its place (AuthGate). */
-const logout = () => {
-  signOut()
-  notify.success("تم تسجيل الخروج")
-}
+/** Ends the session; the dashboard opens fresh on the sign-in screen, which confirms it. */
+const logout = () => void logOut()
 
 const navSections: NavSection[] = [
   {

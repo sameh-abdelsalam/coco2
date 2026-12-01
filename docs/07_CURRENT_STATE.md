@@ -100,7 +100,24 @@ the step and shows the server's answer (`lib/order-flow/steps.ts`).
   only). Pages the member has no permission for are hidden (`PAGE_PERMISSIONS` in `app-sidebar.tsx`);
   the API refuses them anyway.
 - Sign-in and sign-up (`src/components/auth/`): sign-in screen, and sign-up by a 6-digit code sent to
-  the owner's email (`SignUpPage`, opened with `?signup=1`).
+  the owner's email (`SignUpPage`, opened with `?signup=1`). Checked against the code 2026-12-01:
+  the code lasts 10 minutes with 5 tries, a new code replaces the old one, and the store, its owner
+  and its settings are created only after the right code, then the owner is signed in. Sign-in stays
+  for 30 days (`JWT_TTL`) and the dashboard renews it on start and every 6 hours. "Forgot password"
+  emails a 6-digit code with the same limits and answers the same whether the email has an account.
+- Leaving and entering (2026-12-01): the user's own sign-out (`logOut` in `lib/api/session.ts`) clears
+  the session cookie and opens the dashboard fresh on its home page, so the next sign-in, of the same
+  account or another, starts at home with nothing of the previous account in memory. A new store
+  opens fresh on its home page too. A session that only expired keeps its page, and signing back in
+  as the same user returns to it; another account opens fresh on home. The confirmation ("تم تسجيل
+  الخروج", "تم إنشاء متجرك") survives the reload and shows once. Field errors on the sign-in, sign-up
+  and reset screens show again on every failed try (`reshowFieldErrors`, `scrollToFirstError`).
+- Sign-in limit today (`auth/handler.go` Login): 20 tries a minute per internet address (nginx sends
+  the real address, `middleware.RealIP`), right and wrong tries alike; after that "wait a minute"
+  until the minute ends. While Redis is down the count goes on in the server's memory. There is no
+  limit per account: someone changing internet address can keep guessing one account. People on one
+  connection (a home, an office, a mobile carrier's shared address) share the 20. If Cloudflare is
+  put in front later, the real address must be read from it or everyone shares one count.
 - Every list page opens on "الكل" and follows the shared pattern: toolbar, filters card, tabs with
   live counters, smart table with accordions, floating action bar, pagination. Edit opens the create
   page at `/<module>/<id>/edit`.
@@ -197,6 +214,24 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   state in `use-product-form.ts`, validation in `product-draft.ts`, one file per step.
 - Categories: shown or hidden, store link, products count, image. Renaming moves products to the new
   name; deleting moves them to "بدون تصنيف".
+- Stock rules on the server (checked against the code 2026-12-01; `catalog/stock_tx.go`,
+  `orders/engine_delivery.go`, `orders/edit.go`, `orders/external.go`, `damaged/damaged.go`): stock is
+  kept per variant and changes only inside the order's own save, with the variant row locked so two
+  orders never take the same last piece. A store checkout refuses a quantity above the stock at that
+  moment but holds nothing; a new order holds nothing either. Confirming holds the pieces (a merchant
+  may confirm knowingly without stock, then nothing is held); starting to process holds them if they
+  were not held and refuses when stock is short. Cancelling or deleting an order that holds pieces
+  gives them back; editing the products of a holding order gives the old pieces back and holds the new
+  ones. Pieces come back from a refusal or a return only when inspected as good; damaged ones go to the
+  damaged goods page, and a piece damaged in the warehouse leaves the stock. A lost shipment returns
+  nothing. An exchange holds the replacement pieces. A product is deleted outright (its old orders keep
+  the name). Every change goes to the stock log.
+- Known gaps in stock (2026-12-01, not fixed): "low stock" has two numbers: the products list and the
+  store badge use a fixed 5 (`LOW_STOCK_LIMIT`, `catalog.LowStockLimit`), the bell uses the store
+  setting (3 by default). An order line whose product is not in the catalog any more (or never was,
+  for example a typed or imported name) passes the stock check and holds nothing, without a warning.
+  Two customers may both order the last piece from the store; the second one is stopped only at
+  confirmation.
 - Customer tiers kept on the row (2026-11-30, migration 0047, plan phase 4): `customers.tier` holds
   customer_rating's answer, refreshed by triggers (an order's status, number or date, a customer
   saved or blocked, the store's rating settings) and by the worker once a day
@@ -549,4 +584,13 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
 - Feature ideas proposed to the owner (2026-11-28, not decided): cross-store customer rating (with a
   legal privacy review), real profit report, courier app, automatic voice-call confirmation, customer
   wallet, staff targets, koko marketplace and dropshipping between stores.
+- Sign-in protection per account (agreed with the owner 2026-12-01, postponed by the owner): count
+  only wrong passwords, per account and internet address together, so only the guesser is locked;
+  when wrong tries on one account come from many addresses, ask for an email code with the password
+  instead of locking the account; "forgot password" always works and clears any lock. The owner must
+  never be locked out of the store.
+- Cloudflare in front of the server (the owner plans it, 2026-12-01; not started): nginx must then
+  take the visitor's address from Cloudflare (`set_real_ip_from` with Cloudflare's address ranges and
+  `real_ip_header CF-Connecting-IP` in `deploy/server-setup.sh`), or every sign-in limit and the
+  nginx request limits count all visitors as one and lock everyone out together.
 - Moving WhatsApp to the official Cloud API (owner's choice, later).
