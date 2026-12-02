@@ -76,11 +76,13 @@ func (h *LogHandler) List(w http.ResponseWriter, r *http.Request) {
 		if n, ok := counts[tab]; ok {
 			total = n
 		}
+		// One sweep can queue many rows in one transaction, all with the same created_at: the id
+		// breaks the tie so a page never repeats or loses rows between loads.
 		rows, err := tx.Query(r.Context(), `SELECT m.id::text, m.kind, m.status, m.phone, m.text, m.error,
 				COALESCE(o.id::text, ''), COALESCE(o.order_number, ''), COALESCE(o.customer_name, ''), m.created_at, m.done_at
 			FROM whatsapp_outbox m LEFT JOIN orders o ON o.id = m.order_id
 			WHERE m.tenant_id = $1`+statusWhere(tab)+`
-			ORDER BY m.created_at DESC LIMIT $2 OFFSET $3`, tid, LogPageSize, (page-1)*LogPageSize)
+			ORDER BY m.created_at DESC, m.id DESC LIMIT $2 OFFSET $3`, tid, LogPageSize, (page-1)*LogPageSize)
 		if err != nil {
 			return err
 		}

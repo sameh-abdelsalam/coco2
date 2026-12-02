@@ -110,6 +110,35 @@ func TestComputeMoney(t *testing.T) {
 	if m.Difference != -10000 || m.Paid != 10000 || m.Balance != 8000 || m.ExchangeDue != 0 || m.MoneyStatus != "refund_pending" {
 		t.Fatalf("cheaper exchange: %+v", m)
 	}
+	// A cheaper piece with a share above the difference: the replacement order collects the share
+	// less the difference (its total less the returned pieces' credit), the price difference once.
+	in.Apps = []integrations.Integration{{ID: "own", Kind: "shipping", Name: "مناديب المتجر", Installed: true, Enabled: true,
+		Settings: integrations.IntegrationSettings{Rates: map[string]integrations.GovernorateRate{"القاهرة": {Ships: true,
+			ShippingPrices: integrations.ShippingPrices{Price: amount(30000), ExchangePrice: amount(30000)}}},
+			Policies: &integrations.ShippingPolicies{Exchange: integrations.CostPolicy{Rule: "customer_half"}}}}}
+	in.Replacements = []orders.ReplacementItem{{Name: "حزام", Quantity: 1, UnitPrice: 27000}}
+	m = computeMoney(in)
+	if m.Difference != -1000 || m.CustomerShare != 15000 || m.ExchangeDue != 14000 || m.Paid != 1000 || m.Balance != -14000 || m.MoneyStatus != "none" {
+		t.Fatalf("cheaper exchange with a share: %+v", m)
+	}
+
+	// A typed cost keeps the policy's rule: the customer's part follows the cost the merchant
+	// typed, never the carrier's suggested price (before, the share stayed at the suggestion, so
+	// the customer could pay more than the trip costs).
+	in = base
+	in.Type = "refusal"
+	in.Choices = MoneyChoices{ShippingCost: amount(3000)}
+	if m := computeMoney(in); m.ShippingCost != 3000 || m.CustomerShare != 3000 || m.Payer != "customer" {
+		t.Fatalf("typed cost keeps the policy: %+v", m)
+	}
+	// A fixed policy above the cost: the customer never pays more than the trip itself.
+	in.Type = "exchange"
+	in.Apps = couriers(nil)
+	in.Apps[0].Settings.Policies.Exchange = integrations.CostPolicy{Rule: "customer_fixed", FixedAmount: 2000}
+	in.Choices = MoneyChoices{ShippingCost: amount(1500)}
+	if m := computeMoney(in); m.CustomerShare != 1500 || m.Payer != "customer" {
+		t.Fatalf("fixed share above the cost: %+v", m)
+	}
 
 	// No shipping method serves the governorate: no suggested cost.
 	in = base
@@ -128,12 +157,52 @@ func TestReturnTripPricedByTheOrdersCarrier(t *testing.T) {
 		Settings: integrations.IntegrationSettings{Rates: map[string]integrations.GovernorateRate{"القاهرة": {Ships: false,
 			ShippingPrices: integrations.ShippingPrices{ReturnPrice: amount(7000)}}}}})
 	in := moneyInput{Type: "return", FaultBy: "customer", Governorate: "القاهرة", Apps: apps}
-	if cost, _, name := suggestShipping(in); cost != 4500 || name != "مناديب المتجر" {
+	if cost, _, name, _ := suggestShipping(in); cost != 4500 || name != "مناديب المتجر" {
 		t.Fatalf("no carrier: %v %s", cost, name)
 	}
 	in.Carrier = "co_b"
 	// The company stopped serving Cairo, but it carried this order: its own price, not the couriers'.
-	if cost, _, name := suggestShipping(in); cost != 7000 || name != "شركة ب" {
+	if cost, _, name, _ := suggestShipping(in); cost != 7000 || name != "شركة ب" {
 		t.Fatalf("carrier b: %v %s", cost, name)
+	}
+}
+
+// The pieces' money must fit, and an exchange's replacements pair one to one with them.
+func TestPiecesError(t *testing.T) {
+	good := []ReturnItem{{Name: "قميص", Quantity: 1, UnitPrice: 28000, Condition: "good"}}
+	if why := piecesError("return", good, nil); why != "" {
+		t.Fatalf("good pieces: %q", why)
+	}
+	if why := piecesError("return", []ReturnItem{{Quantity: 1, UnitPrice: -1}}, nil); why == "" {
+		t.Fatal("a negative price must be refused")
+	}
+	if why := piecesError("return", []ReturnItem{{Quantity: 2, UnitPrice: 9e18}}, nil); why == "" {
+		t.Fatal("a wrapped value must be refused")
+	}
+	repl := []orders.ReplacementItem{{Name: "بنطلون", Quantity: 1, UnitPrice: 40000}}
+	if why := piecesError("exchange", good, repl); why != "" {
+		t.Fatalf("paired replacements: %q", why)
+	}
+	if why := piecesError("exchange", good, []orders.ReplacementItem{{Quantity: 0, UnitPrice: 100}}); why == "" {
+		t.Fatal("a replacement without quantity must be refused")
+	}
+	if why := piecesError("exchange", good, append(repl, orders.ReplacementItem{Quantity: 1, UnitPrice: 100})); why != "اختر القطعة البديلة لكل قطعة." {
+		t.Fatalf("unpaired replacements: %q", why)
+	}
+	if why := piecesError("exchange", good, []orders.ReplacementItem{{Quantity: 4e15, UnitPrice: 9e18}}); why == "" {
+		t.Fatal("a wrapped replacement value must be refused")
+	}
+}
+
+// The inspection list replaces the case's pieces, so it is checked like the register window's.
+func TestReceiveError(t *testing.T) {
+	if why := receiveError([]ReturnItem{{Quantity: 1, Condition: "good"}}); why != "" {
+		t.Fatalf("good list: %q", why)
+	}
+	if why := receiveError([]ReturnItem{{Quantity: 0, Condition: "good"}}); why == "" {
+		t.Fatal("a quantity below one must be refused")
+	}
+	if why := receiveError([]ReturnItem{{Quantity: 1, Condition: "lost"}}); why == "" {
+		t.Fatal("an unknown condition must be refused")
 	}
 }

@@ -164,8 +164,10 @@ func (h *Handler) statement(w http.ResponseWriter, r *http.Request) {
 			orderOf[o.TrackingNumber] = o.OrderID
 		}
 		for _, m := range matched {
-			// The remittance reaches the collections page and the order's money record too (A51);
-			// it also settles the receivable, so the update below finds it settled already.
+			// The remittance also reaches the collections page and the order's money record
+			// (A51); RemitOrderTx leaves an order with no open line to itself. The receivable
+			// is settled by the update below, which a re-imported line never reaches: the open
+			// list above no longer holds a settled receivable.
 			if h.remit != nil && orderOf[m.TrackingNumber] != "" && m.Remitted+m.Fees > 0 {
 				c, _ := auth.ClaimsFromContext(r.Context())
 				if err := h.remit(r.Context(), tx, tid, orderOf[m.TrackingNumber], m.Remitted, m.Fees, m.Ref, c.Name); err != nil {

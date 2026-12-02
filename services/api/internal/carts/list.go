@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"koko/services/api/internal/customers"
 )
 
 // Listing abandoned carts page by page (owner, 2026-11-29: big lists on the server), with the
@@ -63,10 +65,12 @@ func (p ListParams) periodWhere() (string, []any) {
 		add("created_at < $%d", p.To)
 	}
 	if p.Search != "" {
-		args = append(args, "%"+strings.NewReplacer(`\`, `\`, `%`, `\%`, `_`, `\_`).Replace(strings.ToLower(p.Search))+"%")
+		args = append(args, "%"+escapeLike(strings.ToLower(p.Search))+"%")
 		n := len(args)
 		cond := fmt.Sprintf("lower(number) LIKE $%[1]d OR lower(customer_name) LIKE $%[1]d", n)
-		if digits := onlyDigits(p.Search); digits != "" {
+		// Carts keep normalized phones, so the phone condition takes the search's digits the way
+		// every phone path does, Arabic-Indic ones included (customers.NormalizePhone).
+		if digits := customers.NormalizePhone(p.Search); digits != "" {
 			args = append(args, "%"+digits+"%")
 			cond += fmt.Sprintf(" OR phone LIKE $%d", len(args))
 		}
@@ -94,14 +98,9 @@ func (p ListParams) orderSQL() string {
 	return "last_activity DESC, id"
 }
 
-func onlyDigits(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		if r >= '0' && r <= '9' {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
+// escapeLike escapes a LIKE pattern's specials, backslash first, so the search text matches itself.
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
 
 func atoiOr(s string, def int) int {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -294,5 +295,129 @@ func TestListPage(t *testing.T) {
 	}
 	if cases, err := f.cases.ForOrder(f.ctx, f.tid, returned.ID); err != nil || len(cases) != 1 {
 		t.Fatalf("cases of one order: %d %v", len(cases), err)
+	}
+}
+
+// Money a settle step closed stays closed when the pieces arrive: receiving them never reopens a
+// waived or carried amount (receive kept only refunded and collected before).
+func TestSettledMoneyStaysWhenPiecesArrive(t *testing.T) {
+	f := setup(t)
+	o := f.shipped()
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "refusal", OrderID: o.ID, Items: shirts(2, "good"),
+		FaultBy: "customer", Status: "in_transit"}, Money: MoneyChoices{ShippingCost: amount(4500), Payer: "customer"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.MoneyStatus != "collect_pending" {
+		t.Fatalf("refusal: %s", c.MoneyStatus)
+	}
+	c, err = f.cases.Settle(f.ctx, f.tid, c.ID, SettleRequest{Mode: "waive"}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err = f.cases.Receive(f.ctx, f.tid, c.ID, ReceiveRequest{}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.MoneyStatus != "waived" || !c.Received {
+		t.Fatalf("receive reopened the waived amount: %s received %v", c.MoneyStatus, c.Received)
+	}
+}
+
+// A case registered with its pieces already here receives them now, whatever the request's
+// received flag says: the flag is the server's, and a status of received with nothing moved
+// would be a record that lies about the stock.
+func TestRegisterReceivesPiecesMarkedHere(t *testing.T) {
+	f := setup(t)
+	o := f.shipped()
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "refusal", OrderID: o.ID, Items: shirts(2, "good"),
+		FaultBy: "customer", Status: "received", Received: true}, Money: MoneyChoices{ShippingCost: amount(4500), Payer: "customer"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := f.orders.Get(f.ctx, f.tid, o.ID)
+	if !c.Received || f.stock("قميص") != 5 || got.StockHeld {
+		t.Fatalf("pieces marked here must move now: received %v stock %d held %v", c.Received, f.stock("قميص"), got.StockHeld)
+	}
+}
+
+// The case's day and the damaged record's day are the store's Cairo day: between midnight and
+// two in the morning Cairo the UTC day is still yesterday's.
+func TestDaysAreCairoDays(t *testing.T) {
+	f := setup(t)
+	o := f.shipped()
+	f.step(o.ID, "deliver", orders.ActionInput{})
+	// 22:30 UTC is already the next day in Cairo.
+	f.cases.now = func() time.Time { return time.Date(2026, 12, 1, 22, 30, 0, 0, time.UTC) }
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(1, "customer_damaged"),
+		FaultBy: "customer", Status: "received"}, Money: MoneyChoices{Payer: "customer"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Date != "2026-12-02" {
+		t.Fatalf("case date: %s", c.Date)
+	}
+	var day string
+	err = db.WithTenantTx(f.ctx, f.cases.pool, f.tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(f.ctx, `SELECT item_date::text FROM damaged_items WHERE tenant_id = $1 AND return_id = koko_uuid($2)`, f.tid, c.ID).Scan(&day)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if day != "2026-12-02" {
+		t.Fatalf("damaged day: %s", day)
+	}
+}
+
+// The type is the case's identity: an edit never flips a return into a refusal, which would
+// un-count its pieces and let them be returned again.
+func TestUpdateKeepsTheCaseType(t *testing.T) {
+	f := setup(t)
+	o := f.shipped()
+	f.step(o.ID, "deliver", orders.ActionInput{})
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(1, "good"),
+		FaultBy: "customer", Status: "awaiting"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := f.cases.Update(f.ctx, f.tid, c.ID, ReturnCase{Type: "refusal", Items: shirts(1, "good"),
+		FaultBy: "customer", Status: "awaiting"}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Type != "return" {
+		t.Fatalf("the type must stay: %s", saved.Type)
+	}
+	// The order holds 2 pieces and 1 is already on the case: 2 more would be 3, one too many.
+	_, err = f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(2, "good"),
+		FaultBy: "customer", Status: "awaiting"}}, owner)
+	var ve *ValidationError
+	if !errors.As(err, &ve) || ve.Fields["items"] == "" {
+		t.Fatalf("the pieces must not be returned twice: %v", err)
+	}
+}
+
+// The inspection list is checked like the register window's, and a typed surcharge is never
+// negative (a negative one would raise what the store owes the customer).
+func TestReceiveGuardsTheInspectionWindow(t *testing.T) {
+	f := setup(t)
+	o := f.shipped()
+	f.step(o.ID, "deliver", orders.ActionInput{})
+	c, err := f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(1, "good"),
+		FaultBy: "customer", Status: "in_transit"}, Money: MoneyChoices{Payer: "customer"}}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.cases.Receive(f.ctx, f.tid, c.ID, ReceiveRequest{Items: shirts(0, "good")}, owner)
+	var ve *ValidationError
+	if !errors.As(err, &ve) || ve.Fields["items"] == "" {
+		t.Fatalf("a quantity below one must be refused: %v", err)
+	}
+	c, err = f.cases.Receive(f.ctx, f.tid, c.ID, ReceiveRequest{Items: shirts(1, "customer_damaged"), Surcharge: -5000}, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Surcharge != 0 {
+		t.Fatalf("a negative surcharge must be refused: %v", c.Surcharge)
 	}
 }

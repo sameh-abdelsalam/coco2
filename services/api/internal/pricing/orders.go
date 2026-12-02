@@ -125,9 +125,10 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 	}
 
 	// Cash on delivery, or the wallet the transfer goes to.
+	in.COD = activeApp(apps, "payment", CODMethod)
 	q.PaymentChannel = "كاش"
-	if cod := activeApp(apps, "payment", CODMethod); cod != nil {
-		q.PaymentChannel = cod.Name
+	if in.COD != nil {
+		q.PaymentChannel = in.COD.Name
 	}
 	if req.PaymentPlan == "wallet" || req.PaymentPlan == "deposit" {
 		method := ""
@@ -147,7 +148,6 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 		fee := req.ShippingFee
 		in.ShippingOverride = &fee
 	}
-	in.COD = activeApp(apps, "payment", CODMethod)
 	if req.PaymentPlan == "deposit" {
 		in.DepositOverride = req.DepositAmount
 	}

@@ -36,13 +36,23 @@ func NewPGStore(pool *pgxpool.Pool, orders OrderRemitter) *PGStore {
 }
 
 // Remit records a handover the merchant typed in the remittance window: only money already
-// collected (held), all from one company or courier, and never more than was collected.
+// collected (held), all from one company or courier, and never more than was collected. A line
+// named twice is remitted once, so the same money can never be written twice on an order.
 func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrived, fees money.Piasters, ref string, actor orders.Actor) error {
 	if arrived <= 0 || fees < 0 {
 		return &RemitError{Message: "اكتب المبلغ الذي وصلك، والرسوم لا تكون أقل من صفر."}
 	}
+	seen := make(map[string]struct{}, len(ids))
+	unique := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		unique = append(unique, id)
+	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return s.remitTx(ctx, tx, tid, ids, arrived, fees, ref, actor, true)
+		return s.remitTx(ctx, tx, tid, unique, arrived, fees, ref, actor, true)
 	})
 }
 

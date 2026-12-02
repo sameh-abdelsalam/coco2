@@ -11,9 +11,9 @@ import (
 	"koko/services/api/internal/platform/money"
 )
 
-// Stock changes inside the caller's tenant transaction, with the same matching rules as
-// FindVariant: the product by name, then the variant by name, else its first variant. Each
-// variant row is locked (FOR UPDATE), so two orders can never take the same last piece.
+// Stock changes inside the caller's tenant transaction. The match: the product by name, then the
+// variant by name, else the product's first variant. Each variant row is locked (FOR UPDATE), so
+// two orders can never take the same last piece.
 
 func lockVariant(ctx context.Context, tx pgx.Tx, tid uuid.UUID, it StockItem) (id string, stock int, ok bool, err error) {
 	if it.VariantID != "" {
@@ -56,12 +56,12 @@ func ShortagesInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockI
 	return short, nil
 }
 
-// HoldInTx takes the pieces out of stock (never below zero), same as HoldStock.
+// HoldInTx takes the pieces out of stock (never below zero).
 func HoldInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem, ref ...StockRef) error {
 	return moveStock(ctx, tx, tid, items, -1, refOr(ref, ReasonOrder))
 }
 
-// ReleaseInTx puts the pieces back in stock, same as ReleaseStock.
+// ReleaseInTx puts the pieces back in stock.
 func ReleaseInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem, ref ...StockRef) error {
 	return moveStock(ctx, tx, tid, items, 1, refOr(ref, ReasonRelease))
 }
@@ -99,8 +99,8 @@ func moveStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem,
 	return nil
 }
 
-// UnitCostInTx is the purchase cost of one piece, same rule as UnitCostOf: the cost price the
-// merchant set; zero (unknown) when none is set or the product is not in the catalog.
+// UnitCostInTx is the purchase cost of one piece: the cost price the merchant set; zero
+// (unknown) when none is set or the product is not in the catalog.
 func UnitCostInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, name, variant string) (money.Piasters, error) {
 	var cost *int64
 	err := tx.QueryRow(ctx, `SELECT v.cost_price_piasters FROM product_variants v

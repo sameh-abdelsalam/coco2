@@ -157,6 +157,30 @@ func TestMatchStatementAndCSV(t *testing.T) {
 	var _ money.Piasters = matched[0].Remitted
 }
 
+// A receivable stored with surrounding whitespace must be settled once: the second line carrying
+// its number goes to the unknown list instead of matching the same receivable again.
+func TestMatchStatementSettlesOnce(t *testing.T) {
+	open := []Receivable{{TrackingNumber: " T-1 ", Expected: 100000}}
+	lines := []StatementLine{{TrackingNumber: "T-1", Amount: 100000}, {TrackingNumber: "T-1", Amount: 90000}}
+	matched, unknown := MatchStatement(open, lines)
+	if len(matched) != 1 || matched[0].TrackingNumber != " T-1 " || matched[0].Status != "remitted" {
+		t.Fatalf("matched = %+v", matched)
+	}
+	if len(unknown) != 1 || unknown[0].Amount != 90000 {
+		t.Fatalf("the second line must be unknown: %+v", unknown)
+	}
+}
+
+// An amount whose piasters do not fit int64 must be refused, not wrapped into corrupt money.
+func TestParseStatementCSVRefusesAbsurdAmounts(t *testing.T) {
+	if _, err := ParseStatementCSV(strings.NewReader("tracking,amount\nT-1,99999999999999999999999\n")); err == nil {
+		t.Fatal("an absurd amount must be refused")
+	}
+	if _, err := ParseStatementCSV(strings.NewReader("tracking,amount,fees\nT-1,100,\n")); err != nil {
+		t.Fatalf("a normal row must pass: %v", err)
+	}
+}
+
 // pushStub is a stub company that parses pushes.
 type pushStub struct{ *stub }
 

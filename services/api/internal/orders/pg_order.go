@@ -2,10 +2,12 @@ package orders
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"koko/services/api/internal/catalog"
 )
 
@@ -220,12 +222,18 @@ func replaceItems(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string,
 	return nil
 }
 
-// appendLedger adds money lines; a line without a valid time gets now.
+// appendLedger adds money lines; a line without a valid time gets now. A line the database's
+// unique index refuses (one transfer reference on one order of a store, migration 0051) becomes
+// the refusal the checks already give, so a race past them answers like the checked case.
 func appendLedger(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, entries []MoneyEntry, now time.Time) error {
 	for _, e := range entries {
 		if _, err := tx.Exec(ctx, `INSERT INTO order_money_ledger (tenant_id, order_id, at, kind, amount_piasters,
 			fee_piasters, channel, reference, actor_by, note) VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10)`,
 			tid, orderID, timeOr(e.At, now), e.Kind, e.Amount, e.Fee, e.Channel, e.Reference, e.By, e.Note); err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "uq_ledger_transfer_reference" {
+				return errTransferRefUsed
+			}
 			return err
 		}
 	}

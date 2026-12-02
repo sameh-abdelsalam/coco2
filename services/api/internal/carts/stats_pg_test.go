@@ -63,4 +63,8 @@ func TestStats(t *testing.T) {
 	if p := list(url.Values{"search": {"0102222"}}); p.Total != 1 || len(p.Carts) != 1 || p.Carts[0].Phone != "01022222222" {
 		t.Errorf("search by phone: total %d, rows %d", p.Total, len(p.Carts))
 	}
+	// A phone typed with Arabic-Indic digits finds the cart, like every phone path.
+	if p := list(url.Values{"search": {"٠١٠٢٢٢٢"}}); p.Total != 1 || len(p.Carts) != 1 {
+		t.Errorf("search by Arabic-digit phone: total %d, rows %d", p.Total, len(p.Carts))
+	}
 }

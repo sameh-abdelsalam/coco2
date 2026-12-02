@@ -83,6 +83,12 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 		if err != nil {
 			return err
 		}
+		type unparsableEvent struct {
+			id       uuid.UUID
+			attempts int
+			reason   string
+		}
+		var unparsable []unparsableEvent
 		for rows.Next() {
 			var q queued
 			var raw []byte
@@ -90,13 +96,24 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 				rows.Close()
 				return err
 			}
-			if json.Unmarshal(raw, &q.ev) == nil {
-				due = append(due, q)
+			if err := json.Unmarshal(raw, &q.ev); err != nil {
+				unparsable = append(unparsable, unparsableEvent{q.id, q.attempts,
+					failMsg(fmt.Errorf("لا يمكن قراءة بيانات الحدث: %w", err))})
+				continue
 			}
+			due = append(due, q)
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {
 			return err
+		}
+		for _, f := range unparsable {
+			// A payload this code can no longer parse can never send; fail it with the reason
+			// instead of skipping it into a silent re-claim every run.
+			if _, err := tx.Exec(ctx, `UPDATE ad_events SET status = 'failed', attempts = $3, error = $4
+				WHERE tenant_id = $1 AND id = $2`, tid, f.id, f.attempts+1, f.reason); err != nil {
+				return err
+			}
 		}
 		for _, q := range due {
 			if _, err := tx.Exec(ctx, `UPDATE ad_events SET next_at = $3 WHERE tenant_id = $1 AND id = $2`, tid, q.id, now.Add(5*time.Minute)); err != nil {
@@ -123,6 +140,15 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 	return nil
 }
 
+// failMsg is the reason saved on an event, capped so one long platform answer cannot fill the log.
+func failMsg(err error) string {
+	msg := err.Error()
+	if r := []rune(msg); len(r) > 500 {
+		return string(r[:500])
+	}
+	return msg
+}
+
 // record saves the answer: sent, retried later with a growing wait, or failed with the reason.
 func (w *Worker) record(ctx context.Context, tid uuid.UUID, q queued, sendErr error, now time.Time) error {
 	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
@@ -132,10 +158,7 @@ func (w *Worker) record(ctx context.Context, tid uuid.UUID, q queued, sendErr er
 		}
 		var perm *PermanentError
 		attempts := q.attempts + 1
-		msg := sendErr.Error()
-		if len([]rune(msg)) > 500 {
-			msg = string([]rune(msg)[:500])
-		}
+		msg := failMsg(sendErr)
 		if errors.As(sendErr, &perm) || attempts >= MaxAttempts {
 			_, err := tx.Exec(ctx, `UPDATE ad_events SET status = 'failed', attempts = $3, error = $4 WHERE tenant_id = $1 AND id = $2`, tid, q.id, attempts, msg)
 			return err

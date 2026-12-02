@@ -5,6 +5,7 @@ import (
 	"crypto"
 	"crypto/x509"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -122,7 +123,8 @@ type result struct {
 	ExpiresAt time.Time
 }
 
-// saveResult writes a check's result, unless the merchant changed or removed the domain meanwhile.
+// saveResult writes a check's result, unless the merchant changed or removed the domain (or its
+// www option, which the result and its certificate were computed without) meanwhile.
 func (s *Store) saveResult(ctx context.Context, d row, res result) error {
 	if res.CertPEM != nil {
 		sealed, err := s.seal.seal(d.Domain, res.KeyPEM)
@@ -131,20 +133,20 @@ func (s *Store) saveResult(ctx context.Context, d row, res result) error {
 		}
 		_, err = s.pool.Exec(ctx, `UPDATE store_domains SET status = $3, message = $4, attempts = $5, next_check_at = $6,
 			checked_at = NOW(), cert_pem = $7, key_sealed = $8, cert_expires_at = $9, updated_at = NOW()
-			WHERE tenant_id = $1 AND domain = $2`, d.TenantID, d.Domain, res.Status, res.Message, res.Attempts, res.Next,
-			string(res.CertPEM), sealed, res.ExpiresAt)
+			WHERE tenant_id = $1 AND domain = $2 AND with_www = $10`, d.TenantID, d.Domain, res.Status, res.Message,
+			res.Attempts, res.Next, string(res.CertPEM), sealed, res.ExpiresAt, d.WithWWW)
 		return err
 	}
 	_, err := s.pool.Exec(ctx, `UPDATE store_domains SET status = $3, message = $4, attempts = $5, next_check_at = $6,
-		checked_at = NOW(), updated_at = NOW() WHERE tenant_id = $1 AND domain = $2`,
-		d.TenantID, d.Domain, res.Status, res.Message, res.Attempts, res.Next)
+		checked_at = NOW(), updated_at = NOW() WHERE tenant_id = $1 AND domain = $2 AND with_www = $7`,
+		d.TenantID, d.Domain, res.Status, res.Message, res.Attempts, res.Next, d.WithWWW)
 	return err
 }
 
 // markIssuing shows "issuing" while the certificate is being made.
 func (s *Store) markIssuing(ctx context.Context, d row) error {
 	_, err := s.pool.Exec(ctx, `UPDATE store_domains SET status = 'issuing', message = '', updated_at = NOW()
-		WHERE tenant_id = $1 AND domain = $2 AND status <> 'active'`, d.TenantID, d.Domain)
+		WHERE tenant_id = $1 AND domain = $2 AND with_www = $3 AND status <> 'active'`, d.TenantID, d.Domain, d.WithWWW)
 	return err
 }
 
@@ -161,12 +163,20 @@ func (s *Store) withCerts(ctx context.Context, since time.Time) ([]row, error) {
 // keyPEM opens a domain's sealed private key.
 func (s *Store) keyPEM(d row) ([]byte, error) { return s.seal.open(d.Domain, d.KeySealed) }
 
-// ByHost finds the store whose active domain is this host (with or without www).
+// ByHost finds the store whose active domain is this host (with or without www). Both forms the
+// host can take are compared against the column itself, so each arm answers from the domain's
+// unique index; an OR on 'www.' || d.domain cannot use it and would read every row on each store
+// page. When the exact host and another store's www form both match, the exact one wins.
 func (s *Store) ByHost(ctx context.Context, host string) (uuid.UUID, error) {
+	bare := host
+	if rest, found := strings.CutPrefix(host, "www."); found {
+		bare = rest
+	}
 	var tid uuid.UUID
 	err := s.pool.QueryRow(ctx, `SELECT d.tenant_id FROM store_domains d JOIN tenants t ON t.id = d.tenant_id
 		WHERE d.status = 'active' AND t.status = 'active'
-		AND (d.domain = $1 OR (d.with_www AND 'www.' || d.domain = $1))`, host).Scan(&tid)
+			AND (d.domain = $1 OR (d.with_www AND d.domain = $2))
+		ORDER BY d.domain = $1 DESC LIMIT 1`, host, bare).Scan(&tid)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrNotFound
 	}

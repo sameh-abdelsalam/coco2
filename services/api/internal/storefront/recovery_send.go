@@ -105,10 +105,13 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, st
 			cond += " AND " + prevCol + " IS NOT NULL"
 		}
 		prevCol = col
+		// Due carts: idle past this message's delay, and within SendWindow — a cart idle exactly
+		// SendWindow is still due (the longest delay Validate allows is SendWindow itself), one
+		// idle longer gets nothing.
 		rows, err := tx.Query(ctx, `SELECT a.id, a.customer_name, a.phone, c.recovery_token, c.items
 			FROM abandoned_carts a JOIN storefront_carts c ON c.tenant_id = a.tenant_id AND c.id = a.cart_id
 			WHERE a.tenant_id = $1 AND a.status = 'abandoned' AND `+cond+`
-			  AND a.last_activity <= $2 AND a.last_activity > $3
+			  AND a.last_activity <= $2 AND a.last_activity >= $3
 			ORDER BY a.last_activity FOR UPDATE OF a SKIP LOCKED`,
 			tid, now.Add(-time.Duration(msg.DelayMinutes)*time.Minute), now.Add(-SendWindow))
 		if err != nil {
@@ -142,6 +145,13 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, st
 		tpl := strings.TrimSpace(msg.Text)
 		if tpl == "" {
 			tpl = defaultRecoveryTexts[i]
+		}
+		// The text promises a discount code ({coupon}); with no code that can be used today the
+		// promise would reach the customer empty (the appended line is simply left out, but a
+		// placeholder in the merchant's own sentence cannot be), so this message waits — its
+		// column stays empty — until a code works again.
+		if code == "" && strings.Contains(tpl, "{coupon}") {
+			continue
 		}
 		for _, d := range list {
 			ok, err := s.maySend(ctx, tx, tid, set, d.phone, now)

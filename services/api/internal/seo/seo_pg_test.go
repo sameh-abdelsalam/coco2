@@ -48,3 +48,30 @@ func TestStorePages(t *testing.T) {
 		t.Fatalf("pages: %v", locs)
 	}
 }
+
+// A store with more categories than the file can hold lists at most 998 of them, so the sitemap
+// stays within the protocol's 50,000 URLs (2 fixed pages + 998 categories + 49,000 products).
+func TestStorePagesCapsCategories(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "seo-"+suffix, "المالك", "seo-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pages []urlEntry
+	err = db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO categories (tenant_id, name, slug)
+			SELECT $1, 'قسم ' || g, 'cat-' || g FROM generate_series(1, 999) g`, u.TenantID); err != nil {
+			return err
+		}
+		pages, err = StorePages(ctx, tx, u.TenantID, "https://hala.com")
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pages) != 1000 {
+		t.Fatalf("pages: got %d, want 1000 (2 fixed + 998 of 999 categories)", len(pages))
+	}
+}

@@ -34,29 +34,3 @@ func TestCategoryRenameAndDeletePropagatesToProducts(t *testing.T) {
 		t.Fatalf("expected %q after category delete, got %q", Uncategorized, prods[0].Category)
 	}
 }
-
-func TestStockHoldReleaseAndShortages(t *testing.T) {
-	products := []Product{
-		{
-			Name: "حذاء جلد",
-			Variants: []ProductVariant{
-				{Name: "أسود / 42", Price: 35000, Stock: 3},
-			},
-		},
-	}
-
-	short := StockShortages(products, []StockItem{{Name: "حذاء جلد", Variant: "أسود / 42", Quantity: 5}})
-	if len(short) != 1 {
-		t.Fatalf("expected 1 shortage, got %v", short)
-	}
-
-	HoldStock(products, []StockItem{{Name: "حذاء جلد", Variant: "أسود / 42", Quantity: 2}})
-	if products[0].Variants[0].Stock != 1 {
-		t.Fatalf("expected stock 1 after hold, got %d", products[0].Variants[0].Stock)
-	}
-
-	ReleaseStock(products, []StockItem{{Name: "حذاء جلد", Variant: "أسود / 42", Quantity: 2}})
-	if products[0].Variants[0].Stock != 3 {
-		t.Fatalf("expected stock 3 after release, got %d", products[0].Variants[0].Stock)
-	}
-}

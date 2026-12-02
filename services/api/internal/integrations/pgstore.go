@@ -114,6 +114,15 @@ func (s *PGStore) Install(ctx context.Context, tid uuid.UUID, id, kind, name str
 			}
 			keepAccount(settings.Billing, stored.Settings.Billing)
 		}
+		// Installing turns the method on at once, so the one-method-per-governorate rule is
+		// refused here too, not only on a settings save: a hand-made request must not be able to
+		// enable a method over a governorate another enabled method already serves.
+		if kind == "shipping" {
+			candidate := Integration{ID: id, Kind: kind, Name: name, Installed: true, Enabled: true, Settings: settings}
+			if err := checkCoverage(ctx, tx, tid, candidate); err != nil {
+				return err
+			}
+		}
 		raw, _ := json.Marshal(settings)
 		_, err := tx.Exec(ctx,
 			`INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings, updated_at)
@@ -171,6 +180,13 @@ func (s *PGStore) UpdateSettings(ctx context.Context, tid uuid.UUID, id string, 
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
 			return err
+		}
+		// A save that omits billing keeps it while the account is open, as installing again does:
+		// an open company account (balance, amount owed, mode) is never lost to a save that did
+		// not touch it (owner, 2026-12-01).
+		if settings.Billing == nil && accountOpen(it.Settings.Billing) {
+			b := *it.Settings.Billing
+			settings.Billing = &b
 		}
 		if !modeChangeAllowed(it.Settings.Billing, settings.Billing) {
 			return ErrAccountOpen

@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -39,14 +40,21 @@ type StockRef struct {
 	By        string
 }
 
-// LowStockAt is the store's low-stock limit.
+// LowStockAt is the store's low-stock limit. A missing row or a missing value is the default 3;
+// a failed read is a real error and never silently becomes the default.
 func LowStockAt(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (int, error) {
 	var v *float64
 	err := tx.QueryRow(ctx, `SELECT (order_flow->>'lowStockAt')::numeric FROM store_settings WHERE tenant_id = $1`, tid).Scan(&v)
-	if err == pgx.ErrNoRows || v == nil {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return 3, nil
 	}
-	return int(*v), err
+	if err != nil {
+		return 0, err
+	}
+	if v == nil {
+		return 3, nil
+	}
+	return int(*v), nil
 }
 
 // logMovement records one change and warns once when the stock crosses the limit or runs out.
@@ -93,9 +101,11 @@ func warnLowStock(ctx context.Context, tx pgx.Tx, tid, productID uuid.UUID, prod
 	return nil
 }
 
-// variantStocks reads a product's variants (id to name and stock) before an edit.
+// variantStocks reads a product's variants (id to stock) for the stock log around an edit. The
+// rows are locked (FOR UPDATE): a stock move that commits while the edit runs must not be
+// overwritten in the log as "no change" — the snapshot waits for it and records the truth.
 func variantStocks(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID string) (map[string]int, error) {
-	rows, err := tx.Query(ctx, `SELECT id::text, stock FROM product_variants WHERE tenant_id = $1 AND product_id = koko_uuid($2)`, tid, productID)
+	rows, err := tx.Query(ctx, `SELECT id::text, stock FROM product_variants WHERE tenant_id = $1 AND product_id = koko_uuid($2) ORDER BY id FOR UPDATE`, tid, productID)
 	if err != nil {
 		return nil, err
 	}

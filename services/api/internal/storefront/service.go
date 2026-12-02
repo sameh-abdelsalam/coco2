@@ -7,7 +7,6 @@ package storefront
 import (
 	"context"
 	"errors"
-	"koko/services/api/internal/themes"
 	"strings"
 	"time"
 
@@ -19,6 +18,7 @@ import (
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/settings"
+	"koko/services/api/internal/themes"
 )
 
 // ErrNotFound is a product, cart or order the store asked for that does not exist (or is hidden).

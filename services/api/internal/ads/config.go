@@ -101,16 +101,20 @@ func (c Config) EventOn(name string) bool {
 	return true
 }
 
-// LoadConfig reads the store's tracking setting inside a tenant transaction.
+// LoadConfig reads the store's tracking setting inside a tenant transaction. A store that never
+// saved tracking runs on the defaults; a read that fails is an error, never silent defaults.
 func LoadConfig(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (Config, error) {
 	c := Config{PurchaseAt: "ordered", ConfirmedOrders: true, OnlinePaidOrders: true}
 	var raw []byte
 	err := tx.QueryRow(ctx, `SELECT tracking FROM store_settings WHERE tenant_id = $1`, tid).Scan(&raw)
-	if errors.Is(err, pgx.ErrNoRows) || len(raw) == 0 {
-		return c, nil
-	}
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return c, nil
+		}
 		return c, err
+	}
+	if len(raw) == 0 {
+		return c, nil
 	}
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return c, err

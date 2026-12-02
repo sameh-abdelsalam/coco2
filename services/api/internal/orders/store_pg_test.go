@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/url"
 	"strings"
 	"testing"
@@ -377,5 +378,45 @@ func TestListCustomerFiltersAndFlags(t *testing.T) {
 	one, err := s.Get(ctx, tid, pair[0].ID)
 	if err != nil || one.Flags == nil || one.Flags.Blocked == "" {
 		t.Errorf("one order should carry its flags: %+v %v", one.Flags, err)
+	}
+}
+
+// The database keeps one transfer reference on one order of a store (migration 0051): a line the
+// unique index refuses becomes the same refusal the checks give, and only transfer lines with a
+// number are held to it.
+func TestLedgerRefusesSecondTransferReference(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	a := newWalletOrder(t, s, tid, 50000)
+	b := newWalletOrder(t, s, tid, 60000)
+	now := time.Now()
+
+	// The first line is saved by hand, as if its order was confirmed before this pass.
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO order_money_ledger (tenant_id, order_id, kind, amount_piasters, channel, reference)
+			VALUES ($1, $2::uuid, 'transfer', 50000, 'instapay', 'IP-DUP')`, tid, a.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// The same number on another order is refused by the index, with the checked path's message.
+	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		if err := appendLedger(ctx, tx, tid, b.ID, []MoneyEntry{{Kind: "transfer", Amount: 50000, Channel: "instapay", Reference: "IP-DUP"}}, now); !errors.Is(err, errTransferRefUsed) {
+			return fmt.Errorf("want the used-reference refusal, got %v", err)
+		}
+		return errTransferRefUsed // the transaction is aborted; rolling back is the only end
+	})
+	if !errors.Is(err, errTransferRefUsed) {
+		t.Fatalf("want the used-reference refusal, got %v", err)
+	}
+
+	// A refund line may carry the same number: the index holds transfers only.
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return appendLedger(ctx, tx, tid, b.ID, []MoneyEntry{{Kind: "refund", Amount: 1000, Reference: "IP-DUP"}}, now)
+	}); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -205,3 +205,46 @@ func hasHistoryText(o OrderView, part string) bool {
 	}
 	return false
 }
+
+// A number that already confirmed an order (typed on the create page here, or by a manual confirm
+// before the message arrived) never confirms a second order when the same receipt is read later
+// (migration 0051): the receipt stays unused and the waiting order is left to its deadline.
+func TestMatchSkipsReferenceAlreadyUsed(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+
+	req := CreateRequest{
+		CustomerName: "هالة", CustomerPhone: "01512345678", CustomerGovernorate: "الإسكندرية", CustomerAddress: "سموحة",
+		Items: []OrderItem{{Name: "ساعة", Quantity: 1, UnitPrice: 50000}}, Total: 50000, Carrier: "bosta", PaymentPlan: "wallet",
+	}
+	req.Transfer = &TransferInput{Channel: "instapay", Arrived: true, Reference: "IP-100"}
+	if _, err := s.Create(ctx, tid, req, "المالك"); err != nil {
+		t.Fatal(err)
+	}
+
+	b := newWalletOrder(t, s, tid, 50000)
+	if _, err := s.SubmitTransferReference(ctx, tid, b.ID, "IP-100", ""); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 50000, Reference: "IP-100"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.OrderID != nil {
+		t.Fatalf("the receipt must stay unused, got order %s", *got.OrderID)
+	}
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if o, _ := s.Get(ctx, tid, b.ID); o.Transfer.State != "checking" {
+		t.Fatalf("a used reference must not confirm a second order: %s", o.Transfer.State)
+	}
+	list, _ := s.ListIncomingTransfers(ctx, tid)
+	for _, m := range list {
+		if m.Reference == "IP-100" && m.OrderID != nil {
+			t.Fatal("the receipt must stay unused")
+		}
+	}
+}

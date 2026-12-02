@@ -102,6 +102,7 @@ func atoiOr(s string, def int) int {
 	return def
 }
 
+// escapeLike escapes a LIKE pattern's specials, backslash first, so the search text matches itself.
 func escapeLike(s string) string {
-	return strings.NewReplacer(`\`, `\`, `%`, `\%`, `_`, `\_`).Replace(s)
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }

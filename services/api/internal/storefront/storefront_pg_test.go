@@ -136,3 +136,47 @@ func TestCartToOrder(t *testing.T) {
 		t.Fatalf("saved order: channel %q carrier %q %v", channel, carrier, err)
 	}
 }
+
+// A rejected create leaves no cart row: the insert and the patch are one transaction, so an
+// invalid patch (too many lines, a quantity out of range) rolls the new cart back.
+func TestCreateCartRejectedLeavesNoRow(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "sf3-"+suffix, "المالك", "sf3-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool))
+	count := func() int {
+		var n int
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT COUNT(*) FROM storefront_carts WHERE tenant_id = $1`, tid).Scan(&n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	tooMany := make([]CartItem, maxCartLines+1)
+	for i := range tooMany {
+		tooMany[i] = CartItem{ProductID: "p", Quantity: 1}
+	}
+	if _, err := svc.CreateCart(ctx, tid, CartPatch{Items: &tooMany}); !errors.Is(err, ErrInvalidCart) {
+		t.Fatalf("too many lines: %v", err)
+	}
+	overQty := []CartItem{{ProductID: "p", Quantity: maxLineQuantity + 1}}
+	if _, err := svc.CreateCart(ctx, tid, CartPatch{Items: &overQty}); !errors.Is(err, ErrInvalidCart) {
+		t.Fatalf("quantity out of range: %v", err)
+	}
+	if n := count(); n != 0 {
+		t.Fatalf("rejected creates left %d cart row(s)", n)
+	}
+	cart, err := svc.CreateCart(ctx, tid, CartPatch{})
+	if err != nil || cart.ID == "" {
+		t.Fatalf("valid create: %+v %v", cart, err)
+	}
+	if n := count(); n != 1 {
+		t.Fatalf("cart rows = %d, want 1", n)
+	}
+}

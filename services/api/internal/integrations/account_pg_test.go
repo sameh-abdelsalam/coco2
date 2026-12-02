@@ -195,6 +195,19 @@ func TestCompaniesOneMethodPerGovernorate(t *testing.T) {
 	if _, err := s.DeleteCompany(ctx, tid, "own_couriers"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("couriers are not a company: %v", err)
 	}
+	// A hand-made install cannot bypass the one-method-per-governorate rule: a shipping install
+	// that would serve a governorate an enabled method already serves is refused like a settings
+	// save, and installing an existing id with the other kind is not found.
+	_, err = s.Install(ctx, tid, "co_x", "shipping", "ثاني", IntegrationSettings{Rates: rates("الجيزة")})
+	if !errors.As(err, &cov) || len(cov.Taken) != 1 || cov.Taken["الجيزة"] != "سريع للشحن" {
+		t.Fatalf("install overlap not refused: %v", err)
+	}
+	if _, err := s.Install(ctx, tid, "co_x", "shipping", "ثاني", IntegrationSettings{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Install(ctx, tid, "co_x", "payment", "ثاني", IntegrationSettings{}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("install with the other kind: %v", err)
+	}
 }
 
 // A company account holding money is never lost (owner, 2026-12-01): its payment mode cannot change,
@@ -231,6 +244,14 @@ func TestOpenAccountIsKept(t *testing.T) {
 	got, err := s.Get(ctx, tid, co.ID)
 	if err != nil || !got.Installed || got.Settings.Billing == nil || got.Settings.Billing.Balance != 50000 {
 		t.Fatalf("a refused uninstall changed the company: %+v %v", got, err)
+	}
+	// A settings save that omits billing keeps the open account too.
+	if _, err := s.UpdateSettings(ctx, tid, co.ID, true, IntegrationSettings{CompanyName: "شركة الشحن"}); err != nil {
+		t.Fatal(err)
+	}
+	got, err = s.Get(ctx, tid, co.ID)
+	if err != nil || got.Settings.Billing == nil || got.Settings.Billing.Mode != ModePrepaid || got.Settings.Billing.Balance != 50000 {
+		t.Fatalf("a save without billing lost the open account: %+v %v", got, err)
 	}
 	// Settled to zero, everything is closed: now it can be uninstalled.
 	if _, err := s.RecordAccount(ctx, tid, co.ID, AccountAction{Kind: EntryAdjust, Amount: 0, Note: "تسوية"}, "المالك"); err != nil {

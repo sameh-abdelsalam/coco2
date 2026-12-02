@@ -50,7 +50,9 @@ type Overview struct {
 	ToCollect   money.Piasters `json:"toCollect"`
 	AverageSale money.Piasters `json:"averageSale"`
 
-	// Confirmation: WhatsApp requests sent, answered by confirming, and orders confirmed at once.
+	// Confirmation: WhatsApp requests sent (counted by sentAt: a merchant confirming by hand
+	// rewrites the channel but the request was still sent), requests the customer answered by
+	// confirming, and orders confirmed at once.
 	WhatsAppSent      int `json:"whatsappSent"`
 	WhatsAppConfirmed int `json:"whatsappConfirmed"`
 	AutoConfirmed     int `json:"autoConfirmed"`
@@ -65,7 +67,9 @@ type Overview struct {
 	Products []ProductRow `json:"products"`
 }
 
-// CarrierRow is one shipping company or courier over the period.
+// CarrierRow is one shipping company or courier over the period. Label is the one on its latest
+// shipment, and Held sums the cash under every label it used in the period: an order freezes its
+// carrier's label at ship time, so a renamed company still collects under its old name.
 type CarrierRow struct {
 	Carrier   string         `json:"carrier"`
 	Label     string         `json:"label"`
@@ -145,8 +149,8 @@ func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now tim
 			COUNT(*) FILTER (WHERE delivery_status = 'lost'),
 			COUNT(*) FILTER (WHERE delivery_status IN `+receivedSQL+` OR delivery_status = 'delivery_refused'),
 			COALESCE(SUM(total_piasters) FILTER (WHERE delivery_status IN `+receivedSQL+`), 0)::bigint,
-			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'whatsapp' AND COALESCE(confirmation->>'sentAt', '') <> ''),
-			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'whatsapp' AND confirmed_by IS NOT NULL AND confirmed_by <> ''),
+			COUNT(*) FILTER (WHERE COALESCE(confirmation->>'sentAt', '') <> ''),
+			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'whatsapp' AND COALESCE(confirmed_by, '') <> ''),
 			COUNT(*) FILTER (WHERE confirmation->>'channel' = 'trusted')
 			FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3`, tid, start, end).Scan(
 			&out.Orders, &out.New, &out.Confirmed, &out.Processing, &out.Shipped, &out.Delivered, &out.Refused,
@@ -192,12 +196,15 @@ func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now tim
 }
 
 func (s *Store) carriers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Overview) error {
-	rows, err := tx.Query(ctx, `SELECT o.carrier, MAX(o.carrier_label), COUNT(*),
+	held, err := s.heldByHolder(ctx, tx, tid)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT o.carrier, (array_agg(o.carrier_label ORDER BY o.created_at DESC))[1],
+		array_agg(DISTINCT o.carrier_label), COUNT(*),
 		COUNT(*) FILTER (WHERE o.delivery_status = 'shipped'),
 		COUNT(*) FILTER (WHERE o.delivery_status IN `+receivedSQL+`),
-		COUNT(*) FILTER (WHERE o.delivery_status = 'delivery_refused'),
-		COALESCE((SELECT SUM(c.amount_piasters) FROM collections c WHERE c.tenant_id = $1 AND c.status = 'held'
-			AND c.holder = MAX(o.carrier_label)), 0)::bigint
+		COUNT(*) FILTER (WHERE o.delivery_status = 'delivery_refused')
 		FROM orders o WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND o.carrier <> ''
 		AND o.delivery_status IN ('shipped', 'delivered', 'partial_return', 'full_return', 'exchanged', 'delivery_refused', 'lost')
 		GROUP BY o.carrier ORDER BY COUNT(*) DESC LIMIT 30`, tid, start, end)
@@ -207,12 +214,36 @@ func (s *Store) carriers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, e
 	defer rows.Close()
 	for rows.Next() {
 		var c CarrierRow
-		if err := rows.Scan(&c.Carrier, &c.Label, &c.Shipments, &c.OnTheWay, &c.Delivered, &c.Refused, &c.Held); err != nil {
+		var labels []string
+		if err := rows.Scan(&c.Carrier, &c.Label, &labels, &c.Shipments, &c.OnTheWay, &c.Delivered, &c.Refused); err != nil {
 			return err
+		}
+		for _, holder := range labels {
+			c.Held += held[holder]
 		}
 		out.Carriers = append(out.Carriers, c)
 	}
 	return rows.Err()
+}
+
+// heldByHolder sums the cash every holder keeps for the store now (one scan for all carriers).
+func (s *Store) heldByHolder(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (map[string]money.Piasters, error) {
+	rows, err := tx.Query(ctx, `SELECT COALESCE(holder, ''), COALESCE(SUM(amount_piasters), 0)::bigint FROM collections
+		WHERE tenant_id = $1 AND status = 'held' GROUP BY holder`, tid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]money.Piasters{}
+	for rows.Next() {
+		var holder string
+		var amount money.Piasters
+		if err := rows.Scan(&holder, &amount); err != nil {
+			return nil, err
+		}
+		out[holder] = amount
+	}
+	return out, rows.Err()
 }
 
 func (s *Store) days(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Overview) error {

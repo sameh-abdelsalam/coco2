@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -56,7 +57,7 @@ func (s *Service) RecordEvent(ctx context.Context, tid uuid.UUID, in StoreEvent,
 		if in.Attribution != nil {
 			a = in.Attribution.Clean()
 		}
-		u := ads.User{IP: ip, UserAgent: cut(ua, 400)}
+		u := ads.User{IP: cut(ip, 64), UserAgent: cut(ua, 400)}
 		if id, err := uuid.Parse(in.CartID); err == nil {
 			var name, phone, gov string
 			var raw []byte
@@ -105,13 +106,13 @@ func (s *Service) setCartClient(ctx context.Context, tid uuid.UUID, cartID strin
 	})
 }
 
-// clientIP is the visitor's address (RealIP already put the forwarded one in RemoteAddr).
+// clientIP is the visitor's address (RealIP already put the forwarded one in RemoteAddr, bare).
+// A direct connection's RemoteAddr carries a port, also for IPv6 ("[::1]:8080").
 func clientIP(r *http.Request) string {
-	ip := r.RemoteAddr
-	if i := strings.LastIndex(ip, ":"); i > 0 && !strings.Contains(ip[i:], "]") && strings.Count(ip, ":") == 1 {
-		ip = ip[:i]
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
 	}
-	return strings.Trim(ip, "[]")
+	return strings.Trim(r.RemoteAddr, "[]") // a bare IPv6 may sit in brackets
 }
 
 func (h *Handler) event(w http.ResponseWriter, r *http.Request) {

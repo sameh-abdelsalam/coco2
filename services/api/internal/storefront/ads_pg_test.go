@@ -147,6 +147,17 @@ func TestAdTracking(t *testing.T) {
 		t.Fatalf("performance: %+v %v", perf, err)
 	}
 
+	// A visitor address the browser event reports is capped like the one saved on the cart.
+	if err := svc.RecordEvent(ctx, tid, StoreEvent{Name: ads.PageView, EventID: "pv-ip"}, strings.Repeat("1", 500), "Mozilla/5.0"); err != nil {
+		t.Fatal(err)
+	}
+	var eventIP string
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT payload->'user'->>'ip' FROM ad_events WHERE tenant_id = $1 AND event_id = 'pv-ip'`, tid).Scan(&eventIP)
+	}); err != nil || len(eventIP) != 64 {
+		t.Fatalf("visitor ip not capped: %q (%v)", eventIP, err)
+	}
+
 	feed, err := svc.Feed(ctx, tid, "متجر", "https://cocoorders.com/store/ad-"+suffix)
 	if err != nil || !strings.Contains(string(feed), "ساعة "+suffix) || !strings.Contains(string(feed), "300.00 EGP") {
 		t.Fatalf("feed: %s %v", feed, err)

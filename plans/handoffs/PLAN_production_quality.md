@@ -140,17 +140,17 @@ read each file once, deeply, and keep what was learned:
 - [x] B02b `internal/orders`: settings, prepay, remaining tests (~0.5k)
 
 ### Batch 03: API commerce (branch quality/03-api-commerce)
-- [ ] C01 `internal/catalog`, `internal/customers`, `internal/carts` (~2.9k)
-- [ ] C02 `internal/discounts`, `internal/pricing`, `internal/collections`, `internal/damaged` (~2.7k)
-- [ ] C03 `internal/returns`, `internal/reports`, `internal/attention`, `internal/importtemplates` (~2.7k)
+- [x] C01 `internal/catalog`, `internal/customers`, `internal/carts` (~2.9k)
+- [x] C02 `internal/discounts`, `internal/pricing`, `internal/collections`, `internal/damaged` (~2.7k)
+- [x] C03 `internal/returns`, `internal/reports`, `internal/attention`, `internal/importtemplates` (~2.7k)
 
 ### Batch 04: API integrations and store API (branch quality/04-api-integrations)
-- [ ] D01 `internal/carriers` (~3.3k)
-- [ ] D02 `internal/integrations`, `internal/whatsapp`, `internal/webhooks`, `internal/mcp` (~3.4k)
-- [ ] D03 `internal/paydevices`, `internal/paypage`, `internal/ads`, `internal/seo` (~2.4k)
-- [ ] D04 `internal/domains`, `internal/themes` (~2.0k)
-- [ ] D05 `internal/storefront` (~3.6k)
-- [ ] D06 `migrations` (read only: find missing indexes and constraints; fixes only as new migrations), `openapi.yaml` and `docs/04_API_CONTRACTS.md` match the routes (~2.1k)
+- [x] D01 `internal/carriers` (~3.3k)
+- [x] D02 `internal/integrations`, `internal/whatsapp`, `internal/webhooks`, `internal/mcp` (~3.4k)
+- [x] D03 `internal/paydevices`, `internal/paypage`, `internal/ads`, `internal/seo` (~2.4k)
+- [x] D04 `internal/domains` (themes excluded by the owner, 2026-12-02: no work in `internal/themes` or `themes-bundle/`) (~2.0k)
+- [x] D05 `internal/storefront` (~3.6k)
+- [ ] D06 (migrations part done in batch 03 as D06a; left: `openapi.yaml` and `docs/04_API_CONTRACTS.md` against the routes) `migrations` (read only: find missing indexes and constraints; fixes only as new migrations), `openapi.yaml` and `docs/04_API_CONTRACTS.md` match the routes (~2.1k)
 
 ### Batch 05: Dashboard shared pieces (branch quality/05-dash-shared)
 - [ ] E00 Formatting for every frontend app (owner, 2026-12-02): add Prettier as a dev dependency
@@ -179,7 +179,7 @@ read each file once, deeply, and keep what was learned:
 
 ### Batch 08: Other apps (branch quality/08-apps)
 - [ ] H01 `apps/koko-pay` (~6.4k; split by folder if needed)
-- [ ] H02 `apps/landing-site` (~1.9k), `services/koko-done` (~1.1k)
+- [ ] H02 `apps/landing-site` (~1.9k); `services/koko-done` done in batch 03
 
 ### Batch 09: Docs and map (branch quality/09-docs)
 - [ ] I01 every file in `docs/`, `PROJECT_MAP.md`, `AGENTS.md`, `README` files match the real code;
@@ -454,3 +454,4 @@ read each file once, deeply, and keep what was learned:
   `PROJECT_MAP.md` orders row extended with the settings/prepay knowledge. Checks: `gofmt -l .`
   empty, `go vet ./internal/orders/...`, `go build ./...`, `go test ./internal/orders/...` pass
   (DB tests skip locally, run on CI).
+- 2026-12-02: BATCH 03 (branch quality/03-api) done by three parallel OpenCode workers (worktrees q-a, q-b, q-c; units split to about 1k lines: C01a/b, C02a/b, C03a1/a2/b, D01a, D02a/b/c/d, D03a, D04a, D05a/b/c/d/e, D06a, H02a koko-done), each reviewed line by line by the manager before commit. Manager corrections: FindByCode kept a missing code as (false, nil) (the worker's change would have failed the cart on a wrong code); collections handler build break fixed; report SQL hardened (COALESCE on confirmed_by and holder); NaN guard on statement amounts; variant lock order. Migration 0051: unique transfer reference per store plus report and worker indexes. Owner rules: no work on themes; workers never edit this file (the manager records).

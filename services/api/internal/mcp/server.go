@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/themes"
 )
 
@@ -88,10 +90,18 @@ func (s *Server) Routes(r chi.Router) {
 
 func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+	if token == "" {
+		writeUnauthorized(w)
+		return
+	}
 	tid, err := s.tokens.Tenant(r.Context(), token)
-	if token == "" || err != nil {
-		w.Header().Set("WWW-Authenticate", `Bearer realm="koko"`)
-		http.Error(w, `{"error":"اربط الأداة من الإعدادات > ستايل المتجر وانسخ رمز الربط."}`, http.StatusUnauthorized)
+	if errors.Is(err, ErrUnknownToken) {
+		writeUnauthorized(w)
+		return
+	}
+	if err != nil {
+		// A failed lookup is not a bad token: the tool stays connected, the platform is not answering.
+		httpx.Internal(w)
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 2<<20))
@@ -138,6 +148,14 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 func writeRPC(w http.ResponseWriter, res rpcResponse) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(res)
+}
+
+// writeUnauthorized asks for the store's AI token; the body is JSON because the tool reads it.
+func writeUnauthorized(w http.ResponseWriter) {
+	w.Header().Set("WWW-Authenticate", `Bearer realm="koko"`)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusUnauthorized)
+	_, _ = io.WriteString(w, `{"error":"اربط الأداة من الإعدادات > ستايل المتجر وانسخ رمز الربط."}`)
 }
 
 func asJSON(v any) string {

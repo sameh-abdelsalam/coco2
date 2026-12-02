@@ -5,13 +5,13 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/ttlcache"
-	"time"
 )
 
 // Handler serves the store's domain to the dashboard (owner only) and the HTTP check answers.

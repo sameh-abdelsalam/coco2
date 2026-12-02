@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -17,6 +19,8 @@ import (
 	"koko/services/api/internal/platform/testdb"
 	"koko/services/api/internal/themes"
 )
+
+const appSecret = "0123456789abcdef0123456789abcdef"
 
 // An AI tool with the store's token lists the tools, a design with a script is refused with the
 // reason, and a clean design is saved; a call without a token is refused.
@@ -72,5 +76,136 @@ func TestMCP(t *testing.T) {
 	d, err := designs.Get(ctx, u.TenantID)
 	if err != nil || !strings.Contains(d.Sections[section], "store.name") || d.Style != "h1{color:#000}" {
 		t.Fatalf("saved design: %+v %v", d, err)
+	}
+}
+
+// A missing or unknown token answers 401 with the connect message as JSON; a failed lookup
+// (here: a request whose context is already dead) answers 500 instead of calling the tool bad.
+func TestMCPTokenFailures(t *testing.T) {
+	pool := testdb.Open(t)
+	r := chi.NewRouter()
+	NewServer(NewTokens(pool), themes.NewDesigns(pool), catalog.NewPGStore(pool), "cocoorders.com").Routes(r)
+	body := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
+
+	for name, tok := range map[string]string{"no header": "", "unknown": "koko_ai_unknown"} {
+		req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body))
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("%s: %d", name, rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+			t.Fatalf("%s: content type %q", name, ct)
+		}
+		if !strings.Contains(rec.Body.String(), "اربط الأداة") {
+			t.Fatalf("%s: %s", name, rec.Body.String())
+		}
+	}
+
+	dead, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body)).WithContext(dead)
+	req.Header.Set("Authorization", "Bearer koko_ai_unknown")
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("failed lookup answered %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+// The owner connects and removes an AI tool: the token is shown once, the list never carries it
+// and says when it was used, another store's owner can neither see nor remove it, and a removed
+// token stops opening the store.
+func TestAITokensAdmin(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	newOwner := func(slug string) auth.User {
+		t.Helper()
+		u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, slug, "المالك", slug+"@example.com", "hash")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return u
+	}
+	owner, other := newOwner("ai-tok-"+suffix), newOwner("ai-oth-"+suffix)
+	tokens := NewTokens(pool)
+	r := chi.NewRouter()
+	r.Group(func(r chi.Router) {
+		r.Use(auth.RequireAuth(appSecret))
+		tokens.AdminRoutes(r)
+	})
+	call := func(u auth.User, method, path, body string) *httptest.ResponseRecorder {
+		t.Helper()
+		tok, err := auth.SignJWT(appSecret, auth.Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role, Name: u.Name}, time.Hour, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+tok)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := call(owner, http.MethodPost, "/ai-tools", `{"name":"  "}`); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("empty name: %d", rec.Code)
+	}
+	rec := call(owner, http.MethodPost, "/ai-tools", `{"name":"ChatGPT"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
+	}
+	var res struct {
+		Data Token `json:"data"`
+	}
+	if err := json.NewDecoder(rec.Body).Decode(&res); err != nil {
+		t.Fatal(err)
+	}
+	created := res.Data
+	if !strings.HasPrefix(created.Token, "koko_ai_") || len(created.Token) < 40 ||
+		created.TokenEnd != created.Token[len(created.Token)-4:] || created.ID == "" || created.CreatedAt.IsZero() {
+		t.Fatalf("created token: %+v", created)
+	}
+	if tid, err := tokens.Tenant(ctx, created.Token); err != nil || tid != owner.TenantID {
+		t.Fatalf("created token does not open the store: %v %v", tid, err)
+	}
+
+	list := func(u auth.User) []Token {
+		t.Helper()
+		rec := call(u, http.MethodGet, "/ai-tools", "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("list: %d", rec.Code)
+		}
+		var out struct {
+			Data []Token `json:"data"`
+		}
+		if err := json.NewDecoder(rec.Body).Decode(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out.Data
+	}
+	if got := list(owner); len(got) != 1 || got[0].Token != "" || got[0].TokenEnd != created.TokenEnd || got[0].LastUsedAt == nil {
+		t.Fatalf("owner's list: %+v", got)
+	}
+	if got := list(other); len(got) != 0 {
+		t.Fatalf("another store sees the tool: %+v", got)
+	}
+	if rec := call(other, http.MethodDelete, "/ai-tools/"+created.ID, ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("another store removes the tool: %d", rec.Code)
+	}
+	if rec := call(owner, http.MethodDelete, "/ai-tools/"+created.ID, ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("delete: %d", rec.Code)
+	}
+	if rec := call(owner, http.MethodDelete, "/ai-tools/"+created.ID, ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("delete twice: %d", rec.Code)
+	}
+	if rec := call(owner, http.MethodDelete, "/ai-tools/not-a-uuid", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("malformed id: %d", rec.Code)
+	}
+	if _, err := tokens.Tenant(ctx, created.Token); !errors.Is(err, ErrUnknownToken) {
+		t.Fatalf("removed token still opens the store: %v", err)
 	}
 }
