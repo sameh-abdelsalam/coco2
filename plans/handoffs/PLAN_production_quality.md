@@ -178,7 +178,7 @@ read each file once, deeply, and keep what was learned:
 - [x] G02 (code; the store speed part is left for P01) the rest of `apps/storefront/src` and its config (~2.3k), then store speed
 
 ### Batch 08: Other apps (branch quality/08-apps)
-- [ ] H01 `apps/koko-pay` (~6.4k; split by folder if needed)
+- [x] H01 `apps/koko-pay` (~6.4k; split by folder if needed)
 - [x] H02 `apps/landing-site` (~1.9k); `services/koko-done` done in batch 03
 
 ### Batch 09: Docs and map (branch quality/09-docs)
@@ -464,3 +464,4 @@ read each file once, deeply, and keep what was learned:
 - 2026-12-03: S01+S02 (manager): npm audit fix (no major bumps, lockfiles only) in the store and intro site, 0 vulnerabilities left in all three apps; CI runs govulncheck for both Go modules and npm audit --omit=dev --audit-level=high per frontend; checkout v5, setup-node v5, setup-go v6 (Node 24). deploy.yml action versions left as they are.
 - 2026-12-03: F07 (manager): every page of the dashboard is its own chunk (React.lazy in PageContent, Suspense with a steady-height spinner) and all pages preload in the background after the first one (preloadPages from App). First file 1,512 KB -> 546 KB (gzip 426 -> 170 KB). Re-render tuning left: no page measured slow.
 - 2026-12-03: S03 (manager, owner yes): CSP (frame-ancestors, base-uri, object-src) and Permissions-Policy live and in server-setup.sh, all sites 200 and the store loads without console errors; stray PermitRootLogin yes commented (effective no); 0 pending updates (automatic updates already applied them, no reboot needed); off-server backup moved from Google Drive to Cloudflare R2 under the same crypt, backup run and restore from R2 proved; weekly restore test now downloads from R2; monitor text updated. Left in S03: an external uptime check (needs an account the owner creates). Mail deliverability (PTR, SPF, DKIM, DMARC) runs in its own session.
+- 2026-12-03: H01 (manager): koko Pay read on the money paths (native SMS queue, background reader, receipt templates, sending, session, setup sync). Fixed: the reader saved what it took from the native queue only after sending, so a pass cut short while sending lost those receipts (now saved before sending); the 300-receipt cap could drop a receipt not sent yet (unsent ones are always kept). flutter analyze clean, tests pass.

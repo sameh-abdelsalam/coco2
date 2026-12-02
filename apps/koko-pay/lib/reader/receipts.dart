@@ -134,7 +134,13 @@ class ReceiptLog {
   Future<void> save() async {
     final p = await SharedPreferences.getInstance();
     receipts.sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
-    if (receipts.length > _max) receipts = receipts.sublist(0, _max);
+    // The oldest are dropped past the limit, but never one that was not sent yet (a transfer the
+    // store has not seen would be lost).
+    if (receipts.length > _max) {
+      final keep = receipts.sublist(0, _max);
+      keep.addAll(receipts.sublist(_max).where((r) => r.state == ReceiptState.waiting));
+      receipts = keep;
+    }
     if (unread.length > _max) unread = unread.sublist(unread.length - _max);
     await p.setString(_receiptsKey, jsonEncode(receipts.map((x) => x.toJson()).toList()));
     await p.setString(_unreadKey, jsonEncode(unread.map((x) => x.toJson()).toList()));
