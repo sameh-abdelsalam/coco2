@@ -30,15 +30,18 @@ flutter:
   uses-material-design: true
   assets:
     - assets/illustrations/
-  # koko's one font, Vodafone (CLAUDE.md section 3): the Arabic and English files as plain TTF,
-  # converted from apps/admin-dashboard/public/fonts/vodafone, which .gitignore keeps out of the
-  # repository (assets/fonts is ignored the same way). One regular weight; nothing is bold.
+  # koko's one font, Thmanyah Sans (owner, 2026-12-03), the OTF files of the same font the web
+  # package loads (github.com/engdawood/thmanyah-font-web), one file per weight.
   fonts:
-    - family: Vodafone
+    - family: Thmanyah Sans
       fonts:
-        - asset: assets/fonts/vodafone-regular-ar.ttf
+        - asset: assets/fonts/thmanyah-sans-Light.otf
+          weight: 300
+        - asset: assets/fonts/thmanyah-sans-Regular.otf
           weight: 400
-    - family: VodafoneEN
-      fonts:
-        - asset: assets/fonts/vodafone-regular-en.ttf
-          weight: 400
+        - asset: assets/fonts/thmanyah-sans-Medium.otf
+          weight: 500
+        - asset: assets/fonts/thmanyah-sans-Bold.otf
+          weight: 700
+        - asset: assets/fonts/thmanyah-sans-Black.otf
+          weight: 900

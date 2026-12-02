@@ -35,10 +35,9 @@ abstract final class KokoMotion {
   static const curve = Curves.easeOutCubic;
 }
 
-/// koko's one font (owner, 2026-11-27): Vodafone, Arabic file first and the English file for Latin
-/// letters and digits it lacks. One regular weight; nothing in the app is bold.
-const kokoFont = 'Vodafone';
-const kokoFontFallback = ['VodafoneEN'];
+/// koko's one font (owner, 2026-12-03): Thmanyah Sans, Arabic, Latin letters and digits, weights 300 to 900.
+const kokoFont = 'Thmanyah Sans';
+const kokoFontFallback = <String>[];
 
 ThemeData kokoTheme() {
   final control = BorderRadius.circular(KokoRadius.control);
