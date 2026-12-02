@@ -20,6 +20,7 @@ import { useCollection } from '@/lib/collection';
 import { categoriesStore, deleteCategories, type Category, type CategoryStatus } from '@/lib/categories-store';
 import { productsStore } from '@/lib/products-store';
 import { reportFailure } from '@/lib/api/records';
+import { notify } from '@/lib/notify';
 import { PAGE_SIZE, STATUSES, categoryCsvColumns, getCategoryId, matchesCategory } from './categories-list-config';
 import { CategoryRow } from './CategoryRow';
 import { CategoryPreviewDialog } from './CategoryPreviewDialog';
@@ -34,7 +35,11 @@ export const CategoriesManagementPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | CategoryStatus>('all');
   const [activeTab, setActiveTab] = useState<'all' | CategoryStatus>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  // The page number belongs to one set of filters: changing a filter or the search goes back to page 1.
+  const filterKey = `${activeTab}|${statusFilter}|${searchQuery}`;
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const currentPage = pageState.key === filterKey ? pageState.page : 1;
+  const setCurrentPage = (page: number) => setPageState({ key: filterKey, page });
 
   const [viewing, setViewing] = useState<Category | null>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
@@ -194,8 +199,10 @@ export const CategoriesManagementPage: React.FC = () => {
           </>
         }
         confirmLabel={`حذف ${selection.count} فئة`}
+        doneMessage={false}
         onConfirm={() => {
-          void deleteCategories([...selection.selectedIds]).then(reportFailure);
+          const count = selection.count;
+          void deleteCategories([...selection.selectedIds]).then((error) => (error ? reportFailure(error) : notify.success(`تم حذف ${count} فئة`)));
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -212,9 +219,10 @@ export const CategoriesManagementPage: React.FC = () => {
           </>
         }
         confirmLabel="حذف الفئة"
+        doneMessage={false}
         onConfirm={() => {
           if (!deleting) return;
-          void deleteCategories([deleting.id]).then(reportFailure);
+          void deleteCategories([deleting.id]).then((error) => (error ? reportFailure(error) : notify.success('تم حذف الفئة')));
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}

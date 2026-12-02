@@ -11,22 +11,22 @@ function table(list: FullOrder[], total: number): string {
     .map(
       (o, i) => `<tr><td class="num">${i + 1}</td><td class="num">${esc(o.orderNumber)}</td><td>${esc(o.customerName)}</td>
         <td class="num">${esc(o.customerPhone)}</td><td>${place(o)}</td><td class="addr">${esc(o.customerAddress)}</td>
-        <td class="num">${esc(formatMoney(amountDue(o)))}</td><td class="sig"></td></tr>`,
+        <td>${esc(formatMoney(amountDue(o)))}</td><td class="sig"></td></tr>`,
     )
     .join('');
   return `<table><thead><tr><th>#</th><th>الطلب</th><th>العميل</th><th>الموبايل</th><th>المنطقة</th><th>العنوان</th><th>التحصيل</th><th>ملاحظة / توقيع العميل</th></tr></thead>
     <tbody>${rows}</tbody>
-    <tfoot><tr><td colspan="6">إجمالي المطلوب تحصيله (${list.length} طلب)</td><td class="num">${esc(formatMoney(total))}</td><td></td></tr></tfoot></table>`;
+    <tfoot><tr><td colspan="6">إجمالي المطلوب تحصيله (${list.length} طلب)</td><td>${esc(formatMoney(total))}</td><td></td></tr></tfoot></table>`;
 }
 
 function rollList(list: FullOrder[], total: number): string {
   const items = list
     .map(
-      (o, i) => `<div class="item"><div class="line"><span class="num">${i + 1}. ${esc(o.orderNumber)}</span><span class="num">${esc(formatMoney(amountDue(o)))}</span></div>
+      (o, i) => `<div class="item"><div class="line"><span class="num">${i + 1}. ${esc(o.orderNumber)}</span><span>${esc(formatMoney(amountDue(o)))}</span></div>
         <div>${esc(o.customerName)} - <span class="num">${esc(o.customerPhone)}</span></div><div>${place(o)}: ${esc(o.customerAddress)}</div></div>`,
     )
     .join('');
-  return `${items}<div class="line total"><span>الإجمالي (${list.length})</span><span class="num">${esc(formatMoney(total))}</span></div>`;
+  return `${items}<div class="line total"><span>الإجمالي (${list.length})</span><span>${esc(formatMoney(total))}</span></div>`;
 }
 
 const ROLL_CSS = `.sheet { width: 80mm; padding: 3mm; font-size: 3.2mm; page-break-after: always; } .sheet:last-child { page-break-after: auto; }

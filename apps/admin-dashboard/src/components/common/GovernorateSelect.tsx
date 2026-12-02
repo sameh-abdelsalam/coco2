@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { cn } from 'cn';
 import { GOVERNORATES } from '@/lib/order-catalog';
@@ -14,9 +14,18 @@ const inputCls =
 export function GovernorateSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [query, setQuery] = useState(value);
   const [open, setOpen] = useState(false);
+  // The value this field cleared itself while typing: it must not wipe what is being typed.
+  const cleared = useRef(false);
 
   // Follow outside changes (for example a known customer filling the form).
-  useEffect(() => setQuery(value), [value]);
+  useEffect(() => {
+    if (cleared.current && value === '') {
+      cleared.current = false;
+      return;
+    }
+    cleared.current = false;
+    setQuery(value);
+  }, [value]);
 
   const results = useMemo(() => {
     const q = query.trim();
@@ -31,7 +40,10 @@ export function GovernorateSelect({ value, onChange }: { value: string; onChange
         onChange={(e) => {
           setQuery(e.target.value);
           setOpen(true);
-          if (value) onChange('');
+          if (value) {
+            cleared.current = true;
+            onChange('');
+          }
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 120)}

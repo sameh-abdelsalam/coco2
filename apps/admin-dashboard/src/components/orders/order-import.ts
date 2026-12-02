@@ -1,6 +1,6 @@
 import type { ImportRow, ImportSpec } from '@/components/common/ImportDialog';
 import { cellNumber } from '@/lib/csv';
-import { cleanGovernorate, cleanMoney, cleanPhone } from '@/lib/sheets/clean';
+import { cleanGovernorate, cleanMoney, cleanPhone, latinDigits } from '@/lib/sheets/clean';
 import { GOVERNORATES } from '@/lib/order-catalog';
 import { servingShippingApp, shippingQuote } from '@/lib/order-flow/payment-options';
 import { sourceFields } from '@/lib/order-sources';
@@ -44,6 +44,9 @@ const H = {
 
 const GOV_NAMES = new Set(GOVERNORATES.map((g) => g.name));
 
+/** A number cell with Arabic digits and the Arabic decimal and thousands marks read as English ones. */
+const numberCell = (v: string | undefined) => latinDigits((v ?? '').trim()).replace(/٫/g, '.').replace(/٬/g, ',');
+
 function read(records: Record<string, string>[]): ImportRow<ImportedOrder>[] {
   const products = productsStore.getAll();
   const groups = new Map<string, { line: number; r: Record<string, string> }[]>();
@@ -84,16 +87,18 @@ function read(records: Record<string, string>[]): ImportRow<ImportedOrder>[] {
         problems.push(`اكتب متغيرًا موجودًا للمنتج «${pname}» (سطر ${l.line}).`);
         continue;
       }
-      const qty = (l.r[H.quantity] ?? '') === '' ? 1 : cellNumber(l.r[H.quantity]);
-      const price = (l.r[H.price] ?? '') === '' ? variant.price : cleanMoney(l.r[H.price]) ?? NaN;
-      if ((l.r[H.price] ?? '') !== '') typedPrice = true;
+      const qtyCell = numberCell(l.r[H.quantity]);
+      const priceCell = numberCell(l.r[H.price]);
+      const qty = qtyCell === '' ? 1 : cellNumber(qtyCell);
+      const price = priceCell === '' ? variant.price : cleanMoney(priceCell) ?? NaN;
+      if (priceCell !== '') typedPrice = true;
       if (!(qty >= 1) || !Number.isInteger(qty)) problems.push(`الكمية غير صحيحة (سطر ${l.line}).`);
       if (!(price >= 0)) problems.push(`سعر القطعة غير صحيح (سطر ${l.line}).`);
       items.push({ name: product.name, variant: product.hasVariants ? variant.name : undefined, quantity: qty, unitPrice: price, image: variant.image ?? product.image } as OrderItem);
     }
 
     const productsTotal = items.reduce((s, it) => s + it.unitPrice * it.quantity, 0);
-    const typed = cleanMoney(r[H.shipping] ?? '') ?? NaN;
+    const typed = cleanMoney(numberCell(r[H.shipping])) ?? NaN;
     const quote = carrier ? shippingQuote(carrier.id, governorate, productsTotal, true, area) : undefined;
     const shippingFee = Number.isFinite(typed) ? typed : quote && !quote.missing ? quote.price : NaN;
     if (!(shippingFee >= 0)) problems.push('اكتب سعر الشحن: لا يوجد سعر لهذه المحافظة في إدارة الشحن.');

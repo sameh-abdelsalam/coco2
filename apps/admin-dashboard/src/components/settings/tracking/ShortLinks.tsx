@@ -4,6 +4,8 @@ import { ConfirmDialog } from '@/components/data-table';
 import { CopyField } from '@/components/common/CopyField';
 import { FieldError } from '@/components/common/form';
 import { createLink, deleteLink, loadLinks, shortLinkUrl, type ShortLink } from '@/lib/api/ads-api';
+import { errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
 
 /**
  * Short campaign links with their click counts: the link built above becomes
@@ -13,25 +15,44 @@ export const ShortLinks: React.FC<{ name: string; url: string; platform: string 
   const [links, setLinks] = useState<ShortLink[]>([]);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState<ShortLink | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    loadLinks().then(setLinks, () => setLinks([]));
+    let alive = true;
+    loadLinks().then(
+      (list) => alive && setLinks(list),
+      (e) => {
+        if (!alive) return;
+        setLoadFailed(true);
+        notify.error('تعذّر تحميل الروابط المختصرة', { description: errorMessage(e) });
+      },
+    );
+    return () => {
+      alive = false;
+    };
   }, []);
 
-
   const create = async () => {
-    const res = await createLink(name.trim() || 'رابط حملة', url, platform);
-    setError(res.fields?.url ?? res.fields?.name ?? '');
-    if (res.link) setLinks((l) => [res.link!, ...l]);
+    if (creating) return;
+    setCreating(true);
+    try {
+      const res = await createLink(name.trim() || 'رابط حملة', url, platform);
+      setError(res.fields?.url ?? res.fields?.name ?? '');
+      if (res.link) setLinks((l) => [res.link!, ...l]);
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
     <div className="space-y-2">
-      <button type="button" onClick={create} className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer">
+      <button type="button" onClick={create} disabled={creating} className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer">
         <Plus className="w-4 h-4" />
         إنشاء رابط مختصر لهذا الرابط
       </button>
       <FieldError message={error} />
+      {loadFailed && <p className="text-xs text-rose-700">تعذّر تحميل الروابط المختصرة السابقة.</p>}
       {links.length > 0 && (
         <ul className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8]">
           {links.map((l) => (

@@ -91,6 +91,8 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
         role="toolbar"
         aria-label="إجراءات الجدول"
         aria-hidden={!visible}
+        // Hidden, its buttons must not take keyboard focus either (aria-hidden alone leaves them in the tab order).
+        inert={!visible}
         className={cn(
           // One style in every state: solid green bar, no glow, white buttons with dark text side by side at the start (right), one close button at the end (left).
           floatingBarCls,

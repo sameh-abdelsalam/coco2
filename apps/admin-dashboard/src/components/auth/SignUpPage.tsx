@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Field, inputCls, reshowFieldErrors, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { Field, inputCls, integerDigits, reshowFieldErrors, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { startSignup, verifySignup, type SignupDetails } from '@/lib/api/session';
@@ -76,16 +76,16 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
     }
     setBusy(true);
     try {
+      // On success the page reloads into the new store, so the button stays busy (no second create).
       await verifySignup(details.email, code);
     } catch (err) {
+      setBusy(false);
       const fields = fieldsOf(err);
       setErrors(fields.code ? { code: fields.code } : fields);
       // A refused store link or email means going back to the details.
       if (fields.storeSlug || fields.email) setStep('details');
       reshowFieldErrors();
       notify.error('تعذّر إنشاء الحساب', { description: errorMessage(err) });
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -139,7 +139,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
             <Field label="كود التأكيد" error={errors.code}>
               <input
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onChange={(e) => setCode(integerDigits(e.target.value).slice(0, 6))}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 dir="ltr"

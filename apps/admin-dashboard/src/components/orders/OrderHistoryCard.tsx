@@ -1,6 +1,7 @@
 import { Boxes, CreditCard, ShieldCheck, Wallet, FilePlus2, MessageCircle, Pencil, Printer, Repeat, Truck, Undo2, UserCheck, type LucideIcon } from 'lucide-react';
 import type { FullOrder, OrderEvent } from '@/types';
 import { orderEvents } from '@/lib/order-history';
+import { formatCairoTime } from '@/lib/order-dates';
 
 const ICONS: Record<OrderEvent['kind'], LucideIcon> = {
   created: FilePlus2,
@@ -18,11 +19,7 @@ const ICONS: Record<OrderEvent['kind'], LucideIcon> = {
 };
 
 /** ISO times are shown as a short Arabic date and time; the creation line keeps the order's own date text. */
-const when = (e: OrderEvent) => {
-  if (e.kind === 'created') return e.at;
-  const d = new Date(e.at);
-  return Number.isNaN(d.getTime()) ? e.at : d.toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
-};
+const when = (e: OrderEvent) => (e.kind === 'created' ? e.at : formatCairoTime(e.at));
 
 /** Activity log of an order on its details page, newest first, as a vertical timeline. */
 export function OrderHistoryCard({ order }: { order: FullOrder }) {

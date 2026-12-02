@@ -31,25 +31,42 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
 
+  // A failed read is said as such, never as a missing member or an endless spinner.
+  const [memberFailed, setMemberFailed] = useState(false);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+
   useEffect(() => {
+    // Answers that arrive after leaving the page are dropped.
+    let live = true;
     loadPermissions()
       .then((c) => {
+        if (!live) return;
         setCatalog(c);
         if (!editId) setForm((f) => ({ ...f, permissions: c.defaults }));
       })
-      .catch((e) => notify.error('تعذّر تحميل الصلاحيات', { description: errorMessage(e) }));
+      .catch((e) => {
+        if (!live) return;
+        notify.error('تعذّر تحميل الصلاحيات', { description: errorMessage(e) });
+        setCatalogFailed(true);
+      });
     if (editId) {
       loadMembers()
         .then((list) => {
+          if (!live) return;
           const m = list.find((x) => x.id === editId) ?? null;
           setMember(m);
           if (m) setForm({ name: m.name, email: m.email, password: '', active: m.active, permissions: m.permissions });
         })
         .catch((e) => {
+          if (!live) return;
           notify.error('تعذّر تحميل عضو الفريق', { description: errorMessage(e) });
+          setMemberFailed(true);
           setMember(null);
         });
     }
+    return () => {
+      live = false;
+    };
   }, [editId]);
 
   const groups = useMemo(() => {
@@ -69,7 +86,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
     );
   }
   if (editId && member === null) {
-    return <RecordNotFound message="عضو الفريق غير موجود." backLabel="العودة إلى إدارة الفريق" onBack={() => navigate('/team')} />;
+    return <RecordNotFound message={memberFailed ? 'تعذّر تحميل عضو الفريق.' : 'عضو الفريق غير موجود.'} backLabel="العودة إلى إدارة الفريق" onBack={() => navigate('/team')} />;
   }
 
   const toggle = (key: string, on: boolean) =>
@@ -130,6 +147,8 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
       <Step n={2} title="ماذا يستطيع أن يفعل؟" hint="اختر دورًا جاهزًا لتفعيل صلاحياته مرة واحدة، ثم عدّل أي صلاحية كما تريد.">
         {isOwner ? (
           <p className="text-xs text-[#555555]">مالك المتجر لديه كل الصلاحيات دائمًا.</p>
+        ) : !catalog && catalogFailed ? (
+          <p className="text-xs text-rose-600">تعذّر تحميل الصلاحيات. أعد فتح الصفحة.</p>
         ) : !catalog ? (
           <div className="flex justify-center py-4">
             <DotsSpinner />

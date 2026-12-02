@@ -64,12 +64,16 @@ function read(records: Record<string, string>[]): ImportRow<Product>[] {
     lines.forEach((l, j) => {
       // "1,250 ج.م" and Arabic digits are read as numbers (flexible import plan).
       const num = (v: string | undefined) => (v ?? '').trim() === '' ? cellNumber(v ?? '') : cleanMoney(v ?? '') ?? NaN;
+      // A filled cell that is not a valid number is an error, never silently dropped or rounded.
+      const filled = (v: string | undefined) => (v ?? '').trim() !== '';
       const price = num(l.r[H.price]);
       const stock = num(l.r[H.stock]);
       const compareAt = num(l.r[H.compareAt]);
       const cost = num(l.r[H.cost]);
       if (!(price > 0)) problem ||= `السعر غير صحيح في سطر ${l.line}.`;
-      if ((l.r[H.stock] ?? '') !== '' && !(stock >= 0)) problem ||= `المخزون غير صحيح في سطر ${l.line}.`;
+      if (filled(l.r[H.stock]) && !(Number.isInteger(stock) && stock >= 0)) problem ||= `المخزون غير صحيح في سطر ${l.line}.`;
+      if (filled(l.r[H.compareAt]) && !(compareAt >= 0)) problem ||= `السعر قبل الخصم غير صحيح في سطر ${l.line}.`;
+      if (filled(l.r[H.cost]) && !(cost >= 0)) problem ||= `سعر الشراء غير صحيح في سطر ${l.line}.`;
       variants.push({
         id: `${id}_v${j + 1}`,
         name: hasVariants ? l.r[H.variant].trim() : 'أساسي',

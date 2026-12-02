@@ -30,9 +30,10 @@ export function useActivePage() {
     if (settingsMatch) return 'settings';
     const path = location.pathname.replace(/^\//, '');
     if (!path || path === 'dashboard' || path === 'home') return 'home';
-    if (PAGE_METADATA[path]) return path;
+    // Own keys only: a path such as "/constructor" must not match an inherited object member.
+    if (Object.hasOwn(PAGE_METADATA, path)) return path;
     const trimmed = path.replace(/\/$/, '');
-    if (PAGE_METADATA[trimmed]) return trimmed;
+    if (Object.hasOwn(PAGE_METADATA, trimmed)) return trimmed;
     return 'home';
   }, [location.pathname]); // The matches are derived from the pathname, so it is the only dependency.
 

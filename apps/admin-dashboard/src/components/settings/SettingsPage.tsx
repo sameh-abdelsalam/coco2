@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ListChecks, Megaphone, MessageSquareCheck, Palette, PlugZap, ShieldCheck, Store, type LucideIcon } from 'lucide-react';
 import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
@@ -53,7 +53,17 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   const [list] = useCollection(settingsStore);
   const saved = list[0];
   const [draft, setDraft] = useState<Settings>(() => structuredClone(saved));
+  // When the saved settings change (a reload after the live stream reconnects), an untouched draft
+  // follows them; otherwise a later save would write the stale copy over the newer settings.
+  const [base, setBase] = useState(saved);
+  if (saved !== base) {
+    setBase(saved);
+    if (JSON.stringify(draft) === JSON.stringify(base)) setDraft(structuredClone(saved));
+  }
   const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const noteTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(noteTimer.current), []);
   // The authenticator tab opens with its content at once (no second entrance after loading).
   useEffect(() => {
     void prefetchApprovalStatus();
@@ -73,15 +83,27 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
       if (draft.tracking[k].enabled && !draft.tracking[k].id) (e['tracking-' + k] ??= `اكتب معرّف البكسل لمنصة ${TRACKING_NAMES[k]} أو أوقف تتبعها.`);
     });
     setErrors(e);
-    if (Object.keys(e).length) {
+    const keys = Object.keys(e);
+    if (keys.length) {
+      // The error may sit on another tab: open that tab so it shows under its field.
+      const errorTab = keys[0].startsWith('tracking-') ? 'tracking' : 'store';
+      if (errorTab !== active.id) navigate(`/settings/${errorTab}`);
       scrollToFirstError();
       return;
     }
-    const failed = await saveSettings(draft);
+    if (saving) return;
+    setSaving(true);
+    const sent = draft;
+    const failed = await saveSettings(sent);
+    setSaving(false);
     if (failed) return void notify.error('تعذّر حفظ الإعدادات', { description: failed });
+    // The draft takes the server's answer (it masks tracking tokens), so the page is not left
+    // "changed" after a save; edits made while saving are kept.
+    setDraft((d) => (d === sent ? structuredClone(settingsStore.get('default')!) : d));
     notify.success('تم حفظ الإعدادات');
     setNote('تم حفظ الإعدادات.');
-    setTimeout(() => setNote(''), 2500);
+    window.clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => setNote(''), 2500);
   };
 
   // The API lets only the owner save settings; a team member opening the link sees why.
@@ -157,6 +179,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               setErrors({});
             }}
             disabled={!dirty}
+            saving={saving}
             note={note}
           />
         )}

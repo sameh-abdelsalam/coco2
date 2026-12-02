@@ -26,10 +26,14 @@ export interface PayGateway {
 const ONLINE_MS = 3 * 60 * 1000;
 let state: PayGateway = { connected: false, devices: [] };
 const listeners = new Set<() => void>();
+/** Each screen using the hook reads on its own timer: only the latest read may set the state. */
+let lastAsked = 0;
 
 async function refresh() {
+  const asked = ++lastAsked;
   try {
     const res = await api<{ data: PayDevice[] }>('GET', '/admin/pay-devices');
+    if (asked !== lastAsked) return;
     const devices = res.data ?? [];
     const now = Date.now();
     const connected = devices.some((d) => !d.revoked && d.lastSeenAt && now - new Date(d.lastSeenAt).getTime() < ONLINE_MS);

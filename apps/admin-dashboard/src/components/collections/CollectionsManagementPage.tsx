@@ -27,6 +27,7 @@ import { COLLECTION_STATUSES, cachedCollectionsPage, collectionsChanged, collect
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { resolveShort } from '@/lib/api/collections-api';
 import { reportFailure } from '@/lib/api/records';
+import { errorMessage } from '@/lib/api/client';
 import { formatMoney as money } from '@/lib/money';
 import { COLLECTION_CSV_COLUMNS, PAGE_SIZE, collectionsListQuery, type CollectionPanel } from './collections-list-config';
 import { CollectionRow } from './CollectionRow';
@@ -85,6 +86,11 @@ export const CollectionsManagementPage: React.FC = () => {
   const pageRows = list.rows;
   const totalPages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
+  // Deletes can leave the page past the end: the server answers that page empty, so go back to the
+  // last page that has rows instead of showing an empty table under "page N of N-1".
+  useEffect(() => {
+    if (list.page && currentPage > totalPages) setPageState({ key: filterKey, page: totalPages });
+  }, [list.page, currentPage, totalPages, filterKey]);
   // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
   const selection = useRowSelection({ pageRows, availableRows: items, getId: (c: CollectionItem) => c.id });
   const clearSelection = selection.clear;
@@ -106,7 +112,9 @@ export const CollectionsManagementPage: React.FC = () => {
 
   /** Closes a short remittance: the missing money arrived (a remittance line), or it becomes the holder's fees. */
   const settleShort = (c: CollectionItem, arrived: boolean) =>
-    void resolveShort(c.id, arrived).then(reportFailure);
+    void resolveShort(c.id, arrived).then((error) =>
+      error ? reportFailure(error) : notify.success(arrived ? 'تم تسجيل وصول المبلغ الناقص' : 'تم احتساب المبلغ الناقص رسومًا'),
+    );
   const selectionActions: TableAction[] = [
     {
       id: 'remit',
@@ -129,10 +137,14 @@ export const CollectionsManagementPage: React.FC = () => {
       icon: Download,
       onRun: async () => {
         const all: CollectionItem[] = [];
-        for (let page = 1; ; page++) {
-          const res = await fetchCollectionsPage(collectionsListQuery(filters, page, 200));
-          all.push(...res.data);
-          if (all.length >= res.total || res.data.length === 0) break;
+        try {
+          for (let page = 1; ; page++) {
+            const res = await fetchCollectionsPage(collectionsListQuery(filters, page, 200));
+            all.push(...res.data);
+            if (all.length >= res.total || res.data.length === 0) break;
+          }
+        } catch (e) {
+          return void notify.error('تعذّر تصدير التحصيلات', { description: errorMessage(e) });
         }
         exportToCsv(all, csv, `collections-filtered-${stamp()}`);
       },
@@ -211,7 +223,7 @@ export const CollectionsManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={8} loading={list.loading} filtered={hasActive} empty="لا توجد مبالغ مسجلة بعد." noMatch="لا توجد مبالغ مطابقة للبحث أو الفلاتر." />
+              <EmptyTableRow colSpan={8} loading={list.loading} failed={list.failed} filtered={hasActive} empty="لا توجد مبالغ مسجلة بعد." noMatch="لا توجد مبالغ مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <React.Fragment key={c.id}>
@@ -264,7 +276,7 @@ export const CollectionsManagementPage: React.FC = () => {
             : <>يُضاف المبلغ الناقص إلى رسوم {settling?.c.holder} على الطلب {settling?.c.orderNumber}، ولن يُطالب به.</>
         }
         confirmLabel={settling?.arrived ? 'تسجيل الوصول' : 'احتسابه رسومًا'}
-        doneMessage={settling?.arrived ? 'تم تسجيل وصول المبلغ الناقص' : 'تم احتساب المبلغ الناقص رسومًا'}
+        doneMessage={false}
         onConfirm={() => {
           if (settling) settleShort(settling.c, settling.arrived);
           setSettling(null);

@@ -21,6 +21,8 @@ import { useCollection } from '@/lib/collection';
 import { customersChanged, customersStore, deleteCustomers, fetchCustomersPage, cachedCustomersPage, type Customer, type CustomersPage } from '@/lib/customers-store';
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { reportFailure } from '@/lib/api/records';
+import { errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
 import { BLOCKED_TAB, PAGE_SIZE, TIERS, CUSTOMER_CSV_COLUMNS, getCustomerId, customerListQuery, type CustomerPanel, type CustomerTab } from './customers-list-config';
 import { CustomerRow } from './CustomerRow';
 
@@ -69,6 +71,11 @@ export const CustomersManagementPage: React.FC = () => {
   const governorates = list.page?.governorates ?? [];
   const totalPages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
+  // Deletes can leave the page past the end: the server answers that page empty, so go back to the
+  // last page that has rows instead of showing an empty table under "page N of N-1".
+  useEffect(() => {
+    if (list.page && currentPage > totalPages) setPageState({ key: filterKey, page: totalPages });
+  }, [list.page, currentPage, totalPages, filterKey]);
 
   // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
   const selection = useRowSelection({ pageRows, availableRows: customers, getId: getCustomerId });
@@ -93,13 +100,17 @@ export const CustomersManagementPage: React.FC = () => {
       label: `تصدير كل النتائج (${list.total})`,
       icon: Download,
       onRun: async () => {
-        const all: Customer[] = [];
-        for (let page = 1; ; page++) {
-          const res = await fetchCustomersPage(customerListQuery(filters, page, 200));
-          all.push(...res.data);
-          if (all.length >= res.total || res.data.length === 0) break;
+        try {
+          const all: Customer[] = [];
+          for (let page = 1; ; page++) {
+            const res = await fetchCustomersPage(customerListQuery(filters, page, 200));
+            all.push(...res.data);
+            if (all.length >= res.total || res.data.length === 0) break;
+          }
+          exportToCsv(all, CUSTOMER_CSV_COLUMNS, `customers-filtered-${stamp()}`);
+        } catch (e) {
+          notify.error('تعذّر تصدير العملاء', { description: errorMessage(e) });
         }
-        exportToCsv(all, CUSTOMER_CSV_COLUMNS, `customers-filtered-${stamp()}`);
       },
     },
   ];
@@ -158,7 +169,7 @@ export const CustomersManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={9} loading={list.loading} filtered={hasActiveFilters} empty="لا يوجد عملاء مضافون بعد." noMatch="لا يوجد عملاء مطابقون للبحث أو الفلاتر." />
+              <EmptyTableRow colSpan={9} loading={list.loading} failed={list.failed} filtered={hasActiveFilters} empty="لا يوجد عملاء مضافون بعد." noMatch="لا يوجد عملاء مطابقون للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <CustomerRow

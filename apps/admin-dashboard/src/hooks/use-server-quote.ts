@@ -24,7 +24,10 @@ export function useServerQuote<Req, Res>(ask: (req: Req, signal: AbortSignal) =>
   askRef.current = ask;
 
   useEffect(() => {
-    if (!key) return;
+    if (!key) {
+      latest.current++; // drop any answer still on the way to the last question
+      return;
+    }
     const ticket = ++latest.current;
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
@@ -48,5 +51,6 @@ export function useServerQuote<Req, Res>(ask: (req: Req, signal: AbortSignal) =>
     };
   }, [key]);
 
-  return { answer, failed, pending: !!key && key !== answered };
+  // With no question there is no answer: a late answer to the last one must not stay on screen.
+  return { answer: key ? answer : null, failed: !!key && failed, pending: !!key && key !== answered };
 }

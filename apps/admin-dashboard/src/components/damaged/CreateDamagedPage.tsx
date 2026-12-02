@@ -6,7 +6,7 @@ import { useCollection } from '@/lib/collection';
 import { productsStore } from '@/lib/products-store';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { DAMAGE_SOURCES, DAMAGE_STATUSES, damagedStore, saveDamaged, type DamageSource, type DamageStatus } from '@/lib/damaged-store';
-import { Chips, FieldError, FormActions, scrollToFirstError, type FieldErrors, inputCls, RecordNotFound } from '@/components/common/form';
+import { Chips, FieldError, FormActions, integerDigits, scrollToFirstError, type FieldErrors, inputCls, RecordNotFound } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
 /** Register damaged goods by hand, or edit a record when `editId` is given. */
@@ -24,6 +24,8 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
   const [reason, setReason] = useState(existing?.reason ?? '');
   const [status, setStatus] = useState<DamageStatus>(existing?.status ?? 'pending');
   const [errors, setErrors] = useState<FieldErrors>({});
+  // A second tap while the first save is on its way would register the pieces twice.
+  const [saving, setSaving] = useState(false);
 
   const product = products.find((p) => p.name === productName);
   const results = useMemo(() => {
@@ -60,7 +62,9 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
       reason: reason.trim() || undefined,
       status,
     };
+    setSaving(true);
     const error = await saveDamaged(existing?.id, data);
+    setSaving(false);
     if (error) return void notify.error('تعذّر حفظ السجل', { description: error });
     notify.success(existing ? 'تم حفظ التعديلات' : 'تم تسجيل القطعة التالفة', { description: data.productName });
     navigate('/damaged');
@@ -116,7 +120,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold text-[#555555]">الكمية</span>
-            <input value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className={cn(inputCls, errors.quantity && '!border-rose-400')} />
+            <input value={quantity} onChange={(e) => setQuantity(integerDigits(e.target.value))} inputMode="numeric" className={cn(inputCls, errors.quantity && '!border-rose-400')} />
             <FieldError message={errors.quantity} />
           </label>
         </div>
@@ -139,7 +143,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
         <Chips label="ماذا حدث للقطع؟" options={DAMAGE_STATUSES} value={status} onChange={(v) => setStatus(v as DamageStatus)} />
       </section>
 
-      <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'تسجيل التالف'} onSave={handleSave} onCancel={() => navigate('/damaged')} />
+      <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'تسجيل التالف'} saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/damaged')} />
     </div>
   );
 };

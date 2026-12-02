@@ -73,6 +73,11 @@ export const OrdersManagementPage: React.FC = () => {
 
   const totalPages = Math.max(1, Math.ceil(list.total / ORDERS_PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
+  // Deletes can leave the page past the end: the server answers that page empty, so go back to the
+  // last page that has orders instead of showing an empty table under "page N of N-1".
+  useEffect(() => {
+    if (list.page && currentPage > totalPages) setPageState({ key: filterKey, page: totalPages });
+  }, [list.page, currentPage, totalPages, filterKey]);
 
   // Select-all covers the current page; a selection may span pages (the rows stay in the cache)
   // and is cleared when the filters change, so a bulk action never reaches hidden orders.
@@ -192,6 +197,7 @@ export const OrdersManagementPage: React.FC = () => {
                 <EmptyTableRow
                   colSpan={COLUMN_COUNT}
                   loading={list.loading}
+                  failed={list.failed}
                   filtered={filters.hasActive}
                   empty="لا توجد طلبات مضافة بعد."
                   noMatch={

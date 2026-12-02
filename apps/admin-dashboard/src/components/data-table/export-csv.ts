@@ -20,16 +20,22 @@ export async function exportToCsv<T>(rows: T[], allColumns: CsvColumn<T>[], file
   const columns = choice.columns.map((k) => ({ header: k.name || k.header, value: allColumns.find((c) => c.header === k.header)!.value }));
   const base = filename.replace(/\.csv$/i, '');
   let blob: Blob;
-  if (choice.format === 'xlsx') {
-    // Numbers stay numbers in Excel; everything else is text.
-    const cell = (v: string | number) => (typeof v === 'number' ? { value: v } : { value: String(v ?? '') });
-    blob = await writeXlsxFile([columns.map((c) => ({ value: c.header })), ...rows.map((r) => columns.map((c) => cell(c.value(r))))]).toBlob();
-  } else {
-  const lines = [
-    columns.map((c) => escapeCell(c.header)).join(','),
-    ...rows.map((r) => columns.map((c) => escapeCell(c.value(r))).join(',')),
-  ];
-  blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  // Callers start the export without awaiting it, so a failure is reported here, never silently lost.
+  try {
+    if (choice.format === 'xlsx') {
+      // Numbers stay numbers in Excel; everything else is text.
+      const cell = (v: string | number) => (typeof v === 'number' ? { value: v } : { value: String(v ?? '') });
+      blob = await writeXlsxFile([columns.map((c) => ({ value: c.header })), ...rows.map((r) => columns.map((c) => cell(c.value(r))))]).toBlob();
+    } else {
+      const lines = [
+        columns.map((c) => escapeCell(c.header)).join(','),
+        ...rows.map((r) => columns.map((c) => escapeCell(c.value(r))).join(',')),
+      ];
+      blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    }
+  } catch {
+    notify.error('تعذّر التصدير', { description: 'حاول مرة أخرى.' });
+    return;
   }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -39,5 +45,6 @@ export async function exportToCsv<T>(rows: T[], allColumns: CsvColumn<T>[], file
   a.click();
   a.remove();
   notify.success(`تم تصدير ${rows.length} صف`, { description: a.download });
-  URL.revokeObjectURL(url);
+  // Revoking in the same moment as the click can cancel the download in some browsers.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

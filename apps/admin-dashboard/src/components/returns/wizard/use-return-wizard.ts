@@ -1,5 +1,5 @@
 import { todayISO } from '@/lib/order-dates';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { refreshOrder } from '@/lib/api/orders-api';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
@@ -23,6 +23,7 @@ import { currentActor } from '@/components/common/PinGate';
 import { WIZARD_STEPS, caseTypeBlocked, daysSinceDelivery, linesFromCase, linesFromOrder, validateStep, type LineDraft, type WizardStepId } from './return-wizard-logic';
 import { settingsStore } from '@/lib/settings-store';
 import { notify } from '@/lib/notify';
+import { errorMessage } from '@/lib/api/client';
 
 /** What opens the window: a new case (optionally for an order) or an existing case to edit. */
 export interface ReturnWizardRequest {
@@ -134,10 +135,16 @@ export function useReturnWizard(request: ReturnWizardRequest) {
   useEffect(() => {
     if (!orderId || existing) return;
     let live = true;
-    void loadCasesOfOrder(orderId).then(() => {
-      const o = ordersStore.get(orderId);
-      if (live && o) setLines(linesFromOrder(o, type === 'refusal', returnedOf(o, type)));
-    });
+    loadCasesOfOrder(orderId).then(
+      () => {
+        const o = ordersStore.get(orderId);
+        if (live && o) setLines(linesFromOrder(o, type === 'refusal', returnedOf(o, type)));
+      },
+      // The pieces already returned could not be read: said, never a silent list (the server still refuses a piece returned twice).
+      (e) => {
+        if (live) notify.error('تعذّر تحميل حالات الطلب', { description: errorMessage(e) });
+      },
+    );
     return () => {
       live = false;
     };
@@ -145,6 +152,8 @@ export function useReturnWizard(request: ReturnWizardRequest) {
   }, [orderId]);
 
   const changeType = (t: CaseType) => {
+    // The server keeps a saved case's type (its order status, stock and replacement order were written for it).
+    if (existing) return;
     setType(t);
     setCustomerShare(undefined);
     setPaidByCustomer(undefined);
@@ -182,9 +191,43 @@ export function useReturnWizard(request: ReturnWizardRequest) {
   const next = () => goTo(stepIndex + 1);
   const back = () => goTo(Math.max(0, stepIndex - 1));
 
+  // One save at a time: a second click while the first is on its way would register the case
+  // (and an exchange's replacement order, or a refund) twice.
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+
   /** Saves the case; `actor` comes from the PIN gate when the refund is paid now. */
   const save = async (actor = currentActor()) => {
+    if (savingRef.current) return;
     for (let k = 0; k < steps.length; k++) if (!check(steps[k].id)) return setStepIndex(k);
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await saveCase(actor);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const saveCase = async (actor: ReturnType<typeof currentActor>) => {
+    // An edit saves the amounts it sends, so they are the server's answer for the choices on screen
+    // now, never a missing or older answer (that saved a zero or an outdated cost and share).
+    // A new case's money is computed by the server from the choices themselves.
+    let q = m;
+    if (existing && quoteReq) {
+      try {
+        const fresh = await quoteReturnCase(quoteReq, new AbortController().signal);
+        if (Object.keys(fresh.errors).length) {
+          setErrors(fresh.errors);
+          setStepIndex(steps.findIndex((s) => s.id === 'money'));
+          return scrollToFirstError();
+        }
+        q = fresh.money;
+      } catch (e) {
+        return void notify.error('تعذّر حفظ الحالة', { description: errorMessage(e) });
+      }
+    }
     const c: ReturnCase = {
       ...existing,
       id: existing?.id ?? `rt_${Date.now()}`,
@@ -197,14 +240,14 @@ export function useReturnWizard(request: ReturnWizardRequest) {
       items: chosen.map(({ name, variant, quantity, unitPrice, condition }) => ({ name, variant, quantity, unitPrice, condition })),
       faultBy,
       reason: reason.trim() || undefined,
-      shippingCost: effShipping,
-      customerShare: effShare,
-      paidByCustomer: effPaid,
-      surcharge: effSurcharge || undefined,
+      shippingCost: q?.shippingCost ?? effShipping,
+      customerShare: q?.customerShare ?? effShare,
+      paidByCustomer: q?.paid ?? effPaid,
+      surcharge: q?.surcharge || undefined,
       returnTracking: returnTracking.trim() || undefined,
       status,
       // A refund paid now is recorded on the order right after the case is saved.
-      moneyStatus: refundChosen ? 'refund_pending' : effMoneyStatus,
+      moneyStatus: refundChosen ? 'refund_pending' : q?.moneyStatus ?? effMoneyStatus,
       date: existing?.date ?? todayISO(),
     };
     const { newOrder, error } = await saveReturnCaseRemote(c, !existing, replacements, choices);
@@ -276,6 +319,7 @@ export function useReturnWizard(request: ReturnWizardRequest) {
     goTo,
     pickOrder,
     save,
+    saving,
     saved,
   };
 }

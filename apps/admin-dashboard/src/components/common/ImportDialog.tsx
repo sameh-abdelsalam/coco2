@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Download, FileUp, X } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -73,12 +73,16 @@ type Phase =
  */
 export function ImportDialog<T>({ spec, open, onClose }: { spec: ImportSpec<T>; open: boolean; onClose: () => void }) {
   const presence = usePresence(open ? spec : null);
+  const titleId = useId();
+  // While the rows are being saved the window cannot be closed (its close button is disabled too).
+  const [busy, setBusy] = useState(false);
   if (!presence.mounted || !presence.value) return null;
+  const closing = presence.state === 'closed';
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={closing || busy ? undefined : onClose}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
-          <Body spec={presence.value as ImportSpec<T>} closing={presence.state === 'closed'} onClose={onClose} />
+        <div role="dialog" aria-modal="true" aria-labelledby={titleId} dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+          <Body spec={presence.value as ImportSpec<T>} closing={closing} onClose={onClose} titleId={titleId} onBusy={setBusy} />
         </div>
       </div>
     </ModalOverlay>
@@ -87,9 +91,14 @@ export function ImportDialog<T>({ spec, open, onClose }: { spec: ImportSpec<T>; 
 
 const btn = 'motion-micro motion-press px-4 py-2 rounded-control text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5';
 
-function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boolean; onClose: () => void }) {
+function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec<T>; closing: boolean; onClose: () => void; titleId: string; onBusy: (busy: boolean) => void }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const input = useRef<HTMLInputElement>(null);
+  const saving = phase.kind === 'saving';
+  useEffect(() => {
+    onBusy(saving);
+    return () => onBusy(false);
+  }, [saving, onBusy]);
 
   const [link, setLink] = useState('');
   const fields = fieldsOf(spec as ImportSpec<unknown>);
@@ -117,8 +126,10 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
     const missing = missingFields(fields, p.mapping);
     if (missing.length) return void notify.warning('اختر عمود كل حقل مطلوب', { description: missing.map((f) => f.label).join('، ') });
     if (p.save) {
-      void saveMapping(spec.templateName, p.headers, p.mapping).catch((e) => notify.error('تعذّر حفظ ربط الأعمدة', { description: errorMessage(e) }));
-      notify.success('تم حفظ ربط الأعمدة', { description: 'الملفات التي لها نفس الأعمدة تُقرأ مباشرة في المرة القادمة، لكل فريق المتجر.' });
+      // Success is said only once the server kept the mapping (never both messages for one save).
+      void saveMapping(spec.templateName, p.headers, p.mapping)
+        .then(() => notify.success('تم حفظ ربط الأعمدة', { description: 'الملفات التي لها نفس الأعمدة تُقرأ مباشرة في المرة القادمة، لكل فريق المتجر.' }))
+        .catch((e) => notify.error('تعذّر حفظ ربط الأعمدة', { description: errorMessage(e) }));
     }
     review(p.file, p.headers, p.records, p.mapping);
   };
@@ -126,17 +137,35 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
   const run = async (rows: ImportRow<unknown>[]) => {
     const valid = rows.filter((r) => r.value !== undefined && !r.error);
     const failed: ImportRow<unknown>[] = [];
-    if (spec.saveAll) {
+    // A save that throws (network loss, unexpected answer) counts as that item's error, so the
+    // window never stays on "saving" with its close button disabled.
+    const attempt = async (save: () => Promise<string | undefined>) => {
+      try {
+        return await save();
+      } catch (e) {
+        return errorMessage(e);
+      }
+    };
+    const saveAll = spec.saveAll;
+    if (saveAll) {
+      // `saveAll` tells its own result; only a save that throws is told here.
       setPhase({ kind: 'saving', done: 0, total: valid.length });
-      const error = await spec.saveAll(valid.map((r) => r.value as T));
+      let error: string | undefined;
+      try {
+        error = await saveAll(valid.map((r) => r.value as T));
+      } catch (e) {
+        error = errorMessage(e);
+        notify.error(`تعذّر حفظ ${valid.length} ${spec.noun}`, { description: error });
+      }
       const saved = error ? 0 : valid.length;
       setPhase({ kind: 'done', saved, failed: error ? [{ line: 0, label: spec.title, error }] : [] });
       return;
     }
+    const save = spec.save;
     for (let i = 0; i < valid.length; i++) {
-      if (!spec.save) break;
+      if (!save) break;
       setPhase({ kind: 'saving', done: i, total: valid.length });
-      const error = await spec.save(valid[i].value as T);
+      const error = await attempt(() => save(valid[i].value as T));
       if (error) failed.push({ ...valid[i], error });
     }
     const saved = valid.length - failed.length;
@@ -162,7 +191,7 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
   return (
     <>
       <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
-        <h3 className="text-sm text-[#333333]">{spec.title}</h3>
+        <h3 id={titleId} className="text-sm text-[#333333]">{spec.title}</h3>
         <button type="button" onClick={onClose} disabled={closing || busy} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer disabled:opacity-50">
           <X className="w-4 h-4" />
         </button>

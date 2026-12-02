@@ -65,6 +65,8 @@ export const productStock = (p: Product) => p.variants.reduce((s, x) => s + x.st
 
 export const productPriceRange = (p: Product) => {
   const prices = p.variants.map((x) => x.price)
+  // No variants would give Infinity / -Infinity on screen.
+  if (!prices.length) return { min: 0, max: 0 }
   return { min: Math.min(...prices), max: Math.max(...prices) }
 }
 

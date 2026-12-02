@@ -119,7 +119,9 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
         </Step>
 
         <Step title="طلبات العميل" hint="أحدث طلبات العميل، الأحدث أولًا. رقم الطلب يفتحه.">
-          {orders === null ? null : orders.length === 0 ? (
+          {orders === null ? null : orders === 'failed' ? (
+            <p className="text-xs text-rose-700 text-center py-4">تعذّر تحميل طلبات العميل. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
+          ) : orders.length === 0 ? (
             <p className="text-xs text-[#737373] text-center py-4">لا توجد طلبات لهذا العميل بعد.</p>
           ) : (
             <DetailsTable

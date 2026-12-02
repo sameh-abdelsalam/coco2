@@ -1,6 +1,7 @@
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { cn } from 'cn';
-import { Chips, Field, FieldError, Step, inputCls, type FieldErrors } from '@/components/common/form';
+import { Chips, Field, FieldError, Step, decimalDigits, inputCls, type FieldErrors } from '@/components/common/form';
+import { latinDigits } from '@/lib/csv';
 import { CURRENCY, formatMoney } from '@/lib/money';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
 import type { FullOrder } from '@/types';
@@ -38,7 +39,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                 {p.plan === 'deposit' && (
                   <Field label="مبلغ الدفع الجزئي" hint={`المقترح من الإعدادات: ${money(p.depositSuggested)}`} error={errors.deposit} className="max-w-xs">
                     <div className="relative">
-                      <input value={p.deposit} onChange={(e) => p.setDeposit(e.target.value.replace(/[^\d.]/g, ''))} placeholder={String(p.depositSuggested)} inputMode="decimal" className={cn(inputCls, 'pl-12')} />
+                      <input value={p.deposit} onChange={(e) => p.setDeposit(decimalDigits(e.target.value))} placeholder={String(p.depositSuggested)} inputMode="decimal" className={cn(inputCls, 'pl-12')} />
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{CURRENCY}</span>
                     </div>
                   </Field>
@@ -57,7 +58,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                     />
                     {p.arrived && (
                       <Field label="رقم العملية" error={errors.reference} className="max-w-xs">
-                        <input value={p.reference} onChange={(e) => p.setReference(e.target.value)} dir="ltr" className={inputCls} />
+                        <input value={p.reference} onChange={(e) => p.setReference(latinDigits(e.target.value))} dir="ltr" className={inputCls} />
                       </Field>
                     )}
                     {!p.arrived && (
@@ -81,7 +82,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
         <FieldError message={errors.carrier} />
         <Field label="سعر الشحن للعميل" className="max-w-xs" error={errors.shipping}>
           <div className="relative">
-            <input value={p.shipping} onChange={(e) => p.setShipping(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="0" className={cn(inputCls, 'pl-12')} />
+            <input value={p.shipping} onChange={(e) => p.setShipping(decimalDigits(e.target.value))} inputMode="decimal" placeholder="0" className={cn(inputCls, 'pl-12')} />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{CURRENCY}</span>
           </div>
           <span className="text-[11px] text-[#737373]">

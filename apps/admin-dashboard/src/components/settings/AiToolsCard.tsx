@@ -109,11 +109,16 @@ export function AiToolsCard() {
         title={`إلغاء ربط ${removing?.name ?? ''}`}
         description="يتوقف رمز الربط فورًا، ولن تستطيع الأداة تعديل متجرك حتى تربطها من جديد."
         confirmLabel="إلغاء الربط"
-        doneMessage="تم إلغاء الربط"
+        doneMessage={false}
         onConfirm={() => {
           const t = removing;
           setRemoving(null);
-          if (t) void api('DELETE', `/admin/ai-tools/${t.id}`).then(reload, (e) => notify.error('تعذّر إلغاء الربط', { description: errorMessage(e) }));
+          // Reported done only once the server has removed it.
+          if (t)
+            void api('DELETE', `/admin/ai-tools/${t.id}`).then(
+              () => (notify.success('تم إلغاء الربط'), reload()),
+              (e) => notify.error('تعذّر إلغاء الربط', { description: errorMessage(e) }),
+            );
         }}
         onCancel={() => setRemoving(null)}
       />

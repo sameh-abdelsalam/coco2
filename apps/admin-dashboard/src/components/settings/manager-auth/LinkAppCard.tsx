@@ -8,6 +8,7 @@ import { Field, inputCls } from '@/components/common/form';
 import { ConfirmDialog } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
+import { latinDigits } from '@/lib/csv';
 import { confirmLink, startLink, unlinkManager, type LinkStart, type ManagerAuthStatus, type ManagerLink } from '@/lib/api/manager-auth-api';
 import { notify } from '@/lib/notify';
 
@@ -121,7 +122,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
               <input
                 value={code}
                 onChange={(e) => {
-                  setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                  setCode(latinDigits(e.target.value).replace(/\D/g, '').slice(0, 6));
                   setError('');
                 }}
                 inputMode="numeric"

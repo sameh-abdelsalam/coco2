@@ -1,5 +1,6 @@
 import { createCollection } from '@/lib/collection'
 import { deleteRecords, saveRecord } from '@/lib/api/records'
+import { formatMoney } from '@/lib/money'
 
 export type DiscountType = 'percent' | 'fixed'
 
@@ -45,7 +46,7 @@ export const discountStateOf = (d: Discount): DiscountState => {
 }
 
 export const discountValueLabel = (d: Pick<Discount, 'type' | 'value'>) =>
-  d.type === 'percent' ? `${d.value}%` : `${d.value.toLocaleString('en-US')} ج.م`
+  d.type === 'percent' ? `${d.value}%` : formatMoney(d.value)
 
 /** Generates a code such as SAVE-7K2Q. */
 export const generateDiscountCode = () =>

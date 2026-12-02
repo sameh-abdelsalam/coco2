@@ -118,7 +118,12 @@ async function send<T>(method: string, path: string, body: unknown, approval: Ap
   } catch {
     throw new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
   }
-  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  const unreadable = Symbol('unreadable');
+  const parsed = res.status === 204 ? null : await res.json().catch(() => unreadable);
+  const data = parsed === unreadable ? null : parsed;
+  // A success whose body is not JSON (a proxy's page, a cut connection) is a failure: read as null
+  // it became an empty list or a zero on screen (`res.data ?? []`).
+  if (res.ok && parsed === unreadable) throw new ApiError(0, 'network', 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');
   if (!res.ok) {
     const code = String(data?.code ?? 'error');
     // Only an ended session signs out.

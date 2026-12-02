@@ -16,10 +16,15 @@ export function useOrdersMatching(filter: string): FullOrder[] {
   useEffect(() => {
     let alive = true;
     let timer: number | undefined;
-    const load = () =>
-      fetchAllOrders((page) => `${filter}&limit=200&page=${page}`)
-        .then((list) => alive && setIds(list.map((o) => o.id)))
+    // Reads may overlap (a change signal while one is running): only the latest answer is kept, so
+    // an older, slower read never puts back orders that already left the filter.
+    let latest = 0;
+    const load = () => {
+      const ticket = ++latest;
+      return fetchAllOrders((page) => `${filter}&limit=200&page=${page}`)
+        .then((list) => alive && ticket === latest && setIds(list.map((o) => o.id)))
         .catch(() => undefined);
+    };
     void load();
     const unsubscribe = ordersChanged.subscribe(() => {
       window.clearTimeout(timer);

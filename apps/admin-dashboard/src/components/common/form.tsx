@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from 'cn';
 import { notify } from '@/lib/notify';
+import { latinDigits } from '@/lib/csv';
 import { Check, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { floatingCancelBtnCls, floatingSaveBtnCls } from '@/components/ui/floating-bar';
@@ -30,10 +31,17 @@ export const chipCls = (active: boolean) =>
 export const addRowBtnCls =
   'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#0F9D58] text-[#0B5E3B] bg-[#EAF7F0]/50 hover:bg-[#EAF7F0] cursor-pointer';
 
-/** Keeps digits and a decimal point only. */
-export const decimalDigits = (v: string) => v.replace(/[^\d.]/g, '');
-/** Keeps digits only. */
-export const integerDigits = (v: string) => v.replace(/\D/g, '');
+/**
+ * Keeps digits and one decimal point only (Arabic-Indic digits typed are turned into English ones);
+ * a second point is dropped, so "12.5.0" never reaches a save as a number that reads as nothing.
+ */
+export const decimalDigits = (v: string) => {
+  const s = latinDigits(v).replace(/[^\d.]/g, '');
+  const dot = s.indexOf('.');
+  return dot < 0 ? s : s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
+};
+/** Keeps digits only (Arabic-Indic digits typed are turned into English ones). */
+export const integerDigits = (v: string) => latinDigits(v).replace(/\D/g, '');
 
 /** A section card of a create page: optional step number, title and hint, then its fields. */
 export const Step: React.FC<{ n?: number; title: string; hint: string; children: React.ReactNode; className?: string }> = ({

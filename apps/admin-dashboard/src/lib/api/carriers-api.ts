@@ -8,6 +8,9 @@ const errorText = (data: unknown): string | undefined => {
 import { printPdf } from '@/lib/print/frame';
 import { notify } from '@/lib/notify';
 
+/** A failed fetch throws a TypeError in English ("Failed to fetch"); the merchant reads Arabic. */
+const messageOf = (e: unknown) => (e instanceof TypeError ? 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.' : e instanceof Error ? e.message : errorMessage(e));
+
 /** Fetches a shipping company's own waybill for a shipment and prints it through the hidden frame. */
 export async function printCarrierLabel(carrier: string, tracking: string): Promise<void> {
   try {
@@ -18,7 +21,7 @@ export async function printCarrierLabel(carrier: string, tracking: string): Prom
     printPdf(await res.blob());
     notify.success('تم فتح البوليصة للطباعة');
   } catch (e) {
-    notify.error('تعذّرت طباعة البوليصة', { description: e instanceof Error ? e.message : errorMessage(e) });
+    notify.error('تعذّرت طباعة البوليصة', { description: messageOf(e) });
   }
 }
 
@@ -53,7 +56,7 @@ export async function sendCarrierStatement(carrier: string, lines: CarrierStatem
     });
     return undefined;
   } catch (e) {
-    const message = e instanceof Error ? e.message : errorMessage(e);
+    const message = messageOf(e);
     notify.error('تعذّر استيراد كشف التحصيل', { description: message });
     return message;
   }

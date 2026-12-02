@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { cn } from 'cn';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
@@ -24,8 +24,17 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
   const conditions: ItemCondition[] = c.type === 'refusal' ? ['good', 'damaged'] : ['good', 'damaged', 'customer_damaged'];
   const customerDamage = items.some((i) => i.condition === 'customer_damaged');
 
+  // One write at a time: a second click while the first is on its way would be refused as received already.
+  const busy = useRef(false);
+  const [saving, setSaving] = useState(false);
+
   const save = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
     const error = await inspectReturnCase(c, items, surcharge, request.status);
+    busy.current = false;
+    setSaving(false);
     if (error) return void notify.error('تعذّر تسجيل وصول القطع', { description: error });
     const good = items.filter((i) => i.condition === 'good').reduce((s, i) => s + i.quantity, 0);
     const bad = items.reduce((s, i) => s + i.quantity, 0) - good;
@@ -83,7 +92,7 @@ function Body({ request, closing, onClose }: { request: InspectRequest; closing:
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
+        <button type="button" onClick={save} disabled={closing || saving} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
           تأكيد الاستلام
         </button>
       </footer>

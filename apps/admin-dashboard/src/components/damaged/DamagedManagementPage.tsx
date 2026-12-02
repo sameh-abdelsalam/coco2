@@ -32,6 +32,7 @@ import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
 import { notify } from '@/lib/notify';
+import { errorMessage } from '@/lib/api/client';
 
 const PAGE_SIZE = TABLE_PAGE_SIZE;
 const statusOf = (id: DamageStatus) => DAMAGE_STATUSES.find((s) => s.id === id)!;
@@ -83,6 +84,11 @@ export const DamagedManagementPage: React.FC = () => {
   const pageRows = list.rows;
   const totalPages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
+  // Deletes can leave the page past the end: the server answers that page empty, so go back to the
+  // last page that has rows instead of showing an empty table under "page N of N-1".
+  useEffect(() => {
+    if (list.page && currentPage > totalPages) setPageState({ key: filterKey, page: totalPages });
+  }, [list.page, currentPage, totalPages, filterKey]);
   // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
   const selection = useRowSelection({ pageRows, availableRows: items, getId: (d: DamagedItem) => d.id });
   const clearSelection = selection.clear;
@@ -106,6 +112,12 @@ export const DamagedManagementPage: React.FC = () => {
     { header: 'التاريخ', value: (d) => d.date },
   ];
   const stamp = () => todayISO();
+  // A delete says it is done only after the server deleted (the dialog's own message came first).
+  const removeRecords = (ids: string[], done: string) =>
+    void deleteDamaged(ids).then((error) => {
+      if (error) return reportFailure(error);
+      notify.success(done);
+    });
   const selectionActions: TableAction[] = [
     { id: 'export', label: 'تصدير المحدد', icon: Download, variant: 'primary', onRun: () => exportToCsv(selection.selectedRows, csv, `damaged-selected-${stamp()}`) },
     { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
@@ -117,10 +129,16 @@ export const DamagedManagementPage: React.FC = () => {
       icon: Download,
       onRun: async () => {
         const all: DamagedItem[] = [];
-        for (let page = 1; ; page++) {
-          const res = await fetchDamagedPage(damagedListQuery(filters, page, 200));
-          all.push(...res.data);
-          if (all.length >= res.total || res.data.length === 0) break;
+        try {
+          for (let page = 1; ; page++) {
+            const res = await fetchDamagedPage(damagedListQuery(filters, page, 200));
+            all.push(...res.data);
+            if (all.length >= res.total || res.data.length === 0) break;
+          }
+        } catch (e) {
+          // A failed page never exports a partial file as if it were all the results.
+          notify.error('تعذّر تصدير التوالف', { description: errorMessage(e) });
+          return;
         }
         exportToCsv(all, csv, `damaged-filtered-${stamp()}`);
       },
@@ -175,7 +193,7 @@ export const DamagedManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={8} loading={list.loading} filtered={hasActive} empty="لا توجد توالف مسجلة بعد." noMatch="لا توجد توالف مطابقة للبحث أو الفلاتر." />
+              <EmptyTableRow colSpan={8} loading={list.loading} failed={list.failed} filtered={hasActive} empty="لا توجد توالف مسجلة بعد." noMatch="لا توجد توالف مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((d) => {
                 const st = statusOf(d.status);
@@ -271,9 +289,10 @@ export const DamagedManagementPage: React.FC = () => {
         title={`حذف ${selection.count} تالف`}
         description={<>سيتم حذف {selection.count} سجل تالف نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} سجل`}
+        doneMessage={false}
         onConfirm={() => {
           const ids = selection.selectedIds;
-          void deleteDamaged([...ids]).then(reportFailure);
+          removeRecords([...ids], `تم حذف ${ids.size} سجل`);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -285,9 +304,10 @@ export const DamagedManagementPage: React.FC = () => {
         title={`حذف تالف ${deleting?.productName ?? ''}`}
         description={<>سيتم حذف هذا السجل نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف السجل"
+        doneMessage={false}
         onConfirm={() => {
           if (!deleting) return;
-          void deleteDamaged([deleting.id]).then(reportFailure);
+          removeRecords([deleting.id], 'تم حذف السجل');
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}

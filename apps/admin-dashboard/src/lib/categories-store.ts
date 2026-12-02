@@ -53,10 +53,13 @@ export const deleteCategories = async (ids: string[]) => {
   return error
 }
 
-/** Adds a category by name if it does not exist yet (used when a product gets a new category). */
+/**
+ * Adds a category by name if it does not exist yet (used when a product gets a new category).
+ * `UNCATEGORIZED` is the server's name for "no category", never a category of its own.
+ */
 export const ensureCategory = async (name: string) => {
   const trimmed = name.trim()
-  if (!trimmed || categoriesStore.getAll().some((x) => x.name === trimmed)) return undefined
+  if (!trimmed || trimmed === UNCATEGORIZED || categoriesStore.getAll().some((x) => x.name === trimmed)) return undefined
   return addCategory({ name: trimmed, slug: slugify(trimmed), status: 'published' })
 }
 

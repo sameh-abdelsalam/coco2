@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ShieldCheck, Smartphone } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
-import { Field, inputCls } from '@/components/common/form';
+import { Field, inputCls, integerDigits } from '@/components/common/form';
 import { setApprover, type ApprovalRequest } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
@@ -27,18 +27,28 @@ export function ApprovalPrompt() {
   const presence = usePresence(pending);
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
+  const titleId = useId();
+  // The open request, so a second refused request (two actions at once) cancels the first one
+  // instead of leaving its caller waiting forever.
+  const current = useRef<Pending | null>(null);
 
   useEffect(() => {
     setApprover(
       (req) =>
         new Promise<string | null>((resolve) => {
+          current.current?.resolve(null);
+          current.current = { ...req, resolve };
           setValue('');
           setError(req.error ?? '');
           if (req.error) notify.error(req.error);
-          setPending({ ...req, resolve });
+          setPending(current.current);
         }),
     );
-    return () => setApprover(null);
+    return () => {
+      setApprover(null);
+      current.current?.resolve(null);
+      current.current = null;
+    };
   }, []);
 
   if (!presence.mounted) return null;
@@ -48,6 +58,7 @@ export function ApprovalPrompt() {
 
   const finish = (result: string | null) => {
     pending?.resolve(result);
+    current.current = null;
     setPending(null);
   };
 
@@ -58,12 +69,12 @@ export function ApprovalPrompt() {
   };
 
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={closing ? undefined : () => finish(null)}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[120] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden">
+        <div role="dialog" aria-modal="true" aria-labelledby={titleId} dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden">
           <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center gap-2">
             {req.kind === 'code' ? <Smartphone className="w-4 h-4 text-[#0F9D58]" /> : <ShieldCheck className="w-4 h-4 text-[#0F9D58]" />}
-            <h3 className="text-sm font-bold text-[#333333]">{copy.title}</h3>
+            <h3 id={titleId} className="text-sm font-bold text-[#333333]">{copy.title}</h3>
           </header>
           <form
             className="p-4 space-y-3"
@@ -77,7 +88,7 @@ export function ApprovalPrompt() {
               <input
                 value={value}
                 onChange={(e) => {
-                  setValue(e.target.value.replace(/\D/g, '').slice(0, 6));
+                  setValue(integerDigits(e.target.value).slice(0, 6));
                   setError('');
                 }}
                 type="text"

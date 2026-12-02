@@ -10,9 +10,17 @@ import { PLATFORMS, PLATFORM_NAME } from './tracking-config';
 /** Latest server events; failed events link directly to the affected platform settings. */
 export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: AdPlatform) => void }) {
   const [openEvent, setOpenEvent] = useState<string | null>(null);
-  const { events, health } = useAdLog();
+  const { events, health, loaded } = useAdLog();
+  // A failed read (loadAdLog reports it) never reads as "no events sent yet".
+  const [tried, setTried] = useState(false);
   useEffect(() => {
-    loadAdLog();
+    let live = true;
+    void loadAdLog().then(() => {
+      if (live) setTried(true);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
   const btn = 'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] cursor-pointer';
   return (
@@ -35,7 +43,8 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
           )}
         </span>
       </div>
-      {events.length === 0 && <p className="text-xs text-[#737373]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
+      {events.length === 0 && !loaded && tried && <p className="text-xs text-rose-700">تعذّر تحميل السجل.</p>}
+      {events.length === 0 && loaded && <p className="text-xs text-[#737373]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
       <div className="rounded-container border border-[#C8C8C8] overflow-hidden divide-y divide-[#C8C8C8]">
         {events.map((e) => {
           const p = PLATFORMS.find((x) => x.key === e.platform)!;

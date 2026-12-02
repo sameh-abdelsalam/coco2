@@ -181,11 +181,18 @@ export function WebhooksCard() {
         title="حذف العنوان"
         description={`لن يُرسل CoCo Orders أي إشعار بعد الآن إلى ${deleting?.url ?? ''}.`}
         confirmLabel="حذف"
-        doneMessage="تم حذف العنوان"
+        doneMessage={false}
         onConfirm={() => {
           const ep = deleting;
           setDeleting(null);
-          if (ep) void api('DELETE', `/admin/webhooks/${ep.id}`).then(reload, (e) => notify.error('تعذّر الحذف', { description: errorMessage(e) }));
+          if (ep)
+            void api('DELETE', `/admin/webhooks/${ep.id}`).then(
+              () => {
+                notify.success('تم حذف العنوان');
+                return reload();
+              },
+              (e) => notify.error('تعذّر الحذف', { description: errorMessage(e) }),
+            );
         }}
         onCancel={() => setDeleting(null)}
       />

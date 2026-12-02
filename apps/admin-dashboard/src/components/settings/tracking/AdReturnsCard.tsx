@@ -44,6 +44,8 @@ export function AdReturnsCard({ t, set }: TrackingCardProps) {
                 <span className="col-span-4 flex justify-center">
                   <DotsSpinner />
                 </span>
+              ) : rows === null ? (
+                <span className="col-span-4 text-rose-700">تعذّر تحميل الطلبات.</span>
               ) : (
                 <>
                   <span className="font-bold">{delivered}</span>

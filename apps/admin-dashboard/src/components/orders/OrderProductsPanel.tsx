@@ -1,5 +1,6 @@
 import { Package, StickyNote } from 'lucide-react';
 import type { FullOrder } from '@/types';
+import { formatMoney } from '@/lib/money';
 import { DetailsTable, StatusNote, VariantTag } from '@/components/data-table';
 
 const PRODUCT_COLUMNS = ['الصورة', 'المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي'];
@@ -25,8 +26,8 @@ export function OrderProductsPanel({ order }: { order: FullOrder }) {
             <span className="font-bold">{item.name}</span>,
             <VariantTag name={item.variant} />,
             <span className="font-bold">{item.quantity}</span>,
-            <span className="whitespace-nowrap">{item.unitPrice.toLocaleString('en-US')} {order.currency}</span>,
-            <span className="font-bold text-[#0B5E3B] whitespace-nowrap">{(item.unitPrice * item.quantity).toLocaleString('en-US')} {order.currency}</span>,
+            <span className="whitespace-nowrap">{formatMoney(item.unitPrice)}</span>,
+            <span className="font-bold text-[#0B5E3B] whitespace-nowrap">{formatMoney(item.unitPrice * item.quantity)}</span>,
           ])}
         />
       ) : (

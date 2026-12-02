@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
@@ -31,13 +31,25 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
   const pin = usePinGate();
   const refund = mode === 'refund';
 
+  // One write at a time: a second click while the first is on its way would refund or collect twice.
+  const busy = useRef(false);
+  const [saving, setSaving] = useState(false);
+
   const run = async (actor: Actor) => {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
     // A case linked to an order records the money in the order's ledger, so every page shows the same numbers.
     // A refund is the order step (it also marks the order's cases refunded).
     let failed: string | undefined;
-    if (refund) {
-      if (c.orderId) failed = await refundCustomer(c.orderId, { channel, to, reference, fee }, actor);
-    } else failed = await settleReturnCase(c, 'collect', { amount, channel, reference });
+    try {
+      if (refund) {
+        if (c.orderId) failed = await refundCustomer(c.orderId, { channel, to, reference, fee }, actor);
+      } else failed = await settleReturnCase(c, 'collect', { amount, channel, reference });
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
     if (failed) return setError(failed);
     notify.success(refund ? 'تم رد المبلغ للعميل' : 'تم التحصيل من العميل', { description: `${formatMoney(amount)} - ${c.orderNumber}` });
     onClose();
@@ -85,7 +97,7 @@ function Body({ request, closing, onClose }: { request: CaseMoneyRequest; closin
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
+        <button type="button" onClick={save} disabled={closing || saving} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
           {refund ? 'تسجيل الرد' : 'تسجيل التحصيل'}
         </button>
       </footer>

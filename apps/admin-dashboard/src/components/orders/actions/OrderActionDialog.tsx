@@ -6,7 +6,7 @@ import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { usePinGate } from '@/components/common/PinGate';
 import { ordersStore } from '@/lib/orders-store';
 import { useCollection } from '@/lib/collection';
-import { ACTION_DONE, ruleOf, type OrderActionId } from '@/lib/order-flow/rules';
+import { ACTION_DONE, availableActions, ruleOf, type OrderActionId } from '@/lib/order-flow/rules';
 import { notify } from '@/lib/notify';
 import type { Actor } from '@/lib/order-flow/steps';
 import type { ActionFormProps, ActionOutcome } from './action-form';
@@ -39,18 +39,31 @@ export interface ActionRequest {
 function Body({ request, closing, onClose }: { request: ActionRequest; closing: boolean; onClose: () => void }) {
   const [orders] = useCollection(ordersStore);
   const order = orders.find((o) => o.id === request.orderId);
-  const rule = ruleOf(request.action);
+  // The server's copy of the step (its label and whether it needs a manager's code), else the local table.
+  const rule = (order && availableActions(order).find((a) => a.rule.id === request.action)?.rule) || ruleOf(request.action);
   const Form = FORMS[request.action];
   const runRef = useRef<((actor: Actor) => ActionOutcome | Promise<ActionOutcome>) | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  // A ref, not the state: a quick second click runs before the disabled button re-renders.
+  const running = useRef(false);
   const pin = usePinGate();
 
   const save = () =>
     pin.guard(rule.needsPin, rule.label, async (actor) => {
+      const run = runRef.current;
+      if (!run || running.current) return;
+      running.current = true;
       setBusy(true);
-      const out = await runRef.current?.(actor);
-      setBusy(false);
+      let out: ActionOutcome;
+      try {
+        out = await run(actor);
+      } catch (e) {
+        out = e instanceof Error ? e.message : 'تعذّر تنفيذ الإجراء.';
+      } finally {
+        running.current = false;
+        setBusy(false);
+      }
       if (!out) {
         notify.success(ACTION_DONE[request.action], { description: order?.orderNumber });
         return onClose();

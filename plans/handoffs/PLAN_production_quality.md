@@ -158,19 +158,19 @@ read each file once, deeply, and keep what was learned:
       `apps/koko-pay` if it has a package), format every file in one mechanical commit with no other
       change, and add a `prettier --check` step to `.github/workflows/ci.yml` (the manager does the
       workflow edit). From then on `.claude/hooks/auto-format.mjs` and OpenCode format on every edit.
-- [ ] E01 `src/components/ui`, `src/index.css`, `src/App.css` (~2.3k)
-- [ ] E02 `src/components/common`, `src/components/layout`, sidebar and nav files (~2.3k)
-- [ ] E03 `src/components/data-table`, `src/hooks`, `src/types`, `src/App.tsx`, `src/main.tsx` (~1.7k)
-- [ ] E04 `src/lib` part 1: `src/lib/api`, `src/lib/order-flow`, `src/lib/print` (~2.7k)
-- [ ] E05 `src/lib` part 2: every other file in `src/lib` (~2.8k)
+- [x] E01 `src/components/ui`, `src/index.css`, `src/App.css` (~2.3k)
+- [x] E02 `src/components/common`, `src/components/layout`, sidebar and nav files (~2.3k)
+- [x] E03 `src/components/data-table`, `src/hooks`, `src/types`, `src/App.tsx`, `src/main.tsx` (~1.7k)
+- [x] E04 `src/lib` part 1: `src/lib/api`, `src/lib/order-flow`, `src/lib/print` (~2.7k)
+- [x] E05 `src/lib` part 2: every other file in `src/lib` (~2.8k)
 
 ### Batch 06: Dashboard modules (branch quality/06-dash-modules)
-- [ ] F01 `components/orders` (~3.9k)
-- [ ] F02 `components/settings` (~3.8k)
-- [ ] F03 `components/products`, `components/categories`, `components/collections` (~3.0k)
-- [ ] F04 `components/returns`, `components/damaged`, `components/shipping` (~3.7k)
-- [ ] F05 `components/customers`, `components/abandoned-carts`, `components/discounts`, `components/marketing` (~2.4k)
-- [ ] F06 `components/dashboard`, `components/payments`, `components/team`, `components/auth`, dashboard config files (~2.4k)
+- [x] F01 `components/orders` (~3.9k)
+- [x] F02 `components/settings` (~3.8k)
+- [x] F03 `components/products`, `components/categories`, `components/collections` (~3.0k)
+- [x] F04 `components/returns`, `components/damaged`, `components/shipping` (~3.7k)
+- [x] F05 `components/customers`, `components/abandoned-carts`, `components/discounts`, `components/marketing` (~2.4k)
+- [x] F06 `components/dashboard`, `components/payments`, `components/team`, `components/auth`, dashboard config files (~2.4k)
 - [ ] F07 Dashboard speed: lazy routes, bundle size report, re-renders on the heaviest pages
 
 ### Batch 07: Store (branch quality/07-store)
@@ -457,3 +457,4 @@ read each file once, deeply, and keep what was learned:
 - 2026-12-02: BATCH 03 (branch quality/03-api) done by three parallel OpenCode workers (worktrees q-a, q-b, q-c; units split to about 1k lines: C01a/b, C02a/b, C03a1/a2/b, D01a, D02a/b/c/d, D03a, D04a, D05a/b/c/d/e, D06a, H02a koko-done), each reviewed line by line by the manager before commit. Manager corrections: FindByCode kept a missing code as (false, nil) (the worker's change would have failed the cart on a wrong code); collections handler build break fixed; report SQL hardened (COALESCE on confirmed_by and holder); NaN guard on statement amounts; variant lock order. Migration 0051: unique transfer reference per store plus report and worker indexes. Owner rules: no work on themes; workers never edit this file (the manager records).
 - 2026-12-02: BATCH 04 (branch quality/04-store): store frontend G01a cart, G01b product, G01c order, G02a services/utils, G02b koko client, G02c root/context, reviewed by the manager (shared utils/latin-digits.ts instead of three copies). tsc and build pass.
 - 2026-12-02: BATCH 05 (branch quality/05-store-components): G01d Navbar and CategoryProductsPage (OpenCode), G01e the other 20 files directly in components/ (Claude Sonnet subagent while the OpenCode limit was spent), reviewed by the manager. Left for the owner: the newsletter box says subscribed but sends the email nowhere (a feature decision); the footer's WhatsApp mark is lucide Phone, not SiWhatsapp (rule in CLAUDE.md section 2, but UI frozen).
+- 2026-12-02: BATCH 06 (branch quality/06-dashboard): the whole dashboard code read line by line (E01-E05 shared pieces, F01-F06 every page folder) by Claude Sonnet subagents while the OpenCode window was spent, each diff reviewed by the manager (Cairo months in tracking set by the manager; one digit helper reused). Highlights: three order-action amount fields accepted no digits (a broken pattern), paged lists say a failed load, money inputs take Arabic digits and decimals, success notices only after the server, no double submit anywhere, report periods and times in Cairo. Left for the owner: order number in the list does not open its record (OrderLink changes the look); sidebar collapse animates width; newsletter box fakes a subscription; store footer WhatsApp mark. E00 (Prettier) and F07 (speed) still open.

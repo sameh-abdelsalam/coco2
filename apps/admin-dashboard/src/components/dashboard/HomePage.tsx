@@ -34,7 +34,10 @@ const card = 'motion-enter bg-white rounded-surface border border-[#C8C8C8] shad
 function OverviewTab() {
   const navigate = useNavigate();
   const period = useReportPeriod('last_30_days');
-  const { data, error } = useOverview(period.from, period.to);
+  const overview = useOverview(period.from, period.to);
+  // A failed period shows its reason, never the figures of the period asked before it.
+  const { error } = overview;
+  const data = error ? null : overview.data;
   // The six newest orders as the server has them now (newest first, live names and statuses), not
   // whatever the cache holds (third live review, F-5 and H-8).
   const { rows } = useOrdersPage('limit=6', '');
@@ -60,7 +63,10 @@ function OverviewTab() {
 function ShippingTab() {
   const navigate = useNavigate();
   const period = useReportPeriod('last_30_days');
-  const { data } = useOverview(period.from, period.to);
+  const overview = useOverview(period.from, period.to);
+  // A failed load shows its reason instead of a spinner that never ends or another period's carriers.
+  const { error } = overview;
+  const data = error ? null : overview.data;
   return (
     <section className={card}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -76,7 +82,7 @@ function ShippingTab() {
           </button>
         </div>
       </div>
-      {data ? <CarriersReport carriers={data.carriers} /> : <div className="flex justify-center py-6"><DotsSpinner /></div>}
+      {data ? <CarriersReport carriers={data.carriers} /> : <div className="flex justify-center py-6 text-xs text-[#555555]">{error || <DotsSpinner />}</div>}
     </section>
   );
 }

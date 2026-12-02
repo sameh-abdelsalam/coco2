@@ -109,7 +109,9 @@ export interface OrderFilterValues {
   paymentMethod: string;
   customerStatus: string;
   search: string;
-  /** Period range (inclusive days); undefined means every period. */
+  /** A preset period id (today, last_7_days...); the server counts it on the Cairo clock. */
+  period?: string;
+  /** Period range (inclusive days) of a custom period; undefined means every period. */
   range?: DateRange;
 }
 
@@ -125,7 +127,11 @@ export const orderListQuery = (f: OrderFilterValues, page: number, limit = ORDER
   set('paymentMethod', f.paymentMethod);
   set('customerStatus', f.customerStatus);
   set('search', f.search.trim(), '');
-  if (f.range?.from) {
+  if (f.period && f.period !== 'all' && f.period !== 'custom') {
+    // A preset goes by name so its days are Cairo days, not the device's (a device in another time
+    // zone, or a page left open past midnight, sent the wrong "today").
+    q.set('period', f.period);
+  } else if (f.range?.from) {
     q.set('period', 'custom');
     q.set('from', format(f.range.from, 'yyyy-MM-dd'));
     q.set('to', format(f.range.to ?? f.range.from, 'yyyy-MM-dd'));

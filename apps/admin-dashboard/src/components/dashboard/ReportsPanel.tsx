@@ -17,7 +17,9 @@ const card = 'motion-enter bg-white rounded-surface border border-[#C8C8C8] shad
  */
 export function ReportsPanel() {
   const period = useReportPeriod('last_30_days');
-  const { data: o, error, loading } = useOverview(period.from, period.to);
+  const { data, error, loading } = useOverview(period.from, period.to);
+  // A failed period shows its reason, never the figures of the period asked before it.
+  const o = error ? null : data;
 
   return (
     <div className="space-y-3">

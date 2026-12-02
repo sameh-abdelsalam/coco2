@@ -14,6 +14,7 @@ import { Field, FieldError, FormActions, scrollToFirstError, type FieldErrors, R
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
+import { latinDigits } from '@/lib/csv';
 import { saveAppSettings } from '@/lib/api/integrations-api';
 import { BILLING_FIELDS, validateBilling } from '@/lib/carrier-billing';
 import { useBillingAutosave } from '@/components/shipping/use-billing-autosave';
@@ -33,6 +34,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
     return { ...base, policies: base.policies ?? defaultPolicies(), rates: withAllGovernorates(base.rates) };
   });
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
   // Billing errors are replaced on every change; other field errors stay until the next save.
   useBillingAutosave(appId, s.billing ?? { mode: 'deduct' }, !!app?.installed && appId !== 'own_couriers', (e) =>
     setErrors((prev) => ({ ...Object.fromEntries(Object.entries(prev).filter(([k]) => !BILLING_FIELDS.includes(k))), ...e })),
@@ -68,7 +70,8 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
     if (!isOwn) Object.assign(list, validateBilling(s.billing ?? { mode: 'deduct' }));
     if (enabled) {
       for (const [gov, r] of Object.entries(s.rates ?? {})) {
-        if (r.ships && r.price !== undefined && takenBy[gov]) list['rate:' + gov] = `تشحنها ${takenBy[gov]}. أوقفها هناك أولًا.`;
+        // Same rule as servesGovernorate and the server: a price is set (a cleared one may come back as null).
+        if (r.ships && r.price != null && takenBy[gov]) list['rate:' + gov] = `تشحنها ${takenBy[gov]}. أوقفها هناك أولًا.`;
       }
     }
     setErrors(list);
@@ -77,10 +80,14 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
       return;
     }
     const { isDefault: _old, ...rest } = s as IntegrationSettings & { isDefault?: boolean };
+    // One save at a time: a second tap while the first is on its way sends nothing.
+    if (saving) return;
+    setSaving(true);
     const error = await saveAppSettings(app, enabled, {
       ...rest,
       couriers: isOwn ? couriers.filter((c) => c.name.trim() || c.phone.trim()).map((c) => ({ name: c.name.trim(), phone: c.phone.trim() })) : s.couriers,
     });
+    setSaving(false);
     if (error) {
       setErrors(error.fields);
       if (Object.keys(error.fields).length) scrollToFirstError();
@@ -171,7 +178,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
 
         <Field label="مدة التوصيل المعتادة" hint="تظهر للعميل في صفحة الدفع. أسعار الشحن تُحسب حسب المحافظة أو المنطقة." className="max-w-xs">
           <div className="relative">
-            <input value={s.deliveryDays ?? ''} onChange={(e) => set({ deliveryDays: e.target.value.replace(/[^\d-]/g, '') })} dir="ltr" placeholder="2-4" className={cn(inputCls, 'pl-12 text-right')} />
+            <input value={s.deliveryDays ?? ''} onChange={(e) => set({ deliveryDays: latinDigits(e.target.value).replace(/[^\d-]/g, '') })} dir="ltr" placeholder="2-4" className={cn(inputCls, 'pl-12 text-right')} />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">أيام</span>
           </div>
         </Field>
@@ -215,7 +222,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           .map((x) => ({ id: x.id, name: x.name, rates: x.settings.rates }))}
       />
 
-      <FormActions saveLabel="حفظ الإعدادات" onSave={handleSave} onCancel={() => navigate('/shipping')} />
+      <FormActions saveLabel="حفظ الإعدادات" onSave={handleSave} saving={saving} onCancel={() => navigate('/shipping')} />
     </div>
   );
 };

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
-import { Field, inputCls } from '@/components/common/form';
+import { Field, inputCls, integerDigits } from '@/components/common/form';
 import type { Actor } from '@/lib/order-flow/steps';
 import { notify } from '@/lib/notify';
 import { loadManagerAuthStatus } from '@/lib/api/manager-auth-api';
@@ -43,6 +43,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
   const [code, setCode] = useState('');
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<{ pin?: string; reason?: string }>({});
+  const titleId = useId();
   if (!presence.mounted) return null;
   const closing = presence.state === 'closed';
   const copy = APPROVAL_COPY.code;
@@ -65,17 +66,17 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
   };
 
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={closing ? undefined : close}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[110] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden">
+        <div role="dialog" aria-modal="true" aria-labelledby={titleId} dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden">
           <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#0F9D58]" />
-            <h3 className="text-sm font-bold text-[#333333]">{copy.title}</h3>
+            <h3 id={titleId} className="text-sm font-bold text-[#333333]">{copy.title}</h3>
           </header>
           <div className="p-4 space-y-3">
             <p className="text-xs text-[#555555] leading-relaxed">«{presence.value.title}»: {copy.hint}</p>
             <Field label={copy.label} error={errors.pin}>
-              <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" autoFocus className={inputCls} />
+              <input value={code} onChange={(e) => setCode(integerDigits(e.target.value).slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" autoFocus className={inputCls} />
             </Field>
             <Field label="السبب" error={errors.reason}>
               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: العميل اتصل وطلب إعادة الطلب" className={inputCls} />

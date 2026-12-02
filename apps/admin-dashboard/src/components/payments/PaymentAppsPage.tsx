@@ -201,10 +201,11 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
         title={removingCompany ? `حذف ${uninstalling?.name ?? ''}` : `إلغاء تثبيت ${uninstalling?.name ?? ''}`}
         description={removingCompany ? `تُحذف الشركة وأسعارها وإعداداتها. تبقى الطلبات التي شُحنت بها كما هي باسمها. لا يمكن حذف شركة لديها طلبات قيد التجهيز أو الشحن.` : copy.uninstallText(uninstalling?.name ?? '')}
         confirmLabel={removingCompany ? 'حذف الشركة' : 'إلغاء التثبيت'}
-        doneMessage={removingCompany ? 'تم حذف الشركة' : 'تم إلغاء التثبيت'}
+        doneMessage={false}
         onConfirm={() => {
           if (uninstalling) {
-            void (removingCompany ? deleteShippingCompany(uninstalling) : uninstallApp(uninstalling)).then(reportFailure);
+            const done = removingCompany ? 'تم حذف الشركة' : 'تم إلغاء التثبيت';
+            void (removingCompany ? deleteShippingCompany(uninstalling) : uninstallApp(uninstalling)).then((error) => (error ? reportFailure(error) : notify.success(done)));
           }
           setUninstalling(null);
         }}

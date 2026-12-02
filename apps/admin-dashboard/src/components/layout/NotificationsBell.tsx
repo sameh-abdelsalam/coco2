@@ -18,6 +18,11 @@ interface Notice {
 const ICONS: Record<string, typeof Bell> = { low_stock: PackageMinus, out_of_stock: PackageX, store_order: ShoppingBag };
 const TONES: Record<string, string> = { low_stock: 'text-amber-700 bg-amber-50', out_of_stock: 'text-rose-700 bg-rose-50', store_order: 'text-[#0B5E3B] bg-[#EAF7F0]' };
 const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+/** The notice's time; a missing or broken date shows nothing instead of breaking the list. */
+const noticeTime = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : timeFmt.format(d);
+};
 
 /** How often the bell asks the server for new notifications while the dashboard is open. */
 const REFRESH_MS = 60_000;
@@ -112,7 +117,7 @@ export function NotificationsBell() {
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs text-[#333333]">{n.title}</span>
                       {n.body && <span className="block text-[11px] text-[#555555] leading-relaxed">{n.body}</span>}
-                      <span className="block text-[10px] text-[#737373] mt-0.5">{timeFmt.format(new Date(n.createdAt))}</span>
+                      <span className="block text-[10px] text-[#737373] mt-0.5">{noticeTime(n.createdAt)}</span>
                     </span>
                     {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[#0F9D58]" aria-label="غير مقروء" />}
                   </button>

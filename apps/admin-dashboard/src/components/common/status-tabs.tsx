@@ -19,6 +19,7 @@ export const StatusTabs = <Id extends string>({
         <button
           key={t.id}
           type="button"
+          aria-pressed={sel}
           onClick={() => onChange(t.id)}
           className={cn(
             'px-2.5 py-1 rounded-control text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs border',

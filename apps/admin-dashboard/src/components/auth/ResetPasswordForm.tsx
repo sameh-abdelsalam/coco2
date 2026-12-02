@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Field, inputCls, reshowFieldErrors, type FieldErrors } from '@/components/common/form';
+import { Field, inputCls, integerDigits, reshowFieldErrors, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
@@ -56,7 +56,7 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
       {sent && (
         <>
           <Field label="كود الاستعادة" error={errors.code}>
-            <input dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className={inputCls} />
+            <input dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(integerDigits(e.target.value).slice(0, 6))} className={inputCls} />
           </Field>
           <Field label="كلمة المرور الجديدة" hint="8 أحرف على الأقل." error={errors.password}>
             <input type="password" dir="ltr" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />

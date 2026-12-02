@@ -1,5 +1,5 @@
 import { isoDay } from '@/lib/order-dates';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pencil, Trash2, UserPlus } from 'lucide-react';
 import { cn } from 'cn';
@@ -25,25 +25,29 @@ export function TeamManagementPage() {
   const [data, setData] = useState<{ members: TeamMember[]; performance: MemberPerformance[] } | null>(lastLoaded);
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [removing, setRemoving] = useState<TeamMember | null>(null);
-  const members = data?.members ?? null;
+  // A failed read never shows as an empty team: the last real list stays, or the table says it failed.
+  const [failed, setFailed] = useState(false);
+  const members = data?.members ?? (failed ? [] : null);
+  // Only the newest read is shown (a reload after a delete may overtake the first one), never after leaving.
+  const ticket = useRef(0);
 
   const reload = useCallback(async () => {
-    const [members, performance] = await Promise.all([
-      loadMembers().catch((e) => {
-        notify.error('تعذّر تحميل أعضاء الفريق', { description: errorMessage(e) });
-        return [] as TeamMember[];
-      }),
-      loadPerformance(...periodRange(DEFAULT_PERIOD)).catch((e) => {
-        notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) });
-        return [] as MemberPerformance[];
-      }),
-    ]);
-    lastLoaded = { members, performance };
+    const mine = ++ticket.current;
+    const [m, p] = await Promise.allSettled([loadMembers(), loadPerformance(...periodRange(DEFAULT_PERIOD))]);
+    if (mine !== ticket.current) return;
+    if (m.status === 'rejected') notify.error('تعذّر تحميل أعضاء الفريق', { description: errorMessage(m.reason) });
+    if (p.status === 'rejected') notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(p.reason) });
+    setFailed(m.status === 'rejected');
+    if (m.status === 'rejected') return;
+    lastLoaded = { members: m.value, performance: p.status === 'fulfilled' ? p.value : (lastLoaded?.performance ?? []) };
     setData(lastLoaded);
   }, []);
 
   useEffect(() => {
     void reload();
+    return () => {
+      ticket.current++;
+    };
   }, [reload]);
 
   const shown = useMemo(() => {
@@ -119,14 +123,14 @@ export function TeamManagementPage() {
                 </tr>
               ))}
               {shown.length === 0 && (
-                <EmptyTableRow colSpan={6} filtered={!!searchQuery.trim()} empty="لا يوجد أعضاء مضافون بعد." noMatch="لا يوجد أعضاء مطابقون للبحث." />
+                <EmptyTableRow colSpan={6} filtered={!!searchQuery.trim() && !(failed && !data)} empty={failed && !data ? 'تعذّر تحميل أعضاء الفريق.' : 'لا يوجد أعضاء مضافون بعد.'} noMatch="لا يوجد أعضاء مطابقون للبحث." />
               )}
             </tbody>
           </table>
         )}
       </div>
 
-      <PerformanceCard initial={data!.performance} />
+      {data && <PerformanceCard initial={data.performance} />}
       </>
       )}
       <ConfirmDialog
@@ -135,11 +139,19 @@ export function TeamManagementPage() {
         title={`حذف ${removing?.name ?? ''} من الفريق`}
         description="لا يستطيع العضو الدخول بعد الحذف، ويختفي من قائمة الفريق. تبقى عملياته السابقة في سجلات الطلبات باسمه."
         confirmLabel="حذف العضو"
-        doneMessage="تم حذف العضو من الفريق"
+        doneMessage={false}
         onConfirm={() => {
           const m = removing;
           setRemoving(null);
-          if (m) void removeMember(m.id).then(reload, (e) => notify.error('تعذّر حذف العضو', { description: errorMessage(e) }));
+          // Done is said only after the server removed the member.
+          if (m)
+            void removeMember(m.id).then(
+              () => {
+                notify.success('تم حذف العضو من الفريق');
+                return reload();
+              },
+              (e) => notify.error('تعذّر حذف العضو', { description: errorMessage(e) }),
+            );
         }}
         onCancel={() => setRemoving(null)}
       />
@@ -170,15 +182,37 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
   const [rows, setRows] = useState<MemberPerformance[]>(initial);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => setRows(initial), [initial]);
+  // Only the newest period's answer is shown: a slower older one never overwrites it.
+  const ticket = useRef(0);
+  useEffect(
+    () => () => {
+      ticket.current++;
+    },
+    [],
+  );
+
+  // The page read the default period again (after a delete): show it under its own period chip.
+  useEffect(() => {
+    ticket.current++;
+    setRows(initial);
+    setDays(DEFAULT_PERIOD);
+    setLoading(false);
+  }, [initial]);
 
   const choose = (next: string) => {
+    const mine = ++ticket.current;
     setDays(next);
     setLoading(true);
     loadPerformance(...periodRange(next))
-      .then(setRows)
-      .catch((e) => notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) }))
-      .finally(() => setLoading(false));
+      .then((r) => {
+        if (mine === ticket.current) setRows(r);
+      })
+      .catch((e) => {
+        if (mine === ticket.current) notify.error('تعذّر تحميل أداء الفريق', { description: errorMessage(e) });
+      })
+      .finally(() => {
+        if (mine === ticket.current) setLoading(false);
+      });
   };
 
   return (

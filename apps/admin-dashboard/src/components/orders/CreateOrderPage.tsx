@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { FullOrder } from '@/types';
 import { isShipped } from '@/lib/order-flow/rules';
@@ -13,7 +13,7 @@ import { productsStore } from '@/lib/products-store';
 import { useCollection } from '@/lib/collection';
 import { formatOrderDate } from '@/lib/order-dates';
 import { FormActions, RecordNotFound, scrollToFirstError, type FieldErrors } from '@/components/common/form';
-import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
+import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 import { CURRENCY } from '@/lib/money';
 import { sourceFields } from '@/lib/order-sources';
 import { shippingAreas } from '@/lib/order-flow/payment-options';
@@ -44,9 +44,26 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
     }),
   );
 
+  // The catalog may arrive after the edit page opened: the saved lines then find their product, so
+  // adding the same product again joins its line and its other variants can be picked.
+  useEffect(() => {
+    setLines((prev) =>
+      prev.some((l) => l.productId === l.name && catalog.some((x) => x.name === l.name))
+        ? prev.map((l) => {
+            const p = l.productId === l.name ? catalog.find((x) => x.name === l.name) : undefined;
+            if (!p) return l;
+            return { ...l, productId: p.id, variants: l.variant && !p.variants.includes(l.variant) ? [l.variant, ...p.variants] : p.variants };
+          })
+        : prev,
+    );
+  }, [catalog]);
+
   const [notes, setNotes] = useState(existing?.notes ?? '');
 
   const [errors, setErrors] = useState<FieldErrors>({});
+  // One save at a time: a second click while the first is on its way would create the order twice.
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const items = lines.map(({ name: n, variant, quantity, unitPrice, image }) => ({ name: n, variant, quantity, unitPrice, image }));
   // What the customer owes from earlier returns is added to this order unless the merchant unticks it.
@@ -66,16 +83,33 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
     return e;
   };
 
+  // The fields that show their own error now; any other problem (the server's `total`, a field this
+  // page does not show) is told in a notice so it never stays hidden.
+  const shownFields = new Set(['phone', 'name', 'governorate', 'address', 'products', 'carrier', 'shipping']);
+  if (!existing) {
+    shownFields.add('method');
+    shownFields.add('coupon');
+    if (pay.isWallet && pay.plan === 'deposit') shownFields.add('deposit');
+    if (pay.isWallet && pay.prepaidRequired > 0 && pay.arrived) shownFields.add('reference');
+  }
+  const showErrors = (list: FieldErrors) => {
+    setErrors(list);
+    const hidden = Object.entries(list).filter(([k]) => !shownFields.has(k));
+    if (hidden.length) notify.error('تعذّر حفظ الطلب', { description: hidden.map(([, m]) => m).join('\n') });
+    scrollToFirstError();
+  };
+
   const itemsChanged = !!existing && JSON.stringify(existing.items ?? []) !== JSON.stringify(items);
 
   const handleSave = () => {
     const list = validate();
     if (locked && itemsChanged) list.products = 'خرج الطلب للشحن، فلا يمكن تغيير منتجاته. سجّل مرتجعًا أو استبدالًا بدلًا من ذلك.';
-    setErrors(list);
+    if (savingRef.current) return;
     if (Object.keys(list).length) {
-      scrollToFirstError();
+      showErrors(list);
       return;
     }
+    setErrors({});
     const now = new Date();
     // The server derives the statuses and money of the saved order.
     const order: FullOrder = {
@@ -87,7 +121,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       channel: existing?.channel ?? 'manual',
       ...(existing?.channel === 'store' ? { source: existing.source, sourceLabel: existing.sourceLabel, sourceColor: existing.sourceColor } : sourceFields(c.adSource)),
       customerName: c.name.trim(),
-      customerPhone: c.phone.trim(),
+      customerPhone: normalizePhone(c.phone),
       customerCity: c.governorate,
       customerGovernorate: c.governorate,
       customerArea: c.area || undefined,
@@ -110,6 +144,8 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       carrierLabel: existing?.carrierLabel ?? '',
       ...pay.build(),
     };
+    savingRef.current = true;
+    setSaving(true);
     void saveOnApi(order);
   };
 
@@ -120,10 +156,11 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
       notify.success(existing ? 'تم حفظ تعديلات الطلب' : 'تم إنشاء الطلب', { description: existing ? saved.orderNumber : `${saved.orderNumber} - ${saved.customerName}` });
       navigate(`/orders/${saved.id}`);
     } catch (e) {
-      if (e instanceof ApiError && Object.keys(e.fields).length) {
-        setErrors(e.fields);
-        scrollToFirstError();
-      } else notify.error('تعذّر حفظ الطلب', { description: errorMessage(e) });
+      if (e instanceof ApiError && Object.keys(e.fields).length) showErrors(e.fields);
+      else notify.error('تعذّر حفظ الطلب', { description: errorMessage(e) });
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -141,7 +178,7 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
 
       <OrderPaymentSteps p={pay} existing={existing} errors={errors} />
 
-      <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ الطلب'} onSave={handleSave} onCancel={() => navigate('/orders')} />
+      <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ الطلب'} saving={saving} onSave={handleSave} onCancel={() => navigate('/orders')} />
     </div>
   );
 };

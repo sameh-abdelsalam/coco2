@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AccordionFields } from '@/components/data-table';
-import { Chips, Field, FieldError, inputCls } from '@/components/common/form';
+import { Chips, Field, FieldError, decimalDigits, inputCls } from '@/components/common/form';
 import { formatMoney } from '@/lib/money';
 import { moneySummary } from '@/lib/order-flow/ledger';
 import { refundDue } from '@/lib/order-flow/rules';
@@ -29,7 +29,7 @@ export function ConfirmTransferForm({ order, errors, runRef }: ActionFormProps) 
         <input value={reference} onChange={(e) => setReference(e.target.value)} dir="ltr" className={inputCls} autoFocus />
       </Field>
       <Field label="المبلغ الذي وصل" error={errors.amount}>
-        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={inputCls} />
+        <input value={amount} onChange={(e) => setAmount(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
       </Field>
       <FieldError message={errors.form} />
     </div>
@@ -84,7 +84,7 @@ export function RequestPrepayForm({ order, errors, runRef }: ActionFormProps) {
         يتفق العميل على دفع جزء من المبلغ (عربون) أو الطلب كاملًا مقدمًا بالتحويل قبل الشحن، ويُحصَّل الباقي عند الاستلام. إجمالي الطلب {formatMoney(order.total)}.
       </p>
       <Field label="المبلغ المدفوع مقدمًا" hint="اكتب مبلغ العربون، أو إجمالي الطلب للدفع كاملًا مقدمًا." error={errors.amount}>
-        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={inputCls} autoFocus />
+        <input value={amount} onChange={(e) => setAmount(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} autoFocus />
       </Field>
       <Chips label="طريقة التحويل" options={wallets.map((w) => ({ id: w.id, label: w.name }))} value={channel} onChange={setChannel} />
       <FieldError message={errors.channel} />
@@ -136,7 +136,7 @@ export function RefundForm({ order, errors, runRef }: ActionFormProps) {
         <input value={reference} onChange={(e) => setReference(e.target.value)} dir="ltr" className={inputCls} />
       </Field>
       <Field label="رسوم التحويل على المتجر (اختياري)" hint="العميل يستلم المبلغ كاملًا، والرسوم تُسجَّل تكلفة على المتجر.">
-        <input value={fee} onChange={(e) => setFee(e.target.value.replace(/[^d.]/g, ''))} inputMode="decimal" className={inputCls} />
+        <input value={fee} onChange={(e) => setFee(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
       </Field>
       <FieldError message={errors.form} />
     </div>
@@ -155,7 +155,7 @@ export function CompensationForm({ order, errors, runRef }: ActionFormProps) {
     <div className="space-y-3 text-xs">
       <AccordionFields fields={[{ label: 'شركة الشحن', value: order.carrierLabel }, { label: 'قيمة الطلب', value: formatMoney(order.total) }]} />
       <Field label="مبلغ التعويض الذي وصل" error={errors.amount}>
-        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={inputCls} />
+        <input value={amount} onChange={(e) => setAmount(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
       </Field>
       <Field label="رقم التحويل أو الإيصال (اختياري)">
         <input value={reference} onChange={(e) => setReference(e.target.value)} dir="ltr" className={inputCls} />

@@ -1,7 +1,6 @@
 import type { FullOrder } from '@/types';
 import { StatusChanger } from '@/components/data-table';
 import { useCarrierOptions, type CarrierOption } from './order-carriers';
-import { notify } from '@/lib/notify';
 
 /**
  * Carrier accordion of an order: assign the shipment to a shipping company or to one
@@ -11,10 +10,8 @@ export function OrderCarrierPanel({ order, onAssign }: { order: FullOrder; onAss
   const options = useCarrierOptions(order);
   const pick = (id: string) => {
     const option = options.find((o) => o.id === id);
-    if (option) {
-      onAssign(option);
-      notify.success(`أُسند الطلب إلى ${option.label}`, { description: order.orderNumber });
-    }
+    // The caller says the result once the server answers (success or the server's reason).
+    if (option) onAssign(option);
   };
   const companies = options.filter((o) => o.group === 'company');
   const couriers = options.filter((o) => o.group === 'courier');

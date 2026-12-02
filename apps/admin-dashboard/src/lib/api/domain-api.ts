@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
 
 /**
  * The store's own domain (`/admin/domain`, owner only, custom domains 2026-11-28). The server checks
@@ -27,13 +28,30 @@ export interface StoreDomain {
 
 /** The domain, read again every 20 seconds until it works. */
 export function useStoreDomain() {
-  const [domain, setDomain] = useState<StoreDomain | null | undefined>(undefined);
+  const [domain, setDomainState] = useState<StoreDomain | null | undefined>(undefined);
+  // Bumped by every save and every read: a read that started before a newer one (or before a save)
+  // must not put its older answer back on screen.
+  const version = useRef(0);
+  const loaded = useRef(false);
+  const setDomain = useCallback((d: StoreDomain | null) => {
+    version.current++;
+    loaded.current = true;
+    setDomainState(d);
+  }, []);
   const reload = useCallback(async () => {
+    const mine = ++version.current;
     try {
       const res = await api<{ data: StoreDomain | null }>('GET', '/admin/domain');
-      setDomain(res.data);
-    } catch {
-      setDomain((d) => (d === undefined ? null : d));
+      if (mine !== version.current) return;
+      loaded.current = true;
+      setDomainState(res.data);
+    } catch (e) {
+      // A failed later read keeps the last answer on screen.
+      if (mine !== version.current || loaded.current) return;
+      // A failed first read showed «غير مضاف» as if no domain was ever added; it is said instead
+      // (a team member without access to the domain gets 403 and simply sees none).
+      if (!(e instanceof ApiError && e.status === 403)) notify.error('تعذّر تحميل نطاق المتجر', { description: errorMessage(e) });
+      setDomainState(null);
     }
   }, []);
   useEffect(() => {

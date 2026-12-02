@@ -4,7 +4,7 @@ import { VariantTag } from '@/components/data-table/variant-tag';
 import { formatMoney } from '@/lib/money';
 import { CONDITION_LABELS, MONEY_STATUSES, SHIPPING_PAYERS, isDamaged, RETURN_STATUSES, RETURN_TYPES, type ReturnStatus } from '@/lib/returns-store';
 import { OrderSummary } from './WizardOrderStep';
-import { balanceCls, balanceText } from './WizardMoneyStep';
+import { ExchangeBalance, balanceCls, balanceText } from './WizardMoneyStep';
 import type { ReturnWizard } from './use-return-wizard';
 import { refundChannels } from '@/lib/order-flow/payment-options';
 
@@ -53,7 +53,7 @@ export function WizardReviewStep({ w }: { w: ReturnWizard }) {
           تكلفة الشحن {formatMoney(w.effShipping)} على {SHIPPING_PAYERS.find((p) => p.id === w.effPayer)!.label}، يدفع العميل منها {formatMoney(w.effShare)}، ودفع في القطع {formatMoney(w.effPaid)}.
           {w.effSurcharge > 0 && <> ومبلغ إضافي على العميل بسبب التلف {formatMoney(w.effSurcharge)}.</>}
         </p>
-        <div className={balanceCls(w.balance)}>{balanceText(w.balance)}</div>
+        {w.type === 'exchange' && !w.existing ? <ExchangeBalance w={w} /> : <div className={balanceCls(w.balance)}>{balanceText(w.balance)}</div>}
         <p className="text-[#555555]">
           {w.refundChosen ? `يُرد المبلغ الآن عبر ${w.refund.channel || refundChannels()[0]}` : `حالة المبالغ: ${MONEY_STATUSES.find((m) => m.id === w.effMoneyStatus)!.label}`}
         </p>

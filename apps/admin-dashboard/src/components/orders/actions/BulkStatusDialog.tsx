@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { cn } from 'cn';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
@@ -66,9 +66,16 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
   const [error, setError] = useState<string>();
   const picked = BULK_STEPS.find((s) => s.id === step);
 
+  const [busy, setBusy] = useState(false);
+  // A ref, not the state: a quick second click runs before the disabled button re-renders.
+  const running = useRef(false);
+
   const save = async () => {
+    if (running.current) return;
     if (!picked) return setError('اختر الخطوة التي تريد تطبيقها.');
     if (picked.id === 'cancel' && !reason.trim()) return setError('اختر سبب الإلغاء.');
+    running.current = true;
+    setBusy(true);
     const result: ActionResult = { title: picked.label, succeeded: [], failed: [] };
     // Each order goes through the engine on its own and is checked again right before it changes.
     for (const o of orders) {
@@ -76,6 +83,8 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
       if (why) result.failed.push({ id: o.id, label: o.orderNumber, reason: why });
       else result.succeeded.push({ id: o.id, label: o.orderNumber });
     }
+    running.current = false;
+    setBusy(false);
     onDone(result);
   };
 
@@ -133,7 +142,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <button
           type="button"
           onClick={save}
-          disabled={closing || !picked}
+          disabled={closing || busy || !picked}
           className={cn(
             'motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold text-white cursor-pointer disabled:opacity-50',
             step === 'cancel' ? 'bg-rose-600' : 'bg-[#0F9D58] hover:bg-[#0B5E3B]',

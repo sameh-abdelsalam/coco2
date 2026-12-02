@@ -17,6 +17,7 @@ import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
 type StoreData = Settings['store'];
 
 const ltr = cn(inputCls, 'text-right');
+const NO_ERRORS: FieldErrors = {};
 
 /** A settings section that opens like an accordion; the status on the right summarizes it. */
 const Section: React.FC<{ id: string; open: string | null; setOpen: (id: string | null) => void; icon: LucideIcon; title: string; hint: string; status?: React.ReactNode; children: React.ReactNode }> = ({
@@ -53,8 +54,15 @@ const Status: React.FC<{ ok: boolean; okText: string; badText: string }> = ({ ok
 );
 
 /** Store settings tab: storefront on/off and its fixed link, then collapsible sections. */
-export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>) => void; errors?: FieldErrors }> = ({ s, set, errors = {} }) => {
-  const [open, setOpen] = useState<string | null>(null);
+export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>) => void; errors?: FieldErrors }> = ({ s, set, errors = NO_ERRORS }) => {
+  // A save error opens the section that holds its field, so the error shows under it.
+  const errorSection = errors.storeName ? 'info' : errors.phone || errors.whatsapp || errors.email ? 'contact' : null;
+  const [open, setOpen] = useState<string | null>(errorSection);
+  const [seenErrors, setSeenErrors] = useState(errors);
+  if (errors !== seenErrors) {
+    setSeenErrors(errors);
+    if (errorSection) setOpen(errorSection);
+  }
   // The store's own domain is saved through its own route (custom domains), not the page's button.
   const { domain, setDomain } = useStoreDomain();
   const { copy, isCopied } = useCopyToClipboard();

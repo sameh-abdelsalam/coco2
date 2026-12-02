@@ -31,7 +31,14 @@ export const RecoveryMessagesCard: React.FC = () => {
 
   // The saved setting comes from the server when the page opens.
   useEffect(() => {
-    loadRecoverySettings().then(() => setDraft(recoverySettingsStore.get('default') ?? saved), (e) => notify.error('تعذّر تحميل رسائل الاسترجاع', { description: errorMessage(e) }));
+    let alive = true;
+    loadRecoverySettings().then(
+      () => alive && setDraft(recoverySettingsStore.get('default') ?? saved),
+      (e) => alive && notify.error('تعذّر تحميل رسائل الاسترجاع', { description: errorMessage(e) }),
+    );
+    return () => {
+      alive = false;
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const activeCoupons = discounts.filter((d) => discountStateOf(d) === 'active');

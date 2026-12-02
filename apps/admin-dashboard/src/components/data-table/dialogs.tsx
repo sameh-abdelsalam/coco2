@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { cn } from 'cn';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
@@ -9,9 +9,10 @@ import { notify } from '@/lib/notify';
 /* Dialog shell, confirm dialog and action result dialog               */
 /* ------------------------------------------------------------------ */
 
-const DialogShell: React.FC<{ onClose: () => void; state: 'open' | 'closed'; children: React.ReactNode }> = ({
+const DialogShell: React.FC<{ onClose: () => void; state: 'open' | 'closed'; labelledBy: string; children: React.ReactNode }> = ({
   onClose,
   state,
+  labelledBy,
   children,
 }) => {
   useEffect(() => {
@@ -30,6 +31,7 @@ const DialogShell: React.FC<{ onClose: () => void; state: 'open' | 'closed'; chi
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby={labelledBy}
         dir="rtl"
         onClick={(e) => e.stopPropagation()}
         data-state={state}
@@ -71,12 +73,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   };
   // Freeze the content while the dialog plays its exit animation: callers usually clear the
   // data behind title/description on close, and the text must not change while it fades out.
+  const titleId = useId();
   const presence = usePresence(open ? { title, description, confirmLabel, destructive } : null);
   if (!presence.mounted) return null;
   ({ title, description, confirmLabel, destructive } = presence.value);
   const closing = presence.state === 'closed';
   return (
-    <DialogShell onClose={closing ? () => {} : onCancel} state={presence.state}>
+    <DialogShell onClose={closing ? () => {} : onCancel} state={presence.state} labelledBy={titleId}>
       <div className="p-5 flex items-start gap-3">
         <div
           className={cn(
@@ -87,7 +90,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <AlertTriangle className="w-4 h-4" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-[#333333]">{title}</h3>
+          <h3 id={titleId} className="text-sm font-bold text-[#333333]">{title}</h3>
           <div className="text-xs text-[#555555] leading-relaxed">{description}</div>
         </div>
       </div>
@@ -127,13 +130,14 @@ export const ActionResultDialog: React.FC<{ result: ActionResult | null; onClose
   result: resultProp,
   onClose,
 }) => {
+  const titleId = useId();
   const presence = usePresence(resultProp);
   if (!presence.mounted) return null;
   const result = presence.value;
   return (
-    <DialogShell onClose={onClose} state={presence.state}>
+    <DialogShell onClose={onClose} state={presence.state} labelledBy={titleId}>
       <div className="p-5 border-b border-[#C8C8C8]">
-        <h3 className="text-sm font-bold text-[#333333]">{result.title}</h3>
+        <h3 id={titleId} className="text-sm font-bold text-[#333333]">{result.title}</h3>
         <p className="text-xs text-[#555555] mt-1">
           نجح {result.succeeded.length} ، فشل {result.failed.length}
         </p>
