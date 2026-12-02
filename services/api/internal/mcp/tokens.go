@@ -40,12 +40,16 @@ type Tokens struct{ pool *pgxpool.Pool }
 
 func NewTokens(pool *pgxpool.Pool) *Tokens { return &Tokens{pool: pool} }
 
+// ErrUnknownToken is a token no store answers to; any other lookup error is the platform failing,
+// and the caller answers the two differently (401 and 500).
+var ErrUnknownToken = errors.New("unknown token")
+
 // Tenant is the store a token opens (and marks it used).
 func (s *Tokens) Tenant(ctx context.Context, token string) (uuid.UUID, error) {
 	var tid uuid.UUID
 	err := s.pool.QueryRow(ctx, `UPDATE ai_tool_tokens SET last_used_at = NOW() WHERE token_hash = $1 RETURNING tenant_id`, hashToken(token)).Scan(&tid)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return uuid.Nil, errors.New("unknown token")
+		return uuid.Nil, ErrUnknownToken
 	}
 	return tid, err
 }
@@ -67,6 +71,10 @@ func (s *Tokens) AdminRoutes(r chi.Router) {
 				return
 			}
 			out = append(out, t)
+		}
+		if err := rows.Err(); err != nil { // a broken read must not be answered as a complete list
+			httpx.Internal(w)
+			return
 		}
 		httpx.JSON(w, http.StatusOK, map[string]any{"data": out})
 	})
