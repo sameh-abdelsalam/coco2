@@ -150,7 +150,7 @@ read each file once, deeply, and keep what was learned:
 - [x] D03 `internal/paydevices`, `internal/paypage`, `internal/ads`, `internal/seo` (~2.4k)
 - [x] D04 `internal/domains` (themes excluded by the owner, 2026-12-02: no work in `internal/themes` or `themes-bundle/`) (~2.0k)
 - [x] D05 `internal/storefront` (~3.6k)
-- [x] D06 `migrations` (read only: find missing indexes and constraints; fixes only as new migrations), `openapi.yaml` and `docs/04_API_CONTRACTS.md` match the routes (~2.1k)
+- [ ] D06 (migrations part done in batch 03 as D06a; left: `openapi.yaml` and `docs/04_API_CONTRACTS.md` against the routes) `migrations` (read only: find missing indexes and constraints; fixes only as new migrations), `openapi.yaml` and `docs/04_API_CONTRACTS.md` match the routes (~2.1k)
 
 ### Batch 05: Dashboard shared pieces (branch quality/05-dash-shared)
 - [ ] E00 Formatting for every frontend app (owner, 2026-12-02): add Prettier as a dev dependency
