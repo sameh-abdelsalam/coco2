@@ -3,7 +3,7 @@ import { ChevronDown, Trash2 } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
 import { SelectionCheckbox, selectedRowClass, AccordionRow, DetailsTable } from '@/components/data-table';
-import { RecordNo } from '@/components/data-table/record-no';
+import { OrderLink, RecordNo } from '@/components/data-table/record-no';
 import { CART_STEPS, cartValue, type AbandonedCart } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
 import { whatsappLink } from '@/lib/phone';
@@ -99,7 +99,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             />
             {c.orderNumber && (
               <p className="mt-2 text-[#555555]">
-                تحوّلت إلى الطلب <span className="font-bold font-mono text-[#333333]">{c.orderNumber}</span>
+                تحوّلت إلى الطلب <OrderLink orderNumber={c.orderNumber} className="font-bold font-mono text-[#333333]" />
                 {!!c.recoveredTotal && <> بقيمة <span className="font-bold text-[#0B5E3B]">{money(c.recoveredTotal)}</span></>}
                 {c.couponCode && <> باستخدام كود الخصم <span className="font-mono" dir="ltr">{c.couponCode}</span></>}
               </p>

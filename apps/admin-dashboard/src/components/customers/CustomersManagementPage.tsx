@@ -21,6 +21,8 @@ import { useCollection } from '@/lib/collection';
 import { customersChanged, customersStore, deleteCustomers, fetchCustomersPage, cachedCustomersPage, type Customer, type CustomersPage } from '@/lib/customers-store';
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { reportFailure } from '@/lib/api/records';
+import { errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
 import { BLOCKED_TAB, PAGE_SIZE, TIERS, CUSTOMER_CSV_COLUMNS, getCustomerId, customerListQuery, type CustomerPanel, type CustomerTab } from './customers-list-config';
 import { CustomerRow } from './CustomerRow';
 
@@ -93,13 +95,17 @@ export const CustomersManagementPage: React.FC = () => {
       label: `تصدير كل النتائج (${list.total})`,
       icon: Download,
       onRun: async () => {
-        const all: Customer[] = [];
-        for (let page = 1; ; page++) {
-          const res = await fetchCustomersPage(customerListQuery(filters, page, 200));
-          all.push(...res.data);
-          if (all.length >= res.total || res.data.length === 0) break;
+        try {
+          const all: Customer[] = [];
+          for (let page = 1; ; page++) {
+            const res = await fetchCustomersPage(customerListQuery(filters, page, 200));
+            all.push(...res.data);
+            if (all.length >= res.total || res.data.length === 0) break;
+          }
+          exportToCsv(all, CUSTOMER_CSV_COLUMNS, `customers-filtered-${stamp()}`);
+        } catch (e) {
+          notify.error('تعذّر تصدير العملاء', { description: errorMessage(e) });
         }
-        exportToCsv(all, CUSTOMER_CSV_COLUMNS, `customers-filtered-${stamp()}`);
       },
     },
   ];

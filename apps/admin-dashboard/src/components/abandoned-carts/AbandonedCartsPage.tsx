@@ -22,6 +22,8 @@ import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { useCollection } from '@/lib/collection';
 import { CART_STATUSES, abandonedCartsStore, cartsChanged, fetchCartStats, fetchCartsPage, remoteCarts, type AbandonedCart, type CartStats, type CartStatus, type CartsPage } from '@/lib/abandoned-carts-store';
 import { deleteRecords, reportFailure } from '@/lib/api/records';
+import { errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
 import { CART_CSV_COLUMNS, cartListQuery, getCartId, periodDates, type PeriodId } from './carts-config';
 import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import { CartsSummary } from './CartsSummary';
@@ -74,16 +76,20 @@ export const AbandonedCartsPage: React.FC = () => {
   const safePage = Math.min(currentPage, totalPages);
 
   // The report of the period (summary and why customers leave), counted by the server.
-  const [stats, setStats] = useState<CartStats | null>(null);
+  // Kept with the period it counts, so another period's numbers never show under the new one.
+  const [statsOf, setStatsOf] = useState<{ key: string; stats: CartStats } | null>(null);
   const dates = periodDates(period, customRange);
   const statsKey = dates ? `${dates.from}|${dates.to}` : 'all';
+  const stats = statsOf?.key === statsKey ? statsOf.stats : null;
   useEffect(() => {
     let alive = true;
+    let ticket = 0;
     const load = () => {
+      const mine = ++ticket;
       const d = statsKey === 'all' ? { from: '2000-01-01', to: todayISO() } : { from: statsKey.split('|')[0], to: statsKey.split('|')[1] };
       fetchCartStats(d.from, d.to)
-        .then((st) => alive && setStats(st))
-        .catch(() => undefined);
+        .then((st) => alive && mine === ticket && setStatsOf({ key: statsKey, stats: st }))
+        .catch((e) => alive && mine === ticket && notify.error('تعذّر تحميل ملخص السلات', { description: errorMessage(e) }));
     };
     load();
     const unsubscribe = cartsChanged.subscribe(load);
@@ -109,13 +115,17 @@ export const AbandonedCartsPage: React.FC = () => {
       label: `تصدير كل النتائج (${list.total})`,
       icon: Download,
       onRun: async () => {
-        const all: AbandonedCart[] = [];
-        for (let page = 1; ; page++) {
-          const res = await fetchCartsPage(cartListQuery(filters, page, 200));
-          all.push(...res.data);
-          if (all.length >= res.total || res.data.length === 0) break;
+        try {
+          const all: AbandonedCart[] = [];
+          for (let page = 1; ; page++) {
+            const res = await fetchCartsPage(cartListQuery(filters, page, 200));
+            all.push(...res.data);
+            if (all.length >= res.total || res.data.length === 0) break;
+          }
+          exportToCsv(all, CART_CSV_COLUMNS, `carts-filtered-${stamp()}`);
+        } catch (e) {
+          notify.error('تعذّر تصدير السلات', { description: errorMessage(e) });
         }
-        exportToCsv(all, CART_CSV_COLUMNS, `carts-filtered-${stamp()}`);
       },
     },
   ];
