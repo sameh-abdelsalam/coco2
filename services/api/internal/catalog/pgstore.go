@@ -52,10 +52,12 @@ func (s *PGStore) CreateCategory(ctx context.Context, tid uuid.UUID, c Category)
 		c.Status = "published"
 	}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		// The number the trigger assigns (migration 0021) comes back with the record, like
+		// products re-reading their row: the dashboard's saved copy shows it without a reload.
 		return tx.QueryRow(ctx,
 			`INSERT INTO categories (tenant_id, name, slug, description, image, status)
-			 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-			tid, c.Name, c.Slug, c.Description, c.Image, c.Status).Scan(&c.ID)
+			 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, number`,
+			tid, c.Name, c.Slug, c.Description, c.Image, c.Status).Scan(&c.ID, &c.Number)
 	})
 	return c, mapErr(err)
 }
@@ -77,9 +79,9 @@ func (s *PGStore) UpdateCategory(ctx context.Context, tid uuid.UUID, id string, 
 			   status = COALESCE(NULLIF($5, ''), status),
 			   description = $6, image = $7
 			 WHERE tenant_id = $1 AND id = $2
-			 RETURNING id, name, slug, description, image, status`,
+			 RETURNING id, name, slug, description, image, status, number`,
 			tid, id, patch.Name, patch.Slug, patch.Status, patch.Description, patch.Image,
-		).Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.Image, &c.Status)
+		).Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.Image, &c.Status, &c.Number)
 		if err != nil {
 			return err
 		}
