@@ -281,6 +281,11 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 		return OrderView{}, err
 	}
 	if err := appendLedger(ctx, tx, tid, o.ID, o.Ledger, now); err != nil {
+		// Two orders created with one reference race past the check above; the database's index
+		// refuses the second line (migration 0051) and the create form gets the same field error.
+		if errors.Is(err, errTransferRefUsed) {
+			return OrderView{}, &ValidationError{Fields: FieldErrors{"reference": errTransferRefUsed.Message}}
+		}
 		return OrderView{}, err
 	}
 	// The creation line itself is not stored: the dashboard draws it from the order's date and source.
