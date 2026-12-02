@@ -6,11 +6,14 @@ import type { DateRange } from "react-day-picker"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
+/** date-fns' short Arabic month names end in a tatweel ("ديسـ"); koko never shows one. */
+const formatDay = (d: Date, pattern: string) => format(d, pattern, { locale: arSA }).replace(/ـ/g, "")
+
 export function formatDateRange(r: DateRange | undefined, pattern = "d MMM") {
   if (!r?.from) return ""
-  const from = format(r.from, pattern, { locale: arSA })
+  const from = formatDay(r.from, pattern)
   if (!r.to || r.to.getTime() === r.from.getTime()) return from
-  return `${from} - ${format(r.to, pattern, { locale: arSA })}`
+  return `${from} - ${formatDay(r.to, pattern)}`
 }
 
 export interface FloatingRangeCalendarProps {
@@ -88,7 +91,7 @@ export function FloatingRangeCalendar({
                 onApply({ from: draft.from, to: draft.to ?? draft.from })
                 setOpen(false)
               }}
-              className="px-3 py-1 text-xs font-bold rounded-control bg-[#0F9D58] text-white border border-[#0F9D58] hover:bg-[#009139] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="px-3 py-1 text-xs font-bold rounded-control bg-[#0F9D58] text-white border border-[#0F9D58] hover:bg-[#0B5E3B] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               تطبيق
             </button>

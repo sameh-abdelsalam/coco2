@@ -338,7 +338,6 @@ h6 {
 }
 .motion-press:active:not(:disabled) { transform: scale(0.98); }
 
-/* Reduced motion: no movement or scale, keep short opacity feedback. */
 /* Toasts (src/components/ui/toaster.tsx): each card slides up from the bottom on enter and
    moves to its stack position with a transform transition; closing fades and slides toward the edge. */
 @keyframes motion-toast-in {
@@ -364,6 +363,7 @@ h6 {
 @keyframes motion-accordion-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
 @keyframes motion-accordion-close { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
 
+/* Reduced motion: no movement or scale, keep short opacity feedback. */
 @media (prefers-reduced-motion: reduce) {
   .motion-accordion, .motion-accordion[data-state="closed"] { animation-duration: 1ms; }
   :root {

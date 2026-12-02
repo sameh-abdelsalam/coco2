@@ -57,6 +57,26 @@ export function Toaster() {
     notify.pause(on);
   };
 
+  // The stack unmounts when its last card closes, so mouseleave/blur never come: without this the
+  // timers stay paused and the next toasts never expire.
+  const empty = shown.length === 0;
+  useEffect(() => {
+    if (!empty) return;
+    setOpen(false);
+    notify.pause(false);
+  }, [empty]);
+
+  // Forget the heights of toasts that are gone.
+  useEffect(() => {
+    setHeights((prev) => {
+      const gone = Object.keys(prev).filter((id) => !all.some((t) => t.id === id));
+      if (gone.length === 0) return prev;
+      const next = { ...prev };
+      gone.forEach((id) => delete next[id]);
+      return next;
+    });
+  }, [all]);
+
   const frontHeight = heights[shown[0]?.id] ?? 48;
   // Distance of each card from the bottom when the stack is open.
   const offsets = shown.map((_, i) => shown.slice(0, i).reduce((s, t) => s + (heights[t.id] ?? 48) + GAP, 0));
@@ -71,7 +91,10 @@ export function Toaster() {
       onMouseEnter={() => hover(true)}
       onMouseLeave={() => hover(false)}
       onFocus={() => hover(true)}
-      onBlur={() => hover(false)}
+      onBlur={(e) => {
+        // Moving focus between the cards' buttons keeps the stack open.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hover(false);
+      }}
     >
       {shown.map((t, i) => (
         <ToastCard

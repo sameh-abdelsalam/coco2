@@ -35,7 +35,7 @@ export function Switch({ checked, onChange, label, description, className, disab
       >
         <span
           className={cn(
-            "inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200",
+            "motion-micro inline-block h-5 w-5 rounded-full bg-white shadow-sm",
             checked ? "-translate-x-5" : "translate-x-0"
           )}
         />
