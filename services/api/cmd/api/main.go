@@ -198,6 +198,7 @@ func main() {
 	// The API listens on 127.0.0.1 behind nginx, which sends the client address in X-Real-IP;
 	// the sign-in and sign-up limits count per client, not per proxy.
 	r.Use(middleware.RealIP)
+	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
 	r.Use(httpx.RequestLogger(log))
 

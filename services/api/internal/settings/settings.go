@@ -1,8 +1,7 @@
 // Package settings serves the store's settings page: store details, style, tracking pixels,
 // order confirmation and the order and payment rules. They are kept as the same JSON sections the
 // dashboard uses (settings-store.ts), one row per store in store_settings; the order steps read
-// confirmation and order_flow from there (internal/orders/settings.go). The owner's PIN is not
-// part of this: it has its own route (PUT /admin/pin) and is stored hashed.
+// confirmation and order_flow from there (internal/orders/settings.go).
 package settings
 
 import (

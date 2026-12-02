@@ -4,7 +4,10 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 // The request logger must keep streaming working: the live stream checks for http.Flusher.
@@ -16,5 +19,16 @@ func TestLoggerKeepsFlusher(t *testing.T) {
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/api/v1/events", nil))
 	if !flushable {
 		t.Fatal("the logged response writer lost http.Flusher")
+	}
+}
+
+// The log line carries the request id chi's RequestID middleware put on the context (audit A7).
+func TestLoggerLogsRequestID(t *testing.T) {
+	var buf strings.Builder
+	log := slog.New(slog.NewJSONHandler(&buf, nil))
+	h := middleware.RequestID(RequestLogger(log)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {})))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/api/v1/orders", nil))
+	if !strings.Contains(buf.String(), `"request_id"`) {
+		t.Fatalf("no request id in %s", buf.String())
 	}
 }

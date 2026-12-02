@@ -20,10 +20,24 @@ it, add a Progress log line. Never start over, never redo a ticked unit.
 
 - **Manager** (a Claude Code session): runs each unit, checks the result, commits once per unit,
   pushes and opens one pull request per batch, updates this file and `NOW.md`.
-- **Merging** (owner, 2026-12-02: "انت ادمج طالما الوضع تمام"): the manager merges a batch pull
-  request itself (squash) only when all CI checks are green, the manager review is done, no
+- **Publishing (owner, 2026-12-02, the last word: "لو الحاجة تمام ارفع انت عادي"):** the owner
+  authorized the manager to merge and publish to the server by itself whenever the work is fine,
+  no waiting for a message. Batches go out one at a time in order: each batch branch is cut from
+  `origin/main` after the previous batch is merged and live. Then the owner finds it all done and
+  live, with a report in the NOW.md lane (per batch: pull request, CI, reviews, bugs fixed, deploy
+  result, anything he must decide).
+- **Merging rules:** the manager merges a batch pull request (squash) only when all CI checks are
+  green, the manager review is done, no
   screen changed how it looks, and `/code-review` (the code-review skill) has been run on the
-  pull request with every real finding fixed (owner, 2026-12-02: one bug review before each merge). Merging deploys: the manager watches the Deploy run to "is live";
+  pull request with every real finding fixed (owner, 2026-12-02: one bug review before each merge).
+  **Batch 02 (orders and money) also gets an independent second review by a different model**, so
+  the pass never waits for a person or for a model switch (a session cannot start a stronger model
+  than its own): run `opencode run --model opencode-go/kimi-k3.1-pro "Review the diff of this
+  branch against origin/main (git diff origin/main...HEAD, read-only, change nothing) for bugs in
+  money math, order status changes, ledger lines, tenant scoping and races. List findings with
+  file:line, cause and fix; say 'none' if clean."` (fallback `opencode-go/deepseek-v4-pro`), verify
+  each finding against the code, fix the real ones with a test, then merge. The worktree
+  `opencode.json` blocks git, so this review only reads. Merging deploys: the manager watches the Deploy run to "is live";
   if it fails or rolls back, stop the pass and tell the owner. The worker never merges.
 - The worker never reads or edits `D:/koko/NOW.md` or anything outside this worktree (that rule in
   `CLAUDE.md` is done by the manager for this task); this file replaces the baton for the worker.
@@ -112,7 +126,7 @@ read each file once, deeply, and keep what was learned:
 ### Batch 01: API core and platform (branch quality/01-api)
 - [x] A01 `services/api/cmd`, `internal/config`, `internal/db`, `internal/events`, `internal/notify`, `internal/mail`, `internal/numbers` (~2.0k)
 - [x] A02 `internal/auth`, `internal/managerauth` (~3.4k)
-- [ ] A03 `internal/platform`, `internal/settings`, `internal/storekeys`, `internal/team`, `internal/uploads` (~2.5k)
+- [x] A03 `internal/platform`, `internal/settings`, `internal/storekeys`, `internal/team`, `internal/uploads` (~2.5k)
 
 ### Batch 02: API orders (branch quality/02-api-orders)
 - [ ] B01 `internal/orders`: engine, actions, money, confirmation files (first half by name, ~3.5k)
@@ -231,6 +245,26 @@ read each file once, deeply, and keep what was learned:
   `managerauth/store.go` now tells the truth. Left as is on purpose: `settings.security` in
   `actions.go` is defined but wires no route; adding or removing it is the owner's call
   (`AUDIT.md` A35), and `docs/04` documents the leftover.
+- A03, `internal/storekeys/store.go` (`Verify`, audit A38): a key kept working when its store was
+  no longer active (`tenants.status`), while the slug and domain lookups refused the same store, so
+  a stopped store could still be read and ordered from with a saved key. Fixed at the root by
+  joining `tenants` in the key check and requiring `status = 'active'` (proved in
+  `storekeys_pg_test.go`, DB tests run on CI).
+- A03, `internal/platform/httpx/httpx.go` + `cmd/api/main.go` (audit A7): the request log had no
+  request id, so one request could not be followed through the logs. chi's `RequestID` middleware
+  is mounted before the logger and every `http_request` line carries the id (proved by
+  `TestLoggerLogsRequestID`).
+- A03, `internal/settings/settings.go` (audit A56): the package comment still described the
+  owner's PIN route (`PUT /admin/pin`), removed on 2026-11-26; no such route exists. Comment
+  corrected.
+- A03, docs: `docs/04_API_CONTRACTS.md` still said «1200 requests a minute per store» although the
+  code (audit A37's fix, already in place) limits 600 a minute per visitor address with a 30,000
+  per-store ceiling; the doc now matches the code, and says a key stops when its store is not
+  active. The audit's earlier fixes in this area (A2 atomic rate window, A3 idempotency cleanup,
+  A4 panic release, A36 key cache, A37 limits) were verified in place.
+- A03, left for the owner (audit A54): replaced or deleted product images stay in R2 forever; a
+  sweep would be a new worker job plus a storage listing the `objectstore` package does not have,
+  so it is the owner's call, like the log retention question (A55).
 
 ## Progress log
 
@@ -252,3 +286,17 @@ read each file once, deeply, and keep what was learned:
   audit line carries the target id. `settings.security` left as documented (A35, the owner's call).
   `PROJECT_MAP.md` rows rewritten. Checks: `go build`, `go vet`, `gofmt -l` empty, auth, managerauth,
   team, paydevices and orders tests pass (DB tests skip locally, run on CI).
+- 2026-12-02: A03 done (worker, OpenCode): all 26 files of `internal/platform`, `internal/settings`,
+  `internal/storekeys`, `internal/team` and `internal/uploads` read line by line (callers checked:
+  `cmd/api` wiring of `RequireStore`/`Cached`/idempotency and the middleware order, `cmd/worker`
+  cleanup cadence, `docs/04` store-key contract); the audit's earlier fixes verified in place (A2
+  atomic rate window, A3 hourly idempotency cleanup, A4 panic release, A36 30-second key cache, A37
+  per-visitor limits); fixed at the root: a store key still worked after its store was stopped (A38,
+  tenants joined in `Verify`, pg test on CI), the request log carries chi's request id (A7, test),
+  the settings package comment still named the removed owner PIN (A56), `docs/04`'s store-key rate
+  limit corrected to the code's limits. A54 (replaced images kept in R2 for ever) left for the
+  owner: a sweep is a new worker job plus a storage listing `objectstore` does not have. Tenant
+  isolation checked on every query (platform lookups read only the no-RLS `tenants`/`store_domains`
+  before a store is known), upload type/size/path safety and secret masking re-checked.
+  `PROJECT_MAP.md` rows rewritten. Checks: `go build`, `go vet`, `gofmt -l` empty, the unit
+  packages' tests and the whole API suite pass, 40 packages ok (DB tests skip locally, run on CI).

@@ -83,11 +83,13 @@ the step past it (more servers) a configuration change, not a rewrite.
    tool download that was not allowed in this session). It goes into CI. Units S01 and S02.
 
 ### P2: significant
-4. **Security headers missing** on the public site: no HSTS, `X-Content-Type-Options`,
-   `X-Frame-Options`/`frame-ancestors`, `Permissions-Policy` or CSP (only `Referrer-Policy`).
-   nginx change, prepared in the repo, applied with the owner's yes. Unit S03.
-5. **No rate limiting at nginx** (`limit_req` absent). App-level limits are checked in unit A02;
-   nginx limits on sign-in, sign-up and public store endpoints prepared in S03.
+4. **Security headers: present** (corrected 2026-12-02; the first audit read only `nginx.conf`, not the
+   snippets). HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY` and `Referrer-Policy` are sent
+   from `/etc/nginx/snippets/koko-headers.conf`. Still missing: `Permissions-Policy` and a CSP, which
+   need testing on the dashboard, store and intro site first. Unit S03 (test, then add).
+5. **Rate limiting at nginx: present** (`limit_req_zone` 30 requests per second per address,
+   `/api/` burst 60, `/pay/` burst 30). Per-route limits on sign-in and sign-up live in the API
+   (checked in unit A02).
 6. **CI lacks security and lint gates**: no dependency scan, no frontend formatting or lint check;
    GitHub warns that the pinned actions run on deprecated Node 20. Unit S02 (and E00 for Prettier).
 7. **SSH config holds two `PermitRootLogin` lines** (yes and no). The effective value must be read
