@@ -10,14 +10,18 @@ import type { Integration } from '@/lib/integrations-store';
 export const servesGovernorate = (app: Integration, governorate: string): boolean => {
   if (app.kind !== 'shipping' || !app.installed || !app.enabled) return false;
   const r = app.settings.rates?.[governorate];
-  return !!r && r.ships && r.price !== undefined;
+  // A cleared price may come back as null; the server's rule is "a price is set" (Price != nil).
+  return !!r && r.ships && r.price != null;
 };
 
-/** SH number order (older first), the order the server uses when overlaps exist from before the rule. */
+/**
+ * SH number order (older first), the order the server uses when overlaps exist from before the rule.
+ * Ties go by id compared as plain text, as Go compares strings (localeCompare could pick another method).
+ */
 const byNumber = (apps: Integration[]) =>
   apps
     .filter((a) => a.kind === 'shipping')
-    .sort((a, b) => (Number(a.number?.replace('SH-', '')) || 1e9) - (Number(b.number?.replace('SH-', '')) || 1e9) || a.id.localeCompare(b.id));
+    .sort((a, b) => (Number(a.number?.replace('SH-', '')) || 1e9) - (Number(b.number?.replace('SH-', '')) || 1e9) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 /** For each governorate another enabled method serves, that method's name (excluding `exceptId`). */
 export function servedElsewhere(apps: Integration[], exceptId: string): Record<string, string> {

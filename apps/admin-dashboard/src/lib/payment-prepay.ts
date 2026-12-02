@@ -51,7 +51,7 @@ export const prepaySummary = (p: PrepaySettings, extra: { discount?: number; ext
     lines.push(line);
   }
   if (p.depositRule === 'shipping' && p.mode !== 'full')
-    lines.push(`مثال: على طلب مصاريف شحنه 60 ج.م، يحوّل العميل 60 ج.م عربونًا ويدفع الباقي عند الاستلام.`);
+    lines.push(`مثال: على طلب مصاريف شحنه ${formatMoney(60)}، يحوّل العميل ${formatMoney(60)} عربونًا ويدفع الباقي عند الاستلام.`);
   if (Number(extra.discount) > 0) lines.push(`ويحصل العميل على خصم ${extra.discount}% عند الدفع المقدم.`);
   if (Number(extra.extraFee) > 0) lines.push(`وتُضاف رسوم ${formatMoney(Number(extra.extraFee))} على الطلب عند اختيار هذه الطريقة.`);
   if (Number(extra.maxOrderValue) > 0) lines.push(`ولا تظهر هذه الطريقة للطلبات الأعلى من ${formatMoney(Number(extra.maxOrderValue))}.`);
