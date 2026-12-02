@@ -10,8 +10,9 @@ import (
 	"koko/services/api/internal/customers"
 )
 
-// Listing orders with the same tabs and filters as the dashboard's orders page
-// (orderMatchesTab and matchesOrderFilters in orders-list-config.ts).
+// Listing orders: the same tabs and filters the dashboard's orders page sends (orderListQuery in
+// orders-list-config.ts); the server filters, so a filter covers every order of the store, not
+// only the ones loaded.
 
 const (
 	defaultPageSize = 30 // TABLE_PAGE_SIZE in the dashboard (data-table/table-card.ts)
@@ -33,7 +34,7 @@ type ListParams struct {
 	Page, Limit    int
 }
 
-// ParseListParams reads the filters; unknown or empty values mean "all".
+// ParseListParams reads the filters; an empty value means "all".
 func ParseListParams(q url.Values, now time.Time, loc *time.Location) ListParams {
 	p := ListParams{
 		Tab:            orAll(q.Get("tab")),

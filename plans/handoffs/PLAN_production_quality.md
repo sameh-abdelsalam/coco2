@@ -75,6 +75,12 @@ read each file once, deeply, and keep what was learned:
   reads every hunk that changes logic (not formatting). CI on the pull request runs every test.
 - Never trade quality for tokens: if a unit needs more reading to be done right, read it.
 
+## Unit size and stuck runs (owner, 2026-12-02: a model that stalls and thinks too long wastes the day)
+
+- A unit is at most about 1k lines of non-test code with its tests; split a bigger one before starting (B02 at 3.4k stalled for hours with no change, so it was split into B02a and B02b).
+- Every worker run has a time limit (`timeout 1500`). A run with no file changed after 10 minutes is stuck: stop it, split the unit smaller, run again. Never wait on a silent run.
+- Limits are read, not guessed: `curl -s -H "Authorization: Bearer <the opencode-go key from ~/.local/share/opencode/auth.json>" https://opencode.ai/zen/go/v1/usage` returns the percent used for the 5-hour, weekly and monthly windows (never print the key).
+
 ## Rules for every unit (definition of done)
 
 1. `CLAUDE.md` is the law (copy, visual system, shared components, tables, modules). Read the
@@ -130,7 +136,8 @@ read each file once, deeply, and keep what was learned:
 
 ### Batch 02: API orders (branch quality/02-api-orders)
 - [x] B01 `internal/orders`: engine, actions, money, confirmation files (first half by name, ~3.5k)
-- [ ] B02 `internal/orders`: the rest (handlers, create, list, settings, prepay, tests) (~3.4k)
+- [x] B02a `internal/orders`: handler, create, list (~0.7k, with their tests)
+- [ ] B02b `internal/orders`: settings, prepay, remaining tests (~0.5k)
 
 ### Batch 03: API commerce (branch quality/03-api-commerce)
 - [ ] C01 `internal/catalog`, `internal/customers`, `internal/carts` (~2.9k)
@@ -318,6 +325,26 @@ read each file once, deeply, and keep what was learned:
   until then shipments cost nothing", "phase O6 ... until then there are none", in `effects.go`,
   `store.go`, `external.go`) while the carrier billing and return cases are plugged in
   (`cmd/api/main.go`). All corrected to the truth.
+- B02a, `internal/orders/create.go` (`Validate`): an item quantity or price whose amount does not
+  fit in `money.Piasters` (int64) was accepted — a quantity of 4e15 or a price from an imported
+  file silently wrapped the products subtotal, so the saved order's total, code discount and first
+  ledger line carried corrupted money. `Validate`, the one gate every saved order passes
+  (dashboard create, store checkout, exchange, resend, dashboard edit), now refuses such lines as
+  a products error through an overflow-checked subtotal (`productsTotalFits`); proved by
+  `create_test.go` (runs locally, no database).
+- B02a, `internal/orders/handler.go` + `list.go` (stale comments): `TransferReference` still said
+  "until the storefront exists" (the storefront has been live), and the list header pointed at
+  `orderMatchesTab`/`matchesOrderFilters` in `orders-list-config.ts`, removed when filtering moved
+  to the server (the dashboard now sends the filters through `orderListQuery`). `ParseListParams`
+  said unknown values mean "all" (only empty ones do). All corrected to the truth; no behaviour
+  change.
+- B02a, left for D06 (`internal/orders/store.go` `CreateInTx` + `engine_money.go`
+  `stepConfirmTransfer` + migration 0043): the store-wide uniqueness of a hand-typed transfer
+  reference is only a check-then-act EXISTS (the `ledger_reference` index is plain, not unique),
+  so two concurrent callers can confirm two different orders with one receipt — one transfer
+  double-counted. The root fix is a partial unique index (a new migration) with the constraint
+  violation answered as the existing 422 "رقم العملية هذا مسجّل على طلب آخر."; migrations are D06's
+  unit, so it is recorded here and in `PROJECT_MAP.md` for that pass.
 
 ## Progress log
 
@@ -377,3 +404,18 @@ read each file once, deeply, and keep what was learned:
   `go vet`, `gofmt -l .` empty inside `services/api`, the whole API suite passes, 40 packages ok
   (DB tests skip locally, run on CI).
 - 2026-12-02: B01 manager review (full diff) corrected two worker changes before commit: (1) transfers.go: the new SQL phone match read stored phones with digits() only, so an order phone or sender number typed with Arabic digits or a +20 prefix would no longer match a receipt (the old Go LocalPhone handled both); fixed with plainDigits() (translate Arabic digits) and both 01... and 20... forms, with unit tests. (2) edit.go Delete: closed the customer's open-order count for every order, but delivery, refusal and cancellation already close it, so deleting a finished order closed another open order; now only for new, confirmed, processing, shipped. Lesson: the worker's pg tests cannot run locally; read every SQL change.
+- 2026-12-02: B02a done (worker, OpenCode): handler.go, create.go, list.go and their tests
+  (`store_pg_test.go`, `parity_test.go`, `fixtures_test.go`) read line by line (callers checked:
+  `pricer.go`/`pricing/orders.go` for the dashboard create path, `storefront/checkout.go` for the
+  store path, `edit.go`'s reuse of `Validate`, `auth/permissions.go` + `managerauth/actions.go` for
+  the double approval gates, `orders-list-config.ts` for the filter parity, `orderColumns`/
+  `loadChildren`/`loadFlags` behind `List`). Fixed at the root: `Validate` now refuses amounts that
+  do not fit in `money.Piasters` (overflow-checked subtotal, `create_test.go` proves it locally);
+  three stale comments corrected (the storefront/`orderMatchesTab`/"unknown means all" ones).
+  Verified sound, no change needed: bulk is capped at 500 and never runs refund/reopen, the step
+  PIN gates match `managerauth.Protected`, `ListIncomingTransfers` is capped, list filters keep the
+  dashboard's parity and parameterized SQL. The transfer-reference uniqueness race recorded for D06
+  (plain index, not unique). `PROJECT_MAP.md` orders row extended with the handler/create/list
+  knowledge and that trap. Checks: `gofmt -l .` empty, `go vet ./internal/orders/...`,
+  `go build ./...`, `go test ./internal/orders/...` plus pricing and storefront packages pass
+  (DB tests skip locally, run on CI).

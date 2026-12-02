@@ -213,8 +213,8 @@ func (h *Handler) BulkShip(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, res)
 }
 
-// TransferReference records the transaction number the customer gave (until the storefront exists,
-// the merchant types it from the customer's message).
+// TransferReference records the transaction number the customer sent in a message (the merchant
+// types it here), then tries to match the waiting order.
 func (h *Handler) TransferReference(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Reference   string `json:"reference"`
