@@ -14,6 +14,20 @@ export const balanceCls = (balance: number) =>
   cn('rounded-container p-3 text-center text-sm font-bold', balance > 0 ? 'bg-amber-50 text-amber-800' : balance < 0 ? 'bg-rose-50 text-rose-700' : 'bg-[#EAF7F0] text-[#555555]');
 
 /**
+ * A new exchange's money as the server quoted it: what the replacement order collects at the door,
+ * or what the store owes back (the case balance alone would show only the shipping share as owed).
+ */
+export function ExchangeBalance({ w }: { w: ReturnWizard }) {
+  return (
+    <div className={balanceCls(w.exchangeDue > 0 ? -1 : w.balance)}>
+      {w.difference > 0 && <span className="block">البديل أغلى بمبلغ {formatMoney(w.difference)}</span>}
+      {w.difference < 0 && <span className="block">البديل أرخص بمبلغ {formatMoney(-w.difference)}</span>}
+      {w.exchangeDue > 0 ? `يحصّل المندوب من العميل ${formatMoney(w.exchangeDue)} مع طلب الاستبدال` : w.balance > 0 ? `مستحق للعميل: ${formatMoney(w.balance)}` : 'لا يدفع العميل شيئًا مع طلب الاستبدال'}
+    </div>
+  );
+}
+
+/**
  * Step 4: the shipping cost and who pays it, money already paid, a surcharge for pieces the
  * customer damaged, the resulting balance, and paying the customer back now or later.
  */
@@ -67,11 +81,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
       )}
 
       {w.type === 'exchange' && !w.existing ? (
-        <div className={balanceCls(w.exchangeDue > 0 ? -1 : w.balance)}>
-          {w.difference > 0 && <span className="block">البديل أغلى بمبلغ {formatMoney(w.difference)}</span>}
-          {w.difference < 0 && <span className="block">البديل أرخص بمبلغ {formatMoney(-w.difference)}</span>}
-          {w.exchangeDue > 0 ? `يحصّل المندوب من العميل ${formatMoney(w.exchangeDue)} مع طلب الاستبدال` : w.balance > 0 ? `مستحق للعميل: ${formatMoney(w.balance)}` : 'لا يدفع العميل شيئًا مع طلب الاستبدال'}
-        </div>
+        <ExchangeBalance w={w} />
       ) : (
         <div className={balanceCls(w.balance)}>
           {balanceText(w.balance)}

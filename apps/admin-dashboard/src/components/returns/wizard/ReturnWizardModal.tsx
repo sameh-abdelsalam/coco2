@@ -136,7 +136,7 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
               </button>
             )}
             {w.isLast ? (
-              <button type="button" onClick={save} disabled={closing} className={primaryBtn}>
+              <button type="button" onClick={save} disabled={closing || w.saving} className={primaryBtn}>
                 <Check className="w-4 h-4" />
                 {w.existing ? 'حفظ التعديلات' : 'تسجيل الحالة'}
               </button>

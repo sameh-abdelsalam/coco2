@@ -27,6 +27,8 @@ import { InspectReturnDialog, type InspectRequest } from './InspectReturnDialog'
 import { CaseMoneyDialog, type CaseMoneyRequest } from './CaseMoneyDialog';
 import { deleteReturnCase, settleReturnCase } from '@/lib/api/returns-api';
 import { reportFailure } from '@/lib/api/records';
+import { errorMessage } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
 import { PAGE_SIZE, RETURN_CSV_COLUMNS, money, returnsListQuery, type ReturnPanel } from './returns-list-config';
 import { ReturnRow } from './ReturnRow';
 
@@ -107,10 +109,16 @@ export const ReturnsManagementPage: React.FC = () => {
       icon: Download,
       onRun: async () => {
         const all: ReturnCase[] = [];
-        for (let page = 1; ; page++) {
-          const res = await fetchReturnsPage(returnsListQuery(filters, page, 200));
-          all.push(...res.data);
-          if (all.length >= res.total || res.data.length === 0) break;
+        try {
+          for (let page = 1; ; page++) {
+            const res = await fetchReturnsPage(returnsListQuery(filters, page, 200));
+            all.push(...res.data);
+            if (all.length >= res.total || res.data.length === 0) break;
+          }
+        } catch (e) {
+          // A failed page never exports a partial file as if it were all the results.
+          notify.error('تعذّر تصدير المرتجعات', { description: errorMessage(e) });
+          return;
         }
         exportToCsv(all, RETURN_CSV_COLUMNS, `returns-filtered-${stamp()}`);
       },
@@ -223,10 +231,16 @@ export const ReturnsManagementPage: React.FC = () => {
         title={`حذف ${selection.count} حالة`}
         description={<>سيتم حذف {selection.count} حالة من السجل نهائياً. لا تتأثر التوالف المسجلة منها. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} حالة`}
+        doneMessage={false}
         onConfirm={() => {
-          // Each case is deleted through the API like a single delete (it only left the screen before).
+          // Each case is deleted through the API like a single delete (it only left the screen before);
+          // done is said only after the server deleted them all.
           const chosen = cases.filter((c) => selection.selectedIds.has(c.id));
-          void Promise.all(chosen.map((c) => deleteReturnCase(c))).then((results) => reportFailure(results.find((r) => r)));
+          void Promise.all(chosen.map((c) => deleteReturnCase(c))).then((results) => {
+            const error = results.find((r) => r);
+            if (error) return reportFailure(error);
+            notify.success(`تم حذف ${chosen.length} حالة`);
+          });
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -238,9 +252,13 @@ export const ReturnsManagementPage: React.FC = () => {
         title={`حذف حالة الطلب ${deleting?.orderNumber ?? ''}`}
         description={<>سيتم حذف هذه الحالة من السجل نهائياً. لا تتأثر التوالف المسجلة منها. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف الحالة"
+        doneMessage={false}
         onConfirm={() => {
           if (!deleting) return;
-          void deleteReturnCase(deleting).then(reportFailure);
+          void deleteReturnCase(deleting).then((error) => {
+            if (error) return reportFailure(error);
+            notify.success('تم حذف الحالة');
+          });
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}
@@ -255,9 +273,13 @@ export const ReturnsManagementPage: React.FC = () => {
         title={`التنازل عن ${money(Math.abs(waiving ? customerBalance(waiving) : 0))}`}
         description={<>المبلغ المستحق على العميل {waiving?.customerName} في الطلب {waiving?.orderNumber} يُسجَّل خسارة ولن يُطلب منه.</>}
         confirmLabel="تنازل عن المبلغ"
-        doneMessage="تم التنازل عن المبلغ"
+        doneMessage={false}
         onConfirm={() => {
-          if (waiving) void settleReturnCase(waiving, 'waive', undefined).then(reportFailure);
+          if (waiving)
+            void settleReturnCase(waiving, 'waive', undefined).then((error) => {
+              if (error) return reportFailure(error);
+              notify.success('تم التنازل عن المبلغ');
+            });
           setWaiving(null);
         }}
         onCancel={() => setWaiving(null)}
