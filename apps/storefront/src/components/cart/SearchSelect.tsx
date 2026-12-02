@@ -8,6 +8,8 @@ export interface SearchOption {
 }
 
 interface SearchSelectProps {
+  /** Ties the input to its visible label (DeliveryStep). */
+  id?: string;
   value: string;
   options: SearchOption[];
   placeholder: string;
@@ -16,7 +18,7 @@ interface SearchSelectProps {
 }
 
 /** A typed search with a floating list under it (governorates and areas with their shipping price). */
-export const SearchSelect: React.FC<SearchSelectProps> = ({ value, options, placeholder, emptyText, onSelect }) => {
+export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, placeholder, emptyText, onSelect }) => {
   const [search, setSearch] = useState(value);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -49,6 +51,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ value, options, plac
     <div className="relative" ref={ref}>
       <MapPin className="w-4 h-4 text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
       <input
+        id={id}
         type="text"
         value={search}
         onFocus={() => setOpen(true)}
