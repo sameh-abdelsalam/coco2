@@ -42,11 +42,11 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - No emoji anywhere (UI, code, comments, docs, commits); use lucide-react icons.
 - Digits are always English (0-9) everywhere; format with `ar-EG-u-nu-latn` or `en-US`, calendars `numerals="latn"`. Arabic digits a customer types are only converted.
 - Currency is Egyptian pound shown as `ج.م`.
-- No tatweel (ـ) anywhere (write بمبلغ, not بـ).
+- Tatweel (ـ) only through the fixed rule in `src/lib/tatweel.ts` (owner, 2026-12-02): long Arabic words in headings and buttons, one tatweel each, same place every time. Never typed by hand, never in paragraphs, tables, forms, emails or messages.
 
 ## 3. Visual system (details: `docs/16` section 3)
 
-- Vodafone is the only font, everywhere; one regular weight, nothing is ever bold.
+- Thmanyah Serif Text is the only font, everywhere, in four weights and no others: Light 300 (muted text), Regular 400 (text), Medium 500 (buttons, labels, table heads, sub-headings), Black 900 (the page title `h1` only). Every other Tailwind weight maps to these; the browser never fakes a weight.
 - Tailwind's own text sizes; secondary text `#555555`, muted `#737373`.
 - Colors: page and surfaces white with `shadow-xs`, borders `#C8C8C8` / strong `#A8A8A8`, text `#333333`, brand green `#0F9D58` (hover `#0B5E3B`), light greens `#EAF7F0` / `#F4FBF7` / `#D9F2E4`, success `#16A34A`/`#15803D`/`#DCFCE7`, attention amber.
 - Every corner 7px through the radius tokens; only the floating bottom bar and floating save buttons use `rounded-bar` (15px). Never `rounded-[Npx]` or raw `border-radius`.

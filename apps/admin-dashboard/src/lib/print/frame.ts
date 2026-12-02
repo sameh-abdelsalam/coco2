@@ -6,16 +6,16 @@
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 export { esc };
 
-/** Base styles: the store font with one regular weight, black only (thermal printers), exact colors. */
+/** Base styles: the store font (Regular, Medium for emphasis), black only (thermal printers), exact colors. */
 const base = (page: string) => `
-  @font-face { font-family: Vodafone; src: url('${window.location.origin}/fonts/vodafone/vodafone-regular-ar.woff') format('woff'); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
-  @font-face { font-family: Vodafone; src: url('${window.location.origin}/fonts/vodafone/vodafone-regular-en.woff') format('woff'); unicode-range: U+0000-00FF; }
+  @font-face { font-family: 'Thmanyah Serif Text'; font-weight: 400; src: url('${window.location.origin}/fonts/thmanyah-serif-text-Regular.woff2') format('woff2'); }
+  @font-face { font-family: 'Thmanyah Serif Text'; font-weight: 500; src: url('${window.location.origin}/fonts/thmanyah-serif-text-Medium.woff2') format('woff2'); }
   @page { size: ${page}; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
-  body { font-family: Vodafone, Tahoma, Arial, sans-serif; font-weight: 400; font-synthesis: none; color: #000; direction: rtl;
+  body { font-family: 'Thmanyah Serif Text', Tahoma, Arial, serif; font-weight: 400; font-synthesis: none; color: #000; direction: rtl;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  b, strong, th, h1, h2 { font-weight: 400; }
+  b, strong, th, h1, h2 { font-weight: 500; }
   .num { direction: ltr; unicode-bidi: embed; }
   svg { display: block; }
 `;
