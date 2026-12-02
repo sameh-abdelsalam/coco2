@@ -1,14 +1,15 @@
 /**
- * Utility for validating Egyptian mobile phone numbers.
- * Must be exactly 11 digits and start with 010, 011, 012, or 015.
+ * Validates the customer's Egyptian mobile number: 11 digits starting with 010, 011, 012 or 015.
+ * Spaces, dashes and Arabic-Indic digits a customer types are converted first, exactly as the
+ * server does (customers.NormalizePhone), so the same numbers pass here and there.
  */
+const EGYPT_MOBILE = /^01[0125]\d{8}$/;
+
+const phoneDigits = (v: string) =>
+  v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '');
+
 export function validateEgyptianPhone(phone: string): { isValid: boolean; errorMessage?: string } {
-  if (!phone || typeof phone !== 'string') {
-    return { isValid: false, errorMessage: 'رقم الهاتف غير صحيح' };
-  }
-  const cleanPhone = phone.trim();
-  const egPhoneRegex = /^01[0125]\d{8}$/;
-  if (!egPhoneRegex.test(cleanPhone)) {
+  if (!EGYPT_MOBILE.test(phoneDigits(phone))) {
     return { isValid: false, errorMessage: 'رقم الهاتف غير صحيح' };
   }
   return { isValid: true };

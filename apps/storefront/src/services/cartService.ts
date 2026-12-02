@@ -14,6 +14,20 @@ const CART_ID_KEY = storageKey('koko_cart_id');
 let cart: Cart | null = null;
 const listeners = new Set<() => void>();
 
+// Every change sends the whole cart, and the server keeps the list it receives last, so two
+// changes in flight together each erase the other's work (and both would make a new cart when
+// the old one is ordered). Changes run one at a time, each from the cart the last change saved.
+let turn: Promise<unknown> = Promise.resolve();
+
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const task = turn.then(work, work);
+  turn = task.then(
+    () => undefined,
+    () => undefined
+  );
+  return task;
+}
+
 function setCart(next: Cart | null) {
   cart = next;
   try {
@@ -74,7 +88,7 @@ export async function restoreCart(): Promise<void> {
 }
 
 /** Sends a change; makes the cart first when there is none, or a new one when it was ordered. */
-export async function patchCart(patch: CartPatch): Promise<Cart> {
+async function applyPatch(patch: CartPatch): Promise<Cart> {
   if (cart) {
     try {
       const c = await koko.patch<Cart>(`/carts/${cart.id}`, patch);
@@ -90,36 +104,48 @@ export async function patchCart(patch: CartPatch): Promise<Cart> {
   return c;
 }
 
+export function patchCart(patch: CartPatch): Promise<Cart> {
+  return inTurn(() => applyPatch(patch));
+}
+
 const lines = () => (cart?.items || []).map((l) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity }));
 
 const MAX_QUANTITY = 99;
 
 /** Adds pieces of one variant; returns the Arabic problem when the server reports one. */
-export async function addToCart(productId: string, variantId: string, quantity: number): Promise<string | null> {
-  const items = lines();
-  const existing = items.find((i) => i.productId === productId && i.variantId === variantId);
-  if (existing) existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + quantity);
-  else items.push({ productId, variantId, quantity: Math.min(MAX_QUANTITY, quantity) });
-  const c = await patchCart({ items });
-  const line = c.items.find((l) => l.productId === productId && l.variantId === variantId);
-  if (line && !c.problems.products) {
-    track('AddToCart', { cartId: c.id, value: line.unitPrice * quantity, items: [{ id: productId, name: line.name, price: line.unitPrice, quantity }] });
-  }
-  return c.problems.products || null;
+export function addToCart(productId: string, variantId: string, quantity: number): Promise<string | null> {
+  return inTurn(async () => {
+    const items = lines();
+    const existing = items.find((i) => i.productId === productId && i.variantId === variantId);
+    if (existing) existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + quantity);
+    else items.push({ productId, variantId, quantity: Math.min(MAX_QUANTITY, quantity) });
+    const c = await applyPatch({ items });
+    const line = c.items.find((l) => l.productId === productId && l.variantId === variantId);
+    if (line && !c.problems.products) {
+      track('AddToCart', { cartId: c.id, value: line.unitPrice * quantity, items: [{ id: productId, name: line.name, price: line.unitPrice, quantity }] });
+    }
+    return c.problems.products || null;
+  });
 }
 
-export async function setLineQuantity(index: number, quantity: number): Promise<Cart> {
-  const items = lines();
-  if (!items[index]) return cart!;
-  items[index].quantity = Math.max(0, Math.min(MAX_QUANTITY, quantity));
-  return patchCart({ items });
+export function setLineQuantity(index: number, quantity: number): Promise<Cart> {
+  return inTurn(async () => {
+    const items = lines();
+    if (!items[index]) return cart!;
+    items[index].quantity = Math.max(0, Math.min(MAX_QUANTITY, quantity));
+    return applyPatch({ items });
+  });
 }
 
 export const removeLine = (index: number) => setLineQuantity(index, 0);
 
-export async function checkoutCart(input: CheckoutInput): Promise<OrderResult> {
-  if (!cart) throw new KokoError(422, 'validation_failed', 'السلة فارغة.', { products: 'السلة فارغة.' });
-  return koko.post<OrderResult>(`/carts/${cart.id}/checkout`, input);
+/** The order is placed from the cart the last change saved, so it waits for any change in flight
+ *  (a details patch landing after the order made a phantom empty cart). */
+export function checkoutCart(input: CheckoutInput): Promise<OrderResult> {
+  return inTurn(() => {
+    if (!cart) throw new KokoError(422, 'validation_failed', 'السلة فارغة.', { products: 'السلة فارغة.' });
+    return koko.post<OrderResult>(`/carts/${cart.id}/checkout`, input);
+  });
 }
 
 /** After an order the cart is done; the next visit starts a new one. */
