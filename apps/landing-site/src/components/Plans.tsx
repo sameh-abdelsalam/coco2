@@ -12,6 +12,8 @@ type PlanTier = {
   popular?: boolean;
   features: string[];
   cta: string;
+  /** Talks to sales on WhatsApp instead of opening sign-up (the button says so). */
+  contact?: boolean;
 };
 
 const PLAN_TIERS: PlanTier[] = [
@@ -63,6 +65,7 @@ const PLAN_TIERS: PlanTier[] = [
       'إدارة متقدمة لشركات الشحن المتعددة والمندوبين',
     ],
     cta: 'تواصل مع المبيعات',
+    contact: true,
   },
 ];
 
@@ -112,7 +115,9 @@ export function Plans() {
 
               <div>
                 <a
-                  href={LINKS.signup}
+                  href={tier.contact ? LINKS.whatsapp : LINKS.signup}
+                  target={tier.contact ? '_blank' : undefined}
+                  rel={tier.contact ? 'noreferrer' : undefined}
                   className={`w-full py-3.5 px-4 text-center flex items-center justify-center gap-2 transition-colors ${
                     tier.popular ? 'bg-brand text-white hover:bg-brand-dark' : 'bg-[#F4FBF7] text-brand-dark border border-brand/40 hover:bg-brand-soft'
                   }`}
