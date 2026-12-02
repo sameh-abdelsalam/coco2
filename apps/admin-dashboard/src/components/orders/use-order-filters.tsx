@@ -117,7 +117,7 @@ export function useOrderFilters() {
   ];
 
   const values = useMemo<OrderFilterValues>(
-    () => ({ statusId, paymentStatus, paymentMethod, customerStatus, search, range: period === 'custom' ? range : rangeForPeriod(period) }),
+    () => ({ statusId, paymentStatus, paymentMethod, customerStatus, search, period, range: period === 'custom' ? range : undefined }),
     [statusId, paymentStatus, paymentMethod, customerStatus, search, period, range],
   );
 

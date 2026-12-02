@@ -6,6 +6,7 @@ import { AccordionCell, rowClass } from '@/components/common/ModulePage';
 import { TierBadge } from '@/components/common/tier-badge';
 import { PAYMENT_STATUSES, getPaymentStatus } from '@/lib/payment-status';
 import { formatTwoPartName } from '@/lib/names';
+import { formatMoney } from '@/lib/money';
 import { ORDER_STATUS_LABELS, getStatusTextColor } from './order-statuses';
 import { OrderSourceIcon } from './OrderSourceIcon';
 import { paymentMethodLabel } from './orders-list-config';
@@ -106,7 +107,7 @@ export function OrderRow({
 
       <td className="py-3 px-1 text-center align-middle">
         <span className="font-bold text-[#333333] text-xs block text-center">
-          {order.total.toLocaleString('en-US')} {order.currency}
+          {formatMoney(order.total)}
         </span>
       </td>
 

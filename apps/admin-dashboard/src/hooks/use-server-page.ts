@@ -37,6 +37,7 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
   const [items] = useCollection(list.store);
   const [page, setPage] = useState<P | null>(() => list.cached?.(query) ?? null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const latest = useRef(0);
 
   const load = useCallback(async () => {
@@ -46,9 +47,15 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
     setLoading(true);
     try {
       const res = await list.fetchPage(query);
-      if (ticket === latest.current) setPage(res);
+      if (ticket === latest.current) {
+        setPage(res);
+        setFailed(false);
+      }
     } catch (e) {
-      if (ticket === latest.current) notify.error(list.errorTitle, { description: errorMessage(e) });
+      if (ticket === latest.current) {
+        setFailed(true);
+        notify.error(list.errorTitle, { description: errorMessage(e) });
+      }
     } finally {
       if (ticket === latest.current) setLoading(false);
     }
@@ -84,5 +91,7 @@ export function useServerPage<T extends { id: string }, P extends ServerPage>(li
     return (page?.ids ?? []).map((id) => byId.get(id)).filter((x): x is T => !!x);
   }, [items, page]);
 
-  return { rows, page, total: page?.total ?? 0, tabCounts: page?.tabCounts ?? {}, loading: loading && !page, reload: load };
+  // `failed`: the list has no answer at all because reading it failed, so the table says so
+  // instead of "no items" (a failed refresh keeps the rows on screen and only notifies).
+  return { rows, page, total: page?.total ?? 0, tabCounts: page?.tabCounts ?? {}, loading: loading && !page, failed: failed && !page && !loading, reload: load };
 }
