@@ -21,6 +21,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const [image, setImage] = useState<string | undefined>(existing?.image);
   const [published, setPublished] = useState(existing ? existing.status === 'published' : true);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const { upload, uploading } = useImageUpload();
 
@@ -47,7 +48,9 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
       image,
       status: published ? ('published' as const) : ('hidden' as const),
     };
+    setSaving(true);
     const error = editId ? await renameCategory(editId, data) : await addCategory(data);
+    setSaving(false);
     if (error) return void notify.error('تعذّر حفظ الفئة', { description: error });
     notify.success(editId ? 'تم حفظ تعديلات الفئة' : 'تمت إضافة الفئة', { description: trimmed });
     navigate('/categories');
@@ -128,7 +131,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
         />
       </Step>
 
-      <FormActions saveLabel={editId ? 'حفظ التعديلات' : 'حفظ الفئة'} onSave={handleSave} onCancel={() => navigate('/categories')} />
+      <FormActions saveLabel={editId ? 'حفظ التعديلات' : 'حفظ الفئة'} saving={saving} disabled={uploading > 0} onSave={() => void handleSave()} onCancel={() => navigate('/categories')} />
     </div>
   );
 };

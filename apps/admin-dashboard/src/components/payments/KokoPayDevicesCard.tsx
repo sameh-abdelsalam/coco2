@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Smartphone } from 'lucide-react';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { StatusPill } from '@/components/common/StatusPill';
@@ -17,15 +17,31 @@ import { notify } from '@/lib/notify';
  */
 export function KokoPayDevicesCard() {
   const [list, setList] = useState<PayDevice[] | null>(null);
+  /** The first read failed: never shown as "no devices". */
+  const [failed, setFailed] = useState(false);
   const [stopping, setStopping] = useState<PayDevice | null>(null);
   const isOwner = currentUser()?.role === 'owner';
+  // Only the newest read may land (the 30-second poll and a read after a stop can overlap).
+  const latest = useRef(0);
+  // One error notification per run of failures, not one every 30 seconds.
+  const reported = useRef(false);
+  const loaded = useRef(false);
 
   const reload = useCallback(async () => {
+    const ticket = ++latest.current;
     try {
-      setList(await loadPayDevices());
+      const devices = await loadPayDevices();
+      if (ticket !== latest.current) return;
+      reported.current = false;
+      loaded.current = true;
+      setFailed(false);
+      setList(devices);
     } catch (e) {
-      notify.error('تعذّر تحميل أجهزة Koko Pay', { description: errorMessage(e) });
-      setList([]);
+      if (ticket !== latest.current) return;
+      if (!reported.current) notify.error('تعذّر تحميل أجهزة Koko Pay', { description: errorMessage(e) });
+      reported.current = true;
+      // The devices already on screen stay; with none read yet, the failure is said.
+      if (!loaded.current) setFailed(true);
     }
   }, []);
 
@@ -39,7 +55,9 @@ export function KokoPayDevicesCard() {
 
   return (
     <SettingsCard title="أجهزة Koko Pay" hint="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">
-      {list === null ? (
+      {list === null && failed ? (
+        <p className="text-xs text-rose-700">تعذّر تحميل الأجهزة. تُعاد المحاولة تلقائيًا.</p>
+      ) : list === null ? (
         <div className="flex justify-center py-4">
           <DotsSpinner />
         </div>

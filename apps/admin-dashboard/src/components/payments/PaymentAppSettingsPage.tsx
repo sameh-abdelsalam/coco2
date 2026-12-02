@@ -33,6 +33,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
   const [maxOrderValue, setMaxOrderValue] = useState(toStr(app?.settings.maxOrderValue));
   const [prepay, setPrepay] = useState(prepayFromSettings(app?.settings.prepay));
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
 
   if (!app || !app.installed || app.kind !== 'payment') {
     return (
@@ -55,6 +56,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
       scrollToFirstError();
       return;
     }
+    setSaving(true);
     const error = await saveAppSettings(app, enabled, isTransfer ? {
       accounts: filled.length ? filled : [''],
       prepaidDiscount: toNum(prepaidDiscount),
@@ -65,6 +67,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
       extraFee: toNum(extraFee),
       maxOrderValue: toNum(maxOrderValue),
     });
+    setSaving(false);
     if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
     notify.success(`تم حفظ إعدادات ${app.name}`);
     navigate('/payments');
@@ -171,7 +174,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
         />
       </section>
 
-      <FormActions saveLabel="حفظ الإعدادات" onSave={handleSave} onCancel={() => navigate('/payments')} />
+      <FormActions saveLabel="حفظ الإعدادات" saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/payments')} />
     </div>
   );
 };

@@ -40,18 +40,22 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
   const [ref, setRef] = useState('');
   const [gapIs, setGapIs] = useState<'fees' | 'claim'>('claim');
   const [errors, setErrors] = useState<FieldErrors>({});
-  const r = Number(received) || 0;
+  const [saving, setSaving] = useState(false);
+  const r =Number(received) || 0;
   const f = Number(fees) || 0;
   const gap = Math.round(gross - r - f);
 
   const save = async () => {
+    if (saving) return;
     const e: FieldErrors = {};
     if (!(r > 0)) e.received = 'اكتب المبلغ الذي وصلك.';
     if (r + f > gross) e.received = `المبلغ والرسوم أكبر من المحصَّل (${formatMoney(gross)}).`;
     setErrors(e);
     if (Object.keys(e).length) return;
     const totalFees = gapIs === 'fees' ? f + Math.max(gap, 0) : f;
+    setSaving(true);
     const error = await remitCollections(items.map((c) => c.id), r, totalFees, ref.trim());
+    setSaving(false);
     if (error) return void notify.error('تعذّر تسجيل التوريد', { description: error });
     if (gapIs === 'claim' && gap > 0) notify.warning(`تم التوريد، وينقص ${formatMoney(gap)}`, { description: 'المبلغ الناقص قيد المطالبة في صفحة التحصيلات.' });
     else notify.success(`تم تسجيل توريد ${items.length} طلب`, { description: `وصل ${formatMoney(r)}` });
@@ -97,7 +101,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
+        <button type="button" onClick={() => void save()} disabled={closing || saving}className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
           تأكيد التوريد
         </button>
       </footer>

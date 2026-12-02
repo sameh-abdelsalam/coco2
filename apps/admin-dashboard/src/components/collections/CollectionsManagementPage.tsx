@@ -27,6 +27,7 @@ import { COLLECTION_STATUSES, cachedCollectionsPage, collectionsChanged, collect
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { resolveShort } from '@/lib/api/collections-api';
 import { reportFailure } from '@/lib/api/records';
+import { errorMessage } from '@/lib/api/client';
 import { formatMoney as money } from '@/lib/money';
 import { COLLECTION_CSV_COLUMNS, PAGE_SIZE, collectionsListQuery, type CollectionPanel } from './collections-list-config';
 import { CollectionRow } from './CollectionRow';
@@ -106,7 +107,9 @@ export const CollectionsManagementPage: React.FC = () => {
 
   /** Closes a short remittance: the missing money arrived (a remittance line), or it becomes the holder's fees. */
   const settleShort = (c: CollectionItem, arrived: boolean) =>
-    void resolveShort(c.id, arrived).then(reportFailure);
+    void resolveShort(c.id, arrived).then((error) =>
+      error ? reportFailure(error) : notify.success(arrived ? 'تم تسجيل وصول المبلغ الناقص' : 'تم احتساب المبلغ الناقص رسومًا'),
+    );
   const selectionActions: TableAction[] = [
     {
       id: 'remit',
@@ -129,10 +132,14 @@ export const CollectionsManagementPage: React.FC = () => {
       icon: Download,
       onRun: async () => {
         const all: CollectionItem[] = [];
-        for (let page = 1; ; page++) {
-          const res = await fetchCollectionsPage(collectionsListQuery(filters, page, 200));
-          all.push(...res.data);
-          if (all.length >= res.total || res.data.length === 0) break;
+        try {
+          for (let page = 1; ; page++) {
+            const res = await fetchCollectionsPage(collectionsListQuery(filters, page, 200));
+            all.push(...res.data);
+            if (all.length >= res.total || res.data.length === 0) break;
+          }
+        } catch (e) {
+          return void notify.error('تعذّر تصدير التحصيلات', { description: errorMessage(e) });
         }
         exportToCsv(all, csv, `collections-filtered-${stamp()}`);
       },
@@ -264,7 +271,7 @@ export const CollectionsManagementPage: React.FC = () => {
             : <>يُضاف المبلغ الناقص إلى رسوم {settling?.c.holder} على الطلب {settling?.c.orderNumber}، ولن يُطالب به.</>
         }
         confirmLabel={settling?.arrived ? 'تسجيل الوصول' : 'احتسابه رسومًا'}
-        doneMessage={settling?.arrived ? 'تم تسجيل وصول المبلغ الناقص' : 'تم احتساب المبلغ الناقص رسومًا'}
+        doneMessage={false}
         onConfirm={() => {
           if (settling) settleShort(settling.c, settling.arrived);
           setSettling(null);

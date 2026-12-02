@@ -2,7 +2,7 @@ import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import type { CsvColumn } from '@/components/data-table';
 import type { Category, CategoryStatus } from '@/lib/categories-store';
 import { productPriceRange, type Product } from '@/lib/products-data';
-import { CURRENCY } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { numberMatches } from '@/lib/record-numbers';
 
 export const PAGE_SIZE = TABLE_PAGE_SIZE;
@@ -16,7 +16,7 @@ export const statusOf = (id: CategoryStatus) => STATUSES.find((s) => s.id === id
 
 export const priceLabel = (p: Product) => {
   const { min, max } = productPriceRange(p);
-  return min === max ? `${min.toLocaleString('en-US')} ${CURRENCY}` : `${min.toLocaleString('en-US')} - ${max.toLocaleString('en-US')} ${CURRENCY}`;
+  return min === max ? formatMoney(min) : `${formatMoney(min)} - ${formatMoney(max)}`;
 };
 
 /** Whether a category passes the tab, the status filter and the search (number, name, link). */
