@@ -195,12 +195,40 @@ type PermissionStore interface {
 	PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]string, error)
 }
 
+// passwordClock knows when a user last changed the password (PGStore.SignedInBefore).
+type passwordClock interface {
+	SignedInBefore(ctx context.Context, tid, uid uuid.UUID, iat int64) (bool, error)
+}
+
+// staleSession reports a dashboard sign-in made before the user's last password change: it no longer
+// works (owner, 2026-12-03: a new password signs out every browser). koko Pay phone keys are not
+// sign-ins and keep working, so payments keep being confirmed.
+func staleSession(ctx context.Context, store any, c Claims, tid uuid.UUID) bool {
+	pc, ok := store.(passwordClock)
+	if !ok || c.DeviceID != "" {
+		return false
+	}
+	uid, err := uuid.Parse(c.UserID)
+	if err != nil {
+		return false
+	}
+	old, err := pc.SignedInBefore(ctx, tid, uid, c.IssuedAt)
+	return err == nil && old
+}
+
+// passwordChangedMsg is the answer to a sign-in made before the last password change.
+const passwordChangedMsg = "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة."
+
 // RequirePermissions loads the member's permissions into the request and refuses a route the
 // member may not use. The owner may do everything.
 func RequirePermissions(store PermissionStore) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			c, _ := ClaimsFromContext(req.Context())
+			if staleSession(req.Context(), store, c, TenantID(req)) {
+				httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
+				return
+			}
 			if c.Role == "owner" {
 				next.ServeHTTP(w, req)
 				return

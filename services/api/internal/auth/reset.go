@@ -24,10 +24,11 @@ import (
 
 func resetKey(email string) string { return "reset|" + email }
 
-// SetPassword replaces a user's password hash.
+// SetPassword replaces a user's password hash and records the moment, so every sign-in token issued
+// before it stops working (SignedInBefore).
 func (s *PGStore) SetPassword(ctx context.Context, tenantID, userID uuid.UUID, hash string) error {
 	return db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE users SET password_hash = $2 WHERE id = $1`, userID, hash)
+		_, err := tx.Exec(ctx, `UPDATE users SET password_hash = $2, password_changed_at = NOW() WHERE id = $1`, userID, hash)
 		return err
 	})
 }
@@ -77,7 +78,7 @@ func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	msg, err := codeEmail(email, code, int(codeTTL.Minutes()), h.assetsURL)
+	msg, err := codeEmail(purposeReset, email, code, int(codeTTL.Minutes()), h.assetsURL)
 	if err == nil {
 		err = h.sender.Send(ctx, msg)
 	}

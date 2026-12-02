@@ -25,6 +25,9 @@
 
 ## 2. Auth & Security
 
+- Password change (2026-12-03): `POST /auth/password/change` and the reset with a code record `users.password_changed_at` (migration 0053). Every dashboard sign-in token issued before it is refused with 401 and the message «تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.» on admin routes, `/auth/me` and `/auth/refresh`; the dashboard signs itself out right after the change. koko Pay phone keys are not sign-ins and keep working.
+- Code emails say what they are for (2026-12-03): sign-up «كود تأكيد إنشاء حساب جديد في CoCo Orders», password reset «كود إعادة تعيين كلمة السر في CoCo Orders», each with its own heading, explanation and ignore line (`internal/auth/code_email.go`).
+
 - `POST /api/v1/auth/signup/start` — `{storeName, storeSlug, name, email, password}`: checks the fields and the reserved link names, emails a 6-digit code (10 minutes, 5 tries, limits per client and per email). `POST /api/v1/auth/signup/verify` — `{email, code}`: creates the store and the owner and signs in. The old open `/auth/register` is gone.
 - `POST /api/v1/auth/login` — `{email, password}` → a JWT (30 days, `JWT_TTL`) in the body and an HttpOnly session cookie, and the user (`id`, `tenantId`, `name`, `email`, `role`, `active`, `number`). A stopped account or a wrong email or password gets the same `401`. 20 tries a minute per client. `POST /api/v1/auth/refresh` (signed in) gives a fresh token; the dashboard calls it on start and every 6 hours.
 - `POST /api/v1/auth/password/start` — `{email}`: emails a 6-digit reset code (10 minutes, 5 tries); the answer is the same whether the email has an account or not. `POST /api/v1/auth/password/reset` — `{email, code, password}`: saves the new password; the user then signs in with it.

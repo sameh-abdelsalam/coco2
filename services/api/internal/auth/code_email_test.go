@@ -8,7 +8,7 @@ import (
 // The code email uses the platform font and the dashboard's tone: simple formal Arabic, never
 // first person, English digits, and no word of the old colloquial copy.
 func TestCodeEmailFontAndTone(t *testing.T) {
-	m, err := codeEmail("a@b.co", "123456", 10, "https://dashboard.example")
+	m, err := codeEmail(purposeSignup, "a@b.co", "123456", 10, "https://dashboard.example")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,5 +36,23 @@ func TestCodeEmailFontAndTone(t *testing.T) {
 	}
 	if !strings.Contains(m.Text, "123456") || !strings.Contains(m.Text, "10 دقائق") {
 		t.Fatalf("the text part must carry the code and its time: %q", m.Text)
+	}
+}
+
+// Every code email says what it is for, in its subject, heading and text (owner, 2026-12-03).
+func TestCodeEmailSaysItsPurpose(t *testing.T) {
+	for _, c := range []struct {
+		p    codePurpose
+		word string
+	}{{purposeSignup, "إنشاء حساب"}, {purposeReset, "كلمة السر"}} {
+		m, err := codeEmail(c.p, "a@b.co", "123456", 10, "https://dashboard.example")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, s := range map[string]string{"subject": m.Subject, "html": m.HTML, "text": m.Text} {
+			if !strings.Contains(s, c.word) {
+				t.Fatalf("%s of the %q email does not say %q", name, c.p.Title, c.word)
+			}
+		}
 	}
 }
