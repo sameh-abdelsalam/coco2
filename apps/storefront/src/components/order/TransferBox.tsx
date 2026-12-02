@@ -4,6 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import { formatEGP } from '../../koko/money';
 import { sendTransferReference } from '../../services/orderService';
 import { validateEgyptianPhone } from '../../utils/validation';
+import { latinDigits } from '../../utils/latin-digits';
 
 interface TransferBoxProps {
   orderNumber: string;
@@ -105,7 +106,7 @@ export const TransferBox: React.FC<TransferBoxProps> = ({ orderNumber, phone, am
           <input
             type="tel"
             value={senderPhone}
-            onChange={(e) => setSenderPhone(e.target.value)}
+            onChange={(e) => setSenderPhone(latinDigits(e.target.value))}
             placeholder="01xxxxxxxxx"
             dir="ltr"
             className="w-full px-3 py-2.5 rounded-xl bg-[#171719] border border-white/10 text-white text-xs sm:text-sm text-right focus:outline-none focus:border-[#d8f946] font-mono"
@@ -117,7 +118,7 @@ export const TransferBox: React.FC<TransferBoxProps> = ({ orderNumber, phone, am
             <input
               type="text"
               value={reference}
-              onChange={(e) => setReference(e.target.value)}
+              onChange={(e) => setReference(latinDigits(e.target.value))}
               placeholder="الرقم المذكور في رسالة التحويل"
               className="flex-1 px-3 py-2.5 rounded-xl bg-[#171719] border border-white/10 text-white text-xs sm:text-sm focus:outline-none focus:border-[#d8f946] font-mono"
             />

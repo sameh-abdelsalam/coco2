@@ -7,6 +7,7 @@ import { storeConfig } from '../../koko/store-data';
 import type { TrackedOrder } from '../../koko/types';
 import { lastOrder, trackByPhone, trackOrder } from '../../services/orderService';
 import { validateEgyptianPhone } from '../../utils/validation';
+import { latinDigits } from '../../utils/latin-digits';
 import { TransferBox } from './TransferBox';
 
 interface OrderPageProps {
@@ -27,15 +28,23 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const [list, setList] = useState<TrackedOrder[] | null>(null);
   const [loading, setLoading] = useState(!!placed);
   const [error, setError] = useState<string | null>(null);
+  // Set when a lookup by the page's order number failed: the customer may try again from the form.
+  const [autoFailed, setAutoFailed] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const load = useCallback(async (num: string, ph: string) => {
+  // A background refresh (the automatic check) keeps the last shown order when it fails; the next
+  // tick tries again. A lookup the page itself started the same way (after the reference was sent)
+  // behaves the same, so a network blip never hides the order the customer is looking at.
+  const load = useCallback(async (num: string, ph: string, background = false) => {
     try {
       setOrder(await trackOrder(num, ph));
       setList(null);
       setError(null);
+      setAutoFailed(false);
     } catch (err) {
+      if (background) return;
       setOrder(null);
+      setAutoFailed(true);
       if (err instanceof KokoError && err.status === 404) setError('لا يوجد طلب بهذا الرقم ورقم الهاتف.');
       else setError(err instanceof Error ? err.message : 'تعذر عرض الطلب الآن.');
     } finally {
@@ -68,7 +77,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   // While the transfer is awaited, the page follows the automatic check.
   useEffect(() => {
     if (!order?.awaitingTransfer) return;
-    const timer = setInterval(() => load(order.orderNumber, phone), REFRESH_MS);
+    const timer = setInterval(() => load(order.orderNumber, phone, true), REFRESH_MS);
     return () => clearInterval(timer);
   }, [order?.awaitingTransfer, order?.orderNumber, phone, load]);
 
@@ -147,13 +156,13 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
           </div>
         )}
 
-        {!placed && !order && (
+        {!order && (!placed || autoFailed) && (
           <form onSubmit={submitLookup} className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 text-right">
             {!orderNumber && (
               <input
                 type="text"
                 value={number}
-                onChange={(e) => setNumber(e.target.value)}
+                onChange={(e) => setNumber(latinDigits(e.target.value))}
                 placeholder="رقم الطلب، مثل OR-10401"
                 className="px-3 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]"
               />
@@ -161,7 +170,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
             <input
               type="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(latinDigits(e.target.value))}
               placeholder="01xxxxxxxxx"
               className={`px-3 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946] ${orderNumber ? 'sm:col-span-2' : ''}`}
             />
@@ -214,7 +223,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                 paymentName={order.payment}
                 transferBy={transferDeadline}
                 failed={transferState === 'failed'}
-                onSent={() => load(order.orderNumber, phone)}
+                onSent={() => load(order.orderNumber, phone, true)}
               />
             )}
 

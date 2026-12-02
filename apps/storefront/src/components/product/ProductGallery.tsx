@@ -14,10 +14,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product, variant
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [showVariantImage, setShowVariantImage] = useState(true);
 
-  useEffect(() => {
-    setSelectedImageIndex(0);
-  }, [product.id]);
-
+  // Browsing the thumbnails hides the variant's image; picking a variant with an image brings it back.
   useEffect(() => {
     setShowVariantImage(true);
   }, [variantImage]);
@@ -60,13 +57,17 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product, variant
         {images.length > 1 && (
           <>
             <button
+              type="button"
               onClick={() => selectImage(selectedImageIndex > 0 ? selectedImageIndex - 1 : images.length - 1)}
+              aria-label="الصورة السابقة"
               className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/60 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/80 transition-colors border border-white/10"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => selectImage(selectedImageIndex < images.length - 1 ? selectedImageIndex + 1 : 0)}
+              aria-label="الصورة التالية"
               className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/60 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/80 transition-colors border border-white/10"
             >
               <ChevronRight className="w-4 h-4" />
@@ -81,7 +82,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product, variant
           {images.map((img, idx) => (
             <button
               key={idx}
+              type="button"
               onClick={() => selectImage(idx)}
+              aria-label={`عرض الصورة ${idx + 1}`}
+              aria-pressed={selectedImageIndex === idx}
               className={`relative w-16 h-18 sm:w-18 sm:h-20 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer bg-[#101012] flex items-center justify-center p-1 ${
                 selectedImageIndex === idx
                   ? 'border-[#d8f946] scale-105 shadow-md shadow-[#d8f946]/20'

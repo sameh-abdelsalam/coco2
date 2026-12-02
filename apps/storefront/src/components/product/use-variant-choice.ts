@@ -1,7 +1,8 @@
 // Which variant the customer picked on the product page. koko variant names are "main / sub",
 // so the page shows up to two rows of choices: the main ones, then the sub ones of that main.
+// The page remounts per product (key on ProductView), so the choice is only initialized at mount.
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   findVariant,
   isBuyable,
@@ -15,13 +16,6 @@ export function useVariantChoice(product: WebsiteProduct) {
   const firstBuyable = product.variants.find(isBuyable) || product.variants[0];
   const [main, setMainState] = useState(firstBuyable?.main || '');
   const [sub, setSub] = useState(firstBuyable?.sub || '');
-
-  useEffect(() => {
-    setMainState(firstBuyable?.main || '');
-    setSub(firstBuyable?.sub || '');
-    // A new product resets the choice.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product.id]);
 
   const subs = subOptions(product, main);
 

@@ -23,7 +23,13 @@ const PARAMS: [keyof Attribution, string][] = [
 
 const cookie = (name: string) => {
   const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
-  return m ? decodeURIComponent(m[1]) : '';
+  if (!m) return '';
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    // A malformed value set by another script on the domain never stops the store.
+    return m[1];
+  }
 };
 
 /** True when the visit came from an ad or a tagged link (it replaces an earlier source). */

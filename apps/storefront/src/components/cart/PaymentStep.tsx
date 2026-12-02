@@ -78,6 +78,7 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
           >
             <input
               type="text"
+              aria-label="كود الخصم"
               value={couponInput}
               onChange={(e) => setCouponInput(e.target.value)}
               placeholder="أدخل كود الخصم"

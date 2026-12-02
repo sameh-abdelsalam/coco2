@@ -1,6 +1,7 @@
 // The store's own details from Settings in the koko dashboard (GET /storefront/config).
 
 import { storeConfig } from '../koko/store-data';
+import { latinDigits } from '../utils/latin-digits';
 
 export interface WebsiteStoreSettings {
   brandName: string;
@@ -35,7 +36,9 @@ export function getLiveStoreSettings(): WebsiteStoreSettings {
 
 /** wa.me link for an Egyptian number written as 01xxxxxxxxx (or already with 20). */
 export function whatsappLink(phone: string, text?: string): string {
-  const digits = phone.replace(/\D/g, '');
+  // Arabic-Indic digits pass the dashboard's check (it normalizes like phoneDigits), so they are
+  // turned into English digits before the rest is dropped.
+  const digits = latinDigits(phone).replace(/\D/g, '');
   const intl = digits.startsWith('20') ? digits : `2${digits}`;
   return `https://wa.me/${intl}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }

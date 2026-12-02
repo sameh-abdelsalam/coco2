@@ -82,13 +82,16 @@ export function useDesktopSmoothScroll() {
     };
 
     // Listen to custom force scroll top event
-    const handleForceTop = (e: any) => {
-      const targetPos = e.detail?.y !== undefined ? e.detail.y : 0;
-      resetScrollPos(targetPos);
+    const handleForceTop = (e: Event) => {
+      const targetPos = (e as CustomEvent<{ y?: number }>).detail?.y;
+      resetScrollPos(targetPos !== undefined ? targetPos : 0);
     };
 
     // Wheel handler — intercept and redirect to smooth loop
     const onWheel = (e: WheelEvent) => {
+      // Ctrl + wheel is the browser's zoom; it must keep working on desktop, where it is the
+      // pointer's only zoom gesture.
+      if (e.ctrlKey) return;
       e.preventDefault();
 
       let delta = e.deltaY;
@@ -120,6 +123,9 @@ export function useDesktopSmoothScroll() {
         case 'End':        newTarget = max; break;
         case 'Home':       newTarget = 0; break;
         case ' ':
+          // Space stays with the browser when it activates the focused control instead of
+          // scrolling (a button, a link, a details summary).
+          if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return;
           newTarget = e.shiftKey
             ? targetY.current - pageH
             : targetY.current + pageH;

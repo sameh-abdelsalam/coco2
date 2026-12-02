@@ -21,7 +21,9 @@ interface ProductDetailsPageProps {
 export const ProductDetailsPage: React.FC<ProductDetailsPageProps> = ({ productId, onBack, onSelectProduct, onOpenWallet }) => {
   const product = getLiveWebsiteProductById(productId);
   if (!product) return <NotFoundPage onGoHome={onBack} />;
-  return <ProductView product={product} onSelectProduct={onSelectProduct} onOpenCheckout={onOpenWallet} />;
+  // The key remounts the whole view per product, so every choice (variant, image, quantity,
+  // carousel position) starts from its initial state instead of carrying the last product's.
+  return <ProductView key={product.id} product={product} onSelectProduct={onSelectProduct} onOpenCheckout={onOpenWallet} />;
 };
 
 interface ProductViewProps {
@@ -37,7 +39,7 @@ const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onO
 
   useEffect(() => {
     forceScrollToTop();
-    track('ViewContent', { value: product.priceValue, items: [{ id: product.id, name: product.name, price: product.priceValue, quantity: 1 }] });
+    track('ViewContent', { value: product.priceValue, items: [{ id: product.id, name: product.title, price: product.priceValue, quantity: 1 }] });
   }, [product.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -47,7 +49,7 @@ const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onO
         aria-hidden="true"
         className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[80px] sm:text-[150px] md:text-[200px] lg:text-[250px] font-extrabold tracking-[0.14em] text-white/[0.022] uppercase"
       >
-        {product.category || product.name}
+        {product.category || product.title}
       </div>
 
       {/* Main Upper Grid: Product Gallery & Product Details */}
