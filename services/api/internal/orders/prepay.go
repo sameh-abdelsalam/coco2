@@ -137,11 +137,16 @@ func (p PrepaySettings) Validate() map[string]string {
 func LoadPrepay(ctx context.Context, tx pgx.Tx, tid uuid.UUID, channel string) (PrepaySettings, error) {
 	var raw []byte
 	err := tx.QueryRow(ctx, `SELECT settings->'prepay' FROM integrations WHERE tenant_id = $1 AND id = $2 AND kind = 'payment'`, tid, channel).Scan(&raw)
-	if errors.Is(err, pgx.ErrNoRows) || len(raw) == 0 || string(raw) == "null" {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return DefaultPrepay(), nil
 	}
+	// A failed read must surface: Scan leaves raw empty on error, so the empty checks below would
+	// otherwise turn a database failure into the default rules (a wrong waiting time and deposit).
 	if err != nil {
 		return DefaultPrepay(), err
+	}
+	if len(raw) == 0 || string(raw) == "null" {
+		return DefaultPrepay(), nil
 	}
 	var p PrepaySettings
 	if err := json.Unmarshal(raw, &p); err != nil {

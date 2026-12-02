@@ -137,7 +137,7 @@ read each file once, deeply, and keep what was learned:
 ### Batch 02: API orders (branch quality/02-api-orders)
 - [x] B01 `internal/orders`: engine, actions, money, confirmation files (first half by name, ~3.5k)
 - [x] B02a `internal/orders`: handler, create, list (~0.7k, with their tests)
-- [ ] B02b `internal/orders`: settings, prepay, remaining tests (~0.5k)
+- [x] B02b `internal/orders`: settings, prepay, remaining tests (~0.5k)
 
 ### Batch 03: API commerce (branch quality/03-api-commerce)
 - [ ] C01 `internal/catalog`, `internal/customers`, `internal/carts` (~2.9k)
@@ -345,6 +345,22 @@ read each file once, deeply, and keep what was learned:
   double-counted. The root fix is a partial unique index (a new migration) with the constraint
   violation answered as the existing 422 "رقم العملية هذا مسجّل على طلب آخر."; migrations are D06's
   unit, so it is recorded here and in `PROJECT_MAP.md` for that pass.
+- B02b, `internal/orders/prepay.go` (`LoadPrepay`): the empty-JSON checks ran before the error
+  check, and Scan leaves its destination empty when a read fails, so any database error during a
+  store checkout, a dashboard create or a prepay step silently became the method's default rules
+  (a 10-minute waiting time and a shipping deposit instead of the saved ones); the `if err != nil`
+  below was unreachable. Fixed at the root by checking the error first (proved by
+  `TestLoadPrepayPropagatesReadErrors`, a pg test that cancels the read context; DB tests run on CI).
+- B02b, `internal/orders/settings.go`: `flowSettings.TrustedRate` and `flowSettings.NumberAge`
+  were loaded from the saved JSON and never read by any Go code — the trusted threshold is decided
+  inside `customer_rating()` (migration 0034) and the number age and `sendResultHours` are read by
+  the WhatsApp worker, each from the JSON itself — so the fields (and their comments suggesting
+  the engine used them) only misled a reader. Deleted as dead code, with comments now saying where
+  those settings really live.
+- B02b, left for E02/F02 (dashboard file, outside this unit's folder): `apps/admin-dashboard/src/lib/
+  settings-store.ts` still documents `callAbove` as "empty = never", while the settings page and the
+  server say and do "empty = 1000 ج.م, write 0 to turn it off" (owner, 2026-11-29). The comment is
+  stale; the batch 05/06 pass over those files should correct it.
 
 ## Progress log
 
@@ -415,7 +431,24 @@ read each file once, deeply, and keep what was learned:
   Verified sound, no change needed: bulk is capped at 500 and never runs refund/reopen, the step
   PIN gates match `managerauth.Protected`, `ListIncomingTransfers` is capped, list filters keep the
   dashboard's parity and parameterized SQL. The transfer-reference uniqueness race recorded for D06
-  (plain index, not unique). `PROJECT_MAP.md` orders row extended with the handler/create/list
+  (plain index, not unique).   `PROJECT_MAP.md` orders row extended with the handler/create/list
   knowledge and that trap. Checks: `gofmt -l .` empty, `go vet ./internal/orders/...`,
   `go build ./...`, `go test ./internal/orders/...` plus pricing and storefront packages pass
+  (DB tests skip locally, run on CI).
+- 2026-12-02: B02b done (worker, OpenCode): settings.go, prepay.go and the 11 remaining test files
+  (carrier, confirmation, engine, messages, paylinks, phone_match, prepay, pricer_stub, rating,
+  transfers candidates and transfers pg tests) read line by line (callers checked:
+  `CreateInTx`/`stepRequestPrepay`/`stepRemindTransfer` behind `LoadPrepay`, `whatsappReady`,
+  `customer_rating()` (migration 0034) and the WhatsApp worker's own reads of trustedRate,
+  numberAge and sendResultHours, the dashboard's `settings-store.ts`/`payment-prepay.ts` parity:
+  callAbove nil = 1000 default and 0 = off, prepay amounts in pounds through `money.Piasters`,
+  `Validate` matching `validatePrepay`, `DefaultPrepay` matching `defaultPrepay`). Fixed at the
+  root: `LoadPrepay` no longer swallows a failed read into the default rules (the empty-JSON
+  checks ran before the error check and Scan leaves its destination empty on error; reordered,
+  proved by the new `TestLoadPrepayPropagatesReadErrors` pg test on CI); the dead
+  `flowSettings.TrustedRate`/`NumberAge` fields deleted with comments now saying where those
+  settings really live. The stale `callAbove` "empty = never" comment in
+  `settings-store.ts` recorded for the batch 05/06 pass (outside this unit's folder).
+  `PROJECT_MAP.md` orders row extended with the settings/prepay knowledge. Checks: `gofmt -l .`
+  empty, `go vet ./internal/orders/...`, `go build ./...`, `go test ./internal/orders/...` pass
   (DB tests skip locally, run on CI).

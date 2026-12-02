@@ -12,31 +12,31 @@ import (
 )
 
 // flowSettings are the merchant's rules the order steps read (Settings > orders and payment,
-// Settings > order confirmation), same fields as orderFlow and confirmation in settings-store.ts.
+// Settings > order confirmation). Only what the engine itself reads is here: trustedRate is
+// decided inside customer_rating() (migration 0034) and numberAge and sendResultHours are read by
+// the WhatsApp worker, each from the same saved JSON, never through this struct.
 type flowSettings struct {
 	StoreName       string
-	TrustedRate     *int            // confirm at once when the customer's delivery rate is at least this
 	CallAbove       *money.Piasters // orders at or above this need a phone call
 	WhatsAppEnabled bool
 	AutoSend        bool
 	Message         string // confirmation message template ({name}, {order}, {total}); empty uses the default
 	ReplyHours      int
 	AutoCancelHours int
-	NumberAge       string // old | new: sets the daily sending limit
 	// Answers sent after the customer's reply; empty uses the defaults in messages.go.
 	ReplyConfirmed, ReplyChange, ReplyCancelled string
 }
 
-// rawConfirmation mirrors the confirmation JSON the dashboard saves (pounds for amounts).
+// rawConfirmation holds the confirmation fields the order engine reads (amounts in pounds, as the
+// dashboard saves them). The fields it does not hold are consumed elsewhere: customer_rating()
+// (migration 0034) reads trustedRate and the WhatsApp worker reads numberAge and sendResultHours.
 type rawConfirmation struct {
-	TrustedRate     *int     `json:"trustedRate"`
 	CallAbove       *float64 `json:"callAbove"`
 	WhatsAppEnabled *bool    `json:"whatsappEnabled"`
 	AutoSend        *bool    `json:"autoSend"`
 	Message         string   `json:"message"`
 	ReplyHours      *int     `json:"replyHours"`
 	AutoCancelHours *int     `json:"autoCancelHours"`
-	NumberAge       string   `json:"numberAge"`
 	ReplyConfirmed  string   `json:"replyConfirmed"`
 	ReplyChange     string   `json:"replyChange"`
 	ReplyCancelled  string   `json:"replyCancelled"`
@@ -66,7 +66,7 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 			return s, err
 		}
 	}
-	s.TrustedRate, s.Message, s.NumberAge = c.TrustedRate, c.Message, c.NumberAge
+	s.Message = c.Message
 	s.ReplyConfirmed, s.ReplyChange, s.ReplyCancelled = c.ReplyConfirmed, c.ReplyChange, c.ReplyCancelled
 	// Orders from 1000 EGP need a call too unless the merchant set another amount (owner, 2026-11-29).
 	callAbove := 1000.0
