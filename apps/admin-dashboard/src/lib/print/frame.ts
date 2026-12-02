@@ -6,14 +6,14 @@
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 export { esc };
 
-/** Base styles: the store font (Regular, Medium for emphasis), black only (thermal printers), exact colors. */
+/** Base styles: the store font, Thmanyah Sans from its package's stylesheet (imported at the top),
+ * Regular, Medium for emphasis, black only (thermal printers), exact colors. */
 const base = (page: string) => `
-  @font-face { font-family: 'Thmanyah Serif Text'; font-weight: 400; src: url('${window.location.origin}/fonts/thmanyah-serif-text-Regular.woff2') format('woff2'); }
-  @font-face { font-family: 'Thmanyah Serif Text'; font-weight: 500; src: url('${window.location.origin}/fonts/thmanyah-serif-text-Medium.woff2') format('woff2'); }
+  @import url('https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web@1.2.0/sans.css');
   @page { size: ${page}; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
-  body { font-family: 'Thmanyah Serif Text', Tahoma, Arial, serif; font-weight: 400; font-synthesis: none; color: #000; direction: rtl;
+  body { font-family: 'Thmanyah Sans', Tahoma, Arial, sans-serif; font-weight: 400; font-synthesis: none; color: #000; direction: rtl;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   b, strong, th, h1, h2 { font-weight: 500; }
   .num { direction: ltr; unicode-bidi: embed; }

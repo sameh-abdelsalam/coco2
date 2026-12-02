@@ -1,12 +1,11 @@
 @import 'tailwindcss';
-@import './fonts.css';
 
 /* koko colors: brand green #0F9D58, hover and green text #0B5E3B, light green #EAF7F0. */
 @theme {
   --color-brand: #0f9d58;
   --color-brand-dark: #0b5e3b;
   --color-brand-soft: #eaf7f0;
-  --font-sans: 'Thmanyah Serif Text', serif;
+  --font-sans: 'Thmanyah Sans', sans-serif;
 }
 
 @layer base {
@@ -18,9 +17,9 @@
   section[id] {
     scroll-margin-top: 6rem;
   }
-  /* One font in four weights (fonts.css), English digits, and every corner 7px. */
+  /* One font (Thmanyah Sans, its package in main.tsx), English digits, and every corner 7px. */
   * {
-    font-family: 'Thmanyah Serif Text', serif !important;
+    font-family: 'Thmanyah Sans', sans-serif !important;
     font-synthesis: none;
     font-variant-numeric: lining-nums;
     border-radius: 7px !important;
@@ -60,12 +59,16 @@
 .font-normal {
   font-weight: 400;
 }
-.font-medium,
+.font-medium {
+  font-weight: 500;
+}
 .font-semibold,
-.font-bold,
+.font-bold {
+  font-weight: 700;
+}
 .font-extrabold,
 .font-black {
-  font-weight: 500;
+  font-weight: 900;
 }
 
 /* Page width: the full window with small side margins, capped only on very wide screens. */

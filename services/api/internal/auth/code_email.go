@@ -14,7 +14,7 @@ const codeSubject = "كود التأكيد في CoCo Orders"
 // codeEmailHTML: a white card that dark mode never changes, the wordmark, the code in a dashed
 // box, how long it lasts, and a note to ignore the email when it was not asked for. The layout
 // follows the owner's chosen design (taken from Yalla Orders with the owner's approval,
-// 2026-11-26), in koko's green. The font is the platform's (Thmanyah Serif Text, owner 2026-12-02)
+// 2026-11-26), in koko's green. The font is the platform's (Thmanyah Sans, owner 2026-12-03, from its package stylesheet)
 // and the words are the dashboard's: simple formal Arabic, never first person. Mail apps that
 // ignore web fonts (Gmail, Outlook) fall back to the system serif.
 var codeEmailHTML = template.Must(template.New("code").Parse(`<!doctype html>
@@ -25,6 +25,7 @@ var codeEmailHTML = template.Must(template.New("code").Parse(`<!doctype html>
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light only">
 <title>{{.Subject}}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web@1.2.0/sans.css">
 <style>
 :root { color-scheme: light only; supported-color-schemes: light only; }
 @media (prefers-color-scheme: dark) {
@@ -36,10 +37,7 @@ var codeEmailHTML = template.Must(template.New("code").Parse(`<!doctype html>
 }
 [data-ogsc] .ink { color: #17212F !important; }
 [data-ogsb] .bg, [data-ogsb] .card { background: #FFFFFF !important; }
-@font-face { font-family: 'Thmanyah Serif Text'; font-weight: 400; src: url('{{.Assets}}/fonts/thmanyah-serif-text-Regular.woff2') format('woff2'); }
-@font-face { font-family: 'Thmanyah Serif Text'; font-weight: 500; src: url('{{.Assets}}/fonts/thmanyah-serif-text-Medium.woff2') format('woff2'); }
-@font-face { font-family: 'Thmanyah Serif Text'; font-weight: 900; src: url('{{.Assets}}/fonts/thmanyah-serif-text-Black.woff2') format('woff2'); }
-body, table, td, p, h1, div, span { font-family: 'Thmanyah Serif Text', Georgia, 'Times New Roman', serif; font-weight: 400; }
+body, table, td, p, h1, div, span { font-family: 'Thmanyah Sans', Tahoma, Arial, sans-serif; font-weight: 400; }
 </style>
 </head>
 <body class="bg" style="margin:0; padding:0; background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF);">
@@ -60,7 +58,7 @@ body, table, td, p, h1, div, span { font-family: 'Thmanyah Serif Text', Georgia,
         </tr>
         <tr>
           <td align="center" style="padding:20px 24px;">
-            <div dir="ltr" class="brand" style="display:inline-block; padding:12px 24px; border:1px dashed #00A844; border-radius:5px; font-size:34px; font-weight:500; letter-spacing:10px; color:#00A844; font-family:'Thmanyah Serif Text', Georgia, serif;">{{.Code}}</div>
+            <div dir="ltr" class="brand" style="display:inline-block; padding:12px 24px; border:1px dashed #00A844; border-radius:5px; font-size:34px; font-weight:500; letter-spacing:10px; color:#00A844; font-family:'Thmanyah Sans', Tahoma, Arial, sans-serif;">{{.Code}}</div>
           </td>
         </tr>
         <tr>

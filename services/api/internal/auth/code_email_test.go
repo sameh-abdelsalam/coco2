@@ -12,10 +12,10 @@ func TestCodeEmailFontAndTone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(m.HTML, "Thmanyah Serif Text") || !strings.Contains(m.HTML, "https://dashboard.example/fonts/thmanyah-serif-text-Regular.woff2") {
-		t.Fatal("the email must load the platform font from the public site")
+	if !strings.Contains(m.HTML, "Thmanyah Sans") || !strings.Contains(m.HTML, "@dawod/thmanyah-font-web@1.2.0/sans.css") {
+		t.Fatal("the email must load the platform font from its package stylesheet")
 	}
-	if strings.Contains(m.HTML, "Vodafone") {
+	if strings.Contains(m.HTML, "Vodafone") || strings.Contains(m.HTML, "Serif Text") {
 		t.Fatal("the email still names the old font")
 	}
 	for _, old := range []string{"بتاعك", "دقايق", "متشاركوش", "مش هيطلبه", "اللي", " ده"} {
