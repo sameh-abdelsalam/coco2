@@ -143,11 +143,22 @@ export async function updateOrder(o: FullOrder): Promise<FullOrder> {
  * (the owner's PIN, or a manager's code once one is linked), one for the whole batch.
  */
 export async function deleteOrders(ids: string[], pin?: string) {
-  await withSharedApproval(async () => {
-    await runFew(ids, (id) => api('DELETE', `/admin/orders/${id}`, undefined, { pin }));
-  });
-  ordersStore.remove(ids);
-  ordersChanged.emit();
+  // The orders the server did delete leave the screen even when a later one fails: before, one
+  // failure kept every deleted order on the list as if it still existed.
+  const deleted: string[] = [];
+  try {
+    await withSharedApproval(async () => {
+      await runFew(ids, async (id) => {
+        await api('DELETE', `/admin/orders/${id}`, undefined, { pin });
+        deleted.push(id);
+      });
+    });
+  } finally {
+    if (deleted.length) {
+      ordersStore.remove(deleted);
+      ordersChanged.emit();
+    }
+  }
 }
 
 /** What the merchant chose on the create-order page; the server prices it (POST /admin/orders/quote). */
