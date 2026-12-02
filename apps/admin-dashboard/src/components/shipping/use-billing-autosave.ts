@@ -48,6 +48,9 @@ export function useBillingAutosave(appId: string, billing: ShippingBilling | und
           notify.error('تعذّر حفظ طريقة المحاسبة', { description: res.error });
           return;
         }
+        // Saved: the store holds it now, so later choices are compared with the store again
+        // (a change made elsewhere afterwards is never hidden behind this old choice).
+        if (sent.current === mine) sent.current = undefined;
         notify.success(`تم حفظ طريقة المحاسبة مع ${app.name}`);
       });
     }, 600);

@@ -7,6 +7,7 @@ import { StatusChanger, type ActionResult } from '@/components/data-table';
 import { currentActor } from '@/components/common/PinGate';
 import { checkAction } from '@/lib/order-flow/rules';
 import { handToCourier } from '@/lib/order-flow/steps';
+import { errorMessage } from '@/lib/api/client';
 import { formatMoney } from '@/lib/money';
 import { moneySummary } from '@/lib/order-flow/ledger';
 import type { FullOrder } from '@/types';
@@ -41,14 +42,23 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
     const result: ActionResult = { title: `تسليم الطلبات إلى ${picked.label}`, succeeded: [], failed: [] };
     // Each order goes through the engine on its own, so the rules, the collections line and the log stay right.
     // An order the server does not offer shipping for (or blocks) is skipped with its reason, never sent.
-    for (const o of orders) {
-      const skip = o.deliveryStatus !== 'processing' ? `الطلب «${o.deliveryStatusLabel}»، والشحن يكون للطلبات «قيد التجهيز».` : checkAction(o, 'ship');
-      const reason = skip ?? (await handToCourier(o.id, { carrier: picked.id, carrierLabel: picked.label, trackingNumber: '' }, actor));
-      if (reason) result.failed.push({ id: o.id, label: o.orderNumber, reason });
-      else result.succeeded.push({ id: o.id, label: o.orderNumber });
+    // An unexpected error on one order is that order's reason; the button is always freed at the end.
+    try {
+      for (const o of orders) {
+        let reason: string | undefined;
+        try {
+          const skip = o.deliveryStatus !== 'processing' ? `الطلب «${o.deliveryStatusLabel}»، والشحن يكون للطلبات «قيد التجهيز».` : checkAction(o, 'ship');
+          reason = skip ?? (await handToCourier(o.id, { carrier: picked.id, carrierLabel: picked.label, trackingNumber: '' }, actor));
+        } catch (e) {
+          reason = errorMessage(e);
+        }
+        if (reason) result.failed.push({ id: o.id, label: o.orderNumber, reason });
+        else result.succeeded.push({ id: o.id, label: o.orderNumber });
+      }
+    } finally {
+      running.current = false;
+      setBusy(false);
     }
-    running.current = false;
-    setBusy(false);
     onDone(result);
   };
 
