@@ -30,6 +30,17 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  // The domain is read after the panel mounts: once it arrives (or changes), the field shows it.
+  // Keyed on its name and www choice, so the status re-read every 20 seconds keeps what is typed.
+  const domainKey = domain === undefined ? undefined : `${domain?.domain ?? ''}|${domain?.withWww ?? true}`;
+  const [seenKey, setSeenKey] = useState(domainKey);
+  if (domainKey !== seenKey) {
+    setSeenKey(domainKey);
+    if (domain !== undefined) {
+      setValue(domain?.domain ?? '');
+      setWithWww(domain?.withWww ?? true);
+    }
+  }
 
   if (domain === undefined)
     return (
@@ -135,8 +146,9 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
         description={<>لن يفتح المتجر على {domain?.domain} بعد الآن، ويعود رابط المتجر الأساسي ليفتح المتجر مباشرة دون تحويل.</>}
         confirmLabel="فصل النطاق"
         onConfirm={async () => {
-          const failed = await removeStoreDomain();
+          // Closed first, so a second click while the server answers cannot send it twice.
           setConfirmRemove(false);
+          const failed = await removeStoreDomain();
           if (failed) return void notify.error('تعذّر فصل النطاق', { description: failed });
           setDomain(null);
           setValue('');

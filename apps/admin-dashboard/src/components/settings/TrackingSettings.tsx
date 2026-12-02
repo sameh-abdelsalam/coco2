@@ -27,7 +27,14 @@ export const TrackingSettings: React.FC<{ t: Tracking; set: (p: Partial<Tracking
   // Campaign links and the Meta domain check use the store's own domain once it works.
   const { domain } = useStoreDomain();
   const address = storeAddress(storeLink, domain);
-  const [section, setSection] = useState<'reports' | 'settings'>('reports');
+  // A save error on a pixel id opens the settings section, where that field is.
+  const hasError = Object.keys(errors ?? {}).some((k) => k.startsWith('tracking-'));
+  const [section, setSection] = useState<'reports' | 'settings'>(hasError ? 'settings' : 'reports');
+  const [seenErrors, setSeenErrors] = useState(errors);
+  if (errors !== seenErrors) {
+    setSeenErrors(errors);
+    if (hasError) setSection('settings');
+  }
   const [platformToEdit, setPlatformToEdit] = useState<AdPlatform | null>(null);
   const openRecentEvents = () => {
     setSection('reports');
