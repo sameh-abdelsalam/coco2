@@ -20,6 +20,9 @@ interface CategoryProductsPageProps {
   onSelectProduct: (productId: string) => void;
 }
 
+type PriceRange = 'all' | 'under1000' | '1000to2000' | 'above2000';
+type SortOption = 'newest' | 'priceLow' | 'priceHigh';
+
 export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
   categoryId,
   onBackToCategories,
@@ -35,8 +38,8 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
   // Filters State
   // The store search opens this page with ?q= (all products, or one category).
   const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
-  const [selectedPriceRange, setSelectedPriceRange] = useState<'all' | 'under1000' | '1000to2000' | 'above2000'>('all');
-  const [sortBy, setSortBy] = useState<'newest' | 'priceLow' | 'priceHigh'>('newest');
+  const [selectedPriceRange, setSelectedPriceRange] = useState<PriceRange>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('newest');
 
   // If category does not exist in system or is inactive, render explicit Not Found State
   if (!categoryInfo) {
@@ -162,6 +165,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="ابحث في منتجات هذه الفئة"
               placeholder="ابحث في منتجات هذه الفئة..."
               className="w-full pr-9 pl-3 py-2 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]"
             />
@@ -173,10 +177,11 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
           
           {/* Filter by Price Range */}
           <div>
-            <label className="text-neutral-400 mb-1 block font-medium">حسب نطاق السعر:</label>
+            <label htmlFor="category-price-filter" className="text-neutral-400 mb-1 block font-medium">حسب نطاق السعر:</label>
             <select
+              id="category-price-filter"
               value={selectedPriceRange}
-              onChange={(e) => setSelectedPriceRange(e.target.value as any)}
+              onChange={(e) => setSelectedPriceRange(e.target.value as PriceRange)}
               className="w-full px-3 py-2 rounded-xl bg-[#121214] border border-white/10 text-white focus:outline-none focus:border-[#d8f946] cursor-pointer"
             >
               <option value="all">جميع الأسعار</option>
@@ -188,10 +193,11 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
 
           {/* Sort By */}
           <div>
-            <label className="text-neutral-400 mb-1 block font-medium">ترتيب حسب:</label>
+            <label htmlFor="category-sort" className="text-neutral-400 mb-1 block font-medium">ترتيب حسب:</label>
             <select
+              id="category-sort"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
               className="w-full px-3 py-2 rounded-xl bg-[#121214] border border-white/10 text-white focus:outline-none focus:border-[#d8f946] cursor-pointer"
             >
               <option value="newest">الأحدث وصولاً</option>
@@ -230,9 +236,9 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {filteredProducts.map((product, idx) => (
+          {filteredProducts.map((product) => (
             <div
-              key={`${product.id}-${idx}`}
+              key={product.id}
               onClick={() => onSelectProduct(product.id)}
               className="group relative flex flex-col rounded-3xl bg-[#171719] border border-white/[0.08] hover:border-[#d8f946]/50 p-3.5 transition-all duration-300 hover:-translate-y-1 cursor-pointer shadow-lg"
             >

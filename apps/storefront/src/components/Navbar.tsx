@@ -1,30 +1,27 @@
-import { appPath, asset, routePath } from '../koko/paths';
+import { appPath, routePath } from '../koko/paths';
 import { StoreSearch } from './StoreSearch';
 import React, { useState, useEffect } from 'react';
 import { Menu, X, ShoppingBag, Home, Flame, LayoutGrid, Info, PhoneCall } from 'lucide-react';
 import { getLiveStoreSettings } from '../services/settingsService';
 
 interface NavbarProps {
-  onOpenWallet: () => void;
-  onOpenCart?: () => void;
-  onOpenCategories?: () => void;
-  connectedAccount: string | null;
+  onOpenCart: () => void;
   onNavigateHome?: () => void;
 }
 
-const NavbarComponent: React.FC<NavbarProps> = ({ 
-  onOpenWallet, 
+const NavbarComponent: React.FC<NavbarProps> = ({
   onOpenCart,
-  onOpenCategories,
-  connectedAccount,
   onNavigateHome,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('hero');
   const storeSettings = getLiveStoreSettings();
+  const route = routePath();
 
-  // ScrollSpy — accurate section detection using getBoundingClientRect + scrollY
+  // ScrollSpy — accurate section detection using getBoundingClientRect + scrollY.
+  // Re-run per route: the sections exist only in the home view, and no scroll event fires on a
+  // route change, so without this the highlight would stay on the last section seen.
   useEffect(() => {
     let rafId: number | null = null;
     let lastScrolledVal = false;
@@ -67,16 +64,17 @@ const NavbarComponent: React.FC<NavbarProps> = ({
         const threshold = window.innerHeight * 0.4;
         const scrollPosition = currentScrollY + threshold;
         const sectionTops = getSectionTops();
-
+        let matchedId = '';
         for (let i = sectionTops.length - 1; i >= 0; i--) {
           if (scrollPosition >= sectionTops[i].top) {
-            const matchedId = sectionTops[i].id;
-            if (matchedId !== lastActiveSec) {
-              lastActiveSec = matchedId;
-              setActiveSection(matchedId);
-            }
+            matchedId = sectionTops[i].id;
             break;
           }
+        }
+        // No section on this page: no link is active, so a stale one is cleared.
+        if (matchedId !== lastActiveSec) {
+          lastActiveSec = matchedId;
+          setActiveSection(matchedId);
         }
       });
     };
@@ -91,21 +89,13 @@ const NavbarComponent: React.FC<NavbarProps> = ({
       window.removeEventListener('resize', handleScroll);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, []);
-
-  const handleCartClick = () => {
-    if (onOpenCart) {
-      onOpenCart();
-    } else {
-      onOpenWallet();
-    }
-  };
+  }, [route]);
 
   const handleSectionClick = (e: React.MouseEvent, sectionId: string) => {
     e.preventDefault();
     setMobileMenuOpen(false);
-    
-    const isHome = routePath() === '/';
+
+    const isHome = route === '/';
     
     if (!isHome && onNavigateHome) {
       onNavigateHome();
@@ -174,21 +164,14 @@ const NavbarComponent: React.FC<NavbarProps> = ({
               : 'bg-[#18181a]/90 backdrop-blur-lg border-white/[0.12] shadow-[0_12px_36px_rgba(0,0,0,0.55)]'
           }`}
           style={{ transition: 'background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease' }}
-          aria-label="Main Navigation"
+          aria-label="التنقل الرئيسي"
         >
           {/* Brand Logo - Customized Dynamic Store Name */}
           <div className="flex items-center">
             <a 
               href={appPath('/')}
               id="brand-logo"
-              onClick={(e) => {
-                e.preventDefault();
-                setMobileMenuOpen(false);
-                if (routePath() === '/') {
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
-                onNavigateHome?.();
-              }}
+              onClick={(e) => handleSectionClick(e, 'hero')}
               className="text-white font-extrabold text-xl md:text-[24px] tracking-tight hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer"
             >
               {storeSettings.logo && <img src={storeSettings.logo} alt={storeSettings.brandName} className="w-9 h-9 object-contain rounded-md" />}
@@ -226,7 +209,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({
           <div className="hidden md:flex items-center">
             <button
               id="btn-connect-wallet"
-              onClick={handleCartClick}
+              onClick={onOpenCart}
               className="px-5 sm:px-6 py-2 rounded-full border border-[#d8f946]/50 bg-[#d8f946]/10 hover:bg-[#d8f946] text-[#d8f946] hover:text-black text-xs md:text-[13px] font-bold tracking-wide active:scale-95 transition-all cursor-pointer shadow-lg flex items-center gap-2"
             >
               <ShoppingBag className="w-4 h-4" />
@@ -240,7 +223,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({
               id="mobile-wallet-btn"
               onClick={() => {
                 setMobileMenuOpen(false);
-                handleCartClick();
+                onOpenCart();
               }}
               className="px-3 py-1.5 rounded-full border border-[#d8f946]/50 bg-[#d8f946]/10 text-[#d8f946] text-xs font-bold flex items-center gap-1.5"
             >
@@ -252,7 +235,9 @@ const NavbarComponent: React.FC<NavbarProps> = ({
               id="mobile-menu-toggle"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
-              aria-label="Toggle navigation menu"
+              aria-label="قائمة التنقل"
+              aria-expanded={mobileMenuOpen}
+              aria-controls={mobileMenuOpen ? 'mobile-menu-drawer' : undefined}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -298,7 +283,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  handleCartClick();
+                  onOpenCart();
                 }}
                 className="w-full py-3 rounded-2xl bg-[#d8f946] text-black font-extrabold text-sm text-center hover:bg-[#c2e438] transition-colors flex items-center justify-center gap-2 shadow-lg shadow-[#d8f946]/20 border border-[#d8f946]"
               >
