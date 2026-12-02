@@ -30,21 +30,16 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
     <React.Fragment>
       <tr
         aria-selected={selected}
-        className={cn(
-          'transition-colors group cursor-default',
-          selected
-            ? selectedRowClass
-            : expanded
-              ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]'
-              : '',
-        )}
+        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${d.code}`} />
         </td>
         <td className="py-3 px-1.5 align-middle whitespace-nowrap">
           <span className="inline-flex items-center gap-1">
-            <span className="font-bold font-mono text-[#333333]" dir="ltr">{d.code}</span>
+            <span className="font-bold font-mono text-[#333333]" dir="ltr">
+              {d.code}
+            </span>
             <RecordNo number={d.number} />
             <button
               type="button"

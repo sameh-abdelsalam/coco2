@@ -110,12 +110,18 @@ export function ShipForm({ order, errors, runRef }: ActionFormProps) {
       <StatusChanger title="شركات الشحن" options={options.filter((o) => o.group === 'company')} value={carrier} onChange={setCarrier} />
       <StatusChanger title="مناديب المتجر" options={options.filter((o) => o.group === 'courier')} value={carrier} onChange={setCarrier} />
       <FieldError message={errors.carrier} />
-      {picked && quote.fromApp && <p className="text-[#555555]">سعر {quote.appName} لمحافظة العميل: {formatMoney(quote.price)}.</p>}
+      {picked && quote.fromApp && (
+        <p className="text-[#555555]">
+          سعر {quote.appName} لمحافظة العميل: {formatMoney(quote.price)}.
+        </p>
+      )}
       <CarrierShipButtons orderId={order.id} tracking={tracking} onTracking={setTracking} />
       <Field label="رقم البوليصة أو التتبع (اختياري)">
         <input value={tracking} onChange={(e) => setTracking(e.target.value)} dir="ltr" className={inputCls} />
       </Field>
-      <div className="rounded-container bg-[#EAF7F0] text-[#0B5E3B] p-3 font-bold text-center">{due > 0 ? `يحصّل المندوب من العميل ${formatMoney(due)}` : 'الطلب مدفوع، ولا يحصّل المندوب أي مبلغ'}</div>
+      <div className="rounded-container bg-[#EAF7F0] text-[#0B5E3B] p-3 font-bold text-center">
+        {due > 0 ? `يحصّل المندوب من العميل ${formatMoney(due)}` : 'الطلب مدفوع، ولا يحصّل المندوب أي مبلغ'}
+      </div>
       <FieldError message={errors.form} />
     </div>
   );
@@ -200,7 +206,11 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
     if (!lostSaved.current) {
       const amount = Number(carrierAmount) || 0;
       if (bearer === 'split' && !(amount > 0 && amount < loss)) return { carrierAmount: `اكتب مبلغًا بين صفر و${formatMoney(loss)}.` };
-      const error = await engine.markLost(order.id, { kind, bearer, carrierAmount: amount, shippingCost: Number(shipping) || 0, resolution: paid > 0 ? resolution : undefined, note }, actor);
+      const error = await engine.markLost(
+        order.id,
+        { kind, bearer, carrierAmount: amount, shippingCost: Number(shipping) || 0, resolution: paid > 0 ? resolution : undefined, note },
+        actor,
+      );
       if (error) return error;
       lostSaved.current = { resend: paid > 0 && resolution === 'resend' };
     }
@@ -208,7 +218,15 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
   };
   return (
     <div className="space-y-3 text-xs">
-      <Chips label="ماذا حدث؟" options={[{ id: 'lost', label: 'فُقدت الشحنة' }, { id: 'damaged', label: 'وصلت تالفة' }]} value={kind} onChange={(v) => setKind(v as typeof kind)} />
+      <Chips
+        label="ماذا حدث؟"
+        options={[
+          { id: 'lost', label: 'فُقدت الشحنة' },
+          { id: 'damaged', label: 'وصلت تالفة' },
+        ]}
+        value={kind}
+        onChange={(v) => setKind(v as typeof kind)}
+      />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="قيمة القطع بسعر الشراء">
           <div className={cn(inputCls, 'bg-[#EAF7F0]')}>{formatMoney(goods)}</div>

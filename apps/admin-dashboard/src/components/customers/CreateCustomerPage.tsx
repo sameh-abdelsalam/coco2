@@ -8,7 +8,6 @@ import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, inputCls } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
-
 /** Add a customer, or edit one when `editId` is given. */
 export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) => {
   const navigate = useNavigate();
@@ -26,21 +25,19 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const [errors, setErrors] = useState<FieldErrors>({});
 
   if (editId && !existing) {
-    return (
-      <RecordNotFound message="هذا العميل غير موجود. ربما حُذف." backLabel="العودة إلى العملاء" onBack={() => navigate('/customers')} />
-    );
+    return <RecordNotFound message="هذا العميل غير موجود. ربما حُذف." backLabel="العودة إلى العملاء" onBack={() => navigate('/customers')} />;
   }
 
   const handleSave = async () => {
     const list: FieldErrors = {};
-    if (!name.trim()) (list.name ??= 'اكتب اسم العميل.');
+    if (!name.trim()) list.name ??= 'اكتب اسم العميل.';
     // Only new or changed numbers are checked, so an old record with an unusual number can still be saved.
-    if (phone !== existing?.phone && !isEgyptMobile(phone)) (list.phone ??= PHONE_ERROR);
-    if (altPhone.trim() && altPhone !== existing?.altPhone && !isEgyptMobile(altPhone)) (list.altPhone ??= PHONE_ERROR);
+    if (phone !== existing?.phone && !isEgyptMobile(phone)) list.phone ??= PHONE_ERROR;
+    if (altPhone.trim() && altPhone !== existing?.altPhone && !isEgyptMobile(altPhone)) list.altPhone ??= PHONE_ERROR;
     // Another customer with this mobile, asked from the server (the dashboard holds only the customers it has read).
     const other = !list.phone && isEgyptMobile(phone) ? await findCustomerByPhone(phone).catch(() => undefined) : undefined;
-    if (other && other.id !== editId) (list.phone ??= 'يوجد عميل آخر بنفس رقم الموبايل.');
-    if (!governorate) (list.governorate ??= 'اختر المحافظة.');
+    if (other && other.id !== editId) list.phone ??= 'يوجد عميل آخر بنفس رقم الموبايل.';
+    if (!governorate) list.governorate ??= 'اختر المحافظة.';
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
@@ -65,7 +62,6 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
 
   return (
     <div className="space-y-3 pb-8">
-
       <Step n={1} title="بيانات التواصل" hint="الاسم وأرقام الموبايل التي تتواصل بها مع العميل.">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field error={errors.name} label="اسم العميل">
@@ -75,7 +71,14 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
             <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="مثال: 01012345678" className={cn(inputCls, 'text-right')} />
           </Field>
           <Field error={errors.altPhone} label="موبايل إضافي (اختياري)">
-            <input value={altPhone} onChange={(e) => setAltPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="مثال: 01112345678" className={cn(inputCls, 'text-right')} />
+            <input
+              value={altPhone}
+              onChange={(e) => setAltPhone(e.target.value)}
+              inputMode="tel"
+              dir="ltr"
+              placeholder="مثال: 01112345678"
+              className={cn(inputCls, 'text-right')}
+            />
           </Field>
         </div>
         <Switch
@@ -99,7 +102,13 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
       </Step>
 
       <Step n={3} title="ملاحظات" hint="اختياري. تظهر لك وحدك في بيانات تواصل العميل.">
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="مثل: يفضّل الاتصال بعد الخامسة مساءً" className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')} />
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          rows={3}
+          placeholder="مثل: يفضّل الاتصال بعد الخامسة مساءً"
+          className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')}
+        />
       </Step>
 
       <Step n={4} title="حظر العميل" hint="العميل المحظور لا يستطيع الطلب من المتجر برقمه الأساسي أو الإضافي، وتظهر علامة عليه في الطلبات.">

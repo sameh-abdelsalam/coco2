@@ -16,7 +16,6 @@ import { orderSourceText } from '@/lib/order-sources';
 
 const PAYMENT_LABELS = PAYMENT_STATUSES.map((p) => p.label);
 
-
 const actionButton = 'motion-micro p-1.5 rounded-icon bg-white border cursor-pointer shrink-0';
 
 /** One order line in the orders table: cells, accordion toggles and row actions. */
@@ -60,11 +59,7 @@ export function OrderRow({
       <td className="py-3 px-1 text-center align-middle">
         <div className="flex items-center justify-center gap-1 mx-auto">
           <span className="font-bold text-[#333333] font-mono text-[11px]">{order.orderNumber}</span>
-          <button
-            onClick={onCopyNumber}
-            title="نسخ رقم الطلب"
-            className="p-0.5 text-[#737373] hover:text-[#333333] rounded-icon transition cursor-pointer"
-          >
+          <button onClick={onCopyNumber} title="نسخ رقم الطلب" className="p-0.5 text-[#737373] hover:text-[#333333] rounded-icon transition cursor-pointer">
             {copied ? <Check className="w-3 h-3 text-[#0F9D58]" /> : <Copy className="w-3 h-3" />}
           </button>
         </div>
@@ -81,8 +76,16 @@ export function OrderRow({
         <AccordionCell open={isOpen('customer')} onClick={() => onTogglePanel('customer')} controls={detailsId} title="عرض بيانات العميل">
           <span className="text-right">
             <span className="font-bold text-[#333333] text-xs block">{formatTwoPartName(order.customerName)}</span>
-            {flags?.blocked && <span className="text-[10px] text-rose-700 block" title={flags.blocked}>عميل محظور</span>}
-            {flags?.duplicateOf && <span className="text-[10px] text-amber-700 block" title={`طلبات من نفس الرقم خلال يوم: ${flags.duplicateOf.join('، ')}`}>طلب مكرر</span>}
+            {flags?.blocked && (
+              <span className="text-[10px] text-rose-700 block" title={flags.blocked}>
+                عميل محظور
+              </span>
+            )}
+            {flags?.duplicateOf && (
+              <span className="text-[10px] text-amber-700 block" title={`طلبات من نفس الرقم خلال يوم: ${flags.duplicateOf.join('، ')}`}>
+                طلب مكرر
+              </span>
+            )}
           </span>
         </AccordionCell>
       </td>
@@ -106,9 +109,7 @@ export function OrderRow({
       </td>
 
       <td className="py-3 px-1 text-center align-middle">
-        <span className="font-bold text-[#333333] text-xs block text-center">
-          {formatMoney(order.total)}
-        </span>
+        <span className="font-bold text-[#333333] text-xs block text-center">{formatMoney(order.total)}</span>
       </td>
 
       <td className="py-3 px-1 text-center align-middle whitespace-nowrap">
@@ -135,13 +136,7 @@ export function OrderRow({
 
       <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
         <div className="inline-flex items-center justify-center gap-1 mx-auto">
-          <button
-            type="button"
-            onClick={onEdit}
-            title="تعديل الطلب"
-            aria-label={`تعديل الطلب ${order.orderNumber}`}
-            className={`${actionButton} text-[#333333] border-[#C8C8C8]`}
-          >
+          <button type="button" onClick={onEdit} title="تعديل الطلب" aria-label={`تعديل الطلب ${order.orderNumber}`} className={`${actionButton} text-[#333333] border-[#C8C8C8]`}>
             <Pencil className="w-3.5 h-3.5" />
           </button>
           <button
@@ -153,13 +148,7 @@ export function OrderRow({
           >
             <Eye className="w-3.5 h-3.5" />
           </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            title="حذف الطلب"
-            aria-label={`حذف الطلب ${order.orderNumber}`}
-            className={`${actionButton} text-rose-600 border-rose-200`}
-          >
+          <button type="button" onClick={onDelete} title="حذف الطلب" aria-label={`حذف الطلب ${order.orderNumber}`} className={`${actionButton} text-rose-600 border-rose-200`}>
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>

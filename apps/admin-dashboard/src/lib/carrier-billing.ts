@@ -1,6 +1,6 @@
-import type { FieldErrors } from '@/components/common/form'
-import { formatMoney } from '@/lib/money'
-import type { BillingMode, ShippingBilling } from '@/lib/integrations-store'
+import type { FieldErrors } from '@/components/common/form';
+import { formatMoney } from '@/lib/money';
+import type { BillingMode, ShippingBilling } from '@/lib/integrations-store';
 
 /**
  * How a store pays a shipping company (owner, 2026-11-28): the modes, their wording, and the
@@ -35,24 +35,24 @@ export const BILLING_MODES: { id: BillingMode; label: string; hint: string }[] =
     label: 'فاتورة آخر الشهر',
     hint: 'تُجمع أسعار الشحنات طوال الشهر، وتدفعها للشركة مرة واحدة في نهايته.',
   },
-]
+];
 
-export type Settlement = NonNullable<ShippingBilling['settlement']>
+export type Settlement = NonNullable<ShippingBilling['settlement']>;
 export const SETTLEMENTS: { id: Settlement; label: string }[] = [
   { id: 'daily', label: 'كل يوم' },
   { id: 'weekly', label: 'كل أسبوع' },
   { id: 'every_days', label: 'كل عدد من الأيام' },
-]
+];
 
-export type PayMethod = NonNullable<ShippingBilling['payMethod']>
+export type PayMethod = NonNullable<ShippingBilling['payMethod']>;
 export const PAY_METHODS: { id: PayMethod; label: string }[] = [
   { id: 'wallet', label: 'محفظة إلكترونية' },
   { id: 'instapay', label: 'إنستاباي' },
   { id: 'cash_courier', label: 'نقدًا لمندوب الشركة' },
   { id: 'cash_branch', label: 'نقدًا في فرع الشركة' },
-]
+];
 
-export type PayTiming = NonNullable<ShippingBilling['payTiming']>
+export type PayTiming = NonNullable<ShippingBilling['payTiming']>;
 export const PAY_TIMINGS: { id: PayTiming; label: string; hint: string }[] = [
   {
     id: 'at_pickup',
@@ -64,42 +64,41 @@ export const PAY_TIMINGS: { id: PayTiming; label: string; hint: string }[] = [
     label: 'بعد الشحن، على دفعات',
     hint: 'يسلّمك المندوب الشحنات بدون دفع، ويُجمع سعرها كمبلغ مستحق عليك للشركة. كلما دفعت جزءًا منه تسجّله من زر «تسجيل دفع للشركة».',
   },
-]
+];
 
 /** Where money for a top-up or a payment goes: the same channels as paying per shipment. */
-export const ACCOUNT_CHANNELS = PAY_METHODS
+export const ACCOUNT_CHANNELS = PAY_METHODS;
 
-export const payMethodLabel = (id?: string) => PAY_METHODS.find((m) => m.id === id)?.label ?? ''
+export const payMethodLabel = (id?: string) => PAY_METHODS.find((m) => m.id === id)?.label ?? '';
 
 /** The account holds the store's money (prepaid, deposit). */
-export const usesBalance = (b?: ShippingBilling) => b?.mode === 'prepaid' || b?.mode === 'deposit'
+export const usesBalance = (b?: ShippingBilling) => b?.mode === 'prepaid' || b?.mode === 'deposit';
 
 /** The account holds what the store owes (invoice, per shipment paid later). */
-export const usesOwed = (b?: ShippingBilling) => b?.mode === 'invoice' || (b?.mode === 'per_shipment' && b.payTiming !== 'at_pickup')
+export const usesOwed = (b?: ShippingBilling) => b?.mode === 'invoice' || (b?.mode === 'per_shipment' && b.payTiming !== 'at_pickup');
 
 /** A prepaid balance or a deposit below its alert amount. */
-export const isLowBalance = (b?: ShippingBilling) => usesBalance(b) && b!.lowBalanceAt !== undefined && (b!.balance ?? 0) < b!.lowBalanceAt
+export const isLowBalance = (b?: ShippingBilling) => usesBalance(b) && b!.lowBalanceAt !== undefined && (b!.balance ?? 0) < b!.lowBalanceAt;
 
 /** What a deposit needs to be back at the agreed amount. */
-export const depositShortfall = (b?: ShippingBilling) => (b?.mode === 'deposit' ? Math.max((b.depositAmount ?? 0) - (b.balance ?? 0), 0) : 0)
+export const depositShortfall = (b?: ShippingBilling) => (b?.mode === 'deposit' ? Math.max((b.depositAmount ?? 0) - (b.balance ?? 0), 0) : 0);
 
 /** Checks a billing setting, one message per field (the API checks the same). */
 /** The field keys `validateBilling` reports, so a page can replace only its billing errors. */
-export const BILLING_FIELDS = ['settleDays', 'payMethod', 'payTiming', 'depositAmount']
+export const BILLING_FIELDS = ['settleDays', 'payMethod', 'payTiming', 'depositAmount'];
 
 export function validateBilling(b: ShippingBilling): FieldErrors {
-  const e: FieldErrors = {}
-  if (b.mode === 'deduct' && b.settlement === 'every_days' && !(b.settleDays && b.settleDays >= 1 && b.settleDays <= 60))
-    e.settleDays = 'عدد الأيام يكون من 1 إلى 60.'
+  const e: FieldErrors = {};
+  if (b.mode === 'deduct' && b.settlement === 'every_days' && !(b.settleDays && b.settleDays >= 1 && b.settleDays <= 60)) e.settleDays = 'عدد الأيام يكون من 1 إلى 60.';
   if (b.mode === 'per_shipment') {
-    if (!b.payMethod) e.payMethod = 'اختر طريقة الدفع للشركة.'
-    if (!b.payTiming) e.payTiming = 'اختر موعد الدفع.'
+    if (!b.payMethod) e.payMethod = 'اختر طريقة الدفع للشركة.';
+    if (!b.payTiming) e.payTiming = 'اختر موعد الدفع.';
   }
-  if (b.mode === 'deposit' && !(b.depositAmount && b.depositAmount > 0)) e.depositAmount = 'اكتب مبلغ التأمين المتفق عليه مع الشركة.'
-  return e
+  if (b.mode === 'deposit' && !(b.depositAmount && b.depositAmount > 0)) e.depositAmount = 'اكتب مبلغ التأمين المتفق عليه مع الشركة.';
+  return e;
 }
 
-export type AccountEntryKind = 'charge' | 'paid' | 'topup' | 'payment' | 'adjust'
+export type AccountEntryKind = 'charge' | 'paid' | 'topup' | 'payment' | 'adjust';
 
 export const ENTRY_LABELS: Record<AccountEntryKind, string> = {
   charge: 'شحنة',
@@ -107,15 +106,15 @@ export const ENTRY_LABELS: Record<AccountEntryKind, string> = {
   topup: 'إضافة رصيد',
   payment: 'دفع للشركة',
   adjust: 'تصحيح',
-}
+};
 
 /** What the merchant records from the account panel. adjust: `amount` is the new value. */
 export interface AccountAction {
-  kind: 'topup' | 'payment' | 'adjust'
-  amount: number
-  channel?: string
-  reference?: string
-  note?: string
+  kind: 'topup' | 'payment' | 'adjust';
+  amount: number;
+  channel?: string;
+  reference?: string;
+  note?: string;
 }
 
 /**
@@ -123,23 +122,22 @@ export interface AccountAction {
  * error when the action does not fit the mode (same rules as RecordAccount in the API).
  */
 export function applyAccountAction(b: ShippingBilling, a: AccountAction): { billing: ShippingBilling; change: number; after: number } | string {
-  const balance = usesBalance(b)
+  const balance = usesBalance(b);
   if (a.kind === 'topup' && balance && a.amount > 0) {
-    const after = (b.balance ?? 0) + a.amount
-    return { billing: { ...b, balance: after }, change: a.amount, after }
+    const after = (b.balance ?? 0) + a.amount;
+    return { billing: { ...b, balance: after }, change: a.amount, after };
   }
   if (a.kind === 'payment' && usesOwed(b)) {
-    if (!(a.amount > 0)) return 'اكتب المبلغ المدفوع.'
-    if (a.amount > (b.owed ?? 0)) return `المبلغ أكبر من المستحق للشركة (${formatMoney(b.owed ?? 0)}).`
-    const after = (b.owed ?? 0) - a.amount
-    return { billing: { ...b, owed: after }, change: a.amount, after }
+    if (!(a.amount > 0)) return 'اكتب المبلغ المدفوع.';
+    if (a.amount > (b.owed ?? 0)) return `المبلغ أكبر من المستحق للشركة (${formatMoney(b.owed ?? 0)}).`;
+    const after = (b.owed ?? 0) - a.amount;
+    return { billing: { ...b, owed: after }, change: a.amount, after };
   }
   if (a.kind === 'adjust' && (balance || usesOwed(b))) {
-    if (!a.note?.trim()) return 'اكتب سبب التصحيح.'
-    if (!balance && a.amount < 0) return 'المبلغ المستحق لا يكون أقل من صفر.'
-    const before = balance ? b.balance ?? 0 : b.owed ?? 0
-    return { billing: balance ? { ...b, balance: a.amount } : { ...b, owed: a.amount }, change: a.amount - before, after: a.amount }
+    if (!a.note?.trim()) return 'اكتب سبب التصحيح.';
+    if (!balance && a.amount < 0) return 'المبلغ المستحق لا يكون أقل من صفر.';
+    const before = balance ? (b.balance ?? 0) : (b.owed ?? 0);
+    return { billing: balance ? { ...b, balance: a.amount } : { ...b, owed: a.amount }, change: a.amount - before, after: a.amount };
   }
-  return 'هذه الحركة لا تناسب طريقة الدفع لهذه الشركة.'
+  return 'هذه الحركة لا تناسب طريقة الدفع لهذه الشركة.';
 }
-

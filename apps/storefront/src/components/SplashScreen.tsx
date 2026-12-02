@@ -36,9 +36,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isVisible }) => {
       {/* Animated Brand Name & Tagline */}
       <div className="relative z-10 flex flex-col items-center gap-2.5 text-center">
         {/* Animated Brand Title */}
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
-          {storeSettings.brandName}
-        </h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">{storeSettings.brandName}</h1>
 
         {/* Animated Subtitle / Tagline */}
         <p className="text-xs sm:text-sm text-neutral-400 font-medium max-w-sm animate-in fade-in slide-in-from-bottom-2 duration-700 ease-out fill-mode-backwards delay-100">

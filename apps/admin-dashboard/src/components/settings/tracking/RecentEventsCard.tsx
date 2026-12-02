@@ -22,9 +22,13 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
       live = false;
     };
   }, []);
-  const btn = 'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] cursor-pointer';
+  const btn =
+    'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#A8A8A8] bg-white text-xs font-bold text-[#333333] cursor-pointer';
   return (
-    <SettingsCard title={`آخر الأحداث المرسلة من المنصة (${PLATFORM_NAME})`} hint="كل حدث أرسله الخادم إلى منصات الإعلانات ورد المنصة عليه. الحدث الفاشل يُعاد تلقائيًا حتى 6 مرات، والخطأ الدائم يظهر سببه هنا.">
+    <SettingsCard
+      title={`آخر الأحداث المرسلة من المنصة (${PLATFORM_NAME})`}
+      hint="كل حدث أرسله الخادم إلى منصات الإعلانات ورد المنصة عليه. الحدث الفاشل يُعاد تلقائيًا حتى 6 مرات، والخطأ الدائم يظهر سببه هنا."
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-[#555555]">
           آخر 24 ساعة: <span className="font-bold text-[#15803D]">{health.sent} نجح</span>، <span className="font-bold text-amber-700">{health.pending} في الانتظار</span>،{' '}
@@ -69,7 +73,12 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                     نجح
                   </span>
                 ) : (
-                  <button type="button" onClick={() => setOpenEvent(open ? null : e.id)} aria-expanded={open} className="inline-flex items-center gap-1 font-bold text-rose-600 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setOpenEvent(open ? null : e.id)}
+                    aria-expanded={open}
+                    className="inline-flex items-center gap-1 font-bold text-rose-600 cursor-pointer"
+                  >
                     <XCircle className="w-3.5 h-3.5" />
                     فشل
                     <ChevronDown className={cn('w-3.5 h-3.5 transition-transform duration-200', open && 'rotate-180')} />

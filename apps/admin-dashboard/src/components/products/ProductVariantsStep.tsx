@@ -12,7 +12,11 @@ import type { ProductForm } from './use-product-form';
 export function ProductVariantsStep({ form, errors }: { form: ProductForm; errors: FieldErrors }) {
   const { hasVariants, setHasVariants, mains, setMains, single, setSingle } = form;
   return (
-    <Step n={3} title="المتغيرات" hint="كل متغير، مثل اللون، له صورته وسعره ومخزونه. أضف تحته متغيرات فرعية، مثل المقاسات، فقط إذا كان له أكثر من نوع. الأكواد تُنشأ تلقائيًا ويمكنك تغييرها.">
+    <Step
+      n={3}
+      title="المتغيرات"
+      hint="كل متغير، مثل اللون، له صورته وسعره ومخزونه. أضف تحته متغيرات فرعية، مثل المقاسات، فقط إذا كان له أكثر من نوع. الأكواد تُنشأ تلقائيًا ويمكنك تغييرها."
+    >
       <Switch
         checked={hasVariants}
         onChange={setHasVariants}
@@ -83,11 +87,7 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
             className={cn(smallInputCls, 'text-right font-mono')}
           />
         </Field>
-        <RemoveRowButton
-          label={`حذف المتغير ${i + 1}`}
-          onClick={() => setMains((prev) => prev.filter((x) => x.key !== m.key))}
-          disabled={mains.length === 1}
-        />
+        <RemoveRowButton label={`حذف المتغير ${i + 1}`} onClick={() => setMains((prev) => prev.filter((x) => x.key !== m.key))} disabled={mains.length === 1} />
         <p className="basis-full text-[11px] text-[#555555]">
           {one ? 'سعر البيع والمخزون لهذا المتغير.' : 'سعر البيع والمخزون في المتغيرات الفرعية. إجمالي المخزون:'}{' '}
           {!one && <span className="font-bold text-[#333333]">{mainStock(m)}</span>}
@@ -133,8 +133,7 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
         ))}
         <button type="button" onClick={() => updateMain(m.key, { subs: [...m.subs, newSub()] })} className={addRowBtnCls}>
           <Plus className="w-3.5 h-3.5" />
-          أضف متغيرًا فرعيًا تحت{' '}
-          <span className="text-[#333333] bg-white px-1.5 py-0.5 rounded-badge border border-[#C8C8C8]">{m.name.trim() || `المتغير ${i + 1}`}</span>
+          أضف متغيرًا فرعيًا تحت <span className="text-[#333333] bg-white px-1.5 py-0.5 rounded-badge border border-[#C8C8C8]">{m.name.trim() || `المتغير ${i + 1}`}</span>
         </button>
       </div>
     </div>

@@ -20,7 +20,9 @@ export const PrepaySummaryCard: React.FC<{
       <div className="space-y-1.5 text-xs leading-relaxed">
         <p className="font-bold text-[#0B5E3B]">ماذا يرى عميلك الآن</p>
         {lines.map((line, i) => (
-          <p key={i} className="text-[#333333]">{line}</p>
+          <p key={i} className="text-[#333333]">
+            {line}
+          </p>
         ))}
       </div>
     </div>

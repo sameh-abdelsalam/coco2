@@ -1,4 +1,4 @@
-import type { OrderChannel } from '@/types'
+import type { OrderChannel } from '@/types';
 
 /**
  * Where an order came from, in two separate fields. The channel says how it was entered (the
@@ -10,9 +10,9 @@ import type { OrderChannel } from '@/types'
 export const ORDER_CHANNEL_LABELS: Record<OrderChannel, string> = {
   store: 'المتجر',
   manual: 'يدوي من اللوحة',
-}
+};
 
-export type AdSourceId = 'direct' | 'meta' | 'tiktok' | 'google' | 'snapchat' | 'whatsapp'
+export type AdSourceId = 'direct' | 'meta' | 'tiktok' | 'google' | 'snapchat' | 'whatsapp';
 
 export const AD_SOURCES: { id: AdSourceId; label: string; color: string }[] = [
   { id: 'direct', label: 'بدون إعلان', color: 'bg-[#EAF7F0] text-[#0B5E3B] border-[#0F9D58]/30' },
@@ -21,16 +21,15 @@ export const AD_SOURCES: { id: AdSourceId; label: string; color: string }[] = [
   { id: 'google', label: 'Google Ads', color: 'bg-amber-50 text-amber-800 border-amber-200' },
   { id: 'snapchat', label: 'Snapchat Ads', color: 'bg-yellow-50 text-yellow-800 border-yellow-200' },
   { id: 'whatsapp', label: 'واتساب', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-]
+];
 
-export const adSourceOf = (id: string) => AD_SOURCES.find((s) => s.id === id) ?? AD_SOURCES[0]
+export const adSourceOf = (id: string) => AD_SOURCES.find((s) => s.id === id) ?? AD_SOURCES[0];
 
 /** The order's source fields for an ad source id. */
 export const sourceFields = (id: AdSourceId) => {
-  const s = adSourceOf(id)
-  return { source: s.id, sourceLabel: s.label, sourceColor: s.color }
-}
+  const s = adSourceOf(id);
+  return { source: s.id, sourceLabel: s.label, sourceColor: s.color };
+};
 
 /** "المتجر - Meta Ads": both fields in one line (tooltips, the order page, CSV). */
-export const orderSourceText = (o: { channel?: OrderChannel; sourceLabel: string }) =>
-  `${ORDER_CHANNEL_LABELS[o.channel ?? 'store']} - ${o.sourceLabel}`
+export const orderSourceText = (o: { channel?: OrderChannel; sourceLabel: string }) => `${ORDER_CHANNEL_LABELS[o.channel ?? 'store']} - ${o.sourceLabel}`;

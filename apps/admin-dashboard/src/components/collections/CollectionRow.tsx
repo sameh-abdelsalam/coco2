@@ -32,7 +32,10 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.orderNumber}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#333333] whitespace-nowrap"><OrderLink orderNumber={c.orderNumber} />{c.remittanceNumber && <RecordNo number={c.remittanceNumber} />}</td>
+        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#333333] whitespace-nowrap">
+          <OrderLink orderNumber={c.orderNumber} />
+          {c.remittanceNumber && <RecordNo number={c.remittanceNumber} />}
+        </td>
         <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{c.customerName}</td>
         <td className="py-3 px-1.5 align-middle">
           <span className="block font-bold text-[#333333]">{c.holder}</span>
@@ -51,7 +54,13 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
         </td>
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           {c.orderId ? (
-            <button type="button" onClick={onEditOrder} title="فتح الطلب" aria-label={`فتح الطلب ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer">
+            <button
+              type="button"
+              onClick={onEditOrder}
+              title="فتح الطلب"
+              aria-label={`فتح الطلب ${c.orderNumber}`}
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+            >
               <Eye className="w-3.5 h-3.5" />
             </button>
           ) : (

@@ -12,7 +12,8 @@ import { currentUser } from '@/lib/api/session';
 import { loadStoreConnection, rotatePublicKey, saveOrigins, testStoreKey, type StoreConnection } from '@/lib/api/store-connection-api';
 import { notify } from '@/lib/notify';
 
-const btnCls = 'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#A8A8A8] bg-white text-[#333333] text-xs font-bold cursor-pointer disabled:opacity-60';
+const btnCls =
+  'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#A8A8A8] bg-white text-[#333333] text-xs font-bold cursor-pointer disabled:opacity-60';
 
 /**
  * Settings > ربط المتجر (storefront plan S1, owner only): the keys any store uses to reach koko,
@@ -66,10 +67,7 @@ export function StoreConnectionSettings() {
 
   return (
     <div className="space-y-3">
-      <SettingsCard
-        title="المفتاح العام"
-        hint="يضعه المتجر في صفحاته ليعرض المنتجات ويستقبل الطلبات. آمن في المتصفح، ويعمل فقط من عناوين المتجر المسموح بها بالأسفل."
-      >
+      <SettingsCard title="المفتاح العام" hint="يضعه المتجر في صفحاته ليعرض المنتجات ويستقبل الطلبات. آمن في المتصفح، ويعمل فقط من عناوين المتجر المسموح بها بالأسفل.">
         <CopyField value={conn.publicKey.display} label="المفتاح العام" />
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => void test()} disabled={testing} className={btnCls}>
@@ -144,13 +142,7 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
         {rows.map((value, i) => (
           <div key={i} className="flex gap-2">
             <Field label={`العنوان ${i + 1}`} className="flex-1">
-              <input
-                value={value}
-                dir="ltr"
-                placeholder="mystore.com"
-                onChange={(e) => setRows(rows.map((r, j) => (j === i ? e.target.value : r)))}
-                className={inputCls}
-              />
+              <input value={value} dir="ltr" placeholder="mystore.com" onChange={(e) => setRows(rows.map((r, j) => (j === i ? e.target.value : r)))} className={inputCls} />
             </Field>
             {rows.length > 1 && (
               <button

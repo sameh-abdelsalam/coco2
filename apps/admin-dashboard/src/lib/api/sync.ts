@@ -33,19 +33,22 @@ const allowed = (p: Promise<unknown>) =>
     throw e;
   });
 
-const sideData = () =>
-  Promise.all([
-    allowed(loadRecords(remoteProducts)),
-    allowed(loadRecords(remoteDiscounts)),
-    allowed(loadIntegrations()),
-  ]);
+const sideData = () => Promise.all([allowed(loadRecords(remoteProducts)), allowed(loadRecords(remoteDiscounts)), allowed(loadIntegrations())]);
 
 /** Everything the dashboard shows, loaded once after sign-in (and after the stream reconnects). The first
  * page of the orders list is read too, so the list opens full instead of empty (owner, 2026-11-29). */
 export async function loadAllData() {
   // The first customers page too, so the customers list opens with its rows and counters (H-9);
   // a failure there never stops the sign-in.
-  await Promise.all([allowed(loadOrders(FIRST_ORDERS_PAGE_QUERY)), fetchCustomersPage(FIRST_CUSTOMERS_PAGE_QUERY).catch(() => undefined), allowed(loadAttention()), loadSettings(), allowed(loadRecords(remoteCategories)), sideData(), refreshWhatsApp()]);
+  await Promise.all([
+    allowed(loadOrders(FIRST_ORDERS_PAGE_QUERY)),
+    fetchCustomersPage(FIRST_CUSTOMERS_PAGE_QUERY).catch(() => undefined),
+    allowed(loadAttention()),
+    loadSettings(),
+    allowed(loadRecords(remoteCategories)),
+    sideData(),
+    refreshWhatsApp(),
+  ]);
 }
 
 let timer: number | undefined;

@@ -165,14 +165,21 @@ export const CreateOrderPage: React.FC<{ editId?: string }> = ({ editId }) => {
   };
 
   if (editId && !existing) {
-    return (
-      <RecordNotFound message="هذا الطلب غير موجود. ربما حُذف." backLabel="العودة إلى الطلبات" onBack={() => navigate('/orders')} />
-    );
+    return <RecordNotFound message="هذا الطلب غير موجود. ربما حُذف." backLabel="العودة إلى الطلبات" onBack={() => navigate('/orders')} />;
   }
 
   return (
     <div className="space-y-3 pb-8">
-      <OrderCustomerStep c={c} existing={existing} areas={areas} owed={existing ? 0 : pay.owed} owedOrders={pay.owedOrders} addOwed={addOwed} setAddOwed={setAddOwed} errors={errors} />
+      <OrderCustomerStep
+        c={c}
+        existing={existing}
+        areas={areas}
+        owed={existing ? 0 : pay.owed}
+        owedOrders={pay.owedOrders}
+        addOwed={addOwed}
+        setAddOwed={setAddOwed}
+        errors={errors}
+      />
 
       <OrderProductsStep catalog={catalog} lines={lines} setLines={setLines} notes={notes} setNotes={setNotes} errors={errors} />
 

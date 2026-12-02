@@ -39,7 +39,7 @@ export interface LiveOrder {
 export interface Product {
   id: string;
   /** Its number in the unified numbering (CU-1001, PR-1001, ...), given by the API. */
-  number?: string
+  number?: string;
   name: string;
   sku: string;
   price: number;
@@ -187,17 +187,7 @@ export interface OrderEvent {
 
 /** Delivery statuses an order can be in (the tabs "all", "needs action" and "waiting for transfer" are computed). */
 export type DeliveryStatusId =
-  | 'new'
-  | 'confirmed'
-  | 'processing'
-  | 'shipped'
-  | 'delivered'
-  | 'cancelled_before_ship'
-  | 'delivery_refused'
-  | 'partial_return'
-  | 'full_return'
-  | 'exchanged'
-  | 'lost';
+  'new' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled_before_ship' | 'delivery_refused' | 'partial_return' | 'full_return' | 'exchanged' | 'lost';
 
 /** How an order was entered. */
 export type OrderChannel = 'store' | 'manual';
@@ -242,7 +232,7 @@ export type OrderStatusViewId =
   | 'exchanged'
   | 'lost';
 
-export type PaymentPlan ='cod' | 'wallet' | 'deposit';
+export type PaymentPlan = 'cod' | 'wallet' | 'deposit';
 
 /** A wallet transfer the order waits for, matched by transaction number and amount. */
 export interface TransferCheck {
@@ -307,16 +297,7 @@ export interface OrderItem {
 }
 
 /** Where the confirmation of a new order stands. */
-export type ConfirmationState =
-  | 'manual'
-  | 'sending'
-  | 'waiting_reply'
-  | 'no_reply'
-  | 'change_requested'
-  | 'declined'
-  | 'send_failed'
-  | 'call_needed'
-  | 'confirmed';
+export type ConfirmationState = 'manual' | 'sending' | 'waiting_reply' | 'no_reply' | 'change_requested' | 'declined' | 'send_failed' | 'call_needed' | 'confirmed';
 
 export interface ConfirmationCheck {
   state: ConfirmationState;

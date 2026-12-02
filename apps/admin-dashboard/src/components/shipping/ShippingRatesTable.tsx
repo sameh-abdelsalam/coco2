@@ -140,7 +140,12 @@ function GovernoratePrices({ name, rate, onUpdate }: { name: string; rate: Gover
         {PRICE_FIELDS.map((f) => (
           <label key={f.key} className="flex flex-col gap-1">
             <span className={cn('text-[11px] font-bold text-[#555555] pb-1', HEAD_LINE)}>{f.label}</span>
-            <MoneyInput value={rate[f.key]} onChange={(v) => onUpdate({ [f.key]: v })} label={`${name}: ${f.label}`} placeholder={f.key === 'cost' && rate.price !== undefined ? String(rate.price) : '0'} />
+            <MoneyInput
+              value={rate[f.key]}
+              onChange={(v) => onUpdate({ [f.key]: v })}
+              label={`${name}: ${f.label}`}
+              placeholder={f.key === 'cost' && rate.price !== undefined ? String(rate.price) : '0'}
+            />
             <span className="text-[10px] text-[#737373]">{f.hint}</span>
           </label>
         ))}

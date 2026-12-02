@@ -67,44 +67,49 @@ export const MoneyInput: React.FC<{ value?: number; onChange: (v?: number) => vo
 
 /** The chosen answer in words, shown on the closed row. */
 const ruleText = (v: CostPolicy) =>
-  v.rule === 'customer_fixed' && v.fixedAmount ? `مبلغ ثابت على العميل: ${v.fixedAmount} ج.م` : RULES.find((r) => r.id === v.rule)?.label ?? '';
+  v.rule === 'customer_fixed' && v.fixedAmount ? `مبلغ ثابت على العميل: ${v.fixedAmount} ج.م` : (RULES.find((r) => r.id === v.rule)?.label ?? '');
 
 /** One "who pays" question as a row that opens on a tap (owner, 2026-12-01), closed at first with the chosen answer showing. */
 const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; onChange: (v: CostPolicy) => void }> = ({ title, hint, value, onChange }) => {
   const [open, setOpen] = useState(false);
   return (
-  <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7]">
-    <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="motion-micro w-full flex items-center justify-between gap-3 p-3 text-right cursor-pointer">
-      <span className="min-w-0">
-        <span className="block text-xs font-bold text-[#333333]">{title}</span>
-        <span className="block text-[11px] text-[#0B5E3B] mt-0.5">{ruleText(value)}</span>
-      </span>
-      <ChevronDown className={cn('motion-micro w-4 h-4 shrink-0 text-[#555555]', open && 'rotate-180')} />
-    </button>
-    <Collapse open={open} innerClassName="px-3 pb-3 space-y-2">
-    <span className="block text-[11px] text-[#737373]">{hint}</span>
-    <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-1.5">
-      {RULES.map((r) => (
-        <button
-          key={r.id}
-          type="button"
-          role="radio"
-          aria-checked={value.rule === r.id}
-          onClick={() => onChange({ ...value, rule: r.id })}
-          className={cn(
-            'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-            value.rule === r.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
-          )}
-        >
-          {r.label}
-        </button>
-      ))}
+    <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7]">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="motion-micro w-full flex items-center justify-between gap-3 p-3 text-right cursor-pointer"
+      >
+        <span className="min-w-0">
+          <span className="block text-xs font-bold text-[#333333]">{title}</span>
+          <span className="block text-[11px] text-[#0B5E3B] mt-0.5">{ruleText(value)}</span>
+        </span>
+        <ChevronDown className={cn('motion-micro w-4 h-4 shrink-0 text-[#555555]', open && 'rotate-180')} />
+      </button>
+      <Collapse open={open} innerClassName="px-3 pb-3 space-y-2">
+        <span className="block text-[11px] text-[#737373]">{hint}</span>
+        <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-1.5">
+          {RULES.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              role="radio"
+              aria-checked={value.rule === r.id}
+              onClick={() => onChange({ ...value, rule: r.id })}
+              className={cn(
+                'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
+                value.rule === r.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+              )}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+        <Collapse open={!!(value.rule === 'customer_fixed')} innerClassName="pt-2">
+          <MoneyInput className="max-w-[12rem]" value={value.fixedAmount} onChange={(v) => onChange({ ...value, fixedAmount: v })} label={`${title}: المبلغ الثابت`} />
+        </Collapse>
+      </Collapse>
     </div>
-    <Collapse open={!!(value.rule === 'customer_fixed')} innerClassName="pt-2">
-      <MoneyInput className="max-w-[12rem]" value={value.fixedAmount} onChange={(v) => onChange({ ...value, fixedAmount: v })} label={`${title}: المبلغ الثابت`} />
-    </Collapse>
-    </Collapse>
-  </div>
   );
 };
 
@@ -128,7 +133,12 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
             description="الشحن مجاني للعميل إذا بلغت قيمة المنتجات المبلغ الذي تكتبه، في المتجر الإلكتروني."
           />
           <Collapse open={value.freeShippingFrom !== undefined} innerClassName="pt-2.5">
-            <MoneyInput className="max-w-[12rem]" value={value.freeShippingFrom || undefined} onChange={(v) => set({ freeShippingFrom: v ?? 0 })} label="الشحن مجاني إذا بلغ الطلب" />
+            <MoneyInput
+              className="max-w-[12rem]"
+              value={value.freeShippingFrom || undefined}
+              onChange={(v) => set({ freeShippingFrom: v ?? 0 })}
+              label="الشحن مجاني إذا بلغ الطلب"
+            />
           </Collapse>
         </div>
       </div>

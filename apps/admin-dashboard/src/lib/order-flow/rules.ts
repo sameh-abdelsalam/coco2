@@ -1,4 +1,4 @@
-import type { DeliveryStatusId, FullOrder } from '@/types'
+import type { DeliveryStatusId, FullOrder } from '@/types';
 
 /**
  * The order flow's rules run on the server only (`services/api/internal/orders/rules.go`): which
@@ -9,9 +9,9 @@ import type { DeliveryStatusId, FullOrder } from '@/types'
  */
 
 /** The shipment has left the store (from "shipped" on): products can no longer be edited. */
-const SHIPPED: DeliveryStatusId[] = ['shipped', 'delivered', 'delivery_refused', 'partial_return', 'full_return', 'exchanged', 'lost']
+const SHIPPED: DeliveryStatusId[] = ['shipped', 'delivered', 'delivery_refused', 'partial_return', 'full_return', 'exchanged', 'lost'];
 
-export const isShipped = (o: FullOrder) => SHIPPED.includes(o.deliveryStatus)
+export const isShipped = (o: FullOrder) => SHIPPED.includes(o.deliveryStatus);
 
 export type OrderActionId =
   | 'confirm'
@@ -30,15 +30,15 @@ export type OrderActionId =
   | 'switch_cod'
   | 'request_prepay'
   | 'refund'
-  | 'compensation'
+  | 'compensation';
 
 export interface ActionRule {
-  id: OrderActionId
-  label: string
-  group: 'delivery' | 'money'
-  tone: 'primary' | 'normal' | 'danger'
+  id: OrderActionId;
+  label: string;
+  group: 'delivery' | 'money';
+  tone: 'primary' | 'normal' | 'danger';
   /** A team member needs a manager's code for this step. */
-  needsPin?: boolean
+  needsPin?: boolean;
 }
 
 /** How each step is named and drawn (the server sends the same with each allowed step). */
@@ -60,29 +60,29 @@ const ACTION_RULES: Record<OrderActionId, ActionRule> = {
   request_prepay: { id: 'request_prepay', label: 'تسجيل عربون', group: 'money', tone: 'normal' },
   refund: { id: 'refund', label: 'رد المبلغ للعميل', group: 'money', tone: 'primary', needsPin: true },
   compensation: { id: 'compensation', label: 'تسجيل تعويض شركة الشحن', group: 'money', tone: 'normal' },
-}
+};
 
-export const ruleOf = (id: OrderActionId) => ACTION_RULES[id]
+export const ruleOf = (id: OrderActionId) => ACTION_RULES[id];
 
 /** The steps the server allows for an order now, each with the reason it is blocked (if any). */
 export function availableActions(o: FullOrder, group?: ActionRule['group']) {
   return (o.actions ?? [])
     .filter((a) => a.id in ACTION_RULES && (!group || a.group === group))
-    .map((a) => ({ rule: { ...ACTION_RULES[a.id], label: a.label, tone: a.tone, needsPin: a.needsPin }, blocked: a.blocked ?? undefined }))
+    .map((a) => ({ rule: { ...ACTION_RULES[a.id], label: a.label, tone: a.tone, needsPin: a.needsPin }, blocked: a.blocked ?? undefined }));
 }
 
 /** Why a step cannot run for an order now (not offered, or blocked); undefined when it can. */
 export function checkAction(o: FullOrder, id: OrderActionId): string | undefined {
-  const found = availableActions(o).find((a) => a.rule.id === id)
-  if (!found) return 'هذا الإجراء غير متاح في حالة الطلب الحالية.'
-  return found.blocked
+  const found = availableActions(o).find((a) => a.rule.id === id);
+  if (!found) return 'هذا الإجراء غير متاح في حالة الطلب الحالية.';
+  return found.blocked;
 }
 
 /** Money the store still owes the customer, as the server computed it. */
-export const refundDue = (o: FullOrder) => o.refundDue ?? 0
+export const refundDue = (o: FullOrder) => o.refundDue ?? 0;
 
 /** Why an order waits for the merchant, as the server computed it (the "needs action" tab). */
-export const needsActionReason = (o: FullOrder) => o.needsActionReason || undefined
+export const needsActionReason = (o: FullOrder) => o.needsActionReason || undefined;
 
 /** Notification shown after each step succeeds. */
 export const ACTION_DONE: Record<OrderActionId, string> = {
@@ -103,4 +103,4 @@ export const ACTION_DONE: Record<OrderActionId, string> = {
   request_prepay: 'سُجّل العربون',
   refund: 'تم رد المبلغ للعميل',
   compensation: 'تم تسجيل تعويض شركة الشحن',
-}
+};

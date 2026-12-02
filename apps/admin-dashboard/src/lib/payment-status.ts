@@ -12,12 +12,11 @@ export const PAYMENT_STATUSES = [
   { id: 'collected_by_courier', label: 'حصّله المندوب', badge: 'bg-emerald-50 text-emerald-900 border border-emerald-300', solid: 'bg-emerald-600' },
   { id: 'payment_issue', label: 'فشل التحويل', badge: 'bg-rose-50 text-rose-800 border border-rose-300', solid: 'bg-rose-600' },
   { id: 'refunded', label: 'تم رد المبلغ', badge: 'bg-violet-50 text-violet-900 border border-violet-300', solid: 'bg-violet-600' },
-] as const
+] as const;
 
-export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]['id']
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]['id'];
 
-export const getPaymentStatus = (id: string) =>
-  PAYMENT_STATUSES.find((s) => s.id === id) ?? PAYMENT_STATUSES[0]
+export const getPaymentStatus = (id: string) => PAYMENT_STATUSES.find((s) => s.id === id) ?? PAYMENT_STATUSES[0];
 
 /** Statuses where the order's money has been received. */
-export const isPaymentReceived = (id: string) => id === 'paid' || id === 'collected_by_courier'
+export const isPaymentReceived = (id: string) => id === 'paid' || id === 'collected_by_courier';

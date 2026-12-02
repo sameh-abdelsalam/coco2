@@ -61,57 +61,56 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }, 0);
   }, [clearTimer, processNext]);
 
-  const showToast = useCallback((text: string, type: WebsiteToastMessage['type'] = 'success', durationMs?: number) => {
-    if (!text || !text.trim()) return;
+  const showToast = useCallback(
+    (text: string, type: WebsiteToastMessage['type'] = 'success', durationMs?: number) => {
+      if (!text || !text.trim()) return;
 
-    const cleanText = text.trim();
-    const dedupeKey = `${type}:${cleanText}`;
-    const now = Date.now();
+      const cleanText = text.trim();
+      const dedupeKey = `${type}:${cleanText}`;
+      const now = Date.now();
 
-    // Deduplication check
-    const lastTime = recentToastsRef.current.get(dedupeKey);
-    if (lastTime && now - lastTime < DEDUPE_WINDOW_MS) {
-      return;
-    }
+      // Deduplication check
+      const lastTime = recentToastsRef.current.get(dedupeKey);
+      if (lastTime && now - lastTime < DEDUPE_WINDOW_MS) {
+        return;
+      }
 
-    if (currentToastRef.current?.text === cleanText) {
-      return;
-    }
-    if (queueRef.current.some((t) => t.text === cleanText)) {
-      return;
-    }
+      if (currentToastRef.current?.text === cleanText) {
+        return;
+      }
+      if (queueRef.current.some((t) => t.text === cleanText)) {
+        return;
+      }
 
-    recentToastsRef.current.set(dedupeKey, now);
+      recentToastsRef.current.set(dedupeKey, now);
 
-    const newToast: WebsiteToastMessage = {
-      id: `wtoast_${now}_${Math.random().toString(36).substring(2, 6)}`,
-      text: cleanText,
-      type,
-      durationMs,
-    };
+      const newToast: WebsiteToastMessage = {
+        id: `wtoast_${now}_${Math.random().toString(36).substring(2, 6)}`,
+        text: cleanText,
+        type,
+        durationMs,
+      };
 
-    if (!currentToastRef.current) {
-      clearTimer();
-      const duration = newToast.durationMs || DEFAULT_DURATION_MS;
-      timerRef.current = setTimeout(() => {
-        processNext();
-      }, duration);
-      currentToastRef.current = newToast;
-      setToast(newToast);
-    } else {
-      queueRef.current.push(newToast);
-    }
-  }, [clearTimer, processNext]);
+      if (!currentToastRef.current) {
+        clearTimer();
+        const duration = newToast.durationMs || DEFAULT_DURATION_MS;
+        timerRef.current = setTimeout(() => {
+          processNext();
+        }, duration);
+        currentToastRef.current = newToast;
+        setToast(newToast);
+      } else {
+        queueRef.current.push(newToast);
+      }
+    },
+    [clearTimer, processNext],
+  );
 
   useEffect(() => {
     return () => clearTimer();
   }, [clearTimer]);
 
-  return (
-    <ToastContext.Provider value={{ toast, showToast, dismissToast }}>
-      {children}
-    </ToastContext.Provider>
-  );
+  return <ToastContext.Provider value={{ toast, showToast, dismissToast }}>{children}</ToastContext.Provider>;
 };
 
 export const useToast = () => {

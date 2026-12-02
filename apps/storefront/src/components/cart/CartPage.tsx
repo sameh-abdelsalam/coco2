@@ -14,12 +14,7 @@ interface CartPageProps {
   initialStep?: Step;
 }
 
-export const CartPage: React.FC<CartPageProps> = ({
-  onContinueShopping,
-  onSelectProduct,
-  onOrderCompleted,
-  initialStep = 1 as Step,
-}) => {
+export const CartPage: React.FC<CartPageProps> = ({ onContinueShopping, onSelectProduct, onOrderCompleted, initialStep = 1 as Step }) => {
   const checkout = useCheckout(initialStep, onOrderCompleted);
   const { cart, step, setStep } = checkout;
   const hasItems = !!cart && cart.items.length > 0;
@@ -38,8 +33,8 @@ export const CartPage: React.FC<CartPageProps> = ({
       step === n
         ? 'bg-[#d8f946] text-black border-[#d8f946] shadow-md shadow-[#d8f946]/20'
         : step > n
-        ? 'bg-[#d8f946]/10 text-[#d8f946] border-[#d8f946]/30'
-        : 'bg-white/5 text-neutral-400 border-white/10'
+          ? 'bg-[#d8f946]/10 text-[#d8f946] border-[#d8f946]/30'
+          : 'bg-white/5 text-neutral-400 border-white/10'
     }`;
 
   return (

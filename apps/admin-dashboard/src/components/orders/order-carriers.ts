@@ -30,9 +30,7 @@ export function useCarrierOptions(order?: FullOrder): CarrierOption[] {
 
   // Only the couriers the merchant added, and only while "مناديب المتجر" is on (no made-up courier).
   const own = apps.find((a) => a.id === COURIERS_APP && a.installed && a.enabled);
-  const named = (own?.settings.couriers ?? [])
-    .map((c) => c.name.trim())
-    .filter(Boolean);
+  const named = (own?.settings.couriers ?? []).map((c) => c.name.trim()).filter(Boolean);
   const couriers: CarrierOption[] = named.map((name) => ({
     id: courierId(name),
     label: name,

@@ -1,6 +1,6 @@
-import { motion } from "motion/react";
-import { features } from "../content";
-import { FeatureIcon } from "./FeatureIcon";
+import { motion } from 'motion/react';
+import { features } from '../content';
+import { FeatureIcon } from './FeatureIcon';
 
 export function Features() {
   return (
@@ -10,9 +10,7 @@ export function Features() {
           <h2 className="text-4xl md:text-5xl mb-6 text-[#333333]">
             كل ما يحتاجه <span className="text-brand">متجرك</span> في مكان واحد
           </h2>
-          <p className="text-[#555555] text-lg leading-relaxed">
-            أدوات تغطي رحلة الطلب كاملة، من أول زيارة للمتجر حتى وصول المبلغ إليك.
-          </p>
+          <p className="text-[#555555] text-lg leading-relaxed">أدوات تغطي رحلة الطلب كاملة، من أول زيارة للمتجر حتى وصول المبلغ إليك.</p>
         </div>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {features.map((feature, idx) => (

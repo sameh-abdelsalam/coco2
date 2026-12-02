@@ -68,10 +68,7 @@ export function priceLabels(price: number, compareAtPrice?: number) {
 
 function mapProduct(p: ApiProduct): WebsiteProduct {
   const variants = p.variants.map(mapVariant);
-  const cheapest = variants.reduce<ProductVariant | undefined>(
-    (best, v) => (!best || v.price < best.price ? v : best),
-    undefined
-  );
+  const cheapest = variants.reduce<ProductVariant | undefined>((best, v) => (!best || v.price < best.price ? v : best), undefined);
   const images = Array.from(new Set([p.image, ...p.images].filter((img): img is string => Boolean(img))));
   const page = p.storePage || {};
   const store = storeConfig()?.store;

@@ -44,8 +44,7 @@ export const RecoveryMessagesCard: React.FC = () => {
   const activeCoupons = discounts.filter((d) => discountStateOf(d) === 'active');
 
   const set = (patch: Partial<RecoverySettings>) => setDraft((d) => ({ ...d, ...patch }));
-  const setMessage = (index: number, patch: Partial<RecoveryMessage>) =>
-    setDraft((d) => ({ ...d, messages: d.messages.map((m, i) => (i === index ? { ...m, ...patch } : m)) }));
+  const setMessage = (index: number, patch: Partial<RecoveryMessage>) => setDraft((d) => ({ ...d, messages: d.messages.map((m, i) => (i === index ? { ...m, ...patch } : m)) }));
 
   const saveSettings = async () => {
     const failed = await saveRecoverySettings(draft);

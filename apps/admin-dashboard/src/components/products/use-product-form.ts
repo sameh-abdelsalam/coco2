@@ -1,4 +1,4 @@
-import type { FieldErrors } from "@/components/common/form";
+import type { FieldErrors } from '@/components/common/form';
 import { useEffect, useRef, useState } from 'react';
 import { generateProductCode } from '@/lib/products-data';
 import { productsStore, saveProduct } from '@/lib/products-store';
@@ -28,7 +28,7 @@ const dimStr = (n?: number) => (n === undefined ? '' : String(n));
 export function useProductForm(editId?: string) {
   const existing = editId ? productsStore.get(editId) : undefined;
   const sp = existing?.storePage;
-  const existingHasVariants = existing ? existing.hasVariants ?? existing.variants.length > 1 : false;
+  const existingHasVariants = existing ? (existing.hasVariants ?? existing.variants.length > 1) : false;
   const first = existing?.variants[0];
 
   const [name, setName] = useState(existing?.name ?? '');
@@ -41,8 +41,8 @@ export function useProductForm(editId?: string) {
   const [mains, setMains] = useState<MainVariantDraft[]>(() => (existing && existingHasVariants ? mainsFromProduct(existing) : [newMain()]));
   const [single, setSingle] = useState({
     price: !existingHasVariants && first ? String(first.price) : '',
-    compareAt: !existingHasVariants ? first?.compareAtPrice?.toString() ?? '' : '',
-    cost: !existingHasVariants ? first?.costPrice?.toString() ?? '' : '',
+    compareAt: !existingHasVariants ? (first?.compareAtPrice?.toString() ?? '') : '',
+    cost: !existingHasVariants ? (first?.costPrice?.toString() ?? '') : '',
     stock: !existingHasVariants && first ? String(first.stock) : '',
   });
 
@@ -55,8 +55,14 @@ export function useProductForm(editId?: string) {
     () => ({ key: rowKey(), icon: 'sparkles', title: '', text: '' }),
     (sp?.features ?? []).map((x) => ({ key: rowKey(), ...x })),
   );
-  const reasons = useRows<ReasonDraft>(() => ({ key: rowKey(), text: '' }), (sp?.reasons ?? []).map((text) => ({ key: rowKey(), text })));
-  const faq = useRows<FaqDraft>(() => ({ key: rowKey(), question: '', answer: '' }), (sp?.faq ?? []).map((x) => ({ key: rowKey(), ...x })));
+  const reasons = useRows<ReasonDraft>(
+    () => ({ key: rowKey(), text: '' }),
+    (sp?.reasons ?? []).map((text) => ({ key: rowKey(), text })),
+  );
+  const faq = useRows<FaqDraft>(
+    () => ({ key: rowKey(), question: '', answer: '' }),
+    (sp?.faq ?? []).map((x) => ({ key: rowKey(), ...x })),
+  );
   const [shippingPolicy, setShippingPolicy] = useState(sp?.shippingPolicy ?? '');
   const [returnPolicy, setReturnPolicy] = useState(sp?.returnPolicy ?? '');
 
@@ -115,16 +121,47 @@ export function useProductForm(editId?: string) {
 
   return {
     existing,
-    name, setName, code, setCode, description, setDescription,
-    images, setImages,
-    hasVariants, setHasVariants, mains, setMains, updateMain, updateSub, single, setSingle,
-    subtitle, setSubtitle, shortDescription, setShortDescription, keywords, setKeywords,
-    seoTitle, setSeoTitle, seoDescription, setSeoDescription,
-    features, reasons, faq,
-    shippingPolicy, setShippingPolicy, returnPolicy, setReturnPolicy,
-    dims, setDims,
-    category, setCategory, customCategory, setCustomCategory,
-    published, setPublished,
+    name,
+    setName,
+    code,
+    setCode,
+    description,
+    setDescription,
+    images,
+    setImages,
+    hasVariants,
+    setHasVariants,
+    mains,
+    setMains,
+    updateMain,
+    updateSub,
+    single,
+    setSingle,
+    subtitle,
+    setSubtitle,
+    shortDescription,
+    setShortDescription,
+    keywords,
+    setKeywords,
+    seoTitle,
+    setSeoTitle,
+    seoDescription,
+    setSeoDescription,
+    features,
+    reasons,
+    faq,
+    shippingPolicy,
+    setShippingPolicy,
+    returnPolicy,
+    setReturnPolicy,
+    dims,
+    setDims,
+    category,
+    setCategory,
+    customCategory,
+    setCustomCategory,
+    published,
+    setPublished,
     save,
   };
 }

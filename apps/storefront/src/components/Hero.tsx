@@ -12,27 +12,18 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
   const store: { name: string; bio?: string; announcement?: string } = storeConfig()?.store ?? { name: '' };
   return (
-    <section 
-      id="hero" 
-      className="relative z-20 w-full min-h-[clamp(640px,98vh,1080px)] flex flex-col justify-between overflow-hidden pt-2 sm:pt-4"
-    >
+    <section id="hero" className="relative z-20 w-full min-h-[clamp(640px,98vh,1080px)] flex flex-col justify-between overflow-hidden pt-2 sm:pt-4">
       {/* LAYER 1: MOBILE & TABLET BACKGROUND GALLERY (< 1024px) */}
-      <div 
-        className="absolute inset-0 z-0 lg:hidden overflow-hidden pointer-events-none select-none"
-        aria-hidden="true"
-      >
+      <div className="absolute inset-0 z-0 lg:hidden overflow-hidden pointer-events-none select-none" aria-hidden="true">
         <HeroNftGallery isBackgroundMode={true} />
       </div>
 
       {/* LAYER 2: MOBILE & TABLET LIGHT GRADIENT OVERLAY (< 1024px) */}
-      <div 
-        className="absolute inset-0 z-10 lg:hidden bg-gradient-to-t from-[#121214] via-[#121214]/85 to-[#121214]/45 pointer-events-none" 
-        aria-hidden="true" 
-      />
+      <div className="absolute inset-0 z-10 lg:hidden bg-gradient-to-t from-[#121214] via-[#121214]/85 to-[#121214]/45 pointer-events-none" aria-hidden="true" />
 
       {/* Ambient Transparent Section Watermark behind blur */}
-      <div 
-        aria-hidden="true" 
+      <div
+        aria-hidden="true"
         className="absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[min(15vw,220px)] font-extrabold tracking-[0.15em] text-white/[0.025] uppercase"
       >
         {store.name}
@@ -41,10 +32,8 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
       {/* LAYER 3: CONTENT AREA (Right Copy on Desktop, Centered on Mobile/Tablet) */}
       <div className="relative z-20 w-[min(100%-2rem,1440px)] mx-auto pt-14 sm:pt-26 lg:pt-16 pb-4 sm:pb-6 flex-1 flex items-center lg:items-stretch px-4 sm:px-6 lg:px-8">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-4 xl:gap-6 items-center lg:items-stretch">
-          
           {/* Content Column: Text, Badge, Description, CTAs */}
           <div className="lg:col-span-5 xl:col-span-5 z-20 relative pointer-events-auto flex flex-col justify-center items-center text-center lg:items-start lg:text-right">
-            
             {/* Top Eyebrow Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#d8f946]/10 border border-[#d8f946]/30 text-[#d8f946] text-[13px] sm:text-xs font-semibold mb-3.5 shadow-xs">
               <Sparkles className="w-3.5 h-3.5 text-[#d8f946]" />
@@ -87,7 +76,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
           </div>
 
           {/* Desktop Left Column: Starts AT VERY TOP of website (top-0) & Ends AT VERY BOTTOM under Marquee Banner (bottom-0) */}
-          <div 
+          <div
             dir="ltr"
             className="hidden lg:flex lg:col-span-7 xl:col-span-7 absolute top-0 bottom-0 left-0 right-auto w-[55%] xl:w-[54%] z-10 justify-start items-stretch h-full overflow-hidden pointer-events-none"
           >
@@ -95,7 +84,6 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
               <HeroNftGallery />
             </div>
           </div>
-
         </div>
       </div>
 

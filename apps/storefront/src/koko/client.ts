@@ -51,12 +51,7 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?:
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new KokoError(
-      res.status,
-      data?.code || 'error',
-      data?.error || 'حدث خطأ غير متوقع، حاول مرة أخرى.',
-      data?.fields || {}
-    );
+    throw new KokoError(res.status, data?.code || 'error', data?.error || 'حدث خطأ غير متوقع، حاول مرة أخرى.', data?.fields || {});
   }
   return data as T;
 }

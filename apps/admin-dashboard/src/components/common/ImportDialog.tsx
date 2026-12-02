@@ -47,13 +47,15 @@ export interface ImportSpec<T> {
 }
 
 /** The fields of an import: its headers (the first two required) with their other names. */
-const fieldsOf = (spec: ImportSpec<unknown>): SheetField[] =>
-  spec.headers.map((h, i) => ({ key: h, label: h, required: i < 2, synonyms: spec.synonyms?.[h] ?? [] }));
+const fieldsOf = (spec: ImportSpec<unknown>): SheetField[] => spec.headers.map((h, i) => ({ key: h, label: h, required: i < 2, synonyms: spec.synonyms?.[h] ?? [] }));
 
 /** The saved column mapping of one file shape, shared by the store's team (import templates API). */
 async function loadSaved(target: string, headers: string[]): Promise<ColumnMapping | null> {
   try {
-    const res = await api<{ data: { mapping: ColumnMapping } }>('GET', `/admin/import-templates?target=${encodeURIComponent(target)}&fingerprint=${encodeURIComponent(headerFingerprint(headers))}`);
+    const res = await api<{ data: { mapping: ColumnMapping } }>(
+      'GET',
+      `/admin/import-templates?target=${encodeURIComponent(target)}&fingerprint=${encodeURIComponent(headerFingerprint(headers))}`,
+    );
     return res.data.mapping;
   } catch {
     return null;
@@ -65,7 +67,10 @@ const saveMapping = (target: string, headers: string[], mapping: ColumnMapping) 
 
 type Phase =
   | { kind: 'map'; file: string; headers: string[]; records: Record<string, string>[]; mapping: ColumnMapping; save: boolean }
-  | { kind: 'pick' } | { kind: 'review'; rows: ImportRow<unknown>[]; file: string; headers: string[]; records: Record<string, string>[]; mapping: ColumnMapping } | { kind: 'saving'; done: number; total: number } | { kind: 'done'; saved: number; failed: ImportRow<unknown>[] };
+  | { kind: 'pick' }
+  | { kind: 'review'; rows: ImportRow<unknown>[]; file: string; headers: string[]; records: Record<string, string>[]; mapping: ColumnMapping }
+  | { kind: 'saving'; done: number; total: number }
+  | { kind: 'done'; saved: number; failed: ImportRow<unknown>[] };
 
 /**
  * Importing from a CSV file (owner, 2026-11-28): download the template, pick the file, review the
@@ -81,7 +86,14 @@ export function ImportDialog<T>({ spec, open, onClose }: { spec: ImportSpec<T>; 
   return (
     <ModalOverlay onClose={closing || busy ? undefined : onClose}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" aria-labelledby={titleId} dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          dir="rtl"
+          data-state={presence.state}
+          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-xl w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+        >
           <Body spec={presence.value as ImportSpec<T>} closing={closing} onClose={onClose} titleId={titleId} onBusy={setBusy} />
         </div>
       </div>
@@ -191,8 +203,16 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
   return (
     <>
       <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
-        <h3 id={titleId} className="text-sm text-[#333333]">{spec.title}</h3>
-        <button type="button" onClick={onClose} disabled={closing || busy} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer disabled:opacity-50">
+        <h3 id={titleId} className="text-sm text-[#333333]">
+          {spec.title}
+        </h3>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={closing || busy}
+          aria-label="إغلاق"
+          className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer disabled:opacity-50"
+        >
           <X className="w-4 h-4" />
         </button>
       </header>
@@ -203,7 +223,11 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
             <p className="text-xs text-[#555555] leading-relaxed">{spec.hint}</p>
             <p className="text-[11px] text-[#737373]">الأعمدة: {spec.headers.join('، ')}.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => downloadCsvTemplate(spec.templateName, spec.headers, spec.example)} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
+              <button
+                type="button"
+                onClick={() => downloadCsvTemplate(spec.templateName, spec.headers, spec.example)}
+                className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}
+              >
                 <Download className="w-4 h-4" />
                 تحميل ملف القالب
               </button>
@@ -211,7 +235,13 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
                 <FileUp className="w-4 h-4" />
                 اختيار ملف Excel أو CSV
               </button>
-              <input ref={input} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => void pick(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
+              <input
+                ref={input}
+                type="file"
+                accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                className="hidden"
+                onChange={(e) => void pick(e.target.files?.[0]).finally(() => (e.target.value = ''))}
+              />
             </div>
             <p className="text-[11px] text-[#737373]">أي ترتيب أو أسماء للأعمدة: يتعرف CoCo Orders عليها، ويسألك فقط عن عمود لم يعرفه.</p>
             <form
@@ -221,7 +251,13 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
               }}
               className="flex gap-2"
             >
-              <input value={link} onChange={(e) => setLink(e.target.value)} dir="ltr" placeholder="أو الصق رابط Google Sheets" className="flex-1 h-9 px-3 rounded-control border border-[#C8C8C8] text-xs" />
+              <input
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                dir="ltr"
+                placeholder="أو الصق رابط Google Sheets"
+                className="flex-1 h-9 px-3 rounded-control border border-[#C8C8C8] text-xs"
+              />
               <button type="submit" disabled={!link.trim()} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
                 فتح الرابط
               </button>
@@ -231,9 +267,7 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
 
         {phase.kind === 'map' && (
           <>
-            <p className="text-xs text-[#555555] leading-relaxed">
-              {phase.file}: اختر من أعمدة ملفك العمود المقابل لكل حقل. الحقول التي عليها * مطلوبة.
-            </p>
+            <p className="text-xs text-[#555555] leading-relaxed">{phase.file}: اختر من أعمدة ملفك العمود المقابل لكل حقل. الحقول التي عليها * مطلوبة.</p>
             <div className="space-y-2">
               {fields.map((f) => (
                 <label key={f.key} className="flex items-center gap-3 text-xs">
@@ -293,7 +327,12 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
       <footer className="p-4 border-t border-[#C8C8C8] flex items-center justify-end gap-2">
         {phase.kind === 'map' && (
           <>
-            <button type="button" onClick={() => setPhase({ kind: 'pick' })} disabled={closing} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
+            <button
+              type="button"
+              onClick={() => setPhase({ kind: 'pick' })}
+              disabled={closing}
+              className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}
+            >
               ملف آخر
             </button>
             <button type="button" onClick={() => confirmMap(phase)} disabled={closing} className={`${btn} bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`}>
@@ -303,7 +342,12 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
         )}
         {phase.kind === 'review' && (
           <>
-            <button type="button" onClick={() => setPhase({ kind: 'pick' })} disabled={closing} className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}>
+            <button
+              type="button"
+              onClick={() => setPhase({ kind: 'pick' })}
+              disabled={closing}
+              className={`${btn} bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0]`}
+            >
               ملف آخر
             </button>
             {/* The merchant can always correct which column is which, not only when one is unknown. */}

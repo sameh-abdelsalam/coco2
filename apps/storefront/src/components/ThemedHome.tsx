@@ -28,7 +28,7 @@ export const ThemedHome: React.FC<{
     let alive = true;
     koko.get<Home>('/home').then(
       (h) => alive && setHome(h),
-      () => alive && setHome({ themed: false, sections: [] })
+      () => alive && setHome({ themed: false, sections: [] }),
     );
     return () => {
       alive = false;

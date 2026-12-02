@@ -35,7 +35,9 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
   useEffect(() => {
     if (!link) return setQr('');
     let live = true;
-    QRCode.toDataURL(link.otpauthUri, { margin: 1, width: 220 }).then((url) => live && setQr(url)).catch(() => live && setQr(''));
+    QRCode.toDataURL(link.otpauthUri, { margin: 1, width: 220 })
+      .then((url) => live && setQr(url))
+      .catch(() => live && setQr(''));
     return () => {
       live = false;
     };
@@ -113,10 +115,18 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
       {link && (
         <div className="motion-enter grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 items-start">
           <div className="justify-self-center p-2 bg-white border border-[#C8C8C8] rounded-container">
-            {qr ? <img src={qr} alt="رمز ربط تطبيق المصادقة" width={220} height={220} /> : <div className="w-[220px] h-[220px] flex items-center justify-center"><DotsSpinner /></div>}
+            {qr ? (
+              <img src={qr} alt="رمز ربط تطبيق المصادقة" width={220} height={220} />
+            ) : (
+              <div className="w-[220px] h-[220px] flex items-center justify-center">
+                <DotsSpinner />
+              </div>
+            )}
           </div>
           <div className="space-y-3 min-w-0">
-            <p className="text-xs text-[#555555] leading-relaxed">امسح الرمز من تطبيق المصادقة. إذا تعذّر المسح، أضف حسابًا جديدًا في التطبيق والصق المفتاح التالي. لا يظهر المفتاح مرة أخرى بعد الربط.</p>
+            <p className="text-xs text-[#555555] leading-relaxed">
+              امسح الرمز من تطبيق المصادقة. إذا تعذّر المسح، أضف حسابًا جديدًا في التطبيق والصق المفتاح التالي. لا يظهر المفتاح مرة أخرى بعد الربط.
+            </p>
             <CopyField value={link.secret} label="المفتاح السري لتطبيق المصادقة" />
             <Field label="الكود الظاهر في التطبيق" error={error}>
               <input
@@ -141,7 +151,12 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
                 {busy && <DotsSpinner />}
                 تأكيد الربط
               </button>
-              <button type="button" onClick={() => setLink(null)} disabled={busy} className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] text-sm font-bold cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setLink(null)}
+                disabled={busy}
+                className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#A8A8A8] text-[#333333] hover:bg-[#EAF7F0] text-sm font-bold cursor-pointer"
+              >
                 إلغاء
               </button>
             </div>
@@ -149,7 +164,11 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
         </div>
       )}
 
-      {active && <p className="text-xs text-[#555555] leading-relaxed">تطبيق المصادقة على هاتفك مربوط. عند طلب موظف لإجراء محمي، أعطه الكود الظاهر الآن في التطبيق. الكود الواحد يوافق على نوع واحد من الإجراءات لموظف واحد أثناء صلاحيته.</p>}
+      {active && (
+        <p className="text-xs text-[#555555] leading-relaxed">
+          تطبيق المصادقة على هاتفك مربوط. عند طلب موظف لإجراء محمي، أعطه الكود الظاهر الآن في التطبيق. الكود الواحد يوافق على نوع واحد من الإجراءات لموظف واحد أثناء صلاحيته.
+        </p>
+      )}
 
       {managers.length > 0 && (
         <div className="space-y-2">

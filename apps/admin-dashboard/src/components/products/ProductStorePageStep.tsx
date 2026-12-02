@@ -73,8 +73,20 @@ export function ProductStorePageStep({ form }: { form: ProductForm }) {
               ))}
             </div>
             <div className="flex gap-2">
-              <input value={f.title} onChange={(e) => features.update(f.key, { title: e.target.value })} placeholder="العنوان" aria-label={`عنوان الميزة ${i + 1}`} className={cn(smallInputCls, 'flex-1')} />
-              <input value={f.text} onChange={(e) => features.update(f.key, { text: e.target.value })} placeholder="شرح قصير" aria-label={`شرح الميزة ${i + 1}`} className={cn(smallInputCls, 'flex-[2]')} />
+              <input
+                value={f.title}
+                onChange={(e) => features.update(f.key, { title: e.target.value })}
+                placeholder="العنوان"
+                aria-label={`عنوان الميزة ${i + 1}`}
+                className={cn(smallInputCls, 'flex-1')}
+              />
+              <input
+                value={f.text}
+                onChange={(e) => features.update(f.key, { text: e.target.value })}
+                placeholder="شرح قصير"
+                aria-label={`شرح الميزة ${i + 1}`}
+                className={cn(smallInputCls, 'flex-[2]')}
+              />
               <RemoveRowButton label={`حذف الميزة ${i + 1}`} onClick={() => features.remove(f.key)} />
             </div>
           </div>
@@ -94,8 +106,21 @@ export function ProductStorePageStep({ form }: { form: ProductForm }) {
         {faq.rows.map((q, i) => (
           <div key={q.key} className="motion-enter p-2 rounded-container bg-[#F4FBF7] border border-[#C8C8C8] flex gap-2">
             <div className="flex-1 space-y-2">
-              <input value={q.question} onChange={(e) => faq.update(q.key, { question: e.target.value })} placeholder="السؤال" aria-label={`السؤال ${i + 1}`} className={smallInputCls} />
-              <textarea value={q.answer} onChange={(e) => faq.update(q.key, { answer: e.target.value })} placeholder="الإجابة" aria-label={`إجابة السؤال ${i + 1}`} rows={2} className={cn(textareaCls, 'text-xs')} />
+              <input
+                value={q.question}
+                onChange={(e) => faq.update(q.key, { question: e.target.value })}
+                placeholder="السؤال"
+                aria-label={`السؤال ${i + 1}`}
+                className={smallInputCls}
+              />
+              <textarea
+                value={q.answer}
+                onChange={(e) => faq.update(q.key, { answer: e.target.value })}
+                placeholder="الإجابة"
+                aria-label={`إجابة السؤال ${i + 1}`}
+                rows={2}
+                className={cn(textareaCls, 'text-xs')}
+              />
             </div>
             <RemoveRowButton label={`حذف السؤال ${i + 1}`} onClick={() => faq.remove(q.key)} />
           </div>

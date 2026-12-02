@@ -37,18 +37,18 @@ export function OrderActionsBar({ order, group, title, inline }: { order: FullOr
   return (
     <div className={cn('space-y-2', inline && 'text-right')}>
       <div className={cn(inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : 'space-y-2')}>
-      {title && <span className={cn('block text-xs font-bold text-[#555555]', inline && 'shrink-0')}>{title}</span>}
-      {actions.length === 0 ? (
-        <p className="text-xs text-[#737373]">{group === 'money' ? 'لا يوجد إجراء على المبالغ الآن.' : 'لا توجد خطوة تالية لهذا الطلب.'}</p>
-      ) : (
-        <div className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
-          {actions.map(({ rule, blocked }) => (
-            <button key={rule.id} type="button" disabled={!!blocked} title={blocked} onClick={() => open(rule.id)} className={btnCls(rule.tone, !!blocked)}>
-              {rule.label}
-            </button>
-          ))}
-        </div>
-      )}
+        {title && <span className={cn('block text-xs font-bold text-[#555555]', inline && 'shrink-0')}>{title}</span>}
+        {actions.length === 0 ? (
+          <p className="text-xs text-[#737373]">{group === 'money' ? 'لا يوجد إجراء على المبالغ الآن.' : 'لا توجد خطوة تالية لهذا الطلب.'}</p>
+        ) : (
+          <div className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
+            {actions.map(({ rule, blocked }) => (
+              <button key={rule.id} type="button" disabled={!!blocked} title={blocked} onClick={() => open(rule.id)} className={btnCls(rule.tone, !!blocked)}>
+                {rule.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {blockedReasons.map((r) => (
         <p key={r} className={cn('text-[11px] text-amber-700', inline ? 'text-right' : 'text-center')}>

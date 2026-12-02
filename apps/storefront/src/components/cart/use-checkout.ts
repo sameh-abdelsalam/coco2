@@ -37,7 +37,10 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   // The plan must agree with the payment the page starts on: a transfer method paired with a
   // 'cod' plan would be priced by the server as a full transfer while no choice looks selected.
   const firstPayment = cart?.payment || payments[0]?.id || 'cod';
-  const firstPlan = planForMethod(payments.find((p) => p.id === firstPayment), (cart?.plan as PaymentPlan) || 'cod');
+  const firstPlan = planForMethod(
+    payments.find((p) => p.id === firstPayment),
+    (cart?.plan as PaymentPlan) || 'cod',
+  );
 
   const [step, setStep] = useState<Step>(initialStep);
   const [fullName, setFullName] = useState(cart?.customerName || '');
@@ -119,7 +122,10 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const setArea = (name: string) => {
     const prev = area;
     setAreaState(name);
-    run(() => patchCart({ area: name }), () => setAreaState(prev));
+    run(
+      () => patchCart({ area: name }),
+      () => setAreaState(prev),
+    );
   };
 
   const choosePayment = (id: string) => {
@@ -140,7 +146,10 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const choosePlan = (next: PaymentPlan) => {
     const prev = plan;
     setPlanState(next);
-    run(() => patchCart({ plan: next }), () => setPlanState(prev));
+    run(
+      () => patchCart({ plan: next }),
+      () => setPlanState(prev),
+    );
   };
 
   const applyCoupon = (code: string) => run(() => patchCart({ coupon: code.trim() }));
@@ -150,7 +159,11 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
     if (cart && cart.items.length > 0) {
       setStep(2);
       patchCart({ step: 'details' }).catch(() => undefined);
-      track('InitiateCheckout', { cartId: cart.id, value: cart.totals.total, items: cart.items.map((l) => ({ id: l.productId, name: l.name, price: l.unitPrice, quantity: l.quantity })) });
+      track('InitiateCheckout', {
+        cartId: cart.id,
+        value: cart.totals.total,
+        items: cart.items.map((l) => ({ id: l.productId, name: l.name, price: l.unitPrice, quantity: l.quantity })),
+      });
     }
   };
 
@@ -192,7 +205,11 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
         payment,
         plan,
       });
-      trackPurchase(result.orderNumber, result.total, cart.items.map((l) => ({ id: l.productId, name: l.name, price: l.unitPrice, quantity: l.quantity })));
+      trackPurchase(
+        result.orderNumber,
+        result.total,
+        cart.items.map((l) => ({ id: l.productId, name: l.name, price: l.unitPrice, quantity: l.quantity })),
+      );
       rememberOrder({ result, phone: phone.trim(), customerName: fullName.trim(), paymentName: paymentMethod?.name || '' });
       forgetCart();
       onOrderCompleted?.(result.orderNumber);

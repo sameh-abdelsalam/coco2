@@ -7,8 +7,7 @@ import { apiCategories, apiProducts, storeConfig } from './store-data';
 import type { StoreView } from './page-title';
 import type { ApiProduct } from './types';
 
-const byIdOrSlug = <T extends { id: string; slug?: string }>(list: T[], key: string | null) =>
-  key ? list.find((item) => item.id === key || item.slug === key) : undefined;
+const byIdOrSlug = <T extends { id: string; slug?: string }>(list: T[], key: string | null) => (key ? list.find((item) => item.id === key || item.slug === key) : undefined);
 
 function setMeta(attr: 'name' | 'property', key: string, value: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);

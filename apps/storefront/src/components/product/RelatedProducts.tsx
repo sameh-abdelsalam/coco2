@@ -16,11 +16,8 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
   const looping = products.length >= 5;
 
   const displayProducts = useMemo(
-    () =>
-      looping
-        ? [1, 2, 3].flatMap((set) => products.map((item) => ({ ...item, _loopSet: set })))
-        : products.map((item) => ({ ...item, _loopSet: 1 })),
-    [products, looping]
+    () => (looping ? [1, 2, 3].flatMap((set) => products.map((item) => ({ ...item, _loopSet: set }))) : products.map((item) => ({ ...item, _loopSet: 1 }))),
+    [products, looping],
   );
 
   useEffect(() => {
@@ -62,9 +59,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
       <div className="relative z-10 w-full rounded-2xl sm:rounded-3xl bg-black/30 backdrop-blur-md border border-white/[0.06] p-4 sm:p-6 shadow-xl overflow-visible">
         <div className="flex items-center justify-between mb-5 pb-3 border-b border-white/[0.08]">
           <div>
-            <span className="text-[#d8f946] text-xs font-semibold tracking-wider">
-              اكتشف التشكيلة{brandName ? ` • ${brandName}` : ''}
-            </span>
+            <span className="text-[#d8f946] text-xs font-semibold tracking-wider">اكتشف التشكيلة{brandName ? ` • ${brandName}` : ''}</span>
             <h3 className="text-xl sm:text-2xl font-extrabold text-white mt-0.5">منتجات قد تعجبك</h3>
           </div>
         </div>
@@ -87,10 +82,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
             <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
 
-          <div
-            ref={carouselRef}
-            className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto scroll-smooth scrollbar-none py-3 px-10 sm:px-3 snap-x snap-mandatory"
-          >
+          <div ref={carouselRef} className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto scroll-smooth scrollbar-none py-3 px-10 sm:px-3 snap-x snap-mandatory">
             {displayProducts.map((rel, idx) => (
               <div
                 key={`${rel.id}-loop-${rel._loopSet}-${idx}`}
@@ -112,22 +104,16 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
                     />
                   )}
                   {rel.discount && (
-                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
-                      {rel.discount}
-                    </span>
+                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">{rel.discount}</span>
                   )}
                 </div>
                 <div className="flex flex-col pt-2.5 sm:pt-3.5 pb-0.5">
                   <span className="text-[10px] sm:text-[11px] text-neutral-400 truncate">{rel.category}</span>
-                  <h4 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">
-                    {rel.title}
-                  </h4>
+                  <h4 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">{rel.title}</h4>
                   <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
                     <div className="flex items-baseline gap-1.5">
                       <span className="text-xs sm:text-sm font-bold text-[#d8f946]">{rel.price}</span>
-                      {rel.oldPrice && (
-                        <span className="text-[10px] sm:text-xs text-neutral-500 line-through">{rel.oldPrice}</span>
-                      )}
+                      {rel.oldPrice && <span className="text-[10px] sm:text-xs text-neutral-500 line-through">{rel.oldPrice}</span>}
                     </div>
                   </div>
                 </div>

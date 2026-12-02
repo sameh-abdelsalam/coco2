@@ -20,12 +20,12 @@ export function matchesDiscount(d: Discount, tab: 'all' | DiscountState, type: '
 }
 
 export const DISCOUNT_CSV_COLUMNS: CsvColumn<Discount>[] = [
-    { header: 'الكود', value: (d) => d.code },
-    { header: 'نوع الخصم', value: (d) => typeLabel(d.type) },
-    { header: 'قيمة الخصم', value: (d) => discountValueLabel(d) },
-    { header: 'أقل قيمة للمنتجات', value: (d) => d.minSubtotal ?? '' },
-    { header: 'مرات الاستخدام', value: (d) => d.used },
-    { header: 'أقصى استخدام', value: (d) => d.maxUses ?? 'بلا حد' },
-    { header: 'المدة', value: (d) => periodLabel(d) },
-    { header: 'الحالة', value: (d) => stateOf(d).label },
+  { header: 'الكود', value: (d) => d.code },
+  { header: 'نوع الخصم', value: (d) => typeLabel(d.type) },
+  { header: 'قيمة الخصم', value: (d) => discountValueLabel(d) },
+  { header: 'أقل قيمة للمنتجات', value: (d) => d.minSubtotal ?? '' },
+  { header: 'مرات الاستخدام', value: (d) => d.used },
+  { header: 'أقصى استخدام', value: (d) => d.maxUses ?? 'بلا حد' },
+  { header: 'المدة', value: (d) => periodLabel(d) },
+  { header: 'الحالة', value: (d) => stateOf(d).label },
 ];

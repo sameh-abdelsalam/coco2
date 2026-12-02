@@ -12,8 +12,7 @@ export const ATTENTION_TAB = 'attention';
 export const ATTENTION_LABEL = 'تحتاج تدخّلك';
 
 /** A cart whose customer has not ordered yet. */
-export const cartAttention = (c: AbandonedCart): string | undefined =>
-  c.status === 'abandoned' ? 'لم يكمل العميل الطلب' : undefined;
+export const cartAttention = (c: AbandonedCart): string | undefined => (c.status === 'abandoned' ? 'لم يكمل العميل الطلب' : undefined);
 
 /** Whether the page was opened on the attention tab (the sidebar counter links to `?tab=attention`). */
 export const openedOnAttention = () => new URLSearchParams(window.location.search).get('tab') === ATTENTION_TAB;

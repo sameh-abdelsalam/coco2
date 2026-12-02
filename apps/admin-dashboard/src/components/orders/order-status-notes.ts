@@ -10,7 +10,10 @@ const STATUS_VIEW_NOTES: Record<OrderStatusViewId, { tone: NoteTone; text: strin
   new: { tone: 'info', text: 'طلب جديد لم يُؤكَّد بعد. تُرسل رسالة التأكيد للعميل على واتساب، أو يمكن تأكيده يدويًا.' },
   awaiting_confirmation: { tone: 'waiting', text: 'أُرسلت رسالة التأكيد للعميل على واتساب، وفي انتظار رده بأحد الأرقام.' },
   confirmation_failed: { tone: 'danger', text: 'فشل التأكيد: لم يرد العميل على رسالة واتساب في الوقت المحدد. اتصل به وأكّد الطلب أو ألغه.' },
-  payment_failed: { tone: 'danger', text: 'فشل التحويل: انتهت مهلة التحويل ولم يصل المبلغ، فلا يُؤكَّد الطلب ولا يُجهَّز. اختر: تذكير العميل، أو التحويل إلى الدفع عند الاستلام، أو التأكيد يدويًا، أو الإلغاء.' },
+  payment_failed: {
+    tone: 'danger',
+    text: 'فشل التحويل: انتهت مهلة التحويل ولم يصل المبلغ، فلا يُؤكَّد الطلب ولا يُجهَّز. اختر: تذكير العميل، أو التحويل إلى الدفع عند الاستلام، أو التأكيد يدويًا، أو الإلغاء.',
+  },
   confirmed_manual: { tone: 'success', text: 'أُكِّد الطلب يدويًا، وهو جاهز للتجهيز.' },
   confirmed_auto: { tone: 'success', text: 'أكّد العميل الطلب على واتساب، وهو جاهز للتجهيز.' },
   cancelled_manual: { tone: 'neutral', text: 'أُلغي الطلب يدويًا قبل الشحن، وأُعيدت منتجاته إلى المخزون.' },
@@ -33,7 +36,6 @@ export function deliveryStatusNote(o: FullOrder): { tone: NoteTone; text: string
   const view = orderStatusView(o);
   if (view === 'new' && o.transfer?.state === 'awaiting')
     return { tone: 'waiting', text: 'الطلب في انتظار تحويل العميل. لا يمكن تأكيده أو تجهيزه حتى يصل التحويل، أو يُحوَّل إلى الدفع عند الاستلام.' };
-  if (view === 'new' && o.transfer?.state === 'checking')
-    return { tone: 'waiting', text: 'أرسل العميل رقم عملية التحويل ويجري فحصه. يُؤكَّد الطلب بعد التأكد من وصول المبلغ.' };
+  if (view === 'new' && o.transfer?.state === 'checking') return { tone: 'waiting', text: 'أرسل العميل رقم عملية التحويل ويجري فحصه. يُؤكَّد الطلب بعد التأكد من وصول المبلغ.' };
   return STATUS_VIEW_NOTES[view];
 }

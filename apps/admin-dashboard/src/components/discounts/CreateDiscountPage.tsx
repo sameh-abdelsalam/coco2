@@ -32,20 +32,18 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const [saving, setSaving] = useState(false);
 
   if (editId && !existing) {
-    return (
-      <RecordNotFound message="كود الخصم هذا غير موجود. ربما حُذف." backLabel="العودة إلى أكواد الخصم" onBack={() => navigate('/discounts')} />
-    );
+    return <RecordNotFound message="كود الخصم هذا غير موجود. ربما حُذف." backLabel="العودة إلى أكواد الخصم" onBack={() => navigate('/discounts')} />;
   }
 
   const handleSave = async () => {
     const list: FieldErrors = {};
     const c = code.trim();
     const v = Number(value);
-    if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(c)) (list.code ??= 'الكود يجب أن يكون حروفًا إنجليزية وأرقامًا فقط بدون مسافات.');
-    if (discountsStore.getAll().some((d) => d.code === c && d.id !== editId)) (list.code ??= 'يوجد كود خصم بنفس الاسم.');
-    if (!(v > 0)) (list.value ??= type === 'percent' ? 'اكتب نسبة الخصم.' : 'اكتب مبلغ الخصم.');
-    if (type === 'percent' && v > 100) (list.value ??= 'نسبة الخصم لا تزيد على 100%.');
-    if (maxUses !== '' && existing && Number(maxUses) < existing.used) (list.maxUses ??= `استُخدم الكود ${existing.used} مرة، فلا يمكن أن يقل الحد الأقصى عن ذلك.`);
+    if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(c)) list.code ??= 'الكود يجب أن يكون حروفًا إنجليزية وأرقامًا فقط بدون مسافات.';
+    if (discountsStore.getAll().some((d) => d.code === c && d.id !== editId)) list.code ??= 'يوجد كود خصم بنفس الاسم.';
+    if (!(v > 0)) list.value ??= type === 'percent' ? 'اكتب نسبة الخصم.' : 'اكتب مبلغ الخصم.';
+    if (type === 'percent' && v > 100) list.value ??= 'نسبة الخصم لا تزيد على 100%.';
+    if (maxUses !== '' && existing && Number(maxUses) < existing.used) list.maxUses ??= `استُخدم الكود ${existing.used} مرة، فلا يمكن أن يقل الحد الأقصى عن ذلك.`;
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
@@ -71,16 +69,10 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
 
   return (
     <div className="space-y-3 pb-8">
-
       <Step n={1} title="الكود وقيمة الخصم" hint="يكتب العميل الكود في صفحة إتمام الطلب، ويُخصم من سعر المنتجات.">
         <Field error={errors.code} label="الكود" hint="حروف إنجليزية وأرقام بدون مسافات.">
           <div className="flex gap-2 max-w-md">
-            <input
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s+/g, ''))}
-              dir="ltr"
-              className={cn(inputCls, 'text-right font-mono')}
-            />
+            <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s+/g, ''))} dir="ltr" className={cn(inputCls, 'text-right font-mono')} />
             <button
               type="button"
               onClick={() => setCode(generateDiscountCode())}

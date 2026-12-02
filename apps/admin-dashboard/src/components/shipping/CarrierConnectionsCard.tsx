@@ -11,7 +11,12 @@ import { StatusPill } from '@/components/common/StatusPill';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
-interface CarrierField { key: string; label: string; secret: boolean; help?: string }
+interface CarrierField {
+  key: string;
+  label: string;
+  secret: boolean;
+  help?: string;
+}
 interface Carrier {
   id: string;
   name: string;
@@ -80,18 +85,31 @@ export function CarrierConnectionsCard() {
                 <span className="flex-1 text-sm text-[#333333]">{c.name}</span>
                 <StatusPill ok={conn?.status === 'ok'} okText={conn?.environment === 'test' ? 'مربوط (تجربة)' : 'مربوط'} badText={conn ? 'يحتاج إعادة الربط' : 'غير مربوط'} />
                 {conn && (
-                  <button type="button" onClick={() => setStatementFor({ id: c.id, name: c.name, open: true })} className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer" title="كشف الشركة كما هو: Excel أو CSV أو رابط Google Sheets">
+                  <button
+                    type="button"
+                    onClick={() => setStatementFor({ id: c.id, name: c.name, open: true })}
+                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+                    title="كشف الشركة كما هو: Excel أو CSV أو رابط Google Sheets"
+                  >
                     <FileUp className="w-3.5 h-3.5" />
                     استيراد كشف التحصيل
                   </button>
                 )}
                 {conn ? (
-                  <button type="button" onClick={() => setRemoving({ id: c.id, name: c.name, environment: conn.environment })} className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-rose-300 text-rose-700 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setRemoving({ id: c.id, name: c.name, environment: conn.environment })}
+                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-rose-300 text-rose-700 cursor-pointer"
+                  >
                     <Unlink className="w-3.5 h-3.5" />
                     إلغاء الربط
                   </button>
                 ) : (
-                  <button type="button" onClick={() => setOpen(open === c.id ? null : c.id)} className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(open === c.id ? null : c.id)}
+                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+                  >
                     <Link2 className="w-3.5 h-3.5" />
                     ربط الحساب
                   </button>
@@ -103,10 +121,22 @@ export function CarrierConnectionsCard() {
                   <Chips label="الحساب" options={ENVS} value={env} onChange={(v) => setEnv(v as 'prod' | 'test')} />
                   {(c.capabilities.credentialField ?? []).map((f) => (
                     <Field key={f.key} label={f.label} hint={f.help} error={errors[f.key]} className="max-w-md">
-                      <input type={f.secret ? 'password' : 'text'} dir="ltr" autoComplete="off" value={values[f.key] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} className={inputCls} />
+                      <input
+                        type={f.secret ? 'password' : 'text'}
+                        dir="ltr"
+                        autoComplete="off"
+                        value={values[f.key] ?? ''}
+                        onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                        className={inputCls}
+                      />
                     </Field>
                   ))}
-                  <button type="button" disabled={busy} onClick={() => void connect(c)} className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-4 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-60 cursor-pointer">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void connect(c)}
+                    className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-4 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-60 cursor-pointer"
+                  >
                     {busy ? <DotsSpinner /> : 'اختبار الاتصال والربط'}
                   </button>
                 </div>

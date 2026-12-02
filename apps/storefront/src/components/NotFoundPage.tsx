@@ -12,17 +12,11 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ onGoHome }) => {
         <AlertTriangle className="w-10 h-10 text-[#d8f946]" />
       </div>
 
-      <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight mb-3">
-        404
-      </h1>
+      <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight mb-3">404</h1>
 
-      <h2 className="text-xl sm:text-2xl font-bold text-neutral-200 mb-4">
-        عفواً! الصفحة أو المنتج غير موجود
-      </h2>
+      <h2 className="text-xl sm:text-2xl font-bold text-neutral-200 mb-4">عفواً! الصفحة أو المنتج غير موجود</h2>
 
-      <p className="text-sm sm:text-base text-neutral-400 max-w-md mb-8 leading-relaxed">
-        الرابط الذي تحاول الوصول إليه غير صحيح أو ربما تم تغيير مكانه أو حذفه
-      </p>
+      <p className="text-sm sm:text-base text-neutral-400 max-w-md mb-8 leading-relaxed">الرابط الذي تحاول الوصول إليه غير صحيح أو ربما تم تغيير مكانه أو حذفه</p>
 
       <button
         type="button"

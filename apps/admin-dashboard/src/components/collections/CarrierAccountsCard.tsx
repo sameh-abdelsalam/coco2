@@ -31,7 +31,7 @@ export function CarrierAccountsCard() {
         {accounts.map((a) => {
           const b = a.settings.billing!;
           const balance = usesBalance(b);
-          const value = balance ? b.balance ?? 0 : b.owed ?? 0;
+          const value = balance ? (b.balance ?? 0) : (b.owed ?? 0);
           const low = isLowBalance(b);
           const shortfall = depositShortfall(b);
           return (
@@ -39,13 +39,18 @@ export function CarrierAccountsCard() {
               key={a.id}
               type="button"
               onClick={() => navigate(`/shipping/${a.id}`)}
-              className={cn('motion-micro motion-press text-right rounded-container border p-3 cursor-pointer', low ? 'bg-amber-50 border-amber-300' : 'bg-[#F4FBF7] border-[#C8C8C8]')}
+              className={cn(
+                'motion-micro motion-press text-right rounded-container border p-3 cursor-pointer',
+                low ? 'bg-amber-50 border-amber-300' : 'bg-[#F4FBF7] border-[#C8C8C8]',
+              )}
             >
               <span className="block text-xs text-[#333333]">{a.name}</span>
               <span className="block text-xs text-[#555555]">
                 {BILLING_MODES.find((m) => m.id === b.mode)?.label}: {balance ? 'الرصيد المتبقي' : 'المستحق للشركة'}
               </span>
-              <span className={cn('block text-base mt-1', balance && value < 0 ? 'text-rose-700' : low ? 'text-amber-800' : balance ? 'text-[#0B5E3B]' : 'text-amber-700')}>{formatMoney(value)}</span>
+              <span className={cn('block text-base mt-1', balance && value < 0 ? 'text-rose-700' : low ? 'text-amber-800' : balance ? 'text-[#0B5E3B]' : 'text-amber-700')}>
+                {formatMoney(value)}
+              </span>
               {low && (
                 <span className="mt-1 flex items-center gap-1 text-xs text-amber-800">
                   <AlertTriangle className="w-3.5 h-3.5" />

@@ -60,9 +60,7 @@ export const WebsiteToast: React.FC = () => {
         }}
       >
         {getIcon()}
-        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#ffffff' }}>
-          {toast.text}
-        </span>
+        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#ffffff' }}>{toast.text}</span>
         <button
           type="button"
           onClick={dismissToast}

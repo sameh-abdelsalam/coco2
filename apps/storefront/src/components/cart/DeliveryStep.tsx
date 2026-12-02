@@ -6,8 +6,7 @@ import type { Checkout } from './use-checkout';
 const inputCls =
   'w-full py-2.5 rounded-xl bg-[#121214] border border-white/10 text-white text-xs sm:text-sm placeholder:text-neutral-500 focus:outline-none focus:border-[#d8f946]';
 
-const FieldError: React.FC<{ message?: string }> = ({ message }) =>
-  message ? <p className="text-[11px] text-red-400 mt-1">{message}</p> : null;
+const FieldError: React.FC<{ message?: string }> = ({ message }) => (message ? <p className="text-[11px] text-red-400 mt-1">{message}</p> : null);
 
 /** Step 2: who receives the order and where. */
 export const DeliveryStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {

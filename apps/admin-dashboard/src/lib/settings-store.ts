@@ -1,159 +1,159 @@
-import { createCollection } from '@/lib/collection'
+import { createCollection } from '@/lib/collection';
 
 export interface PixelSetting {
-  enabled: boolean
+  enabled: boolean;
   /** Pixel or measurement ID. */
-  id: string
+  id: string;
   /** Send events from the server too (more accurate with ad blockers). */
-  serverEvents: boolean
+  serverEvents: boolean;
   /** Server access token for the platform's conversions API (merchant's own). */
-  token?: string
+  token?: string;
   /** The server holds a saved key (the key itself never comes back to the browser). */
-  tokenSaved?: boolean
+  tokenSaved?: boolean;
   /** Meta and TikTok test event code: events go to the platform's test view. */
-  testCode?: string
+  testCode?: string;
   /** Google only: Ads conversion ID and Tag Manager container. */
-  adsConversionId?: string
-  gtmId?: string
+  adsConversionId?: string;
+  gtmId?: string;
 }
 
 /** When a purchase is reported to the ad platforms. */
-export type PurchaseMoment = 'ordered' | 'confirmed' | 'delivered'
+export type PurchaseMoment = 'ordered' | 'confirmed' | 'delivered';
 
 export interface GoogleOfflineConversions {
-  enabled: boolean
-  developerToken: string
-  oauthClientId: string
-  oauthClientSecret: string
-  refreshToken: string
+  enabled: boolean;
+  developerToken: string;
+  oauthClientId: string;
+  oauthClientSecret: string;
+  refreshToken: string;
   /** Conversion action names for confirmed and delivered orders. */
-  confirmedAction: string
-  deliveredAction: string
+  confirmedAction: string;
+  deliveredAction: string;
   /** Set by the server when a secret is saved (the secret itself never comes back). */
-  developerTokenSaved?: boolean
-  oauthClientSecretSaved?: boolean
-  refreshTokenSaved?: boolean
+  developerTokenSaved?: boolean;
+  oauthClientSecretSaved?: boolean;
+  refreshTokenSaved?: boolean;
 }
 
 /** Store events sent to the platforms; each can be turned off. */
 export interface TrackingEventSwitches {
-  pageView: boolean
-  viewContent: boolean
-  addToCart: boolean
-  initiateCheckout: boolean
-  addPaymentInfo: boolean
+  pageView: boolean;
+  viewContent: boolean;
+  addToCart: boolean;
+  initiateCheckout: boolean;
+  addPaymentInfo: boolean;
 }
 
-export type AdPlatform = 'meta' | 'tiktok' | 'google' | 'snapchat'
+export type AdPlatform = 'meta' | 'tiktok' | 'google' | 'snapchat';
 
 export interface TrackingEvent {
-  id: string
-  platform: AdPlatform
-  event: string
-  orderNumber?: string
+  id: string;
+  platform: AdPlatform;
+  event: string;
+  orderNumber?: string;
   /** ISO date-time. */
-  at: string
-  ok: boolean
-  error?: string
+  at: string;
+  ok: boolean;
+  error?: string;
 }
 
 export interface StoreSettings {
-  id: 'default'
+  id: 'default';
   store: {
     /** The storefront accepts visitors and orders. */
-    active: boolean
-    name: string
+    active: boolean;
+    name: string;
     /** Store address on the platform, chosen once at sign-up and never changed (host/slug, no protocol). */
-    link: string
+    link: string;
     /** Short "about the store" text. */
-    bio: string
-    announcementEnabled: boolean
+    bio: string;
+    announcementEnabled: boolean;
     /** Text of the announcement bar at the top of the store. */
-    announcement: string
+    announcement: string;
     /** Store-wide policies shown on every product page unless the product has its own. */
-    shippingPolicy: string
-    returnPolicy: string
-    logo?: string
-    phone: string
-    whatsapp: string
-    email: string
-    address: string
-    social: { facebook: string; instagram: string; tiktok: string }
-  }
+    shippingPolicy: string;
+    returnPolicy: string;
+    logo?: string;
+    phone: string;
+    whatsapp: string;
+    email: string;
+    address: string;
+    social: { facebook: string; instagram: string; tiktok: string };
+  };
   style: {
-    font: 'vodafone'
-    corners: 'soft' | 'round' | 'sharp'
-    buttonStyle: 'filled' | 'outline'
-  }
+    font: 'vodafone';
+    corners: 'soft' | 'round' | 'sharp';
+    buttonStyle: 'filled' | 'outline';
+  };
   tracking: {
-    meta: PixelSetting
-    tiktok: PixelSetting
-    google: PixelSetting
-    snapchat: PixelSetting
-    googleOffline: GoogleOfflineConversions
-    purchaseAt: PurchaseMoment
+    meta: PixelSetting;
+    tiktok: PixelSetting;
+    google: PixelSetting;
+    snapchat: PixelSetting;
+    googleOffline: GoogleOfflineConversions;
+    purchaseAt: PurchaseMoment;
     /** Send purchases from the platform's server (not only from the browser). */
-    serverSide: boolean
+    serverSide: boolean;
     /** Send a separate conversion when an order is genuinely confirmed. */
-    confirmedOrders: boolean
+    confirmedOrders: boolean;
     /** Send a separate conversion for orders paid online. */
-    onlinePaidOrders: boolean
+    onlinePaidOrders: boolean;
     /** Send a separate conversion when the customer really receives the order. */
-    deliveredOrders?: boolean
+    deliveredOrders?: boolean;
     /** Which store events are sent (all on when never saved). */
-    events?: TrackingEventSwitches
+    events?: TrackingEventSwitches;
     /** Ad spend per platform for the current month (EGP). */
-    spend: Partial<Record<AdPlatform, number>>
+    spend: Partial<Record<AdPlatform, number>>;
     /** iPhone readiness steps. */
-    domainVerified: boolean
-    eventsPrioritized: boolean
-  }
+    domainVerified: boolean;
+    eventsPrioritized: boolean;
+  };
   confirmation: {
     /** Is the linked number old (real chats for months) or new? Decides the sending limits. */
-    numberAge?: 'old' | 'new'
+    numberAge?: 'old' | 'new';
     /** WhatsApp order confirmation is on. */
-    whatsappEnabled: boolean
+    whatsappEnabled: boolean;
     /** Send the message automatically with every new order (off = send by hand from the order page). */
-    autoSend: boolean
+    autoSend: boolean;
     /** The confirmation request template (empty = the default in order-flow/messages.ts). */
-    message: string
+    message: string;
     /** Answers after the customer's reply (empty = the defaults in order-flow/messages.ts). */
-    replyConfirmed?: string
-    replyChange?: string
-    replyCancelled?: string
+    replyConfirmed?: string;
+    replyChange?: string;
+    replyCancelled?: string;
     /** Hours to wait for a reply before marking the order as needing action. */
-    replyHours: number
+    replyHours: number;
     /** Hours a message handed to the WhatsApp service may wait for its sent result before it counts as failed. */
-    sendResultHours?: number
+    sendResultHours?: number;
     /** Cancel unconfirmed orders automatically after this many hours (0 = never). */
-    autoCancelHours: number
+    autoCancelHours: number;
     /** Orders at or above this value need a phone call too (EGP, empty = never). */
-    callAbove?: number
+    callAbove?: number;
     /** Confirm automatically for customers with a delivery rate at or above this percent (empty = never). */
-    trustedRate?: number
-  }
+    trustedRate?: number;
+  };
   /** Rules of the order flow: the return window, customer tiers and stock. */
-  orderFlow: OrderFlowSettings
+  orderFlow: OrderFlowSettings;
 }
 
 export interface OrderFlowSettings {
   /** Days after delivery a customer may return or exchange; older cases show a warning (0 = no limit). */
-  returnWindowDays: number
+  returnWindowDays: number;
   /** Refused orders after which a customer is blocked at checkout (0 = off). */
-  autoBlockRefusals: number
+  autoBlockRefusals: number;
   /** Customer tiers (decided on the server, customer_rating): delivered orders before a customer can be trusted. */
-  minDeliveredForTrusted?: number
+  minDeliveredForTrusted?: number;
   /** Refusals in the last 30 days that make a customer critical (0 = off). */
-  criticalRefusals30d?: number
+  criticalRefusals30d?: number;
   /** The rate counts the newest this many finished orders... */
-  rateWindowOrders?: number
+  rateWindowOrders?: number;
   /** ...of the last this many months. */
-  rateWindowMonths?: number
+  rateWindowMonths?: number;
   /** Stock: the bell warns when a variant's stock reaches this many pieces (0 = off). */
-  lowStockAt?: number
+  lowStockAt?: number;
 }
 
-const pixel = (): PixelSetting => ({ enabled: false, id: '', serverEvents: true })
+const pixel = (): PixelSetting => ({ enabled: false, id: '', serverEvents: true });
 
 /** Store settings (one record): empty defaults, filled from the API after sign-in (`loadSettings`). */
 export const settingsStore = createCollection<StoreSettings>([
@@ -192,5 +192,4 @@ export const settingsStore = createCollection<StoreSettings>([
     confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, sendResultHours: 6, autoCancelHours: 0 },
     orderFlow: { returnWindowDays: 14, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },
   },
-])
-
+]);

@@ -8,7 +8,11 @@ type Row = CartCount;
 
 /** The five biggest rows, with readable names. */
 const top = (rows: CartCount[] | undefined, label: (key: string) => string = (k) => k) =>
-  [...(rows ?? [])].filter((r) => r.key !== '-').sort((a, b) => b.carts - a.carts).slice(0, 5).map((r) => ({ ...r, key: label(r.key) }));
+  [...(rows ?? [])]
+    .filter((r) => r.key !== '-')
+    .sort((a, b) => b.carts - a.carts)
+    .slice(0, 5)
+    .map((r) => ({ ...r, key: label(r.key) }));
 
 const Breakdown: React.FC<{ title: string; hint: string; rows: Row[] }> = ({ title, hint, rows }) => (
   <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
@@ -51,8 +55,7 @@ export const CartsInsights: React.FC<{ stats: CartStats | null }> = ({ stats }) 
         <div>
           <h2 className="text-sm sm:text-base font-bold text-[#333333]">لماذا يترك العملاء السلة</h2>
           <p className="text-xs text-[#555555] mt-0.5">
-            رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[#0B5E3B]">{money(recoveredByMessages)}</span> من{' '}
-            {byWhatsApp} طلب.
+            رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[#0B5E3B]">{money(recoveredByMessages)}</span> من {byWhatsApp} طلب.
             {stopAtShipping > 0 && ` توقف ${stopAtShipping} عميل عند خطوة الشحن: راجع أسعار الشحن للمحافظات الأكثر تركًا.`}
           </p>
         </div>

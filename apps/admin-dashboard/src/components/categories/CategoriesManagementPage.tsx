@@ -59,10 +59,7 @@ export const CategoriesManagementPage: React.FC = () => {
     setActiveTab('all');
   };
 
-  const filtered = useMemo(
-    () => categories.filter((c) => matchesCategory(c, activeTab, statusFilter, searchQuery)),
-    [categories, activeTab, statusFilter, searchQuery],
-  );
+  const filtered = useMemo(() => categories.filter((c) => matchesCategory(c, activeTab, statusFilter, searchQuery)), [categories, activeTab, statusFilter, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);

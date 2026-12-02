@@ -25,10 +25,7 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({ cart, customer, gove
         <strong className="text-white">{customer}</strong>
       </div>
       <Row label="إجمالي سعر القطع:" value={formatEGP(t.products)} />
-      <Row
-        label={`مصاريف الشحن${governorate ? ` (${governorate})` : ''}:`}
-        value={t.freeShipping ? 'مجاني' : formatEGP(t.shipping)}
-      />
+      <Row label={`مصاريف الشحن${governorate ? ` (${governorate})` : ''}:`} value={t.freeShipping ? 'مجاني' : formatEGP(t.shipping)} />
       {t.codeDiscount > 0 && <Row label={`خصم كود الخصم (${cart.coupon}):`} value={`-${formatEGP(t.codeDiscount)}`} accent />}
       {t.prepaidDiscount > 0 && <Row label="خصم الدفع المسبق:" value={`-${formatEGP(t.prepaidDiscount)}`} accent />}
       {t.codFee > 0 && <Row label="رسوم الدفع عند الاستلام:" value={formatEGP(t.codFee)} />}

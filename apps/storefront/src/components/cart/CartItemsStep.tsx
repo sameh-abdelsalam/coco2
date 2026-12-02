@@ -17,9 +17,7 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between pb-3 border-b border-white/10">
-        <h2 className="text-base sm:text-lg font-bold text-white">
-          مراجعة القطع والكميات ({cart.items.length})
-        </h2>
+        <h2 className="text-base sm:text-lg font-bold text-white">مراجعة القطع والكميات ({cart.items.length})</h2>
         <span className="text-xs text-neutral-400">تحقق من الاختيارات والكميات</span>
       </div>
 
@@ -40,9 +38,7 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
               onClick={() => onSelectProduct?.(item.productId)}
               className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl overflow-hidden bg-[#18181a] border border-white/10 cursor-pointer"
             >
-              {item.image && (
-                <img src={thumb(item.image)} alt={item.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-              )}
+              {item.image && <img src={thumb(item.image)} alt={item.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full object-cover" />}
             </div>
 
             <div className="flex-1 min-w-0 flex flex-col gap-0.5 text-right">
@@ -55,16 +51,14 @@ export const CartItemsStep: React.FC<CartItemsStepProps> = ({ checkout, onSelect
 
               {item.variantName && (
                 <div className="flex items-center gap-2 text-[11px] text-neutral-400">
-                  <span>الاختيار: <strong className="text-white">{item.variantName}</strong></span>
+                  <span>
+                    الاختيار: <strong className="text-white">{item.variantName}</strong>
+                  </span>
                 </div>
               )}
-              {item.availability === 'sold_out' && (
-                <span className="text-[11px] text-red-400 font-semibold">نفدت الكمية</span>
-              )}
+              {item.availability === 'sold_out' && <span className="text-[11px] text-red-400 font-semibold">نفدت الكمية</span>}
 
-              <span className="text-xs sm:text-sm font-extrabold text-[#d8f946] mt-0.5">
-                {formatEGP(item.unitPrice)}
-              </span>
+              <span className="text-xs sm:text-sm font-extrabold text-[#d8f946] mt-0.5">{formatEGP(item.unitPrice)}</span>
             </div>
 
             <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 shrink-0">

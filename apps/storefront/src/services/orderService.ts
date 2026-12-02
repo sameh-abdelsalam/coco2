@@ -32,12 +32,10 @@ export function lastOrder(orderNumber: string): PlacedOrder | null {
   }
 }
 
-export const trackOrder = (orderNumber: string, phone: string) =>
-  koko.get<TrackedOrder>(`/orders/${encodeURIComponent(orderNumber)}?phone=${encodeURIComponent(phone)}`);
+export const trackOrder = (orderNumber: string, phone: string) => koko.get<TrackedOrder>(`/orders/${encodeURIComponent(orderNumber)}?phone=${encodeURIComponent(phone)}`);
 
 export const sendTransferReference = (orderNumber: string, phone: string, reference: string, senderPhone: string) =>
   koko.post<{ message: string }>(`/orders/${encodeURIComponent(orderNumber)}/transfer-reference`, { phone, reference, senderPhone });
 
 /** The newest orders of a phone, for tracking by phone number (owner, 2026-12-02). */
-export const trackByPhone = (phone: string) =>
-  koko.get<{ data: TrackedOrder[] }>(`/orders?phone=${encodeURIComponent(phone)}`).then((r) => r.data);
+export const trackByPhone = (phone: string) => koko.get<{ data: TrackedOrder[] }>(`/orders?phone=${encodeURIComponent(phone)}`).then((r) => r.data);

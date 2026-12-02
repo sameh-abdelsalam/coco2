@@ -47,7 +47,6 @@ export const CustomersManagementPage: React.FC = () => {
   const [deleting, setDeleting] = useState<Customer | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
-
   const { activeCount: activeFilterCount, hasActive: hasActiveFilters } = useActiveFilters([
     { key: 'tab', value: activeTab, defaultValue: 'all' },
     { key: 'governorate', value: governorateFilter, defaultValue: 'all' },
@@ -169,7 +168,14 @@ export const CustomersManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={9} loading={list.loading} failed={list.failed} filtered={hasActiveFilters} empty="لا يوجد عملاء مضافون بعد." noMatch="لا يوجد عملاء مطابقون للبحث أو الفلاتر." />
+              <EmptyTableRow
+                colSpan={9}
+                loading={list.loading}
+                failed={list.failed}
+                filtered={hasActiveFilters}
+                empty="لا يوجد عملاء مضافون بعد."
+                noMatch="لا يوجد عملاء مطابقون للبحث أو الفلاتر."
+              />
             ) : (
               pageRows.map((c) => (
                 <CustomerRow
@@ -241,7 +247,6 @@ export const CustomersManagementPage: React.FC = () => {
         }}
         onCancel={() => setDeleting(null)}
       />
-
     </div>
   );
 };

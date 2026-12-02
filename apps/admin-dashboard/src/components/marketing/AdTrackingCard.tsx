@@ -94,23 +94,21 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
         </div>
       </div>
       {log.events.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center">{!log.loaded
+        <p className="text-xs text-[#737373] text-center">
+          {!log.loaded
             ? tried
               ? 'تعذّر تحميل السجل.'
               : 'جارٍ تحميل السجل...'
             : !t?.serverSide
               ? 'الإرسال من المنصة متوقف، فلا تُرسل الأحداث من الخادم. فعّله من الإعدادات > التتبع لتصل الأحداث.'
-              : 'لم تُرسل أحداث بعد. تظهر هنا بعد أول زيارة أو طلب من المتجر.'}</p>
+              : 'لم تُرسل أحداث بعد. تظهر هنا بعد أول زيارة أو طلب من المتجر.'}
+        </p>
       ) : (
         <DetailsTable
           headers={['الحدث', 'المنصة', 'الطلب', 'الوقت', 'النتيجة']}
-          rows={log.events.slice(0, rows).map((e) => [
-            e.event,
-            NAMES[e.platform] ?? e.platform,
-            e.orderNumber || '-',
-            timeFmt.format(new Date(e.at)),
-            <Result status={e.status} error={e.error} />,
-          ])}
+          rows={log.events
+            .slice(0, rows)
+            .map((e) => [e.event, NAMES[e.platform] ?? e.platform, e.orderNumber || '-', timeFmt.format(new Date(e.at)), <Result status={e.status} error={e.error} />])}
         />
       )}
     </section>

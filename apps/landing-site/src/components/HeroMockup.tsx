@@ -1,8 +1,8 @@
 // Illustration beside the hero: a WhatsApp confirmation answered with "1" and a wallet transfer
 // matched to its order by koko Pay.
-import { motion } from "motion/react";
-import { CheckCircle2, Wallet } from "lucide-react";
-import { SiWhatsapp } from "react-icons/si";
+import { motion } from 'motion/react';
+import { CheckCircle2, Wallet } from 'lucide-react';
+import { SiWhatsapp } from 'react-icons/si';
 
 export function HeroMockup() {
   return (

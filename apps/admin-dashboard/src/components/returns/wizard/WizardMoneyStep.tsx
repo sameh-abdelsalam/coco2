@@ -22,7 +22,11 @@ export function ExchangeBalance({ w }: { w: ReturnWizard }) {
     <div className={balanceCls(w.exchangeDue > 0 ? -1 : w.balance)}>
       {w.difference > 0 && <span className="block">البديل أغلى بمبلغ {formatMoney(w.difference)}</span>}
       {w.difference < 0 && <span className="block">البديل أرخص بمبلغ {formatMoney(-w.difference)}</span>}
-      {w.exchangeDue > 0 ? `يحصّل المندوب من العميل ${formatMoney(w.exchangeDue)} مع طلب الاستبدال` : w.balance > 0 ? `مستحق للعميل: ${formatMoney(w.balance)}` : 'لا يدفع العميل شيئًا مع طلب الاستبدال'}
+      {w.exchangeDue > 0
+        ? `يحصّل المندوب من العميل ${formatMoney(w.exchangeDue)} مع طلب الاستبدال`
+        : w.balance > 0
+          ? `مستحق للعميل: ${formatMoney(w.balance)}`
+          : 'لا يدفع العميل شيئًا مع طلب الاستبدال'}
     </div>
   );
 }
@@ -37,10 +41,16 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="تكلفة الشحن على المتجر" hint={s.methodName ? `من ${w.type === 'exchange' ? 'سعر الاستبدال' : 'سعر المرتجع'} في أسعار ${s.methodName} لهذه المحافظة.` : 'لا توجد طريقة شحن افتراضية بأسعار.'}>
+        <Field
+          label="تكلفة الشحن على المتجر"
+          hint={s.methodName ? `من ${w.type === 'exchange' ? 'سعر الاستبدال' : 'سعر المرتجع'} في أسعار ${s.methodName} لهذه المحافظة.` : 'لا توجد طريقة شحن افتراضية بأسعار.'}
+        >
           <MoneyInput value={w.shippingCost} onChange={w.setShippingCost} label="تكلفة الشحن" placeholder={String(s.cost)} />
         </Field>
-        <Field label={w.type === 'exchange' ? 'مستحق للعميل من فرق السعر' : 'دفعه العميل في القطع الراجعة'} hint={w.type === 'exchange' ? 'يُحسب من فرق سعر البديل.' : 'محسوب من حساب الطلب.'}>
+        <Field
+          label={w.type === 'exchange' ? 'مستحق للعميل من فرق السعر' : 'دفعه العميل في القطع الراجعة'}
+          hint={w.type === 'exchange' ? 'يُحسب من فرق سعر البديل.' : 'محسوب من حساب الطلب.'}
+        >
           <MoneyInput value={w.paidByCustomer} onChange={w.setPaidByCustomer} label="ما دفعه العميل في القطع" placeholder={String(w.effPaid)} />
         </Field>
       </div>
@@ -49,12 +59,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
         <input value={w.returnTracking} onChange={(e) => w.setReturnTracking(e.target.value)} dir="ltr" className={inputCls} />
       </Field>
 
-      <Chips
-        label={`مصاريف الشحن (${formatMoney(w.effShipping)}) على من؟`}
-        options={SHIPPING_PAYERS}
-        value={w.effPayer}
-        onChange={(v) => w.setPayer(v as ShippingPayer)}
-      />
+      <Chips label={`مصاريف الشحن (${formatMoney(w.effShipping)}) على من؟`} options={SHIPPING_PAYERS} value={w.effPayer} onChange={(v) => w.setPayer(v as ShippingPayer)} />
       {w.effPayer === 'fixed' && (
         <Field label="ما يدفعه العميل من الشحن" error={w.errors.share} className="max-w-xs">
           <MoneyInput value={w.customerShare} onChange={w.setCustomerShare} label="ما يدفعه العميل من الشحن" placeholder={String(s.customerShare)} />
@@ -106,7 +111,12 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
           />
           {w.refundNow && (
             <>
-              <Chips label="طريقة الرد" options={channels.map((c) => ({ id: c, label: c }))} value={w.refund.channel || channels[0]} onChange={(v) => w.setRefund({ ...w.refund, channel: v })} />
+              <Chips
+                label="طريقة الرد"
+                options={channels.map((c) => ({ id: c, label: c }))}
+                value={w.refund.channel || channels[0]}
+                onChange={(v) => w.setRefund({ ...w.refund, channel: v })}
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="الرقم أو الحساب المرسَل إليه" error={w.errors.refundTo}>
                   <input value={w.refund.to || w.order?.customerPhone || ''} onChange={(e) => w.setRefund({ ...w.refund, to: e.target.value })} dir="ltr" className={inputCls} />

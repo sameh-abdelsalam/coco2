@@ -52,7 +52,8 @@ export function SwitchCodForm({ order, errors, runRef }: ActionFormProps) {
   return (
     <div className="space-y-2 text-xs">
       <p className="text-[#555555]">
-        يدفع العميل {formatMoney(order.total - m.transferred)} للمندوب عند الاستلام{m.transferred > 0 ? `، والمبلغ الذي حوّله (${formatMoney(m.transferred)}) يُحسب دفعًا جزئيًا` : ''}. استخدمه بعد أن تتفق مع العميل.
+        يدفع العميل {formatMoney(order.total - m.transferred)} للمندوب عند الاستلام{m.transferred > 0 ? `، والمبلغ الذي حوّله (${formatMoney(m.transferred)}) يُحسب دفعًا جزئيًا` : ''}.
+        استخدمه بعد أن تتفق مع العميل.
       </p>
       <FieldError message={errors.form} />
     </div>
@@ -73,7 +74,10 @@ export function RequestPrepayForm({ order, errors, runRef }: ActionFormProps) {
     if (!channel) e.channel = 'اختر طريقة التحويل.';
     if (arrived && !reference.trim()) e.reference = 'اكتب رقم العملية.';
     if (senderPhone.trim() && !isEgyptMobile(senderPhone)) e.senderPhone = PHONE_ERROR;
-    return errorsOrNone(e) ?? engine.requestPrepay(order.id, { amount: n, channel, arrived, reference: reference.trim() || undefined, senderPhone: senderPhone.trim() || undefined }, actor);
+    return (
+      errorsOrNone(e) ??
+      engine.requestPrepay(order.id, { amount: n, channel, arrived, reference: reference.trim() || undefined, senderPhone: senderPhone.trim() || undefined }, actor)
+    );
   };
   if (wallets.length === 0) {
     return <p className="text-xs text-amber-700">ثبّت طريقة تحويل (فودافون كاش أو انستا باي) من إدارة الدفع أولًا لتسجيل عربون.</p>;
@@ -153,7 +157,12 @@ export function CompensationForm({ order, errors, runRef }: ActionFormProps) {
   };
   return (
     <div className="space-y-3 text-xs">
-      <AccordionFields fields={[{ label: 'شركة الشحن', value: order.carrierLabel }, { label: 'قيمة الطلب', value: formatMoney(order.total) }]} />
+      <AccordionFields
+        fields={[
+          { label: 'شركة الشحن', value: order.carrierLabel },
+          { label: 'قيمة الطلب', value: formatMoney(order.total) },
+        ]}
+      />
       <Field label="مبلغ التعويض الذي وصل" error={errors.amount}>
         <input value={amount} onChange={(e) => setAmount(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
       </Field>

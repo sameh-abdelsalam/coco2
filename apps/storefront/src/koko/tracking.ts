@@ -86,9 +86,29 @@ export function initTracking(tracking: ApiTracking | undefined): void {
 
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-const TIKTOK: Record<string, string> = { ViewContent: 'ViewContent', AddToCart: 'AddToCart', InitiateCheckout: 'InitiateCheckout', AddPaymentInfo: 'AddPaymentInfo', Purchase: 'CompletePayment' };
-const SNAP: Record<string, string> = { PageView: 'PAGE_VIEW', ViewContent: 'VIEW_CONTENT', AddToCart: 'ADD_CART', InitiateCheckout: 'START_CHECKOUT', AddPaymentInfo: 'ADD_BILLING', Purchase: 'PURCHASE' };
-const GA: Record<string, string> = { PageView: 'page_view', ViewContent: 'view_item', AddToCart: 'add_to_cart', InitiateCheckout: 'begin_checkout', AddPaymentInfo: 'add_payment_info', Purchase: 'purchase' };
+const TIKTOK: Record<string, string> = {
+  ViewContent: 'ViewContent',
+  AddToCart: 'AddToCart',
+  InitiateCheckout: 'InitiateCheckout',
+  AddPaymentInfo: 'AddPaymentInfo',
+  Purchase: 'CompletePayment',
+};
+const SNAP: Record<string, string> = {
+  PageView: 'PAGE_VIEW',
+  ViewContent: 'VIEW_CONTENT',
+  AddToCart: 'ADD_CART',
+  InitiateCheckout: 'START_CHECKOUT',
+  AddPaymentInfo: 'ADD_BILLING',
+  Purchase: 'PURCHASE',
+};
+const GA: Record<string, string> = {
+  PageView: 'page_view',
+  ViewContent: 'view_item',
+  AddToCart: 'add_to_cart',
+  InitiateCheckout: 'begin_checkout',
+  AddPaymentInfo: 'add_payment_info',
+  Purchase: 'purchase',
+};
 
 /** Fires the event on every loaded browser pixel with the shared event id. */
 function firePixels(name: string, eventId: string, p: Payload, orderNumber?: string) {
@@ -98,11 +118,22 @@ function firePixels(name: string, eventId: string, p: Payload, orderNumber?: str
     if (loaded('tiktok') && w.ttq) {
       if (name === 'PageView') w.ttq.page();
       else if (TIKTOK[name])
-        w.ttq.track(TIKTOK[name], { value: p.value, currency: 'EGP', contents: (p.items || []).map((i) => ({ content_id: i.id, quantity: i.quantity, price: i.price })), content_type: 'product' }, { event_id: eventId });
+        w.ttq.track(
+          TIKTOK[name],
+          { value: p.value, currency: 'EGP', contents: (p.items || []).map((i) => ({ content_id: i.id, quantity: i.quantity, price: i.price })), content_type: 'product' },
+          { event_id: eventId },
+        );
     }
-    if (loaded('snapchat') && w.snaptr && SNAP[name]) w.snaptr('track', SNAP[name], { price: p.value, currency: 'EGP', item_ids: ids, transaction_id: orderNumber, client_dedup_id: eventId });
+    if (loaded('snapchat') && w.snaptr && SNAP[name])
+      w.snaptr('track', SNAP[name], { price: p.value, currency: 'EGP', item_ids: ids, transaction_id: orderNumber, client_dedup_id: eventId });
     if (loaded('google') && w.gtag && GA[name])
-      w.gtag('event', GA[name], { value: p.value, currency: 'EGP', transaction_id: orderNumber, event_id: eventId, items: (p.items || []).map((i) => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.quantity })) });
+      w.gtag('event', GA[name], {
+        value: p.value,
+        currency: 'EGP',
+        transaction_id: orderNumber,
+        event_id: eventId,
+        items: (p.items || []).map((i) => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.quantity })),
+      });
   } catch {
     // A blocked pixel never stops the store; the server still sends the event.
   }

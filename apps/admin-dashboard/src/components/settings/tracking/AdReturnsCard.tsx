@@ -18,7 +18,10 @@ const money = (n: number) => formatMoney(Math.round(n));
 export function AdReturnsCard({ t, set }: TrackingCardProps) {
   const rows = useAdSources(monthStart(), apiDay(new Date()));
   return (
-    <SettingsCard title="كم تجلب إعلاناتك؟" hint="يُحسب على طلبات هذا الشهر المسلّمة فعلًا بعد خصم المرتجعات، لا على الطلبات المطلوبة. سجّل ما أنفقته على كل منصة هذا الشهر لترى تكلفة الطلب المسلّم والعائد على الإعلان.">
+    <SettingsCard
+      title="كم تجلب إعلاناتك؟"
+      hint="يُحسب على طلبات هذا الشهر المسلّمة فعلًا بعد خصم المرتجعات، لا على الطلبات المطلوبة. سجّل ما أنفقته على كل منصة هذا الشهر لترى تكلفة الطلب المسلّم والعائد على الإعلان."
+    >
       <div className="rounded-container border border-[#C8C8C8] overflow-hidden">
         <div className={`${GRID} bg-[#EAF7F0] text-[11px] font-bold text-[#555555] text-center border-b border-[#A8A8A8]`}>
           <span>المنصة</span>

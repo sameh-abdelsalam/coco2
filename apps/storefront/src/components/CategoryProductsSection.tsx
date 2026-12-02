@@ -10,18 +10,12 @@ interface CategoryProductsSectionProps {
   onSelectProduct: (productId: string) => void;
 }
 
-const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> = ({
-  onSelectCategory,
-  onSelectProduct,
-}) => {
+const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> = ({ onSelectCategory, onSelectProduct }) => {
   const quickAdd = useQuickAdd(onSelectProduct);
   const brandName = getLiveStoreSettings().brandName;
   const categories = getLiveWebsiteCategories();
 
-  const categoriesWithProducts = useMemo(
-    () => categories.map((category) => ({ category, products: productsOfCategory(category) })),
-    [categories]
-  );
+  const categoriesWithProducts = useMemo(() => categories.map((category) => ({ category, products: productsOfCategory(category) })), [categories]);
 
   if (categories.length === 0) {
     return null;
@@ -40,8 +34,8 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
             className="relative z-10 w-full py-6 sm:py-10 px-4 sm:px-6 lg:px-8 w-[min(100%-2rem,1440px)] mx-auto overflow-hidden scroll-mt-24 border-t border-white/5"
           >
             {/* Ambient Transparent Section Watermark behind blur */}
-            <div 
-              aria-hidden="true" 
+            <div
+              aria-hidden="true"
               className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[80px] sm:text-[140px] md:text-[180px] lg:text-[230px] font-extrabold tracking-[0.14em] text-white/[0.022] uppercase"
             >
               {category.name}
@@ -54,14 +48,8 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                   <Layers className="w-3.5 h-3.5" />
                   <span>تشكيلة{brandName ? ` • ${brandName}` : ''}</span>
                 </span>
-                <h2 className="text-[26px] sm:text-[34px] lg:text-[38px] font-extrabold text-white tracking-tight mt-1">
-                  {category.name}
-                </h2>
-                {category.description && (
-                  <p className="text-xs text-neutral-400 mt-1 max-w-2xl line-clamp-1">
-                    {category.description}
-                  </p>
-                )}
+                <h2 className="text-[26px] sm:text-[34px] lg:text-[38px] font-extrabold text-white tracking-tight mt-1">{category.name}</h2>
+                {category.description && <p className="text-xs text-neutral-400 mt-1 max-w-2xl line-clamp-1">{category.description}</p>}
               </div>
             </div>
 
@@ -69,12 +57,8 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
             {catProducts.length === 0 ? (
               <div className="py-10 px-6 rounded-3xl bg-[#171719] border border-white/[0.08] text-center text-neutral-400 my-4">
                 <Layers className="w-10 h-10 text-neutral-500 mx-auto mb-2 opacity-50" />
-                <p className="text-xs sm:text-sm font-semibold text-neutral-300">
-                  لا توجد منتجات مضافة حالياً تحت فئة "{category.name}"
-                </p>
-                <p className="text-[11px] text-neutral-500 mt-1">
-                  سيتم عرض المنتجات هنا فور ربطها بالفئة من لوحة التحكم.
-                </p>
+                <p className="text-xs sm:text-sm font-semibold text-neutral-300">لا توجد منتجات مضافة حالياً تحت فئة "{category.name}"</p>
+                <p className="text-[11px] text-neutral-500 mt-1">سيتم عرض المنتجات هنا فور ربطها بالفئة من لوحة التحكم.</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-6">
@@ -89,9 +73,9 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                       <img
                         src={thumb(product.images[0]) || undefined}
                         alt={product.title}
-                        loading={catIdx < 2 || pIdx < 2 ? "eager" : "lazy"}
+                        loading={catIdx < 2 || pIdx < 2 ? 'eager' : 'lazy'}
                         decoding="async"
-                        {...({ fetchPriority: catIdx === 0 && pIdx < 4 ? "high" : "auto" } as any)}
+                        {...({ fetchPriority: catIdx === 0 && pIdx < 4 ? 'high' : 'auto' } as any)}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
                       />
@@ -104,24 +88,14 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
 
                     {/* Product Details */}
                     <div className="flex flex-col pt-3 pb-1">
-                      <span className="text-[10px] sm:text-[11px] text-neutral-400 truncate">
-                        {product.category}
-                      </span>
+                      <span className="text-[10px] sm:text-[11px] text-neutral-400 truncate">{product.category}</span>
 
-                      <h3 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">
-                        {product.title}
-                      </h3>
+                      <h3 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">{product.title}</h3>
 
                       {/* Price Row */}
                       <div className="flex items-baseline gap-1.5 mt-2 pt-2 border-t border-white/5">
-                        <span className="text-xs sm:text-sm font-bold text-[#d8f946]">
-                          {product.price}
-                        </span>
-                        {product.oldPrice && (
-                          <span className="text-[10px] sm:text-xs text-neutral-500 line-through">
-                            {product.oldPrice}
-                          </span>
-                        )}
+                        <span className="text-xs sm:text-sm font-bold text-[#d8f946]">{product.price}</span>
+                        {product.oldPrice && <span className="text-[10px] sm:text-xs text-neutral-500 line-through">{product.oldPrice}</span>}
                       </div>
 
                       {/* Action Buttons Row */}

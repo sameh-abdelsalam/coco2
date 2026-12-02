@@ -75,7 +75,9 @@ export const MessageLogCard: React.FC = () => {
                     <td className="px-2 py-2.5">{formatWaTime(m.createdAt)}</td>
                     <td className="px-2 py-2.5">
                       <div>{m.customer || <span className="text-[#737373]">عميل</span>}</div>
-                      <div className="text-[#555555]" dir="ltr">{localPhone(m.phone)}</div>
+                      <div className="text-[#555555]" dir="ltr">
+                        {localPhone(m.phone)}
+                      </div>
                     </td>
                     <td className="px-2 py-2.5">{m.orderNumber ? <OrderLink orderNumber={m.orderNumber} /> : <NotAvailable />}</td>
                     <td className="px-2 py-2.5">
@@ -91,7 +93,16 @@ export const MessageLogCard: React.FC = () => {
                     <div className="w-0 min-w-full space-y-2">
                       {m.status === 'failed' && <StatusNote tone="danger" text={`لم تصل الرسالة للعميل${m.error ? `: ${m.error}` : '.'}`} />}
                       {m.status === 'waiting' && <StatusNote tone="waiting" text="الرسالة في الطابور، وتُرسل عندما يكون رقم واتساب متصلًا وفي حدود الإرسال اليومي." />}
-                      <DetailsTable headers={['نص الرسالة']} rows={[[<p key="t" className="whitespace-pre-line text-right leading-relaxed">{m.text}</p>]]} />
+                      <DetailsTable
+                        headers={['نص الرسالة']}
+                        rows={[
+                          [
+                            <p key="t" className="whitespace-pre-line text-right leading-relaxed">
+                              {m.text}
+                            </p>,
+                          ],
+                        ]}
+                      />
                     </div>
                   </AccordionRow>
                 </React.Fragment>
@@ -99,9 +110,7 @@ export const MessageLogCard: React.FC = () => {
             })}
           </tbody>
         </table>
-        {(res?.total ?? 0) > 0 && (
-          <TablePagination page={page} totalPages={totalPages} onPage={setPage} shown={rows.length} total={res?.total ?? 0} noun="رسالة" />
-        )}
+        {(res?.total ?? 0) > 0 && <TablePagination page={page} totalPages={totalPages} onPage={setPage} shown={rows.length} total={res?.total ?? 0} noun="رسالة" />}
       </div>
     </SettingsCard>
   );

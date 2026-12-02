@@ -33,7 +33,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   const payApps = activePaymentApps(apps);
   const shipApps = activeShippingApps(apps);
 
-  const [method, setMethod] = useState(existing?.transfer?.channel ?? (existing ? 'cod' : payApps[0]?.id ?? 'cod'));
+  const [method, setMethod] = useState(existing?.transfer?.channel ?? (existing ? 'cod' : (payApps[0]?.id ?? 'cod')));
   const [plan, setPlan] = useState<PaymentPlan>(existing?.paymentPlan ?? 'cod');
   const [deposit, setDeposit] = useState(existing?.depositAmount ? String(existing.depositAmount) : '');
   const [arrived, setArrived] = useState(false);
@@ -86,8 +86,8 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   // answer and felt slow); the amounts under it still come from the server.
   const effPlan: PaymentPlan = existing ? plan : askedPlan;
   const carrier = existing ? existing.carrier : chosenCarrier || quote?.carrier || '';
-  const total = existing ? editTotal : t?.total ?? 0;
-  const prepaidRequired = existing ? 0 : t?.payNow ?? 0;
+  const total = existing ? editTotal : (t?.total ?? 0);
+  const prepaidRequired = existing ? 0 : (t?.payNow ?? 0);
   const methodApp = payApps.find((a) => a.id === method);
   const appAccounts = (methodApp?.settings.accounts ?? []).filter(Boolean);
   // The transfer waiting time of the chosen method (its own prepay rule), for the note on the page.
@@ -103,13 +103,15 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   const build = (): Partial<FullOrder> => {
     if (existing) return { shippingFee: editShipping, carrier: existing.carrier, carrierLabel: existing.carrierLabel };
     return {
-      shippingFee: typedShipping ? Number(shipping) || 0 : t?.shipping ?? 0,
+      shippingFee: typedShipping ? Number(shipping) || 0 : (t?.shipping ?? 0),
       carrier,
       discountCode: discountCode || undefined,
       paymentPlan: askedPlan,
       paymentMethod: askedPlan === 'wallet' ? 'online' : 'cod',
       depositAmount: askedPlan === 'deposit' ? Number(deposit) || 0 : undefined,
-      transfer: isWallet ? { state: arrived ? 'matched' : 'awaiting', amount: prepaidRequired, channel: method, deadline: '', reference: arrived ? reference.trim() : undefined } : undefined,
+      transfer: isWallet
+        ? { state: arrived ? 'matched' : 'awaiting', amount: prepaidRequired, channel: method, deadline: '', reference: arrived ? reference.trim() : undefined }
+        : undefined,
       ledger: [],
     };
   };
@@ -149,24 +151,24 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
     },
     accounts: appAccounts,
     isWallet,
-    discount: existing ? kept?.prepaidDiscount ?? 0 : t?.prepaidDiscount ?? 0,
+    discount: existing ? (kept?.prepaidDiscount ?? 0) : (t?.prepaidDiscount ?? 0),
     /** Codes that can be picked now (active ones), with the order's saved code kept when editing. */
     activeCodes: discounts.filter((d) => discountStateOf(d) === 'active' || d.code === existing?.discountCode),
     discountCode,
     setDiscountCode,
-    codeDiscount: existing ? existing.codeDiscount ?? 0 : t?.codeDiscount ?? 0,
-    carried: existing ? existing.previousDue ?? 0 : t?.carried ?? 0,
+    codeDiscount: existing ? (existing.codeDiscount ?? 0) : (t?.codeDiscount ?? 0),
+    carried: existing ? (existing.previousDue ?? 0) : (t?.carried ?? 0),
     /** What the customer owes from earlier returns (shown with the choice to add it). */
     owed: quote?.owed ?? 0,
     owedOrders: quote?.owedOrders ?? [],
-    extraFee: existing ? kept?.extraFee ?? 0 : t?.extraFee ?? 0,
-    codFee: existing ? kept?.codFee ?? 0 : t?.codFee ?? 0,
-    shippingFee: existing ? editShipping : t?.shipping ?? 0,
-    productsTotal: existing ? productsTotal : t?.products ?? 0,
+    extraFee: existing ? (kept?.extraFee ?? 0) : (t?.extraFee ?? 0),
+    codFee: existing ? (kept?.codFee ?? 0) : (t?.codFee ?? 0),
+    shippingFee: existing ? editShipping : (t?.shipping ?? 0),
+    productsTotal: existing ? productsTotal : (t?.products ?? 0),
     total,
-    depositAmount: effPlan === 'deposit' ? t?.payNow ?? 0 : 0,
+    depositAmount: effPlan === 'deposit' ? (t?.payNow ?? 0) : 0,
     prepaidRequired,
-    dueOnDelivery: existing ? Math.max(total - (existing.paidAmount ?? 0), 0) : t?.payOnDelivery ?? 0,
+    dueOnDelivery: existing ? Math.max(total - (existing.paidAmount ?? 0), 0) : (t?.payOnDelivery ?? 0),
     /** The server could not be asked; the totals on screen may be old. */
     quoteFailed: failed,
     /** A newer answer is on its way (the amounts on screen are the last ones). */

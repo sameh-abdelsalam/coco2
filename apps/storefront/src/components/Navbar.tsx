@@ -9,10 +9,7 @@ interface NavbarProps {
   onNavigateHome?: () => void;
 }
 
-const NavbarComponent: React.FC<NavbarProps> = ({
-  onOpenCart,
-  onNavigateHome,
-}) => {
+const NavbarComponent: React.FC<NavbarProps> = ({ onOpenCart, onNavigateHome }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('hero');
@@ -96,7 +93,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({
     setMobileMenuOpen(false);
 
     const isHome = route === '/';
-    
+
     if (!isHome && onNavigateHome) {
       onNavigateHome();
       setTimeout(() => {
@@ -119,8 +116,20 @@ const NavbarComponent: React.FC<NavbarProps> = ({
 
   const navLinks = [
     { id: 'hero', label: 'الرئيسية', href: '#hero', icon: <Home className="w-4 h-4 shrink-0" />, onClick: (e: React.MouseEvent) => handleSectionClick(e, 'hero') },
-    { id: 'best-sellers', label: 'الأكثر مبيعاً', href: '#best-sellers', icon: <Flame className="w-4 h-4 shrink-0" />, onClick: (e: React.MouseEvent) => handleSectionClick(e, 'best-sellers') },
-    { id: 'categories', label: 'الفئات', href: '#categories', icon: <LayoutGrid className="w-4 h-4 shrink-0" />, onClick: (e: React.MouseEvent) => handleSectionClick(e, 'categories') },
+    {
+      id: 'best-sellers',
+      label: 'الأكثر مبيعاً',
+      href: '#best-sellers',
+      icon: <Flame className="w-4 h-4 shrink-0" />,
+      onClick: (e: React.MouseEvent) => handleSectionClick(e, 'best-sellers'),
+    },
+    {
+      id: 'categories',
+      label: 'الفئات',
+      href: '#categories',
+      icon: <LayoutGrid className="w-4 h-4 shrink-0" />,
+      onClick: (e: React.MouseEvent) => handleSectionClick(e, 'categories'),
+    },
     { id: 'about', label: 'من نحن', href: '#about', icon: <Info className="w-4 h-4 shrink-0" />, onClick: (e: React.MouseEvent) => handleSectionClick(e, 'about') },
     { id: 'contact', label: 'تواصل معنا', href: '#contact', icon: <PhoneCall className="w-4 h-4 shrink-0" />, onClick: (e: React.MouseEvent) => handleSectionClick(e, 'contact') },
   ];
@@ -168,7 +177,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({
         >
           {/* Brand Logo - Customized Dynamic Store Name */}
           <div className="flex items-center">
-            <a 
+            <a
               href={appPath('/')}
               id="brand-logo"
               onClick={(e) => handleSectionClick(e, 'hero')}
@@ -246,8 +255,8 @@ const NavbarComponent: React.FC<NavbarProps> = ({
 
         {/* Mobile Drawer Menu with Icons & Borders for each link */}
         {mobileMenuOpen && (
-          <div 
-          id="mobile-menu-drawer"
+          <div
+            id="mobile-menu-drawer"
             className="pointer-events-auto md:hidden mt-3 mx-2 p-4 sm:p-5 rounded-3xl bg-[#18181a]/95 backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.8)] space-y-3 animate-in fade-in slide-in-from-top-2 duration-200"
           >
             <StoreSearch onDone={() => setMobileMenuOpen(false)} />
@@ -270,9 +279,7 @@ const NavbarComponent: React.FC<NavbarProps> = ({
                         : 'bg-white/[0.03] text-neutral-200 hover:text-[#d8f946] font-medium border-white/10 hover:border-[#d8f946]/40 hover:bg-white/[0.06]'
                     }`}
                   >
-                    <span className={isActive ? 'text-black' : 'text-[#d8f946]'}>
-                      {link.icon}
-                    </span>
+                    <span className={isActive ? 'text-black' : 'text-[#d8f946]'}>{link.icon}</span>
                     <span>{link.label}</span>
                   </a>
                 );

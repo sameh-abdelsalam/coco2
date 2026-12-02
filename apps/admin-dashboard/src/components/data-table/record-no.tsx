@@ -25,7 +25,7 @@ export function OrderLink({ orderNumber, className }: { orderNumber?: string; cl
   return (
     <button
       type="button"
-     
+
       dir="ltr"
       onClick={(e) => {
         e.stopPropagation();

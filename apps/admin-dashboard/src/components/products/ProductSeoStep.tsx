@@ -22,14 +22,29 @@ export function ProductSeoStep({ form }: { form: ProductForm }) {
   return (
     <Step title="الظهور في جوجل" hint="اختياري. عنوان ووصف يظهران في نتائج البحث، وإذا تُركا فارغين يُستخدم اسم المنتج ووصفه المختصر.">
       <Field label="عنوان المنتج في جوجل" hint={counter(form.seoTitle.length, TITLE_MAX)}>
-        <input value={form.seoTitle} onChange={(e) => form.setSeoTitle(e.target.value)} maxLength={120} placeholder={form.name || 'مثل: ساعة رجالي جلد طبيعي ضد الماء'} className={inputCls} />
+        <input
+          value={form.seoTitle}
+          onChange={(e) => form.setSeoTitle(e.target.value)}
+          maxLength={120}
+          placeholder={form.name || 'مثل: ساعة رجالي جلد طبيعي ضد الماء'}
+          className={inputCls}
+        />
       </Field>
       <Field label="وصف المنتج في جوجل" hint={counter(form.seoDescription.length, DESCRIPTION_MAX)}>
-        <textarea value={form.seoDescription} onChange={(e) => form.setSeoDescription(e.target.value)} rows={2} maxLength={320} placeholder="جملة أو جملتان تشجعان العميل على فتح المنتج، مع أهم ميزة والسعر أو الشحن." className={textareaCls} />
+        <textarea
+          value={form.seoDescription}
+          onChange={(e) => form.setSeoDescription(e.target.value)}
+          rows={2}
+          maxLength={320}
+          placeholder="جملة أو جملتان تشجعان العميل على فتح المنتج، مع أهم ميزة والسعر أو الشحن."
+          className={textareaCls}
+        />
       </Field>
       <div className="rounded-container border border-[#C8C8C8] bg-white p-3 space-y-0.5" aria-label="معاينة نتيجة البحث">
         <span className="block text-[11px] text-[#555555]">{store}</span>
-        <span className="block text-sm text-[#1a0dab] truncate">{title} | {store}</span>
+        <span className="block text-sm text-[#1a0dab] truncate">
+          {title} | {store}
+        </span>
         <span className="block text-xs text-[#4d5156] line-clamp-2">{description}</span>
       </div>
     </Step>

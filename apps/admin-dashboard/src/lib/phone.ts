@@ -1,14 +1,13 @@
 import { latinDigits as toLatin } from '@/lib/csv';
 
-
 /** Digits only, so spaces, dashes and Arabic-Indic digits typed by the user do not break checks. */
 export const phoneDigits = (v: string): string => toLatin(v).replace(/\D/g, '');
 
 /** One form for matching Egyptian mobiles: English digits only, without the +20 / 0020 prefix. */
 export const normalizePhone = (phone: string) => {
   const digits = phoneDigits(phone);
-  if (digits.startsWith("0020")) return "0" + digits.slice(4);
-  if (digits.startsWith("20") && digits.length === 12) return "0" + digits.slice(2);
+  if (digits.startsWith('0020')) return '0' + digits.slice(4);
+  if (digits.startsWith('20') && digits.length === 12) return '0' + digits.slice(2);
   return digits;
 };
 

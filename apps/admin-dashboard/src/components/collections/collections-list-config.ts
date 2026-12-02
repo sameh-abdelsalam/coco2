@@ -8,7 +8,10 @@ export const statusOf = (id: CollectionStatus) => COLLECTION_STATUSES.find((s) =
 
 /** A small action button inside the status accordion; the primary one is green. */
 export const actionBtn = (primary: boolean) =>
-  cn('motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer', primary ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8]');
+  cn(
+    'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
+    primary ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8]',
+  );
 export const dateLabel = (iso?: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' }) : '');
 
 /** The accordion panels of a collection row. */
@@ -27,15 +30,15 @@ export function collectionsListQuery(f: CollectionFilters, page: number, limit =
 }
 
 export const COLLECTION_CSV_COLUMNS: CsvColumn<CollectionItem>[] = [
-    { header: 'رقم الطلب', value: (c) => c.orderNumber },
-    { header: 'العميل', value: (c) => c.customerName },
-    { header: 'الجهة', value: (c) => c.holder },
-    { header: 'المبلغ المحصَّل', value: (c) => c.amount },
-    { header: 'الرسوم', value: (c) => c.fees },
-    { header: 'الصافي', value: (c) => netAmount(c) },
-    { header: 'الحالة', value: (c) => statusOf(c.status).label },
-    { header: 'تاريخ التحصيل', value: (c) => c.collectedAt ?? '' },
-    { header: 'تاريخ التوريد', value: (c) => c.remittedAt ?? '' },
-    { header: 'رقم التوريد', value: (c) => c.remittanceNumber ?? '' },
-    { header: 'مرجع التوريد', value: (c) => c.remittanceRef ?? '' },
+  { header: 'رقم الطلب', value: (c) => c.orderNumber },
+  { header: 'العميل', value: (c) => c.customerName },
+  { header: 'الجهة', value: (c) => c.holder },
+  { header: 'المبلغ المحصَّل', value: (c) => c.amount },
+  { header: 'الرسوم', value: (c) => c.fees },
+  { header: 'الصافي', value: (c) => netAmount(c) },
+  { header: 'الحالة', value: (c) => statusOf(c.status).label },
+  { header: 'تاريخ التحصيل', value: (c) => c.collectedAt ?? '' },
+  { header: 'تاريخ التوريد', value: (c) => c.remittedAt ?? '' },
+  { header: 'رقم التوريد', value: (c) => c.remittanceNumber ?? '' },
+  { header: 'مرجع التوريد', value: (c) => c.remittanceRef ?? '' },
 ];

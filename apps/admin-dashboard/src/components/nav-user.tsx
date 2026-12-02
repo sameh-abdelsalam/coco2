@@ -1,13 +1,13 @@
-import { LogOut, UserRound } from "lucide-react"
+import { LogOut, UserRound } from 'lucide-react';
 
-import { SidebarMenu, SidebarMenuItem } from "@/components/ui/sidebar"
-import { formatTwoPartName } from "@/lib/names"
+import { SidebarMenu, SidebarMenuItem } from '@/components/ui/sidebar';
+import { formatTwoPartName } from '@/lib/names';
 
 /**
  * Signed-in user at the bottom of the sidebar: avatar icon, two-part name and a logout button.
  */
 export function NavUser({ user, onLogout }: { user: { name: string }; onLogout?: () => void }) {
-  const name = formatTwoPartName(user.name)
+  const name = formatTwoPartName(user.name);
 
   return (
     <SidebarMenu className="">
@@ -31,5 +31,5 @@ export function NavUser({ user, onLogout }: { user: { name: string }; onLogout?:
         )}
       </SidebarMenuItem>
     </SidebarMenu>
-  )
+  );
 }

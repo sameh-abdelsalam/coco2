@@ -15,7 +15,10 @@ const escapeCell = (v: string | number) => {
 /** Downloads rows as Excel (xlsx) or a UTF-8 CSV (with BOM so Arabic opens correctly in Excel). */
 export async function exportToCsv<T>(rows: T[], allColumns: CsvColumn<T>[], filename: string) {
   // The merchant picks, orders and renames the columns first (flexible import plan, phase 5).
-  const choice = await chooseExportColumns(filename, allColumns.map((c) => c.header));
+  const choice = await chooseExportColumns(
+    filename,
+    allColumns.map((c) => c.header),
+  );
   if (!choice) return;
   const columns = choice.columns.map((k) => ({ header: k.name || k.header, value: allColumns.find((c) => c.header === k.header)!.value }));
   const base = filename.replace(/\.csv$/i, '');
@@ -27,10 +30,7 @@ export async function exportToCsv<T>(rows: T[], allColumns: CsvColumn<T>[], file
       const cell = (v: string | number) => (typeof v === 'number' ? { value: v } : { value: String(v ?? '') });
       blob = await writeXlsxFile([columns.map((c) => ({ value: c.header })), ...rows.map((r) => columns.map((c) => cell(c.value(r))))]).toBlob();
     } else {
-      const lines = [
-        columns.map((c) => escapeCell(c.header)).join(','),
-        ...rows.map((r) => columns.map((c) => escapeCell(c.value(r))).join(',')),
-      ];
+      const lines = [columns.map((c) => escapeCell(c.header)).join(','), ...rows.map((r) => columns.map((c) => escapeCell(c.value(r))).join(','))];
       blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     }
   } catch {

@@ -83,21 +83,35 @@ export function AiToolsCard() {
         <Field label="اسم الأداة" error={error} className="max-w-xs flex-1">
           <input value={name} onChange={(e) => (setName(e.target.value), setError(''))} maxLength={60} placeholder="مثل: ChatGPT" className={inputCls} />
         </Field>
-        <button type="button" onClick={() => void add()} disabled={saving || !name.trim()} className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50">
+        <button
+          type="button"
+          onClick={() => void add()}
+          disabled={saving || !name.trim()}
+          className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50"
+        >
           {saving ? <DotsSpinner /> : <Plus className="w-3.5 h-3.5" />}
           إنشاء رمز ربط
         </button>
       </div>
       {list === null ? (
-        <div className="flex justify-center py-3"><DotsSpinner /></div>
+        <div className="flex justify-center py-3">
+          <DotsSpinner />
+        </div>
       ) : list.length > 0 ? (
         <DetailsTable
           headers={['الأداة', 'الرمز', 'آخر استخدام', 'إلغاء الربط']}
           rows={list.map((t) => [
             t.name,
-            <span dir="ltr" className="font-mono">...{t.tokenEnd}</span>,
+            <span dir="ltr" className="font-mono">
+              ...{t.tokenEnd}
+            </span>,
             t.lastUsedAt ? timeFmt.format(new Date(t.lastUsedAt)) : 'لم تُستخدم بعد',
-            <button type="button" onClick={() => setRemoving(t)} aria-label={`إلغاء ربط ${t.name}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setRemoving(t)}
+              aria-label={`إلغاء ربط ${t.name}`}
+              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+            >
               <Trash2 className="w-3.5 h-3.5" />
             </button>,
           ])}

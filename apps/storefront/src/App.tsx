@@ -58,7 +58,7 @@ export default function App() {
   // Trigger splash screen ONLY when navigating between separate full page views (not home sections)
   useEffect(() => {
     const currentViewKey = `${viewMode}:${selectedProductId || ''}:${selectedCategoryId || ''}:${currentOrderId || ''}`;
-    
+
     if (prevViewKeyRef.current === null) {
       prevViewKeyRef.current = currentViewKey;
       return;
@@ -215,31 +215,21 @@ export default function App() {
         <BackgroundGlows />
 
         {/* Floating Rounded Navbar */}
-        <Navbar
-          onOpenCart={navigateToCart}
-          onNavigateHome={navigateToHome}
-        />
+        <Navbar onOpenCart={navigateToCart} onNavigateHome={navigateToHome} />
 
         {/* Dynamic View Rendering */}
         <main className="relative z-10 flex flex-col w-full">
           {viewMode === 'cart' ? (
-            <CartPage 
-              onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)}
-              onContinueShopping={navigateToCategories}
-              onSelectProduct={navigateToProductDetails}
-            />
+            <CartPage onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)} onContinueShopping={navigateToCategories} onSelectProduct={navigateToProductDetails} />
           ) : viewMode === 'checkout' ? (
-            <CartPage 
+            <CartPage
               initialStep={2}
               onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)}
               onContinueShopping={navigateToCategories}
               onSelectProduct={navigateToProductDetails}
             />
           ) : viewMode === 'categories' ? (
-            <CategoriesPage
-              onSelectCategory={(id) => navigateToCategoryProducts(id)}
-              onBack={navigateToHome}
-            />
+            <CategoriesPage onSelectCategory={(id) => navigateToCategoryProducts(id)} onBack={navigateToHome} />
           ) : viewMode === 'category_products' ? (
             <CategoryProductsPage
               key={(selectedCategoryId || '') + window.location.search}
@@ -255,40 +245,22 @@ export default function App() {
               onSelectProduct={(id) => navigateToProductDetails(id)}
             />
           ) : viewMode === 'order_success' ? (
-            <OrderPage
-              key={currentOrderId || 'track'}
-              orderNumber={currentOrderId || ''}
-              onNavigateHome={navigateToHome}
-              onNavigateProducts={navigateToCategories}
-            />
+            <OrderPage key={currentOrderId || 'track'} orderNumber={currentOrderId || ''} onNavigateHome={navigateToHome} onNavigateProducts={navigateToCategories} />
           ) : viewMode === 'not_found' ? (
             <NotFoundPage onGoHome={navigateToHome} />
           ) : (
             /* Home: the store theme when it has one, otherwise the built-in home */
             <ThemedHome onSelectProduct={navigateToProductDetails} onOpenCart={navigateToCart}>
-              <Hero
-                onGetStarted={navigateToCategories}
-                onLearnMore={navigateToCategories}
-              />
+              <Hero onGetStarted={navigateToCategories} onLearnMore={navigateToCategories} />
 
-              <BestSellersSection
-                onBuyItem={navigateToCart}
-                onExploreMore={navigateToCategories}
-                onSelectProduct={navigateToProductDetails}
-              />
+              <BestSellersSection onBuyItem={navigateToCart} onExploreMore={navigateToCategories} onSelectProduct={navigateToProductDetails} />
 
               <CrossedMarqueeDivider />
 
               {/* Individual Dedicated 4-Product Grid Sections for Each Added Category */}
-              <CategoryProductsSection
-                onSelectCategory={(catId) => navigateToCategoryProducts(catId)}
-                onSelectProduct={(prodId) => navigateToProductDetails(prodId)}
-              />
+              <CategoryProductsSection onSelectCategory={(catId) => navigateToCategoryProducts(catId)} onSelectProduct={(prodId) => navigateToProductDetails(prodId)} />
 
-              <TrendingSection 
-                onSeeAll={navigateToCategories}
-                onSelectProduct={(catId) => navigateToCategoryProducts(catId)}
-              />
+              <TrendingSection onSeeAll={navigateToCategories} onSelectProduct={(catId) => navigateToCategoryProducts(catId)} />
 
               <ArtistSection />
             </ThemedHome>
@@ -298,12 +270,12 @@ export default function App() {
           <Partners />
 
           {/* Footer & Contact Section */}
-          <section 
-            id="contact" 
+          <section
+            id="contact"
             className="relative z-10 w-full py-6 sm:py-10 px-4 sm:px-6 lg:px-8 w-[min(100%-2rem,1440px)] mx-auto overflow-hidden scroll-mt-20 border-t border-white/5 mt-4"
           >
-            <div 
-              aria-hidden="true" 
+            <div
+              aria-hidden="true"
               className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[90px] sm:text-[150px] md:text-[200px] lg:text-[260px] font-extrabold tracking-[0.15em] text-white/[0.022] uppercase"
             >
               CONTACT

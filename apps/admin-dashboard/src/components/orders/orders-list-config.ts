@@ -77,10 +77,7 @@ export const rangeForPeriod = (period: string): DateRange | undefined => {
   return undefined;
 };
 
-export const PAYMENT_STATUS_FILTER_OPTIONS: Option[] = [
-  { id: 'all', label: 'الكل' },
-  ...PAYMENT_STATUSES.map((p) => ({ id: p.id, label: p.label })),
-];
+export const PAYMENT_STATUS_FILTER_OPTIONS: Option[] = [{ id: 'all', label: 'الكل' }, ...PAYMENT_STATUSES.map((p) => ({ id: p.id, label: p.label }))];
 
 /** Payment methods of the filter: only the ones the merchant installed and turned on. */
 export const paymentMethodFilterOptions = (): Option[] => [{ id: 'all', label: 'الكل' }, ...activePaymentApps().map((a) => ({ id: a.id, label: a.name }))];

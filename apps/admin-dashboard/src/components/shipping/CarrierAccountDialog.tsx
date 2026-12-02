@@ -28,7 +28,13 @@ export function CarrierAccountDialog({ appId, kind, onClose }: { appId: string; 
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#333333]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          dir="rtl"
+          data-state={presence.state}
+          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden"
+        >
           <Body appId={appId} kind={presence.value} closing={presence.state === 'closed'} onClose={onClose} />
         </div>
       </div>
@@ -40,7 +46,7 @@ function Body({ appId, kind, closing, onClose }: { appId: string; kind: Kind; cl
   const app = integrationsStore.get(appId);
   const billing = app?.settings.billing;
   const balance = usesBalance(billing);
-  const current = balance ? billing?.balance ?? 0 : billing?.owed ?? 0;
+  const current = balance ? (billing?.balance ?? 0) : (billing?.owed ?? 0);
   const suggested = kind === 'payment' ? current : kind === 'topup' ? depositShortfall(billing) : current;
   const [amount, setAmount] = useState(suggested > 0 || kind === 'adjust' ? String(suggested) : '');
   const [channel, setChannel] = useState('');
@@ -112,10 +118,20 @@ function Body({ appId, kind, closing, onClose }: { appId: string; kind: Kind; cl
         )}
       </div>
       <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
-        <button type="button" onClick={onClose} disabled={closing || saving} className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={closing || saving}
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+        >
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing || saving} className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-60">
+        <button
+          type="button"
+          onClick={save}
+          disabled={closing || saving}
+          className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-60"
+        >
           {saving && <DotsSpinner />}
           تأكيد
         </button>

@@ -26,16 +26,14 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
   const { upload, uploading } = useImageUpload();
 
   if (editId && !existing) {
-    return (
-      <RecordNotFound message="هذه الفئة غير موجودة. ربما حُذفت." backLabel="العودة إلى الفئات" onBack={() => navigate('/categories')} />
-    );
+    return <RecordNotFound message="هذه الفئة غير موجودة. ربما حُذفت." backLabel="العودة إلى الفئات" onBack={() => navigate('/categories')} />;
   }
 
   const handleSave = async () => {
     const list: FieldErrors = {};
     const trimmed = name.trim();
-    if (!trimmed) (list.name ??= 'اكتب اسم الفئة.');
-    if (categoriesStore.getAll().some((c) => c.name === trimmed && c.id !== editId)) (list.name ??= 'توجد فئة بهذا الاسم بالفعل.');
+    if (!trimmed) list.name ??= 'اكتب اسم الفئة.';
+    if (categoriesStore.getAll().some((c) => c.name === trimmed && c.id !== editId)) list.name ??= 'توجد فئة بهذا الاسم بالفعل.';
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
@@ -58,7 +56,6 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
 
   return (
     <div className="space-y-3 pb-8">
-
       <Step n={1} title="بيانات الفئة" hint="الاسم الذي يراه عملاؤك، والرابط في المتجر، ووصف اختياري.">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field error={errors.name} label="اسم الفئة">
@@ -131,7 +128,13 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
         />
       </Step>
 
-      <FormActions saveLabel={editId ? 'حفظ التعديلات' : 'حفظ الفئة'} saving={saving} disabled={uploading > 0} onSave={() => void handleSave()} onCancel={() => navigate('/categories')} />
+      <FormActions
+        saveLabel={editId ? 'حفظ التعديلات' : 'حفظ الفئة'}
+        saving={saving}
+        disabled={uploading > 0}
+        onSave={() => void handleSave()}
+        onCancel={() => navigate('/categories')}
+      />
     </div>
   );
 };

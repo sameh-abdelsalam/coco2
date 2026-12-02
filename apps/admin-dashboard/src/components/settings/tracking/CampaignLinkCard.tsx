@@ -30,7 +30,12 @@ const PLATFORM_TEMPLATES = [
 ] as const;
 
 /** Lower-case campaign name, Arabic digits as English, anything but Latin letters, digits and Arabic turned into underscores. */
-const campaignSlugOf = (name: string) => latinDigits(name).trim().toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, '_').replace(/^_|_$/g, '');
+const campaignSlugOf = (name: string) =>
+  latinDigits(name)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9؀-ۿ]+/g, '_')
+    .replace(/^_|_$/g, '');
 
 /** Card 7: builds a store link with UTM source, medium and campaign, ready to copy into an ad. */
 export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
@@ -53,7 +58,15 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
     <SettingsCard title="مولّد روابط الحملات" hint="اختر المصدر ونوع الإعلان واسم الحملة، وانسخ الرابط لتضعه في الإعلان. تظهر الطلبات القادمة منه في تقرير المصادر باسم الحملة.">
       <div className="flex flex-wrap gap-2">
         {PLATFORM_TEMPLATES.map(([source, medium, label]) => (
-          <button key={source} type="button" onClick={() => { setUtmSource(source); setUtmMedium(medium); }} className="motion-micro rounded-badge border border-[#A8A8A8] bg-white px-2.5 py-1.5 text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] hover:text-[#0B5E3B] cursor-pointer">
+          <button
+            key={source}
+            type="button"
+            onClick={() => {
+              setUtmSource(source);
+              setUtmMedium(medium);
+            }}
+            className="motion-micro rounded-badge border border-[#A8A8A8] bg-white px-2.5 py-1.5 text-xs font-bold text-[#333333] hover:bg-[#EAF7F0] hover:text-[#0B5E3B] cursor-pointer"
+          >
             {label}
           </button>
         ))}

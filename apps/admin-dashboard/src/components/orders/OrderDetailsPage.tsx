@@ -83,7 +83,11 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         title={order.orderNumber}
         titleMono
         copyLabel="نسخ رقم الطلب"
-        subtitle={<>{order.date} - من {orderSourceText(order)}</>}
+        subtitle={
+          <>
+            {order.date} - من {orderSourceText(order)}
+          </>
+        }
         actions={
           <>
             <button type="button" onClick={() => navigate(`/orders/${order.id}/edit`)} className={detailsPrimaryBtn}>
@@ -94,7 +98,16 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               <Printer className="w-3.5 h-3.5" />
               طباعة البوليصة
             </button>
-            <button type="button" onClick={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setConfirmDelete(true); })} className={detailsDangerBtn}>
+            <button
+              type="button"
+              onClick={() =>
+                pin.guard(true, 'حذف الطلب', (actor) => {
+                  deletePin.current = actor.pin;
+                  setConfirmDelete(true);
+                })
+              }
+              className={detailsDangerBtn}
+            >
               <Trash2 className="w-3.5 h-3.5" />
               حذف
             </button>
@@ -121,100 +134,108 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
 
       {/* Every section full width, one under the other (owner, 2026-11-30). */}
       <div className="space-y-3">
-          <Step title="المنتجات" hint="ما طلبه العميل، وملاحظات الطلب.">
-            <OrderProductsPanel order={order} />
-          </Step>
+        <Step title="المنتجات" hint="ما طلبه العميل، وملاحظات الطلب.">
+          <OrderProductsPanel order={order} />
+        </Step>
 
-          <Step title="حساب الطلب" hint="كيف حُسب إجمالي الطلب بندًا بندًا، وما يُدفع مقدمًا وما يُحصَّل عند الاستلام.">
-            <OrderPricingPanel order={order} />
-          </Step>
+        <Step title="حساب الطلب" hint="كيف حُسب إجمالي الطلب بندًا بندًا، وما يُدفع مقدمًا وما يُحصَّل عند الاستلام.">
+          <OrderPricingPanel order={order} />
+        </Step>
 
-          <Step title="بيانات الطلب" hint="من أين جاء الطلب، وكيف تأكد، وحالة القطع في المخزون.">
-            <AccordionFields
-              fields={[
-                { label: 'تاريخ الطلب', value: order.date },
-                { label: 'جاء من', value: order.channel === 'store' ? 'المتجر الإلكتروني' : 'لوحة التحكم' },
-                { label: 'المصدر', value: orderSourceText(order) },
-                { label: 'التأكيد', value: confirmationText(order) },
-                { label: 'القطع', value: order.stockHeld ? 'محجوزة من المخزون' : 'غير محجوزة' },
-                { label: 'عدد القطع', value: String(order.itemsCount) },
-              ]}
+        <Step title="بيانات الطلب" hint="من أين جاء الطلب، وكيف تأكد، وحالة القطع في المخزون.">
+          <AccordionFields
+            fields={[
+              { label: 'تاريخ الطلب', value: order.date },
+              { label: 'جاء من', value: order.channel === 'store' ? 'المتجر الإلكتروني' : 'لوحة التحكم' },
+              { label: 'المصدر', value: orderSourceText(order) },
+              { label: 'التأكيد', value: confirmationText(order) },
+              { label: 'القطع', value: order.stockHeld ? 'محجوزة من المخزون' : 'غير محجوزة' },
+              { label: 'عدد القطع', value: String(order.itemsCount) },
+            ]}
+          />
+          {order.confirmation?.customerNote && <p className="text-xs text-[#555555]">طلب العميل: {order.confirmation.customerNote}</p>}
+        </Step>
+
+        <Step title="الدفع" hint="كل مبلغ دخل أو خرج لهذا الطلب، وحالة الدفع محسوبة منه تلقائيًا.">
+          <OrderMoneyPanel order={order} />
+        </Step>
+
+        <Step title="الشحن والتوصيل" hint="الخطوات المتاحة لهذا الطلب الآن. كل خطوة تفتح نافذة تسألك ما يلزم.">
+          <OrderShipmentsPanel orderId={order.id} />
+          <AccordionFields
+            fields={[
+              { label: 'المسؤول عن الشحنة', value: order.carrierLabel },
+              { label: 'رقم التتبع', value: order.trackingNumber, ltr: true },
+            ]}
+          />
+          {!isShipped(order) && (
+            <OrderCarrierPanel
+              order={order}
+              onAssign={async (c) => {
+                const error = await assignCarrier(order.id, c.id, c.label, currentActor());
+                if (error) notify.error('تعذّر إسناد الطلب', { description: error });
+                else notify.success(`أُسند الطلب إلى ${c.label}`);
+              }}
             />
-            {order.confirmation?.customerNote && <p className="text-xs text-[#555555]">طلب العميل: {order.confirmation.customerNote}</p>}
-          </Step>
-
-          <Step title="الدفع" hint="كل مبلغ دخل أو خرج لهذا الطلب، وحالة الدفع محسوبة منه تلقائيًا.">
-            <OrderMoneyPanel order={order} />
-          </Step>
-
-          <Step title="الشحن والتوصيل" hint="الخطوات المتاحة لهذا الطلب الآن. كل خطوة تفتح نافذة تسألك ما يلزم.">
-            <OrderShipmentsPanel orderId={order.id} />
-            <AccordionFields
-              fields={[
-                { label: 'المسؤول عن الشحنة', value: order.carrierLabel },
-                { label: 'رقم التتبع', value: order.trackingNumber, ltr: true },
-              ]}
-            />
-            {!isShipped(order) && <OrderCarrierPanel order={order} onAssign={async (c) => {
-                  const error = await assignCarrier(order.id, c.id, c.label, currentActor());
-                  if (error) notify.error('تعذّر إسناد الطلب', { description: error });
-                  else notify.success(`أُسند الطلب إلى ${c.label}`);
-                }} />}
-            <OrderActionsBar inline order={order} group="delivery" title="الخطوة التالية" />
-          </Step>
-
-          <Step title="العميل" hint="بيانات التواصل والتوصيل.">
-            <AccordionFields
-              fields={[
-                { label: 'الاسم', value: order.customerName },
-                { label: 'الموبايل', value: order.customerPhone, ltr: true },
-                { label: 'موبايل إضافي', value: order.customerAltPhone, ltr: true },
-                { label: 'المحافظة', value: order.customerGovernorate ?? order.customerCity },
-                { label: 'العنوان', value: order.customerAddress },
-              ]}
-            />
-            {/* The customer's file, by their number (unified numbering). */}
-            {customer && (
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => openPage(`/customers/${customer.id}`)}
-                  className="motion-micro inline-flex items-center gap-1 text-xs font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer"
-                >
-                  فتح ملف العميل <span dir="ltr" className="font-mono">{customer.number}</span>
-                </button>
-                <BlockCustomerButton customer={customer} />
-              </div>
-            )}
-          </Step>
-
-          <Step title="تقييم العميل" hint="كيف استلم العميل طلباته السابقة، وما يلزم قبل شحن هذا الطلب.">
-            <AccordionFields
-              fields={[
-                { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
-                { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
-                { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
-                { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
-                { label: 'رفض', value: order.customerRefusedOrders?.toString() },
-              ]}
-            />
-            <p className={order.customerTier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>{TIER_ADVICE[order.customerTier ?? 'new']}</p>
-          </Step>
-
-          {order.attribution && (
-            <Step title="مصدر الطلب" hint="الحملة والإعلان الذي جاء منه العميل.">
-              <AccordionFields
-                fields={[
-                  { label: 'المصدر', value: order.attribution.source ?? order.sourceLabel },
-                  { label: 'الحملة', value: order.attribution.campaign ?? 'غير مسجل' },
-                ]}
-              />
-            </Step>
           )}
+          <OrderActionsBar inline order={order} group="delivery" title="الخطوة التالية" />
+        </Step>
 
-          <Step title="سجل الحركات" hint="كل ما حدث على الطلب، الأحدث أولًا.">
-            <OrderHistoryCard order={order} />
+        <Step title="العميل" hint="بيانات التواصل والتوصيل.">
+          <AccordionFields
+            fields={[
+              { label: 'الاسم', value: order.customerName },
+              { label: 'الموبايل', value: order.customerPhone, ltr: true },
+              { label: 'موبايل إضافي', value: order.customerAltPhone, ltr: true },
+              { label: 'المحافظة', value: order.customerGovernorate ?? order.customerCity },
+              { label: 'العنوان', value: order.customerAddress },
+            ]}
+          />
+          {/* The customer's file, by their number (unified numbering). */}
+          {customer && (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => openPage(`/customers/${customer.id}`)}
+                className="motion-micro inline-flex items-center gap-1 text-xs font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer"
+              >
+                فتح ملف العميل{' '}
+                <span dir="ltr" className="font-mono">
+                  {customer.number}
+                </span>
+              </button>
+              <BlockCustomerButton customer={customer} />
+            </div>
+          )}
+        </Step>
+
+        <Step title="تقييم العميل" hint="كيف استلم العميل طلباته السابقة، وما يلزم قبل شحن هذا الطلب.">
+          <AccordionFields
+            fields={[
+              { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
+              { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
+              { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
+              { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
+              { label: 'رفض', value: order.customerRefusedOrders?.toString() },
+            ]}
+          />
+          <p className={order.customerTier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>{TIER_ADVICE[order.customerTier ?? 'new']}</p>
+        </Step>
+
+        {order.attribution && (
+          <Step title="مصدر الطلب" hint="الحملة والإعلان الذي جاء منه العميل.">
+            <AccordionFields
+              fields={[
+                { label: 'المصدر', value: order.attribution.source ?? order.sourceLabel },
+                { label: 'الحملة', value: order.attribution.campaign ?? 'غير مسجل' },
+              ]}
+            />
           </Step>
+        )}
+
+        <Step title="سجل الحركات" hint="كل ما حدث على الطلب، الأحدث أولًا.">
+          <OrderHistoryCard order={order} />
+        </Step>
       </div>
 
       <ActionResultDialog result={labelResult} onClose={() => setLabelResult(null)} />
@@ -222,7 +243,11 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         open={confirmDelete}
         destructive
         title={`حذف الطلب ${order.orderNumber}`}
-        description={<>سيتم حذف الطلب {order.orderNumber} الخاص بالعميل {order.customerName} نهائيًا. لا يمكن التراجع عن هذا الإجراء.</>}
+        description={
+          <>
+            سيتم حذف الطلب {order.orderNumber} الخاص بالعميل {order.customerName} نهائيًا. لا يمكن التراجع عن هذا الإجراء.
+          </>
+        }
         confirmLabel="حذف الطلب"
         onConfirm={async () => {
           try {

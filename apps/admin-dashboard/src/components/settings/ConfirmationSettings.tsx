@@ -36,7 +36,16 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
 
   return (
     <div className="space-y-3">
-      <LinkNumberCard c={c} set={set} storeName={storeName} wa={wa} connected={connected} waiting={waiting} onOpenQr={() => setQrOpen(true)} onUnlink={() => setConfirmUnlink(true)} />
+      <LinkNumberCard
+        c={c}
+        set={set}
+        storeName={storeName}
+        wa={wa}
+        connected={connected}
+        waiting={waiting}
+        onOpenQr={() => setQrOpen(true)}
+        onUnlink={() => setConfirmUnlink(true)}
+      />
       <ConfirmationMessagesCard c={c} set={set} storeName={storeName} connected={connected} />
       <MessageLogCard />
       <HowItWorksCard />

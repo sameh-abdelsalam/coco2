@@ -1,18 +1,18 @@
-@import "tailwindcss";
-@import "./fonts.css";
+@import 'tailwindcss';
+@import './fonts.css';
 
 /* koko colors: brand green #0F9D58, hover and green text #0B5E3B, light green #EAF7F0. */
 @theme {
-  --color-brand: #0F9D58;
-  --color-brand-dark: #0B5E3B;
-  --color-brand-soft: #EAF7F0;
+  --color-brand: #0f9d58;
+  --color-brand-dark: #0b5e3b;
+  --color-brand-soft: #eaf7f0;
   --font-sans: 'Thmanyah Serif Text', serif;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #FFFFFF;
+    background-color: #ffffff;
   }
   /* One font in four weights (fonts.css), English digits, and every corner 7px. */
   * {
@@ -24,14 +24,45 @@
   body {
     @apply font-sans antialiased bg-white text-[#333333] font-normal;
   }
-  h1 { font-weight: 900; }
-  h2, h3, h4, h5, h6, b, strong, th, button, [role="button"], label, legend { font-weight: 500; }
-  input, textarea, select { font-weight: 400; }
+  h1 {
+    font-weight: 900;
+  }
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  b,
+  strong,
+  th,
+  button,
+  [role='button'],
+  label,
+  legend {
+    font-weight: 500;
+  }
+  input,
+  textarea,
+  select {
+    font-weight: 400;
+  }
 }
 /* Tailwind weights outside the four map to them; the Black weight is the h1 only. */
-.font-thin, .font-extralight, .font-light { font-weight: 300; }
-.font-normal { font-weight: 400; }
-.font-medium, .font-semibold, .font-bold, .font-extrabold, .font-black { font-weight: 500; }
+.font-thin,
+.font-extralight,
+.font-light {
+  font-weight: 300;
+}
+.font-normal {
+  font-weight: 400;
+}
+.font-medium,
+.font-semibold,
+.font-bold,
+.font-extrabold,
+.font-black {
+  font-weight: 500;
+}
 
 /* Page width: the full window with small side margins, capped only on very wide screens. */
 @utility page-wrap {

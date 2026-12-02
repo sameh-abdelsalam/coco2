@@ -67,10 +67,7 @@ export const ProductsManagementPage: React.FC = () => {
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
-  const pageProducts = useMemo(
-    () => filteredProducts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
-    [filteredProducts, safePage],
-  );
+  const pageProducts = useMemo(() => filteredProducts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE), [filteredProducts, safePage]);
 
   const selection = useRowSelection({ pageRows: pageProducts, availableRows: filteredProducts, getId: getProductId });
 
@@ -111,8 +108,7 @@ export const ProductsManagementPage: React.FC = () => {
     setDeleting(null);
   };
 
-  const tabCount = (id: 'all' | StockStatus) =>
-    id === 'all' ? products.length : products.filter((p) => stockStatusOf(productStock(p)) === id).length;
+  const tabCount = (id: 'all' | StockStatus) => (id === 'all' ? products.length : products.filter((p) => stockStatusOf(productStock(p)) === id).length);
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
@@ -239,7 +235,6 @@ export const ProductsManagementPage: React.FC = () => {
         onConfirm={handleDeleteOne}
         onCancel={() => setDeleting(null)}
       />
-
     </div>
   );
 };
