@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
@@ -54,19 +54,30 @@ export function ExportColumnsPrompt() {
   const [save, setSave] = useState(false);
   const [format, setFormat] = useState<ExportFormat>('xlsx');
   const presence = usePresence(pending);
+  const titleId = useId();
+  // The export whose saved shape may still be loading: a late answer for an export that was
+  // closed (or replaced by another one) must not overwrite the columns on screen.
+  const current = useRef<Pending | null>(null);
 
   useEffect(() => {
     open = (p) => {
+      current.current?.resolve(null);
+      current.current = p;
       setSave(false);
       setCols(p.headers.map((h) => ({ header: h, name: h, keep: true })));
       setPending(p);
-      void loadShape(p.file, p.headers).then(setCols);
+      void loadShape(p.file, p.headers).then((shape) => current.current === p && setCols(shape));
     };
-    return () => void (open = null);
+    return () => {
+      open = null;
+      current.current?.resolve(null);
+      current.current = null;
+    };
   }, []);
 
   const close = (result: ExportChoice | null) => {
     pending?.resolve(result);
+    current.current = null;
     setPending(null);
   };
 
@@ -95,11 +106,11 @@ export function ExportColumnsPrompt() {
   if (!presence.mounted || !presence.value) return null;
   const closing = presence.state === 'closed';
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={closing ? undefined : () => close(null)}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+        <div role="dialog" aria-modal="true" aria-labelledby={titleId} dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
           <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
-            <h3 className="text-sm text-[#333333]">أعمدة الملف</h3>
+            <h3 id={titleId} className="text-sm text-[#333333]">أعمدة الملف</h3>
             <button type="button" onClick={() => close(null)} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer">
               <X className="w-4 h-4" />
             </button>

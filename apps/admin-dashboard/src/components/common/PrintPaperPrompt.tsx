@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { cn } from 'cn';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
@@ -25,14 +25,22 @@ export function PrintPaperPrompt() {
   const [pending, setPending] = useState<Pending | null>(null);
   const presence = usePresence(pending);
   const [choice, setChoice] = useState('');
+  const titleId = useId();
+  // The open request, so a second print asked while one is open cancels the first one instead of
+  // leaving its caller waiting forever.
+  const current = useRef<Pending | null>(null);
 
   useEffect(() => {
     open = (p) => {
+      current.current?.resolve(null);
+      current.current = p;
       setChoice(loadPrintPrefs()[p.kind]);
       setPending(p);
     };
     return () => {
       open = null;
+      current.current?.resolve(null);
+      current.current = null;
     };
   }, []);
 
@@ -44,16 +52,17 @@ export function PrintPaperPrompt() {
   const finish = (paper: string | null) => {
     if (paper) savePrintPrefs({ ...loadPrintPrefs(), [req.kind]: paper });
     pending?.resolve(paper);
+    current.current = null;
     setPending(null);
   };
 
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={closing ? undefined : () => finish(null)}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[120] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden">
+        <div role="dialog" aria-modal="true" aria-labelledby={titleId} dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden">
           <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center gap-2">
             <Printer className="w-4 h-4 text-[#0F9D58]" />
-            <h3 className="text-sm font-bold text-[#333333]">{req.kind === 'waybill' ? `طباعة ${req.count} بوليصة` : 'طباعة كشف المندوب'}</h3>
+            <h3 id={titleId} className="text-sm font-bold text-[#333333]">{req.kind === 'waybill' ? `طباعة ${req.count} بوليصة` : 'طباعة كشف المندوب'}</h3>
           </header>
           <div className="p-4 space-y-3">
             <p className="text-xs text-[#555555]">اختر مقاس الورق حسب طابعتك. يُحفظ اختيارك على هذا الجهاز، وفي نافذة الطباعة اختر الطابعة نفسها أو «حفظ كملف PDF».</p>

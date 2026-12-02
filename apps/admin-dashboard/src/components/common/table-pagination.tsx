@@ -67,7 +67,7 @@ export const TablePagination: React.FC<{
               e.preventDefault();
               if (page < totalPages) onPage(page + 1);
             }}
-            className={page === totalPages ? 'pointer-events-none opacity-40 cursor-not-allowed' : ''}
+            className={page >= totalPages ? 'pointer-events-none opacity-40 cursor-not-allowed' : ''}
           />
         </PaginationItem>
       </PaginationContent>

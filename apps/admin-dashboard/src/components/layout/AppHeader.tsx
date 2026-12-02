@@ -1,5 +1,6 @@
 import { notify, openPage } from '@/lib/notify';
 import { pageOfNumber, parseNumber } from '@/lib/record-numbers';
+import { latinDigits } from '@/lib/csv';
 import { useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import { NotificationsBell } from './NotificationsBell';
@@ -45,11 +46,13 @@ export function AppHeader({ meta, onBack }: { meta: PageMeta; onBack: (pageId: s
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key !== 'Enter' || !searchTerm.trim()) return;
+              // Arabic-Indic digits typed (OR-١٠٤٠١, a phone) are read as English ones.
+              const term = latinDigits(searchTerm).trim();
+              if (e.key !== 'Enter' || !term) return;
               // A number (OR-10401, CU-1001, ...) opens its record; other text searches the orders.
-              const number = parseNumber(searchTerm);
-              const page = number ? pageOfNumber(number) : `/orders?q=${encodeURIComponent(searchTerm.trim())}`;
-              if (!page) return void notify.info('لا توجد صفحة لهذا الرقم', { description: number ?? searchTerm });
+              const number = parseNumber(term);
+              const page = number ? pageOfNumber(number) : `/orders?q=${encodeURIComponent(term)}`;
+              if (!page) return void notify.info('لا توجد صفحة لهذا الرقم', { description: number ?? term });
               openPage(page);
               setSearchTerm('');
             }}

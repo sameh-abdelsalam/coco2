@@ -61,6 +61,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
         </div>
         {hasActive && (
           <button
+            type="button"
             onClick={onReset}
             className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-control border border-rose-300 transition flex items-center gap-1 font-bold cursor-pointer"
           >
@@ -77,6 +78,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
             <button
               key={f.id}
               type="button"
+              aria-expanded={isOpen}
               onClick={() => setOpen(isOpen ? null : f.id)}
               className={cn(
                 'p-2 rounded-control border text-xs font-bold transition flex items-center justify-between gap-1.5 cursor-pointer text-right',
