@@ -205,16 +205,79 @@ func (s *Service) priceCart(ctx context.Context, tid uuid.UUID, c cartRow) (Cart
 	return cart, lines, carrier, payment, nil
 }
 
-// CreateCart starts a cart, optionally with lines.
+// ErrCartOrdered is a change to a cart that already became an order.
+var ErrCartOrdered = errors.New("cart already ordered")
+
+// applyCartPatch loads the cart locked, refuses one that already became an order, applies the
+// patch (a missing field is kept as it was) and saves it. CreateCart and UpdateCart share it.
+func applyCartPatch(ctx context.Context, tx pgx.Tx, tid, id uuid.UUID, p CartPatch) (cartRow, error) {
+	c, err := loadCart(ctx, tx, tid, id, true)
+	if err != nil {
+		return cartRow{}, err
+	}
+	if c.OrderNumber != "" {
+		return cartRow{}, ErrCartOrdered
+	}
+	if p.Items != nil {
+		if c.Items, err = cleanItems(*p.Items); err != nil {
+			return cartRow{}, err
+		}
+	}
+	set := func(dst *string, v *string, maxLen int) {
+		if v != nil {
+			t := strings.TrimSpace(*v)
+			if len([]rune(t)) > maxLen {
+				t = string([]rune(t)[:maxLen])
+			}
+			*dst = t
+		}
+	}
+	set(&c.Governorate, p.Governorate, 60)
+	set(&c.Area, p.Area, 80)
+	set(&c.Payment, p.Payment, 60)
+	set(&c.Plan, p.Plan, 20)
+	set(&c.Coupon, p.Coupon, 40)
+	set(&c.Name, p.Name, 120)
+	set(&c.Phone, p.Phone, 20)
+	if p.Step != nil {
+		if rank, ok := checkoutSteps[*p.Step]; ok && rank > checkoutSteps[c.Step] {
+			c.Step = *p.Step
+		}
+	}
+	if p.Attribution != nil {
+		if a := p.Attribution.Clean(); a.FromAd() || (c.Attribution.Empty() && !a.Empty()) {
+			c.Attribution = a
+		}
+	}
+	items, _ := json.Marshal(c.Items)
+	attr, _ := json.Marshal(c.Attribution)
+	if _, err := tx.Exec(ctx, `UPDATE storefront_carts SET items = $3, governorate = $4, area = $5, payment_method = $6, plan = $7,
+		coupon = $8, customer_name = $9, customer_phone = $10, step = $11, attribution = $12::jsonb, updated_at = NOW()
+		WHERE tenant_id = $1 AND id = $2`,
+		tid, id, items, c.Governorate, c.Area, c.Payment, c.Plan, c.Coupon, c.Name, c.Phone, c.Step, string(attr)); err != nil {
+		return cartRow{}, err
+	}
+	return c, nil
+}
+
+// CreateCart starts a cart, optionally with lines. The insert and the patch are one transaction:
+// a rejected patch (too many lines, a quantity out of range) leaves no cart row behind.
 func (s *Service) CreateCart(ctx context.Context, tid uuid.UUID, patch CartPatch) (Cart, error) {
-	var id uuid.UUID
+	var c cartRow
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `INSERT INTO storefront_carts (tenant_id) VALUES ($1) RETURNING id`, tid).Scan(&id)
+		var id uuid.UUID
+		if err := tx.QueryRow(ctx, `INSERT INTO storefront_carts (tenant_id) VALUES ($1) RETURNING id`, tid).Scan(&id); err != nil {
+			return err
+		}
+		var err error
+		c, err = applyCartPatch(ctx, tx, tid, id, patch)
+		return err
 	})
 	if err != nil {
 		return Cart{}, err
 	}
-	return s.UpdateCart(ctx, tid, id, patch)
+	cart, _, _, _, err := s.priceCart(ctx, tid, c)
+	return cart, err
 }
 
 // GetCart returns a cart as the store shows it.
@@ -232,57 +295,12 @@ func (s *Service) GetCart(ctx context.Context, tid, id uuid.UUID) (Cart, error) 
 	return cart, err
 }
 
-// ErrCartOrdered is a change to a cart that already became an order.
-var ErrCartOrdered = errors.New("cart already ordered")
-
 // UpdateCart applies a patch and returns the cart priced again.
 func (s *Service) UpdateCart(ctx context.Context, tid, id uuid.UUID, p CartPatch) (Cart, error) {
 	var c cartRow
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
-		if c, err = loadCart(ctx, tx, tid, id, true); err != nil {
-			return err
-		}
-		if c.OrderNumber != "" {
-			return ErrCartOrdered
-		}
-		if p.Items != nil {
-			if c.Items, err = cleanItems(*p.Items); err != nil {
-				return err
-			}
-		}
-		set := func(dst *string, v *string, maxLen int) {
-			if v != nil {
-				t := strings.TrimSpace(*v)
-				if len([]rune(t)) > maxLen {
-					t = string([]rune(t)[:maxLen])
-				}
-				*dst = t
-			}
-		}
-		set(&c.Governorate, p.Governorate, 60)
-		set(&c.Area, p.Area, 80)
-		set(&c.Payment, p.Payment, 60)
-		set(&c.Plan, p.Plan, 20)
-		set(&c.Coupon, p.Coupon, 40)
-		set(&c.Name, p.Name, 120)
-		set(&c.Phone, p.Phone, 20)
-		if p.Step != nil {
-			if rank, ok := checkoutSteps[*p.Step]; ok && rank > checkoutSteps[c.Step] {
-				c.Step = *p.Step
-			}
-		}
-		if p.Attribution != nil {
-			if a := p.Attribution.Clean(); a.FromAd() || (c.Attribution.Empty() && !a.Empty()) {
-				c.Attribution = a
-			}
-		}
-		items, _ := json.Marshal(c.Items)
-		attr, _ := json.Marshal(c.Attribution)
-		_, err = tx.Exec(ctx, `UPDATE storefront_carts SET items = $3, governorate = $4, area = $5, payment_method = $6, plan = $7,
-			coupon = $8, customer_name = $9, customer_phone = $10, step = $11, attribution = $12::jsonb, updated_at = NOW()
-			WHERE tenant_id = $1 AND id = $2`,
-			tid, id, items, c.Governorate, c.Area, c.Payment, c.Plan, c.Coupon, c.Name, c.Phone, c.Step, string(attr))
+		c, err = applyCartPatch(ctx, tx, tid, id, p)
 		return err
 	})
 	if err != nil {
