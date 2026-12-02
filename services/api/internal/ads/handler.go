@@ -233,8 +233,12 @@ func (h *Handler) deleteLink(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) click(w http.ResponseWriter, r *http.Request) {
 	target, err := h.store.Click(r.Context(), chi.URLParam(r, "code"))
-	if err != nil {
+	if errors.Is(err, ErrNotFound) {
 		http.Error(w, "الرابط غير موجود", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, "تعذر فتح الرابط الآن.", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
