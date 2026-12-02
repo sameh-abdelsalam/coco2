@@ -113,7 +113,9 @@ export function AppSidebar({ activeId = 'home', onNavigateTab, ...props }: AppSi
   };
 
   return (
-    <Sidebar collapsible="icon" side="right" className="border-l border-[#C8C8C8]" {...props}>
+    // Every text of the side menu is bold (owner, 2026-12-03); the children set their own weight, so
+    // the class reaches each of them.
+    <Sidebar collapsible="icon" side="right" className="border-l border-[#C8C8C8] font-bold [&_*]:font-bold" {...props}>
       <SidebarHeader className="h-16 border-b border-[#C8C8C8] px-3 flex justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
         <PlatformBrand />
       </SidebarHeader>

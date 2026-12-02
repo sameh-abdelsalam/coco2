@@ -69,7 +69,7 @@ the step and shows the server's answer (`lib/order-flow/steps.ts`).
 
 ### 3.0 Look (owner, 2026-11-27 and 2026-11-28; rules in `CLAUDE.md` sections 2 to 5)
 
-- One font, Thmanyah Sans from the `@dawod/thmanyah-font-web` package (Light 300, Regular 400, Medium 500, Bold 700, Black 900), for Arabic, English and digits; a fixed tatweel after every joining letter in every static text (`tatweel.ts`, koko Pay `tatweel.dart`); digits are always English
+- One font, Thmanyah Sans from the `@dawod/thmanyah-font-web` package (Light 300, Regular 400, Medium 500, Bold 700, Black 900), for Arabic, English and digits; a fixed tatweel, one per word near its end, in every static text (`tatweel.ts`, koko Pay `tatweel.dart`); digits are always English
   (`ar-EG-u-nu-latn` or `en-US` for every date and number). Other fonts (Thmanyah, Bricolage) are deleted.
 - Colors after several trials: white page and white sidebar, brand green `#0F9D58`, light green
   highlights, borders `#C8C8C8`, text `#333333`; success statuses their own green; needs-attention amber.
