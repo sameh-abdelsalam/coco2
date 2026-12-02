@@ -35,9 +35,9 @@ type ShippingPolicies struct {
 	FreeShippingFrom *money.Piasters `json:"freeShippingFrom,omitempty"`
 	// The cash on delivery fee lives on the cash on delivery payment app only (2026-12-02;
 	// migration 0050 moved the shipping policies' fee there).
-	Refusal          CostPolicy      `json:"refusal"`
-	Returns          CostPolicy      `json:"returns"`
-	Exchange         CostPolicy      `json:"exchange"`
+	Refusal  CostPolicy `json:"refusal"`
+	Returns  CostPolicy `json:"returns"`
+	Exchange CostPolicy `json:"exchange"`
 	// StoreFault: who pays a return or an exchange when the fault is the store's; nil = the store.
 	StoreFault *CostPolicy `json:"storeFault,omitempty"`
 }

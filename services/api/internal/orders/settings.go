@@ -14,32 +14,32 @@ import (
 // flowSettings are the merchant's rules the order steps read (Settings > orders and payment,
 // Settings > order confirmation), same fields as orderFlow and confirmation in settings-store.ts.
 type flowSettings struct {
-	StoreName              string
-	TrustedRate            *int            // confirm at once when the customer's delivery rate is at least this
-	CallAbove              *money.Piasters // orders at or above this need a phone call
-	WhatsAppEnabled        bool
-	AutoSend               bool
-	Message                string // confirmation message template ({name}, {order}, {total}); empty uses the default
-	ReplyHours             int
-	AutoCancelHours        int
-	NumberAge              string // old | new: sets the daily sending limit
+	StoreName       string
+	TrustedRate     *int            // confirm at once when the customer's delivery rate is at least this
+	CallAbove       *money.Piasters // orders at or above this need a phone call
+	WhatsAppEnabled bool
+	AutoSend        bool
+	Message         string // confirmation message template ({name}, {order}, {total}); empty uses the default
+	ReplyHours      int
+	AutoCancelHours int
+	NumberAge       string // old | new: sets the daily sending limit
 	// Answers sent after the customer's reply; empty uses the defaults in messages.go.
 	ReplyConfirmed, ReplyChange, ReplyCancelled string
 }
 
 // rawConfirmation mirrors the confirmation JSON the dashboard saves (pounds for amounts).
 type rawConfirmation struct {
-	TrustedRate             *int     `json:"trustedRate"`
-	CallAbove               *float64 `json:"callAbove"`
-	WhatsAppEnabled         *bool    `json:"whatsappEnabled"`
-	AutoSend                *bool    `json:"autoSend"`
-	Message                 string   `json:"message"`
-	ReplyHours              *int     `json:"replyHours"`
-	AutoCancelHours         *int     `json:"autoCancelHours"`
-	NumberAge               string   `json:"numberAge"`
-	ReplyConfirmed          string   `json:"replyConfirmed"`
-	ReplyChange             string   `json:"replyChange"`
-	ReplyCancelled          string   `json:"replyCancelled"`
+	TrustedRate     *int     `json:"trustedRate"`
+	CallAbove       *float64 `json:"callAbove"`
+	WhatsAppEnabled *bool    `json:"whatsappEnabled"`
+	AutoSend        *bool    `json:"autoSend"`
+	Message         string   `json:"message"`
+	ReplyHours      *int     `json:"replyHours"`
+	AutoCancelHours *int     `json:"autoCancelHours"`
+	NumberAge       string   `json:"numberAge"`
+	ReplyConfirmed  string   `json:"replyConfirmed"`
+	ReplyChange     string   `json:"replyChange"`
+	ReplyCancelled  string   `json:"replyCancelled"`
 }
 
 // defaultFlowSettings are the dashboard's defaults (settings-store.ts) for a store that saved none.
