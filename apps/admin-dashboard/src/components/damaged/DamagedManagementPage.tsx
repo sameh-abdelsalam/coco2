@@ -48,6 +48,7 @@ import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
 import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/client';
+import { leavingProps } from '@/lib/collection';
 
 const PAGE_SIZE = TABLE_PAGE_SIZE;
 const statusOf = (id: DamageStatus) => DAMAGE_STATUSES.find((s) => s.id === id)!;
@@ -225,7 +226,7 @@ export const DamagedManagementPage: React.FC = () => {
                 const st = statusOf(d.status);
                 return (
                   <React.Fragment key={d.id}>
-                    <tr aria-selected={selection.isSelected(d.id)} className={rowClass(selection.isSelected(d.id), isOpen(d.id), selectedRowClass)}>
+                    <tr {...leavingProps(d.id)} aria-selected={selection.isSelected(d.id)} className={rowClass(selection.isSelected(d.id), isOpen(d.id), selectedRowClass)}>
                       <td className="py-3 px-1 align-middle">
                         <SelectionCheckbox state={selection.isSelected(d.id)} onChange={() => selection.toggle(d.id)} label={`تحديد ${d.productName}`} />
                       </td>

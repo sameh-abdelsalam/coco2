@@ -10,6 +10,7 @@ import { blockedText, isCustomerBlocked, type Customer } from '@/lib/customers-s
 import { formatMoney as money } from '@/lib/money';
 import { telLink, whatsappLink } from '@/lib/phone';
 import type { CustomerPanel } from './customers-list-config';
+import { leavingProps } from '@/lib/collection';
 
 const chevron = (open: boolean) => <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />;
 
@@ -32,6 +33,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
   return (
     <>
       <tr
+        {...leavingProps(c.id)}
         aria-selected={selected}
         className={cn('transition-colors group cursor-default', selected ? selectedRowClass : open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >

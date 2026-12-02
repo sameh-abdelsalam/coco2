@@ -8,6 +8,7 @@ import { CART_STEPS, cartValue, type AbandonedCart } from '@/lib/abandoned-carts
 import { formatMoney as money } from '@/lib/money';
 import { whatsappLink } from '@/lib/phone';
 import { activityLabel, scoreColor, sourceLabel, statusOf } from './carts-config';
+import { leavingProps } from '@/lib/collection';
 
 type Props = {
   c: AbandonedCart;
@@ -24,6 +25,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
   return (
     <>
       <tr
+        {...leavingProps(c.id)}
         aria-selected={selected}
         className={cn('transition-colors cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >

@@ -381,6 +381,13 @@ h6 {
   }
 }
 
+/* A record being removed fades out before its row goes (lib/collection.ts `leavingProps`). */
+tr[data-leaving] {
+  opacity: 0;
+  transition: opacity var(--motion-accordion-out) var(--ease-motion-in);
+  pointer-events: none;
+}
+
 /* Route-level wrapper: keyed per page, so transitions never overlap. */
 
 .motion-page {

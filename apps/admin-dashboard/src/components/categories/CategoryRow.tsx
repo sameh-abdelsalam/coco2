@@ -6,6 +6,7 @@ import { RecordNo } from '@/components/data-table/record-no';
 import type { Category } from '@/lib/categories-store';
 import { STOCK_TEXT_COLOR, productStock, stockStatusOf, type Product } from '@/lib/products-data';
 import { priceLabel, statusOf } from './categories-list-config';
+import { leavingProps } from '@/lib/collection';
 
 /** The category (or product) image, or a folder icon when there is none. */
 export const Thumb: React.FC<{ src?: string; alt: string }> = ({ src, alt }) =>
@@ -34,6 +35,7 @@ type Props = {
 export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, expanded, onToggle, onEdit, onView, onDelete }) => (
   <React.Fragment>
     <tr
+      {...leavingProps(c.id)}
       aria-selected={selected}
       className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
     >

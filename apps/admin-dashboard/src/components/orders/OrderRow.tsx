@@ -13,6 +13,7 @@ import { paymentMethodLabel } from './orders-list-config';
 import { useCarrierOptions } from './order-carriers';
 import type { OrderPanel } from './OrderDetailsRow';
 import { orderSourceText } from '@/lib/order-sources';
+import { leavingProps } from '@/lib/collection';
 
 const PAYMENT_LABELS = PAYMENT_STATUSES.map((p) => p.label);
 
@@ -51,7 +52,7 @@ export function OrderRow({
   const payment = getPaymentStatus(order.paymentStatus);
 
   return (
-    <tr aria-selected={selected} className={rowClass(selected, isOpen(), selectedRowClass)}>
+    <tr {...leavingProps(order.id)} aria-selected={selected} className={rowClass(selected, isOpen(), selectedRowClass)}>
       <td className="py-3 px-1 text-center align-middle">
         <SelectionCheckbox state={selected} onChange={onToggleSelect} label={`تحديد الطلب ${order.orderNumber}`} />
       </td>

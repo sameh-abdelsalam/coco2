@@ -1,10 +1,12 @@
 import React from 'react';
 import { cn } from 'cn';
+import { SmoothHeight } from '@/components/ui/smooth-height';
 
 /**
  * A card of a settings tab: optional step number, title and hint over a thin green divider,
  * with an optional element (such as a status pill) at the far end of the header.
- * `className` can override the spacing between the card's blocks.
+ * `className` can override the spacing between the card's blocks. The body follows its content's
+ * height smoothly (`SmoothHeight`), so a card that finishes loading grows instead of jumping.
  */
 export const SettingsCard: React.FC<{ n?: number; title: string; hint?: string; aside?: React.ReactNode; className?: string; children: React.ReactNode }> = ({
   n,
@@ -25,6 +27,6 @@ export const SettingsCard: React.FC<{ n?: number; title: string; hint?: string; 
       </div>
       {aside}
     </header>
-    {children}
+    <SmoothHeight className="space-y-4">{children}</SmoothHeight>
   </section>
 );
