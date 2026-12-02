@@ -99,3 +99,89 @@ func TestMoney(t *testing.T) {
 		t.Fatalf("money: %+v", m)
 	}
 }
+
+// An order freezes its carrier's label at ship time, so a renamed company holds cash under both
+// names: the row sums every label it used in the period (not one picked by MAX) and shows the
+// label of its latest shipment.
+func TestOverviewCarrierHeldUnderEveryLabel(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "cl-"+suffix, "المالك", "cl-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		for _, o := range []struct {
+			number, label string
+			daysAgo       int
+		}{{"CL-OLD", "الاسم القديم", 3}, {"CL-NEW", "الاسم الجديد", 1}} {
+			if _, err := tx.Exec(ctx, `INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone,
+				delivery_status, carrier, carrier_label, total_piasters, created_at)
+				VALUES ($1, $2, '2026-01-01', 'عميل', '01012345678', 'delivered', 'k', $3, 10000, NOW() - make_interval(days => $4))`,
+				tid, o.number, o.label, o.daysAgo); err != nil {
+				return err
+			}
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO collections (tenant_id, order_number, customer_name, holder, holder_type, amount_piasters, status) VALUES
+			($1, 'CL-1', 'عميل', 'الاسم القديم', 'company', 10000, 'held'),
+			($1, 'CL-2', 'عميل', 'الاسم الجديد', 'company', 5000, 'held'),
+			($1, 'CL-3', 'عميل', 'الاسم الجديد', 'company', 999, 'short'),
+			($1, 'CL-4', 'عميل', 'مندوب آخر', 'courier', 7000, 'held')`, tid)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	now := time.Now()
+	start, end := s.Period("", "", now)
+	o, err := s.Overview(ctx, tid, start, end, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(o.Carriers) != 1 || o.Carriers[0].Label != "الاسم الجديد" || o.Carriers[0].Shipments != 2 || o.Carriers[0].Held != 15000 {
+		t.Fatalf("carrier row: %+v", o.Carriers)
+	}
+}
+
+// A WhatsApp request counts as sent whenever it was sent (sentAt), also when the merchant
+// confirmed the order by hand afterwards (the confirm rewrites the channel); only the customer's
+// reply counts as confirmed, and a failed send does not count.
+func TestOverviewWhatsAppSent(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ws-"+suffix, "المالك", "ws-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	add := func(number, status, conf string, confirmedBy any) {
+		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `INSERT INTO orders (tenant_id, order_number, order_date, customer_name, customer_phone,
+				delivery_status, confirmation, confirmed_by, total_piasters, created_at)
+				VALUES ($1, $2, '2026-01-01', 'عميل', '01012345678', $3, $4::jsonb, $5, 10000, NOW() - interval '1 day')`,
+				tid, number, status, conf, confirmedBy)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	add("WS-1", "new", `{"channel":"whatsapp","state":"waiting_reply","sentAt":"2026-11-01T10:00:00Z"}`, nil)
+	add("WS-2", "confirmed", `{"channel":"manual","state":"confirmed","sentAt":"2026-11-01T11:00:00Z"}`, "manual")
+	add("WS-3", "confirmed", `{"channel":"whatsapp","state":"confirmed","sentAt":"2026-11-02T09:00:00Z"}`, "auto")
+	add("WS-4", "new", `{"channel":"whatsapp","state":"send_failed"}`, nil)
+	s := NewStore(pool)
+	now := time.Now()
+	start, end := s.Period("", "", now)
+	o, err := s.Overview(ctx, tid, start, end, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.WhatsAppSent != 3 || o.WhatsAppConfirmed != 1 || o.AutoConfirmed != 0 {
+		t.Fatalf("whatsapp: sent %d confirmed %d auto %d", o.WhatsAppSent, o.WhatsAppConfirmed, o.AutoConfirmed)
+	}
+}
