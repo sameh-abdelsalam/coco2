@@ -26,7 +26,7 @@ jobs:
       storefront: ${{ steps.f.outputs.storefront }}
       landing: ${{ steps.f.outputs.landing }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dorny/paths-filter@v3
         id: f
         with:
@@ -78,8 +78,8 @@ jobs:
       run:
         working-directory: services/api
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: services/api/go.mod
           cache-dependency-path: services/api/go.sum
@@ -89,6 +89,8 @@ jobs:
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       # One package at a time: the migration test rolls the shared test database back and forth.
       - run: go test -count=1 -p 1 ./...
+      - name: Known vulnerabilities (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   koko-done:
     name: Go Koko Done
@@ -99,8 +101,8 @@ jobs:
       run:
         working-directory: services/koko-done
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: services/koko-done/go.mod
           cache-dependency-path: services/koko-done/go.sum
@@ -109,6 +111,8 @@ jobs:
       - name: Go files are formatted
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go test -count=1 ./...
+      - name: Known vulnerabilities (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   dashboard:
     name: Dashboard typecheck and build
@@ -119,8 +123,8 @@ jobs:
       run:
         working-directory: apps/admin-dashboard
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -130,6 +134,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Files are formatted (Prettier)
         run: npm run format:check
+      - name: No high vulnerabilities in what ships (npm audit)
+        run: npm audit --omit=dev --audit-level=high
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
 
@@ -142,8 +148,8 @@ jobs:
       run:
         working-directory: apps/storefront
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -151,6 +157,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Files are formatted (Prettier)
         run: npm run format:check
+      - name: No high vulnerabilities in what ships (npm audit)
+        run: npm audit --omit=dev --audit-level=high
       - run: npx tsc --noEmit -p tsconfig.json
       - run: npm run build
 
@@ -163,8 +171,8 @@ jobs:
       run:
         working-directory: apps/landing-site
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -172,5 +180,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Files are formatted (Prettier)
         run: npm run format:check
+      - name: No high vulnerabilities in what ships (npm audit)
+        run: npm audit --omit=dev --audit-level=high
       - run: npx tsc --noEmit
       - run: npm run build

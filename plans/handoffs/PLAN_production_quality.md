@@ -202,10 +202,10 @@ read each file once, deeply, and keep what was learned:
       owner's yes), so a bigger server is used fully with no code change.
 
 ### Batch 10: Security, CI and server (branch quality/10-hardening; strategy and findings in `docs/PRODUCTION_TRANSFORMATION_PLAN.md`)
-- [ ] S01 Dependencies: `npm audit fix` (non-major only) in `apps/storefront` and `apps/landing-site`,
+- [x] S01 Dependencies: `npm audit fix` (non-major only) in `apps/storefront` and `apps/landing-site`,
       then typecheck and build both; Go: `govulncheck ./...` in both Go modules (needs the owner to allow
       the tool download, or runs only in CI through S02) and fix every reachable finding.
-- [ ] S02 CI (manager edits `.github/workflows/ci.yml`): a `govulncheck` step for both Go modules, an
+- [x] S02 CI (manager edits `.github/workflows/ci.yml`): a `govulncheck` step for both Go modules, an
       `npm audit --omit=dev --audit-level=high` step per frontend, the Prettier check after E00, and
       action versions that run on Node 24.
 - [ ] S03 Server hardening (the owner gave the access and said "ظبط", 2026-12-02; all data is test
@@ -461,3 +461,4 @@ read each file once, deeply, and keep what was learned:
 - 2026-12-03: D06 done (manager): every chi route compared with docs/04; openapi.yaml already guarded by TestOpenAPICoversStorefrontRoutes. Added the missing ones: carriers (connect, statement, shipments, label, cancel, carrier-shipments, carrier-hooks), ads/sources, whatsapp/messages, import-templates.
 - 2026-12-03: E00 done (manager): Prettier 3 pinned in the dashboard, store and intro site (lockfiles only add prettier), shared root .prettierrc.json (printWidth 180, single quotes, semicolons) and .prettierignore, format/format:check scripts, one mechanical formatting commit (310 files, all three builds pass), CI runs format:check in each job. koko-pay and koko-js have no package, left out.
 - 2026-12-03: H02 done (manager): all 28 files of apps/landing-site read. Fixed: the companies plan button said talk to sales but opened sign-up (now WhatsApp); a section link (/#faq) stopped under the fixed header (scroll-margin); footer section links reloaded the whole page from a policy page (router links now). Left for the owner (copy): Contact says support 24/7 next to working hours Saturday to Thursday 9 to 6.
+- 2026-12-03: S01+S02 (manager): npm audit fix (no major bumps, lockfiles only) in the store and intro site, 0 vulnerabilities left in all three apps; CI runs govulncheck for both Go modules and npm audit --omit=dev --audit-level=high per frontend; checkout v5, setup-node v5, setup-go v6 (Node 24). deploy.yml action versions left as they are.
