@@ -3,10 +3,11 @@
  * Spaces, dashes and Arabic-Indic digits a customer types are converted first, exactly as the
  * server does (customers.NormalizePhone), so the same numbers pass here and there.
  */
+import { latinDigits } from './latin-digits';
+
 const EGYPT_MOBILE = /^01[0125]\d{8}$/;
 
-const phoneDigits = (v: string) =>
-  v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '');
+const phoneDigits = (v: string) => latinDigits(v || '').replace(/\D/g, '');
 
 export function validateEgyptianPhone(phone: string): { isValid: boolean; errorMessage?: string } {
   if (!EGYPT_MOBILE.test(phoneDigits(phone))) {
