@@ -5,16 +5,42 @@
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** "YYYY/MM/DD HH:mm" of a moment, the same text the API stores on an order. */
-export const formatOrderDate = (d: Date) =>
-  `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+const CAIRO_PARTS = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Africa/Cairo',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+})
 
-/** Reads an order date back; undefined when the text is not in that format. */
+/** The Cairo wall clock of a moment, whatever time zone the device is set to. */
+const cairoClock = (d: Date) => {
+  const parts = CAIRO_PARTS.formatToParts(d)
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value)
+  return { y: part('year'), mo: part('month'), d: part('day'), h: part('hour'), mi: part('minute') }
+}
+
+/** "YYYY/MM/DD HH:mm" of a moment in Cairo, the same text the API stores on an order. */
+export const formatOrderDate = (d: Date) => {
+  const c = cairoClock(d)
+  return `${c.y}/${pad(c.mo)}/${pad(c.d)} ${pad(c.h)}:${pad(c.mi)}`
+}
+
+/** Reads an order date (Cairo time) back as the real moment; undefined when the text is not in that format. */
 export function parseOrderDate(text: string): Date | undefined {
   const m = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(text.trim())
   if (!m) return undefined
   const [, y, mo, d, h = '0', mi = '0'] = m
-  return new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi))
+  const wall = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi))
+  // Cairo's offset at that moment (summer time included): the wall clock read as UTC minus the moment.
+  const offsetAt = (t: number) => {
+    const c = cairoClock(new Date(t))
+    return Date.UTC(c.y, c.mo - 1, c.d, c.h, c.mi) - t
+  }
+  const guess = wall - offsetAt(wall)
+  return new Date(wall - offsetAt(guess))
 }
 
 /** Today's date in Cairo as yyyy-mm-dd: the day the merchant sees, never the UTC day (audit A83). */
