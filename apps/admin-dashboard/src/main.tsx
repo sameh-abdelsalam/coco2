@@ -7,16 +7,20 @@ import './index.css';
 import App from './App.tsx';
 import { AuthGate } from './components/auth/AuthGate';
 import { startTatweel } from './lib/tatweel';
+import { fontsReady } from './lib/fonts-ready';
 
-// The fixed tatweel rule for headings and buttons (owner, 2026-12-02).
+// The fixed tatweel rule (tatweel.ts).
 startTatweel();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <AuthGate>
-        <App />
-      </AuthGate>
-    </BrowserRouter>
-  </StrictMode>,
+// The app draws once its font is in, so no line moves when the font arrives.
+void fontsReady().then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter>
+        <AuthGate>
+          <App />
+        </AuthGate>
+      </BrowserRouter>
+    </StrictMode>,
+  ),
 );

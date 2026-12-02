@@ -19,7 +19,7 @@ export function StatusNote({ tone, text, icon }: { tone: NoteTone; text: string;
   const t = TONES[tone];
   const Icon = icon ?? t.Icon;
   return (
-    <p className={`flex items-start gap-1.5 rounded-container p-2 text-xs text-right ${t.cls}`}>
+    <p className={`motion-appear flex items-start gap-1.5 rounded-container p-2 text-xs text-right ${t.cls}`}>
       <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
       <span className="whitespace-pre-line break-words">{text}</span>
     </p>
