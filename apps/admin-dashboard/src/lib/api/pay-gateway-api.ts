@@ -16,6 +16,45 @@ export interface PayDevice {
   userName: string;
   lastSeenAt: string | null;
   revoked: boolean;
+  /** The phone's last report (once a minute while the app runs), `{}` before its first one. */
+  health?: PayDeviceHealth;
+  healthAt?: string | null;
+  /** When the phone last saved its setup (SIMs, senders, templates) on the server. */
+  setupAt?: string | null;
+}
+
+export interface PayDeviceHealth {
+  permissions?: Record<string, boolean>;
+  serviceRunning?: boolean;
+  /** Receipts read but not sent yet (no internet on the phone). */
+  waiting?: number;
+  /** Messages whose amount and number must be marked in the app. */
+  unread?: number;
+  /** Receipts the server refused. */
+  failed?: number;
+  lastReceiptAt?: string | null;
+  appVersion?: string;
+}
+
+const PERMISSION_LABELS: Record<string, string> = {
+  sms: 'قراءة الرسائل',
+  phone: 'الهاتف',
+  notifications: 'الإشعارات',
+  battery: 'العمل في الخلفية دون توفير البطارية',
+};
+
+/** What needs the merchant's attention on a phone, from its last report (empty when all is well). */
+export function deviceProblems(d: PayDevice): string[] {
+  if (d.revoked) return [];
+  const h = d.health ?? {};
+  const out: string[] = [];
+  // Only a phone on the new app version reports; an older one would always look unset.
+  if (d.healthAt && !d.setupAt) out.push('لم يكتمل إعداد التطبيق على هذا الهاتف (الشريحة والجهات المرسلة وأشكال الرسائل).');
+  for (const [key, label] of Object.entries(PERMISSION_LABELS)) if (h.permissions?.[key] === false) out.push(`صلاحية ${label} مغلقة على الهاتف.`);
+  if ((h.unread ?? 0) > 0) out.push(`${h.unread} رسالة تحتاج تحديد المبلغ ورقم العملية في التطبيق.`);
+  if ((h.waiting ?? 0) > 0) out.push(`${h.waiting} تحويل لم يُرسل بعد لانقطاع الإنترنت عن الهاتف.`);
+  if ((h.failed ?? 0) > 0) out.push(`${h.failed} تحويل رفضه الخادم لنقص بياناته.`);
+  return out;
 }
 
 export interface PayGateway {

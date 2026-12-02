@@ -154,7 +154,7 @@ class _ReceiptCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = receipt;
     final (label, color, icon) = switch (r.state) {
-      ReceiptState.matched => ('تم التأكيد للطلب', KokoColors.brand, LucideIcons.circleCheck),
+      ReceiptState.matched => (r.orderNumber.isEmpty ? 'تم التأكيد للطلب' : 'تم التأكيد للطلب ${r.orderNumber}', KokoColors.brand, LucideIcons.circleCheck),
       ReceiptState.sent => ('أُرسل، ينتظر طلبًا مطابقًا', const Color(0xFF2563EB), LucideIcons.clock),
       ReceiptState.waiting => ('في انتظار الاتصال', const Color(0xFFB45309), LucideIcons.wifiOff),
       ReceiptState.failed => ('رفضه الخادم', KokoColors.danger, LucideIcons.circleX),

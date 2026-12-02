@@ -7,7 +7,8 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
 import { isDeviceOnline, loadPayDevices, stopPayDevice } from '@/lib/api/team-api';
-import type { PayDevice } from '@/lib/api/pay-gateway-api';
+import { deviceProblems, type PayDevice } from '@/lib/api/pay-gateway-api';
+import { formatCairoTime } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
 
 /**
@@ -51,6 +52,10 @@ export function KokoPayDevicesCard() {
     return () => window.clearInterval(t);
   }, [reload]);
 
+  const lastReceipt = (d: PayDevice) => {
+    const at = d.health?.lastReceiptAt;
+    return at ? formatCairoTime(at, { dateStyle: 'short', timeStyle: 'short' }) : '';
+  };
   const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
 
   return (
@@ -76,6 +81,7 @@ export function KokoPayDevicesCard() {
               </div>
               <span className="text-[#555555]">
                 {d.userName} - آخر اتصال: {seen(d)}
+                {lastReceipt(d) && ` - آخر تحويل: ${lastReceipt(d)}`}
               </span>
               {d.revoked ? (
                 <StatusPill ok={false} okText="" badText="موقوف" />
@@ -92,6 +98,13 @@ export function KokoPayDevicesCard() {
                     </button>
                   )}
                 </div>
+              )}
+              {deviceProblems(d).length > 0 && (
+                <ul className="basis-full space-y-0.5 text-[11px] text-amber-700">
+                  {deviceProblems(d).map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
               )}
             </div>
           ))}

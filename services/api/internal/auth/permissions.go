@@ -95,6 +95,9 @@ var rules = []rule{
 	openRule("PUT", "/import-templates"),
 	openRule("GET", "/pay-devices"),
 	openRule("POST", "/pay-devices"),
+	// The phone's own setup, health and receipts (device key only, checked in paydevices/me.go).
+	openRule("GET", "/pay-devices/me/(setup|receipts)"),
+	openRule("PUT", "/pay-devices/me/(setup|health)"),
 	openRule("GET", "/manager-auth(/.*)?"),
 	openRule("POST", "/manager-auth(/.*)?"),
 	openRule("DELETE", "/manager-auth(/.*)?"),
