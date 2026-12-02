@@ -8,8 +8,28 @@ import (
 	"koko/services/api/internal/mail"
 )
 
-// codeSubject is the subject of the sign-up code email.
-const codeSubject = "كود التأكيد في CoCo Orders"
+// codePurpose says what a code email is for (owner, 2026-12-03: every email says plainly what it
+// is about): its subject, heading, the line that explains it and the line for someone who did not ask.
+type codePurpose struct {
+	Subject, Title, Lead, Ignore string
+}
+
+var (
+	// purposeSignup: the code that confirms a new account (signup.go).
+	purposeSignup = codePurpose{
+		Subject: "كود تأكيد إنشاء حساب جديد في CoCo Orders",
+		Title:   "تأكيد إنشاء حساب جديد",
+		Lead:    "هذا الكود لتأكيد إنشاء حساب جديد في CoCo Orders بهذا البريد الإلكتروني. اكتبه في صفحة إنشاء الحساب المفتوحة.",
+		Ignore:  "إذا لم يُطلب إنشاء حساب بهذا البريد، يمكن تجاهل هذه الرسالة، ولن يُنشأ أي حساب.",
+	}
+	// purposeReset: the code that lets the account owner set a new password (reset.go).
+	purposeReset = codePurpose{
+		Subject: "كود إعادة تعيين كلمة السر في CoCo Orders",
+		Title:   "إعادة تعيين كلمة السر",
+		Lead:    "هذا الكود لإعادة تعيين كلمة السر لحسابك في CoCo Orders. اكتبه في صفحة استعادة كلمة السر المفتوحة.",
+		Ignore:  "إذا لم يُطلب تغيير كلمة السر، يمكن تجاهل هذه الرسالة، وتبقى كلمة السر كما هي.",
+	}
+)
 
 // codeEmailHTML: a white card that dark mode never changes, the wordmark, the code in a dashed
 // box, how long it lasts, and a note to ignore the email when it was not asked for. The layout
@@ -52,8 +72,8 @@ body, table, td, p, h1, div, span { font-family: 'Thmanyah Sans', Tahoma, Arial,
         </tr>
         <tr>
           <td align="center" dir="rtl" style="padding:8px 24px 0; text-align:center;">
-            <h1 class="ink" style="margin:0; font-size:22px; font-weight:900; color:#17212F;">كود التأكيد</h1>
-            <p class="muted" style="margin:8px 0 0; font-size:15px; color:#526174;">اكتب الكود التالي في الصفحة المفتوحة.</p>
+            <h1 class="ink" style="margin:0; font-size:22px; font-weight:900; color:#17212F;">{{.Title}}</h1>
+            <p class="muted" style="margin:8px 0 0; font-size:15px; color:#526174;">{{.Lead}}</p>
           </td>
         </tr>
         <tr>
@@ -69,7 +89,7 @@ body, table, td, p, h1, div, span { font-family: 'Thmanyah Sans', Tahoma, Arial,
         </tr>
         <tr>
           <td align="center" dir="rtl" style="padding:16px 24px 28px; text-align:center; border-top:1px dashed #C5CED9;">
-            <p class="muted" style="margin:0; font-size:13px; color:#68778A;">إذا لم يُطلب هذا الكود، يمكن تجاهل هذه الرسالة.</p>
+            <p class="muted" style="margin:0; font-size:13px; color:#68778A;">{{.Ignore}}</p>
           </td>
         </tr>
       </table>
@@ -80,16 +100,17 @@ body, table, td, p, h1, div, span { font-family: 'Thmanyah Sans', Tahoma, Arial,
 </body>
 </html>`))
 
-// codeEmail builds the sign-up code email; assets is the public site that serves the font files.
-func codeEmail(to, code string, minutes int, assets string) (mail.Message, error) {
+// codeEmail builds a code email for its purpose; assets is the public site address.
+func codeEmail(purpose codePurpose, to, code string, minutes int, assets string) (mail.Message, error) {
 	var html bytes.Buffer
 	data := struct {
-		Subject, Code, Assets string
-		Minutes               int
-	}{codeSubject, code, assets, minutes}
+		codePurpose
+		Code, Assets string
+		Minutes      int
+	}{purpose, code, assets, minutes}
 	if err := codeEmailHTML.Execute(&html, data); err != nil {
 		return mail.Message{}, err
 	}
-	text := fmt.Sprintf("كود التأكيد في CoCo Orders\n\n%s\n\nالكود صالح لمدة %d دقائق.\nيُمنع مشاركة الكود مع أي شخص، ولن يطلبه فريق CoCo Orders أبدًا.\nإذا لم يُطلب هذا الكود، يمكن تجاهل هذه الرسالة.\n", code, minutes)
-	return mail.Message{To: to, Subject: codeSubject, HTML: html.String(), Text: text}, nil
+	text := fmt.Sprintf("%s\n\n%s\n\n%s\n\nالكود صالح لمدة %d دقائق.\nيُمنع مشاركة الكود مع أي شخص، ولن يطلبه فريق CoCo Orders أبدًا.\n%s\n", purpose.Title, purpose.Lead, code, minutes, purpose.Ignore)
+	return mail.Message{To: to, Subject: purpose.Subject, HTML: html.String(), Text: text}, nil
 }

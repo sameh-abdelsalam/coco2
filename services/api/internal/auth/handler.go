@@ -127,6 +127,11 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "انتهت جلسة الدخول، يرجى تسجيل الدخول مجددًا.", nil)
 		return
 	}
+	// A sign-in older than the last password change gets no new token.
+	if staleSession(r.Context(), h.store, c, tid) {
+		httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
+		return
+	}
 	token, err := SignJWT(h.secret, Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role, Name: u.Name}, h.jwtTTL, time.Now())
 	if err != nil {
 		httpx.Internal(w)
@@ -149,7 +154,12 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "الحساب غير موجود.", nil)
 		return
 	}
-	// A stopped member is signed out at once, as on every admin route (audit A9).
+	// A stopped member is signed out at once, as on every admin route (audit A9), and so is a
+	// sign-in older than the last password change.
+	if staleSession(r.Context(), h.store, c, tid) {
+		httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
+		return
+	}
 	if !u.Active {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "تم إيقاف حسابك في هذا المتجر.", nil)
 		return

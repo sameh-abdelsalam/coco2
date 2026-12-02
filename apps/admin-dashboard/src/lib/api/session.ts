@@ -67,10 +67,10 @@ setUnauthorizedHandler(signOut);
  * The user's own sign-out: the API clears the session cookie first, then the dashboard opens fresh
  * on its home page with the sign-in screen.
  */
-export async function logOut() {
+export async function logOut(notice = 'تم تسجيل الخروج') {
   tokenStore.set(null);
   await api('POST', '/auth/logout').catch(() => undefined);
-  openFreshHome('تم تسجيل الخروج');
+  openFreshHome(notice);
 }
 
 /**

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -211,6 +212,23 @@ func isUniqueViolation(err error) bool {
 
 func NormalizeSlug(s string) string {
 	return strings.ToLower(strings.TrimSpace(s))
+}
+
+// SignedInBefore reports whether a sign-in token issued at iat (Unix seconds) predates the user's last
+// password change, so it must no longer be accepted (RequirePermissions, Refresh).
+func (s *PGStore) SignedInBefore(ctx context.Context, tid, uid uuid.UUID, iat int64) (bool, error) {
+	var changed *time.Time
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT password_changed_at FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&changed)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil || changed == nil {
+		return false, err
+	}
+	// Tokens carry whole seconds: one issued in the same second as the change is the new sign-in.
+	return iat < changed.Unix(), nil
 }
 
 // PermissionsOf reads a team member's permissions (RequirePermissions).

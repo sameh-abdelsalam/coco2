@@ -4,6 +4,7 @@ import { Collapse } from '@/components/ui/collapse';
 import { Field, FormActions, inputCls, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { changeEmail, changePassword, resetWithCode, sendResetCode } from '@/lib/api/profile-api';
+import { logOut } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
 import { cn } from 'cn';
 
@@ -76,7 +77,9 @@ export const AccountChangeCards: React.FC<{ email: string; onEmailChanged: (emai
           else await changePassword(f.currentPassword, f.newPassword);
           setF((d) => ({ ...d, currentPassword: '', newPassword: '', confirm: '', code: '' }));
           setByCode(false);
-          notify.success('تم تغيير كلمة المرور');
+          // A new password ends every session, this one too (owner, 2026-12-03): sign in again with it.
+          await logOut('تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.');
+          return;
         } catch (err) {
           const fields = err instanceof ApiError ? err.fields : {};
           Object.assign(failed, { currentPassword: fields.currentPassword, newPassword: fields.newPassword ?? fields.password, code: fields.code });

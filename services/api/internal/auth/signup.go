@@ -229,7 +229,7 @@ func (h *Handler) SignupStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	msg, err := codeEmail(req.Email, code, int(codeTTL.Minutes()), h.assetsURL)
+	msg, err := codeEmail(purposeSignup, req.Email, code, int(codeTTL.Minutes()), h.assetsURL)
 	if err == nil {
 		err = h.sender.Send(ctx, msg)
 	}
