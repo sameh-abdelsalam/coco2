@@ -201,12 +201,15 @@ read each file once, deeply, and keep what was learned:
 - [ ] S02 CI (manager edits `.github/workflows/ci.yml`): a `govulncheck` step for both Go modules, an
       `npm audit --omit=dev --audit-level=high` step per frontend, the Prettier check after E00, and
       action versions that run on Node 24.
-- [ ] S03 Server hardening, **prepared in the repo, applied only with the owner's yes**: nginx security
-      headers (HSTS, nosniff, frame-ancestors, Permissions-Policy, a CSP tested on the dashboard, store
-      and intro site) and `limit_req` on sign-in, sign-up, password and public store endpoints, as files
-      under `deploy/`; SSH: read `sshd -T`, remove the extra `PermitRootLogin` line; a reboot window for
-      the 14 waiting updates; the off-server backup moved to Cloudflare R2 (or the Google OAuth app
-      published); an external uptime check. Every applied change keeps a copy of the old file.
+- [ ] S03 Server hardening (the owner gave the access and said "ظبط", 2026-12-02; all data is test
+      data, so NO backup is taken before a change, but a failing check still rolls the change back).
+      HSTS, nosniff, X-Frame-Options and the nginx rate limit already exist (the first audit was wrong).
+      To do: a tested `Permissions-Policy` and CSP in `koko-headers.conf` (check the dashboard, store
+      and intro site still load; keep the file in `deploy/`); SSH: read `sshd -T`, remove the extra
+      `PermitRootLogin` line, keep a second session open while testing; the 14 waiting updates
+      (security updates without reboot first; a kernel reboot only in a quiet moment, checked after);
+      the off-server backup moved to Cloudflare R2 (or the Google OAuth app published); an external
+      uptime check. Done 2026-12-02: all old backups and `.bak` config copies deleted by the owner's order.
 
 ## Findings (real bugs found, with root cause)
 
