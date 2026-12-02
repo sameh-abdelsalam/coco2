@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CarrierShipButtons } from './CarrierShipButtons';
 import { cn } from 'cn';
-import { Chips, Field, FieldError, inputCls } from '@/components/common/form';
+import { Chips, Field, FieldError, decimalDigits, inputCls } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
 import { AccordionFields, StatusChanger } from '@/components/data-table';
 import { formatMoney } from '@/lib/money';
@@ -155,7 +155,7 @@ export function DeliverForm({ order, errors, runRef }: ActionFormProps) {
       {!full && (
         <>
           <Field label="المبلغ الذي حصّله" error={errors.amount}>
-            <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={inputCls} />
+            <input value={amount} onChange={(e) => setAmount(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
           </Field>
           <ReasonField label="السبب" options={['خصم اتفقت عليه مع العميل', 'قطعة ناقصة', 'العميل أخذ جزءًا من الطلب']} value={reason} onChange={setReason} error={errors.reason} />
         </>
@@ -194,12 +194,17 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
   const [note, setNote] = useState('');
   const goods = piecesCost(order.items ?? []);
   const loss = goods + (Number(shipping) || 0);
+  // Set once the loss is saved, so a retry after a failed resend only resends (the server refuses a second loss).
+  const lostSaved = useRef<{ resend: boolean } | null>(null);
   runRef.current = async (actor) => {
-    const amount = Number(carrierAmount) || 0;
-    if (bearer === 'split' && !(amount > 0 && amount < loss)) return { carrierAmount: `اكتب مبلغًا بين صفر و${formatMoney(loss)}.` };
-    const error = await engine.markLost(order.id, { kind, bearer, carrierAmount: amount, shippingCost: Number(shipping) || 0, resolution: paid > 0 ? resolution : undefined, note }, actor);
-    if (!error && paid > 0 && resolution === 'resend') return engine.resendLostOrder(order.id);
-    return error;
+    if (!lostSaved.current) {
+      const amount = Number(carrierAmount) || 0;
+      if (bearer === 'split' && !(amount > 0 && amount < loss)) return { carrierAmount: `اكتب مبلغًا بين صفر و${formatMoney(loss)}.` };
+      const error = await engine.markLost(order.id, { kind, bearer, carrierAmount: amount, shippingCost: Number(shipping) || 0, resolution: paid > 0 ? resolution : undefined, note }, actor);
+      if (error) return error;
+      lostSaved.current = { resend: paid > 0 && resolution === 'resend' };
+    }
+    return lostSaved.current.resend ? engine.resendLostOrder(order.id) : undefined;
   };
   return (
     <div className="space-y-3 text-xs">
@@ -209,7 +214,7 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
           <div className={cn(inputCls, 'bg-[#EAF7F0]')}>{formatMoney(goods)}</div>
         </Field>
         <Field label="مصاريف الشحن المدفوعة">
-          <input value={shipping} onChange={(e) => setShipping(e.target.value.replace(/[^d.]/g, ''))} inputMode="decimal" className={inputCls} />
+          <input value={shipping} onChange={(e) => setShipping(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
         </Field>
       </div>
       <Chips
@@ -224,7 +229,7 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
       />
       {bearer === 'split' && (
         <Field label="ما تدفعه شركة الشحن" error={errors.carrierAmount} className="max-w-xs">
-          <input value={carrierAmount} onChange={(e) => setCarrierAmount(e.target.value.replace(/[^d.]/g, ''))} inputMode="decimal" className={inputCls} />
+          <input value={carrierAmount} onChange={(e) => setCarrierAmount(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
         </Field>
       )}
       {paid > 0 && (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { usePresence } from '@/hooks/use-presence';
@@ -27,21 +27,28 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
   const ready = orders.filter((o) => !checkAction(o, 'ship'));
   const toCollect = ready.reduce((s, o) => s + moneySummary(o).dueOnDelivery, 0);
 
+  const [busy, setBusy] = useState(false);
+  // A ref, not the state: a quick second click runs before the disabled button re-renders.
+  const running = useRef(false);
+
   const save = async () => {
+    if (running.current) return;
     const picked = options.find((o) => o.id === carrier);
     if (!picked) return setError('اختر شركة الشحن أو المندوب.');
+    running.current = true;
+    setBusy(true);
     const actor = currentActor();
     const result: ActionResult = { title: `تسليم الطلبات إلى ${picked.label}`, succeeded: [], failed: [] };
     // Each order goes through the engine on its own, so the rules, the collections line and the log stay right.
+    // An order the server does not offer shipping for (or blocks) is skipped with its reason, never sent.
     for (const o of orders) {
-      if (o.deliveryStatus !== 'processing') {
-        result.failed.push({ id: o.id, label: o.orderNumber, reason: `الطلب «${o.deliveryStatusLabel}»، والشحن يكون للطلبات «قيد التجهيز».` });
-        continue;
-      }
-      const reason = await handToCourier(o.id, { carrier: picked.id, carrierLabel: picked.label, trackingNumber: '' }, actor);
+      const skip = o.deliveryStatus !== 'processing' ? `الطلب «${o.deliveryStatusLabel}»، والشحن يكون للطلبات «قيد التجهيز».` : checkAction(o, 'ship');
+      const reason = skip ?? (await handToCourier(o.id, { carrier: picked.id, carrierLabel: picked.label, trackingNumber: '' }, actor));
       if (reason) result.failed.push({ id: o.id, label: o.orderNumber, reason });
       else result.succeeded.push({ id: o.id, label: o.orderNumber });
     }
+    running.current = false;
+    setBusy(false);
     onDone(result);
   };
 
@@ -72,7 +79,7 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
           إلغاء
         </button>
-        <button type="button" onClick={save} disabled={closing || ready.length === 0} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50">
+        <button type="button" onClick={save} disabled={closing || busy || ready.length === 0} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50">
           تسليم {ready.length} طلب
         </button>
       </footer>
