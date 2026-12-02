@@ -95,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 18),
           const BrandName(size: 26),
           const SizedBox(height: 6),
-          const KText('تطبيق تأكيد التحويلات التابع لمنصة كوكو أوردرز', textAlign: TextAlign.center, style: TextStyle(color: KokoColors.text2, fontSize: 15)),
+          const KText('تطبيق تأكيد التحويلات التابع لمنصة CoCo Orders', textAlign: TextAlign.center, style: TextStyle(color: KokoColors.text2, fontSize: 15)),
           const SizedBox(height: 32),
           // Straight on the page background, without a card around it (owner, 2026-11-26).
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

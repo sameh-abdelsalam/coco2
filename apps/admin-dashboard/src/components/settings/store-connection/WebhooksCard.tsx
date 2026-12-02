@@ -107,7 +107,7 @@ export function WebhooksCard() {
   return (
     <SettingsCard
       title="إشعارات لأنظمتك (Webhooks)"
-      hint="يرسل كوكو طلب POST موقّعًا إلى عنوانك عند كل حدث تختاره، فيعرف متجرك أو نظامك بالطلبات والمخزون فورًا. يُعاد الإرسال تلقائيًا إذا لم يرد خادمك."
+      hint="يرسل CoCo Orders طلب POST موقّعًا إلى عنوانك عند كل حدث تختاره، فيعرف متجرك أو نظامك بالطلبات والمخزون فورًا. يُعاد الإرسال تلقائيًا إذا لم يرد خادمك."
     >
       {list === null ? (
         <div className="flex justify-center py-4"><DotsSpinner /></div>
@@ -179,7 +179,7 @@ export function WebhooksCard() {
         open={deleting !== null}
         destructive
         title="حذف العنوان"
-        description={`لن يُرسل كوكو أي إشعار بعد الآن إلى ${deleting?.url ?? ''}.`}
+        description={`لن يُرسل CoCo Orders أي إشعار بعد الآن إلى ${deleting?.url ?? ''}.`}
         confirmLabel="حذف"
         doneMessage="تم حذف العنوان"
         onConfirm={() => {

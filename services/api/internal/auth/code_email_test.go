@@ -28,6 +28,12 @@ func TestCodeEmailFontAndTone(t *testing.T) {
 			t.Fatal("digits in the email must be English")
 		}
 	}
+	if !strings.Contains(m.Subject, "CoCo Orders") || !strings.Contains(m.HTML, ">CoCo</span>") || !strings.Contains(m.Text, "CoCo Orders") {
+		t.Fatal("the platform name is always written CoCo Orders")
+	}
+	if strings.Contains(m.HTML+m.Text+m.Subject, "كوكو") {
+		t.Fatal("the Arabic spelling of the platform name must not appear")
+	}
 	if !strings.Contains(m.Text, "123456") || !strings.Contains(m.Text, "10 دقائق") {
 		t.Fatalf("the text part must carry the code and its time: %q", m.Text)
 	}

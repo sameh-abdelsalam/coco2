@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 
-/// The platform name as on the dashboard's sign-in page: «كوكو» in brand green and «أوردرز» in the
-/// text color, with a double tatweel (lighter than the dashboard's data-tatweel="3").
+/// The platform name as on the dashboard's sign-in page: «CoCo» in brand green and «Orders» in the
+/// text color.
 class BrandName extends StatelessWidget {
   const BrandName({super.key, this.size = 22});
   final double size;
@@ -13,9 +12,9 @@ class BrandName extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text.rich(
         TextSpan(style: TextStyle(fontSize: size, fontWeight: FontWeight.w400), children: [
-          TextSpan(text: tatweel('كوكو', 2), style: const TextStyle(color: KokoColors.brand)),
+          TextSpan(text: 'CoCo', style: const TextStyle(color: KokoColors.brand)),
           const TextSpan(text: ' '),
-          TextSpan(text: tatweel('أوردرز', 2), style: const TextStyle(color: KokoColors.text)),
+          TextSpan(text: 'Orders', style: const TextStyle(color: KokoColors.text)),
         ]),
         textAlign: TextAlign.center,
       );

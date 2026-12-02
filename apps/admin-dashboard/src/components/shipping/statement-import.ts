@@ -28,7 +28,7 @@ function read(records: Record<string, string>[]): ImportRow<CarrierStatementLine
 /** The import window's spec for one company's statement. */
 export const statementImportSpec = (carrier: string, name: string): ImportSpec<CarrierStatementLine> => ({
   title: `استيراد كشف تحصيل ${name}`,
-  hint: 'ارفع كشف الشركة كما هو. يتعرف كوكو على عمود رقم الشحنة والمبلغ المحصل، وإن لم يعرف عمودًا يسألك عنه مرة واحدة ويحفظ اختيارك لهذه الشركة. بعدها تُطابق كل شحنة ويُسجَّل المبلغ في حساب الطلب.',
+  hint: 'ارفع كشف الشركة كما هو. يتعرف CoCo Orders على عمود رقم الشحنة والمبلغ المحصل، وإن لم يعرف عمودًا يسألك عنه مرة واحدة ويحفظ اختيارك لهذه الشركة. بعدها تُطابق كل شحنة ويُسجَّل المبلغ في حساب الطلب.',
   headers: [H.tracking, H.amount, H.fees, H.ref],
   example: [['AWB123456', '1250', '45', 'دفعة 12']],
   templateName: `statement-${carrier}`,

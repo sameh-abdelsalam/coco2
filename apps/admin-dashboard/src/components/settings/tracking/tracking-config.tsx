@@ -14,7 +14,7 @@ const SOURCE_LABELS: Record<string, string> = { meta: 'ميتا', tiktok: 'تي�
 export const sourceLabel = (source: string) => SOURCE_LABELS[source] ?? source;
 
 /** Name of the platform sending server-side events, shown in hints. */
-export const PLATFORM_NAME = 'كوكو أوردرز';
+export const PLATFORM_NAME = 'CoCo Orders';
 
 export interface PlatformDef {
   key: AdPlatform;

@@ -9,7 +9,7 @@ import (
 )
 
 // codeSubject is the subject of the sign-up code email.
-const codeSubject = "كود التأكيد في كوكو أوردرز"
+const codeSubject = "كود التأكيد في CoCo Orders"
 
 // codeEmailHTML: a white card that dark mode never changes, the wordmark, the code in a dashed
 // box, how long it lasts, and a note to ignore the email when it was not asked for. The layout
@@ -49,7 +49,7 @@ body, table, td, p, h1, div, span { font-family: 'Thmanyah Serif Text', Georgia,
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" bgcolor="#FFFFFF" style="max-width:480px; background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF); border:1px solid #C5CED9; border-radius:5px;">
         <tr>
           <td align="center" dir="rtl" style="padding:28px 24px 8px; text-align:center;">
-            <p style="margin:0; font-size:30px; font-weight:500;"><span class="brand" style="color:#00A844;">كوكو</span> <span class="ink" style="color:#17212F;">أوردرز</span></p>
+            <p style="margin:0; font-size:30px; font-weight:500;"><span dir="ltr"><span class="brand" style="color:#00A844;">CoCo</span> <span class="ink" style="color:#17212F;">Orders</span></span></p>
           </td>
         </tr>
         <tr>
@@ -66,7 +66,7 @@ body, table, td, p, h1, div, span { font-family: 'Thmanyah Serif Text', Georgia,
         <tr>
           <td align="center" dir="rtl" style="padding:0 24px 8px; text-align:center;">
             <p class="ink" style="margin:0; font-size:15px; color:#17212F;">الكود صالح لمدة {{.Minutes}} دقائق.</p>
-            <p class="ink" style="margin:6px 0 0; font-size:15px; color:#17212F;">يُمنع مشاركة الكود مع أي شخص، ولن يطلبه فريق كوكو أوردرز أبدًا.</p>
+            <p class="ink" style="margin:6px 0 0; font-size:15px; color:#17212F;">يُمنع مشاركة الكود مع أي شخص، ولن يطلبه فريق CoCo Orders أبدًا.</p>
           </td>
         </tr>
         <tr>
@@ -75,7 +75,7 @@ body, table, td, p, h1, div, span { font-family: 'Thmanyah Serif Text', Georgia,
           </td>
         </tr>
       </table>
-      <p dir="rtl" style="margin:16px 0 0; font-size:12px; color:#68778A; text-align:center;">كوكو أوردرز · متجرك أونلاين في دقيقة</p>
+      <p dir="rtl" style="margin:16px 0 0; font-size:12px; color:#68778A; text-align:center;">CoCo Orders · متجرك أونلاين في دقيقة</p>
     </td>
   </tr>
 </table>
@@ -92,6 +92,6 @@ func codeEmail(to, code string, minutes int, assets string) (mail.Message, error
 	if err := codeEmailHTML.Execute(&html, data); err != nil {
 		return mail.Message{}, err
 	}
-	text := fmt.Sprintf("كود التأكيد في كوكو أوردرز\n\n%s\n\nالكود صالح لمدة %d دقائق.\nيُمنع مشاركة الكود مع أي شخص، ولن يطلبه فريق كوكو أوردرز أبدًا.\nإذا لم يُطلب هذا الكود، يمكن تجاهل هذه الرسالة.\n", code, minutes)
+	text := fmt.Sprintf("كود التأكيد في CoCo Orders\n\n%s\n\nالكود صالح لمدة %d دقائق.\nيُمنع مشاركة الكود مع أي شخص، ولن يطلبه فريق CoCo Orders أبدًا.\nإذا لم يُطلب هذا الكود، يمكن تجاهل هذه الرسالة.\n", code, minutes)
 	return mail.Message{To: to, Subject: codeSubject, HTML: html.String(), Text: text}, nil
 }
