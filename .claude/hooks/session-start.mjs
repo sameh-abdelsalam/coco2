@@ -34,7 +34,23 @@ const lines = [
 if (source === 'compact') {
   lines.push('- This session was just compacted: update your lane in NOW.md now so nothing is lost.');
 }
-lines.push('', now);
+// The real state from git (worktrees, uncommitted and unpushed work, each plan's next unit, open
+// pull requests), so a lane that a cut session never updated still shows what is really there.
+let status = '';
+const tool = [process.cwd(), root].map((d) => join(d, 'tools', 'handoff-status.mjs')).find((p) => existsSync(p));
+if (tool) {
+  try {
+    status = execSync(`node "${tool}"`, { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    status = '(handoff status could not be read; run: node tools/handoff-status.mjs)';
+  }
+}
+lines.push(
+  '- If the lane and the HANDOFF STATUS disagree, the status is the truth: fix the lane first.',
+  '',
+  status,
+  now,
+);
 
 process.stdout.write(
   JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } }),

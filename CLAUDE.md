@@ -9,6 +9,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 
 - Reply to the owner in simple Egyptian colloquial Arabic, explained without technical words (owner, 2026-11-30). Code, file names and identifiers stay as they are.
 - The baton (owner, 2026-11-30; several accounts take turns): `D:/koko/NOW.md` (outside git, shown by the SessionStart hook) says who works on what and the exact next step. Continue from it, never review the whole project again. Every task has a lane there; update your lane after every finished step (a Stop hook asks when work is newer than it). Template and rules: `docs/NOW_TEMPLATE.md`.
+- Handoff truth: `node tools/handoff-status.mjs` (shown at every session start) reads the real state from git (worktrees, uncommitted and unpushed work, each plan's next unit, open pull requests); where it and `NOW.md` differ, it wins and the lane is fixed first. Record as you go: plan unit ticked, Progress log line, lane updated after every step.
 - The whole project in one page: `PROJECT_MAP.md` (update it when a part changes shape). Read only the files your step needs; inspect code before changing it. Bugs: root cause first. Features: agree the design with the owner first. Evidence before saying done.
 - No screenshots to verify UI. Verify with `npx tsc --noEmit -p tsconfig.app.json` in `apps/admin-dashboard` (`npm run build` for larger changes); never claim something works without running it.
 - Every test, typecheck and build runs through `bash tools/test-quiet.sh <dir> <command>` (only failures and one `DONE exit=...` line). Run the changed package's tests while working, the full suite once before a pull request; long runs in the background, never poll, never paste long logs.
@@ -29,6 +30,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - No project skills (owner, 2026-11-30: deleted; this file, `NOW.md` and `PROJECT_MAP.md` are the base). Other AI tools follow this file through `AGENTS.md`.
 - The only task list is `docs/07_CURRENT_STATE.md` (Next steps, Planned work).
 - Token budget: the plugins `superpowers`, `openseo`, `geo-optimizer` stay disabled for this project; add no general plugin without asking. Keep this file short: details go to `docs/16`.
+- Formatting is automatic (`.claude/hooks/auto-format.mjs`: gofmt, the app's Prettier once installed); every pull request gets a `/code-review` run, real findings fixed, before it is merged.
 - Code search when `PROJECT_MAP.md` is not enough: `python tools/graphify.py query "<question>"` (never a user-level graphify), then read only the files it names; it refreshes itself after each turn.
 
 ## 2. Language and copy
