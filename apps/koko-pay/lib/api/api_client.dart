@@ -6,6 +6,9 @@ import 'package:http/http.dart' as http;
 /// `--dart-define=KOKO_API=http://10.0.2.2:8080/api/v1` for a local API on the Android emulator.
 const apiBase = String.fromEnvironment('KOKO_API', defaultValue: 'https://dashboard.cocoorders.com/api/v1');
 
+/// This app's version, sent with the phone's report (keep it equal to pubspec.yaml).
+const appVersion = '0.1.0';
+
 /// An error the API answered with ({error, code, fields}); [message] is already Arabic.
 class ApiError implements Exception {
   ApiError(this.message, {this.code = '', this.fields = const {}});
@@ -24,6 +27,9 @@ class ApiClient {
 
   Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) =>
       _send(() => _http.post(Uri.parse('$apiBase$path'), headers: _headers(), body: jsonEncode(body)));
+
+  Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) =>
+      _send(() => _http.put(Uri.parse('$apiBase$path'), headers: _headers(), body: jsonEncode(body)));
 
   Future<Map<String, dynamic>> get(String path) => _send(() => _http.get(Uri.parse('$apiBase$path'), headers: _headers()));
 

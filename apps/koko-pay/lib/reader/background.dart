@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../api/api_client.dart';
 import '../setup/setup_store.dart';
@@ -115,13 +116,8 @@ class Reader {
     final auth = await const FlutterSecureStorage().read(key: 'koko_auth');
     if (auth == null) return;
     final api = ApiClient()..authorization = auth;
-    // Checking in once a minute marks the phone as connected on the dashboard (last seen).
-    try {
-      await api.get('/auth/me');
-    } on ApiError {
-      // offline or refused: nothing to send now either
-    }
-    for (var i = 0; i < log.receipts.length; i++) {
+    var online = true;
+    for (var i = 0; i < log.receipts.length && online; i++) {
       final r = log.receipts[i];
       if (r.state != ReceiptState.waiting) continue;
       try {
@@ -139,11 +135,65 @@ class Reader {
           state: orderId == null ? ReceiptState.sent : ReceiptState.matched,
           orderId: orderId,
           number: data?['number'] as String?,
+          transferId: data?['id'] as String?,
         );
       } on ApiError catch (e) {
-        if (e.code == 'network') return; // no internet: everything left waits
+        if (e.code == 'network') online = false; // no internet: everything left waits
         if (e.code == 'validation_failed' || e.code == 'bad_request') log.receipts[i] = r.copyWith(state: ReceiptState.failed);
       }
+    }
+    if (!online) return;
+    await _follow(api, log);
+    await _report(api, log);
+  }
+
+  /// Receipts sent without a matching order may be matched later (the customer enters the number,
+  /// or the merchant matches it on the dashboard): their state is asked again, the last 7 days only.
+  Future<void> _follow(ApiClient api, ReceiptLog log) async {
+    final since = DateTime.now().subtract(const Duration(days: 7));
+    final open = log.receipts.where((r) => r.state == ReceiptState.sent && r.transferId.isNotEmpty && r.receivedAt.isAfter(since)).map((r) => r.transferId).take(200).toList();
+    if (open.isEmpty) return;
+    try {
+      final res = await api.get('/admin/pay-devices/me/receipts?ids=${open.join(',')}');
+      for (final raw in (res['data'] as List? ?? const [])) {
+        final m = raw as Map;
+        final orderId = m['orderId'] as String?;
+        if (orderId == null) continue;
+        final i = log.receipts.indexWhere((r) => r.transferId == m['id']);
+        if (i >= 0) log.receipts[i] = log.receipts[i].copyWith(state: ReceiptState.matched, orderId: orderId, orderNumber: '${m['orderNumber'] ?? ''}');
+      }
+    } on ApiError {
+      // asked again next minute
+    }
+  }
+
+  /// Tells the dashboard how this phone is doing, once a minute (it also marks the phone as seen).
+  Future<void> _report(ApiClient api, ReceiptLog log) async {
+    final perms = <String, bool>{};
+    try {
+      perms['sms'] = await Permission.sms.isGranted;
+      perms['phone'] = await Permission.phone.isGranted;
+      perms['notifications'] = await Permission.notification.isGranted;
+      perms['battery'] = await Permission.ignoreBatteryOptimizations.isGranted;
+    } catch (_) {
+      // permissions cannot be read from here: sent without them
+    }
+    DateTime? last;
+    for (final r in log.receipts) {
+      if (last == null || r.receivedAt.isAfter(last)) last = r.receivedAt;
+    }
+    try {
+      await api.put('/admin/pay-devices/me/health', {
+        'permissions': perms,
+        'serviceRunning': true,
+        'waiting': log.receipts.where((r) => r.state == ReceiptState.waiting).length,
+        'unread': log.unread.length,
+        'failed': log.receipts.where((r) => r.state == ReceiptState.failed).length,
+        'lastReceiptAt': last?.toUtc().toIso8601String(),
+        'appVersion': appVersion,
+      });
+    } on ApiError {
+      // offline: reported next minute
     }
   }
 

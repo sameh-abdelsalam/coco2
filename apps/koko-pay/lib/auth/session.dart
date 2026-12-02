@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -70,6 +71,8 @@ class Session extends ChangeNotifier {
         }
         if (merchant != null) {
           await _upgradeToDeviceKey();
+          setup.api = api;
+          unawaited(setup.syncWithServer());
           _startService();
         }
       }
@@ -121,6 +124,8 @@ class Session extends ChangeNotifier {
     merchant = _pending;
     freshSignIn = true;
     _pending = null;
+    setup.api = api;
+    unawaited(setup.syncWithServer());
     _startService();
     notifyListeners();
   }
@@ -142,6 +147,7 @@ class Session extends ChangeNotifier {
   void _startService() => _ch.invokeMethod<void>('startService').catchError((_) {});
 
   Future<void> _clear() async {
+    setup.api = null;
     await ReceiptLog.clear();
     _ch.invokeMethod<void>('stopService').catchError((_) {});
     await setup.clear();

@@ -1,0 +1,4 @@
+ALTER TABLE pay_devices DROP COLUMN IF EXISTS setup_at;
+ALTER TABLE pay_devices DROP COLUMN IF EXISTS health_at;
+ALTER TABLE pay_devices DROP COLUMN IF EXISTS health;
+ALTER TABLE pay_devices DROP COLUMN IF EXISTS setup;

@@ -2,6 +2,7 @@ package paydevices
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -48,5 +49,56 @@ func TestDeviceKeyLifecycle(t *testing.T) {
 	}
 	if _, err := s.VerifyDevice(ctx, key); !errors.Is(err, auth.ErrDeviceRevoked) {
 		t.Fatalf("revoked key passed: %v", err)
+	}
+}
+
+// A phone saves its setup and health; a second phone of the store starts from the first one's
+// setup without its SIMs; the list carries the health; receipts answer only known transfers.
+func TestDeviceSetupHealthReceipts(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "store-"+suffix, "المالك", "owner-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	first, _, err := s.Register(ctx, u.TenantID, u.ID, "first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, _, err := s.Register(ctx, u.TenantID, u.ID, "second")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, from, err := s.loadSetup(ctx, u.TenantID, first.ID); err != nil || from != "" || len(got.Senders) != 0 {
+		t.Fatalf("empty setup: %+v %q %v", got, from, err)
+	}
+	in := Setup{Sims: []json.RawMessage{json.RawMessage(`{"slot":0}`)}, Senders: []string{"VF-Cash"}, Templates: []json.RawMessage{json.RawMessage(`{"id":"t1"}`)}}
+	if err := s.saveSetup(ctx, u.TenantID, first.ID, in); err != nil {
+		t.Fatal(err)
+	}
+	if got, from, err := s.loadSetup(ctx, u.TenantID, first.ID); err != nil || from != "phone" || len(got.Sims) != 1 || got.Senders[0] != "VF-Cash" {
+		t.Fatalf("own setup: %+v %q %v", got, from, err)
+	}
+	if got, from, err := s.loadSetup(ctx, u.TenantID, second.ID); err != nil || from != "store" || len(got.Sims) != 0 || len(got.Templates) != 1 {
+		t.Fatalf("store setup: %+v %q %v", got, from, err)
+	}
+	if err := s.saveHealth(ctx, u.TenantID, first.ID, Health{Permissions: map[string]bool{"sms": true}, Waiting: 2, AppVersion: "1.0.0"}); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.List(ctx, u.TenantID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range list {
+		var h Health
+		_ = json.Unmarshal(d.Health, &h)
+		if d.ID == first.ID && (d.HealthAt == nil || d.SetupAt == nil || h.Waiting != 2 || !h.Permissions["sms"]) {
+			t.Fatalf("list health: %+v", d)
+		}
+	}
+	if got, err := s.receipts(ctx, u.TenantID, []string{uuid.NewString()}); err != nil || len(got) != 0 {
+		t.Fatalf("unknown receipts: %+v %v", got, err)
 	}
 }

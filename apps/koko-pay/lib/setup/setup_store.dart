@@ -33,8 +33,61 @@ Future<List<WalletNumber>> fetchWalletNumbers(ApiClient api) async {
   return out;
 }
 
-/// The chosen wallet SIM and SMS senders, kept on this phone (the API keeps them from phase P3).
+/// The chosen wallet SIMs, SMS senders and receipt templates. Kept on this phone and on the server
+/// (owner, 2026-12-03), so a reinstalled or second phone of the store starts from them.
 class SetupStore extends ChangeNotifier {
+  /// Set by the session once signed in with a phone key; every change is then saved on the server.
+  ApiClient? api;
+
+  bool get isEmpty => sims.isEmpty && senders.isEmpty && templates.isEmpty;
+
+  Map<String, Object> toJson() => {
+        'sims': sims.map((s) => s.toJson()).toList(),
+        'senders': senders,
+        'templates': templates.map((t) => t.toJson()).toList(),
+      };
+
+  /// Saves the setup on the server; a failure (no internet) is retried on the next change or start.
+  Future<void> push() async {
+    final a = api;
+    if (a == null || !(a.authorization ?? '').startsWith('Device ')) return;
+    try {
+      await a.put('/admin/pay-devices/me/setup', toJson());
+    } on ApiError {
+      // kept on the phone; sent again later
+    }
+  }
+
+  /// A phone with nothing set up takes the server's setup: its own (after a reinstall) or another
+  /// phone's of the same store (senders and templates only: a SIM belongs to one phone).
+  /// A phone that already has a setup sends it instead.
+  Future<void> syncWithServer() async {
+    final a = api;
+    if (a == null || !(a.authorization ?? '').startsWith('Device ')) return;
+    if (!isEmpty) return push();
+    try {
+      final res = await a.get('/admin/pay-devices/me/setup');
+      final data = res['data'] as Map? ?? const {};
+      final own = res['from'] == 'phone';
+      // The merchant started setting up by hand while the answer was on its way: that wins.
+      if (!isEmpty) return push();
+      final p = await SharedPreferences.getInstance();
+      if (own) {
+        sims = List.unmodifiable(((data['sims'] as List?) ?? const []).map((m) => ChosenSim.fromJson(m as Map)));
+        await p.setString(_simsKey, jsonEncode(sims.map((s) => s.toJson()).toList()));
+      }
+      senders = List.unmodifiable(((data['senders'] as List?) ?? const []).map((x) => '$x'));
+      await p.setStringList(_sendersKey, senders);
+      templates = List.unmodifiable(((data['templates'] as List?) ?? const []).map((m) => ReceiptTemplate.fromJson(m as Map)));
+      await p.setString(_templatesKey, jsonEncode(templates.map((x) => x.toJson()).toList()));
+      notifyListeners();
+    } on ApiError {
+      // offline: the phone is set up by hand or on the next start
+    } catch (_) {
+      // a setup this version cannot read is ignored
+    }
+  }
+
   static const _simKey = 'koko_wallet_sim'; // one SIM, before several were allowed
   static const _simsKey = 'koko_wallet_sims';
   static const _sendersKey = 'koko_senders';
@@ -58,12 +111,14 @@ class SetupStore extends ChangeNotifier {
     templates = List.unmodifiable([...templates, t]);
     await (await SharedPreferences.getInstance()).setString(_templatesKey, jsonEncode(templates.map((x) => x.toJson()).toList()));
     notifyListeners();
+    await push();
   }
 
   Future<void> removeTemplate(ReceiptTemplate t) async {
     templates = List.unmodifiable(templates.where((x) => !identical(x, t)));
     await (await SharedPreferences.getInstance()).setString(_templatesKey, jsonEncode(templates.map((x) => x.toJson()).toList()));
     notifyListeners();
+    await push();
   }
 
   Future<void> load() async {
@@ -96,12 +151,14 @@ class SetupStore extends ChangeNotifier {
     await p.setString(_simsKey, jsonEncode(sims.map((s) => s.toJson()).toList()));
     await p.remove(_simKey);
     notifyListeners();
+    await push();
   }
 
   Future<void> chooseSenders(List<String> value) async {
     senders = List.unmodifiable(value);
     await (await SharedPreferences.getInstance()).setStringList(_sendersKey, value);
     notifyListeners();
+    await push();
   }
 
   Future<void> clear() async {
