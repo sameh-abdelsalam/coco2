@@ -362,6 +362,8 @@ read each file once, deeply, and keep what was learned:
   server say and do "empty = 1000 ج.م, write 0 to turn it off" (owner, 2026-11-29). The comment is
   stale; the batch 05/06 pass over those files should correct it.
 
+- 2026-12-02 second review of batch 02 (kimi-k3.1-pro). Fixed: receipts are locked `SKIP LOCKED` (two callers locking receipts and orders in opposite order could deadlock; the sweep retries a skipped receipt), and the reference match reads a missing `channel` as empty. Left for the next orders pass (narrow races or older behavior, each needs its own test): (1) `applyMatch` by phone does not re-compare the phone under the order lock; (2) expiry in `engine_delivery.go` does not re-read the deadline after a concurrent reminder; (3) `CustomerReply` does not re-check the phone under the lock; (4) deleting a reopened cancelled order may decrement the customer's `open_orders` twice (reopen never restores it); (5) transfer reference uniqueness is D06 (partial unique index).
+
 ## Progress log
 
 - 2026-12-02: plan written by the manager session; worktree `D:/koko-wt/quality` on

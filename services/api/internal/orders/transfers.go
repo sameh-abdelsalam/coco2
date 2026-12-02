@@ -145,10 +145,11 @@ func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orde
 // customer's own mobile on the order. Anything else never matches by itself.
 // The receipts drive the pass (audit A23: every waiting and failed order used to be loaded and
 // locked again for each message, for ever); each receipt is locked first, so two callers can
-// never spend it twice.
+// never spend it twice. A receipt another caller holds is skipped, not waited for: that caller
+// may hold an order this one needs, so waiting could deadlock; the next pass (the sweep) retries it.
 func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
 	rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, COALESCE(sender_phone, '')
-		FROM incoming_transfers WHERE tenant_id = $1 AND order_id IS NULL ORDER BY received_at FOR UPDATE`, tid)
+		FROM incoming_transfers WHERE tenant_id = $1 AND order_id IS NULL ORDER BY received_at FOR UPDATE SKIP LOCKED`, tid)
 	if err != nil {
 		return err
 	}
@@ -206,7 +207,7 @@ func (r matchReceipt) candidates(tid uuid.UUID) []matchCandidate {
 		kind: matchByReference,
 		query: `SELECT id::text FROM orders WHERE tenant_id = $1
 			AND delivery_status <> 'cancelled_before_ship' AND transfer->>'state' IN ('checking', 'failed')
-			AND transfer->>'reference' = $2 AND (transfer->>'channel' = '' OR transfer->>'channel' = $3) ORDER BY created_at`,
+			AND transfer->>'reference' = $2 AND COALESCE(transfer->>'channel', '') IN ('', $3) ORDER BY created_at`,
 		args: []any{tid, r.reference, r.channel},
 	}}
 	if r.sender != "" {
