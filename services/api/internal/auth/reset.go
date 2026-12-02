@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"crypto/hmac"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -142,6 +143,12 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 	}
 	u, err := h.store.FindUserByEmail(ctx, email)
 	if err != nil {
+		if !errors.Is(err, ErrNotFound) {
+			httpx.Internal(w) // a broken lookup is not an expired code
+			return
+		}
+		// The account was removed since the code was emailed; the answer stays the same so
+		// nobody learns which addresses have an account.
 		httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
 		return
 	}

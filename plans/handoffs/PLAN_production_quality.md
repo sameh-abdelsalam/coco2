@@ -77,7 +77,19 @@ read each file once, deeply, and keep what was learned:
 6. Clean: one job per file (split past a few hundred lines by responsibility); duplicated logic
    moved to one shared place (shared pieces first: `src/components/ui|data-table|common`,
    `src/lib`); dead code deleted (git is the backup); clear names; comments say why, not what.
-7. Fast: no N+1 queries, no query without the tenant filter, needed indexes added by a **new**
+   Organized and clearly named (owner, 2026-12-02): every folder holds one area, every file one
+   responsibility, and its name says exactly what is inside. Follow the convention the project
+   already uses most, never a new one: Go packages are short lowercase area names, files named by
+   role (`handler.go`, `store.go`, `engine_<topic>.go`, `<topic>_test.go`, `<topic>_pg_test.go`);
+   React components `PascalCase.tsx` (one component per file, named like the file), hooks
+   `use-<thing>.ts`, other modules `kebab-case.ts`; names in English, the domain words the code
+   already uses (order, tenant, ledger, carrier, collection). Rename a file, function or type only
+   when its name misleads or breaks the convention, inside the unit, with every import and caller
+   updated and the checks green. The structure rules end up in `docs/08_PROJECT_STRUCTURE.md` (I01).
+7. Built for hundreds of thousands of everything (owner, 2026-12-02): no endpoint returns or loads
+   an unbounded number of rows; every list has a hard page maximum; anything slow or external runs
+   in the worker with retries and idempotency; nothing kept in process memory that breaks with two
+   API servers. Fast: no N+1 queries, no query without the tenant filter, needed indexes added by a **new**
    migration (never edit an old one), pagination on lists, no needless re-renders or request
    waterfalls, routes lazy-loaded.
 8. Safe: every query scoped to the tenant; input validated on the server; money only through
@@ -99,7 +111,7 @@ read each file once, deeply, and keep what was learned:
 
 ### Batch 01: API core and platform (branch quality/01-api)
 - [x] A01 `services/api/cmd`, `internal/config`, `internal/db`, `internal/events`, `internal/notify`, `internal/mail`, `internal/numbers` (~2.0k)
-- [ ] A02 `internal/auth`, `internal/managerauth` (~3.4k)
+- [x] A02 `internal/auth`, `internal/managerauth` (~3.4k)
 - [ ] A03 `internal/platform`, `internal/settings`, `internal/storekeys`, `internal/team`, `internal/uploads` (~2.5k)
 
 ### Batch 02: API orders (branch quality/02-api-orders)
@@ -151,6 +163,36 @@ read each file once, deeply, and keep what was learned:
 ### Batch 09: Docs and map (branch quality/09-docs)
 - [ ] I01 every file in `docs/`, `PROJECT_MAP.md`, `AGENTS.md`, `README` files match the real code;
       the old repository name `sameh-abdelsalam/koko` replaced by `sameh-abdelsalam/coco2`.
+- [ ] I02 the missing docs, from the real code only, inside the existing numbered set (no copies):
+      security (auth, sessions, tenant isolation, secrets, headers), environment variables (every
+      `config.Load` key), troubleshooting and recovery (from `docs/10` and `deploy/ops`), a changelog,
+      `docs/adr/` (one short ADR per big decision already taken: modular monolith, order engine and
+      ledger, Piasters money, deploy through merged pull requests), and Mermaid diagrams (system,
+      backend, database ERD of the main tables, auth flow, deploy flow) in the docs they belong to.
+
+### Batch 11: Scale proof (branch quality/11-scale; target in `docs/PRODUCTION_TRANSFORMATION_PLAN.md` 2b)
+- [ ] P01 A manual CI workflow (`workflow_dispatch`, public repo so free) that seeds PostgreSQL with
+      target-size data (at least 300k orders, 100k products, 200k customers, 1k stores, skewed so a few
+      stores are huge), runs `EXPLAIN (ANALYZE, BUFFERS)` on every list, search and report query of the
+      API and fails on any sequential scan of a big table, then runs `cmd/loadtest`. Every slow query
+      found is fixed (new migration for indexes, keyset pagination where offset is slow).
+- [ ] P02 Settings that follow the server size: PostgreSQL memory and connections, the API pool size,
+      worker concurrency and nginx workers derived from CPU and RAM (files in `deploy/`, applied with the
+      owner's yes), so a bigger server is used fully with no code change.
+
+### Batch 10: Security, CI and server (branch quality/10-hardening; strategy and findings in `docs/PRODUCTION_TRANSFORMATION_PLAN.md`)
+- [ ] S01 Dependencies: `npm audit fix` (non-major only) in `apps/storefront` and `apps/landing-site`,
+      then typecheck and build both; Go: `govulncheck ./...` in both Go modules (needs the owner to allow
+      the tool download, or runs only in CI through S02) and fix every reachable finding.
+- [ ] S02 CI (manager edits `.github/workflows/ci.yml`): a `govulncheck` step for both Go modules, an
+      `npm audit --omit=dev --audit-level=high` step per frontend, the Prettier check after E00, and
+      action versions that run on Node 24.
+- [ ] S03 Server hardening, **prepared in the repo, applied only with the owner's yes**: nginx security
+      headers (HSTS, nosniff, frame-ancestors, Permissions-Policy, a CSP tested on the dashboard, store
+      and intro site) and `limit_req` on sign-in, sign-up, password and public store endpoints, as files
+      under `deploy/`; SSH: read `sshd -T`, remove the extra `PermitRootLogin` line; a reboot window for
+      the 14 waiting updates; the off-server backup moved to Cloudflare R2 (or the Google OAuth app
+      published); an external uptime check. Every applied change keeps a copy of the old file.
 
 ## Findings (real bugs found, with root cause)
 
@@ -159,6 +201,36 @@ read each file once, deeply, and keep what was learned:
   order, phone and product samples and the tool kept running a skewed, meaningless load test.
   Fixed at the root by propagating every error (main fails with the message instead). A test tool
   with no test harness; proved by `go build`/`go vet` and by reading the paths, no unit test.
+- A02, `internal/auth/handler.go` (Login, audit A15): a missing email answered before bcrypt ran,
+  so the answer time told which addresses have an account. Fixed at the root by verifying against
+  a dummy bcrypt hash (`password.go` `loginDummyHash`) so every 401 costs the same work.
+- A02, `internal/auth/handler.go` (Me, audit A9's "signed out at once"): a stopped member got
+  200 from `GET /auth/me` while refresh and every admin route already refused them, so the
+  dashboard appeared signed in until the next admin call. Fixed by refusing with the same 401
+  message the admin routes answer.
+- A02, `internal/auth/store.go` (`RegisterTenantAndOwner`): the saved store link JSON was built
+  with `fmt.Sprintf("%q")`, and Go's `\xNN` escapes are not JSON, so a store name with a control
+  character (arrives as `\u0001`) made the `jsonb` cast fail and the whole sign-up answered 500
+  after the code was proved. Fixed at the root by building the JSON with `encoding/json`
+  (proved by `auth_pg_test.go` with a name holding a control character, a quote and a backslash).
+- A02, `internal/auth/signup.go` (`SignupStart`): a database error was read as "email free", so a
+  code was emailed for a sign-up that could only fail at verify. Fixed by answering 500 unless the
+  lookup says not-found. Same root in `reset.go` (`PasswordReset`): a database error was answered
+  "code expired"; now 500 for real errors, the same "expired" answer kept for a removed account so
+  nothing is leaked.
+- A02, `internal/managerauth/actions.go` (manager unlink route): the gate reads `URLParam("id")`
+  but its pattern said `{userId}`, so every approval attempt for unlinking a manager wrote an empty
+  entity id to the audit log; a refused wrong-code attempt did not say whose link was targeted.
+  Fixed by naming the gate's own pattern param `{id}` (proved in `totp_test.go`; the handler route
+  is unchanged).
+- A02, `internal/managerauth/handler.go` (Verify, audit A39) and stale comments (audits A39, A14):
+  the 409 answer for a store with no linked manager said «استخدم الرقم السري للمالك» (use the owner's
+  PIN), removed on 2026-11-26, so a user could be told to do the impossible. Fixed by wording it
+  as `auth.WriteApprovalNeeded` does (only the owner may act, ask the owner to link the app), and
+  every comment in `approval.go`, `password.go`, `handler.go`, `managerauth/handler.go` and
+  `managerauth/store.go` now tells the truth. Left as is on purpose: `settings.security` in
+  `actions.go` is defined but wires no route; adding or removing it is the owner's call
+  (`AUDIT.md` A35), and `docs/04` documents the leftover.
 
 ## Progress log
 
@@ -170,3 +242,13 @@ read each file once, deeply, and keep what was learned:
   local, `cmd/api` and `cmd/worker` import groups normalized, the duplicated `/api/v1` prefix tied
   to one const, `PROJECT_MAP.md` rows for the unit rewritten from the code. Checks: `go build`,
   `go vet`, `gofmt -l` empty, unit packages' tests pass (DB tests skip locally, run on CI).
+- 2026-12-02: A02 done (worker, OpenCode): all 23 files of `internal/auth` and `internal/managerauth`
+  read line by line (callers checked: `cmd/api` wiring, `paydevices.VerifyDevice`, team hashing, the
+  order activity log); the audit's unfixed findings in this area fixed at the root — login timing
+  equalized with a dummy bcrypt hash (A15), `/auth/me` signs stopped members out at once (A9),
+  the stale owner-PIN copy and comments corrected everywhere (A39, A14); signup start and password
+  reset no longer mask database errors; the sign-up's saved store JSON is encoder-built so a control
+  character in a store name cannot break it (new `auth_pg_test.go`); the manager-unlink approval
+  audit line carries the target id. `settings.security` left as documented (A35, the owner's call).
+  `PROJECT_MAP.md` rows rewritten. Checks: `go build`, `go vet`, `gofmt -l` empty, auth, managerauth,
+  team, paydevices and orders tests pass (DB tests skip locally, run on CI).

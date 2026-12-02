@@ -1,7 +1,8 @@
 // Package managerauth is the manager approval of sensitive actions with authenticator codes
 // (TOTP, RFC 6238). Each manager links an authenticator app (Google Authenticator or any TOTP
 // app); an employee's protected action (actions.go) runs only with a valid code from any active
-// manager. A store with no linked manager keeps the owner's PIN. Contract: docs/04_API_CONTRACTS.md.
+// manager. With no manager linked only the owner may do it (the owner PIN was removed on
+// 2026-11-26). Contract: docs/04_API_CONTRACTS.md.
 package managerauth
 
 import (
@@ -57,8 +58,8 @@ func writeError(w http.ResponseWriter, err error) {
 	}
 }
 
-// Status tells the dashboard whether codes are on (ask for a code) or off (ask for the PIN);
-// managers also get the list of links.
+// Status tells the dashboard whether codes are on (a team member can ask for one) or off (only
+// the owner may act); managers also get the list of links.
 func (h *Handler) Status(w http.ResponseWriter, r *http.Request) {
 	tid, p := me(r)
 	list, err := h.store.Managers(r.Context(), tid)
@@ -155,7 +156,7 @@ func (h *Handler) Verify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if d.Fallback {
-		httpx.Error(w, http.StatusConflict, "manager_auth_off", "لا يوجد مدير مربوط بتطبيق مصادقة. استخدم الرقم السري للمالك.", nil)
+		httpx.Error(w, http.StatusConflict, "manager_auth_off", "لا يوجد مدير مربوط بتطبيق المصادقة. هذه العملية متاحة لمالك المتجر فقط، واطلب من مالك المتجر ربط تطبيق المصادقة من الإعدادات.", nil)
 		return
 	}
 	if !d.Accepted() {

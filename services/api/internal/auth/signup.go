@@ -206,6 +206,9 @@ func (h *Handler) SignupStart(w http.ResponseWriter, r *http.Request) {
 	if _, err := h.store.FindUserByEmail(ctx, req.Email); err == nil {
 		httpx.Error(w, http.StatusConflict, "email_exists", ErrEmailExists.Error(), map[string]string{"email": ErrEmailExists.Error()})
 		return
+	} else if !errors.Is(err, ErrNotFound) {
+		httpx.Internal(w) // a broken lookup must not send a code the signup cannot finish
+		return
 	}
 	if taken, err := h.store.SlugTaken(ctx, req.StoreSlug); err != nil {
 		httpx.Internal(w)

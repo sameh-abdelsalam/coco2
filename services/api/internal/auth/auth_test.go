@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -43,8 +44,9 @@ func TestJWT(t *testing.T) {
 }
 
 type memAuthStore struct {
-	users map[string]User
-	slugs map[string]uuid.UUID
+	users     map[string]User
+	slugs     map[string]uuid.UUID
+	lookupErr error // when set, FindUserByEmail fails like a broken database
 }
 
 func newMemAuthStore() *memAuthStore {
@@ -74,6 +76,9 @@ func (s *memAuthStore) SlugTaken(_ context.Context, slug string) (bool, error) {
 }
 
 func (s *memAuthStore) FindUserByEmail(_ context.Context, email string) (User, error) {
+	if s.lookupErr != nil {
+		return User{}, s.lookupErr
+	}
 	u, ok := s.users[email]
 	if !ok {
 		return User{}, ErrNotFound
@@ -212,6 +217,76 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	}
 	if res := doReq("POST", "/api/v1/auth/refresh", "", nil); res.Code != http.StatusUnauthorized {
 		t.Fatalf("refresh without token = %d", res.Code)
+	}
+}
+
+// A missing address, a wrong password and a stopped account all answer the same 401 (a missing
+// one costs the same bcrypt work, audit A15), and a stopped member is signed out on /auth/me too.
+func TestLoginAnswersMissingAndStoppedTheSame(t *testing.T) {
+	store := newMemAuthStore()
+	secret := "0123456789abcdef0123456789abcdef"
+	hash, err := HashSecret("secret1234")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.users["emp@b.co"] = User{ID: uuid.New(), TenantID: uuid.New(), Name: "سارة", Email: "emp@b.co",
+		PasswordHash: hash, Role: "employee", Active: true}
+	stopped := User{ID: uuid.New(), TenantID: uuid.New(), Name: "موقوف", Email: "stopped@b.co",
+		PasswordHash: hash, Role: "employee", Active: false}
+	store.users["stopped@b.co"] = stopped
+	h := NewHandler(store, nil, secret, time.Hour)
+
+	login := func(email, password string) int {
+		var buf bytes.Buffer
+		_ = json.NewEncoder(&buf).Encode(map[string]string{"email": email, "password": password})
+		rec := httptest.NewRecorder()
+		h.Login(rec, httptest.NewRequest("POST", "/", &buf))
+		return rec.Code
+	}
+	if c := login("nobody@b.co", "secret1234"); c != http.StatusUnauthorized {
+		t.Fatalf("unknown email = %d", c)
+	}
+	if c := login("emp@b.co", "wrong password"); c != http.StatusUnauthorized {
+		t.Fatalf("wrong password = %d", c)
+	}
+	if c := login("stopped@b.co", "secret1234"); c != http.StatusUnauthorized {
+		t.Fatalf("stopped account = %d", c)
+	}
+
+	tok, err := SignJWT(secret, Claims{UserID: stopped.ID.String(), TenantID: stopped.TenantID.String(),
+		Role: stopped.Role, Name: stopped.Name}, time.Hour, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("GET", "/me", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	rec := httptest.NewRecorder()
+	h.Me(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("stopped member's me = %d, body = %s", rec.Code, rec.Body.String())
+	}
+}
+
+// A broken user lookup must not send a sign-up code the signup cannot finish.
+func TestSignupStartRefusesBrokenLookup(t *testing.T) {
+	store := newMemAuthStore()
+	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
+	outbox := &memSender{}
+	h.EnableSignup(newMemSignupStore(), outbox, "")
+	post := func(fn http.HandlerFunc, body any) int {
+		var buf bytes.Buffer
+		_ = json.NewEncoder(&buf).Encode(body)
+		rec := httptest.NewRecorder()
+		fn(rec, httptest.NewRequest("POST", "/", &buf))
+		return rec.Code
+	}
+	req := map[string]string{"storeName": "س", "storeSlug": "shop", "name": "س", "email": "a@b.co", "password": "secret1234"}
+	store.lookupErr = errors.New("database down")
+	if c := post(h.SignupStart, req); c != http.StatusInternalServerError {
+		t.Fatalf("broken lookup = %d", c)
+	}
+	if len(outbox.sent) != 0 {
+		t.Fatalf("a code was emailed anyway: %d", len(outbox.sent))
 	}
 }
 

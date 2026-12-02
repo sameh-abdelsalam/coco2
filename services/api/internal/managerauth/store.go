@@ -52,7 +52,7 @@ type Request struct {
 
 // Decision is the outcome of an approval attempt.
 type Decision struct {
-	Fallback    bool // the store has no active manager: the owner's PIN applies instead
+	Fallback    bool // the store has no active manager: only the owner may act (gate.go)
 	Result      string
 	Reason      string
 	Manager     Person
@@ -187,7 +187,7 @@ func (s *Store) Reset(ctx context.Context, tid uuid.UUID, owner Person, target u
 
 // Approve checks an approval code for an action against every active manager of the store and
 // writes the attempt to the audit log in the same transaction. A store with no active manager
-// gets Fallback (the owner's PIN applies) and no audit line.
+// gets Fallback (only the owner may act) and no audit line.
 func (s *Store) Approve(ctx context.Context, tid uuid.UUID, actor Person, req Request) (Decision, error) {
 	var d Decision
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {

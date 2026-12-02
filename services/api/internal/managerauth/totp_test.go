@@ -132,6 +132,9 @@ func TestGateMatchesProtectedRoutes(t *testing.T) {
 		{"GET", "/api/v1/admin/orders/o1", "", ""},
 		{"DELETE", "/api/v1/admin/products/p9", ActionProductDelete, "p9"},
 		{"POST", "/api/v1/admin/categories/bulk-delete", ActionCategoryDelete, ""},
+		// The unlink approval's audit line names the manager it removes.
+		{"DELETE", "/api/v1/admin/manager-auth/managers/m1", ActionManagerReset, "m1"},
+		{"POST", "/api/v1/admin/manager-auth/setup", ActionManagerEnable, ""},
 		{"DELETE", "/other/products/p9", "", ""},
 	}
 	for _, tc := range cases {

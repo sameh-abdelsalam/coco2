@@ -2,8 +2,8 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -96,7 +96,16 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 		return User{}, err
 	}
 
-	storeJSON := fmt.Sprintf(`{"active":true,"name":%q,"link":"%s/store/%s"}`, storeName, s.storeHost, storeSlug)
+	// Built with the JSON encoder: a name holding a control character or a quote must still be
+	// valid JSON, or the cast below refuses the whole sign-up.
+	storeJSON, err := json.Marshal(struct {
+		Active bool   `json:"active"`
+		Name   string `json:"name"`
+		Link   string `json:"link"`
+	}{true, storeName, s.storeHost + "/store/" + storeSlug})
+	if err != nil {
+		return User{}, err
+	}
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO store_settings (tenant_id, store) VALUES ($1, $2::jsonb)`,
 		tenantID, storeJSON,

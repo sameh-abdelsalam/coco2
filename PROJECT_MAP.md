@@ -49,10 +49,10 @@ Done's events all the time.
 | --- | --- | --- |
 | `orders` | 6,608 | The order engine: steps, money ledger, stock, transfers, WhatsApp confirmation, sweep, bulk actions, derived fields (`derived.go`) |
 | `storefront` | 3,548 | The stores' door: store, catalog, cart, checkout, orders from a store |
-| `auth` | 1,939 | Sign-up with email code, login, JWT, refresh, team permissions, password reset |
+| `auth` | 2,101 | Sign-up by 6-digit email code (Redis, code HMAC-hashed with APP_SECRET, 10 minutes, 5 tries), login (bcrypt; a missing email burns a dummy hash so timing never tells which addresses exist), JWT HS256 + HttpOnly cookie (`cookie.go`; a cookie write needs `X-Koko-Client`), refresh and `/auth/me` re-read the user so a stopped member is signed out at once, password reset (same answer with or without an account), employee routes; `permissions.go` is the one permission list: every admin route needs a rule, an unlisted route is the owner's only; `PGStore.FindUserByEmail` runs under the one-shot `app.login_lookup` RLS policy |
+| `managerauth` | 1,494 | Manager approval with authenticator codes: TOTP secrets sealed AES-256-GCM per store and manager (`totp.go`); the gate on `/admin` matches the one `Protected` list (`actions.go`, order steps mirror `orders.NeedsPin`), writes every code attempt to the audit log in the same transaction; one code approves one action for one employee while valid (batch deletes), 5 wrong codes lock 10 minutes; with no manager linked only the owner may act (no PIN since 2026-11-26); `settings.security` is defined but wires no route (AUDIT.md A35, the owner's call) |
 | `returns` | 1,880 | Refusals, returns, exchanges, their money (`money.go`), inspection, paged list |
 | `ads` | 1,659 | Ad tracking to Meta, TikTok, Snap, GA4 from the server; short links; feed |
-| `managerauth` | 1,489 | Manager approval with authenticator codes |
 | `carriers` | 1,485 | Shipping company accounts, one adapter per company (Bosta) |
 | `integrations` | 1,443 | Payment and shipping apps (install, settings), carrier billing and account movements |
 | `catalog` | 1,437 | Products, categories, variants, stock and the stock log |
