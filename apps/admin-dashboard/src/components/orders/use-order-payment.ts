@@ -7,7 +7,7 @@ import type { FullOrder, OrderItem, PaymentPlan } from '@/types';
 import { discountStateOf, discountsStore } from '@/lib/discounts-store';
 import { quoteOrder, type OrderQuoteRequest } from '@/lib/api/orders-api';
 import { useServerQuote } from '@/hooks/use-server-quote';
-import { isEgyptMobile } from '@/lib/phone';
+import { isEgyptMobile, normalizePhone } from '@/lib/phone';
 
 /** What the rest of the create page decides that the price depends on. */
 export interface OrderDraft {
@@ -57,7 +57,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
         // The price asks again only when something that changes it changes (2026-12-02: every key
         // of the phone, the transaction number and the transfer answer used to ask again): the phone
         // counts once it is a whole number (it finds amounts owed from earlier returns).
-        customerPhone: isEgyptMobile(draft.phone) ? draft.phone : '',
+        customerPhone: isEgyptMobile(draft.phone) ? normalizePhone(draft.phone) : '',
         customerGovernorate: draft.governorate,
         customerArea: draft.area,
         carrier: chosenCarrier,
