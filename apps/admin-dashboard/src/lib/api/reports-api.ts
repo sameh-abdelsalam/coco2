@@ -62,17 +62,22 @@ export interface Overview {
 /** YYYY-MM-DD of a date on the merchant's calendar. */
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/** The period as a query string; a request left for another period or a closed screen is aborted. */
+const periodQuery = (from: string, to: string) => new URLSearchParams({ from, to }).toString();
+
 /** The figures of a period (both days included); the answer for the last asked period is kept while the next loads. */
 export function useOverview(from: string, to: string): { data: Overview | null; error: string; loading: boolean } {
   const [state, setState] = useState<{ data: Overview | null; error: string; loading: boolean }>({ data: null, error: '', loading: true });
   useEffect(() => {
     let alive = true;
+    const ctrl = new AbortController();
     setState((s) => ({ ...s, loading: true }));
-    api<{ data: Overview }>('GET', `/admin/reports/overview?from=${from}&to=${to}`)
+    api<{ data: Overview }>('GET', `/admin/reports/overview?${periodQuery(from, to)}`, undefined, { signal: ctrl.signal })
       .then((res) => alive && setState({ data: res.data, error: '', loading: false }))
       .catch((e) => alive && setState((s) => ({ ...s, error: errorMessage(e), loading: false })));
     return () => {
       alive = false;
+      ctrl.abort();
     };
   }, [from, to]);
   return state;
@@ -122,12 +127,14 @@ export function useMoneyReport(from: string, to: string): { data: MoneyReport | 
   const [state, setState] = useState<{ data: MoneyReport | null; error: string; loading: boolean }>({ data: null, error: '', loading: true });
   useEffect(() => {
     let alive = true;
+    const ctrl = new AbortController();
     setState((s) => ({ ...s, loading: true }));
-    api<{ data: MoneyReport }>('GET', `/admin/reports/money?from=${from}&to=${to}`)
+    api<{ data: MoneyReport }>('GET', `/admin/reports/money?${periodQuery(from, to)}`, undefined, { signal: ctrl.signal })
       .then((res) => alive && setState({ data: res.data, error: '', loading: false }))
       .catch((e) => alive && setState((s) => ({ ...s, error: errorMessage(e), loading: false })));
     return () => {
       alive = false;
+      ctrl.abort();
     };
   }, [from, to]);
   return state;

@@ -89,13 +89,19 @@ export function saveRecord<T extends { id: string }>(r: RemoteResource<T>, exist
  */
 export function deleteRecords<T extends { id: string }>(r: RemoteResource<T>, ids: string[]): Promise<Result> {
   return attempt(async () => {
+    const deleted: string[] = [];
     try {
       await withSharedApproval(async () => {
-        await runFew(ids, (id) => api('DELETE', `/admin${r.path}/${id}`));
+        await runFew(ids, async (id) => {
+          await api('DELETE', `/admin${r.path}/${id}`);
+          deleted.push(id);
+        });
       });
     } finally {
-      // Whatever was deleted before a failure is gone on the server too.
-      await loadRecords(r);
+      // Exactly what the server deleted leaves the store, also before a failure. The whole list is
+      // not read again: customers and carts are paged (a plain read answers page one only, which
+      // emptied the rest of their cache), and a failed read reported a done delete as failed.
+      if (deleted.length) r.store.remove(deleted);
       // The sidebar and «تحتاج تدخّلك» counters and the open lists read again, so a delete never
       // needs a page reload (third live review, G-7). Imported here to avoid a cycle with sync.ts.
       void import('@/lib/api/sync').then((m) => m.refreshSideData());

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { api, setUnauthorizedHandler, tokenStore } from '@/lib/api/client';
+import { api, ApiError, setUnauthorizedHandler, tokenStore } from '@/lib/api/client';
 
 /** The signed-in user, as the API returns it. */
 export interface SessionUser {
@@ -124,8 +124,15 @@ export async function restoreSession() {
     const res = await api<{ user: SessionUser; permissions?: string[] }>('GET', '/auth/me');
     setState({ status: 'signedIn', user: { ...res.user, permissions: res.permissions ?? [] } });
     void refreshToken();
-  } catch {
-    signOut();
+  } catch (e) {
+    // Only an ended session (401) signs out on the API. A network drop or a server restart shows
+    // the sign-in screen but keeps the session cookie, so a reload signs back in: calling
+    // /auth/logout here cleared the cookie and ended a valid session.
+    if (e instanceof ApiError && e.status === 401) signOut();
+    else {
+      tokenStore.set(null);
+      setState({ status: 'signedOut' });
+    }
   }
 }
 
