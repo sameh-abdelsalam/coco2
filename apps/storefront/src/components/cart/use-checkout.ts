@@ -8,6 +8,7 @@ import { storeConfig } from '../../koko/store-data';
 import type { ApiPaymentMethod, PaymentPlan } from '../../koko/types';
 import { checkoutCart, forgetCart, patchCart, removeLine, setLineQuantity, useCart } from '../../services/cartService';
 import { rememberOrder } from '../../services/orderService';
+import { latinDigits } from '../../utils/latin-digits';
 import { validateEgyptianPhone } from '../../utils/validation';
 import { track, trackPurchase } from '../../koko/tracking';
 
@@ -15,10 +16,6 @@ export type Step = 1 | 2 | 3;
 
 /** Server field keys that belong to the delivery step. */
 const DELIVERY_FIELDS = ['name', 'phone', 'altPhone', 'address', 'governorate', 'area'];
-
-/** Digits a customer may type in Arabic become English digits, the only form the store keeps. */
-const latinDigits = (v: string) =>
-  v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 
 /** The plan a method starts the customer on (the server enforces the method's mode again). */
 const planForMethod = (m: ApiPaymentMethod | undefined, current: PaymentPlan): PaymentPlan => {
