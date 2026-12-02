@@ -43,6 +43,15 @@ export function parseOrderDate(text: string): Date | undefined {
   return new Date(wall - offsetAt(guess))
 }
 
+/**
+ * A server moment (ISO) as Arabic date and time on the Cairo clock, never the device's time zone;
+ * the text itself when it is not a date.
+ */
+export function formatCairoTime(iso: string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }): string {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('ar-EG-u-nu-latn', { ...options, timeZone: 'Africa/Cairo' })
+}
+
 /** Today's date in Cairo as yyyy-mm-dd: the day the merchant sees, never the UTC day (audit A83). */
 export const todayISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 

@@ -6,6 +6,7 @@ import { api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 import { AccordionFields, DetailsTable, NotAvailable, StatusNote } from '@/components/data-table';
 import { formatMoney } from '@/lib/money';
+import { formatCairoTime } from '@/lib/order-dates';
 import { MONEY_KIND_LABELS, moneySummary } from '@/lib/order-flow/ledger';
 import { refundDue } from '@/lib/order-flow/rules';
 import { getIntegrationName } from '@/lib/order-flow/payment-options';
@@ -56,8 +57,6 @@ function CopyPayLink({ orderId }: { orderId: string }) {
   );
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
-
 /** The order's money: plan, what came in and went out (from the ledger), what is still due, and the money actions. */
 export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?: boolean }) {
   const m = moneySummary(order);
@@ -82,7 +81,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
         // What the transfer is waiting for, said in full, on a background in its state's color.
         const amount = formatMoney(m.prepaidMissing);
         const channel = getIntegrationName(t.channel);
-        const deadline = new Date(t.deadline).toLocaleTimeString('ar-EG-u-nu-latn', { timeStyle: 'short' });
+        const deadline = formatCairoTime(t.deadline, { timeStyle: 'short' });
         if (t.state === 'failed')
           return <StatusNote tone="danger" text={`فشل التحويل: انتهت مهلة التحويل الساعة ${deadline} ولم يصل مبلغ ${amount} من العميل عبر ${channel}. المهلة تُحدَّد من إعدادات طريقة الدفع في إدارة الدفع.`} />;
         if (t.state === 'checking')
@@ -107,7 +106,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
             e.channel ? getIntegrationName(e.channel) : <NotAvailable />,
             e.reference ? <span dir="ltr">{e.reference}</span> : <NotAvailable />,
             e.by === 'auto' ? 'تلقائي' : e.by || <NotAvailable />,
-            <span className="text-[#555555]">{when(e.at)}</span>,
+            <span className="text-[#555555]">{formatCairoTime(e.at)}</span>,
           ])}
         />
       )}

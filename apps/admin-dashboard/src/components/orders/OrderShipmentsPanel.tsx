@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatCairoTime } from '@/lib/order-dates';
 import { Printer, XCircle } from 'lucide-react';
 import { DetailsTable } from '@/components/data-table';
 import { ConfirmDialog } from '@/components/data-table';
@@ -33,7 +34,7 @@ const STATUS_LABELS: Record<string, string> = {
   unknown: 'حالة غير معروفة من الشركة',
 };
 
-const when = (s: string) => new Date(s).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' });
+const when = (s: string) => formatCairoTime(s, { dateStyle: 'short', timeStyle: 'short' });
 
 /**
  * The order's shipments at connected shipping companies (fixes plan step 17): status kept current
@@ -44,14 +45,25 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
   const [list, setList] = useState<Shipment[]>([]);
   const [cancelling, setCancelling] = useState<Shipment | null>(null);
 
+  // Answers that arrive after the panel closed or moved to another order are dropped.
+  const alive = useRef(true);
   const reload = useCallback(async () => {
     try {
-      setList((await api<{ data: Shipment[] }>('GET', `/admin/carrier-shipments?orderId=${encodeURIComponent(orderId)}`)).data ?? []);
-    } catch {
-      setList([]);
+      const data = (await api<{ data: Shipment[] }>('GET', `/admin/carrier-shipments?orderId=${encodeURIComponent(orderId)}`)).data ?? [];
+      if (alive.current) setList(data);
+    } catch (e) {
+      // A failed read is said, never shown as "no shipments".
+      if (alive.current) notify.error('تعذّر تحميل شحنات الطلب', { description: errorMessage(e) });
     }
   }, [orderId]);
-  useEffect(() => void reload(), [reload]);
+  useEffect(() => {
+    alive.current = true;
+    setList([]);
+    void reload();
+    return () => {
+      alive.current = false;
+    };
+  }, [reload]);
 
   if (list.length === 0) return null;
 
