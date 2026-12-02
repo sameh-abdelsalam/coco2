@@ -145,30 +145,26 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
 
 - `koko-backup.sh`, daily 03:30 Cairo: `pg_dump` of the `koko` database (everything, WhatsApp
   sessions included) and the nginx and systemd setup into `/var/backups/koko`, 14 days kept. With the
-  rclone remote `koko-offsite` set up (Google Drive, encrypted by rclone crypt, owner's choice) each
+  rclone remote `koko-offsite` set up (encrypted by rclone crypt, stored in Cloudflare R2 since 2026-12-03) each
   backup is also copied off the server and copies older than 30 days are removed. Product images
   are already in Cloudflare R2.
-- `koko-restore-test.sh`, every Friday: restores the newest backup into a throwaway database and
-  compares row counts with the live one.
+- `koko-restore-test.sh`, every Friday: downloads the newest copy from R2 (through `koko-offsite`),
+  restores it into a throwaway database and compares row counts with the live one; without the
+  remote it uses the newest copy on the server. Proved by hand on 2026-12-03 (74 tables, the store back).
 - `koko-monitor.sh`, every 5 minutes: API, worker, WhatsApp service, PostgreSQL, Redis, the public
   site, disk use, backup age and restore-test age. One email per problem (and one when it is fixed)
   to `ALERT_EMAIL` in `/etc/koko/ops.env`, sent by the server's Postfix.
-- Google Drive (owner's account, set up 2026-11-27): Google Cloud project `koko-backup` with its own
-  OAuth client (Desktop app), scope `drive.file`, rclone remotes `koko-gdrive` and `koko-offsite`
-  (crypt; its password is only with the owner, and without it the Drive copies cannot be opened).
-  The config is `/root/.config/rclone/rclone.conf` on the server. The OAuth app is In production
-  since 2026-11-27 (branding: cocoorders.com, privacy policy /privacy), so the sign-in no longer
-  ends after 7 days. Before that, while the OAuth app was in
-  Testing mode Google ends the Drive sign-in every 7 days; the monitor then emails that no copy
-  reached Drive for 26 hours, and `rclone config reconnect koko-gdrive:` on the owner's PC plus a
-  new copy of the config to the server fixes it. Moving the app to Production stops this.
-  The project shown as koko-backup has the ID `cryptic-tower-516019-e3`; its OAuth client is
-  "koko rclone backup", and opening it needs 2-step verification on the Google account. Google no
-  longer shows a secret after it is made: if the config loses it (on 2026-11-28 it was empty on the
-  PC and the server, so Drive answered invalid_client), add a new secret to the client, run
-  `rclone config update koko-gdrive client_secret <secret>` and `rclone config reconnect koko-gdrive:`
-  on the owner's PC, copy the PC's rclone.conf to `/root/.config/rclone/rclone.conf` (mode 600) and
-  run `systemctl start koko-backup.service`.
+- Off-server copy (2026-12-03, quality S03): rclone remote `koko-r2` (Cloudflare R2, the private
+  backup bucket from `.access/r2.env`, S3 keys that never expire) under the crypt remote
+  `koko-offsite` (`koko-r2:<bucket>/koko`; the crypt password is only with the owner and on the server,
+  without it the copies cannot be opened). It replaced Google Drive, whose sign-in could end and stop
+  the copies; the old `koko-gdrive` remote is unused. Config: `/root/.config/rclone/rclone.conf`.
+  R2 sometimes answers the first upload try with 501; rclone retries and the second try passes.
+- Security headers (2026-12-03, quality S03): `koko-headers.conf` also sends
+  `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` (scripts are
+  not limited: the store loads ad pixels and themes) and a `Permissions-Policy` turning off camera,
+  microphone, location, payment and USB. SSH: the stray `PermitRootLogin yes` line in
+  `sshd_config` is commented; the effective value (`sshd -T`) is `no` from `sshd_config.d/00-koko.conf`.
 - Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d koko /var/backups/koko/koko-db-<stamp>.dump`
   (stop `koko-api`, `koko-worker` and `koko-done` first).
 

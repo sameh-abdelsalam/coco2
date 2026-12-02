@@ -28,8 +28,8 @@ for the sign-up code email. Product images are stored in Cloudflare R2. The koko
 (`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays
-manual); the database is backed up daily and copied encrypted to the owner's Google Drive, a restore
-is tested every Friday, and a 5-minute monitor emails the owner on any failure. Details in
+manual); the database is backed up daily and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
+from that copy is tested every Friday, and a 5-minute monitor emails the owner on any failure. Details in
 `10_SERVER_ACCESS.md`. Since 2026-11-30 GitHub refuses every Actions job (the account's payment
 failed), so CI and the automatic deploy do not run: checks run locally and merges are deployed by
 hand (section 7) until the owner fixes billing.
