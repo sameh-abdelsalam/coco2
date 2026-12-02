@@ -21,6 +21,8 @@ function read(records: Record<string, string>[]): ImportRow<CarrierStatementLine
     const label = tracking || 'بدون رقم شحنة';
     if (!tracking) return { line, label, error: 'رقم الشحنة فارغ' };
     if (amount === undefined) return { line, label, error: 'المبلغ المحصل غير مفهوم' };
+    // A fees cell that is not a number is an error, never silently dropped (the fees would be lost).
+    if ((r[H.fees] ?? '').trim() && fees === undefined) return { line, label, error: 'الرسوم غير مفهومة' };
     return { line, label: `${tracking}: ${formatMoney(amount)}`, value: { tracking, amount, fees, ref: (r[H.ref] ?? '').trim() } };
   });
 }

@@ -24,8 +24,16 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
   const [action, setAction] = useState<AccountAction['kind'] | null>(null);
   const saved = apps.find((a) => a.id === appId)?.settings.billing;
 
+  // A failed load must not read as "no movements yet".
+  const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
-    loadCarrierAccount(appId).then((error) => error && notify.error('تعذّر تحميل حركات حساب الشركة', { description: error }));
+    let live = true;
+    loadCarrierAccount(appId).then((error) => {
+      if (!live) return;
+      setLoadFailed(!!error);
+      if (error) notify.error('تعذّر تحميل حركات حساب الشركة', { description: error });
+    });
+    return () => void (live = false);
   }, [appId]);
 
   const draftHasAccount = usesBalance(draft) || usesOwed(draft) || draft.mode === 'per_shipment';
@@ -94,7 +102,7 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
       <div>
         <span className="block text-xs text-[#555555] pb-1.5 border-b border-[#0F9D58]/30">آخر الحركات</span>
         {list.length === 0 ? (
-          <p className="text-xs text-[#737373] pt-2">لا توجد حركات بعد. تظهر هنا كل شحنة وكل دفع أو إضافة رصيد.</p>
+          <p className="text-xs text-[#737373] pt-2">{loadFailed ? 'تعذّر تحميل الحركات. أعد فتح الصفحة.' : 'لا توجد حركات بعد. تظهر هنا كل شحنة وكل دفع أو إضافة رصيد.'}</p>
         ) : (
           <DetailsTable
             className="mt-2"

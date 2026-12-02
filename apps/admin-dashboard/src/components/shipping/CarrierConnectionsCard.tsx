@@ -43,8 +43,9 @@ export function CarrierConnectionsCard() {
   const reload = useCallback(async () => {
     try {
       setList((await api<{ data: Carrier[] }>('GET', '/admin/carriers')).data ?? []);
-    } catch {
-      setList([]);
+    } catch (e) {
+      // A failed load is said, never shown as "no companies" in silence (a member without access sees nothing).
+      if (!(e instanceof ApiError && e.status === 403)) notify.error('تعذّر تحميل شركات الشحن المربوطة', { description: errorMessage(e) });
     }
   }, []);
   useEffect(() => void reload(), [reload]);
@@ -120,11 +121,16 @@ export function CarrierConnectionsCard() {
         title={`إلغاء ربط ${removing?.name ?? ''}`}
         description="تُحذف بيانات الربط من CoCo Orders، ولا تُنشأ شحنات جديدة عند الشركة حتى تربط الحساب من جديد. الشحنات الحالية تبقى."
         confirmLabel="إلغاء الربط"
-        doneMessage="تم إلغاء الربط"
+        doneMessage={false}
         onConfirm={() => {
           const r = removing;
           setRemoving(null);
-          if (r) void api('DELETE', `/admin/carriers/${r.id}/connect?environment=${r.environment}`).then(reload, (e) => notify.error('تعذّر إلغاء الربط', { description: errorMessage(e) }));
+          // Success is said only after the server answers (it used to show before, even on failure).
+          if (r)
+            void api('DELETE', `/admin/carriers/${r.id}/connect?environment=${r.environment}`).then(
+              () => (notify.success('تم إلغاء الربط'), reload()),
+              (e) => notify.error('تعذّر إلغاء الربط', { description: errorMessage(e) }),
+            );
         }}
         onCancel={() => setRemoving(null)}
       />

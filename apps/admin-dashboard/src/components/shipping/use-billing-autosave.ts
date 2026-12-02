@@ -17,23 +17,39 @@ const choice = (b?: ShippingBilling) =>
  */
 export function useBillingAutosave(appId: string, billing: ShippingBilling | undefined, active: boolean, onErrors: (e: FieldErrors) => void) {
   const timer = useRef<number | null>(null);
+  // Saves run one after another, so an older choice can never land after a newer one; a choice
+  // already replaced before its turn is skipped. `sent` is the last choice sent (the saved one in
+  // the store is not updated until its save returns, so going back to it mid-save still saves).
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const latest = useRef('');
+  const sent = useRef<string | undefined>(undefined);
   const key = choice(billing);
 
   useEffect(() => {
+    latest.current = key;
     if (!active || !billing) return;
     const app = integrationsStore.get(appId);
-    if (!app?.installed || key === choice(app.settings.billing)) return;
+    if (!app?.installed || key === (sent.current ?? choice(app.settings.billing))) return;
     const errors = validateBilling(billing);
     onErrors(errors);
     if (Object.keys(errors).length) return;
-    timer.current = window.setTimeout(async () => {
-      const res = await saveCarrierBilling(app, billing);
-      if (res) {
-        onErrors(res.fields);
-        notify.error('تعذّر حفظ طريقة المحاسبة', { description: res.error });
-        return;
-      }
-      notify.success(`تم حفظ طريقة المحاسبة مع ${app.name}`);
+    const mine = key;
+    timer.current = window.setTimeout(() => {
+      sent.current = mine;
+      queue.current = queue.current.then(async () => {
+        if (latest.current !== mine) {
+          if (sent.current === mine) sent.current = undefined;
+          return;
+        }
+        const res = await saveCarrierBilling(app, billing);
+        if (res) {
+          if (sent.current === mine) sent.current = undefined;
+          if (latest.current === mine) onErrors(res.fields);
+          notify.error('تعذّر حفظ طريقة المحاسبة', { description: res.error });
+          return;
+        }
+        notify.success(`تم حفظ طريقة المحاسبة مع ${app.name}`);
+      });
     }, 600);
     return () => void (timer.current && window.clearTimeout(timer.current));
   }, [appId, key, active]); // eslint-disable-line react-hooks/exhaustive-deps

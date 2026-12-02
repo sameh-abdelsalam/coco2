@@ -2,8 +2,8 @@ import { cn } from 'cn';
 import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
 import { formatMoney } from '@/lib/money';
-import { Chips, Field, FieldError, inputCls, integerDigits, type FieldErrors } from '@/components/common/form';
-import { MoneyInput } from '@/components/shipping/ShippingPolicies';
+import { Chips, Field, FieldError, decimalDigits, inputCls, integerDigits, type FieldErrors } from '@/components/common/form';
+import { MoneyInput, useNumberText } from '@/components/shipping/ShippingPolicies';
 import { CarrierAccountPanel } from '@/components/shipping/CarrierAccountPanel';
 import { BILLING_MODES, PAY_METHODS, PAY_TIMINGS, SETTLEMENTS } from '@/lib/carrier-billing';
 import type { BillingMode, CarrierFees, ShippingBilling } from '@/lib/integrations-store';
@@ -38,6 +38,8 @@ export function ShippingBillingSection({
   const pickup = PICKUP.find((p) => p.id === fees.pickupMode);
   // Collection fees are on while either part is set (0 counts: the switch was turned on).
   const collecting = fees.collectionPercent !== undefined || fees.collectionFixed !== undefined;
+  // The typed text is kept so "2." or "1.5" can be written, Arabic-Indic digits included.
+  const [percentText, setPercentText] = useNumberText(fees.collectionPercent || undefined);
   const exampleFee = Math.round(((1000 * (fees.collectionPercent ?? 0)) / 100 + (fees.collectionFixed ?? 0)) * 100) / 100;
   return (
     <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-5">
@@ -103,10 +105,12 @@ export function ShippingBillingSection({
             <Field label="نسبة من المبلغ المحصّل">
               <div className="relative">
                 <input
-                  value={fees.collectionPercent ? String(fees.collectionPercent) : ''}
+                  value={percentText}
                   onChange={(e) => {
-                    const v = e.target.value.replace(/[^\d.]/g, '');
-                    onFees({ ...fees, collectionPercent: v === '' ? 0 : Math.min(Number(v), 100) });
+                    let v = decimalDigits(e.target.value);
+                    if (Number(v) > 100) v = '100';
+                    setPercentText(v);
+                    onFees({ ...fees, collectionPercent: v === '' || v === '.' ? 0 : Number(v) });
                   }}
                   inputMode="decimal"
                   placeholder="0"
@@ -139,7 +143,7 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
           <Field label="كل كم يوم؟" error={errors.settleDays} className="max-w-[12rem]">
             <input
               value={billing.settleDays === undefined ? '' : String(billing.settleDays)}
-              onChange={(e) => set({ settleDays: e.target.value === '' ? undefined : Number(integerDigits(e.target.value)) })}
+              onChange={(e) => set({ settleDays: integerDigits(e.target.value) === '' ? undefined : Number(integerDigits(e.target.value)) })}
               inputMode="numeric"
               placeholder="3"
               className={inputCls}
