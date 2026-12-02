@@ -71,6 +71,11 @@ export const CustomersManagementPage: React.FC = () => {
   const governorates = list.page?.governorates ?? [];
   const totalPages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
+  // Deletes can leave the page past the end: the server answers that page empty, so go back to the
+  // last page that has rows instead of showing an empty table under "page N of N-1".
+  useEffect(() => {
+    if (list.page && currentPage > totalPages) setPageState({ key: filterKey, page: totalPages });
+  }, [list.page, currentPage, totalPages, filterKey]);
 
   // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
   const selection = useRowSelection({ pageRows, availableRows: customers, getId: getCustomerId });
@@ -164,7 +169,7 @@ export const CustomersManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={9} loading={list.loading} filtered={hasActiveFilters} empty="لا يوجد عملاء مضافون بعد." noMatch="لا يوجد عملاء مطابقون للبحث أو الفلاتر." />
+              <EmptyTableRow colSpan={9} loading={list.loading} failed={list.failed} filtered={hasActiveFilters} empty="لا يوجد عملاء مضافون بعد." noMatch="لا يوجد عملاء مطابقون للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <CustomerRow

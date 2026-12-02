@@ -74,6 +74,11 @@ export const AbandonedCartsPage: React.FC = () => {
   const pageRows = list.rows;
   const totalPages = Math.max(1, Math.ceil(list.total / TABLE_PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
+  // Deletes can leave the page past the end: the server answers that page empty, so go back to the
+  // last page that has rows instead of showing an empty table under "page N of N-1".
+  useEffect(() => {
+    if (list.page && currentPage > totalPages) setPageState({ key: filterKey, page: totalPages });
+  }, [list.page, currentPage, totalPages, filterKey]);
 
   // The report of the period (summary and why customers leave), counted by the server.
   // Kept with the period it counts, so another period's numbers never show under the new one.
@@ -166,7 +171,7 @@ export const AbandonedCartsPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={11} loading={list.loading} filtered={activeFilterCount > 0} empty="لا توجد سلات متروكة بعد." noMatch="لا توجد سلات متروكة مطابقة للبحث أو الفلاتر." />
+              <EmptyTableRow colSpan={11} loading={list.loading} failed={list.failed} filtered={activeFilterCount > 0} empty="لا توجد سلات متروكة بعد." noMatch="لا توجد سلات متروكة مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <React.Fragment key={c.id}>

@@ -86,6 +86,11 @@ export const CollectionsManagementPage: React.FC = () => {
   const pageRows = list.rows;
   const totalPages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
+  // Deletes can leave the page past the end: the server answers that page empty, so go back to the
+  // last page that has rows instead of showing an empty table under "page N of N-1".
+  useEffect(() => {
+    if (list.page && currentPage > totalPages) setPageState({ key: filterKey, page: totalPages });
+  }, [list.page, currentPage, totalPages, filterKey]);
   // A selection may span pages (the rows stay in the cache) and is cleared when the filters change.
   const selection = useRowSelection({ pageRows, availableRows: items, getId: (c: CollectionItem) => c.id });
   const clearSelection = selection.clear;
@@ -218,7 +223,7 @@ export const CollectionsManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={8} loading={list.loading} filtered={hasActive} empty="لا توجد مبالغ مسجلة بعد." noMatch="لا توجد مبالغ مطابقة للبحث أو الفلاتر." />
+              <EmptyTableRow colSpan={8} loading={list.loading} failed={list.failed} filtered={hasActive} empty="لا توجد مبالغ مسجلة بعد." noMatch="لا توجد مبالغ مطابقة للبحث أو الفلاتر." />
             ) : (
               pageRows.map((c) => (
                 <React.Fragment key={c.id}>
