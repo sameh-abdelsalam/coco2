@@ -388,7 +388,8 @@ func TestUpdateKeepsTheCaseType(t *testing.T) {
 	if saved.Type != "return" {
 		t.Fatalf("the type must stay: %s", saved.Type)
 	}
-	_, err = f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(1, "good"),
+	// The order holds 2 pieces and 1 is already on the case: 2 more would be 3, one too many.
+	_, err = f.cases.Register(f.ctx, f.tid, RegisterRequest{Case: ReturnCase{Type: "return", OrderID: o.ID, Items: shirts(2, "good"),
 		FaultBy: "customer", Status: "awaiting"}}, owner)
 	var ve *ValidationError
 	if !errors.As(err, &ve) || ve.Fields["items"] == "" {

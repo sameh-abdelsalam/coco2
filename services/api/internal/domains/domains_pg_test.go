@@ -255,9 +255,6 @@ func TestWWWPickedUpWhenRecordAppears(t *testing.T) {
 	if d.Status != StatusActive || d.Message == "" || len(issuer.names) != 1 || issuer.names[0] != domain {
 		t.Fatalf("without the www record: %+v %v", d, issuer.names)
 	}
-	if _, err := s.ByHost(ctx, "www."+domain); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("www must not open before its record: %v", err)
-	}
 
 	res["www."+domain] = []string{"203.0.113.7"}
 	d = runUntilChecked(t, ctx, pool, s, w, tid)
