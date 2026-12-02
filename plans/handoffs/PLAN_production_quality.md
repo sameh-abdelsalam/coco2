@@ -174,7 +174,7 @@ read each file once, deeply, and keep what was learned:
 - [ ] F07 Dashboard speed: lazy routes, bundle size report, re-renders on the heaviest pages
 
 ### Batch 07: Store (branch quality/07-store)
-- [x] G01 `apps/storefront/src/components` (~4.7k)
+- [ ] G01 `apps/storefront/src/components` (~4.7k; cart, product and order folders done in batch 04; left: the files directly in components/, ~2.6k)
 - [x] G02 (code; the store speed part is left for P01) the rest of `apps/storefront/src` and its config (~2.3k), then store speed
 
 ### Batch 08: Other apps (branch quality/08-apps)
