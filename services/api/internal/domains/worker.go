@@ -2,9 +2,12 @@ package domains
 
 import (
 	"context"
+	"crypto/x509"
+	"encoding/pem"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -44,7 +47,8 @@ func (w *Worker) RunOnce(ctx context.Context) error {
 	return w.syncFiles(ctx)
 }
 
-// check decides one domain: is the DNS right, does it need a certificate (new or renewal).
+// check decides one domain: is the DNS right, does it need a certificate (new, renewal, or a www
+// the merchant asked for that the certificate does not cover yet).
 func (w *Worker) check(ctx context.Context, d row) result {
 	now := time.Now()
 	retry := func(status, msg string) result {
@@ -62,14 +66,27 @@ func (w *Worker) check(ctx context.Context, d row) result {
 		}
 		return retry(StatusPending, why)
 	}
+	wwwOK := true
+	if d.WithWWW {
+		wwwOK, _ = pointsAt(ctx, w.resolver, "www."+d.Domain, platform)
+	}
 	if d.Status == StatusActive && d.CertExpiresAt != nil && time.Until(*d.CertExpiresAt) > renewBefore {
-		return result{Status: StatusActive, Attempts: 0, Next: d.CertExpiresAt.Add(-renewBefore)}
+		// With the www option on, the certificate must cover www as well. If the record points
+		// now but the stored certificate does not cover it, the check falls through and the
+		// certificate is made again at once, so a record the merchant adds later is picked up in
+		// minutes, not at the next renewal.
+		if !d.WithWWW || (wwwOK && certCovers(d.CertPEM, "www."+d.Domain)) {
+			return result{Status: StatusActive, Attempts: 0, Next: d.CertExpiresAt.Add(-renewBefore)}
+		}
+		if !wwwOK {
+			// The store keeps working on its domain; the merchant is told why www does not open,
+			// and the record is re-checked on the same backoff as a waiting DNS record.
+			return result{Status: StatusActive, Message: w.wwwMissing(), Attempts: d.Attempts + 1, Next: now.Add(nextCheck(d.Attempts + 1))}
+		}
 	}
 	names := []string{d.Domain}
-	if d.WithWWW {
-		if www, _ := pointsAt(ctx, w.resolver, "www."+d.Domain, platform); www {
-			names = append(names, "www."+d.Domain)
-		}
+	if d.WithWWW && wwwOK {
+		names = append(names, "www."+d.Domain)
 	}
 	if err := w.store.markIssuing(ctx, d); err != nil {
 		return retry(StatusFailed, "تعذّر حفظ حالة النطاق، ستُعاد المحاولة.")
@@ -82,7 +99,36 @@ func (w *Worker) check(ctx context.Context, d row) result {
 		}
 		return retry(StatusFailed, "تعذّر إصدار شهادة الأمان الآن، ستُعاد المحاولة تلقائيًا. تأكد أن السجل يشير إلى المنصة مباشرة.")
 	}
-	return result{Status: StatusActive, Attempts: 0, Next: notAfter.Add(-renewBefore), CertPEM: cert, KeyPEM: key, ExpiresAt: notAfter}
+	res := result{Status: StatusActive, Attempts: 0, Next: notAfter.Add(-renewBefore), CertPEM: cert, KeyPEM: key, ExpiresAt: notAfter}
+	if d.WithWWW && !wwwOK {
+		// The certificate does not cover www because the record is missing: the store works on
+		// its domain, www does not open, and the record is re-checked on the DNS backoff.
+		res.Message = w.wwwMissing()
+		res.Attempts = 1
+		res.Next = now.Add(nextCheck(1))
+	}
+	return res
+}
+
+// wwwMissing says the domain works but www does not, with the record that fixes it.
+func (w *Worker) wwwMissing() string {
+	return "النطاق يعمل، لكن سجل www لا يشير إلى المنصة؛ لن يفتح المتجر مع www حتى يُضاف سجل CNAME باسم www يشير إلى " +
+		w.platformHost + "."
+}
+
+// certCovers reports whether the stored certificate's leaf covers host. A certificate that cannot
+// be parsed counts as covered: this package always stores a real one, and re-issuing on a guess
+// would only burn the issuer's rate limits.
+func certCovers(certPEM string, host string) bool {
+	block, _ := pem.Decode([]byte(certPEM))
+	if block == nil {
+		return true
+	}
+	c, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return true
+	}
+	return slices.Contains(c.DNSNames, host)
 }
 
 // syncFiles writes the certificates changed since the last pass, and once an hour all of them
@@ -126,7 +172,10 @@ func (w *Worker) syncFiles(ctx context.Context) error {
 		}
 	}
 	if full {
-		entries, _ := os.ReadDir(w.certDir)
+		entries, err := os.ReadDir(w.certDir)
+		if err != nil {
+			return err
+		}
 		for _, e := range entries {
 			host := strings.TrimSuffix(strings.TrimSuffix(e.Name(), ".crt"), ".key")
 			if !keep[host] && (strings.HasSuffix(e.Name(), ".crt") || strings.HasSuffix(e.Name(), ".key")) {
