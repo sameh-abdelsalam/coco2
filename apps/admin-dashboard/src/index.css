@@ -353,7 +353,36 @@ h6 {
   animation: motion-dot 800ms linear infinite both;
 }
 
+/* Nothing appears at once (owner, 2026-12-03: no jumps, smooth everywhere). Every block that mounts
+   inside the page (a table row, a note, a card, options shown after a choice, a list loaded from
+   the server) fades in from its first frame. `@starting-style` runs only when the element is
+   inserted, never on a re-render, so nothing flickers while typing. `:where` keeps it weaker than
+   any class and it sits in the base layer, so an element with its own transition or animation keeps it. Opacity only here;
+   `.motion-appear` adds a small rise for notes. */
+@layer base {
+  :where(main, [role='dialog']) :where(div, section, article, form, p, ul, ol, li, table, tr, span[role='alert'], label) {
+    transition: opacity var(--motion-row) var(--ease-motion-out);
+  }
+  @starting-style {
+    :where(main, [role='dialog']) :where(div, section, article, form, p, ul, ol, li, table, tr, span[role='alert'], label) {
+      opacity: 0;
+    }
+  }
+}
+.motion-appear {
+  transition:
+    opacity var(--motion-row) var(--ease-motion-out),
+    transform var(--motion-row) var(--ease-motion-out);
+}
+@starting-style {
+  .motion-appear {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-distance), 0);
+  }
+}
+
 /* Route-level wrapper: keyed per page, so transitions never overlap. */
+
 .motion-page {
   animation: motion-rise-in var(--motion-page) var(--ease-motion-out) both;
 }

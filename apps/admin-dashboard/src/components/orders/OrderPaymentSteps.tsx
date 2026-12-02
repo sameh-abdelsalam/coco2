@@ -1,4 +1,5 @@
 import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { Collapse } from '@/components/ui/collapse';
 import { cn } from 'cn';
 import { Chips, Field, FieldError, Step, decimalDigits, inputCls, type FieldErrors } from '@/components/common/form';
 import { latinDigits } from '@/lib/csv';
@@ -25,61 +26,59 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
             <Chips label="كيف يدفع العميل؟" options={p.payApps.map((a) => ({ id: a.id, label: a.name }))} value={p.method} onChange={p.setMethod} />
             <FieldError message={errors.method} />
             {!p.isWallet && <p className="text-[11px] text-[#555555]">للدفع الجزئي اختر طريقة دفع بالتحويل، ثم «دفع جزئي، والباقي عند الاستلام».</p>}
-            {p.isWallet && (
-              <>
-                {p.accounts.length > 0 && <p className="text-[11px] text-[#555555]">يحوّل العميل على: {p.accounts.join('، ')}</p>}
-                <Chips
-                  label="ماذا يحوّل العميل؟"
-                  options={[
-                    { id: 'wallet', label: 'المبلغ كاملًا' },
-                    { id: 'deposit', label: 'دفع جزئي، والباقي عند الاستلام' },
-                  ]}
-                  value={p.plan}
-                  onChange={(v) => p.setPlan(v as 'wallet' | 'deposit')}
-                />
-                {p.plan === 'deposit' && (
-                  <Field label="مبلغ الدفع الجزئي" hint={`المقترح من الإعدادات: ${money(p.depositSuggested)}`} error={errors.deposit} className="max-w-xs">
-                    <div className="relative">
-                      <input
-                        value={p.deposit}
-                        onChange={(e) => p.setDeposit(decimalDigits(e.target.value))}
-                        placeholder={String(p.depositSuggested)}
-                        inputMode="decimal"
-                        className={cn(inputCls, 'pl-12')}
-                      />
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{CURRENCY}</span>
-                    </div>
-                  </Field>
-                )}
-                <PayGatewayNote />
-                {p.prepaidRequired > 0 ? (
-                  <>
-                    <Chips
-                      label={`هل وصل تحويل ${money(p.prepaidRequired)}؟`}
-                      options={[
-                        { id: 'no', label: gateway.connected ? 'لم يصل بعد، وسيُطابق تلقائيًا عند وصوله' : 'لم يصل بعد' },
-                        { id: 'yes', label: 'وصل، وسأكتب رقم العملية بنفسي' },
-                      ]}
-                      value={p.arrived ? 'yes' : 'no'}
-                      onChange={(v) => p.setArrived(v === 'yes')}
+            <Collapse open={p.isWallet} innerClassName="space-y-3 pt-3">
+              {p.accounts.length > 0 && <p className="text-[11px] text-[#555555]">يحوّل العميل على: {p.accounts.join('، ')}</p>}
+              <Chips
+                label="ماذا يحوّل العميل؟"
+                options={[
+                  { id: 'wallet', label: 'المبلغ كاملًا' },
+                  { id: 'deposit', label: 'دفع جزئي، والباقي عند الاستلام' },
+                ]}
+                value={p.plan}
+                onChange={(v) => p.setPlan(v as 'wallet' | 'deposit')}
+              />
+              <Collapse open={p.plan === 'deposit'} innerClassName="pt-1">
+                <Field label="مبلغ الدفع الجزئي" hint={`المقترح من الإعدادات: ${money(p.depositSuggested)}`} error={errors.deposit} className="max-w-xs">
+                  <div className="relative">
+                    <input
+                      value={p.deposit}
+                      onChange={(e) => p.setDeposit(decimalDigits(e.target.value))}
+                      placeholder={String(p.depositSuggested)}
+                      inputMode="decimal"
+                      className={cn(inputCls, 'pl-12')}
                     />
-                    {p.arrived && (
-                      <Field label="رقم العملية" error={errors.reference} className="max-w-xs">
-                        <input value={p.reference} onChange={(e) => p.setReference(latinDigits(e.target.value))} dir="ltr" className={inputCls} />
-                      </Field>
-                    )}
-                    {!p.arrived && (
-                      <p className="text-[11px] text-[#737373]">
-                        الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.transferTimeoutMinutes} دقيقة حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع
-                        خطوات واضحة.
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-[11px] text-[#737373]">أضف المنتجات أولًا ليظهر المبلغ المطلوب تحويله.</p>
-                )}
-              </>
-            )}
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{CURRENCY}</span>
+                  </div>
+                </Field>
+              </Collapse>
+              <PayGatewayNote />
+              {p.prepaidRequired > 0 ? (
+                <>
+                  <Chips
+                    label={`هل وصل تحويل ${money(p.prepaidRequired)}؟`}
+                    options={[
+                      { id: 'no', label: gateway.connected ? 'لم يصل بعد، وسيُطابق تلقائيًا عند وصوله' : 'لم يصل بعد' },
+                      { id: 'yes', label: 'وصل، وسأكتب رقم العملية بنفسي' },
+                    ]}
+                    value={p.arrived ? 'yes' : 'no'}
+                    onChange={(v) => p.setArrived(v === 'yes')}
+                  />
+                  <Collapse open={p.arrived} innerClassName="pt-1">
+                    <Field label="رقم العملية" error={errors.reference} className="max-w-xs">
+                      <input value={p.reference} onChange={(e) => p.setReference(latinDigits(e.target.value))} dir="ltr" className={inputCls} />
+                    </Field>
+                  </Collapse>
+                  <Collapse open={!p.arrived} innerClassName="pt-1">
+                    <p className="text-[11px] text-[#737373]">
+                      الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.transferTimeoutMinutes} دقيقة حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع
+                      خطوات واضحة.
+                    </p>
+                  </Collapse>
+                </>
+              ) : (
+                <p className="text-[11px] text-[#737373]">أضف المنتجات أولًا ليظهر المبلغ المطلوب تحويله.</p>
+              )}
+            </Collapse>
           </>
         )}
       </Step>
