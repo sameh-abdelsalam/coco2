@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/orders"
@@ -29,12 +28,6 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/collections/{id}/resolve-short", h.ResolveShort)
 }
 
-func tenantFrom(r *http.Request) uuid.UUID {
-	c, _ := auth.ClaimsFromContext(r.Context())
-	id, _ := uuid.Parse(c.TenantID)
-	return id
-}
-
 func actorFrom(r *http.Request) orders.Actor {
 	c, _ := auth.ClaimsFromContext(r.Context())
 	return orders.Actor{Name: c.Name}
@@ -43,7 +36,7 @@ func actorFrom(r *http.Request) orders.Actor {
 // List answers one page of the collections list (tab, filters, search, page; counters, tiles and
 // holders). Month boundaries are Cairo days.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	page, err := h.store.ListPage(r.Context(), tenantFrom(r), ParseListParams(r.URL.Query()), time.Now().In(cairo))
+	page, err := h.store.ListPage(r.Context(), auth.TenantID(r), ParseListParams(r.URL.Query()), time.Now().In(cairo))
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
 		return

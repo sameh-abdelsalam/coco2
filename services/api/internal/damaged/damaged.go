@@ -5,6 +5,7 @@ package damaged
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"time"
 
@@ -12,10 +13,18 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/money"
 )
+
+// cairo is the store's day boundaries (every koko store is in Egypt), like the orders store: a
+// record dated "today" always means the Cairo day, never the server's UTC day.
+var cairo = func() *time.Location {
+	if loc, err := time.LoadLocation("Africa/Cairo"); err == nil {
+		return loc
+	}
+	return time.FixedZone("EET", 2*60*60)
+}()
 
 // Item is one damaged piece record.
 type Item struct {
@@ -47,14 +56,6 @@ var (
 	}
 )
 
-// Loss is what the piece costs the store (nothing once repaired or compensated), same as damageLoss.
-func (d Item) Loss() money.Piasters {
-	if d.Status == "repaired" || d.Status == "claimed" {
-		return 0
-	}
-	return d.UnitCost * money.Piasters(d.Quantity)
-}
-
 // ErrNotFound is returned when the record does not exist for this store.
 var ErrNotFound = errors.New("هذه القطعة غير موجودة. ربما حُذفت.")
 
@@ -73,6 +74,9 @@ func (d Item) validate() FieldErrors {
 	}
 	if d.Quantity <= 0 {
 		e["quantity"] = "اكتب الكمية التالفة."
+	} else if d.Quantity > math.MaxInt32 {
+		// The column is a PostgreSQL INT: a bigger number can only fail at the insert.
+		e["quantity"] = "الكمية كبيرة جدًا."
 	}
 	if SourceLabels[d.Source] == "" {
 		e["source"] = "اختر مصدر التلف."
@@ -82,6 +86,9 @@ func (d Item) validate() FieldErrors {
 	}
 	if d.UnitCost < 0 {
 		e["unitCost"] = "التكلفة لا تكون بالسالب."
+	} else if d.Quantity > 0 && d.UnitCost > money.Piasters(math.MaxInt64)/money.Piasters(d.Quantity) {
+		// The loss (quantity x unit cost) must fit in money.Piasters, or the page's sum breaks.
+		e["unitCost"] = "التكلفة كبيرة جدًا."
 	}
 	return e
 }
@@ -111,24 +118,23 @@ func scan(row pgx.Row) (Item, error) {
 // Create records a damaged piece by hand (warehouse damage, mostly).
 func (s *Store) Create(ctx context.Context, tid uuid.UUID, d Item) (Item, error) {
 	if d.Date == "" {
-		d.Date = s.now().UTC().Format("2006-01-02")
+		d.Date = s.now().In(cairo).Format("2006-01-02")
 	}
 	if errs := d.validate(); len(errs) > 0 {
 		return d, &ValidationError{Fields: errs}
 	}
+	d.Variant = strings.TrimSpace(d.Variant)
 	var saved Item
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
 		saved, err = scan(tx.QueryRow(ctx, `INSERT INTO damaged_items (tenant_id, product_name, variant, quantity, unit_cost_piasters,
 			source, order_number, reason, item_date, status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING `+columns,
 			tid, strings.TrimSpace(d.ProductName), d.Variant, d.Quantity, d.UnitCost, d.Source, d.OrderNumber, d.Reason, d.Date, d.Status))
-		if err != nil || d.Source != "warehouse" {
+		if err != nil {
 			return err
 		}
-		// A piece damaged in the warehouse leaves the stock (owner, 2026-11-30: it used to stay
-		// counted). Returned and shipping damage never came back to the stock, so nothing moves.
-		return catalog.HoldInTx(ctx, tx, tid, []catalog.StockItem{{Name: saved.ProductName, Variant: saved.Variant, Quantity: saved.Quantity}},
-			catalog.StockRef{Reason: catalog.ReasonEdit, Reference: "تالف " + saved.Number})
+		// The record keeps the stock in step with what it says for all of its life (stock.go).
+		return syncStock(ctx, tx, tid, Item{}, saved, "تالف "+saved.Number)
 	})
 	return saved, err
 }
@@ -138,14 +144,25 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, d Item) (I
 	if errs := d.validate(); len(errs) > 0 {
 		return d, &ValidationError{Fields: errs}
 	}
+	d.Variant = strings.TrimSpace(d.Variant)
 	var saved Item
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var err error
+		old, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, id))
+		if err != nil {
+			return err
+		}
+		// The edit form has no date field, so a request without one keeps the record's own day.
+		if d.Date == "" {
+			d.Date = old.Date
+		}
 		saved, err = scan(tx.QueryRow(ctx, `UPDATE damaged_items SET product_name=$3, variant=$4, quantity=$5,
 			unit_cost_piasters=$6, source=$7, reason=$8, item_date=$9, status=$10
 			WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING `+columns,
 			tid, id, strings.TrimSpace(d.ProductName), d.Variant, d.Quantity, d.UnitCost, d.Source, d.Reason, d.Date, d.Status))
-		return err
+		if err != nil {
+			return err
+		}
+		return syncStock(ctx, tx, tid, old, saved, "تعديل "+saved.Number)
 	})
 	return saved, err
 }
@@ -157,20 +174,34 @@ func (s *Store) SetStatus(ctx context.Context, tid uuid.UUID, id, status string)
 	}
 	var saved Item
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var err error
+		old, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, id))
+		if err != nil {
+			return err
+		}
 		saved, err = scan(tx.QueryRow(ctx, `UPDATE damaged_items SET status = $3 WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING `+columns, tid, id, status))
-		return err
+		if err != nil {
+			return err
+		}
+		// «أُصلح وعاد للمخزون»: a repaired warehouse piece is back in the stock (stock.go).
+		ref := "تالف " + saved.Number
+		if stockHeld(saved) < stockHeld(old) {
+			ref = "إصلاح " + saved.Number
+		}
+		return syncStock(ctx, tx, tid, old, saved, ref)
 	})
 	return saved, err
 }
 
-// Delete removes a record.
+// Delete removes a record and releases whatever it held.
 func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id)
-		if err == nil && tag.RowsAffected() == 0 {
-			return ErrNotFound
+		old, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, id))
+		if err != nil {
+			return err
 		}
-		return err
+		if _, err := tx.Exec(ctx, `DELETE FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id); err != nil {
+			return err
+		}
+		return syncStock(ctx, tx, tid, old, Item{}, "حذف "+old.Number)
 	})
 }

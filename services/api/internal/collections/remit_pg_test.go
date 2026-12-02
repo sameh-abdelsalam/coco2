@@ -33,6 +33,8 @@ func TestRemitByHandRules(t *testing.T) {
 			{"OR-2", "بوسطة", "held"},
 			{"OR-3", "أحمد المندوب", "held"},
 			{"OR-4", "بوسطة", "out_for_delivery"},
+			{"OR-5", "بوسطة", "held"},
+			{"OR-6", "بوسطة", "held"},
 		} {
 			var id string
 			if err := tx.QueryRow(ctx, `INSERT INTO collections (tenant_id, order_number, customer_name, holder, holder_type, amount_piasters, fees_piasters, status)
@@ -77,4 +79,13 @@ func TestRemitByHandRules(t *testing.T) {
 		t.Fatal("the remittance did not close both lines")
 	}
 	refused("already remitted", []string{ids["OR-1"]}, 10000, 0)
+	// A line named twice is one line: the cap and the split see it once (a repeated id used to
+	// count the line twice, so a full handover could be refused or mark the line short).
+	refused("repeated id over the cap", []string{ids["OR-6"], ids["OR-6"]}, 10001, 0)
+	if err := s.Remit(ctx, tid, []string{ids["OR-5"], ids["OR-5"]}, 9000, 1000, "TR-2", orders.Actor{}); err != nil {
+		t.Fatal(err)
+	}
+	if status("OR-5") != "remitted" {
+		t.Fatalf("a repeated id split one line's handover in half: %s", status("OR-5"))
+	}
 }
