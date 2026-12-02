@@ -1,50 +1,34 @@
-import { useNavigate } from 'react-router-dom'
-import { usePendingCounts } from '@/hooks/use-pending-counts'
-import type { LucideIcon } from "lucide-react"
+import { useNavigate } from 'react-router-dom';
+import { usePendingCounts } from '@/hooks/use-pending-counts';
+import type { LucideIcon } from 'lucide-react';
 
-import {
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar"
+import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 
 export type NavItem = {
-  id: string
-  title: string
-  url: string
-  icon: LucideIcon
-}
+  id: string;
+  title: string;
+  url: string;
+  icon: LucideIcon;
+};
 
 export type NavSection = {
-  label: string
-  items: NavItem[]
-}
+  label: string;
+  items: NavItem[];
+};
 
-export function NavMain({
-  sections,
-  activeId,
-  onSelect,
-}: {
-  sections: NavSection[]
-  activeId: string
-  onSelect: (id: string) => void
-}) {
-  const pendingCounts = usePendingCounts()
-  const navigate = useNavigate()
+export function NavMain({ sections, activeId, onSelect }: { sections: NavSection[]; activeId: string; onSelect: (id: string) => void }) {
+  const pendingCounts = usePendingCounts();
+  const navigate = useNavigate();
   return (
     <>
       {sections.map((section) => (
         <SidebarGroup key={section.label} className="py-1">
-          <SidebarGroupLabel className="text-[10px] font-bold text-[#555555] uppercase tracking-wider px-2">
-            {section.label}
-          </SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] font-bold text-[#555555] uppercase tracking-wider px-2">{section.label}</SidebarGroupLabel>
           <SidebarMenu className="space-y-0.5">
             {section.items.map((item) => {
-              const isActive = item.id === activeId
-              const counter = pendingCounts[item.id]
-              const pending = counter?.count ?? 0
+              const isActive = item.id === activeId;
+              const counter = pendingCounts[item.id];
+              const pending = counter?.count ?? 0;
               return (
                 <SidebarMenuItem key={item.id}>
                   <SidebarMenuButton
@@ -56,8 +40,8 @@ export function NavMain({
                       href={item.url}
                       aria-label={item.title}
                       onClick={(e) => {
-                        e.preventDefault()
-                        onSelect(item.id)
+                        e.preventDefault();
+                        onSelect(item.id);
                       }}
                     >
                       <item.icon className="w-4 h-4 text-[#0F9D58] group-hover/item:text-[#0B5E3B] group-data-[active=true]/item:text-[#0B5E3B] shrink-0" />
@@ -69,9 +53,9 @@ export function NavMain({
                           onClick={(e) => {
                             // The counter opens what waits for the merchant (orders: the "تحتاج تدخّلك" tab with the reason
                             // under each order). No hover window (owner, 2026-11-28).
-                            e.preventDefault()
-                            e.stopPropagation()
-                            navigate(counter?.to ?? item.url)
+                            e.preventDefault();
+                            e.stopPropagation();
+                            navigate(counter?.to ?? item.url);
                           }}
                           aria-label={`${pending} تحتاج تدخّلك`}
                           className="mr-auto min-w-5 h-5 px-1.5 rounded-badge bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:left-0 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:px-1"
@@ -82,11 +66,11 @@ export function NavMain({
                     </a>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-              )
+              );
             })}
           </SidebarMenu>
         </SidebarGroup>
       ))}
     </>
-  )
+  );
 }

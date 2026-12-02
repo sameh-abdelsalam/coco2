@@ -1,7 +1,7 @@
-import { ArrowLeft, Check, ShieldCheck } from "lucide-react";
-import { SiWhatsapp } from "react-icons/si";
-import { LINKS } from "../content";
-import { PaymentBadgesRow } from "./PaymentBadges";
+import { ArrowLeft, Check, ShieldCheck } from 'lucide-react';
+import { SiWhatsapp } from 'react-icons/si';
+import { LINKS } from '../content';
+import { PaymentBadgesRow } from './PaymentBadges';
 
 type PlanTier = {
   id: string;
@@ -16,53 +16,53 @@ type PlanTier = {
 
 const PLAN_TIERS: PlanTier[] = [
   {
-    id: "starter",
-    name: "الباقة الأساسية",
-    description: "للمتاجر الناشئة والبدء السريع في البيع الإلكتروني وتأكيد الطلبات.",
-    price: "290",
-    period: "شهريًا",
+    id: 'starter',
+    name: 'الباقة الأساسية',
+    description: 'للمتاجر الناشئة والبدء السريع في البيع الإلكتروني وتأكيد الطلبات.',
+    price: '290',
+    period: 'شهريًا',
     features: [
-      "متجر إلكتروني كامل باسم متجرك",
-      "حتى 150 طلب شهريًا",
-      "تأكيد الطلبات تلقائيًا عبر واتساب",
-      "بوالص الشحن وكشف المندوب ورمز QR",
-      "حساب مبالغ ومستحقات كل طلب",
-      "تفعيل فوري رقمي للحساب",
+      'متجر إلكتروني كامل باسم متجرك',
+      'حتى 150 طلب شهريًا',
+      'تأكيد الطلبات تلقائيًا عبر واتساب',
+      'بوالص الشحن وكشف المندوب ورمز QR',
+      'حساب مبالغ ومستحقات كل طلب',
+      'تفعيل فوري رقمي للحساب',
     ],
-    cta: "ابدأ بالباقة الأساسية",
+    cta: 'ابدأ بالباقة الأساسية',
   },
   {
-    id: "pro",
-    name: "باقة النمو",
-    description: "الخيار الأنسب للمتاجر النشطة الراغبة في أتمتة التحصيلات والإعلانات.",
-    price: "590",
-    period: "شهريًا",
+    id: 'pro',
+    name: 'باقة النمو',
+    description: 'الخيار الأنسب للمتاجر النشطة الراغبة في أتمتة التحصيلات والإعلانات.',
+    price: '590',
+    period: 'شهريًا',
     popular: true,
     features: [
-      "كل مميزات الباقة الأساسية",
-      "طلبات شهرية غير محدودة",
-      "مطابقة تحويلات المحافظ تلقائيًا عبر تطبيق koko Pay",
-      "تتبع الإعلانات وسيرفر بكسل (Meta, TikTok, Snap, GA4)",
-      "استرجاع السلات المتروكة تلقائيًا",
-      "حسابات فريق العمل وموافقة المدير برمز OTP",
+      'كل مميزات الباقة الأساسية',
+      'طلبات شهرية غير محدودة',
+      'مطابقة تحويلات المحافظ تلقائيًا عبر تطبيق koko Pay',
+      'تتبع الإعلانات وسيرفر بكسل (Meta, TikTok, Snap, GA4)',
+      'استرجاع السلات المتروكة تلقائيًا',
+      'حسابات فريق العمل وموافقة المدير برمز OTP',
     ],
-    cta: "اشترك في باقة النمو",
+    cta: 'اشترك في باقة النمو',
   },
   {
-    id: "enterprise",
-    name: "باقة الشركات",
-    description: "للعلامات التجارية والشركات ذات الحجم الكبير والمتطلبات المتقدمة.",
-    price: "990",
-    period: "شهريًا",
+    id: 'enterprise',
+    name: 'باقة الشركات',
+    description: 'للعلامات التجارية والشركات ذات الحجم الكبير والمتطلبات المتقدمة.',
+    price: '990',
+    period: 'شهريًا',
     features: [
-      "كل مميزات باقة النمو",
-      "ربط دومين خاص مخصص (Custom Domain)",
-      "أولوية قصوى ودعم فني مخصص على مدار الساعة",
-      "تقارير أرباح وتحليلات مالية متقدمة",
-      "سعة تخزين صور أعلى ونسخ احتياطي فوري",
-      "إدارة متقدمة لشركات الشحن المتعددة والمندوبين",
+      'كل مميزات باقة النمو',
+      'ربط دومين خاص مخصص (Custom Domain)',
+      'أولوية قصوى ودعم فني مخصص على مدار الساعة',
+      'تقارير أرباح وتحليلات مالية متقدمة',
+      'سعة تخزين صور أعلى ونسخ احتياطي فوري',
+      'إدارة متقدمة لشركات الشحن المتعددة والمندوبين',
     ],
-    cta: "تواصل مع المبيعات",
+    cta: 'تواصل مع المبيعات',
   },
 ];
 
@@ -84,22 +84,14 @@ export function Plans() {
             <div
               key={tier.id}
               className={`bg-white border relative p-8 md:p-10 flex flex-col justify-between transition-all ${
-                tier.popular
-                  ? "border-brand shadow-md ring-2 ring-brand/20"
-                  : "border-[#C8C8C8] shadow-sm hover:border-brand/60"
+                tier.popular ? 'border-brand shadow-md ring-2 ring-brand/20' : 'border-[#C8C8C8] shadow-sm hover:border-brand/60'
               }`}
             >
-              {tier.popular && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand text-white text-xs px-4 py-1 tracking-wide">
-                  الأكثر طلبًا
-                </div>
-              )}
+              {tier.popular && <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand text-white text-xs px-4 py-1 tracking-wide">الأكثر طلبًا</div>}
 
               <div>
                 <h3 className="text-2xl text-[#333333] mb-2">{tier.name}</h3>
-                <p className="text-sm text-[#737373] min-h-[40px] leading-relaxed mb-6">
-                  {tier.description}
-                </p>
+                <p className="text-sm text-[#737373] min-h-[40px] leading-relaxed mb-6">{tier.description}</p>
 
                 <div className="flex items-baseline gap-1 pb-6 mb-6 border-b border-[#C8C8C8]/60">
                   <span className="text-4xl md:text-5xl text-[#333333]">{tier.price}</span>
@@ -122,9 +114,7 @@ export function Plans() {
                 <a
                   href={LINKS.signup}
                   className={`w-full py-3.5 px-4 text-center flex items-center justify-center gap-2 transition-colors ${
-                    tier.popular
-                      ? "bg-brand text-white hover:bg-brand-dark"
-                      : "bg-[#F4FBF7] text-brand-dark border border-brand/40 hover:bg-brand-soft"
+                    tier.popular ? 'bg-brand text-white hover:bg-brand-dark' : 'bg-[#F4FBF7] text-brand-dark border border-brand/40 hover:bg-brand-soft'
                   }`}
                 >
                   {tier.cta} <ArrowLeft className="w-4 h-4" />
@@ -153,12 +143,7 @@ export function Plans() {
           </div>
 
           <div className="pt-2 flex flex-wrap justify-center gap-4">
-            <a
-              href={LINKS.whatsapp}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs text-[#555555] hover:text-brand-dark flex items-center gap-1.5 transition-colors"
-            >
+            <a href={LINKS.whatsapp} target="_blank" rel="noreferrer" className="text-xs text-[#555555] hover:text-brand-dark flex items-center gap-1.5 transition-colors">
               <SiWhatsapp className="w-4 h-4 text-[#25D366]" /> هل لديك استفسار عن الخطط والاشتراكات؟ تواصل معنا
             </a>
           </div>

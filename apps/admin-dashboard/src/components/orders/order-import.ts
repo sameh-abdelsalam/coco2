@@ -45,7 +45,10 @@ const H = {
 const GOV_NAMES = new Set(GOVERNORATES.map((g) => g.name));
 
 /** A number cell with Arabic digits and the Arabic decimal and thousands marks read as English ones. */
-const numberCell = (v: string | undefined) => latinDigits((v ?? '').trim()).replace(/٫/g, '.').replace(/٬/g, ',');
+const numberCell = (v: string | undefined) =>
+  latinDigits((v ?? '').trim())
+    .replace(/٫/g, '.')
+    .replace(/٬/g, ',');
 
 function read(records: Record<string, string>[]): ImportRow<ImportedOrder>[] {
   const products = productsStore.getAll();
@@ -90,11 +93,17 @@ function read(records: Record<string, string>[]): ImportRow<ImportedOrder>[] {
       const qtyCell = numberCell(l.r[H.quantity]);
       const priceCell = numberCell(l.r[H.price]);
       const qty = qtyCell === '' ? 1 : cellNumber(qtyCell);
-      const price = priceCell === '' ? variant.price : cleanMoney(priceCell) ?? NaN;
+      const price = priceCell === '' ? variant.price : (cleanMoney(priceCell) ?? NaN);
       if (priceCell !== '') typedPrice = true;
       if (!(qty >= 1) || !Number.isInteger(qty)) problems.push(`الكمية غير صحيحة (سطر ${l.line}).`);
       if (!(price >= 0)) problems.push(`سعر القطعة غير صحيح (سطر ${l.line}).`);
-      items.push({ name: product.name, variant: product.hasVariants ? variant.name : undefined, quantity: qty, unitPrice: price, image: variant.image ?? product.image } as OrderItem);
+      items.push({
+        name: product.name,
+        variant: product.hasVariants ? variant.name : undefined,
+        quantity: qty,
+        unitPrice: price,
+        image: variant.image ?? product.image,
+      } as OrderItem);
     }
 
     const productsTotal = items.reduce((s, it) => s + it.unitPrice * it.quantity, 0);

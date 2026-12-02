@@ -2,9 +2,7 @@
 
 import { apiCategories, apiProducts, storeConfig } from './store-data';
 
-export type StoreView =
-  | 'home' | 'cart' | 'checkout' | 'categories' | 'category_products'
-  | 'product_details' | 'order_success' | 'not_found';
+export type StoreView = 'home' | 'cart' | 'checkout' | 'categories' | 'category_products' | 'product_details' | 'order_success' | 'not_found';
 
 const VIEW_TITLES: Record<StoreView, string> = {
   home: '',

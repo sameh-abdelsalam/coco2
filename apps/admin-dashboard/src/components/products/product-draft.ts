@@ -1,4 +1,4 @@
-import type { FieldErrors } from "@/components/common/form";
+import type { FieldErrors } from '@/components/common/form';
 import type { Product, ProductVariant } from '@/lib/products-data';
 
 /** Price and stock fields as typed by the merchant (strings until saved). */
@@ -51,8 +51,7 @@ export const newMain = (): MainVariantDraft => ({ key: rowKey(), name: '', sku: 
 /** Generated SKU of the i-th main variant when the merchant leaves it empty. */
 export const autoMainSku = (code: string, i: number) => `${code}-${i + 1}`;
 /** Generated SKU of a sub-variant: the main variant's SKU plus its position. */
-export const autoSubSku = (code: string, main: MainVariantDraft, i: number, j: number) =>
-  `${main.sku.trim() || autoMainSku(code, i)}-${j + 1}`;
+export const autoSubSku = (code: string, main: MainVariantDraft, i: number, j: number) => `${main.sku.trim() || autoMainSku(code, i)}-${j + 1}`;
 /** Total stock of a main variant (sum of its sub-variants). */
 export const mainStock = (m: MainVariantDraft) => m.subs.reduce((s, x) => s + (Number(x.stock) || 0), 0);
 
@@ -111,24 +110,24 @@ export interface ProductFormValues {
 /** Error per field (first problem only); empty when the product can be saved. */
 export const validateProduct = (v: ProductFormValues): FieldErrors => {
   const list: FieldErrors = {};
-  if (!v.name.trim()) (list.name ??= 'اكتب اسم المنتج.');
-  if (!v.code.trim()) (list.code ??= 'اكتب كود المنتج أو ولّد كودًا جديدًا.');
-  if (!v.category) (list.category ??= 'اختر تصنيف المنتج أو اكتب تصنيفًا جديدًا.');
+  if (!v.name.trim()) list.name ??= 'اكتب اسم المنتج.';
+  if (!v.code.trim()) list.code ??= 'اكتب كود المنتج أو ولّد كودًا جديدًا.';
+  if (!v.category) list.category ??= 'اختر تصنيف المنتج أو اكتب تصنيفًا جديدًا.';
   if (v.hasVariants) {
     v.mains.forEach((m, i) => {
-      if (!m.name.trim()) (list.variants ??= `اكتب اسم المتغير ${i + 1}.`);
+      if (!m.name.trim()) list.variants ??= `اكتب اسم المتغير ${i + 1}.`;
       m.subs.forEach((s, j) => {
         const label = `المتغير الفرعي ${j + 1} في المتغير ${i + 1}`;
-        if (!s.name.trim() && m.subs.length > 1) (list.variants ??= `اكتب اسم ${label}.`);
-        if (!(Number(s.price) > 0)) (list.variants ??= `اكتب سعر بيع ${label}.`);
-        if (s.stock === '') (list.variants ??= `اكتب مخزون ${label}.`);
+        if (!s.name.trim() && m.subs.length > 1) list.variants ??= `اكتب اسم ${label}.`;
+        if (!(Number(s.price) > 0)) list.variants ??= `اكتب سعر بيع ${label}.`;
+        if (s.stock === '') list.variants ??= `اكتب مخزون ${label}.`;
       });
     });
     const skus = v.mains.flatMap((m, i) => m.subs.map((s, j) => s.sku.trim() || autoSubSku(v.code, m, i, j)));
-    if (new Set(skus).size !== skus.length) (list.variants ??= 'أكواد المتغيرات (SKU) يجب ألا تتكرر.');
+    if (new Set(skus).size !== skus.length) list.variants ??= 'أكواد المتغيرات (SKU) يجب ألا تتكرر.';
   } else {
-    if (!(Number(v.single.price) > 0)) (list.price ??= 'اكتب سعر بيع المنتج.');
-    if (v.single.stock === '') (list.stock ??= 'اكتب مخزون المنتج.');
+    if (!(Number(v.single.price) > 0)) list.price ??= 'اكتب سعر بيع المنتج.';
+    if (v.single.stock === '') list.stock ??= 'اكتب مخزون المنتج.';
   }
   return list;
 };
@@ -180,7 +179,10 @@ export const buildProduct = (id: string, v: ProductFormValues): Product => {
       shortDescription: v.shortDescription.trim() || undefined,
       seoTitle: v.seoTitle.trim() || undefined,
       seoDescription: v.seoDescription.trim() || undefined,
-      keywords: v.keywords.split(/[,،]/).map((k) => k.trim()).filter(Boolean),
+      keywords: v.keywords
+        .split(/[,،]/)
+        .map((k) => k.trim())
+        .filter(Boolean),
       features: v.features.filter((f) => f.title.trim()).map(({ icon, title, text }) => ({ icon, title: title.trim(), text: text.trim() })),
       reasons: v.reasons.map((r) => r.text.trim()).filter(Boolean),
       faq: v.faq.filter((q) => q.question.trim()).map(({ question, answer }) => ({ question: question.trim(), answer: answer.trim() })),

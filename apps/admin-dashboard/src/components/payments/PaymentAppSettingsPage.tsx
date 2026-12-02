@@ -37,7 +37,11 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
 
   if (!app || !app.installed || app.kind !== 'payment') {
     return (
-      <RecordNotFound message={app ? `ثبّت ${app.name} أولًا لتضبط إعداداتها.` : 'طريقة الدفع هذه غير موجودة.'} backLabel="العودة إلى طرق الدفع" onBack={() => navigate('/payments')} />
+      <RecordNotFound
+        message={app ? `ثبّت ${app.name} أولًا لتضبط إعداداتها.` : 'طريقة الدفع هذه غير موجودة.'}
+        backLabel="العودة إلى طرق الدفع"
+        onBack={() => navigate('/payments')}
+      />
     );
   }
 
@@ -47,9 +51,12 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
   const handleSave = async () => {
     const list: FieldErrors = {};
     const filled = accounts.map((a) => a.trim()).filter(Boolean);
-    if (isTransfer && enabled && filled.length === 0) (list.accounts ??= `أضف رقمًا واحدًا على الأقل في «${accountsLabel}» قبل تفعيل الطريقة.`);
-    if (isWallet) accounts.forEach((a, i) => { if (a.trim() && !isEgyptMobile(a)) list['account-' + i] = PHONE_ERROR; });
-    if (prepaidDiscount !== '' && !(Number(prepaidDiscount) > 0 && Number(prepaidDiscount) <= 100)) (list.prepaidDiscount ??= 'خصم الدفع المقدم يجب أن يكون بين 1% و100%.');
+    if (isTransfer && enabled && filled.length === 0) list.accounts ??= `أضف رقمًا واحدًا على الأقل في «${accountsLabel}» قبل تفعيل الطريقة.`;
+    if (isWallet)
+      accounts.forEach((a, i) => {
+        if (a.trim() && !isEgyptMobile(a)) list['account-' + i] = PHONE_ERROR;
+      });
+    if (prepaidDiscount !== '' && !(Number(prepaidDiscount) > 0 && Number(prepaidDiscount) <= 100)) list.prepaidDiscount ??= 'خصم الدفع المقدم يجب أن يكون بين 1% و100%.';
     if (isTransfer) Object.assign(list, validatePrepay(prepay));
     setErrors(list);
     if (Object.keys(list).length) {
@@ -57,16 +64,22 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
       return;
     }
     setSaving(true);
-    const error = await saveAppSettings(app, enabled, isTransfer ? {
-      accounts: filled.length ? filled : [''],
-      prepaidDiscount: toNum(prepaidDiscount),
-      extraFee: toNum(extraFee),
-      maxOrderValue: toNum(maxOrderValue),
-      prepay,
-    } : {
-      extraFee: toNum(extraFee),
-      maxOrderValue: toNum(maxOrderValue),
-    });
+    const error = await saveAppSettings(
+      app,
+      enabled,
+      isTransfer
+        ? {
+            accounts: filled.length ? filled : [''],
+            prepaidDiscount: toNum(prepaidDiscount),
+            extraFee: toNum(extraFee),
+            maxOrderValue: toNum(maxOrderValue),
+            prepay,
+          }
+        : {
+            extraFee: toNum(extraFee),
+            maxOrderValue: toNum(maxOrderValue),
+          },
+    );
     setSaving(false);
     if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
     notify.success(`تم حفظ إعدادات ${app.name}`);
@@ -75,7 +88,6 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
 
   return (
     <div className="space-y-3 pb-8">
-
       <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
         <header className="flex items-start gap-3">
           <AppTile app={app} size="lg" />
@@ -105,16 +117,16 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
             {accounts.map((acc, i) => (
               <div key={i} className="motion-enter flex items-start gap-2 max-w-md">
                 <div className="flex-1 flex flex-col gap-1">
-                <input
-                  value={acc}
-                  onChange={(e) => setAccounts((prev) => prev.map((x, j) => (j === i ? e.target.value : x)))}
-                  dir="ltr"
-                  inputMode={isWallet ? 'tel' : 'text'}
-                  placeholder={isWallet ? 'مثال: 01012345678' : 'مثال: name@instapay'}
-                  aria-label={`${accountsLabel} ${i + 1}`}
-                  className={cn(inputCls, 'text-right font-mono', errors['account-' + i] && '!border-rose-400')}
-                />
-                <FieldError message={errors['account-' + i]} />
+                  <input
+                    value={acc}
+                    onChange={(e) => setAccounts((prev) => prev.map((x, j) => (j === i ? e.target.value : x)))}
+                    dir="ltr"
+                    inputMode={isWallet ? 'tel' : 'text'}
+                    placeholder={isWallet ? 'مثال: 01012345678' : 'مثال: name@instapay'}
+                    aria-label={`${accountsLabel} ${i + 1}`}
+                    className={cn(inputCls, 'text-right font-mono', errors['account-' + i] && '!border-rose-400')}
+                  />
+                  <FieldError message={errors['account-' + i]} />
                 </div>
                 <button
                   type="button"
@@ -128,11 +140,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
               </div>
             ))}
             <FieldError message={errors.accounts} />
-            <button
-              type="button"
-              onClick={() => setAccounts((prev) => [...prev, ''])}
-              className={addRowBtnCls}
-            >
+            <button type="button" onClick={() => setAccounts((prev) => [...prev, ''])} className={addRowBtnCls}>
               <Plus className="w-3.5 h-3.5" />
               أضف رقمًا
             </button>

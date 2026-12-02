@@ -40,14 +40,17 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
   // ── MOBILE BACKGROUND MODE: 4 صور، animation شغالة ─────────────────
   if (isBackgroundMode) {
     return (
-      <div
-        className="relative w-full h-full min-h-full overflow-hidden select-none opacity-40 scale-105 sm:scale-100"
-        style={maskStyle}
-      >
-        <div className="absolute top-1/4 left-1/4 w-48 h-48 rounded-full bg-[#d8f946] opacity-15 pointer-events-none -z-10"
-          aria-hidden="true" style={{ filter: 'blur(45px)', transform: 'translateZ(0)' }} />
-        <div className="absolute bottom-1/4 right-1/4 w-48 h-48 rounded-full bg-[#38bdf8] opacity-15 pointer-events-none -z-10"
-          aria-hidden="true" style={{ filter: 'blur(45px)', transform: 'translateZ(0)' }} />
+      <div className="relative w-full h-full min-h-full overflow-hidden select-none opacity-40 scale-105 sm:scale-100" style={maskStyle}>
+        <div
+          className="absolute top-1/4 left-1/4 w-48 h-48 rounded-full bg-[#d8f946] opacity-15 pointer-events-none -z-10"
+          aria-hidden="true"
+          style={{ filter: 'blur(45px)', transform: 'translateZ(0)' }}
+        />
+        <div
+          className="absolute bottom-1/4 right-1/4 w-48 h-48 rounded-full bg-[#38bdf8] opacity-15 pointer-events-none -z-10"
+          aria-hidden="true"
+          style={{ filter: 'blur(45px)', transform: 'translateZ(0)' }}
+        />
 
         <div className="w-full h-[125%] -mt-[6%] sm:-mt-[5%] flex items-center justify-start gap-2.5 sm:gap-3.5 transform -rotate-[4.5deg] origin-center px-2 sm:px-3">
           {/* Col A — UP */}
@@ -89,16 +92,22 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
 
   // ── DESKTOP MODE: 5 صور كاملة، animation شغالة ──────────────────────
   return (
-    <div
-      className="relative w-full h-full min-h-full max-h-none overflow-hidden select-none opacity-100"
-      style={maskStyle}
-    >
-      <div className="absolute top-1/4 left-1/4 w-48 h-48 rounded-full bg-[#d8f946] opacity-15 pointer-events-none -z-10"
-        aria-hidden="true" style={{ filter: 'blur(45px)', transform: 'translateZ(0)' }} />
-      <div className="absolute bottom-1/4 right-1/4 w-48 h-48 rounded-full bg-[#38bdf8] opacity-15 pointer-events-none -z-10"
-        aria-hidden="true" style={{ filter: 'blur(45px)', transform: 'translateZ(0)' }} />
-      <div className="absolute top-1/2 right-1/3 w-40 h-40 rounded-full bg-[#f59e0b] opacity-15 pointer-events-none -z-10"
-        aria-hidden="true" style={{ filter: 'blur(40px)', transform: 'translateZ(0)' }} />
+    <div className="relative w-full h-full min-h-full max-h-none overflow-hidden select-none opacity-100" style={maskStyle}>
+      <div
+        className="absolute top-1/4 left-1/4 w-48 h-48 rounded-full bg-[#d8f946] opacity-15 pointer-events-none -z-10"
+        aria-hidden="true"
+        style={{ filter: 'blur(45px)', transform: 'translateZ(0)' }}
+      />
+      <div
+        className="absolute bottom-1/4 right-1/4 w-48 h-48 rounded-full bg-[#38bdf8] opacity-15 pointer-events-none -z-10"
+        aria-hidden="true"
+        style={{ filter: 'blur(45px)', transform: 'translateZ(0)' }}
+      />
+      <div
+        className="absolute top-1/2 right-1/3 w-40 h-40 rounded-full bg-[#f59e0b] opacity-15 pointer-events-none -z-10"
+        aria-hidden="true"
+        style={{ filter: 'blur(40px)', transform: 'translateZ(0)' }}
+      />
 
       <div className="w-full h-[125%] -mt-[6%] sm:-mt-[5%] flex items-center justify-start gap-2.5 sm:gap-3.5 md:gap-4 transform -rotate-[4.5deg] origin-center pointer-events-auto px-2 sm:px-3">
         {/* Col 1 — UP */}
@@ -138,7 +147,10 @@ export const HeroNftGallery: React.FC<HeroNftGalleryProps> = ({ isBackgroundMode
   );
 };
 
-interface NftCardProps { item: NftCardItem; priority: boolean; }
+interface NftCardProps {
+  item: NftCardItem;
+  priority: boolean;
+}
 
 const NftCard: React.FC<NftCardProps> = ({ item, priority }) => (
   <div

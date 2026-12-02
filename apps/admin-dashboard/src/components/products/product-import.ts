@@ -63,7 +63,7 @@ function read(records: Record<string, string>[]): ImportRow<Product>[] {
     let problem = '';
     lines.forEach((l, j) => {
       // "1,250 ج.م" and Arabic digits are read as numbers (flexible import plan).
-      const num = (v: string | undefined) => (v ?? '').trim() === '' ? cellNumber(v ?? '') : cleanMoney(v ?? '') ?? NaN;
+      const num = (v: string | undefined) => ((v ?? '').trim() === '' ? cellNumber(v ?? '') : (cleanMoney(v ?? '') ?? NaN));
       // A filled cell that is not a valid number is an error, never silently dropped or rounded.
       const filled = (v: string | undefined) => (v ?? '').trim() !== '';
       const price = num(l.r[H.price]);

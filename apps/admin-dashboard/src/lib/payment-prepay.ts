@@ -16,13 +16,11 @@ export const validatePrepay = (p: PrepaySettings): FieldErrors => {
   const errs: FieldErrors = {};
   if (p.mode !== 'full') {
     if (p.depositRule === 'fixed' && !(Number(p.depositValue) > 0)) errs.depositValue = 'اكتب مبلغ العربون.';
-    if (p.depositRule === 'percent' && !(Number(p.depositPercent) > 0 && Number(p.depositPercent) < 100))
-      errs.depositValue = 'نسبة العربون تكون أكبر من صفر وأقل من 100.';
+    if (p.depositRule === 'percent' && !(Number(p.depositPercent) > 0 && Number(p.depositPercent) < 100)) errs.depositValue = 'نسبة العربون تكون أكبر من صفر وأقل من 100.';
   }
   if ((p.depositMinOrder ?? 0) < 0) errs.depositMinOrder = 'المبلغ لا يكون أقل من صفر.';
   if (!(p.timeoutMinutes >= 1 && p.timeoutMinutes <= 7 * 24 * 60)) errs.timeoutMinutes = 'مهلة التحويل من دقيقة إلى أسبوع.';
-  if (p.reminderAuto && !(p.reminderMinutes >= 1 && p.reminderMinutes < p.timeoutMinutes))
-    errs.reminderMinutes = 'التذكير يكون بعد دقيقة على الأقل وقبل انتهاء مهلة التحويل.';
+  if (p.reminderAuto && !(p.reminderMinutes >= 1 && p.reminderMinutes < p.timeoutMinutes)) errs.reminderMinutes = 'التذكير يكون بعد دقيقة على الأقل وقبل انتهاء مهلة التحويل.';
   return errs;
 };
 

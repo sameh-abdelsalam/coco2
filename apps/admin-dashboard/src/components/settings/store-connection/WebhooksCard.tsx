@@ -62,10 +62,7 @@ export function WebhooksCard() {
 
   const reload = useCallback(async () => {
     try {
-      const [a, b] = await Promise.all([
-        api<{ data: Endpoint[] }>('GET', '/admin/webhooks'),
-        api<{ data: Delivery[] }>('GET', '/admin/webhooks/deliveries'),
-      ]);
+      const [a, b] = await Promise.all([api<{ data: Endpoint[] }>('GET', '/admin/webhooks'), api<{ data: Delivery[] }>('GET', '/admin/webhooks/deliveries')]);
       setList(a.data);
       setLog(b.data);
     } catch (e) {
@@ -110,7 +107,9 @@ export function WebhooksCard() {
       hint="يرسل CoCo Orders طلب POST موقّعًا إلى عنوانك عند كل حدث تختاره، فيعرف متجرك أو نظامك بالطلبات والمخزون فورًا. يُعاد الإرسال تلقائيًا إذا لم يرد خادمك."
     >
       {list === null ? (
-        <div className="flex justify-center py-4"><DotsSpinner /></div>
+        <div className="flex justify-center py-4">
+          <DotsSpinner />
+        </div>
       ) : (
         <>
           {created?.secret && (
@@ -123,14 +122,30 @@ export function WebhooksCard() {
             <DetailsTable
               headers={['العنوان', 'الأحداث', 'المفتاح', 'إجراءات']}
               rows={list.map((ep) => [
-                <span dir="ltr" className="break-all">{ep.url}</span>,
+                <span dir="ltr" className="break-all">
+                  {ep.url}
+                </span>,
                 ep.events.length ? ep.events.map(eventLabel).join('، ') : 'كل الأحداث',
-                <span dir="ltr" className="font-mono">...{ep.secretEnd}</span>,
+                <span dir="ltr" className="font-mono">
+                  ...{ep.secretEnd}
+                </span>,
                 <span className="inline-flex gap-1">
-                  <button type="button" onClick={() => void test(ep)} title="إرسال تجربة" aria-label={`إرسال تجربة إلى ${ep.url}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => void test(ep)}
+                    title="إرسال تجربة"
+                    aria-label={`إرسال تجربة إلى ${ep.url}`}
+                    className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+                  >
                     <Send className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" onClick={() => setDeleting(ep)} title="حذف العنوان" aria-label={`حذف ${ep.url}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(ep)}
+                    title="حذف العنوان"
+                    aria-label={`حذف ${ep.url}`}
+                    className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                  >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </span>,
@@ -139,7 +154,13 @@ export function WebhooksCard() {
           )}
           <div className="space-y-2 rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
             <Field label="عنوان جديد" hint="عنوان https على خادمك أو خدمتك (لا يُقبل عنوان محلي).">
-              <input value={url} onChange={(e) => (setUrl(e.target.value), setError(''))} dir="ltr" placeholder="https://example.com/koko/webhook" className={cn(inputCls, 'text-left')} />
+              <input
+                value={url}
+                onChange={(e) => (setUrl(e.target.value), setError(''))}
+                dir="ltr"
+                placeholder="https://example.com/koko/webhook"
+                className={cn(inputCls, 'text-left')}
+              />
             </Field>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-[#555555]">الأحداث:</span>
@@ -151,7 +172,12 @@ export function WebhooksCard() {
               <span className="text-[11px] text-[#737373]">{events.length ? '' : 'بدون اختيار: كل الأحداث'}</span>
             </div>
             <FieldError message={error} />
-            <button type="button" onClick={() => void add()} disabled={saving || !url.trim()} className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50">
+            <button
+              type="button"
+              onClick={() => void add()}
+              disabled={saving || !url.trim()}
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50"
+            >
               {saving ? <DotsSpinner /> : <Plus className="w-3.5 h-3.5" />}
               إضافة العنوان
             </button>
@@ -166,7 +192,9 @@ export function WebhooksCard() {
                 rows={log.slice(0, 30).map((d) => [
                   <span className="text-[#555555]">{timeFmt.format(new Date(d.createdAt))}</span>,
                   eventLabel(d.event),
-                  <span className={STATUS[d.status].tone} title={d.error}>{STATUS[d.status].label}</span>,
+                  <span className={STATUS[d.status].tone} title={d.error}>
+                    {STATUS[d.status].label}
+                  </span>,
                   d.attempts,
                   d.responseCode ? <span dir="ltr">{d.responseCode}</span> : d.error ? <span className="text-[11px] text-[#555555]">{d.error}</span> : '-',
                 ])}

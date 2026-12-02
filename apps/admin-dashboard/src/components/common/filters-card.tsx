@@ -89,10 +89,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               <div className="flex items-center gap-1.5 truncate">
                 <Icon className="w-3.5 h-3.5 text-[#0F9D58] shrink-0" />
                 <span className="truncate">
-                  {f.label}:{' '}
-                  <span className="font-normal text-[11px] text-[#555555]">
-                    {f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? 'الكل'}
-                  </span>
+                  {f.label}: <span className="font-normal text-[11px] text-[#555555]">{f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? 'الكل'}</span>
                 </span>
               </div>
               <ChevronDown className={cn('w-3.5 h-3.5 transition-transform shrink-0', isOpen && 'rotate-180 text-[#0F9D58]')} />
@@ -102,24 +99,28 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
       </div>
       <Collapse open={!!current} innerClassName="pt-2.5">
         {current && (
-        <div className="p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
-          {current.renderPanel ? current.renderPanel() : <>
-          <span className="text-[11px] font-bold text-[#555555] ml-1">{current.panelLabel ?? current.label}:</span>
-          {current.options.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => current.onChange(o.id)}
-              className={cn(
-                'px-3 py-1 text-xs font-bold rounded-control transition cursor-pointer',
-                current.value === o.id ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',
-              )}
-            >
-              {o.label}
-            </button>
-          ))}
-          </>}
-        </div>
+          <div className="p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
+            {current.renderPanel ? (
+              current.renderPanel()
+            ) : (
+              <>
+                <span className="text-[11px] font-bold text-[#555555] ml-1">{current.panelLabel ?? current.label}:</span>
+                {current.options.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => current.onChange(o.id)}
+                    className={cn(
+                      'px-3 py-1 text-xs font-bold rounded-control transition cursor-pointer',
+                      current.value === o.id ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',
+                    )}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
         )}
       </Collapse>
     </div>

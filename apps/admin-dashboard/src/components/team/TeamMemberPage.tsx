@@ -6,15 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { RecordNo } from '@/components/data-table';
 import { ApiError, errorMessage } from '@/lib/api/client';
-import {
-  createMember,
-  loadMembers,
-  loadPermissions,
-  setMemberPassword,
-  updateMember,
-  type PermissionCatalog,
-  type TeamMember,
-} from '@/lib/api/team-api';
+import { createMember, loadMembers, loadPermissions, setMemberPassword, updateMember, type PermissionCatalog, type TeamMember } from '@/lib/api/team-api';
 import { notify } from '@/lib/notify';
 
 /**
@@ -89,8 +81,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
     return <RecordNotFound message={memberFailed ? 'تعذّر تحميل عضو الفريق.' : 'عضو الفريق غير موجود.'} backLabel="العودة إلى إدارة الفريق" onBack={() => navigate('/team')} />;
   }
 
-  const toggle = (key: string, on: boolean) =>
-    setForm((f) => ({ ...f, permissions: on ? [...new Set([...f.permissions, key])] : f.permissions.filter((p) => p !== key) }));
+  const toggle = (key: string, on: boolean) => setForm((f) => ({ ...f, permissions: on ? [...new Set([...f.permissions, key])] : f.permissions.filter((p) => p !== key) }));
 
   const save = async () => {
     const e: FieldErrors = {};
@@ -139,7 +130,14 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
             <input value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} dir="ltr" type="email" className={inputCls} />
           </Field>
           <Field label={editId ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'} hint="8 أحرف على الأقل." error={errors.password}>
-            <input value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} dir="ltr" type="password" autoComplete="new-password" className={inputCls} />
+            <input
+              value={form.password}
+              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+              dir="ltr"
+              type="password"
+              autoComplete="new-password"
+              className={inputCls}
+            />
           </Field>
         </div>
       </Step>
@@ -182,7 +180,11 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                 ))}
               </div>
             ))}
-            {errors.permissions && <p data-field-error className="text-[11px] text-rose-600">{errors.permissions}</p>}
+            {errors.permissions && (
+              <p data-field-error className="text-[11px] text-rose-600">
+                {errors.permissions}
+              </p>
+            )}
             <p className="text-[11px] text-[#737373]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
           </div>
         )}
@@ -190,7 +192,12 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
 
       {editId && !isOwner && (
         <Step n={3} title="الحالة" hint="العضو الموقوف لا يستطيع الدخول، ولا يعمل تطبيق Koko Pay المسجل باسمه.">
-          <Switch checked={form.active} onChange={(on) => setForm((f) => ({ ...f, active: on }))} label="نشط" description={form.active ? 'يستطيع الدخول والعمل حسب صلاحياته.' : 'موقوف حتى تعيد تفعيله.'} />
+          <Switch
+            checked={form.active}
+            onChange={(on) => setForm((f) => ({ ...f, active: on }))}
+            label="نشط"
+            description={form.active ? 'يستطيع الدخول والعمل حسب صلاحياته.' : 'موقوف حتى تعيد تفعيله.'}
+          />
         </Step>
       )}
 

@@ -32,7 +32,11 @@ export const NUMBER_KINDS: Record<string, string> = {
 
 /** "or-10401", "OR 10401" and "#ORD-10401" all read as "OR-10401"; anything else is null. */
 export function parseNumber(text: string): string | null {
-  const t = text.trim().toUpperCase().replace(/^#ORD-?/, 'OR-').replace(/\s+/g, '');
+  const t = text
+    .trim()
+    .toUpperCase()
+    .replace(/^#ORD-?/, 'OR-')
+    .replace(/\s+/g, '');
   const m = t.match(/^([A-Z]{2})-?(\d{3,})$/);
   if (!m || !NUMBER_KINDS[m[1]]) return null;
   return `${m[1]}-${m[2]}`;
@@ -41,7 +45,7 @@ export function parseNumber(text: string): string | null {
 /** The page that shows a record (the list pages open their record through ?q=<number>). */
 export function pageOfNumber(number: string): string | null {
   const kind = number.slice(0, 2);
-  if (kind === "OR") return orderPageOf(number);
+  if (kind === 'OR') return orderPageOf(number);
   // Products and customers have their own page (owner, 2026-12-01) once the dashboard has read them.
   if (kind === 'PR') {
     const p = productsStore.getAll().find((x) => x.number === number);
@@ -72,8 +76,6 @@ export const orderPageOf = (orderNumber: string) => {
   const o = ordersStore.getAll().find((x) => x.orderNumber === orderNumber);
   return o ? `/orders/${o.id}` : `/orders?q=${orderNumber}`;
 };
-
-
 
 /** The search a page opens with: ?q= (or ?search=) in the address, e.g. a number opened from another page. */
 export const urlSearch = () => {

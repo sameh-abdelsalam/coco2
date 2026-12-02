@@ -27,9 +27,7 @@ export const Newsletter: React.FC = () => {
       <div className="w-full">
         <div className="max-w-[850px]">
           {/* Main Newsletter Heading */}
-          <h2 className="text-[28px] sm:text-[38px] md:text-[44px] font-bold text-white tracking-tight leading-[1.2]">
-            اشترك ليصلك كل جديد في المتجر
-          </h2>
+          <h2 className="text-[28px] sm:text-[38px] md:text-[44px] font-bold text-white tracking-tight leading-[1.2]">اشترك ليصلك كل جديد في المتجر</h2>
 
           {/* Subscribe Action or Form */}
           <div className="mt-5 sm:mt-7">

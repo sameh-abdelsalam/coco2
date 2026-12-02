@@ -50,9 +50,14 @@ export function StockMovementsStep({ productId }: { productId: string }) {
         <DetailsTable
           headers={['الوقت', 'المتغير', 'الحركة', 'السبب', 'الطلب', 'المتاح بعدها']}
           rows={list.map((m) => [
-            <span className="text-[#555555]">{timeFmt.format(new Date(m.at))}{m.by ? ` · ${m.by}` : ''}</span>,
+            <span className="text-[#555555]">
+              {timeFmt.format(new Date(m.at))}
+              {m.by ? ` · ${m.by}` : ''}
+            </span>,
             m.variantName || 'أساسي',
-            <span className={m.change < 0 ? 'text-rose-700' : 'text-[#15803D]'} dir="ltr">{m.change > 0 ? `+${m.change}` : m.change}</span>,
+            <span className={m.change < 0 ? 'text-rose-700' : 'text-[#15803D]'} dir="ltr">
+              {m.change > 0 ? `+${m.change}` : m.change}
+            </span>,
             REASONS[m.reason] ?? m.reason,
             m.reference?.startsWith('OR-') ? <OrderLink orderNumber={m.reference} /> : m.reference || '-',
             m.stockAfter,

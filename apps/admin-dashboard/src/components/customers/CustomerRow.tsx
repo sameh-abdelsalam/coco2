@@ -11,9 +11,7 @@ import { formatMoney as money } from '@/lib/money';
 import { telLink, whatsappLink } from '@/lib/phone';
 import type { CustomerPanel } from './customers-list-config';
 
-const chevron = (open: boolean) => (
-  <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />
-);
+const chevron = (open: boolean) => <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />;
 
 type Props = {
   c: Customer;
@@ -35,10 +33,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
     <>
       <tr
         aria-selected={selected}
-        className={cn(
-          'transition-colors group cursor-default',
-          selected ? selectedRowClass : open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '',
-        )}
+        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.name}`} />
@@ -46,7 +41,11 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
         <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">
           {c.name}
           <RecordNo number={c.number} />
-          {isCustomerBlocked(c) && <span className="block text-[10px] text-rose-700" title={blockedText(c)}>عميل محظور</span>}
+          {isCustomerBlocked(c) && (
+            <span className="block text-[10px] text-rose-700" title={blockedText(c)}>
+              عميل محظور
+            </span>
+          )}
         </td>
 
         {/* Contact: call and WhatsApp icons, details in the accordion */}

@@ -22,11 +22,7 @@ async function loadAllProducts(): Promise<ApiProduct[]> {
 }
 
 export async function loadStoreData(): Promise<void> {
-  const [cfg, cats, prods] = await Promise.all([
-    koko.get<ApiStoreConfig>('/config'),
-    koko.get<{ data: ApiCategory[] }>('/categories'),
-    loadAllProducts(),
-  ]);
+  const [cfg, cats, prods] = await Promise.all([koko.get<ApiStoreConfig>('/config'), koko.get<{ data: ApiCategory[] }>('/categories'), loadAllProducts()]);
   config = cfg;
   categories = cats.data;
   products = prods;

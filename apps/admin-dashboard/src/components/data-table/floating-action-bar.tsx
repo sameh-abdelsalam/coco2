@@ -103,9 +103,7 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
       >
         {hasSelection && (
           <div className="bar-group flex items-center gap-1">
-            <span className="bar-chip px-2 h-7 rounded-badge bg-[#EAF7F0] text-[#0B5E3B] text-xs font-bold flex items-center whitespace-nowrap">
-              {selectedCount} محدد
-            </span>
+            <span className="bar-chip px-2 h-7 rounded-badge bg-[#EAF7F0] text-[#0B5E3B] text-xs font-bold flex items-center whitespace-nowrap">{selectedCount} محدد</span>
             {selActions.map((a) => (
               <ActionButton key={a.id} action={a} disabled={!hasSelection} />
             ))}

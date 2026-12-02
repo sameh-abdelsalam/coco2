@@ -1,5 +1,5 @@
-import { highlights } from "../content";
-import { FeatureIcon } from "./FeatureIcon";
+import { highlights } from '../content';
+import { FeatureIcon } from './FeatureIcon';
 
 export function Highlights() {
   return (

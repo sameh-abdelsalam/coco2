@@ -52,8 +52,7 @@ export function useOrderFilters() {
     { key: 'search', value: search, defaultValue: '' },
   ]);
 
-  const periodLabel =
-    period === 'custom' && range?.from ? formatDateRange(range) : (PERIOD_PRESETS.find((p) => p.id === period)?.label ?? 'كل الفترات');
+  const periodLabel = period === 'custom' && range?.from ? formatDateRange(range) : (PERIOD_PRESETS.find((p) => p.id === period)?.label ?? 'كل الفترات');
 
   // Read through the store so installing or turning off a payment method updates the filter.
   const [apps] = useCollection(integrationsStore);

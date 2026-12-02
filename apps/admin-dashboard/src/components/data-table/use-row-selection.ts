@@ -38,8 +38,7 @@ export function useRowSelection<T>({ pageRows, availableRows, getId }: UseRowSel
   const pageIds = useMemo(() => pageRows.map(getId), [pageRows, getId]);
 
   const selectedOnPage = pageIds.filter((id) => selected.has(id)).length;
-  const headerState: HeaderCheckState =
-    selectedOnPage === 0 ? 'unchecked' : selectedOnPage === pageIds.length ? 'checked' : 'indeterminate';
+  const headerState: HeaderCheckState = selectedOnPage === 0 ? 'unchecked' : selectedOnPage === pageIds.length ? 'checked' : 'indeterminate';
 
   const isSelected = useCallback((id: string) => selected.has(id), [selected]);
 
@@ -63,10 +62,7 @@ export function useRowSelection<T>({ pageRows, availableRows, getId }: UseRowSel
 
   const clear = useCallback(() => setSelected(new Set()), []);
 
-  const selectedRows = useMemo(
-    () => availableRows.filter((r) => selected.has(getId(r))),
-    [availableRows, selected, getId],
-  );
+  const selectedRows = useMemo(() => availableRows.filter((r) => selected.has(getId(r))), [availableRows, selected, getId]);
 
   return {
     selectedIds: selected,

@@ -59,5 +59,4 @@ export function overlaps(apps: Integration[]): { governorate: string; methods: s
 }
 
 /** The id of the enabled method that serves a governorate (the older number when overlaps remain). */
-export const servingMethodId = (apps: Integration[], governorate: string): string | undefined =>
-  byNumber(apps).find((a) => servesGovernorate(a, governorate))?.id;
+export const servingMethodId = (apps: Integration[], governorate: string): string | undefined => byNumber(apps).find((a) => servesGovernorate(a, governorate))?.id;

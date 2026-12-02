@@ -73,13 +73,25 @@ export function PageContent({
     case 'orders/new':
       return <CreateOrderPage />;
     case 'orders/details':
-      return <RecordGate key={detailsId} id={detailsId} {...ORDER_GATE}><OrderDetailsPage orderId={detailsId} /></RecordGate>;
+      return (
+        <RecordGate key={detailsId} id={detailsId} {...ORDER_GATE}>
+          <OrderDetailsPage orderId={detailsId} />
+        </RecordGate>
+      );
     case 'products/details':
       return <ProductDetailsPage key={detailsId} productId={detailsId} />;
     case 'customers/details':
-      return <RecordGate key={detailsId} id={detailsId} {...CUSTOMER_GATE}><CustomerDetailsPage customerId={detailsId} /></RecordGate>;
+      return (
+        <RecordGate key={detailsId} id={detailsId} {...CUSTOMER_GATE}>
+          <CustomerDetailsPage customerId={detailsId} />
+        </RecordGate>
+      );
     case 'orders/edit':
-      return <RecordGate key={editId} id={editId} {...ORDER_GATE}><CreateOrderPage editId={editId} /></RecordGate>;
+      return (
+        <RecordGate key={editId} id={editId} {...ORDER_GATE}>
+          <CreateOrderPage editId={editId} />
+        </RecordGate>
+      );
     case 'products':
       return <ProductsManagementPage />;
     case 'products/new':
@@ -97,7 +109,11 @@ export function PageContent({
     case 'customers/new':
       return <CreateCustomerPage />;
     case 'customers/edit':
-      return <RecordGate key={editId} id={editId} {...CUSTOMER_GATE}><CreateCustomerPage editId={editId} /></RecordGate>;
+      return (
+        <RecordGate key={editId} id={editId} {...CUSTOMER_GATE}>
+          <CreateCustomerPage editId={editId} />
+        </RecordGate>
+      );
     case 'discounts':
       return <DiscountsManagementPage />;
     case 'discounts/new':
@@ -117,7 +133,11 @@ export function PageContent({
     case 'damaged/new':
       return <CreateDamagedPage />;
     case 'damaged/edit':
-      return <RecordGate key={editId} id={editId} {...DAMAGED_GATE}><CreateDamagedPage editId={editId} /></RecordGate>;
+      return (
+        <RecordGate key={editId} id={editId} {...DAMAGED_GATE}>
+          <CreateDamagedPage editId={editId} />
+        </RecordGate>
+      );
     case 'collections':
       return <CollectionsManagementPage />;
     case 'settings':

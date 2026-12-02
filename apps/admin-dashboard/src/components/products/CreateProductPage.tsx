@@ -44,7 +44,6 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
 
   return (
     <div className="space-y-3 pb-8">
-
       <Step n={1} title="بيانات المنتج" hint="الاسم والكود والوصف.">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field error={errors.name} label="اسم المنتج">
@@ -52,12 +51,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
           </Field>
           <Field error={errors.code} label="كود المنتج (SKU)" hint="يُنشأ تلقائيًا، ويمكنك كتابة الكود الخاص بك بدلًا منه.">
             <div className="flex gap-2">
-              <input
-                value={form.code}
-                onChange={(e) => form.setCode(e.target.value.toUpperCase())}
-                dir="ltr"
-                className={cn(inputCls, 'text-right font-mono')}
-              />
+              <input value={form.code} onChange={(e) => form.setCode(e.target.value.toUpperCase())} dir="ltr" className={cn(inputCls, 'text-right font-mono')} />
               <button
                 type="button"
                 onClick={() => form.setCode(generateProductCode())}
@@ -111,12 +105,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
         />
       </Step>
 
-      <FormActions
-        saveLabel={editId ? 'حفظ التعديلات' : published ? 'حفظ ونشر المنتج' : 'حفظ كمسودة'}
-        onSave={handleSave}
-        saving={saving}
-        onCancel={() => navigate('/products')}
-      />
+      <FormActions saveLabel={editId ? 'حفظ التعديلات' : published ? 'حفظ ونشر المنتج' : 'حفظ كمسودة'} onSave={handleSave} saving={saving} onCancel={() => navigate('/products')} />
     </div>
   );
 };

@@ -9,14 +9,7 @@ export function CopyField({ value, label }: { value: string; label: string }) {
   const copied = isCopied();
   return (
     <div className="flex gap-2">
-      <input
-        readOnly
-        value={value}
-        aria-label={label}
-        dir="ltr"
-        className={cn(inputCls, 'text-right font-mono', 'bg-[#F4FBF7] text-xs')}
-        onFocus={(e) => e.target.select()}
-      />
+      <input readOnly value={value} aria-label={label} dir="ltr" className={cn(inputCls, 'text-right font-mono', 'bg-[#F4FBF7] text-xs')} onFocus={(e) => e.target.select()} />
       <button
         type="button"
         onClick={() => copy(value)}

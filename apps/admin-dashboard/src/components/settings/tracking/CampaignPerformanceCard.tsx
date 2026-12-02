@@ -136,7 +136,7 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
           </tbody>
         </table>
       </div>
-      {(
+      {
         <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
           <h3 className="text-xs font-bold text-[#333333]">إنفاق هذا الشهر</h3>
           <p className="text-[11px] text-[#737373]">اكتب ما أنفقته على المنصة أو على حملة بعينها (اسم الحملة كما في رابطها). الكتابة على نفس الحملة تستبدل المبلغ، و0 يحذفه.</p>
@@ -155,13 +155,18 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
             <Field label="المبلغ">
               <UnitInput value={spend.amount} onChange={(v) => setSpend((s) => ({ ...s, amount: v }))} unit="ج.م" />
             </Field>
-            <button type="button" onClick={addSpend} disabled={saving} className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer">
+            <button
+              type="button"
+              onClick={addSpend}
+              disabled={saving}
+              className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer"
+            >
               <Plus className="w-4 h-4" />
               حفظ الإنفاق
             </button>
           </div>
         </div>
-      )}
+      }
     </SettingsCard>
   );
 }

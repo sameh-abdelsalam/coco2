@@ -1,14 +1,6 @@
 import { thumb } from '../koko/images';
 import React, { useState, useEffect } from 'react';
-import {
-  ArrowRight,
-  Filter,
-  Search,
-  ShoppingBag,
-  Eye,
-  SlidersHorizontal,
-  RotateCcw,
-} from 'lucide-react';
+import { ArrowRight, Filter, Search, ShoppingBag, Eye, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import { getWebsiteCategoryById, productsOfCategory } from '../services/categoryService';
 import { useQuickAdd } from './useQuickAdd';
 
@@ -23,11 +15,7 @@ interface CategoryProductsPageProps {
 type PriceRange = 'all' | 'under1000' | '1000to2000' | 'above2000';
 type SortOption = 'newest' | 'priceLow' | 'priceHigh';
 
-export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
-  categoryId,
-  onBackToCategories,
-  onSelectProduct,
-}) => {
+export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({ categoryId, onBackToCategories, onSelectProduct }) => {
   const quickAdd = useQuickAdd(onSelectProduct);
   useEffect(() => {
     forceScrollToTop();
@@ -48,9 +36,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
         <div className="py-20 text-center flex flex-col items-center gap-4 bg-[#171719] rounded-3xl border border-white/10 p-8 shadow-xl">
           <Filter className="w-16 h-16 text-neutral-500" />
           <h1 className="text-2xl font-bold text-white">التصنيف غير موجود أو غير متاح حالياً</h1>
-          <p className="text-sm text-neutral-400 max-w-md">
-            التصنيف المطلوب غير موجود في لوحة التحكم أو تم تعطيل تفعيله.
-          </p>
+          <p className="text-sm text-neutral-400 max-w-md">التصنيف المطلوب غير موجود في لوحة التحكم أو تم تعطيل تفعيله.</p>
           <button
             onClick={onBackToCategories}
             className="mt-4 px-6 py-2.5 rounded-full bg-[#d8f946] text-black font-extrabold text-xs sm:text-sm hover:bg-[#c2e438] transition-colors cursor-pointer"
@@ -99,13 +85,13 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
   return (
     <div dir="rtl" className="relative overflow-hidden w-full min-h-screen pt-32 sm:pt-36 pb-20 px-4 sm:px-6 lg:px-8 w-[min(100%-2rem,1440px)] mx-auto text-white">
       {/* Ambient Transparent Section Watermark behind blur */}
-      <div 
-        aria-hidden="true" 
+      <div
+        aria-hidden="true"
         className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[80px] sm:text-[150px] md:text-[200px] lg:text-[250px] font-extrabold tracking-[0.14em] text-white/[0.022] uppercase"
       >
         {categoryInfo.name}
       </div>
-      
+
       {/* Top Navigation & Back Button */}
       <div className="mb-4">
         <button
@@ -120,26 +106,15 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
       {/* Top Banner & Header */}
       <div className="relative rounded-3xl bg-[#171719] border border-white/[0.08] p-5 sm:p-10 mb-6 sm:mb-8 overflow-hidden">
         <div className="absolute inset-0 opacity-20 pointer-events-none">
-          <img
-            src={categoryInfo.image || undefined}
-            alt={categoryInfo.name}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover blur-sm"
-          />
+          <img src={categoryInfo.image || undefined} alt={categoryInfo.name} referrerPolicy="no-referrer" className="w-full h-full object-cover blur-sm" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#171719] via-[#171719]/90 to-transparent" />
         </div>
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
           <div className="max-w-2xl">
-            <span className="text-[#d8f946] text-xs font-semibold tracking-wider block">
-              فئة • {categoryInfo.tag}
-            </span>
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mt-1">
-              {categoryInfo.name}
-            </h1>
-            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed mt-2">
-              {categoryInfo.description}
-            </p>
+            <span className="text-[#d8f946] text-xs font-semibold tracking-wider block">فئة • {categoryInfo.tag}</span>
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mt-1">{categoryInfo.name}</h1>
+            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed mt-2">{categoryInfo.description}</p>
           </div>
 
           <div className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 text-xs font-bold text-[#d8f946] shrink-0 w-fit">
@@ -150,7 +125,6 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
 
       {/* Interactive Filters Toolbar */}
       <div className="p-4 sm:p-5 rounded-2xl bg-[#171719] border border-white/[0.08] mb-6 sm:mb-8 space-y-4 shadow-lg">
-        
         {/* Row 1: Search & Filter Title */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white">
@@ -174,10 +148,11 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
 
         {/* Row 2: Price, Sort Filters & Reset */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/5 text-xs">
-          
           {/* Filter by Price Range */}
           <div>
-            <label htmlFor="category-price-filter" className="text-neutral-400 mb-1 block font-medium">حسب نطاق السعر:</label>
+            <label htmlFor="category-price-filter" className="text-neutral-400 mb-1 block font-medium">
+              حسب نطاق السعر:
+            </label>
             <select
               id="category-price-filter"
               value={selectedPriceRange}
@@ -193,7 +168,9 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
 
           {/* Sort By */}
           <div>
-            <label htmlFor="category-sort" className="text-neutral-400 mb-1 block font-medium">ترتيب حسب:</label>
+            <label htmlFor="category-sort" className="text-neutral-400 mb-1 block font-medium">
+              ترتيب حسب:
+            </label>
             <select
               id="category-sort"
               value={sortBy}
@@ -216,9 +193,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
               <span>إعادة ضبط الفلاتر</span>
             </button>
           </div>
-
         </div>
-
       </div>
 
       {/* Product Grid */}
@@ -227,10 +202,7 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
           <SlidersHorizontal className="w-12 h-12 text-neutral-500" />
           <h3 className="text-lg font-bold text-white">لم يتم العثور على منتجات مطابقة للفلاتر</h3>
           <p className="text-xs text-neutral-400">جرب البحث بكلمات أخرى أو تغيير خيارات التصفية السعرية</p>
-          <button
-            onClick={resetFilters}
-            className="mt-2 px-5 py-2 rounded-full bg-[#d8f946] text-black font-bold text-xs hover:bg-[#c2e438] transition-colors cursor-pointer"
-          >
+          <button onClick={resetFilters} className="mt-2 px-5 py-2 rounded-full bg-[#d8f946] text-black font-bold text-xs hover:bg-[#c2e438] transition-colors cursor-pointer">
             إعادة التصفية
           </button>
         </div>
@@ -261,24 +233,14 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
 
               {/* Product Info */}
               <div className="flex flex-col pt-3 pb-1">
-                <span className="text-[11px] text-neutral-400">
-                  {product.category}
-                </span>
+                <span className="text-[11px] text-neutral-400">{product.category}</span>
 
-                <h3 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">
-                  {product.title}
-                </h3>
+                <h3 className="text-xs sm:text-sm font-semibold text-white tracking-tight mt-0.5 group-hover:text-[#d8f946] transition-colors truncate">{product.title}</h3>
 
                 {/* Price Row */}
                 <div className="flex items-baseline gap-1.5 mt-2 pt-2 border-t border-white/5">
-                  <span className="text-xs sm:text-sm font-bold text-[#d8f946]">
-                    {product.price}
-                  </span>
-                  {product.oldPrice && (
-                    <span className="text-[10px] sm:text-xs text-neutral-500 line-through">
-                      {product.oldPrice}
-                    </span>
-                  )}
+                  <span className="text-xs sm:text-sm font-bold text-[#d8f946]">{product.price}</span>
+                  {product.oldPrice && <span className="text-[10px] sm:text-xs text-neutral-500 line-through">{product.oldPrice}</span>}
                 </div>
 
                 {/* Action Buttons Row */}
@@ -312,8 +274,6 @@ export const CategoryProductsPage: React.FC<CategoryProductsPageProps> = ({
           ))}
         </div>
       )}
-
     </div>
   );
 };
-

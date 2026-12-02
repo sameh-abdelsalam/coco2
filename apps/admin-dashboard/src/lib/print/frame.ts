@@ -29,7 +29,9 @@ export function printDocument(title: string, page: string, css: string, body: st
     document.body.appendChild(frame);
     const doc = frame.contentDocument!;
     doc.open();
-    doc.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${base(page)}${css}</style></head><body>${body}</body></html>`);
+    doc.write(
+      `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${base(page)}${css}</style></head><body>${body}</body></html>`,
+    );
     doc.close();
     const win = frame.contentWindow!;
     const cleanup = () => frame.isConnected && frame.remove();

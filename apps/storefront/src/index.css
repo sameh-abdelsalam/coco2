@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* The Thmanyah Serif Text @font-face rules live in index.html, so their URLs carry the path the
    store is served under (%BASE_URL%, for example /store/); a fixed /fonts/ URL is not found there.
@@ -31,17 +31,60 @@
     /* Prevent horizontal scroll at body level without blocking vertical */
     overflow-x: clip;
   }
-  button, input, textarea, select, a, p, span, h1, h2, h3, h4, h5, h6 {
+  button,
+  input,
+  textarea,
+  select,
+  a,
+  p,
+  span,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: 'Thmanyah Serif Text', serif !important;
   }
-  h1 { font-weight: 900; }
-  h2, h3, h4, h5, h6, b, strong, th, button, [role="button"], label, legend { font-weight: 500; }
-  input, textarea, select { font-weight: 400; }
+  h1 {
+    font-weight: 900;
+  }
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  b,
+  strong,
+  th,
+  button,
+  [role='button'],
+  label,
+  legend {
+    font-weight: 500;
+  }
+  input,
+  textarea,
+  select {
+    font-weight: 400;
+  }
 }
 /* Tailwind weights outside the four map to them; the Black weight is the h1 only. */
-.font-thin, .font-extralight, .font-light { font-weight: 300; }
-.font-normal { font-weight: 400; }
-.font-medium, .font-semibold, .font-bold, .font-extrabold, .font-black { font-weight: 500; }
+.font-thin,
+.font-extralight,
+.font-light {
+  font-weight: 300;
+}
+.font-normal {
+  font-weight: 400;
+}
+.font-medium,
+.font-semibold,
+.font-bold,
+.font-extrabold,
+.font-black {
+  font-weight: 500;
+}
 
 .fluid-container {
   width: min(100% - 1.5rem, 1440px);
@@ -172,5 +215,7 @@ img[src=''] {
   /* The browser would also write the alt text over the box; screen readers still read it. */
   color: transparent;
   font-size: 0;
-  background: #1c1c1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8 12 3 3 8v8l9 5 9-5z'/%3E%3Cpath d='m3 8 9 5 9-5M12 13v8'/%3E%3C/svg%3E") center / 30% no-repeat;
+  background: #1c1c1f
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8 12 3 3 8v8l9 5 9-5z'/%3E%3Cpath d='m3 8 9 5 9-5M12 13v8'/%3E%3C/svg%3E")
+    center / 30% no-repeat;
 }

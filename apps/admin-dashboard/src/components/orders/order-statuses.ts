@@ -7,7 +7,6 @@ export interface OrderStatusDef {
   label: string;
 }
 
-
 /** Labels of the statuses shown in tables, tabs and filters, in display order. */
 export const STATUS_VIEW_LABELS: Record<OrderStatusViewId, string> = {
   new: 'جديد',

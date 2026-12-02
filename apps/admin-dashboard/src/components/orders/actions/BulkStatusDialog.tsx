@@ -95,7 +95,13 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
           <h3 className="text-sm font-bold text-[#333333]">تغيير حالة {orders.length} طلب</h3>
           <p className="text-[11px] text-[#555555]">تُطبَّق الخطوة على الطلبات التي تسمح حالتها بها فقط، والباقي يبقى كما هو.</p>
         </div>
-        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={closing}
+          aria-label="إغلاق"
+          className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
+        >
           <X className="w-4 h-4" />
         </button>
       </header>
@@ -136,7 +142,12 @@ function Body({ orders, closing, onClose, onDone }: { orders: FullOrder[]; closi
         <p className="text-[#555555]">الرفض والمرتجع والاستبدال والشحنة المفقودة ورد المبالغ تكون من صفحة كل طلب، لأن لكل طلب قطعه ومبالغه.</p>
       </div>
       <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
-        <button type="button" onClick={onClose} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={closing}
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+        >
           إلغاء
         </button>
         <button
@@ -162,7 +173,13 @@ export function BulkStatusDialog({ orders, onClose, onDone }: BulkStatusDialogPr
   return (
     <ModalOverlay>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          dir="rtl"
+          data-state={presence.state}
+          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+        >
           <Body orders={presence.value} closing={presence.state === 'closed'} onClose={onClose} onDone={onDone} />
         </div>
       </div>

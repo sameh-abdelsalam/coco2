@@ -5,20 +5,20 @@
  * dashboard never computes a tier itself.
  */
 
-export type CustomerTier = 'new' | 'trusted' | 'good' | 'risky' | 'critical' | 'blocked'
+export type CustomerTier = 'new' | 'trusted' | 'good' | 'risky' | 'critical' | 'blocked';
 
 /** A customer's record over the counted orders (the newest 10 finished orders of the last 12 months by default). */
 export interface CustomerRating {
   /** Received orders, returned and exchanged ones included (the customer received them). */
-  delivered: number
-  refused: number
-  returned: number
-  refused30d: number
+  delivered: number;
+  refused: number;
+  returned: number;
+  refused30d: number;
   /** Percent of received orders; null for a new customer (never shown as 0% or 100%). */
-  rate: number | null
+  rate: number | null;
   /** Returned orders out of received ones, for display only (it never lowers the rate). */
-  returnRate: number
-  tier: CustomerTier
+  returnRate: number;
+  tier: CustomerTier;
 }
 
 export const TIER_LABELS: Record<CustomerTier, string> = {
@@ -28,7 +28,7 @@ export const TIER_LABELS: Record<CustomerTier, string> = {
   risky: 'خطر',
   critical: 'خطر جدًا',
   blocked: 'محظور',
-}
+};
 
 /** What each tier needs before shipping (the label of the order's next step). */
 export const TIER_ACTIONS: Record<CustomerTier, string> = {
@@ -38,7 +38,7 @@ export const TIER_ACTIONS: Record<CustomerTier, string> = {
   risky: 'تأكيد واتساب + مكالمة',
   critical: 'مكالمة + عربون قبل الشحن',
   blocked: 'الرقم محظور',
-}
+};
 
 /** The same in one full sentence for the order page. */
 export const TIER_ADVICE: Record<CustomerTier, string> = {
@@ -48,7 +48,7 @@ export const TIER_ADVICE: Record<CustomerTier, string> = {
   risky: 'العميل رفض عددًا من طلباته: يلزم تأكيد واتساب ثم مكالمة هاتفية قبل الشحن.',
   critical: 'العميل يرفض أغلب طلباته أو رفض أكثر من طلب مؤخرًا: يلزم الاتصال به وتسجيل عربون قبل تجهيز الطلب.',
   blocked: 'هذا الرقم محظور، والمتجر لا يقبل منه طلبات جديدة.',
-}
+};
 
 /** Tier text colors, never a background or frame (owner, 2026-12-02). */
 export const TIER_TONES: Record<CustomerTier, string> = {
@@ -58,12 +58,12 @@ export const TIER_TONES: Record<CustomerTier, string> = {
   risky: 'text-amber-800',
   critical: 'text-rose-700',
   blocked: 'text-rose-800',
-}
+};
 
 /** "استلم 8 من 10 • 80%", or empty for a new customer (who shows only the tier). */
 export function rateText(r?: CustomerRating): string {
-  if (!r || r.rate === null) return ''
-  return `استلم ${r.delivered} من ${r.delivered + r.refused} • ${r.rate}%`
+  if (!r || r.rate === null) return '';
+  return `استلم ${r.delivered} من ${r.delivered + r.refused} • ${r.rate}%`;
 }
 
 /** One line per tier for the settings page: how each one is decided. */
@@ -74,4 +74,4 @@ export const TIER_RULES: { tier: CustomerTier; rule: string }[] = [
   { tier: 'risky', rule: 'نسبة استلامه من 50% إلى 74%.' },
   { tier: 'critical', rule: 'نسبة استلامه أقل من 50%، أو رفض خلال آخر 30 يومًا عدد الطلبات المحدد للخطر الشديد.' },
   { tier: 'blocked', rule: 'حظرته بنفسك، أو بلغ عدد طلباته المرفوضة حد الحظر التلقائي.' },
-]
+];

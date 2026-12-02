@@ -97,21 +97,27 @@ export function Toaster() {
       }}
     >
       {shown.map((t, i) => (
-        <ToastCard
-          key={t.id}
-          toast={t}
-          index={i}
-          open={open}
-          offset={offsets[i]}
-          frontHeight={frontHeight}
-          onMeasure={measure}
-        />
+        <ToastCard key={t.id} toast={t} index={i} open={open} offset={offsets[i]} frontHeight={frontHeight} onMeasure={measure} />
       ))}
     </section>
   );
 }
 
-function ToastCard({ toast: t, index, open, offset, frontHeight, onMeasure }: { toast: Toast; index: number; open: boolean; offset: number; frontHeight: number; onMeasure: (id: string, h: number) => void }) {
+function ToastCard({
+  toast: t,
+  index,
+  open,
+  offset,
+  frontHeight,
+  onMeasure,
+}: {
+  toast: Toast;
+  index: number;
+  open: boolean;
+  offset: number;
+  frontHeight: number;
+  onMeasure: (id: string, h: number) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ start: number; dx: number } | null>(null);
   const behind = !open && index > 0;

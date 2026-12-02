@@ -2,7 +2,14 @@ import React from 'react';
 import { cn } from 'cn';
 
 /** A tinted box with a title, an optional hint and icon, and content. */
-export const Box: React.FC<{ title: string; hint?: string; tone?: 'plain' | 'warn' | 'info'; icon?: React.ReactNode; children?: React.ReactNode; aside?: React.ReactNode }> = ({ title, hint, tone = 'plain', icon, children, aside }) => (
+export const Box: React.FC<{ title: string; hint?: string; tone?: 'plain' | 'warn' | 'info'; icon?: React.ReactNode; children?: React.ReactNode; aside?: React.ReactNode }> = ({
+  title,
+  hint,
+  tone = 'plain',
+  icon,
+  children,
+  aside,
+}) => (
   <div
     className={cn(
       'rounded-container border p-3 space-y-2',

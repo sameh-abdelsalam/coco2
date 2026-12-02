@@ -75,7 +75,9 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
         headers={['الشركة', 'رقم الشحنة', 'الحالة لدى الشركة', 'آخر تحديث', 'إجراءات']}
         rows={list.map((s) => [
           s.name || s.carrier,
-          <span dir="ltr" className="font-mono">{s.trackingNumber}</span>,
+          <span dir="ltr" className="font-mono">
+            {s.trackingNumber}
+          </span>,
           <span>
             {STATUS_LABELS[s.status] ?? s.status}
             {s.attempts > 0 && <span className="block text-[11px] text-amber-700">محاولات التوصيل: {s.attempts}</span>}
@@ -83,11 +85,23 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
           </span>,
           when(s.updatedAt),
           <span className="inline-flex gap-1.5">
-            <button type="button" onClick={() => void print(s)} aria-label="طباعة بوليصة الشركة" title="طباعة بوليصة الشركة" className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer">
+            <button
+              type="button"
+              onClick={() => void print(s)}
+              aria-label="طباعة بوليصة الشركة"
+              title="طباعة بوليصة الشركة"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+            >
               <Printer className="w-3.5 h-3.5" />
             </button>
             {s.canCancel && (
-              <button type="button" onClick={() => setCancelling(s)} aria-label="إلغاء الشحنة لدى الشركة" title="إلغاء الشحنة لدى الشركة" className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setCancelling(s)}
+                aria-label="إلغاء الشحنة لدى الشركة"
+                title="إلغاء الشحنة لدى الشركة"
+                className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+              >
                 <XCircle className="w-3.5 h-3.5" />
               </button>
             )}
@@ -104,7 +118,10 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
         onConfirm={() => {
           const s = cancelling;
           setCancelling(null);
-          if (s) void api('POST', `/admin/carriers/${s.carrier}/shipments/${encodeURIComponent(s.trackingNumber)}/cancel`).then(reload, (e) => notify.error('تعذّر إلغاء الشحنة', { description: errorMessage(e) }));
+          if (s)
+            void api('POST', `/admin/carriers/${s.carrier}/shipments/${encodeURIComponent(s.trackingNumber)}/cancel`).then(reload, (e) =>
+              notify.error('تعذّر إلغاء الشحنة', { description: errorMessage(e) }),
+            );
         }}
         onCancel={() => setCancelling(null)}
       />

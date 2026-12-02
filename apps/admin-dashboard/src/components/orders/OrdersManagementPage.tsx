@@ -24,12 +24,7 @@ import {
   EmptyTableRow,
 } from '@/components/data-table';
 import { ORDER_STATUS_DEFINITIONS } from './order-statuses';
-import {
-  ORDERS_PAGE_SIZE,
-  ORDER_CSV_COLUMNS,
-  getOrderId,
-  orderListQuery,
-} from './orders-list-config';
+import { ORDERS_PAGE_SIZE, ORDER_CSV_COLUMNS, getOrderId, orderListQuery } from './orders-list-config';
 import { useOrdersPage } from './use-orders-page';
 import { useOrderFilters } from './use-order-filters';
 import { OrderRow } from './OrderRow';
@@ -45,7 +40,6 @@ import { printOrderWaybills, printOrdersCourierSheet } from './shipping-papers';
 import { assignCarrier } from '@/lib/order-flow/steps';
 import { currentActor } from '@/components/common/PinGate';
 import { deleteOrders, fetchAllOrders } from '@/lib/api/orders-api';
-
 
 const stamp = () => format(new Date(), 'yyyy-MM-dd');
 
@@ -148,7 +142,17 @@ export const OrdersManagementPage: React.FC = () => {
       icon: Download,
       onRun: () => exportToCsv(selection.selectedRows, ORDER_CSV_COLUMNS, `orders-selected-${stamp()}`),
     },
-    { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => pin.guard(true, 'حذف الطلبات', (actor) => { deletePin.current = actor.pin; setConfirmDeleteOpen(true); }) },
+    {
+      id: 'delete',
+      label: 'حذف',
+      icon: Trash2,
+      variant: 'destructive',
+      onRun: () =>
+        pin.guard(true, 'حذف الطلبات', (actor) => {
+          deletePin.current = actor.pin;
+          setConfirmDeleteOpen(true);
+        }),
+    },
   ];
 
   const filterActions: TableAction[] = [
@@ -224,7 +228,12 @@ export const OrdersManagementPage: React.FC = () => {
                       onCopyNumber={() => copy(order.orderNumber, order.id)}
                       onEdit={() => navigate(`/orders/${order.id}/edit`)}
                       onPreview={() => navigate(`/orders/${order.id}`)}
-                      onDelete={() => pin.guard(true, 'حذف الطلب', (actor) => { deletePin.current = actor.pin; setDeletingOrder(order); })}
+                      onDelete={() =>
+                        pin.guard(true, 'حذف الطلب', (actor) => {
+                          deletePin.current = actor.pin;
+                          setDeletingOrder(order);
+                        })
+                      }
                     />
                     <OrderDetailsRow
                       open={accordion.open?.id === order.id}
@@ -281,7 +290,11 @@ export const OrdersManagementPage: React.FC = () => {
         open={deletingOrder !== null}
         destructive
         title={`حذف الطلب ${deletingOrder?.orderNumber ?? ''}`}
-        description={<>سيتم حذف الطلب {deletingOrder?.orderNumber} الخاص بالعميل {deletingOrder?.customerName} نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
+        description={
+          <>
+            سيتم حذف الطلب {deletingOrder?.orderNumber} الخاص بالعميل {deletingOrder?.customerName} نهائياً. لا يمكن التراجع عن هذا الإجراء.
+          </>
+        }
         confirmLabel="حذف الطلب"
         onConfirm={handleDeleteOne}
         onCancel={() => setDeletingOrder(null)}
@@ -307,8 +320,6 @@ export const OrdersManagementPage: React.FC = () => {
       />
       <ActionResultDialog result={actionResult} onClose={() => setActionResult(null)} />
       {pin.dialog}
-
-
     </div>
   );
 };

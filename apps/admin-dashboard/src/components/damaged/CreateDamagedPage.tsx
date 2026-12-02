@@ -34,9 +34,7 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
   }, [query, products]);
 
   if (editId && !existing) {
-    return (
-      <RecordNotFound message="هذا السجل غير موجود. ربما حُذف." backLabel="العودة إلى التوالف" onBack={() => navigate('/damaged')} />
-    );
+    return <RecordNotFound message="هذا السجل غير موجود. ربما حُذف." backLabel="العودة إلى التوالف" onBack={() => navigate('/damaged')} />;
   }
 
   const costOf = (name: string, v?: string) => {
@@ -46,8 +44,8 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
 
   const handleSave = async () => {
     const list: FieldErrors = {};
-    if (!productName.trim()) (list.product ??= 'اختر المنتج أو اكتب اسمه.');
-    if (!(Number(quantity) > 0)) (list.quantity ??= 'اكتب الكمية التالفة.');
+    if (!productName.trim()) list.product ??= 'اختر المنتج أو اكتب اسمه.';
+    if (!(Number(quantity) > 0)) list.quantity ??= 'اكتب الكمية التالفة.';
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
@@ -74,7 +72,6 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
 
   return (
     <div className="space-y-3 pb-8">
-
       <section className="motion-enter relative z-20 bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
         <header>
           <h2 className="text-sm sm:text-base font-bold text-[#333333]">القطعة التالفة</h2>
@@ -120,7 +117,12 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold text-[#555555]">الكمية</span>
-            <input value={quantity} onChange={(e) => setQuantity(integerDigits(e.target.value))} inputMode="numeric" className={cn(inputCls, errors.quantity && '!border-rose-400')} />
+            <input
+              value={quantity}
+              onChange={(e) => setQuantity(integerDigits(e.target.value))}
+              inputMode="numeric"
+              className={cn(inputCls, errors.quantity && '!border-rose-400')}
+            />
             <FieldError message={errors.quantity} />
           </label>
         </div>
@@ -130,7 +132,9 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
         <label className="flex flex-col gap-1.5 max-w-xs">
           <span className="text-xs font-bold text-[#555555]">تكلفة القطعة</span>
           <MoneyInput value={unitCost} onChange={setUnitCost} label="تكلفة القطعة" placeholder={suggestedCost !== undefined ? String(suggestedCost) : '0'} />
-          <span className="text-[11px] text-[#737373]">{suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'سعر الشراء غير مسجّل لهذا المنتج، فاكتبه هنا.'}</span>
+          <span className="text-[11px] text-[#737373]">
+            {suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'سعر الشراء غير مسجّل لهذا المنتج، فاكتبه هنا.'}
+          </span>
         </label>
       </section>
 

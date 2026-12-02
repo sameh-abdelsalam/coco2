@@ -19,13 +19,13 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onBack, onSelect
   return (
     <div dir="rtl" className="relative overflow-hidden w-full min-h-screen pt-32 sm:pt-36 pb-20 px-4 sm:px-6 lg:px-8 w-[min(100%-2rem,1440px)] mx-auto text-white">
       {/* Ambient Transparent Section Watermark behind blur */}
-      <div 
-        aria-hidden="true" 
+      <div
+        aria-hidden="true"
         className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[90px] sm:text-[160px] md:text-[220px] lg:text-[270px] font-extrabold tracking-[0.14em] text-white/[0.022] uppercase"
       >
         CATEGORIES
       </div>
-      
+
       {/* Top Header Row */}
       <div className="pb-6 border-b border-white/[0.08] mb-8">
         <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight flex items-center gap-3">
@@ -44,50 +44,45 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onBack, onSelect
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {categories.map((cat) => (
-          <div
-            key={cat.id}
-            onClick={() => onSelectCategory(cat.id)}
-            className="group relative rounded-3xl bg-[#171719] border border-white/[0.08] hover:border-[#d8f946]/50 p-5 transition-all duration-300 hover:-translate-y-1.5 cursor-pointer shadow-xl flex flex-col justify-between overflow-hidden"
-          >
-            {/* Ambient Image Banner */}
-            <div className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-[#101012] mb-4">
-              <img
-                src={thumb(cat.image) || undefined}
+            <div
+              key={cat.id}
+              onClick={() => onSelectCategory(cat.id)}
+              className="group relative rounded-3xl bg-[#171719] border border-white/[0.08] hover:border-[#d8f946]/50 p-5 transition-all duration-300 hover:-translate-y-1.5 cursor-pointer shadow-xl flex flex-col justify-between overflow-hidden"
+            >
+              {/* Ambient Image Banner */}
+              <div className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-[#101012] mb-4">
+                <img
+                  src={thumb(cat.image) || undefined}
                   loading="lazy"
                   decoding="async"
-                alt={cat.name}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-[#d8f946] text-xs font-bold border border-white/10">
-                {cat.itemsCount}
-              </span>
-            </div>
+                  alt={cat.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-[#d8f946] text-xs font-bold border border-white/10">
+                  {cat.itemsCount}
+                </span>
+              </div>
 
-            {/* Category Info */}
-            <div className="flex flex-col gap-2">
-              <span className="text-xs text-neutral-400 font-semibold">{cat.tag}</span>
-              <h2 className="text-xl font-bold text-white group-hover:text-[#d8f946] transition-colors">
-                {cat.name}
-              </h2>
-              <p className="text-xs text-neutral-300 leading-relaxed">
-                {cat.description}
-              </p>
-            </div>
+              {/* Category Info */}
+              <div className="flex flex-col gap-2">
+                <span className="text-xs text-neutral-400 font-semibold">{cat.tag}</span>
+                <h2 className="text-xl font-bold text-white group-hover:text-[#d8f946] transition-colors">{cat.name}</h2>
+                <p className="text-xs text-neutral-300 leading-relaxed">{cat.description}</p>
+              </div>
 
-            {/* Action Row */}
-            <div className="flex items-center justify-between mt-5 pt-3 border-t border-white/5">
-              <span className="text-xs font-bold text-[#d8f946]">استعرض منتجات الفئة</span>
-              <div className="w-8 h-8 rounded-full bg-white/10 group-hover:bg-[#d8f946] group-hover:text-black text-white flex items-center justify-center transition-colors">
-                <ArrowUpRight className="w-4 h-4 rtl:rotate-[-90deg]" />
+              {/* Action Row */}
+              <div className="flex items-center justify-between mt-5 pt-3 border-t border-white/5">
+                <span className="text-xs font-bold text-[#d8f946]">استعرض منتجات الفئة</span>
+                <div className="w-8 h-8 rounded-full bg-white/10 group-hover:bg-[#d8f946] group-hover:text-black text-white flex items-center justify-center transition-colors">
+                  <ArrowUpRight className="w-4 h-4 rtl:rotate-[-90deg]" />
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
       )}
-
     </div>
   );
 };

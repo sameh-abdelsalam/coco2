@@ -14,7 +14,8 @@ import { usePinGate } from '@/components/common/PinGate';
 
 export type { ReturnWizardRequest } from './use-return-wizard';
 
-const btn = 'motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-control text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+const btn =
+  'motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-control text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const primaryBtn = cn(btn, 'bg-[#0F9D58] text-white hover:bg-[#0B5E3B]');
 const secondaryBtn = cn(btn, 'bg-white text-[#333333] border border-[#C8C8C8] hover:bg-[#EAF7F0]');
 
@@ -61,7 +62,9 @@ function SavedView({ w, onClose }: { w: ReturnWizard; onClose: () => void }) {
     <div className="p-6 space-y-4 text-center">
       <CheckCircle2 className="w-10 h-10 text-[#0F9D58] mx-auto" />
       <p className="text-sm font-bold text-[#333333]">{w.existing ? 'تم حفظ التعديلات.' : 'تم تسجيل الحالة.'}</p>
-      {w.saved?.refundError && <p className="rounded-container bg-amber-50 text-amber-800 p-3 text-xs">سُجّلت الحالة، لكن لم يُسجَّل رد المبلغ: {w.saved.refundError} يمكنك رده من صفحة الطلب.</p>}
+      {w.saved?.refundError && (
+        <p className="rounded-container bg-amber-50 text-amber-800 p-3 text-xs">سُجّلت الحالة، لكن لم يُسجَّل رد المبلغ: {w.saved.refundError} يمكنك رده من صفحة الطلب.</p>
+      )}
       {newOrder && (
         <div className="rounded-container bg-[#EAF7F0] p-3 text-xs text-[#0B5E3B] space-y-2">
           <p className="font-bold">أُنشئ طلب الاستبدال {newOrder.orderNumber} بالقطع البديلة.</p>
@@ -103,7 +106,13 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
     <>
       <header className="p-4 sm:p-5 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[#333333]">{title}</h3>
-        <button type="button" onClick={onClose} disabled={closing} aria-label="إغلاق" className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={closing}
+          aria-label="إغلاق"
+          className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#A8A8A8] flex items-center justify-center text-[#333333] cursor-pointer"
+        >
           <X className="w-4 h-4" />
         </button>
       </header>
@@ -163,11 +172,7 @@ export function ReturnWizardModal({ request, onClose }: { request: ReturnWizardR
   if (!presence.mounted) return null;
   return (
     <ModalOverlay>
-      <div
-        data-state={presence.state}
-        className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm"
-        role="presentation"
-      >
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
           aria-modal="true"

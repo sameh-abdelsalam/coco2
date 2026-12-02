@@ -16,7 +16,9 @@ const StepCard: React.FC<{ n: number; icon: React.ElementType; title: string; hi
         <Icon className="w-4 h-4" />
       </span>
       <div className="min-w-0">
-        <h3 className="text-sm sm:text-base font-bold text-[#333333]">الخطوة {n}: {title}</h3>
+        <h3 className="text-sm sm:text-base font-bold text-[#333333]">
+          الخطوة {n}: {title}
+        </h3>
         <p className="text-xs text-[#555555] mt-0.5 leading-relaxed">{hint}</p>
       </div>
     </header>
@@ -32,7 +34,9 @@ export const StoreDesignOffer: React.FC = () => {
 
   const addFiles = (files: FileList | null) => {
     if (!files) return;
-    const urls = Array.from(files).filter(isAcceptedImage).map((f) => URL.createObjectURL(f));
+    const urls = Array.from(files)
+      .filter(isAcceptedImage)
+      .map((f) => URL.createObjectURL(f));
     setShots((prev) => [...prev, ...urls].slice(0, MAX_SHOTS));
   };
 

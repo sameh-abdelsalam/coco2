@@ -20,7 +20,18 @@ import {
 import { StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { useCollection } from '@/lib/collection';
-import { CART_STATUSES, abandonedCartsStore, cartsChanged, fetchCartStats, fetchCartsPage, remoteCarts, type AbandonedCart, type CartStats, type CartStatus, type CartsPage } from '@/lib/abandoned-carts-store';
+import {
+  CART_STATUSES,
+  abandonedCartsStore,
+  cartsChanged,
+  fetchCartStats,
+  fetchCartsPage,
+  remoteCarts,
+  type AbandonedCart,
+  type CartStats,
+  type CartStatus,
+  type CartsPage,
+} from '@/lib/abandoned-carts-store';
 import { deleteRecords, reportFailure } from '@/lib/api/records';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
@@ -50,7 +61,6 @@ export const AbandonedCartsPage: React.FC = () => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<AbandonedCart | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
-
 
   const { activeCount: activeFilterCount } = useActiveFilters([
     { key: 'tab', value: activeTab, defaultValue: 'all' },
@@ -171,19 +181,26 @@ export const AbandonedCartsPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={11} loading={list.loading} failed={list.failed} filtered={activeFilterCount > 0} empty="لا توجد سلات متروكة بعد." noMatch="لا توجد سلات متروكة مطابقة للبحث أو الفلاتر." />
+              <EmptyTableRow
+                colSpan={11}
+                loading={list.loading}
+                failed={list.failed}
+                filtered={activeFilterCount > 0}
+                empty="لا توجد سلات متروكة بعد."
+                noMatch="لا توجد سلات متروكة مطابقة للبحث أو الفلاتر."
+              />
             ) : (
               pageRows.map((c) => (
                 <React.Fragment key={c.id}>
-                <CartRow
-                  c={c}
-                  selected={selection.isSelected(c.id)}
-                  onSelect={() => selection.toggle(c.id)}
-                  expanded={expandedId === c.id}
-                  onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
-                  onDelete={() => setDeleting(c)}
-                />
-                {activeTab === ATTENTION_TAB && <AttentionStrip reason={cartAttention(c)} colSpan={11} />}
+                  <CartRow
+                    c={c}
+                    selected={selection.isSelected(c.id)}
+                    onSelect={() => selection.toggle(c.id)}
+                    expanded={expandedId === c.id}
+                    onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
+                    onDelete={() => setDeleting(c)}
+                  />
+                  {activeTab === ATTENTION_TAB && <AttentionStrip reason={cartAttention(c)} colSpan={11} />}
                 </React.Fragment>
               ))
             )}

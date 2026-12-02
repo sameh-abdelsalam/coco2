@@ -38,7 +38,11 @@ export const RecoveryMessageBlock: React.FC<{
             <span className="text-xs font-bold text-[#555555]">نص الرسالة</span>
             <textarea value={m.text} onChange={(e) => onChange({ text: e.target.value })} rows={3} placeholder={DEFAULT_TEXTS[index]} className={textareaCls} />
             <span className="text-[11px] text-[#737373]">
-              اتركه فارغًا لاستخدام النص الجاهز. يمكنك استخدام: <span dir="ltr" className="font-mono">{'{name} {store} {link} {coupon}'}</span>، والرابط يفتح سلة العميل نفسها.
+              اتركه فارغًا لاستخدام النص الجاهز. يمكنك استخدام:{' '}
+              <span dir="ltr" className="font-mono">
+                {'{name} {store} {link} {coupon}'}
+              </span>
+              ، والرابط يفتح سلة العميل نفسها.
             </span>
             <FieldError message={errors[`${key}.text`]} />
           </label>
@@ -50,14 +54,25 @@ export const RecoveryMessageBlock: React.FC<{
               بدون خصم
             </button>
             {coupons.map((d) => (
-              <button key={d.id} type="button" role="radio" aria-checked={m.couponId === d.id} onClick={() => onChange({ couponId: d.id })} className={chipCls(m.couponId === d.id)}>
-                <span className="font-mono" dir="ltr">{d.code}</span>
+              <button
+                key={d.id}
+                type="button"
+                role="radio"
+                aria-checked={m.couponId === d.id}
+                onClick={() => onChange({ couponId: d.id })}
+                className={chipCls(m.couponId === d.id)}
+              >
+                <span className="font-mono" dir="ltr">
+                  {d.code}
+                </span>
                 <span className="opacity-80">({discountValueLabel(d)})</span>
               </button>
             ))}
           </div>
           {coupons.length === 0 && <span className="text-[11px] text-[#737373]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>}
-          <span className="block text-[11px] text-[#737373]">يُضاف سطر الخصم في نهاية الرسالة ما دام الكود صالحًا. مثال متدرج: الأولى بدون خصم، والثانية خصم صغير، والثالثة خصم أكبر.</span>
+          <span className="block text-[11px] text-[#737373]">
+            يُضاف سطر الخصم في نهاية الرسالة ما دام الكود صالحًا. مثال متدرج: الأولى بدون خصم، والثانية خصم صغير، والثالثة خصم أكبر.
+          </span>
         </div>
       </Collapse>
     </div>

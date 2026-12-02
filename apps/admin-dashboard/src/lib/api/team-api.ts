@@ -62,8 +62,7 @@ export const createMember = async (m: MemberInput) => (await api<{ data: TeamMem
 export const updateMember = (id: string, m: MemberInput) => api<void>('PUT', `/admin/team/members/${id}`, m);
 export const setMemberPassword = (id: string, password: string) => api<void>('PUT', `/admin/team/members/${id}/password`, { password });
 export const removeMember = (id: string) => api<void>('DELETE', `/admin/team/members/${id}`);
-export const loadPerformance = async (from: string, to: string) =>
-  (await api<{ data: MemberPerformance[] }>('GET', `/admin/team/performance?from=${from}&to=${to}`)).data ?? [];
+export const loadPerformance = async (from: string, to: string) => (await api<{ data: MemberPerformance[] }>('GET', `/admin/team/performance?from=${from}&to=${to}`)).data ?? [];
 
 export const loadPayDevices = async () => (await api<{ data: PayDevice[] }>('GET', '/admin/pay-devices')).data ?? [];
 export const stopPayDevice = (id: string) => api<void>('DELETE', `/admin/pay-devices/${id}`);

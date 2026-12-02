@@ -9,12 +9,10 @@ import { PRICE_FIELDS, ShippingRatesTable } from './ShippingRatesTable';
 
 export type Rates = Record<string, GovernorateRate>;
 
-
 const emptyRate = (): GovernorateRate => ({ ships: true, areas: [] });
 
 /** Fills in every governorate so the page always lists all 27. */
-export const withAllGovernorates = (rates?: Rates): Rates =>
-  Object.fromEntries(GOVERNORATES.map((g) => [g.name, rates?.[g.name] ?? emptyRate()]));
+export const withAllGovernorates = (rates?: Rates): Rates => Object.fromEntries(GOVERNORATES.map((g) => [g.name, rates?.[g.name] ?? emptyRate()]));
 
 /** The four price inputs; placeholders show the inherited value. */
 const PriceInputs: React.FC<{ value: ShippingPrices; onChange: (v: ShippingPrices) => void; inherit?: ShippingPrices; labelPrefix: string; withHints?: boolean }> = ({

@@ -1,19 +1,19 @@
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Link } from "react-router-dom";
-import { Menu, X } from "lucide-react";
-import { LINKS } from "../content";
-import { NAV_TABS, useActiveTab, type NavTab } from "../nav-tabs";
-import { Logo } from "./Logo";
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Link } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
+import { LINKS } from '../content';
+import { NAV_TABS, useActiveTab, type NavTab } from '../nav-tabs';
+import { Logo } from './Logo';
 
 // A tab is a router link; "الرئيسية" also scrolls back to the top when the page is already open.
 function TabLink({ tab, active, className, onClick }: { tab: NavTab; active: boolean; className: string; onClick?: () => void }) {
   return (
     <Link
       to={tab.href}
-      aria-current={active ? "page" : undefined}
+      aria-current={active ? 'page' : undefined}
       onClick={() => {
-        if (tab.id === "home") window.scrollTo({ top: 0, behavior: "smooth" });
+        if (tab.id === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
         onClick?.();
       }}
       className={className}
@@ -30,15 +30,15 @@ export function Navbar() {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener('scroll', onScroll);
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   return (
     <>
       <nav
         className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-          scrolled ? "bg-white/95 backdrop-blur-md border-b-2 border-brand py-3 shadow-sm" : "bg-white/60 backdrop-blur-sm py-6"
+          scrolled ? 'bg-white/95 backdrop-blur-md border-b-2 border-brand py-3 shadow-sm' : 'bg-white/60 backdrop-blur-sm py-6'
         }`}
       >
         <div className="page-wrap flex items-center justify-between">
@@ -51,9 +51,7 @@ export function Navbar() {
                 key={tab.id}
                 tab={tab}
                 active={active === tab.id}
-                className={`px-3 py-2 transition-colors ${
-                  active === tab.id ? "bg-brand-soft text-brand-dark" : "text-[#333333] hover:text-brand-dark hover:bg-[#F4FBF7]"
-                }`}
+                className={`px-3 py-2 transition-colors ${active === tab.id ? 'bg-brand-soft text-brand-dark' : 'text-[#333333] hover:text-brand-dark hover:bg-[#F4FBF7]'}`}
               />
             ))}
           </div>
@@ -65,11 +63,7 @@ export function Navbar() {
               افتح متجرك الآن
             </a>
           </div>
-          <button
-            className="lg:hidden p-2 text-[#333333] focus:outline-none"
-            onClick={() => setOpen(!open)}
-            aria-label={open ? "إغلاق القائمة" : "فتح القائمة"}
-          >
+          <button className="lg:hidden p-2 text-[#333333] focus:outline-none" onClick={() => setOpen(!open)} aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}>
             {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
@@ -91,7 +85,7 @@ export function Navbar() {
                   tab={tab}
                   active={active === tab.id}
                   onClick={() => setOpen(false)}
-                  className={`px-3 py-2.5 ${active === tab.id ? "bg-brand-soft text-brand-dark" : "text-[#333333]"}`}
+                  className={`px-3 py-2.5 ${active === tab.id ? 'bg-brand-soft text-brand-dark' : 'text-[#333333]'}`}
                 />
               ))}
             </nav>

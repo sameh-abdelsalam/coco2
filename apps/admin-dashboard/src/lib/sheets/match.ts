@@ -38,7 +38,7 @@ export const missingFields = (fields: SheetField[], mapping: ColumnMapping) => f
 
 /** Rewrites each record to the import's own column names, so its reader works on any file. */
 export function applyMapping(records: Record<string, string>[], fields: SheetField[], mapping: ColumnMapping): Record<string, string>[] {
-  return records.map((r) => Object.fromEntries(fields.map((f) => [f.label, mapping[f.key] ? r[mapping[f.key]] ?? '' : ''])));
+  return records.map((r) => Object.fromEntries(fields.map((f) => [f.label, mapping[f.key] ? (r[mapping[f.key]] ?? '') : ''])));
 }
 
 /** A stable key for a set of headers, to recognize a file shape again (saved templates). */

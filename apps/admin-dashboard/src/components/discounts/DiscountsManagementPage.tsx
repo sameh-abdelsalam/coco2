@@ -55,10 +55,7 @@ export const DiscountsManagementPage: React.FC = () => {
     setActiveTab('all');
   };
 
-  const filtered = useMemo(
-    () => discounts.filter((d) => matchesDiscount(d, activeTab, typeFilter, searchQuery)),
-    [discounts, activeTab, typeFilter, searchQuery],
-  );
+  const filtered = useMemo(() => discounts.filter((d) => matchesDiscount(d, activeTab, typeFilter, searchQuery)), [discounts, activeTab, typeFilter, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);

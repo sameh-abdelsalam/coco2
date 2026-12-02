@@ -66,7 +66,11 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
                   onClick={() => w.updateLine(i, { condition: cnd })}
                   className={cn(
                     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-                    l.condition === cnd ? (cnd === 'good' ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-rose-600 text-white border-transparent') : 'bg-white text-[#333333] border-[#C8C8C8]',
+                    l.condition === cnd
+                      ? cnd === 'good'
+                        ? 'bg-[#0F9D58] text-white border-transparent'
+                        : 'bg-rose-600 text-white border-transparent'
+                      : 'bg-white text-[#333333] border-[#C8C8C8]',
                   )}
                 >
                   {CONDITION_LABELS[cnd]}
@@ -77,9 +81,16 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
           {exchange && l.include && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
               <span className="text-[11px] font-bold text-[#555555] shrink-0">يُرسل بدلًا منها (اضغط لاختيار مقاس أو لون آخر)</span>
-              <ReplacementPicker value={`${l.newName}${l.newVariant ? ` - ${l.newVariant}` : ''}`} onPick={(p) => w.updateLine(i, { newName: p.name, newVariant: p.variant, newPrice: p.price })} />
+              <ReplacementPicker
+                value={`${l.newName}${l.newVariant ? ` - ${l.newVariant}` : ''}`}
+                onPick={(p) => w.updateLine(i, { newName: p.name, newVariant: p.variant, newPrice: p.price })}
+              />
               <span className={cn('text-[11px] font-bold shrink-0', l.newPrice > l.unitPrice ? 'text-amber-700' : l.newPrice < l.unitPrice ? 'text-[#0B5E3B]' : 'text-[#555555]')}>
-                {l.newPrice === l.unitPrice ? 'نفس السعر' : l.newPrice > l.unitPrice ? `أغلى بمبلغ ${formatMoney((l.newPrice - l.unitPrice) * l.quantity)}` : `أرخص بمبلغ ${formatMoney((l.unitPrice - l.newPrice) * l.quantity)}`}
+                {l.newPrice === l.unitPrice
+                  ? 'نفس السعر'
+                  : l.newPrice > l.unitPrice
+                    ? `أغلى بمبلغ ${formatMoney((l.newPrice - l.unitPrice) * l.quantity)}`
+                    : `أرخص بمبلغ ${formatMoney((l.unitPrice - l.newPrice) * l.quantity)}`}
               </span>
             </div>
           )}

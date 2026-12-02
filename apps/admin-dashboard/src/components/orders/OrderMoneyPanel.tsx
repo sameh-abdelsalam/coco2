@@ -77,19 +77,31 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
           { label: 'رُدّ للعميل', value: m.refunded ? formatMoney(m.refunded) : undefined },
         ]}
       />
-      {t && m.prepaidMissing > 0 && (() => {
-        // What the transfer is waiting for, said in full, on a background in its state's color.
-        const amount = formatMoney(m.prepaidMissing);
-        const channel = getIntegrationName(t.channel);
-        const deadline = formatCairoTime(t.deadline, { timeStyle: 'short' });
-        if (t.state === 'failed')
-          return <StatusNote tone="danger" text={`فشل التحويل: انتهت مهلة التحويل الساعة ${deadline} ولم يصل مبلغ ${amount} من العميل عبر ${channel}. المهلة تُحدَّد من إعدادات طريقة الدفع في إدارة الدفع.`} />;
-        if (t.state === 'checking')
-          return <StatusNote tone="info" icon={Search} text={`أرسل العميل رقم العملية ${t.reference ?? ''}، ويجري فحص تحويل ${amount} عبر ${channel}.`} />;
-        return <StatusNote tone="waiting" text={`في انتظار أن يحوّل العميل ${amount} عبر ${channel}. آخر موعد للتحويل الساعة ${deadline}، وبعده يصبح الطلب «فشل التحويل».`} />;
-      })()}
+      {t &&
+        m.prepaidMissing > 0 &&
+        (() => {
+          // What the transfer is waiting for, said in full, on a background in its state's color.
+          const amount = formatMoney(m.prepaidMissing);
+          const channel = getIntegrationName(t.channel);
+          const deadline = formatCairoTime(t.deadline, { timeStyle: 'short' });
+          if (t.state === 'failed')
+            return (
+              <StatusNote
+                tone="danger"
+                text={`فشل التحويل: انتهت مهلة التحويل الساعة ${deadline} ولم يصل مبلغ ${amount} من العميل عبر ${channel}. المهلة تُحدَّد من إعدادات طريقة الدفع في إدارة الدفع.`}
+              />
+            );
+          if (t.state === 'checking')
+            return <StatusNote tone="info" icon={Search} text={`أرسل العميل رقم العملية ${t.reference ?? ''}، ويجري فحص تحويل ${amount} عبر ${channel}.`} />;
+          return <StatusNote tone="waiting" text={`في انتظار أن يحوّل العميل ${amount} عبر ${channel}. آخر موعد للتحويل الساعة ${deadline}، وبعده يصبح الطلب «فشل التحويل».`} />;
+        })()}
       {t?.senderPhone && (
-        <p className="text-[11px] text-[#555555]">رقم العميل الذي حوّل منه: <span dir="ltr" className="font-mono">{t.senderPhone}</span></p>
+        <p className="text-[11px] text-[#555555]">
+          رقم العميل الذي حوّل منه:{' '}
+          <span dir="ltr" className="font-mono">
+            {t.senderPhone}
+          </span>
+        </p>
       )}
       {t && m.prepaidMissing > 0 && t.state !== 'matched' && <CopyPayLink orderId={order.id} />}
       {due > 0 && <p className="rounded-container bg-amber-50 text-amber-800 p-2 text-xs font-bold text-center">مستحق للعميل {formatMoney(due)}</p>}

@@ -38,21 +38,14 @@ function PlatformRow({
 }) {
   return (
     <div className={cn('rounded-container border', open ? 'border-[#0F9D58]/40 bg-[#F4FBF7]' : 'border-[#C8C8C8] bg-[#F4FBF7]')}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={withChevron ? open : undefined}
-        className="w-full flex items-center gap-3 p-3 text-right cursor-pointer"
-      >
+      <button type="button" onClick={onToggle} aria-expanded={withChevron ? open : undefined} className="w-full flex items-center gap-3 p-3 text-right cursor-pointer">
         <span className="w-10 h-10 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center shrink-0">{icon}</span>
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-bold text-[#333333]">{name}</span>
           <span className="block text-[11px] text-[#737373] mt-0.5 leading-relaxed">{hint}</span>
         </span>
-        <StatusPill ok={connected} okText={browserOnly ? "مربوط من المتصفح فقط، بلا إرسال من الخادم" : "مربوط"} badText="غير مربوط" />
-        {withChevron && (
-          <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />
-        )}
+        <StatusPill ok={connected} okText={browserOnly ? 'مربوط من المتصفح فقط، بلا إرسال من الخادم' : 'مربوط'} badText="غير مربوط" />
+        {withChevron && <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />}
       </button>
       {open && <div className="motion-enter px-3 pb-3 space-y-3">{children}</div>}
     </div>
@@ -67,7 +60,21 @@ interface PlatformsCardProps extends TrackingCardProps {
 }
 
 /** A key field: the saved key never comes back from the server; typing replaces it, and it can be removed. */
-function SecretField({ label, hint, value, saved, onChange, onClear }: { label: string; hint: string; value: string; saved: boolean; onChange: (v: string) => void; onClear: () => void }) {
+function SecretField({
+  label,
+  hint,
+  value,
+  saved,
+  onChange,
+  onClear,
+}: {
+  label: string;
+  hint: string;
+  value: string;
+  saved: boolean;
+  onChange: (v: string) => void;
+  onClear: () => void;
+}) {
   return (
     <Field label={label} hint={hint}>
       <div className="flex items-center gap-2">
@@ -81,7 +88,11 @@ function SecretField({ label, hint, value, saved, onChange, onClear }: { label: 
           className={ltr}
         />
         {saved && !value && (
-          <button type="button" onClick={onClear} className="motion-micro shrink-0 px-3 py-2 rounded-control border border-rose-300 text-rose-700 bg-white text-xs font-bold cursor-pointer">
+          <button
+            type="button"
+            onClick={onClear}
+            className="motion-micro shrink-0 px-3 py-2 rounded-control border border-rose-300 text-rose-700 bg-white text-xs font-bold cursor-pointer"
+          >
             حذف
           </button>
         )}
@@ -114,15 +125,34 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
           const v = t[p.key];
           const isGoogle = p.key === 'google';
           return (
-            <PlatformRow key={p.key} icon={p.icon} name={p.name} hint={p.hint} connected={isConnected(v)} browserOnly={isConnected(v) && !v.tokenSaved && !v.token} open={openRow === p.key} onToggle={() => toggle(p.key)}>
+            <PlatformRow
+              key={p.key}
+              icon={p.icon}
+              name={p.name}
+              hint={p.hint}
+              connected={isConnected(v)}
+              browserOnly={isConnected(v) && !v.tokenSaved && !v.token}
+              open={openRow === p.key}
+              onToggle={() => toggle(p.key)}
+            >
               <Switch checked={v.enabled} onChange={(on) => setPixel(p.key, { enabled: on })} label="تفعيل التتبع لهذه المنصة" className={switchBox} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Field label={isGoogle ? 'معرّف القياس في Analytics 4' : 'معرّف البكسل (Pixel ID)'} error={errors['tracking-' + p.key]}>
-                  <input value={v.id} onChange={(e) => setPixel(p.key, { id: e.target.value.trim() })} dir="ltr" placeholder={isGoogle ? 'G-XXXXXXXXXX' : '123456789012345'} className={ltr} />
+                  <input
+                    value={v.id}
+                    onChange={(e) => setPixel(p.key, { id: e.target.value.trim() })}
+                    dir="ltr"
+                    placeholder={isGoogle ? 'G-XXXXXXXXXX' : '123456789012345'}
+                    className={ltr}
+                  />
                 </Field>
                 <SecretField
                   label={isGoogle ? 'سر واجهة القياس (API Secret)' : 'رمز الوصول (Access Token)'}
-                  hint={isGoogle ? 'من Analytics: المسؤول > مصادر البيانات > أسرار واجهة Measurement Protocol.' : `يُستخدم لإرسال الأحداث من ${PLATFORM_NAME}. يُحفظ على الخادم ولا يظهر بعد الحفظ.`}
+                  hint={
+                    isGoogle
+                      ? 'من Analytics: المسؤول > مصادر البيانات > أسرار واجهة Measurement Protocol.'
+                      : `يُستخدم لإرسال الأحداث من ${PLATFORM_NAME}. يُحفظ على الخادم ولا يظهر بعد الحفظ.`
+                  }
                   value={v.token ?? ''}
                   saved={!!v.tokenSaved}
                   onChange={(token) => setPixel(p.key, { token })}
@@ -131,7 +161,13 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                 {isGoogle && (
                   <>
                     <Field label="معرّف تحويل إعلانات جوجل (اختياري)">
-                      <input value={v.adsConversionId ?? ''} onChange={(e) => setPixel(p.key, { adsConversionId: e.target.value.trim() })} dir="ltr" placeholder="AW-123456789/AbCdEf" className={ltr} />
+                      <input
+                        value={v.adsConversionId ?? ''}
+                        onChange={(e) => setPixel(p.key, { adsConversionId: e.target.value.trim() })}
+                        dir="ltr"
+                        placeholder="AW-123456789/AbCdEf"
+                        className={ltr}
+                      />
                     </Field>
                     <Field label="حاوية Tag Manager (اختياري)">
                       <input value={v.gtmId ?? ''} onChange={(e) => setPixel(p.key, { gtmId: e.target.value.trim() })} dir="ltr" placeholder="GTM-XXXXXXX" className={ltr} />

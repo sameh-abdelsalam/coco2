@@ -1,18 +1,18 @@
 // koko intro site shell: the landing page at / and policy pages (/privacy, /terms, /refund).
-import { useEffect } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
-import { Navbar } from "./components/Navbar";
-import { Hero } from "./components/Hero";
-import { Highlights } from "./components/Highlights";
-import { Features } from "./components/Features";
-import { Plans } from "./components/Plans";
-import { Faq } from "./components/Faq";
-import { Contact } from "./components/Contact";
-import { Cta } from "./components/Cta";
-import { Footer } from "./components/Footer";
-import { PrivacyPage } from "./components/PrivacyPage";
-import { TermsPage } from "./components/TermsPage";
-import { RefundPage } from "./components/RefundPage";
+import { useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
+import { Hero } from './components/Hero';
+import { Highlights } from './components/Highlights';
+import { Features } from './components/Features';
+import { Plans } from './components/Plans';
+import { Faq } from './components/Faq';
+import { Contact } from './components/Contact';
+import { Cta } from './components/Cta';
+import { Footer } from './components/Footer';
+import { PrivacyPage } from './components/PrivacyPage';
+import { TermsPage } from './components/TermsPage';
+import { RefundPage } from './components/RefundPage';
 
 function LandingPage() {
   return (

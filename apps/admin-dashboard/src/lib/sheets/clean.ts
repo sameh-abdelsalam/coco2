@@ -21,7 +21,9 @@ export function cleanPhone(v: string): string | undefined {
 
 /** "1,250 ج.م", "1250ج", "EGP 1250.50", "١٢٥٠" -> 1250 / 1250.5. */
 export function cleanMoney(v: string): number | undefined {
-  const s = latinDigits(v).replace(/[,\s]/g, '').replace(/(ج\.?م\.?|جنيه|ج|egp|le|l\.e\.?)/gi, '');
+  const s = latinDigits(v)
+    .replace(/[,\s]/g, '')
+    .replace(/(ج\.?م\.?|جنيه|ج|egp|le|l\.e\.?)/gi, '');
   if (s === '') return undefined;
   const n = Number(s);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : undefined;
@@ -51,7 +53,7 @@ const GOV_ALIASES: Record<string, string[]> = {
   البحيرة: ['beheira', 'behira', 'بحيره'],
   'كفر الشيخ': ['kafr el sheikh', 'kafr elsheikh'],
   دمياط: ['damietta'],
-  'بورسعيد': ['port said', 'بور سعيد'],
+  بورسعيد: ['port said', 'بور سعيد'],
   الإسماعيلية: ['ismailia', 'اسماعيليه'],
   السويس: ['suez'],
   الفيوم: ['fayoum', 'faiyum'],

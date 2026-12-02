@@ -44,7 +44,10 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
         title={p.name}
         subtitle={
           <>
-            <span dir="ltr" className="font-mono">{p.number ?? p.code}</span> - {p.category}
+            <span dir="ltr" className="font-mono">
+              {p.number ?? p.code}
+            </span>{' '}
+            - {p.category}
           </>
         }
         actions={
@@ -63,7 +66,14 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
         <AccordionFields
           fields={[
             { label: 'سعر البيع', value: priceLabel(p) },
-            { label: 'المخزون', value: <span className={STOCK_TEXT_COLOR[status]}>{stock} قطعة - {STOCK_STATUSES.find((s) => s.id === status)?.label}</span> },
+            {
+              label: 'المخزون',
+              value: (
+                <span className={STOCK_TEXT_COLOR[status]}>
+                  {stock} قطعة - {STOCK_STATUSES.find((s) => s.id === status)?.label}
+                </span>
+              ),
+            },
             { label: 'الحالة', value: p.status === 'draft' ? 'مسودة' : 'منشور في المتجر' },
             { label: 'كود المنتج', value: p.code, ltr: true },
           ]}
@@ -86,7 +96,9 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
             headers={['المتغير', 'الكود (SKU)', 'سعر البيع', 'قبل الخصم', 'سعر الشراء', 'المخزون']}
             rows={p.variants.map((v) => [
               p.hasVariants === false ? 'أساسي' : <VariantTag name={v.name} />,
-              <span dir="ltr" className="font-mono">{v.sku}</span>,
+              <span dir="ltr" className="font-mono">
+                {v.sku}
+              </span>,
               money(v.price),
               optionalMoney(v.compareAtPrice),
               optionalMoney(v.costPrice),

@@ -71,10 +71,19 @@ export function ApprovalPrompt() {
   return (
     <ModalOverlay onClose={closing ? undefined : () => finish(null)}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[120] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" aria-labelledby={titleId} dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          dir="rtl"
+          data-state={presence.state}
+          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden"
+        >
           <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center gap-2">
             {req.kind === 'code' ? <Smartphone className="w-4 h-4 text-[#0F9D58]" /> : <ShieldCheck className="w-4 h-4 text-[#0F9D58]" />}
-            <h3 id={titleId} className="text-sm font-bold text-[#333333]">{copy.title}</h3>
+            <h3 id={titleId} className="text-sm font-bold text-[#333333]">
+              {copy.title}
+            </h3>
           </header>
           <form
             className="p-4 space-y-3"
@@ -101,10 +110,20 @@ export function ApprovalPrompt() {
             </Field>
           </form>
           <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
-            <button type="button" onClick={() => finish(null)} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer">
+            <button
+              type="button"
+              onClick={() => finish(null)}
+              disabled={closing}
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+            >
               إلغاء
             </button>
-            <button type="button" onClick={submit} disabled={closing} className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer">
+            <button
+              type="button"
+              onClick={submit}
+              disabled={closing}
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+            >
               موافقة
             </button>
           </footer>

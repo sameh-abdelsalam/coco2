@@ -69,9 +69,18 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
   const StatusIcon = status?.icon;
   return (
     <div className="space-y-3">
-      <Field label="النطاق" hint="اكتب النطاق دون https، مثل shop.example.com أو example.com. بعد الحفظ يظهر سجل DNS الذي تضيفه عند مزوّد النطاق، ثم تُصدر شهادة الأمان تلقائيًا، وتنتقل روابط المتجر القديمة إلى النطاق بتحويل دائم (301).">
+      <Field
+        label="النطاق"
+        hint="اكتب النطاق دون https، مثل shop.example.com أو example.com. بعد الحفظ يظهر سجل DNS الذي تضيفه عند مزوّد النطاق، ثم تُصدر شهادة الأمان تلقائيًا، وتنتقل روابط المتجر القديمة إلى النطاق بتحويل دائم (301)."
+      >
         <div className="flex flex-col sm:flex-row gap-2">
-          <input value={value} onChange={(e) => setValue(e.target.value.toLowerCase().trim())} dir="ltr" placeholder="shop.example.com" className={cn(inputCls, 'text-right font-mono max-w-md')} />
+          <input
+            value={value}
+            onChange={(e) => setValue(e.target.value.toLowerCase().trim())}
+            dir="ltr"
+            placeholder="shop.example.com"
+            className={cn(inputCls, 'text-right font-mono max-w-md')}
+          />
           <button
             type="button"
             onClick={() => void save()}
@@ -84,9 +93,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
         </div>
         <FieldError message={error} />
       </Field>
-      {bare && (
-        <Switch checked={withWww} onChange={setWithWww} label="يفتح المتجر أيضًا مع www" description={`مثل www.${value.trim() || 'example.com'}`} />
-      )}
+      {bare && <Switch checked={withWww} onChange={setWithWww} label="يفتح المتجر أيضًا مع www" description={`مثل www.${value.trim() || 'example.com'}`} />}
 
       {domain && status && StatusIcon && (
         <div className="motion-enter rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-3 text-xs">
@@ -103,7 +110,8 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
           {domain.message && <p className="text-[#555555] leading-relaxed">{domain.message}</p>}
           {domain.status === 'active' ? (
             <p className="text-[#555555]">
-              متجرك يفتح الآن على https://{domain.domain}. تُجدَّد شهادة الأمان تلقائيًا{domain.certExpiresAt ? `، وتنتهي الحالية في ${when(domain.certExpiresAt)}` : ''}. كل روابط المتجر القديمة تنتقل تلقائيًا إلى نفس الصفحة على النطاق الجديد بتحويل دائم (301)، فيحتفظ المتجر بترتيبه في جوجل.
+              متجرك يفتح الآن على https://{domain.domain}. تُجدَّد شهادة الأمان تلقائيًا{domain.certExpiresAt ? `، وتنتهي الحالية في ${when(domain.certExpiresAt)}` : ''}. كل روابط
+              المتجر القديمة تنتقل تلقائيًا إلى نفس الصفحة على النطاق الجديد بتحويل دائم (301)، فيحتفظ المتجر بترتيبه في جوجل.
             </p>
           ) : (
             <>
@@ -124,7 +132,8 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
                 ))}
               </div>
               <p className="text-[11px] text-[#737373]">
-                يُفحص السجل تلقائيًا كل دقائق، وبعد ظهوره تُصدر شهادة الأمان وحدها. آخر فحص: {when(domain.checkedAt) || 'لم يتم بعد'}. يبقى رابط المتجر الأساسي يعمل حتى يعمل النطاق، ثم تنتقل روابطه القديمة إلى النطاق بتحويل دائم يحفظ ترتيب المتجر في جوجل.
+                يُفحص السجل تلقائيًا كل دقائق، وبعد ظهوره تُصدر شهادة الأمان وحدها. آخر فحص: {when(domain.checkedAt) || 'لم يتم بعد'}. يبقى رابط المتجر الأساسي يعمل حتى يعمل النطاق،
+                ثم تنتقل روابطه القديمة إلى النطاق بتحويل دائم يحفظ ترتيب المتجر في جوجل.
               </p>
             </>
           )}

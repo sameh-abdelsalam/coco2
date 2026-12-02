@@ -23,7 +23,7 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   const task = turn.then(work, work);
   turn = task.then(
     () => undefined,
-    () => undefined
+    () => undefined,
   );
   return task;
 }
@@ -42,13 +42,10 @@ function setCart(next: Cart | null) {
 export const getCart = () => cart;
 
 export function useCart(): Cart | null {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    getCart
-  );
+  return useSyncExternalStore((l) => {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  }, getCart);
 }
 
 /**

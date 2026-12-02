@@ -20,7 +20,18 @@ import {
 } from '@/components/data-table';
 import { FiltersCard, Stat, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { MONEY_STATUSES, RETURN_STATUSES, RETURN_TYPES, cachedReturnsPage, customerBalance, fetchReturnsPage, returnsChanged, returnsStore, type ReturnCase, type ReturnsPage } from '@/lib/returns-store';
+import {
+  MONEY_STATUSES,
+  RETURN_STATUSES,
+  RETURN_TYPES,
+  cachedReturnsPage,
+  customerBalance,
+  fetchReturnsPage,
+  returnsChanged,
+  returnsStore,
+  type ReturnCase,
+  type ReturnsPage,
+} from '@/lib/returns-store';
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { ReturnWizardModal, type ReturnWizardRequest } from './wizard/ReturnWizardModal';
 import { InspectReturnDialog, type InspectRequest } from './InspectReturnDialog';
@@ -104,7 +115,13 @@ export const ReturnsManagementPage: React.FC = () => {
 
   const stamp = () => todayISO();
   const selectionActions: TableAction[] = [
-    { id: 'export', label: 'تصدير المحدد', icon: Download, variant: 'primary', onRun: () => exportToCsv(selection.selectedRows, RETURN_CSV_COLUMNS, `returns-selected-${stamp()}`) },
+    {
+      id: 'export',
+      label: 'تصدير المحدد',
+      icon: Download,
+      variant: 'primary',
+      onRun: () => exportToCsv(selection.selectedRows, RETURN_CSV_COLUMNS, `returns-selected-${stamp()}`),
+    },
     { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
   ];
   const filterActions: TableAction[] = [
@@ -174,7 +191,11 @@ export const ReturnsManagementPage: React.FC = () => {
       <StatusTabs
         value={activeTab}
         onChange={setActiveTab}
-        tabs={[{ id: 'all', label: 'الكل', count: list.tabCounts.all ?? 0 }, { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: list.tabCounts[ATTENTION_TAB] ?? 0, attention: true }, ...RETURN_STATUSES.map((s) => ({ id: s.id, label: s.label, count: list.tabCounts[s.id] ?? 0 }))]}
+        tabs={[
+          { id: 'all', label: 'الكل', count: list.tabCounts.all ?? 0 },
+          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: list.tabCounts[ATTENTION_TAB] ?? 0, attention: true },
+          ...RETURN_STATUSES.map((s) => ({ id: s.id, label: s.label, count: list.tabCounts[s.id] ?? 0 })),
+        ]}
       />
 
       <div className={TABLE_CARD}>
@@ -193,25 +214,32 @@ export const ReturnsManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={10} loading={list.loading} failed={list.failed} filtered={hasActive} empty="لا توجد حالات مسجلة بعد." noMatch="لا توجد حالات مطابقة للبحث أو الفلاتر." />
+              <EmptyTableRow
+                colSpan={10}
+                loading={list.loading}
+                failed={list.failed}
+                filtered={hasActive}
+                empty="لا توجد حالات مسجلة بعد."
+                noMatch="لا توجد حالات مطابقة للبحث أو الفلاتر."
+              />
             ) : (
               pageRows.map((c) => (
                 <React.Fragment key={c.id}>
-                <ReturnRow
-                  c={c}
-                  selected={selection.isSelected(c.id)}
-                  onSelect={() => selection.toggle(c.id)}
-                  isOpen={(panel) => isOpen(c.id, panel)}
-                  openPanel={expanded?.panel}
-                  onToggle={(panel) => toggle(c.id, panel)}
-                  onEdit={() => setWizard({ editId: c.id })}
-                  onOpenOrder={() => navigate(`/orders/${c.orderId}`)}
-                  onDelete={() => setDeleting(c)}
-                  onMoney={(mode) => setMoneyRequest({ c, mode })}
-                  onWaive={() => setWaiving(c)}
-                  onInspect={(status) => setInspect({ c, status })}
-                />
-                {activeTab === ATTENTION_TAB && <AttentionStrip reason={c.attentionReason} colSpan={10} />}
+                  <ReturnRow
+                    c={c}
+                    selected={selection.isSelected(c.id)}
+                    onSelect={() => selection.toggle(c.id)}
+                    isOpen={(panel) => isOpen(c.id, panel)}
+                    openPanel={expanded?.panel}
+                    onToggle={(panel) => toggle(c.id, panel)}
+                    onEdit={() => setWizard({ editId: c.id })}
+                    onOpenOrder={() => navigate(`/orders/${c.orderId}`)}
+                    onDelete={() => setDeleting(c)}
+                    onMoney={(mode) => setMoneyRequest({ c, mode })}
+                    onWaive={() => setWaiving(c)}
+                    onInspect={(status) => setInspect({ c, status })}
+                  />
+                  {activeTab === ATTENTION_TAB && <AttentionStrip reason={c.attentionReason} colSpan={10} />}
                 </React.Fragment>
               ))
             )}
@@ -276,7 +304,11 @@ export const ReturnsManagementPage: React.FC = () => {
         open={waiving !== null}
         destructive
         title={`التنازل عن ${money(Math.abs(waiving ? customerBalance(waiving) : 0))}`}
-        description={<>المبلغ المستحق على العميل {waiving?.customerName} في الطلب {waiving?.orderNumber} يُسجَّل خسارة ولن يُطلب منه.</>}
+        description={
+          <>
+            المبلغ المستحق على العميل {waiving?.customerName} في الطلب {waiving?.orderNumber} يُسجَّل خسارة ولن يُطلب منه.
+          </>
+        }
         confirmLabel="تنازل عن المبلغ"
         doneMessage={false}
         onConfirm={() => {

@@ -45,7 +45,13 @@ export function DetailsHeader({
                 {title}
               </h2>
               {copyLabel && (
-                <button type="button" onClick={() => copy(title, 'details-title')} title={copyLabel} aria-label={copyLabel} className="motion-micro p-1.5 rounded-icon text-[#555555] cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => copy(title, 'details-title')}
+                  title={copyLabel}
+                  aria-label={copyLabel}
+                  className="motion-micro p-1.5 rounded-icon text-[#555555] cursor-pointer"
+                >
                   {isCopied('details-title') ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               )}

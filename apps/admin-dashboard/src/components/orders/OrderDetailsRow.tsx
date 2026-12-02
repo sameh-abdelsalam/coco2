@@ -35,59 +35,59 @@ export function OrderDetailsRow({
   const returnedOrders = useCustomerOfPhone(open && panel === 'delivery' ? order.customerPhone : undefined)?.returnedOrders;
   return (
     <AccordionRow open={open} id={'row-details-' + order.id} className={DETAILS_ROW} colSpan={colSpan}>
-        {/* w-0 + min-w-full: the details never widen the table columns */}
-        <div className="w-0 min-w-full">
-          {panel === 'shipping' ? (
-            <div className="space-y-3">
-              <StatusNote {...deliveryStatusNote(order)} />
-              <OrderActionsBar inline order={order} group="delivery" title={needsActionReason(order) ? `يحتاج إجراء: ${needsActionReason(order)}` : 'الخطوة التالية'} />
-            </div>
-          ) : panel === 'payment' ? (
-            <OrderMoneyPanel order={order} compact />
-          ) : panel === 'carrier' ? (
-            <OrderCarrierPanel order={order} onAssign={onAssignCarrier} />
-          ) : panel === 'products' ? (
-            <OrderProductsPanel order={order} />
-          ) : panel === 'attribution' ? (
-            order.attribution ? (
-              <AccordionFields
-                fields={[
-                  { label: 'المصدر', value: order.attribution.source ?? order.sourceLabel },
-                  { label: 'نوع الزيارة', value: order.attribution.medium ?? 'غير مسجل' },
-                  { label: 'الحملة', value: order.attribution.campaign ?? 'غير مسجل' },
-                  { label: 'المحتوى أو الإعلان', value: order.attribution.content ?? 'غير مسجل' },
-                  { label: 'معرّف النقرة', value: order.attribution.clickId ?? 'غير مسجل', ltr: true },
-                  { label: 'صفحة الدخول', value: order.attribution.landingPage ?? 'غير مسجل', ltr: true },
-                ]}
-              />
-            ) : (
-              <p className="py-2 text-center text-sm text-[#737373]">هذا طلب قديم. ستظهر تفاصيل الحملة والزيارة تلقائيًا للطلبات الجديدة بعد تشغيل المتجر.</p>
-            )
-          ) : panel === 'delivery' ? (
+      {/* w-0 + min-w-full: the details never widen the table columns */}
+      <div className="w-0 min-w-full">
+        {panel === 'shipping' ? (
+          <div className="space-y-3">
+            <StatusNote {...deliveryStatusNote(order)} />
+            <OrderActionsBar inline order={order} group="delivery" title={needsActionReason(order) ? `يحتاج إجراء: ${needsActionReason(order)}` : 'الخطوة التالية'} />
+          </div>
+        ) : panel === 'payment' ? (
+          <OrderMoneyPanel order={order} compact />
+        ) : panel === 'carrier' ? (
+          <OrderCarrierPanel order={order} onAssign={onAssignCarrier} />
+        ) : panel === 'products' ? (
+          <OrderProductsPanel order={order} />
+        ) : panel === 'attribution' ? (
+          order.attribution ? (
             <AccordionFields
               fields={[
-                { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
-                { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
-                { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
-                { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
-                { label: 'رفض', value: order.customerRefusedOrders?.toString() },
-                { label: 'أرجع بعد الاستلام', value: String(returnedOrders ?? 0) },
-                { label: 'ملغي أو قيد التنفيذ', value: order.customerOpenOrders?.toString() },
-                { label: 'التفاصيل', value: TIER_ADVICE[order.customerTier ?? 'new'] },
+                { label: 'المصدر', value: order.attribution.source ?? order.sourceLabel },
+                { label: 'نوع الزيارة', value: order.attribution.medium ?? 'غير مسجل' },
+                { label: 'الحملة', value: order.attribution.campaign ?? 'غير مسجل' },
+                { label: 'المحتوى أو الإعلان', value: order.attribution.content ?? 'غير مسجل' },
+                { label: 'معرّف النقرة', value: order.attribution.clickId ?? 'غير مسجل', ltr: true },
+                { label: 'صفحة الدخول', value: order.attribution.landingPage ?? 'غير مسجل', ltr: true },
               ]}
             />
           ) : (
-            <AccordionFields
-              fields={[
-                { label: 'الاسم', value: order.customerName },
-                { label: 'الموبايل', value: order.customerPhone, ltr: true },
-                { label: 'موبايل إضافي', value: order.customerAltPhone, ltr: true },
-                { label: 'المحافظة', value: order.customerGovernorate ?? order.customerCity },
-                { label: 'العنوان بالتفصيل', value: order.customerAddress },
-              ]}
-            />
-          )}
-        </div>
+            <p className="py-2 text-center text-sm text-[#737373]">هذا طلب قديم. ستظهر تفاصيل الحملة والزيارة تلقائيًا للطلبات الجديدة بعد تشغيل المتجر.</p>
+          )
+        ) : panel === 'delivery' ? (
+          <AccordionFields
+            fields={[
+              { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
+              { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
+              { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
+              { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
+              { label: 'رفض', value: order.customerRefusedOrders?.toString() },
+              { label: 'أرجع بعد الاستلام', value: String(returnedOrders ?? 0) },
+              { label: 'ملغي أو قيد التنفيذ', value: order.customerOpenOrders?.toString() },
+              { label: 'التفاصيل', value: TIER_ADVICE[order.customerTier ?? 'new'] },
+            ]}
+          />
+        ) : (
+          <AccordionFields
+            fields={[
+              { label: 'الاسم', value: order.customerName },
+              { label: 'الموبايل', value: order.customerPhone, ltr: true },
+              { label: 'موبايل إضافي', value: order.customerAltPhone, ltr: true },
+              { label: 'المحافظة', value: order.customerGovernorate ?? order.customerCity },
+              { label: 'العنوان بالتفصيل', value: order.customerAddress },
+            ]}
+          />
+        )}
+      </div>
     </AccordionRow>
   );
 }

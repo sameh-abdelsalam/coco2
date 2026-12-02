@@ -10,8 +10,8 @@ import { companyApp, defaultSettingsOf, integrationsStore, isCompany, type Integ
  */
 
 export interface SaveResult {
-  error: string
-  fields: Record<string, string>
+  error: string;
+  fields: Record<string, string>;
 }
 type Result = string | undefined;
 
@@ -35,7 +35,14 @@ export async function loadIntegrations() {
     const merged = catalog.map((app) => {
       const s = byId.get(app.id);
       if (!s) return { ...app, number: undefined, installed: false, enabled: true, settings: defaultSettingsOf(app.id) };
-      return { ...app, number: s.number || undefined, name: isCompany(app.id) && s.installed ? s.name : app.name, installed: s.installed, enabled: s.enabled, settings: s.installed ? s.settings : defaultSettingsOf(app.id) };
+      return {
+        ...app,
+        number: s.number || undefined,
+        name: isCompany(app.id) && s.installed ? s.name : app.name,
+        installed: s.installed,
+        enabled: s.enabled,
+        settings: s.installed ? s.settings : defaultSettingsOf(app.id),
+      };
     });
     const added = list
       .filter((s) => s.kind === 'shipping' && s.id.startsWith('co_') && s.installed)

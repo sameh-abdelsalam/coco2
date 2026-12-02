@@ -1,10 +1,10 @@
-import { Link } from "react-router-dom";
-import { Mail, MapPin, Phone } from "lucide-react";
-import { SiFacebook, SiWhatsapp } from "react-icons/si";
-import { LINKS } from "../content";
-import { BrandName } from "./BrandName";
-import { Logo } from "./Logo";
-import { PaymentBadgesRow } from "./PaymentBadges";
+import { Link } from 'react-router-dom';
+import { Mail, MapPin, Phone } from 'lucide-react';
+import { SiFacebook, SiWhatsapp } from 'react-icons/si';
+import { LINKS } from '../content';
+import { BrandName } from './BrandName';
+import { Logo } from './Logo';
+import { PaymentBadgesRow } from './PaymentBadges';
 
 export function Footer() {
   return (
@@ -50,11 +50,7 @@ export function Footer() {
             >
               <SiFacebook size={16} className="text-white" />
             </a>
-            <a
-              href={`mailto:${LINKS.email}`}
-              className="w-9 h-9 bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
-              title="البريد الإلكتروني"
-            >
+            <a href={`mailto:${LINKS.email}`} className="w-9 h-9 bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors" title="البريد الإلكتروني">
               <Mail size={16} />
             </a>
           </div>
@@ -63,27 +59,63 @@ export function Footer() {
         <div>
           <h4 className="text-base mb-5 text-white">المنصة</h4>
           <ul className="space-y-3 text-sm text-white/75">
-            <li><a href="/#features" className="hover:text-white transition-colors">المميزات</a></li>
-            <li><a href="/#plans" className="hover:text-white transition-colors">الخطط والأسعار</a></li>
-            <li><a href="/#faq" className="hover:text-white transition-colors">الأسئلة الشائعة</a></li>
-            <li><a href="/#contact" className="hover:text-white transition-colors">تواصل معنا</a></li>
+            <li>
+              <a href="/#features" className="hover:text-white transition-colors">
+                المميزات
+              </a>
+            </li>
+            <li>
+              <a href="/#plans" className="hover:text-white transition-colors">
+                الخطط والأسعار
+              </a>
+            </li>
+            <li>
+              <a href="/#faq" className="hover:text-white transition-colors">
+                الأسئلة الشائعة
+              </a>
+            </li>
+            <li>
+              <a href="/#contact" className="hover:text-white transition-colors">
+                تواصل معنا
+              </a>
+            </li>
           </ul>
         </div>
 
         <div>
           <h4 className="text-base mb-5 text-white">الحساب</h4>
           <ul className="space-y-3 text-sm text-white/75">
-            <li><a href={LINKS.signup} className="hover:text-white transition-colors">افتح متجرك</a></li>
-            <li><a href={LINKS.login} className="hover:text-white transition-colors">تسجيل الدخول</a></li>
+            <li>
+              <a href={LINKS.signup} className="hover:text-white transition-colors">
+                افتح متجرك
+              </a>
+            </li>
+            <li>
+              <a href={LINKS.login} className="hover:text-white transition-colors">
+                تسجيل الدخول
+              </a>
+            </li>
           </ul>
         </div>
 
         <div>
           <h4 className="text-base mb-5 text-white">السياسات والضوابط</h4>
           <ul className="space-y-3 text-sm text-white/75">
-            <li><Link to="/terms" className="hover:text-white transition-colors">الشروط والأحكام</Link></li>
-            <li><Link to="/privacy" className="hover:text-white transition-colors">سياسة الخصوصية</Link></li>
-            <li><Link to="/refund" className="hover:text-white transition-colors">سياسة الاسترجاع والإلغاء</Link></li>
+            <li>
+              <Link to="/terms" className="hover:text-white transition-colors">
+                الشروط والأحكام
+              </Link>
+            </li>
+            <li>
+              <Link to="/privacy" className="hover:text-white transition-colors">
+                سياسة الخصوصية
+              </Link>
+            </li>
+            <li>
+              <Link to="/refund" className="hover:text-white transition-colors">
+                سياسة الاسترجاع والإلغاء
+              </Link>
+            </li>
           </ul>
         </div>
       </div>
@@ -97,7 +129,9 @@ export function Footer() {
       </div>
 
       <div className="page-wrap flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/60">
-        <p>© {new Date().getFullYear()} <BrandName light />. جميع الحقوق محفوظة.</p>
+        <p>
+          © {new Date().getFullYear()} <BrandName light />. جميع الحقوق محفوظة.
+        </p>
         <p dir="ltr">{LINKS.site}</p>
       </div>
     </footer>

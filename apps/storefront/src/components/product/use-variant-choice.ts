@@ -3,13 +3,7 @@
 // The page remounts per product (key on ProductView), so the choice is only initialized at mount.
 
 import { useState } from 'react';
-import {
-  findVariant,
-  isBuyable,
-  mainOptions,
-  subOptions,
-  WebsiteProduct,
-} from '../../services/productService';
+import { findVariant, isBuyable, mainOptions, subOptions, WebsiteProduct } from '../../services/productService';
 
 export function useVariantChoice(product: WebsiteProduct) {
   const mains = mainOptions(product);
@@ -29,9 +23,7 @@ export function useVariantChoice(product: WebsiteProduct) {
     }
   };
 
-  const variant = product.hasVariants
-    ? findVariant(product, main, subs.length > 0 ? sub : '')
-    : product.variants[0];
+  const variant = product.hasVariants ? findVariant(product, main, subs.length > 0 ? sub : '') : product.variants[0];
 
   return {
     /** Shown only when the product really has variants. */

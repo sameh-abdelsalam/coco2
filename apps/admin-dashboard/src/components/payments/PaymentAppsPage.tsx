@@ -26,26 +26,21 @@ export interface AppStoreCopy {
 
 export const AppTile: React.FC<{ app: Integration; size?: 'md' | 'lg' }> = ({ app, size = 'md' }) =>
   app.logo ? (
-    <div
-      className={cn(
-        'shrink-0 rounded-container bg-white border border-[#C8C8C8] flex items-center justify-center p-1.5 shadow-xs',
-        size === 'lg' ? 'w-28 h-16' : 'w-20 h-12',
-      )}
-    >
+    <div className={cn('shrink-0 rounded-container bg-white border border-[#C8C8C8] flex items-center justify-center p-1.5 shadow-xs', size === 'lg' ? 'w-28 h-16' : 'w-20 h-12')}>
       <img src={app.logo} alt={app.name} className="max-w-full max-h-full object-contain" />
     </div>
   ) : (
-  <div
-    className={cn(
-      'shrink-0 rounded-container flex items-center justify-center font-bold font-mono shadow-xs',
-      size === 'lg' ? 'w-16 h-16 text-base' : 'w-12 h-12 text-sm',
-      app.tile,
-    )}
-    aria-hidden="true"
-  >
-    {app.mark}
-  </div>
-);
+    <div
+      className={cn(
+        'shrink-0 rounded-container flex items-center justify-center font-bold font-mono shadow-xs',
+        size === 'lg' ? 'w-16 h-16 text-base' : 'w-12 h-12 text-sm',
+        app.tile,
+      )}
+      aria-hidden="true"
+    >
+      {app.mark}
+    </div>
+  );
 
 const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (app: Integration) => void }> = ({ app, copy, onUninstall }) => {
   const navigate = useNavigate();
@@ -68,14 +63,13 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-[#333333]">{app.name}</h3>
-            {app.number && <span dir="ltr" className="font-mono text-[10px] text-[#737373]">{app.number}</span>}
+            {app.number && (
+              <span dir="ltr" className="font-mono text-[10px] text-[#737373]">
+                {app.number}
+              </span>
+            )}
             {app.installed && !installing && (
-              <span
-                className={cn(
-                  'shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold',
-                  app.enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]',
-                )}
-              >
+              <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', app.enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
                 {app.enabled ? copy.activeLabel : copy.stoppedLabel}
               </span>
             )}
@@ -157,21 +151,23 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
       )}
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-[#333333] flex items-center gap-1.5">
-          <CheckCircle2 className="w-4 h-4 text-[#0F9D58]" />
-          {copy.installedTitle} ({installed.length})
-        </h2>
-        {shipping && (
-          <button type="button" onClick={() => setAdding(true)} className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[#0F9D58] text-white text-xs hover:bg-[#0B5E3B] cursor-pointer">
-            <Plus className="w-4 h-4" />
-            إضافة جهة شحن
-          </button>
-        )}
+          <h2 className="text-sm font-bold text-[#333333] flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4 text-[#0F9D58]" />
+            {copy.installedTitle} ({installed.length})
+          </h2>
+          {shipping && (
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[#0F9D58] text-white text-xs hover:bg-[#0B5E3B] cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              إضافة جهة شحن
+            </button>
+          )}
         </div>
         {installed.length === 0 ? (
-          <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#C8C8C8] p-4 text-center">
-            {copy.emptyText}
-          </p>
+          <p className="text-xs text-[#737373] bg-white rounded-surface border border-[#C8C8C8] p-4 text-center">{copy.emptyText}</p>
         ) : (
           <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {installed.map((a) => (
@@ -199,7 +195,11 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
         open={uninstalling !== null}
         destructive
         title={removingCompany ? `حذف ${uninstalling?.name ?? ''}` : `إلغاء تثبيت ${uninstalling?.name ?? ''}`}
-        description={removingCompany ? `تُحذف الشركة وأسعارها وإعداداتها. تبقى الطلبات التي شُحنت بها كما هي باسمها. لا يمكن حذف شركة لديها طلبات قيد التجهيز أو الشحن.` : copy.uninstallText(uninstalling?.name ?? '')}
+        description={
+          removingCompany
+            ? `تُحذف الشركة وأسعارها وإعداداتها. تبقى الطلبات التي شُحنت بها كما هي باسمها. لا يمكن حذف شركة لديها طلبات قيد التجهيز أو الشحن.`
+            : copy.uninstallText(uninstalling?.name ?? '')
+        }
         confirmLabel={removingCompany ? 'حذف الشركة' : 'إلغاء التثبيت'}
         doneMessage={false}
         onConfirm={() => {
@@ -219,35 +219,35 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
 /** Payment methods store, with the Koko Pay devices that confirm transfers under it. */
 export const PaymentAppsPage: React.FC = () => (
   <div className="space-y-3">
-  <AppStorePage
-    kind="payment"
-    copy={{
-      basePath: '/payments',
-      installedTitle: 'طرق الدفع المثبتة',
-      emptyText: 'لم تثبّت أي طريقة دفع بعد. ثبّت طريقة من القائمة التالية لتظهر لعملائك.',
-      uninstallText: (name) => `لن تظهر ${name} لعملائك في صفحة الدفع، وستُحذف إعداداتها. يمكنك تثبيتها مرة أخرى لاحقًا.`,
-      activeLabel: 'مفعّلة',
-      stoppedLabel: 'موقوفة',
-    }}
-  />
-  <KokoPayDevicesCard />
+    <AppStorePage
+      kind="payment"
+      copy={{
+        basePath: '/payments',
+        installedTitle: 'طرق الدفع المثبتة',
+        emptyText: 'لم تثبّت أي طريقة دفع بعد. ثبّت طريقة من القائمة التالية لتظهر لعملائك.',
+        uninstallText: (name) => `لن تظهر ${name} لعملائك في صفحة الدفع، وستُحذف إعداداتها. يمكنك تثبيتها مرة أخرى لاحقًا.`,
+        activeLabel: 'مفعّلة',
+        stoppedLabel: 'موقوفة',
+      }}
+    />
+    <KokoPayDevicesCard />
   </div>
 );
 
 /** Shipping methods store: the store's couriers and any number of shipping companies. */
 export const ShippingAppsPage: React.FC = () => (
   <div className="space-y-3">
-  <AppStorePage
-    kind="shipping"
-    copy={{
-      basePath: '/shipping',
-      installedTitle: 'طرق الشحن المثبتة',
-      emptyText: 'لم تُضف أي جهة شحن بعد. أضف شركة شحن أو مندوبًا لتشحن بها طلباتك.',
-      uninstallText: (name) => `لن تُستخدم ${name} في شحن الطلبات الجديدة، وستُحذف إعداداتها. تبقى الطلبات التي شُحنت بها كما هي.`,
-      activeLabel: 'مفعّلة',
-      stoppedLabel: 'موقوفة',
-    }}
-  />
-  <CarrierConnectionsCard />
+    <AppStorePage
+      kind="shipping"
+      copy={{
+        basePath: '/shipping',
+        installedTitle: 'طرق الشحن المثبتة',
+        emptyText: 'لم تُضف أي جهة شحن بعد. أضف شركة شحن أو مندوبًا لتشحن بها طلباتك.',
+        uninstallText: (name) => `لن تُستخدم ${name} في شحن الطلبات الجديدة، وستُحذف إعداداتها. تبقى الطلبات التي شُحنت بها كما هي.`,
+        activeLabel: 'مفعّلة',
+        stoppedLabel: 'موقوفة',
+      }}
+    />
+    <CarrierConnectionsCard />
   </div>
 );

@@ -13,7 +13,19 @@ export interface StatusOption {
  * white. `inline` (table accordions) puts the text on the right and the buttons beside it;
  * otherwise (floating windows) the title sits above the buttons.
  */
-export function StatusChanger({ title, options, value, onChange, inline }: { title: string; options: StatusOption[]; value: string; onChange: (id: string) => void; inline?: boolean }) {
+export function StatusChanger({
+  title,
+  options,
+  value,
+  onChange,
+  inline,
+}: {
+  title: string;
+  options: StatusOption[];
+  value: string;
+  onChange: (id: string) => void;
+  inline?: boolean;
+}) {
   return (
     <div className={cn('motion-enter w-full text-xs', inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2 text-right' : 'text-center')}>
       <p className={inline ? 'shrink-0 text-xs font-bold text-[#555555]' : 'text-[11px] text-[#555555] pb-1.5 mb-2.5 border-b border-[#0F9D58]/30'}>{title}</p>

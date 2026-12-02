@@ -23,25 +23,21 @@ const InfoAccordion: React.FC<InfoAccordionProps> = ({ icon, title, hint, open, 
       className="w-full p-4 sm:p-5 flex items-center justify-between text-right gap-3 cursor-pointer hover:bg-white/[0.03] transition-colors"
     >
       <div className="flex items-center gap-3">
-        <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-          open ? 'bg-[#d8f946] text-black' : 'bg-white/5 text-[#d8f946]'
-        }`}>
-          {icon}
-        </div>
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${open ? 'bg-[#d8f946] text-black' : 'bg-white/5 text-[#d8f946]'}`}>{icon}</div>
         <div>
           <h3 className="text-sm sm:text-base font-bold text-white">{title}</h3>
           <span className="text-[11px] text-neutral-400">{hint}</span>
         </div>
       </div>
-      <div className={`w-7 h-7 rounded-full bg-white/5 flex items-center justify-center shrink-0 text-neutral-400 transition-transform duration-300 ${
-        open ? 'rotate-180 bg-[#d8f946] text-black' : ''
-      }`}>
+      <div
+        className={`w-7 h-7 rounded-full bg-white/5 flex items-center justify-center shrink-0 text-neutral-400 transition-transform duration-300 ${
+          open ? 'rotate-180 bg-[#d8f946] text-black' : ''
+        }`}
+      >
         <ChevronDown className="w-4 h-4" />
       </div>
     </button>
-    <div className={open ? 'block transition-opacity duration-150' : 'hidden'}>
-      {children}
-    </div>
+    <div className={open ? 'block transition-opacity duration-150' : 'hidden'}>{children}</div>
   </div>
 );
 
@@ -126,9 +122,7 @@ export const ProductInfoSections: React.FC<ProductInfoSectionsProps> = ({ produc
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {product.whyProduct.map((point, idx) => (
                   <div key={idx} className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                    <div className="w-7 h-7 shrink-0 rounded-full bg-[#d8f946] text-black font-extrabold flex items-center justify-center text-xs mt-0.5">
-                      {idx + 1}
-                    </div>
+                    <div className="w-7 h-7 shrink-0 rounded-full bg-[#d8f946] text-black font-extrabold flex items-center justify-center text-xs mt-0.5">{idx + 1}</div>
                     <div>
                       <h4 className="text-sm font-bold text-white mb-0.5">{point.title}</h4>
                       {point.desc && <p className="text-xs text-neutral-400 leading-relaxed">{point.desc}</p>}
@@ -165,9 +159,7 @@ export const ProductInfoSections: React.FC<ProductInfoSectionsProps> = ({ produc
                         <ChevronDown className={`w-4 h-4 text-neutral-400 transition-transform duration-300 ${isFaqOpen ? 'rotate-180 text-[#d8f946]' : ''}`} />
                       </button>
                       <div className={isFaqOpen ? 'block transition-opacity duration-150' : 'hidden'}>
-                        <div className="px-3.5 pb-4 pt-1 text-xs text-neutral-300 leading-relaxed border-t border-white/[0.03] bg-black/30">
-                          {faq.answer}
-                        </div>
+                        <div className="px-3.5 pb-4 pt-1 text-xs text-neutral-300 leading-relaxed border-t border-white/[0.03] bg-black/30">{faq.answer}</div>
                       </div>
                     </div>
                   );
@@ -186,9 +178,7 @@ export const ProductInfoSections: React.FC<ProductInfoSectionsProps> = ({ produc
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-white">
-                    خدمات ومزايا الشراء{brandName ? ` من ${brandName}` : ''}
-                  </h3>
+                  <h3 className="text-sm sm:text-base font-bold text-white">خدمات ومزايا الشراء{brandName ? ` من ${brandName}` : ''}</h3>
                   <span className="text-[11px] text-neutral-400">مزايا الطلب من المتجر</span>
                 </div>
               </div>

@@ -59,10 +59,19 @@ export function PrintPaperPrompt() {
   return (
     <ModalOverlay onClose={closing ? undefined : () => finish(null)}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[120] backdrop-blur-sm" role="presentation">
-        <div role="dialog" aria-modal="true" aria-labelledby={titleId} dir="rtl" data-state={presence.state} className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          dir="rtl"
+          data-state={presence.state}
+          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden"
+        >
           <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center gap-2">
             <Printer className="w-4 h-4 text-[#0F9D58]" />
-            <h3 id={titleId} className="text-sm font-bold text-[#333333]">{req.kind === 'waybill' ? `طباعة ${req.count} بوليصة` : 'طباعة كشف المندوب'}</h3>
+            <h3 id={titleId} className="text-sm font-bold text-[#333333]">
+              {req.kind === 'waybill' ? `طباعة ${req.count} بوليصة` : 'طباعة كشف المندوب'}
+            </h3>
           </header>
           <div className="p-4 space-y-3">
             <p className="text-xs text-[#555555]">اختر مقاس الورق حسب طابعتك. يُحفظ اختيارك على هذا الجهاز، وفي نافذة الطباعة اختر الطابعة نفسها أو «حفظ كملف PDF».</p>
@@ -86,7 +95,12 @@ export function PrintPaperPrompt() {
             </div>
           </div>
           <footer className="p-4 border-t border-[#C8C8C8] flex justify-end gap-2">
-            <button type="button" disabled={closing} onClick={() => finish(null)} className="motion-micro px-4 py-2 rounded-control border border-[#A8A8A8] bg-white text-sm text-[#333333] cursor-pointer">
+            <button
+              type="button"
+              disabled={closing}
+              onClick={() => finish(null)}
+              className="motion-micro px-4 py-2 rounded-control border border-[#A8A8A8] bg-white text-sm text-[#333333] cursor-pointer"
+            >
               إلغاء
             </button>
             <button

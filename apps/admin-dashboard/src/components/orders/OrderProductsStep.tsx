@@ -58,8 +58,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
     setProductQuery('');
   };
 
-  const updateLine = (index: number, patch: Partial<CartLine>) =>
-    setLines((prev) => prev.map((l, i) => (i === index ? { ...l, ...patch } : l)));
+  const updateLine = (index: number, patch: Partial<CartLine>) => setLines((prev) => prev.map((l, i) => (i === index ? { ...l, ...patch } : l)));
 
   return (
     <Step n={2} className="z-20" title="منتجات الطلب" hint="اختر المنتجات وحدد الكمية لكل منتج.">
@@ -83,7 +82,11 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                   <span className="min-w-0 flex flex-wrap items-center gap-1.5">
                     <span className="font-bold text-[#333333]">{r.name}</span>
                     {r.variant !== 'أساسي' && <VariantTag name={r.variant} />}
-                    {r.sku && <span dir="ltr" className="font-mono text-[11px] text-[#737373]">{r.sku}</span>}
+                    {r.sku && (
+                      <span dir="ltr" className="font-mono text-[11px] text-[#737373]">
+                        {r.sku}
+                      </span>
+                    )}
                   </span>
                   <span className="shrink-0 flex items-center gap-3">
                     <span className={r.stock > 0 ? 'text-[#555555]' : 'text-rose-700'}>{r.stock > 0 ? `المتاح ${r.stock}` : 'نفد'}</span>
@@ -94,9 +97,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
             ))}
           </ul>
         )}
-        {productQuery.trim() && searchResults.length === 0 && (
-          <p className="mt-1.5 text-xs text-[#737373]">لا يوجد منتج أو متغير أو كود بهذا البحث.</p>
-        )}
+        {productQuery.trim() && searchResults.length === 0 && <p className="mt-1.5 text-xs text-[#737373]">لا يوجد منتج أو متغير أو كود بهذا البحث.</p>}
       </div>
 
       {lines.length === 0 ? (
@@ -104,7 +105,10 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
       ) : (
         <div className="space-y-2">
           {lines.map((l, i) => (
-            <div key={i} className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_2fr_1fr_auto_auto_auto] gap-2 sm:gap-3 items-center p-2 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]">
+            <div
+              key={i}
+              className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_2fr_1fr_auto_auto_auto] gap-2 sm:gap-3 items-center p-2 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+            >
               <div className="w-10 h-10 rounded-icon bg-white border border-[#C8C8C8] flex items-center justify-center" aria-hidden="true">
                 <Package className="w-4 h-4 text-[#737373]" />
               </div>

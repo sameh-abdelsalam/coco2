@@ -136,8 +136,8 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
           {pendingTransfer
             ? 'حوّل المبلغ المطلوب ثم اكتب رقم العملية لتأكيد الطلب'
             : placed
-            ? 'شكراً لتسوقك معنا، سيصلك تأكيد الطلب على الواتساب'
-            : 'اكتب رقم الطلب، أو رقم الهاتف المسجل في الطلب'}
+              ? 'شكراً لتسوقك معنا، سيصلك تأكيد الطلب على الواتساب'
+              : 'اكتب رقم الطلب، أو رقم الهاتف المسجل في الطلب'}
         </p>
 
         {displayNumber && (
@@ -201,8 +201,12 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                 className="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#121214] border border-white/10 hover:border-[#d8f946]/40 transition-colors cursor-pointer text-right"
               >
                 <div>
-                  <div className="text-sm font-extrabold text-[#d8f946]" dir="ltr">{o.orderNumber}</div>
-                  <div className="text-[11px] text-neutral-400 mt-0.5">{o.date} · {o.statusLabel}</div>
+                  <div className="text-sm font-extrabold text-[#d8f946]" dir="ltr">
+                    {o.orderNumber}
+                  </div>
+                  <div className="text-[11px] text-neutral-400 mt-0.5">
+                    {o.date} · {o.statusLabel}
+                  </div>
                 </div>
                 <div className="text-xs font-bold text-white">{formatEGP(o.total)}</div>
               </button>
@@ -253,12 +257,25 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
                 <span>حالة الطلب والدفع:</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-neutral-300">
-                <div>الحالة: <span className="font-semibold text-white">{order.statusLabel}</span></div>
-                <div>تاريخ الطلب: <span className="font-semibold text-white">{order.date}</span></div>
-                <div>طريقة الدفع: <span className="font-semibold text-white">{order.payment}</span></div>
-                <div>الإجمالي النهائي: <span className="font-extrabold text-[#d8f946]">{formatEGP(order.total)}</span></div>
+                <div>
+                  الحالة: <span className="font-semibold text-white">{order.statusLabel}</span>
+                </div>
+                <div>
+                  تاريخ الطلب: <span className="font-semibold text-white">{order.date}</span>
+                </div>
+                <div>
+                  طريقة الدفع: <span className="font-semibold text-white">{order.payment}</span>
+                </div>
+                <div>
+                  الإجمالي النهائي: <span className="font-extrabold text-[#d8f946]">{formatEGP(order.total)}</span>
+                </div>
                 {order.trackingNumber && (
-                  <div>رقم الشحنة: <span className="font-semibold text-white" dir="ltr">{order.trackingNumber}</span></div>
+                  <div>
+                    رقم الشحنة:{' '}
+                    <span className="font-semibold text-white" dir="ltr">
+                      {order.trackingNumber}
+                    </span>
+                  </div>
                 )}
               </div>
             </div>

@@ -47,7 +47,12 @@ export const ShortLinks: React.FC<{ name: string; url: string; platform: string 
 
   return (
     <div className="space-y-2">
-      <button type="button" onClick={create} disabled={creating} className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer">
+      <button
+        type="button"
+        onClick={create}
+        disabled={creating}
+        className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer"
+      >
         <Plus className="w-4 h-4" />
         إنشاء رابط مختصر لهذا الرابط
       </button>
@@ -64,7 +69,12 @@ export const ShortLinks: React.FC<{ name: string; url: string; platform: string 
                     <MousePointerClick className="w-3.5 h-3.5" />
                     {l.clicks} نقرة
                   </span>
-                  <button type="button" onClick={() => setDeleting(l)} aria-label={`حذف الرابط ${l.name}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(l)}
+                    aria-label={`حذف الرابط ${l.name}`}
+                    className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                  >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </span>

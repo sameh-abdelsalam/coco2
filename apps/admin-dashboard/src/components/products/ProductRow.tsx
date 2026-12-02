@@ -26,14 +26,7 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
     <React.Fragment>
       <tr
         aria-selected={selected}
-        className={cn(
-          'transition-colors group cursor-default',
-          selected
-            ? selectedRowClass
-            : expanded
-              ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]'
-              : '',
-        )}
+        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${p.name}`} />
@@ -41,13 +34,21 @@ export const ProductRow: React.FC<Props> = ({ p, selected, onSelect, expanded, o
         <td className="py-2 px-1.5 align-middle">
           <ProductThumb src={p.image} alt={p.name} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{p.name}<RecordNo number={p.number} />{p.status === 'draft' && <span className="block text-[10px] text-amber-700" title="المسودة لا تظهر للعملاء في المتجر">مسودة، غير منشور</span>}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">
+          {p.name}
+          <RecordNo number={p.number} />
+          {p.status === 'draft' && (
+            <span className="block text-[10px] text-amber-700" title="المسودة لا تظهر للعملاء في المتجر">
+              مسودة، غير منشور
+            </span>
+          )}
+        </td>
         <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#555555] whitespace-nowrap">{p.code}</td>
         <td className="py-3 px-1.5 align-middle text-[#333333]">{p.category}</td>
-        <td className="py-3 px-1.5 align-middle whitespace-nowrap"><PriceCell p={p} /></td>
-        <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', STOCK_TEXT_COLOR[status])}>
-          {status === 'out_of_stock' ? 'نفد المخزون' : `${stock} قطعة`}
+        <td className="py-3 px-1.5 align-middle whitespace-nowrap">
+          <PriceCell p={p} />
         </td>
+        <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', STOCK_TEXT_COLOR[status])}>{status === 'out_of_stock' ? 'نفد المخزون' : `${stock} قطعة`}</td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <button
             type="button"

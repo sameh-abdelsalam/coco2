@@ -1,14 +1,13 @@
 // The platform name «CoCo Orders», styled like the header logo and the dashboard sidebar: «CoCo» in
 // brand green and «Orders» in dark text (white on dark backgrounds). Use it wherever the name appears.
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode } from 'react';
 
-export const BRAND = "CoCo Orders";
+export const BRAND = 'CoCo Orders';
 
 export function BrandName({ light = false }: { light?: boolean }) {
   return (
     <span dir="ltr" className="whitespace-nowrap">
-      <span className="text-[#0F9D58]">CoCo</span>{" "}
-      <span className={light ? "text-white" : "text-[#333333]"}>Orders</span>
+      <span className="text-[#0F9D58]">CoCo</span> <span className={light ? 'text-white' : 'text-[#333333]'}>Orders</span>
     </span>
   );
 }

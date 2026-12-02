@@ -52,14 +52,21 @@ export function useOrderCustomer(existing: FullOrder | undefined) {
   };
 
   return {
-    phone, changePhone,
-    hasWhatsApp, setHasWhatsApp,
-    name, setName,
-    governorate, changeGovernorate,
-    address, setAddress,
-    area, setArea,
+    phone,
+    changePhone,
+    hasWhatsApp,
+    setHasWhatsApp,
+    name,
+    setName,
+    governorate,
+    changeGovernorate,
+    address,
+    setAddress,
+    area,
+    setArea,
     knownCustomer,
-    adSource, setAdSource,
+    adSource,
+    setAdSource,
   };
 }
 

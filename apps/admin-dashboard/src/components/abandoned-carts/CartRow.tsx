@@ -25,15 +25,15 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
     <>
       <tr
         aria-selected={selected}
-        className={cn(
-          'transition-colors cursor-default',
-          selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '',
-        )}
+        className={cn('transition-colors cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
       >
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد سلة ${c.customerName}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{c.customerName}<RecordNo number={c.number} /></td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">
+          {c.customerName}
+          <RecordNo number={c.number} />
+        </td>
         <td className="py-3 px-1.5 align-middle font-mono text-[#555555] whitespace-nowrap" dir="ltr">
           {c.phone}
         </td>
@@ -100,8 +100,21 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             {c.orderNumber && (
               <p className="mt-2 text-[#555555]">
                 تحوّلت إلى الطلب <OrderLink orderNumber={c.orderNumber} className="font-bold font-mono text-[#333333]" />
-                {!!c.recoveredTotal && <> بقيمة <span className="font-bold text-[#0B5E3B]">{money(c.recoveredTotal)}</span></>}
-                {c.couponCode && <> باستخدام كود الخصم <span className="font-mono" dir="ltr">{c.couponCode}</span></>}
+                {!!c.recoveredTotal && (
+                  <>
+                    {' '}
+                    بقيمة <span className="font-bold text-[#0B5E3B]">{money(c.recoveredTotal)}</span>
+                  </>
+                )}
+                {c.couponCode && (
+                  <>
+                    {' '}
+                    باستخدام كود الخصم{' '}
+                    <span className="font-mono" dir="ltr">
+                      {c.couponCode}
+                    </span>
+                  </>
+                )}
               </p>
             )}
           </div>

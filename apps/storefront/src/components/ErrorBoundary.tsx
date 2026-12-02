@@ -41,11 +41,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center">
               <AlertTriangle className="w-8 h-8" />
             </div>
-            
+
             <h2 className="text-2xl font-bold text-white">حدث خطأ مؤقت في الواجهة</h2>
-            <p className="text-xs text-neutral-400 leading-relaxed">
-              نعتذر عن هذا الخلل المباغت. تم تسجيل المشكلة ويمكنك إعادة تحميل الصفحة لمواصلة التصفح بسلاسة
-            </p>
+            <p className="text-xs text-neutral-400 leading-relaxed">نعتذر عن هذا الخلل المباغت. تم تسجيل المشكلة ويمكنك إعادة تحميل الصفحة لمواصلة التصفح بسلاسة</p>
 
             <button
               type="button"

@@ -15,35 +15,25 @@ const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, on
   const brandName = getLiveStoreSettings().brandName;
 
   const filteredCategories = useMemo(() => {
-    return selectedTag === 'الكل' 
-      ? categories 
-      : categories.filter((c) => c.tag === selectedTag || c.name.includes(selectedTag));
+    return selectedTag === 'الكل' ? categories : categories.filter((c) => c.tag === selectedTag || c.name.includes(selectedTag));
   }, [selectedTag, categories]);
 
   return (
-    <section 
-      id="trending" 
-      className="relative z-10 w-full py-5 sm:py-8 px-4 sm:px-6 lg:px-8 w-[min(100%-2rem,1440px)] mx-auto overflow-visible scroll-mt-24"
-    >
+    <section id="trending" className="relative z-10 w-full py-5 sm:py-8 px-4 sm:px-6 lg:px-8 w-[min(100%-2rem,1440px)] mx-auto overflow-visible scroll-mt-24">
       {/* Ambient Transparent Section Watermark behind blur */}
-      <div 
-        aria-hidden="true" 
+      <div
+        aria-hidden="true"
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none z-0 whitespace-nowrap text-[90px] sm:text-[150px] md:text-[200px] lg:text-[250px] font-extrabold tracking-[0.14em] text-white/[0.022] uppercase"
       >
         CATEGORIES
       </div>
 
       <div className="w-full flex flex-col relative z-10">
-        
         {/* Clean Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/[0.08] mb-8">
           <div>
-            <span className="text-[#d8f946] text-xs font-semibold tracking-wider">
-              التشكيلات{brandName ? ` • ${brandName}` : ''}
-            </span>
-            <h2 className="text-[28px] sm:text-[36px] lg:text-[40px] font-bold text-white tracking-tight mt-1.5">
-              الفئات والأقسام
-            </h2>
+            <span className="text-[#d8f946] text-xs font-semibold tracking-wider">التشكيلات{brandName ? ` • ${brandName}` : ''}</span>
+            <h2 className="text-[28px] sm:text-[36px] lg:text-[40px] font-bold text-white tracking-tight mt-1.5">الفئات والأقسام</h2>
           </div>
         </div>
 
@@ -66,7 +56,7 @@ const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, on
                 <img
                   src={thumb(cat.image) || undefined}
                   alt={cat.name}
-                  loading={idx < 4 ? "eager" : "lazy"}
+                  loading={idx < 4 ? 'eager' : 'lazy'}
                   decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105"
@@ -78,12 +68,8 @@ const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, on
                 {/* Bottom Simple Info */}
                 <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 z-10 flex items-end justify-between">
                   <div>
-                    <span className="text-[11px] text-[#d8f946] font-medium block">
-                      {cat.itemsCount}
-                    </span>
-                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-[#d8f946] transition-colors leading-snug">
-                      {cat.name}
-                    </h3>
+                    <span className="text-[11px] text-[#d8f946] font-medium block">{cat.itemsCount}</span>
+                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight group-hover:text-[#d8f946] transition-colors leading-snug">{cat.name}</h3>
                   </div>
 
                   <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 group-hover:bg-[#d8f946] group-hover:text-black text-white flex items-center justify-center transition-colors shrink-0">
@@ -94,7 +80,6 @@ const TrendingSectionComponent: React.FC<TrendingSectionProps> = ({ onSeeAll, on
             ))}
           </div>
         )}
-
       </div>
     </section>
   );

@@ -4,15 +4,7 @@ import { refreshOrder } from '@/lib/api/orders-api';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
 import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
-import {
-  loadCasesOfOrder,
-  payerOf,
-  returnsStore,
-  type ReturnCase,
-  type ReturnStatus,
-  type ReturnType as CaseType,
-  type ShippingPayer,
-} from '@/lib/returns-store';
+import { loadCasesOfOrder, payerOf, returnsStore, type ReturnCase, type ReturnStatus, type ReturnType as CaseType, type ShippingPayer } from '@/lib/returns-store';
 import { returnedQuantities } from '@/lib/return-registration';
 import { quoteReturnCase, saveReturnCaseRemote, type CaseMoneyChoices, type CaseQuoteRequest } from '@/lib/api/returns-api';
 import { useServerQuote } from '@/hooks/use-server-quote';
@@ -85,7 +77,7 @@ export function useReturnWizard(request: ReturnWizardRequest) {
     shippingCost: shippingCost ?? null,
     payer: payer ?? editPayer ?? '',
     fixedShare: customerShare ?? existing?.customerShare ?? 0,
-    paidOverride: existing ? null : paidByCustomer ?? null,
+    paidOverride: existing ? null : (paidByCustomer ?? null),
     depositChoice,
     surcharge: surcharge ?? 0,
   };
@@ -93,7 +85,13 @@ export function useReturnWizard(request: ReturnWizardRequest) {
   const quoteReq: CaseQuoteRequest | null =
     order || existing
       ? {
-          case: { type, orderId: order?.id ?? existing?.orderId, governorate, faultBy, items: chosen.map(({ name, variant, quantity, unitPrice, condition }) => ({ name, variant, quantity, unitPrice, condition })) },
+          case: {
+            type,
+            orderId: order?.id ?? existing?.orderId,
+            governorate,
+            faultBy,
+            items: chosen.map(({ name, variant, quantity, unitPrice, condition }) => ({ name, variant, quantity, unitPrice, condition })),
+          },
           replacements: type === 'exchange' ? replacements : [],
           money: choices,
           editId: existing?.id,
@@ -247,15 +245,19 @@ export function useReturnWizard(request: ReturnWizardRequest) {
       returnTracking: returnTracking.trim() || undefined,
       status,
       // A refund paid now is recorded on the order right after the case is saved.
-      moneyStatus: refundChosen ? 'refund_pending' : q?.moneyStatus ?? effMoneyStatus,
+      moneyStatus: refundChosen ? 'refund_pending' : (q?.moneyStatus ?? effMoneyStatus),
       date: existing?.date ?? todayISO(),
     };
     const { newOrder, error } = await saveReturnCaseRemote(c, !existing, replacements, choices);
     if (error) return void notify.error('تعذّر حفظ الحالة', { description: error });
-    const refundError = refundChosen && c.orderId ? await refundCustomer(c.orderId, { channel: refund.channel || refundChannels()[0], to: refund.to || order?.customerPhone || '', reference: refund.reference }, actor) : undefined;
+    const refundError =
+      refundChosen && c.orderId
+        ? await refundCustomer(c.orderId, { channel: refund.channel || refundChannels()[0], to: refund.to || order?.customerPhone || '', reference: refund.reference }, actor)
+        : undefined;
     setSaved({ caseId: c.id, newOrder, refundError });
     if (refundError) notify.warning('سُجّلت الحالة، ولم يُسجَّل رد المبلغ', { description: refundError });
-    else notify.success(existing ? 'تم حفظ تعديلات الحالة' : newOrder ? `تم تسجيل الاستبدال وإنشاء الطلب ${newOrder.orderNumber}` : 'تم تسجيل الحالة', { description: c.orderNumber });
+    else
+      notify.success(existing ? 'تم حفظ تعديلات الحالة' : newOrder ? `تم تسجيل الاستبدال وإنشاء الطلب ${newOrder.orderNumber}` : 'تم تسجيل الحالة', { description: c.orderNumber });
   };
 
   return {

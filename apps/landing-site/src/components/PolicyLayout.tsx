@@ -1,6 +1,6 @@
-import type { Policy, PolicySection } from "../privacy-content";
-import { POLICY_EMAIL } from "../privacy-content";
-import { withBrand } from "./BrandName";
+import type { Policy, PolicySection } from '../privacy-content';
+import { POLICY_EMAIL } from '../privacy-content';
+import { withBrand } from './BrandName';
 
 export function Text({ text }: { text: string }) {
   const [before, after] = text.split(POLICY_EMAIL);
@@ -21,7 +21,9 @@ export function Section({ section }: { section: PolicySection }) {
     <section className="space-y-3">
       <h2 className="text-xl text-[#333333] pb-2 border-b border-brand/30">{section.title}</h2>
       {section.paragraphs?.map((p) => (
-        <p key={p} className="text-[#555555] leading-relaxed"><Text text={p} /></p>
+        <p key={p} className="text-[#555555] leading-relaxed">
+          <Text text={p} />
+        </p>
       ))}
       {section.items && (
         <ul className="list-disc ps-6 space-y-2 text-[#555555] leading-relaxed">
@@ -34,7 +36,9 @@ export function Section({ section }: { section: PolicySection }) {
         </ul>
       )}
       {section.after?.map((p) => (
-        <p key={p} className="text-[#555555] leading-relaxed"><Text text={p} /></p>
+        <p key={p} className="text-[#555555] leading-relaxed">
+          <Text text={p} />
+        </p>
       ))}
     </section>
   );
@@ -48,7 +52,9 @@ export function PolicyBlock({ policy, extra }: { policy: Policy; extra?: PolicyS
         <p className="text-sm text-[#737373]">{policy.updated}</p>
       </div>
       {policy.intro.map((p) => (
-        <p key={p} className="text-[#555555] leading-relaxed"><Text text={p} /></p>
+        <p key={p} className="text-[#555555] leading-relaxed">
+          <Text text={p} />
+        </p>
       ))}
       {policy.sections.map((s) => (
         <Section key={s.title} section={s} />

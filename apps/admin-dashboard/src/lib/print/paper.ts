@@ -20,7 +20,15 @@ export interface PaperDef<T extends string> {
 }
 
 export const WAYBILL_PAPERS: PaperDef<WaybillPaper>[] = [
-  { id: 'thermal_4x6', label: 'ملصق حراري 4×6 بوصة (100×150 مم)', hint: 'المقاس الأشهر لطابعات البوالص الحرارية وشركات الشحن.', page: '100mm 150mm', width: 100, height: 150, perPage: 1 },
+  {
+    id: 'thermal_4x6',
+    label: 'ملصق حراري 4×6 بوصة (100×150 مم)',
+    hint: 'المقاس الأشهر لطابعات البوالص الحرارية وشركات الشحن.',
+    page: '100mm 150mm',
+    width: 100,
+    height: 150,
+    perPage: 1,
+  },
   { id: 'thermal_100', label: 'ملصق حراري 100×100 مم', hint: 'ملصق مربع للطابعات الحرارية.', page: '100mm 100mm', width: 100, height: 100, perPage: 1 },
   { id: 'a6', label: 'ورق A6', hint: 'ربع ورقة A4.', page: 'A6', width: 105, height: 148, perPage: 1 },
   { id: 'a5', label: 'ورق A5', hint: 'نصف ورقة A4، خط أكبر.', page: 'A5', width: 148, height: 210, perPage: 1 },

@@ -21,9 +21,7 @@ interface TransferBoxProps {
 
 const formatDeadline = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleString('ar-EG-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'long' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('ar-EG-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'long' });
 };
 
 /** The amount to transfer, where to, the deadline, the sender number and the transaction number. */
@@ -86,7 +84,9 @@ export const TransferBox: React.FC<TransferBoxProps> = ({ orderNumber, phone, am
         )}
         {accounts.map((acc) => (
           <div key={acc} className="flex items-center gap-2">
-            <span>رقم التحويل: <span className="font-mono font-bold text-white tracking-wider">{acc}</span></span>
+            <span>
+              رقم التحويل: <span className="font-mono font-bold text-white tracking-wider">{acc}</span>
+            </span>
             <button type="button" onClick={() => copy(acc)} title="نسخ الرقم" className="p-1 rounded-lg bg-white/5 hover:bg-white/10 text-neutral-300 cursor-pointer">
               {copied === acc ? <Check className="w-3.5 h-3.5 text-[#d8f946]" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
@@ -95,7 +95,9 @@ export const TransferBox: React.FC<TransferBoxProps> = ({ orderNumber, phone, am
         {transferBy && (
           <div className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span>آخر موعد للتحويل: <span className="font-semibold text-white">{formatDeadline(transferBy)}</span></span>
+            <span>
+              آخر موعد للتحويل: <span className="font-semibold text-white">{formatDeadline(transferBy)}</span>
+            </span>
           </div>
         )}
       </div>

@@ -42,7 +42,11 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
 
   if (!app || !app.installed || app.kind !== 'shipping') {
     return (
-      <RecordNotFound message={app ? `ثبّت ${app.name} أولًا لتضبط إعداداتها.` : 'طريقة الشحن هذه غير موجودة.'} backLabel="العودة إلى طرق الشحن" onBack={() => navigate('/shipping')} />
+      <RecordNotFound
+        message={app ? `ثبّت ${app.name} أولًا لتضبط إعداداتها.` : 'طريقة الشحن هذه غير موجودة.'}
+        backLabel="العودة إلى طرق الشحن"
+        onBack={() => navigate('/shipping')}
+      />
     );
   }
 
@@ -56,16 +60,16 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
     const list: FieldErrors = {};
     if (isOwn && enabled) {
       const filled = couriers.filter((c) => c.name.trim() || c.phone.trim());
-      if (filled.length === 0) (list.couriers ??= 'أضف مندوبًا واحدًا على الأقل قبل تفعيل الطريقة.');
+      if (filled.length === 0) list.couriers ??= 'أضف مندوبًا واحدًا على الأقل قبل تفعيل الطريقة.';
       couriers.forEach((c, i) => {
         if (!c.name.trim() && !c.phone.trim()) return;
-        if (!c.name.trim()) (list['courier-name-' + i] ??= 'اكتب اسم المندوب.');
-        if (!isMobile(c.phone)) (list['courier-phone-' + i] ??= PHONE_ERROR);
+        if (!c.name.trim()) list['courier-name-' + i] ??= 'اكتب اسم المندوب.';
+        if (!isMobile(c.phone)) list['courier-phone-' + i] ??= PHONE_ERROR;
       });
     }
     if (isPrivate && enabled) {
-      if (!s.companyName?.trim()) (list.companyName ??= 'اكتب اسم شركة الشحن.');
-      if (s.contactPhone?.trim() && !isMobile(s.contactPhone)) (list.contactPhone ??= PHONE_ERROR);
+      if (!s.companyName?.trim()) list.companyName ??= 'اكتب اسم شركة الشحن.';
+      if (s.contactPhone?.trim() && !isMobile(s.contactPhone)) list.contactPhone ??= PHONE_ERROR;
     }
     if (!isOwn) Object.assign(list, validateBilling(s.billing ?? { mode: 'deduct' }));
     if (enabled) {
@@ -99,14 +103,17 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
 
   return (
     <div className="space-y-3 pb-8">
-
       <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
         <header className="flex items-start gap-3">
           <AppTile app={app} size="lg" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
-              {app.number && <span dir="ltr" className="font-mono text-[11px] text-[#737373]">{app.number}</span>}
+              {app.number && (
+                <span dir="ltr" className="font-mono text-[11px] text-[#737373]">
+                  {app.number}
+                </span>
+              )}
               <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
@@ -121,26 +128,26 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
             {couriers.map((c, i) => (
               <div key={i} className="motion-enter grid grid-cols-[1fr_1fr_2.5rem] items-start gap-2 max-w-2xl">
                 <div className="flex flex-col gap-1">
-                <input
-                  value={c.name}
-                  onChange={(e) => set({ couriers: couriers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })}
-                  placeholder="اسم المندوب"
-                  aria-label={`اسم المندوب ${i + 1}`}
-                  className={cn(inputCls, errors['courier-name-' + i] && '!border-rose-400')}
-                />
-                <FieldError message={errors['courier-name-' + i]} />
+                  <input
+                    value={c.name}
+                    onChange={(e) => set({ couriers: couriers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })}
+                    placeholder="اسم المندوب"
+                    aria-label={`اسم المندوب ${i + 1}`}
+                    className={cn(inputCls, errors['courier-name-' + i] && '!border-rose-400')}
+                  />
+                  <FieldError message={errors['courier-name-' + i]} />
                 </div>
                 <div className="flex flex-col gap-1">
-                <input
-                  value={c.phone}
-                  onChange={(e) => set({ couriers: couriers.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)) })}
-                  placeholder="مثال: 01012345678"
-                  dir="ltr"
-                  inputMode="tel"
-                  aria-label={`موبايل المندوب ${i + 1}`}
-                  className={cn(inputCls, 'text-right font-mono', errors['courier-phone-' + i] && '!border-rose-400')}
-                />
-                <FieldError message={errors['courier-phone-' + i]} />
+                  <input
+                    value={c.phone}
+                    onChange={(e) => set({ couriers: couriers.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)) })}
+                    placeholder="مثال: 01012345678"
+                    dir="ltr"
+                    inputMode="tel"
+                    aria-label={`موبايل المندوب ${i + 1}`}
+                    className={cn(inputCls, 'text-right font-mono', errors['courier-phone-' + i] && '!border-rose-400')}
+                  />
+                  <FieldError message={errors['courier-phone-' + i]} />
                 </div>
                 <button
                   type="button"
@@ -154,11 +161,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
               </div>
             ))}
             <FieldError message={errors.couriers} />
-            <button
-              type="button"
-              onClick={() => set({ couriers: [...couriers, { name: '', phone: '' }] })}
-              className={addRowBtnCls}
-            >
+            <button type="button" onClick={() => set({ couriers: [...couriers, { name: '', phone: '' }] })} className={addRowBtnCls}>
               <Plus className="w-3.5 h-3.5" />
               أضف مندوبًا
             </button>
@@ -171,14 +174,27 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
               <input value={s.companyName ?? ''} onChange={(e) => set({ companyName: e.target.value })} placeholder="شركة الشحن التي تتعامل معها" className={inputCls} />
             </Field>
             <Field error={errors.contactPhone} label="رقم التواصل مع الشركة (اختياري)">
-              <input value={s.contactPhone ?? ''} onChange={(e) => set({ contactPhone: e.target.value })} placeholder="مثال: 01012345678" dir="ltr" inputMode="tel" className={cn(inputCls, 'text-right font-mono')} />
+              <input
+                value={s.contactPhone ?? ''}
+                onChange={(e) => set({ contactPhone: e.target.value })}
+                placeholder="مثال: 01012345678"
+                dir="ltr"
+                inputMode="tel"
+                className={cn(inputCls, 'text-right font-mono')}
+              />
             </Field>
           </div>
         )}
 
         <Field label="مدة التوصيل المعتادة" hint="تظهر للعميل في صفحة الدفع. أسعار الشحن تُحسب حسب المحافظة أو المنطقة." className="max-w-xs">
           <div className="relative">
-            <input value={s.deliveryDays ?? ''} onChange={(e) => set({ deliveryDays: latinDigits(e.target.value).replace(/[^\d-]/g, '') })} dir="ltr" placeholder="2-4" className={cn(inputCls, 'pl-12 text-right')} />
+            <input
+              value={s.deliveryDays ?? ''}
+              onChange={(e) => set({ deliveryDays: latinDigits(e.target.value).replace(/[^\d-]/g, '') })}
+              dir="ltr"
+              placeholder="2-4"
+              className={cn(inputCls, 'pl-12 text-right')}
+            />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">أيام</span>
           </div>
         </Field>

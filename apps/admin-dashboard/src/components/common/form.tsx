@@ -44,18 +44,10 @@ export const decimalDigits = (v: string) => {
 export const integerDigits = (v: string) => latinDigits(v).replace(/\D/g, '');
 
 /** A section card of a create page: optional step number, title and hint, then its fields. */
-export const Step: React.FC<{ n?: number; title: string; hint: string; children: React.ReactNode; className?: string }> = ({
-  n,
-  title,
-  hint,
-  children,
-  className,
-}) => (
+export const Step: React.FC<{ n?: number; title: string; hint: string; children: React.ReactNode; className?: string }> = ({ n, title, hint, children, className }) => (
   <section className={cn('motion-enter relative bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4', className)}>
     <header className="flex items-start gap-3">
-      {n !== undefined && (
-        <span className="w-8 h-8 shrink-0 rounded-icon bg-[#0F9D58] text-white text-sm font-bold flex items-center justify-center">{n}</span>
-      )}
+      {n !== undefined && <span className="w-8 h-8 shrink-0 rounded-icon bg-[#0F9D58] text-white text-sm font-bold flex items-center justify-center">{n}</span>}
       <div>
         <h2 className="text-sm sm:text-base font-bold text-[#333333]">{title}</h2>
         <p className="text-xs text-[#555555] mt-0.5">{hint}</p>
@@ -86,13 +78,17 @@ export const FieldError: React.FC<{ message?: string; className?: string }> = ({
 export const scrollToFirstError = () => {
   window.dispatchEvent(new Event(FORM_ERRORS_EVENT));
   return (
-  // After React has drawn the errors; a timeout also runs when the tab is in the background.
-  window.setTimeout(() => {
-    const all = [...document.querySelectorAll('[data-field-error]')];
-    all[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    const first = (all[0] as HTMLElement | undefined)?.innerText.replace(/\s+/g, ' ').trim();
-    notify.warning(all.length > 1 ? `راجع ${all.length} ${all.length === 2 ? 'حقلين' : all.length <= 10 ? 'حقول' : 'حقلًا'} قبل الحفظ` : 'راجع الحقل المحدد قبل الحفظ', { description: first || undefined, group: 'form-errors' });
-  }, 0));
+    // After React has drawn the errors; a timeout also runs when the tab is in the background.
+    window.setTimeout(() => {
+      const all = [...document.querySelectorAll('[data-field-error]')];
+      all[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const first = (all[0] as HTMLElement | undefined)?.innerText.replace(/\s+/g, ' ').trim();
+      notify.warning(all.length > 1 ? `راجع ${all.length} ${all.length === 2 ? 'حقلين' : all.length <= 10 ? 'حقول' : 'حقلًا'} قبل الحفظ` : 'راجع الحقل المحدد قبل الحفظ', {
+        description: first || undefined,
+        group: 'form-errors',
+      });
+    }, 0)
+  );
 };
 
 /** Shown instead of an edit page when the record does not exist (for example it was deleted). */
@@ -199,7 +195,11 @@ export const Field: React.FC<{ label: string; hint?: string; error?: string; chi
   }, []);
   const shown = edited ? undefined : error;
   return (
-    <label onInput={() => error && setEdited(true)} onChange={() => error && setEdited(true)} className={cn('flex flex-col gap-1.5', shown && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}>
+    <label
+      onInput={() => error && setEdited(true)}
+      onChange={() => error && setEdited(true)}
+      className={cn('flex flex-col gap-1.5', shown && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}
+    >
       <span className="text-xs font-bold text-[#555555]">{label}</span>
       {children}
       {hint && <span className="text-[11px] text-[#737373]">{hint}</span>}

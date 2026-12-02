@@ -35,14 +35,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
   <React.Fragment>
     <tr
       aria-selected={selected}
-      className={cn(
-        'transition-colors group cursor-default',
-        selected
-          ? selectedRowClass
-          : expanded
-            ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]'
-            : '',
-      )}
+      className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
     >
       <td className="py-3 px-1 text-center align-middle">
         <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.name}`} />
@@ -50,7 +43,10 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
       <td className="py-2 px-1.5 align-middle">
         <Thumb src={c.image} alt={c.name} />
       </td>
-      <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{c.name}<RecordNo number={c.number} /></td>
+      <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">
+        {c.name}
+        <RecordNo number={c.number} />
+      </td>
       <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#555555] whitespace-nowrap" dir="ltr">
         /{c.slug}
       </td>

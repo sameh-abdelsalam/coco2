@@ -113,13 +113,15 @@ export function MoneyPanel() {
             {m.entries.length > 0 && (
               <DetailsTable
                 headers={['الوقت', 'الطلب', 'الحركة', 'القناة', 'المبلغ']}
-                rows={m.entries.slice(0, 30).map((e) => [
-                  <span className="text-[#555555]">{timeFmt.format(new Date(e.at))}</span>,
-                  <OrderLink orderNumber={e.orderNumber} />,
-                  MONEY_KINDS[e.kind] ?? e.kind,
-                  e.channel || '-',
-                  <span className={e.kind === 'refund' ? 'text-rose-700' : 'text-[#333333]'}>{formatMoney(e.amount)}</span>,
-                ])}
+                rows={m.entries
+                  .slice(0, 30)
+                  .map((e) => [
+                    <span className="text-[#555555]">{timeFmt.format(new Date(e.at))}</span>,
+                    <OrderLink orderNumber={e.orderNumber} />,
+                    MONEY_KINDS[e.kind] ?? e.kind,
+                    e.channel || '-',
+                    <span className={e.kind === 'refund' ? 'text-rose-700' : 'text-[#333333]'}>{formatMoney(e.amount)}</span>,
+                  ])}
               />
             )}
             {m.entries.length > 30 && <p className="text-[11px] text-[#737373] text-center">يظهر هنا أحدث 30 حركة، والملف يحتوي على كل حركات الفترة.</p>}

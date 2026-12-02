@@ -2,7 +2,6 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from 'cn';
 
-
 /**
  * Building blocks shared by the newer list pages (returns, damaged goods, collections)
  * so they keep the exact look of the orders page without copying its markup.
@@ -34,18 +33,13 @@ export const AccordionCell: React.FC<{
     className={cn('motion-micro inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer', className)}
   >
     {children}
-    {!chevronInside && (
-      <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />
-    )}
+    {!chevronInside && <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />}
   </button>
 );
 
 /** Row classes: selected, expanded (green with a line on the right), or hover. */
 export const rowClass = (selected: boolean, expanded: boolean, selectedClass: string) =>
-  cn(
-    'transition-colors cursor-default',
-    selected ? selectedClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '',
-  );
+  cn('transition-colors cursor-default', selected ? selectedClass : expanded ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '');
 
 export const DETAILS_ROW = 'bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]';
 

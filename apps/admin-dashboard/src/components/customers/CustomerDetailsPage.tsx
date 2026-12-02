@@ -45,7 +45,9 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
         title={c.name}
         subtitle={
           <>
-            <span dir="ltr" className="font-mono">{c.number}</span>
+            <span dir="ltr" className="font-mono">
+              {c.number}
+            </span>
             {c.lastOrderDate ? ` - آخر طلب ${c.lastOrderDate}` : ''}
           </>
         }

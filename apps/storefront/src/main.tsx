@@ -10,10 +10,14 @@ import { startTatweel } from './utils/tatweel.ts';
 startTatweel();
 
 // A photo that fails to load falls back to the empty-photo look in index.css.
-document.addEventListener('error', (e) => {
-  const el = e.target;
-  if (el instanceof HTMLImageElement && el.getAttribute('src')) el.removeAttribute('src');
-}, true);
+document.addEventListener(
+  'error',
+  (e) => {
+    const el = e.target;
+    if (el instanceof HTMLImageElement && el.getAttribute('src')) el.removeAttribute('src');
+  },
+  true,
+);
 
 /**
  * StrictMode is enabled only in development.
@@ -30,11 +34,7 @@ const AppTree = (
 );
 
 if (import.meta.env.DEV) {
-  createRoot(rootEl).render(
-    <React.StrictMode>
-      {AppTree}
-    </React.StrictMode>
-  );
+  createRoot(rootEl).render(<React.StrictMode>{AppTree}</React.StrictMode>);
 } else {
   createRoot(rootEl).render(AppTree);
 }

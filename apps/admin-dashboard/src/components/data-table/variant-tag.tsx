@@ -6,7 +6,10 @@ import { ChevronLeft } from 'lucide-react';
  * accordion that lists products with variants. Renders "-" when there is no variant.
  */
 export function VariantTag({ name }: { name?: string }) {
-  const parts = (name ?? '').split('/').map((p) => p.trim()).filter(Boolean);
+  const parts = (name ?? '')
+    .split('/')
+    .map((p) => p.trim())
+    .filter(Boolean);
   if (!parts.length) return <span className="text-[#737373]">-</span>;
   const [main, ...subs] = parts;
   return (

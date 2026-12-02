@@ -29,9 +29,7 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
 
   const optionCls = (selected: boolean) =>
     `p-4 rounded-2xl border text-right transition-all flex items-center justify-between cursor-pointer ${
-      selected
-        ? 'bg-[#d8f946]/10 border-[#d8f946] text-white shadow-md'
-        : 'bg-[#121214] border-white/10 text-neutral-300 hover:border-white/20'
+      selected ? 'bg-[#d8f946]/10 border-[#d8f946] text-white shadow-md' : 'bg-[#121214] border-white/10 text-neutral-300 hover:border-white/20'
     }`;
 
   return (
@@ -120,15 +118,13 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
                   <Icon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-xs sm:text-sm font-bold text-white">
-                    {method.payOnDelivery ? 'الدفع عند الاستلام' : `الدفع عن طريق ${method.name}`}
-                  </h4>
+                  <h4 className="text-xs sm:text-sm font-bold text-white">{method.payOnDelivery ? 'الدفع عند الاستلام' : `الدفع عن طريق ${method.name}`}</h4>
                   <span className="text-[11px] text-neutral-400">
                     {method.payOnDelivery
                       ? 'الدفع للمندوب عند استلام الطلب'
                       : method.prepaidDiscount
-                      ? `تحويل مباشر، مع خصم ${method.prepaidDiscount}% عند تحويل المبلغ كاملًا`
-                      : 'تحويل مباشر على رقم المتجر'}
+                        ? `تحويل مباشر، مع خصم ${method.prepaidDiscount}% عند تحويل المبلغ كاملًا`
+                        : 'تحويل مباشر على رقم المتجر'}
                   </span>
                 </div>
               </div>
@@ -173,9 +169,7 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
             </div>
           )}
 
-          <p className="text-[11px] text-neutral-400 leading-relaxed">
-            بعد تأكيد الطلب يظهر المبلغ المطلوب تحويله وآخر موعد للتحويل، ثم تكتب رقم عملية التحويل في صفحة الطلب.
-          </p>
+          <p className="text-[11px] text-neutral-400 leading-relaxed">بعد تأكيد الطلب يظهر المبلغ المطلوب تحويله وآخر موعد للتحويل، ثم تكتب رقم عملية التحويل في صفحة الطلب.</p>
         </div>
       )}
 
@@ -188,11 +182,7 @@ export const PaymentStep: React.FC<{ checkout: Checkout }> = ({ checkout }) => {
             <span>{checkout.submitError || stepProblem}</span>
           </div>
           {checkout.submitError && (
-            <button
-              type="button"
-              onClick={checkout.clearSubmitError}
-              className="px-2.5 py-1 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20"
-            >
+            <button type="button" onClick={checkout.clearSubmitError} className="px-2.5 py-1 rounded-lg bg-white/10 text-white text-xs font-semibold hover:bg-white/20">
               تجاهل
             </button>
           )}

@@ -21,13 +21,28 @@ import {
   useRowSelection,
   type CsvColumn,
   type TableAction,
-  useRowAccordion, AccordionRow,
+  useRowAccordion,
+  AccordionRow,
   TABLE_CARD,
   TABLE_PAGE_SIZE,
 } from '@/components/data-table';
 import { AccordionCell, DETAILS_ROW, FiltersCard, Stat, StatusTabs, TablePagination, rowClass } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { DAMAGE_SOURCES, DAMAGE_STATUSES, cachedDamagedPage, damageLoss, damagedChanged, damagedListQuery, damagedStore, deleteDamaged, fetchDamagedPage, setDamageStatus, type DamageStatus, type DamagedItem, type DamagedPage } from '@/lib/damaged-store';
+import {
+  DAMAGE_SOURCES,
+  DAMAGE_STATUSES,
+  cachedDamagedPage,
+  damageLoss,
+  damagedChanged,
+  damagedListQuery,
+  damagedStore,
+  deleteDamaged,
+  fetchDamagedPage,
+  setDamageStatus,
+  type DamageStatus,
+  type DamagedItem,
+  type DamagedPage,
+} from '@/lib/damaged-store';
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
@@ -174,7 +189,11 @@ export const DamagedManagementPage: React.FC = () => {
       <StatusTabs
         value={activeTab}
         onChange={setActiveTab}
-        tabs={[{ id: 'all', label: 'الكل', count: list.tabCounts.all ?? 0 }, { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: list.tabCounts[ATTENTION_TAB] ?? 0, attention: true }, ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: list.tabCounts[s.id] ?? 0 }))]}
+        tabs={[
+          { id: 'all', label: 'الكل', count: list.tabCounts.all ?? 0 },
+          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: list.tabCounts[ATTENTION_TAB] ?? 0, attention: true },
+          ...DAMAGE_STATUSES.map((s) => ({ id: s.id, label: s.label, count: list.tabCounts[s.id] ?? 0 })),
+        ]}
       />
 
       <div className={TABLE_CARD}>
@@ -193,7 +212,14 @@ export const DamagedManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={8} loading={list.loading} failed={list.failed} filtered={hasActive} empty="لا توجد توالف مسجلة بعد." noMatch="لا توجد توالف مطابقة للبحث أو الفلاتر." />
+              <EmptyTableRow
+                colSpan={8}
+                loading={list.loading}
+                failed={list.failed}
+                filtered={hasActive}
+                empty="لا توجد توالف مسجلة بعد."
+                noMatch="لا توجد توالف مطابقة للبحث أو الفلاتر."
+              />
             ) : (
               pageRows.map((d) => {
                 const st = statusOf(d.status);
@@ -231,10 +257,22 @@ export const DamagedManagementPage: React.FC = () => {
                       <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{dateLabel(d.date)}</td>
                       <td className="py-3 px-2 align-middle whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
-                          <button type="button" onClick={() => navigate(`/damaged/${d.id}/edit`)} title="تعديل" aria-label={`تعديل ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/damaged/${d.id}/edit`)}
+                            title="تعديل"
+                            aria-label={`تعديل ${d.productName}`}
+                            className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+                          >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
-                          <button type="button" onClick={() => setDeleting(d)} title="حذف" aria-label={`حذف ${d.productName}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer">
+                          <button
+                            type="button"
+                            onClick={() => setDeleting(d)}
+                            title="حذف"
+                            aria-label={`حذف ${d.productName}`}
+                            className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                          >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -254,12 +292,18 @@ export const DamagedManagementPage: React.FC = () => {
                           />
                         )}
                         {expanded?.panel === 'status' && (
-                          <StatusChanger inline title="ماذا حدث للقطع التالفة؟" options={DAMAGE_STATUSES} value={d.status} onChange={(id) => {
-                            void setDamageStatus(d.id, id as DamageStatus).then((error) => {
-                              if (error) return reportFailure(error);
-                              notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
-                            });
-                          }} />
+                          <StatusChanger
+                            inline
+                            title="ماذا حدث للقطع التالفة؟"
+                            options={DAMAGE_STATUSES}
+                            value={d.status}
+                            onChange={(id) => {
+                              void setDamageStatus(d.id, id as DamageStatus).then((error) => {
+                                if (error) return reportFailure(error);
+                                notify.success(`حالة التالف: ${DAMAGE_STATUSES.find((s) => s.id === id)?.label}`, { description: d.productName });
+                              });
+                            }}
+                          />
                         )}
                       </div>
                     </AccordionRow>

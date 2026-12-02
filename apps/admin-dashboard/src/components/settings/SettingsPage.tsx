@@ -75,12 +75,12 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
 
   const save = async () => {
     const e: FieldErrors = {};
-    if (!draft.store.name.trim()) (e.storeName ??= 'اكتب اسم المتجر.');
-    if (!isMobile(draft.store.phone)) (e.phone ??= PHONE_ERROR);
-    if (!isMobile(draft.store.whatsapp)) (e.whatsapp ??= PHONE_ERROR);
-    if (draft.store.email && !/^\S+@\S+\.\S+$/.test(draft.store.email)) (e.email ??= 'البريد الإلكتروني غير صحيح.');
+    if (!draft.store.name.trim()) e.storeName ??= 'اكتب اسم المتجر.';
+    if (!isMobile(draft.store.phone)) e.phone ??= PHONE_ERROR;
+    if (!isMobile(draft.store.whatsapp)) e.whatsapp ??= PHONE_ERROR;
+    if (draft.store.email && !/^\S+@\S+\.\S+$/.test(draft.store.email)) e.email ??= 'البريد الإلكتروني غير صحيح.';
     (['meta', 'tiktok', 'google', 'snapchat'] as const).forEach((k) => {
-      if (draft.tracking[k].enabled && !draft.tracking[k].id) (e['tracking-' + k] ??= `اكتب معرّف البكسل لمنصة ${TRACKING_NAMES[k]} أو أوقف تتبعها.`);
+      if (draft.tracking[k].enabled && !draft.tracking[k].id) e['tracking-' + k] ??= `اكتب معرّف البكسل لمنصة ${TRACKING_NAMES[k]} أو أوقف تتبعها.`;
     });
     setErrors(e);
     const keys = Object.keys(e);
@@ -143,7 +143,6 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
       </nav>
 
       <div key={active.id} className="space-y-3 min-w-0">
-
         {active.id === 'store' && <StoreSettings errors={errors} s={draft.store} set={(p) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }))} />}
         {active.id === 'style' && (
           <>
@@ -154,13 +153,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         {active.id === 'tracking' && (
           <TrackingSettings errors={errors} t={draft.tracking} set={(p) => setDraft((d) => ({ ...d, tracking: { ...d.tracking, ...p } }))} storeLink={draft.store.link} />
         )}
-        {active.id === 'order-flow' && (
-          <OrderFlowSettings
-            errors={errors}
-            f={draft.orderFlow}
-            setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))}
-          />
-        )}
+        {active.id === 'order-flow' && <OrderFlowSettings errors={errors} f={draft.orderFlow} setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))} />}
         {active.id === 'confirmation' && (
           <ConfirmationSettings c={draft.confirmation} set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))} storeName={draft.store.name} />
         )}

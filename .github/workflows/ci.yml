@@ -128,6 +128,8 @@ jobs:
       # npm ci rejects this lockfile on Linux (optional WebAssembly packages missing), so install
       # from package.json and the lockfile together.
       - run: npm install --no-audit --no-fund
+      - name: Files are formatted (Prettier)
+        run: npm run format:check
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm run build
 
@@ -147,6 +149,8 @@ jobs:
           cache: npm
           cache-dependency-path: apps/storefront/package-lock.json
       - run: npm install --no-audit --no-fund
+      - name: Files are formatted (Prettier)
+        run: npm run format:check
       - run: npx tsc --noEmit -p tsconfig.json
       - run: npm run build
 
@@ -166,5 +170,7 @@ jobs:
           cache: npm
           cache-dependency-path: apps/landing-site/package-lock.json
       - run: npm install --no-audit --no-fund
+      - name: Files are formatted (Prettier)
+        run: npm run format:check
       - run: npx tsc --noEmit
       - run: npm run build

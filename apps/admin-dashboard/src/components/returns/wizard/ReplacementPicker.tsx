@@ -11,10 +11,7 @@ export function ReplacementPicker({ value, onPick }: { value: string; onPick: (p
   const [products] = useCollection(productsStore);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const options = useMemo(
-    () => products.flatMap((p) => p.variants.map((v) => ({ key: v.id, name: p.name, variant: v.name, price: v.price, stock: v.stock }))),
-    [products],
-  );
+  const options = useMemo(() => products.flatMap((p) => p.variants.map((v) => ({ key: v.id, name: p.name, variant: v.name, price: v.price, stock: v.stock }))), [products]);
   const q = query.trim();
   // With nothing typed, the other sizes and colors of the same product come first (review G-10:
   // an exchange is most often the same piece in another variant).

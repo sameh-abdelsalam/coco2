@@ -37,9 +37,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
   }, [value]);
 
   const typed = search.trim().toLowerCase();
-  const filtered = typed && typed !== value.toLowerCase()
-    ? options.filter((o) => o.name.toLowerCase().includes(typed))
-    : options;
+  const filtered = typed && typed !== value.toLowerCase() ? options.filter((o) => o.name.toLowerCase().includes(typed)) : options;
 
   const select = (name: string) => {
     setSearch(name);
@@ -80,9 +78,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({ id, value, options, 
               >
                 <span>{o.name}</span>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[11px] font-semibold text-[#d8f946]">
-                    {o.price === 0 ? 'الشحن مجاني' : formatEGP(o.price)}
-                  </span>
+                  <span className="text-[11px] font-semibold text-[#d8f946]">{o.price === 0 ? 'الشحن مجاني' : formatEGP(o.price)}</span>
                   {value === o.name && <Check className="w-3.5 h-3.5 text-[#d8f946]" />}
                 </div>
               </div>

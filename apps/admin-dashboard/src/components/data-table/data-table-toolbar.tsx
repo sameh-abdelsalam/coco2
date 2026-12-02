@@ -14,13 +14,7 @@ interface DataTableToolbarProps {
   children?: React.ReactNode;
 }
 
-export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
-  search,
-  onSearchChange,
-  searchPlaceholder,
-  primaryAction,
-  children,
-}) => (
+export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({ search, onSearchChange, searchPlaceholder, primaryAction, children }) => (
   <div className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#C8C8C8] shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
     <div className="relative w-full md:w-96">
       <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />

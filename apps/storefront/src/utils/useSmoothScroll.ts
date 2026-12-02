@@ -57,7 +57,7 @@ export function useDesktopSmoothScroll() {
         return;
       }
 
-      currentY.current = lerp(currentY.current, targetY.current, 0.10);
+      currentY.current = lerp(currentY.current, targetY.current, 0.1);
       window.scrollTo(0, currentY.current);
       rafId.current = requestAnimationFrame(loop);
     };
@@ -97,8 +97,8 @@ export function useDesktopSmoothScroll() {
       let delta = e.deltaY;
 
       // Normalize deltaMode (LINE vs PIXEL vs PAGE)
-      if (e.deltaMode === 1) delta *= 40;   // LINE
-      if (e.deltaMode === 2) delta *= 800;  // PAGE
+      if (e.deltaMode === 1) delta *= 40; // LINE
+      if (e.deltaMode === 2) delta *= 800; // PAGE
 
       targetY.current = clamp(targetY.current + delta, 0, maxScroll());
       startLoop();
@@ -116,19 +116,29 @@ export function useDesktopSmoothScroll() {
       let newTarget: number | null = null;
 
       switch (e.key) {
-        case 'ArrowDown':  newTarget = targetY.current + lineH; break;
-        case 'ArrowUp':    newTarget = targetY.current - lineH; break;
-        case 'PageDown':   newTarget = targetY.current + pageH; break;
-        case 'PageUp':     newTarget = targetY.current - pageH; break;
-        case 'End':        newTarget = max; break;
-        case 'Home':       newTarget = 0; break;
+        case 'ArrowDown':
+          newTarget = targetY.current + lineH;
+          break;
+        case 'ArrowUp':
+          newTarget = targetY.current - lineH;
+          break;
+        case 'PageDown':
+          newTarget = targetY.current + pageH;
+          break;
+        case 'PageUp':
+          newTarget = targetY.current - pageH;
+          break;
+        case 'End':
+          newTarget = max;
+          break;
+        case 'Home':
+          newTarget = 0;
+          break;
         case ' ':
           // Space stays with the browser when it activates the focused control instead of
           // scrolling (a button, a link, a details summary).
           if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return;
-          newTarget = e.shiftKey
-            ? targetY.current - pageH
-            : targetY.current + pageH;
+          newTarget = e.shiftKey ? targetY.current - pageH : targetY.current + pageH;
           break;
       }
 

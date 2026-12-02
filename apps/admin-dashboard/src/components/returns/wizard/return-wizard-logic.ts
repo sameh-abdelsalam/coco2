@@ -23,7 +23,12 @@ export type WizardStepId = 'order' | 'type' | 'items' | 'money' | 'review';
 export const WIZARD_STEPS: { id: WizardStepId; label: string; question: string; hint: string }[] = [
   { id: 'order', label: 'الطلب', question: 'ما الطلب المقصود؟', hint: 'ابحث برقم الطلب أو اسم العميل أو رقم الموبايل.' },
   { id: 'type', label: 'ماذا حدث', question: 'ماذا حدث في هذا الطلب؟', hint: 'اختر الحالة، ثم حدد من المسؤول عنها.' },
-  { id: 'items', label: 'القطع', question: 'ما القطع الراجعة؟', hint: 'اختر القطع وكميتها وحالتها المتوقعة. تُؤكَّد الحالة عند وصول القطع، ووقتها ترجع السليمة إلى المخزون والتالفة إلى صفحة التوالف.' },
+  {
+    id: 'items',
+    label: 'القطع',
+    question: 'ما القطع الراجعة؟',
+    hint: 'اختر القطع وكميتها وحالتها المتوقعة. تُؤكَّد الحالة عند وصول القطع، ووقتها ترجع السليمة إلى المخزون والتالفة إلى صفحة التوالف.',
+  },
   { id: 'money', label: 'الشحن والمبالغ', question: 'كم تكلفة الشحن ومن يدفعها؟', hint: 'الأرقام محسوبة تلقائيًا من طريقة الشحن الافتراضية، ويمكنك تعديلها.' },
   { id: 'review', label: 'المراجعة', question: 'راجع البيانات قبل الحفظ', hint: 'تأكد من كل شيء، ويمكنك الرجوع لأي خطوة لتعديلها.' },
 ];
@@ -36,7 +41,18 @@ export const linesFromOrder = (o: FullOrder | undefined, all: boolean, returned?
   (o?.items ?? [])
     .map((i) => ({ i, left: i.quantity - (returned?.get(`${i.name}|${i.variant ?? ''}`) ?? 0) }))
     .filter(({ left }) => left > 0)
-    .map(({ i, left }) => ({ name: i.name, variant: i.variant, ordered: left, unitPrice: i.unitPrice, include: all, quantity: left, condition: 'good', newName: i.name, newVariant: i.variant ?? '', newPrice: i.unitPrice }));
+    .map(({ i, left }) => ({
+      name: i.name,
+      variant: i.variant,
+      ordered: left,
+      unitPrice: i.unitPrice,
+      include: all,
+      quantity: left,
+      condition: 'good',
+      newName: i.name,
+      newVariant: i.variant ?? '',
+      newPrice: i.unitPrice,
+    }));
 
 export const linesFromCase = (c: ReturnCase): LineDraft[] =>
   c.items.map((i) => ({ ...i, ordered: i.quantity, include: true, newName: i.name, newVariant: i.variant ?? '', newPrice: i.unitPrice }));
@@ -61,14 +77,15 @@ export function caseTypeBlocked(o: FullOrder | undefined, type: ReturnType): str
   if (!o) return undefined;
   const shippedNotDelivered = o.deliveryStatus === 'shipped';
   const delivered = o.deliveryStatus === 'delivered' || o.deliveryStatus === 'partial_return';
-  if (type === 'refusal' && !shippedNotDelivered) return delivered ? 'الطلب وصل للعميل، فسجّله مرتجعًا لا رفضًا.' : `رفض الاستلام يكون بعد خروج الشحنة. الطلب الآن «${o.deliveryStatusLabel}»، ويمكنك إلغاؤه من صفحة الطلب.`;
+  if (type === 'refusal' && !shippedNotDelivered)
+    return delivered ? 'الطلب وصل للعميل، فسجّله مرتجعًا لا رفضًا.' : `رفض الاستلام يكون بعد خروج الشحنة. الطلب الآن «${o.deliveryStatusLabel}»، ويمكنك إلغاؤه من صفحة الطلب.`;
   if (type !== 'refusal' && !delivered) return `المرتجع والاستبدال يكونان بعد توصيل الطلب. الطلب الآن «${o.deliveryStatusLabel}».`;
   return undefined;
 }
 
 /** Days since the order was delivered, read from its activity log (undefined when it was not delivered). */
 export function daysSinceDelivery(o: FullOrder | undefined): number | undefined {
-  const line = [...(o?.history ?? [])].reverse().find((e) => e.kind === 'delivery' && e.text.startsWith('تم التوصيل'))
-  const at = line ? new Date(line.at).getTime() : NaN
-  return Number.isNaN(at) ? undefined : Math.floor((Date.now() - at) / 86400000)
+  const line = [...(o?.history ?? [])].reverse().find((e) => e.kind === 'delivery' && e.text.startsWith('تم التوصيل'));
+  const at = line ? new Date(line.at).getTime() : NaN;
+  return Number.isNaN(at) ? undefined : Math.floor((Date.now() - at) / 86400000);
 }

@@ -10,15 +10,7 @@ export function CarriersReport({ carriers }: { carriers: CarrierReport[] }) {
       headers={['جهة الشحن', 'الشحنات', 'في الطريق', 'استلمها العملاء', 'رفض', 'نسبة الاستلام', 'معها للمتجر']}
       rows={carriers.map((c) => {
         const done = c.delivered + c.refused;
-        return [
-          c.label,
-          c.shipments,
-          c.onTheWay,
-          c.delivered,
-          c.refused,
-          done ? `${Math.round((c.delivered / done) * 100)}%` : 'لا توجد شحنات منتهية',
-          formatMoney(c.held),
-        ];
+        return [c.label, c.shipments, c.onTheWay, c.delivered, c.refused, done ? `${Math.round((c.delivered / done) * 100)}%` : 'لا توجد شحنات منتهية', formatMoney(c.held)];
       })}
     />
   );

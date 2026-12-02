@@ -23,18 +23,20 @@ export function getLiveWebsiteCategories(): WebsiteCategory[] {
   if (mapped === null || mappedFrom !== source) {
     // Only categories with products reach the store (owner's review G-12: an empty category
     // shown to customers, and three different counts for one category).
-    mapped = source.filter((c) => products.some((p) => p.category === c.name)).map((c) => {
-      const count = products.filter((p) => p.category === c.name).length;
-      return {
-        id: c.id,
-        name: c.name,
-        tag: c.name,
-        itemsCount: `${count} منتج`,
-        image: c.image || products.find((p) => p.category === c.name)?.images[0] || '',
-        description: c.description || '',
-        slug: c.slug || c.id,
-      };
-    });
+    mapped = source
+      .filter((c) => products.some((p) => p.category === c.name))
+      .map((c) => {
+        const count = products.filter((p) => p.category === c.name).length;
+        return {
+          id: c.id,
+          name: c.name,
+          tag: c.name,
+          itemsCount: `${count} منتج`,
+          image: c.image || products.find((p) => p.category === c.name)?.images[0] || '',
+          description: c.description || '',
+          slug: c.slug || c.id,
+        };
+      });
     mappedFrom = source;
   }
   return mapped;

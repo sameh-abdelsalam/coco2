@@ -96,7 +96,7 @@ export function ShippingBillingSection({
       <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2 max-w-2xl">
         <Switch
           checked={collecting}
-          onChange={(on) => onFees({ ...fees, collectionPercent: on ? fees.collectionPercent ?? 0 : undefined, collectionFixed: on ? fees.collectionFixed ?? 0 : undefined })}
+          onChange={(on) => onFees({ ...fees, collectionPercent: on ? (fees.collectionPercent ?? 0) : undefined, collectionFixed: on ? (fees.collectionFixed ?? 0) : undefined })}
           label="رسوم تحصيل المبلغ من العميل"
           description="في الدفع عند الاستلام يحصّل المندوب المبلغ من العميل، وتأخذ الشركة منه رسومها قبل أن تحوّل لك الباقي: نسبة من المبلغ، أو مبلغ ثابت لكل طلب، أو الاثنان معًا."
         />
@@ -138,7 +138,12 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
   if (billing.mode === 'deduct')
     return (
       <div className="space-y-2 max-w-2xl">
-        <Chips label="متى تحوّل الشركة المبالغ إليك؟" options={SETTLEMENTS} value={billing.settlement ?? ''} onChange={(v) => set({ settlement: v as ShippingBilling['settlement'] })} />
+        <Chips
+          label="متى تحوّل الشركة المبالغ إليك؟"
+          options={SETTLEMENTS}
+          value={billing.settlement ?? ''}
+          onChange={(v) => set({ settlement: v as ShippingBilling['settlement'] })}
+        />
         <Collapse open={billing.settlement === 'every_days'} innerClassName="pt-1">
           <Field label="كل كم يوم؟" error={errors.settleDays} className="max-w-[12rem]">
             <input
@@ -162,7 +167,12 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
           <FieldError message={errors.payMethod} />
         </div>
         <div>
-          <Chips label="متى تدفع للشركة سعر كل شحنة؟" options={PAY_TIMINGS} value={billing.payTiming ?? ''} onChange={(v) => set({ payTiming: v as ShippingBilling['payTiming'] })} />
+          <Chips
+            label="متى تدفع للشركة سعر كل شحنة؟"
+            options={PAY_TIMINGS}
+            value={billing.payTiming ?? ''}
+            onChange={(v) => set({ payTiming: v as ShippingBilling['payTiming'] })}
+          />
           {timing && <p className="text-xs text-[#737373] mt-1">{timing.hint}</p>}
           <FieldError message={errors.payTiming} />
         </div>

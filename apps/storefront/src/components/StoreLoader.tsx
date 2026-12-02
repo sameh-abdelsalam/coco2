@@ -8,12 +8,7 @@ import { captureAttribution } from '../koko/attribution';
 import { initTracking } from '../koko/tracking';
 import { SplashScreen } from './SplashScreen';
 
-type State =
-  | { kind: 'loading' }
-  | { kind: 'ready' }
-  | { kind: 'missing' }
-  | { kind: 'closed'; name: string }
-  | { kind: 'error'; message: string };
+type State = { kind: 'loading' } | { kind: 'ready' } | { kind: 'missing' } | { kind: 'closed'; name: string } | { kind: 'error'; message: string };
 
 /**
  * Finds the store (its own domain, its link name in the address, or the build's fixed key), then loads its
@@ -58,14 +53,12 @@ export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children 
     state.kind === 'missing'
       ? { icon: <Store className="w-8 h-8 text-[#d8f946]" />, title: 'هذا المتجر غير موجود', text: 'تأكد من رابط المتجر.' }
       : state.kind === 'closed'
-      ? { icon: <Store className="w-8 h-8 text-[#d8f946]" />, title: `${state.name} غير متاح حاليًا`, text: 'المتجر لا يستقبل زيارات أو طلبات الآن، حاول لاحقًا.' }
-      : { icon: <AlertTriangle className="w-8 h-8 text-[#d8f946]" />, title: 'تعذر فتح المتجر الآن', text: state.message };
+        ? { icon: <Store className="w-8 h-8 text-[#d8f946]" />, title: `${state.name} غير متاح حاليًا`, text: 'المتجر لا يستقبل زيارات أو طلبات الآن، حاول لاحقًا.' }
+        : { icon: <AlertTriangle className="w-8 h-8 text-[#d8f946]" />, title: 'تعذر فتح المتجر الآن', text: state.message };
 
   return (
     <div dir="rtl" className="min-h-screen bg-[#131314] text-white flex flex-col items-center justify-center gap-4 p-6 text-center">
-      <div className="w-16 h-16 rounded-full bg-[#d8f946]/10 border border-[#d8f946]/30 flex items-center justify-center">
-        {content.icon}
-      </div>
+      <div className="w-16 h-16 rounded-full bg-[#d8f946]/10 border border-[#d8f946]/30 flex items-center justify-center">{content.icon}</div>
       <h1 className="text-xl sm:text-2xl font-extrabold">{content.title}</h1>
       <p className="text-xs sm:text-sm text-neutral-400 max-w-sm">{content.text}</p>
       {state.kind === 'error' && (

@@ -23,7 +23,16 @@ import {
 } from '@/components/data-table';
 import { FiltersCard, Stat, StatusTabs, TablePagination } from '@/components/common/ModulePage';
 import { useCollection } from '@/lib/collection';
-import { COLLECTION_STATUSES, cachedCollectionsPage, collectionsChanged, collectionsStore, fetchCollectionsPage, type CollectionItem, type CollectionTile, type CollectionsPage } from '@/lib/collections-store';
+import {
+  COLLECTION_STATUSES,
+  cachedCollectionsPage,
+  collectionsChanged,
+  collectionsStore,
+  fetchCollectionsPage,
+  type CollectionItem,
+  type CollectionTile,
+  type CollectionsPage,
+} from '@/lib/collections-store';
 import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { resolveShort } from '@/lib/api/collections-api';
 import { reportFailure } from '@/lib/api/records';
@@ -112,9 +121,7 @@ export const CollectionsManagementPage: React.FC = () => {
 
   /** Closes a short remittance: the missing money arrived (a remittance line), or it becomes the holder's fees. */
   const settleShort = (c: CollectionItem, arrived: boolean) =>
-    void resolveShort(c.id, arrived).then((error) =>
-      error ? reportFailure(error) : notify.success(arrived ? 'تم تسجيل وصول المبلغ الناقص' : 'تم احتساب المبلغ الناقص رسومًا'),
-    );
+    void resolveShort(c.id, arrived).then((error) => (error ? reportFailure(error) : notify.success(arrived ? 'تم تسجيل وصول المبلغ الناقص' : 'تم احتساب المبلغ الناقص رسومًا')));
   const selectionActions: TableAction[] = [
     {
       id: 'remit',
@@ -124,7 +131,8 @@ export const CollectionsManagementPage: React.FC = () => {
       hidden: remittable.length === 0,
       // One handover comes from one company or courier (the server refuses a mix too).
       onRun: () => {
-        if (new Set(remittable.map((c) => c.holder)).size > 1) notify.warning('التوريد الواحد يكون من جهة واحدة', { description: 'اختر طلبات شركة واحدة أو مندوب واحد، ثم سجّل التوريد.' });
+        if (new Set(remittable.map((c) => c.holder)).size > 1)
+          notify.warning('التوريد الواحد يكون من جهة واحدة', { description: 'اختر طلبات شركة واحدة أو مندوب واحد، ثم سجّل التوريد.' });
         else setRemitItems(remittable);
       },
     },
@@ -181,7 +189,14 @@ export const CollectionsManagementPage: React.FC = () => {
         hasActive={hasActive}
         onReset={reset}
         filters={[
-          { id: 'holder', label: 'الجهة', icon: Building2, value: holderFilter, onChange: setHolderFilter, options: [{ id: 'all', label: 'الكل' }, ...holders.map((h) => ({ id: h, label: h }))] },
+          {
+            id: 'holder',
+            label: 'الجهة',
+            icon: Building2,
+            value: holderFilter,
+            onChange: setHolderFilter,
+            options: [{ id: 'all', label: 'الكل' }, ...holders.map((h) => ({ id: h, label: h }))],
+          },
           {
             id: 'type',
             label: 'النوع',
@@ -223,23 +238,30 @@ export const CollectionsManagementPage: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-[#C8C8C8] text-xs">
             {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow colSpan={8} loading={list.loading} failed={list.failed} filtered={hasActive} empty="لا توجد مبالغ مسجلة بعد." noMatch="لا توجد مبالغ مطابقة للبحث أو الفلاتر." />
+              <EmptyTableRow
+                colSpan={8}
+                loading={list.loading}
+                failed={list.failed}
+                filtered={hasActive}
+                empty="لا توجد مبالغ مسجلة بعد."
+                noMatch="لا توجد مبالغ مطابقة للبحث أو الفلاتر."
+              />
             ) : (
               pageRows.map((c) => (
                 <React.Fragment key={c.id}>
-                <CollectionRow
-                  c={c}
-                  selected={selection.isSelected(c.id)}
-                  onSelect={() => selection.toggle(c.id)}
-                  isOpen={(panel) => isOpen(c.id, panel)}
-                  openPanel={expanded?.panel}
-                  onToggle={(panel) => toggle(c.id, panel)}
-                  onEditOrder={() => navigate(`/orders/${c.orderId}/edit`)}
-                  onOpenOrder={() => navigate(`/orders/${c.orderId}`)}
-                  onRemit={() => setRemitItems([c])}
-                  onSettle={(arrived) => setSettling({ c, arrived })}
-                />
-                {activeTab === ATTENTION_TAB && <AttentionStrip reason={c.attentionReason} colSpan={8} />}
+                  <CollectionRow
+                    c={c}
+                    selected={selection.isSelected(c.id)}
+                    onSelect={() => selection.toggle(c.id)}
+                    isOpen={(panel) => isOpen(c.id, panel)}
+                    openPanel={expanded?.panel}
+                    onToggle={(panel) => toggle(c.id, panel)}
+                    onEditOrder={() => navigate(`/orders/${c.orderId}/edit`)}
+                    onOpenOrder={() => navigate(`/orders/${c.orderId}`)}
+                    onRemit={() => setRemitItems([c])}
+                    onSettle={(arrived) => setSettling({ c, arrived })}
+                  />
+                  {activeTab === ATTENTION_TAB && <AttentionStrip reason={c.attentionReason} colSpan={8} />}
                 </React.Fragment>
               ))
             )}
@@ -271,9 +293,15 @@ export const CollectionsManagementPage: React.FC = () => {
         open={settling !== null}
         title={settling?.arrived ? `وصل المبلغ الناقص (${money(settling?.c.shortAmount ?? 0)})` : `احتساب ${money(settling?.c.shortAmount ?? 0)} رسومًا`}
         description={
-          settling?.arrived
-            ? <>يُسجَّل أن {settling?.c.holder} ورّدت المبلغ الناقص للطلب {settling?.c.orderNumber}، ويُغلق.</>
-            : <>يُضاف المبلغ الناقص إلى رسوم {settling?.c.holder} على الطلب {settling?.c.orderNumber}، ولن يُطالب به.</>
+          settling?.arrived ? (
+            <>
+              يُسجَّل أن {settling?.c.holder} ورّدت المبلغ الناقص للطلب {settling?.c.orderNumber}، ويُغلق.
+            </>
+          ) : (
+            <>
+              يُضاف المبلغ الناقص إلى رسوم {settling?.c.holder} على الطلب {settling?.c.orderNumber}، ولن يُطالب به.
+            </>
+          )
         }
         confirmLabel={settling?.arrived ? 'تسجيل الوصول' : 'احتسابه رسومًا'}
         doneMessage={false}

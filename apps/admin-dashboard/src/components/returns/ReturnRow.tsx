@@ -60,9 +60,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
             <span className="font-bold text-[#333333]">{money(c.shippingCost)}</span>
           </AccordionCell>
         </td>
-        <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', bal > 0 ? 'text-amber-600' : bal < 0 ? 'text-rose-600' : 'text-[#555555]')}>
-          {balanceLabel(c)}
-        </td>
+        <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', bal > 0 ? 'text-amber-600' : bal < 0 ? 'text-rose-600' : 'text-[#555555]')}>{balanceLabel(c)}</td>
         <td className="py-3 px-1 align-middle">
           <AccordionCell open={isOpen('money')} onClick={() => onToggle('money')} title="تسوية المبالغ مع العميل">
             <span className={cn('font-bold leading-tight', ms.color)}>{ms.label}</span>
@@ -75,15 +73,33 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         </td>
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           <div className="inline-flex items-center gap-1">
-            <button type="button" onClick={onEdit} title="تعديل" aria-label={`تعديل ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer">
+            <button
+              type="button"
+              onClick={onEdit}
+              title="تعديل"
+              aria-label={`تعديل ${c.orderNumber}`}
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+            >
               <Pencil className="w-3.5 h-3.5" />
             </button>
             {c.orderId && (
-              <button type="button" onClick={onOpenOrder} title="فتح الطلب" aria-label={`فتح الطلب ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer">
+              <button
+                type="button"
+                onClick={onOpenOrder}
+                title="فتح الطلب"
+                aria-label={`فتح الطلب ${c.orderNumber}`}
+                className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+              >
                 <Eye className="w-3.5 h-3.5" />
               </button>
             )}
-            <button type="button" onClick={onDelete} title="حذف" aria-label={`حذف ${c.orderNumber}`} className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer">
+            <button
+              type="button"
+              onClick={onDelete}
+              title="حذف"
+              aria-label={`حذف ${c.orderNumber}`}
+              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+            >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -129,24 +145,40 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 {customerBalance(c) !== 0 && <> ({money(Math.abs(customerBalance(c)))})</>}
               </span>
               {c.moneyStatus === 'refund_pending' && (
-                <button type="button" onClick={() => onMoney('refund')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#0F9D58] text-white font-bold cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => onMoney('refund')}
+                  className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#0F9D58] text-white font-bold cursor-pointer"
+                >
                   رد المبلغ للعميل
                 </button>
               )}
               {c.moneyStatus === 'collect_pending' && (
                 <>
-                  <button type="button" onClick={() => onMoney('collect')} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#0F9D58] text-white font-bold cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => onMoney('collect')}
+                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#0F9D58] text-white font-bold cursor-pointer"
+                  >
                     سجّل أن العميل دفع
                   </button>
-                  <button type="button" onClick={() => {
+                  <button
+                    type="button"
+                    onClick={() => {
                       void settleReturnCase(c, 'carry_forward', undefined).then((error) => {
                         if (error) return reportFailure(error);
                         notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
                       });
-                    }} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#A8A8A8] text-[#333333] font-bold cursor-pointer">
+                    }}
+                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#A8A8A8] text-[#333333] font-bold cursor-pointer"
+                  >
                     أضفه على طلبه القادم
                   </button>
-                  <button type="button" onClick={onWaive} className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-rose-300 text-rose-700 font-bold cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={onWaive}
+                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-rose-300 text-rose-700 font-bold cursor-pointer"
+                  >
                     تنازل عن المبلغ
                   </button>
                 </>
@@ -154,7 +186,9 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
               {c.moneyStatus === 'carried_forward' && (
                 <span className="text-[#555555]">{c.carriedToOrder ? `أُضيف على الطلب ${c.carriedToOrder}` : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
               )}
-              <span className="basis-full text-[11px] text-[#737373]">{c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}</span>
+              <span className="basis-full text-[11px] text-[#737373]">
+                {c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}
+              </span>
             </div>
           )}
           {openPanel === 'status' && (

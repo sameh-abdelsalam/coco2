@@ -30,7 +30,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - No project skills (owner, 2026-11-30: deleted; this file, `NOW.md` and `PROJECT_MAP.md` are the base). Other AI tools follow this file through `AGENTS.md`.
 - The only task list is `docs/07_CURRENT_STATE.md` (Next steps, Planned work).
 - Token budget: the plugins `superpowers`, `openseo`, `geo-optimizer` stay disabled for this project; add no general plugin without asking. Keep this file short: details go to `docs/16`.
-- Formatting is automatic (`.claude/hooks/auto-format.mjs`: gofmt, the app's Prettier once installed); every pull request gets a `/code-review` run, real findings fixed, before it is merged.
+- Formatting is automatic (`.claude/hooks/auto-format.mjs`: gofmt, Prettier with the root `.prettierrc.json` in the dashboard, store and intro site; CI runs `npm run format:check`); every pull request gets a `/code-review` run, real findings fixed, before it is merged.
 - Code search when `PROJECT_MAP.md` is not enough: `python tools/graphify.py query "<question>"` (never a user-level graphify), then read only the files it names; it refreshes itself after each turn.
 
 ## 2. Language and copy

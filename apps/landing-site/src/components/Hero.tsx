@@ -1,7 +1,7 @@
-import { ArrowLeft } from "lucide-react";
-import { SiWhatsapp } from "react-icons/si";
-import { LINKS } from "../content";
-import { HeroMockup } from "./HeroMockup";
+import { ArrowLeft } from 'lucide-react';
+import { SiWhatsapp } from 'react-icons/si';
+import { LINKS } from '../content';
+import { HeroMockup } from './HeroMockup';
 
 export function Hero() {
   return (
@@ -16,10 +16,7 @@ export function Hero() {
           افتح متجرًا جاهزًا على رابط باسمك، وتابع كل طلب من لحظة الشراء حتى التسليم: التأكيد على واتساب، ومطابقة التحويلات، والشحن، والمرتجعات.
         </p>
         <div className="flex flex-wrap items-center gap-4 pt-2">
-          <a
-            href={LINKS.signup}
-            className="bg-brand text-white px-8 py-4 hover:bg-brand-dark transition-colors flex items-center gap-2"
-          >
+          <a href={LINKS.signup} className="bg-brand text-white px-8 py-4 hover:bg-brand-dark transition-colors flex items-center gap-2">
             افتح متجرك الآن <ArrowLeft className="w-5 h-5" />
           </a>
           <a

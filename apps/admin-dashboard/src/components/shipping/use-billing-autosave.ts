@@ -6,8 +6,7 @@ import type { FieldErrors } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
 /** The billing settings the merchant chooses (the balance and the amount owed come from movements). */
-const choice = (b?: ShippingBilling) =>
-  b ? JSON.stringify([b.mode, b.settlement, b.settleDays, b.payMethod, b.payTiming, b.depositAmount, b.lowBalanceAt]) : '';
+const choice = (b?: ShippingBilling) => (b ? JSON.stringify([b.mode, b.settlement, b.settleDays, b.payMethod, b.payTiming, b.depositAmount, b.lowBalanceAt]) : '');
 
 /**
  * Saves how the store pays a shipping company as soon as the choice is complete (owner,

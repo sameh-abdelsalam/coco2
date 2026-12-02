@@ -32,7 +32,7 @@ export function useReportPeriod(initial: Exclude<Preset, 'custom'> = 'last_30_da
   const [preset, setPreset] = useState<Preset>(initial);
   const [custom, setCustom] = useState<DateRange | undefined>();
   const range = preset === 'custom' && custom?.from ? { from: isoDay(custom.from), to: isoDay(custom.to ?? custom.from) } : rangeOf(preset === 'custom' ? initial : preset);
-  const label = preset === 'custom' ? formatDateRange(custom) : PRESETS.find((p) => p.id === preset)?.label ?? '';
+  const label = preset === 'custom' ? formatDateRange(custom) : (PRESETS.find((p) => p.id === preset)?.label ?? '');
   const picker = (
     <div className="flex flex-wrap items-center gap-1.5">
       {PRESETS.map((p) => (

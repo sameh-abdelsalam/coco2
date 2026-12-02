@@ -24,22 +24,29 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
           <>
             <Chips label="كيف يدفع العميل؟" options={p.payApps.map((a) => ({ id: a.id, label: a.name }))} value={p.method} onChange={p.setMethod} />
             <FieldError message={errors.method} />
-            {!p.isWallet && (
-              <p className="text-[11px] text-[#555555]">للدفع الجزئي اختر طريقة دفع بالتحويل، ثم «دفع جزئي، والباقي عند الاستلام».</p>
-            )}
+            {!p.isWallet && <p className="text-[11px] text-[#555555]">للدفع الجزئي اختر طريقة دفع بالتحويل، ثم «دفع جزئي، والباقي عند الاستلام».</p>}
             {p.isWallet && (
               <>
                 {p.accounts.length > 0 && <p className="text-[11px] text-[#555555]">يحوّل العميل على: {p.accounts.join('، ')}</p>}
                 <Chips
                   label="ماذا يحوّل العميل؟"
-                  options={[{ id: 'wallet', label: 'المبلغ كاملًا' }, { id: 'deposit', label: 'دفع جزئي، والباقي عند الاستلام' }]}
+                  options={[
+                    { id: 'wallet', label: 'المبلغ كاملًا' },
+                    { id: 'deposit', label: 'دفع جزئي، والباقي عند الاستلام' },
+                  ]}
                   value={p.plan}
                   onChange={(v) => p.setPlan(v as 'wallet' | 'deposit')}
                 />
                 {p.plan === 'deposit' && (
                   <Field label="مبلغ الدفع الجزئي" hint={`المقترح من الإعدادات: ${money(p.depositSuggested)}`} error={errors.deposit} className="max-w-xs">
                     <div className="relative">
-                      <input value={p.deposit} onChange={(e) => p.setDeposit(decimalDigits(e.target.value))} placeholder={String(p.depositSuggested)} inputMode="decimal" className={cn(inputCls, 'pl-12')} />
+                      <input
+                        value={p.deposit}
+                        onChange={(e) => p.setDeposit(decimalDigits(e.target.value))}
+                        placeholder={String(p.depositSuggested)}
+                        inputMode="decimal"
+                        className={cn(inputCls, 'pl-12')}
+                      />
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{CURRENCY}</span>
                     </div>
                   </Field>
@@ -63,7 +70,8 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                     )}
                     {!p.arrived && (
                       <p className="text-[11px] text-[#737373]">
-                        الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.transferTimeoutMinutes} دقيقة حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع خطوات واضحة.
+                        الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.transferTimeoutMinutes} دقيقة حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع
+                        خطوات واضحة.
                       </p>
                     )}
                   </>
@@ -86,7 +94,13 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">{CURRENCY}</span>
           </div>
           <span className="text-[11px] text-[#737373]">
-            {p.shippingSource.isFree ? 'شحن مجاني حسب سياسة الشحن.' : p.shippingSource.fromApp ? `من أسعار ${p.shippingSource.appName} للمحافظة.` : p.shippingSource.missing ? 'لا يوجد سعر لهذه المحافظة في إدارة الشحن.' : ''}
+            {p.shippingSource.isFree
+              ? 'شحن مجاني حسب سياسة الشحن.'
+              : p.shippingSource.fromApp
+                ? `من أسعار ${p.shippingSource.appName} للمحافظة.`
+                : p.shippingSource.missing
+                  ? 'لا يوجد سعر لهذه المحافظة في إدارة الشحن.'
+                  : ''}
             {p.shippingEdited && (
               <button type="button" onClick={p.resetShipping} className="mr-1 font-bold text-[#0B5E3B] cursor-pointer">
                 رجوع للسعر المحسوب
@@ -136,7 +150,11 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
             { label: 'رسوم الدفع عند الاستلام', value: p.codFee, show: p.codFee > 0 },
             { label: 'رسوم طريقة الدفع', value: p.extraFee, show: p.extraFee > 0 },
             { label: 'الإجمالي', value: p.total, show: true, strong: true },
-            { label: existing ? 'المدفوع' : p.plan === 'deposit' ? 'الدفع الجزئي' : 'يُحوَّل مقدمًا', value: existing ? existing.paidAmount ?? 0 : p.prepaidRequired, show: existing ? true : p.isWallet },
+            {
+              label: existing ? 'المدفوع' : p.plan === 'deposit' ? 'الدفع الجزئي' : 'يُحوَّل مقدمًا',
+              value: existing ? (existing.paidAmount ?? 0) : p.prepaidRequired,
+              show: existing ? true : p.isWallet,
+            },
           ]
             .filter((r) => r.show)
             .map((row) => (

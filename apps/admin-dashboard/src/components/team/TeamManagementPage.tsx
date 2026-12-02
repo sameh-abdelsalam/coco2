@@ -69,69 +69,76 @@ export function TeamManagementPage() {
           <DotsSpinner />
         </div>
       ) : (
-      <>
-      <div className={TABLE_CARD}>
-        {(
-          <table className="table-auto w-full text-xs">
-            <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
-              <tr>
-                <th className="py-2.5 px-2 text-center font-bold">العضو</th>
-                <th className="py-2.5 px-2 text-center font-bold">البريد الإلكتروني</th>
-                <th className="py-2.5 px-2 text-center font-bold">الصلاحيات</th>
-                <th className="py-2.5 px-2 text-center font-bold">الحالة</th>
-                <th className="py-2.5 px-2 text-center font-bold">آخر نشاط</th>
-                <th className="py-2.5 px-2 text-center font-bold">إجراءات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#C8C8C8]">
-              {shown.map((m) => (
-                <tr key={m.id} className="motion-row">
-                  <td className="py-3 px-2 text-center font-bold text-[#333333]">
-                    {m.name}
-                    <RecordNo number={m.number} />
-                  </td>
-                  <td className="py-3 px-2 text-center text-[#555555]" dir="ltr">
-                    {m.email}
-                  </td>
-                  <td className="py-3 px-2 text-center text-[#333333]">{m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : `${m.permissions.length} صلاحية`}</td>
-                  <td className="py-3 px-2 text-center">
-                    <span className={cn('font-bold', m.active ? 'text-[#0B5E3B]' : 'text-[#737373]')}>{m.active ? 'نشط' : 'موقوف'}</span>
-                  </td>
-                  <td className="py-3 px-2 text-center text-[#555555]">{m.lastActivity ? new Date(m.lastActivity).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لا يوجد'}</td>
-                  <td className="py-3 px-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/team/${m.id}/edit`)}
-                      title="تعديل"
-                      aria-label={`تعديل ${m.name}`}
-                      className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    {m.role !== 'owner' && (
-                      <button
-                        type="button"
-                        onClick={() => setRemoving(m)}
-                        title="حذف"
-                        aria-label={`حذف ${m.name}`}
-                        className="motion-micro p-1.5 mr-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {shown.length === 0 && (
-                <EmptyTableRow colSpan={6} filtered={!!searchQuery.trim() && !(failed && !data)} empty={failed && !data ? 'تعذّر تحميل أعضاء الفريق.' : 'لا يوجد أعضاء مضافون بعد.'} noMatch="لا يوجد أعضاء مطابقون للبحث." />
-              )}
-            </tbody>
-          </table>
-        )}
-      </div>
+        <>
+          <div className={TABLE_CARD}>
+            {
+              <table className="table-auto w-full text-xs">
+                <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
+                  <tr>
+                    <th className="py-2.5 px-2 text-center font-bold">العضو</th>
+                    <th className="py-2.5 px-2 text-center font-bold">البريد الإلكتروني</th>
+                    <th className="py-2.5 px-2 text-center font-bold">الصلاحيات</th>
+                    <th className="py-2.5 px-2 text-center font-bold">الحالة</th>
+                    <th className="py-2.5 px-2 text-center font-bold">آخر نشاط</th>
+                    <th className="py-2.5 px-2 text-center font-bold">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#C8C8C8]">
+                  {shown.map((m) => (
+                    <tr key={m.id} className="motion-row">
+                      <td className="py-3 px-2 text-center font-bold text-[#333333]">
+                        {m.name}
+                        <RecordNo number={m.number} />
+                      </td>
+                      <td className="py-3 px-2 text-center text-[#555555]" dir="ltr">
+                        {m.email}
+                      </td>
+                      <td className="py-3 px-2 text-center text-[#333333]">{m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : `${m.permissions.length} صلاحية`}</td>
+                      <td className="py-3 px-2 text-center">
+                        <span className={cn('font-bold', m.active ? 'text-[#0B5E3B]' : 'text-[#737373]')}>{m.active ? 'نشط' : 'موقوف'}</span>
+                      </td>
+                      <td className="py-3 px-2 text-center text-[#555555]">
+                        {m.lastActivity ? new Date(m.lastActivity).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لا يوجد'}
+                      </td>
+                      <td className="py-3 px-2 text-center">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/team/${m.id}/edit`)}
+                          title="تعديل"
+                          aria-label={`تعديل ${m.name}`}
+                          className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        {m.role !== 'owner' && (
+                          <button
+                            type="button"
+                            onClick={() => setRemoving(m)}
+                            title="حذف"
+                            aria-label={`حذف ${m.name}`}
+                            className="motion-micro p-1.5 mr-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {shown.length === 0 && (
+                    <EmptyTableRow
+                      colSpan={6}
+                      filtered={!!searchQuery.trim() && !(failed && !data)}
+                      empty={failed && !data ? 'تعذّر تحميل أعضاء الفريق.' : 'لا يوجد أعضاء مضافون بعد.'}
+                      noMatch="لا يوجد أعضاء مطابقون للبحث."
+                    />
+                  )}
+                </tbody>
+              </table>
+            }
+          </div>
 
-      {data && <PerformanceCard initial={data.performance} />}
-      </>
+          {data && <PerformanceCard initial={data.performance} />}
+        </>
       )}
       <ConfirmDialog
         open={removing !== null}
@@ -218,7 +225,7 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
   return (
     <SettingsCard title="أداء الفريق" hint="ما أنجزه كل عضو في الفترة المختارة. تُحسب العمليات منذ تفعيل إدارة الفريق.">
       <Chips label="الفترة" options={PERIODS} value={days} onChange={choose} />
-      {(
+      {
         <div className={cn('motion-micro bg-white border border-[#C8C8C8] overflow-hidden rounded-icon', loading && 'opacity-60')}>
           <table className="table-auto w-full text-xs">
             <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
@@ -250,7 +257,7 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
             </tbody>
           </table>
         </div>
-      )}
+      }
     </SettingsCard>
   );
 }

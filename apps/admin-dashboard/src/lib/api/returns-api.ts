@@ -26,7 +26,12 @@ async function write(path: string, method: 'POST' | 'PUT', body: unknown, orderI
  * Saves a new or edited case; a new exchange also gives back its replacement order. A new case's
  * money is computed by the server from `money` (the merchant's choices), never taken from `c`.
  */
-export async function saveReturnCaseRemote(c: ReturnCase, isNew: boolean, replacements: ReplacementItem[], money: CaseMoneyChoices): Promise<{ newOrder?: FullOrder; error?: string }> {
+export async function saveReturnCaseRemote(
+  c: ReturnCase,
+  isNew: boolean,
+  replacements: ReplacementItem[],
+  money: CaseMoneyChoices,
+): Promise<{ newOrder?: FullOrder; error?: string }> {
   try {
     const saved = isNew ? await write('', 'POST', { case: c, replacements, money }, []) : await write(`/${c.id}`, 'PUT', c, []);
     return { newOrder: isNew && saved.exchangeOrderId ? ordersStore.get(saved.exchangeOrderId) : undefined };
@@ -59,7 +64,11 @@ export async function setReturnStatus(c: ReturnCase, status: ReturnStatus): Prom
  * Settles what the customer owes on a case: paid now (in the order's ledger), added to the next
  * order, or waived. Refunds are the order step "refund", not this.
  */
-export async function settleReturnCase(c: ReturnCase, mode: 'collect' | 'carry_forward' | 'waive', payment: { amount: number; channel: string; reference?: string } | undefined): Promise<Result> {
+export async function settleReturnCase(
+  c: ReturnCase,
+  mode: 'collect' | 'carry_forward' | 'waive',
+  payment: { amount: number; channel: string; reference?: string } | undefined,
+): Promise<Result> {
   try {
     await write(`/${c.id}/settle`, 'POST', { mode, channel: payment?.channel ?? '', reference: payment?.reference ?? '' }, [c.orderId]);
     return undefined;

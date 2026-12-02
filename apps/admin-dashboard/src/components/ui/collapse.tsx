@@ -11,17 +11,7 @@ import { usePresence } from '@/hooks/use-presence';
  * Spacing above the content goes in `innerClassName` (for example `pt-2.5`), not on a parent's
  * `space-y-*`, so it collapses with the content instead of jumping at the end.
  */
-export function Collapse({
-  open,
-  className,
-  innerClassName,
-  children,
-}: {
-  open: boolean;
-  className?: string;
-  innerClassName?: string;
-  children: React.ReactNode;
-}) {
+export function Collapse({ open, className, innerClassName, children }: { open: boolean; className?: string; innerClassName?: string; children: React.ReactNode }) {
   const presence = usePresence(open ? { children } : null);
   if (!presence.mounted) return null;
   return (

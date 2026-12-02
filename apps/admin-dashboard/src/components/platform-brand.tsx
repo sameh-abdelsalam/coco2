@@ -1,4 +1,4 @@
-import { SidebarTrigger } from "@/components/ui/sidebar"
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 /**
  * Top of the sidebar: platform name centered, with the sidebar open/close button at its end.
@@ -12,5 +12,5 @@ export function PlatformBrand() {
       </span>
       <SidebarTrigger className="absolute left-0 text-[#333333] hover:text-black hover:bg-[#EAF7F0] rounded-icon group-data-[collapsible=icon]:static" />
     </div>
-  )
+  );
 }

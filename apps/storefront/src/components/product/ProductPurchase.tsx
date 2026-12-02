@@ -51,13 +51,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
     if (await add()) onOpenCheckout?.();
   };
 
-  const optionRow = (
-    title: string,
-    values: string[],
-    selected: string,
-    available: (v: string) => boolean,
-    select: (v: string) => void
-  ) => (
+  const optionRow = (title: string, values: string[], selected: string, available: (v: string) => boolean, select: (v: string) => void) => (
     <div className="flex flex-col gap-2.5">
       <span className="text-xs font-semibold text-neutral-300 flex items-center justify-between">
         <span>
@@ -79,8 +73,8 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
                 isDisabled
                   ? 'bg-[#121214] border-red-500/20 text-neutral-500 line-through opacity-40 cursor-not-allowed'
                   : isSelected
-                  ? 'bg-[#d8f946] text-black border-[#d8f946] shadow-md shadow-[#d8f946]/20 cursor-pointer'
-                  : 'bg-[#18181a] border-white/10 text-neutral-300 hover:border-white/30 hover:text-white cursor-pointer'
+                    ? 'bg-[#d8f946] text-black border-[#d8f946] shadow-md shadow-[#d8f946]/20 cursor-pointer'
+                    : 'bg-[#18181a] border-white/10 text-neutral-300 hover:border-white/30 hover:text-white cursor-pointer'
               }`}
             >
               <span>{val}</span>
@@ -96,35 +90,22 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
     <div className="lg:col-span-5 flex flex-col justify-start gap-4 sm:gap-5 p-0 sm:p-1 h-full">
       {/* Title */}
       <div className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
-          {product.title}
-        </h1>
-        {product.subtitle && (
-          <p className="text-xs sm:text-sm text-[#d8f946] font-medium leading-relaxed mt-1">
-            {product.subtitle}
-          </p>
-        )}
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">{product.title}</h1>
+        {product.subtitle && <p className="text-xs sm:text-sm text-[#d8f946] font-medium leading-relaxed mt-1">{product.subtitle}</p>}
       </div>
 
       {/* Price & Discount */}
       <div className="flex items-baseline gap-3">
         <span className="text-3xl sm:text-4xl font-extrabold text-[#d8f946]">{labels.price}</span>
-        {labels.oldPrice && (
-          <span className="text-lg text-neutral-500 line-through font-medium">{labels.oldPrice}</span>
-        )}
-        {labels.discount && (
-          <span className="text-xs px-2.5 py-0.5 rounded bg-red-500/20 text-red-400 font-bold border border-red-500/30">
-            وفر {labels.discount}
-          </span>
-        )}
+        {labels.oldPrice && <span className="text-lg text-neutral-500 line-through font-medium">{labels.oldPrice}</span>}
+        {labels.discount && <span className="text-xs px-2.5 py-0.5 rounded bg-red-500/20 text-red-400 font-bold border border-red-500/30">وفر {labels.discount}</span>}
       </div>
 
       {/* Variant choices: main names, then the sub names of the picked main */}
       {choice.showChoices && (
         <div className="flex flex-col gap-4">
           {optionRow('النوع', choice.mains, choice.main, choice.mainAvailable, choice.setMain)}
-          {choice.subs.length > 0 &&
-            optionRow('الاختيار', choice.subs, choice.sub, choice.subAvailable, choice.setSub)}
+          {choice.subs.length > 0 && optionRow('الاختيار', choice.subs, choice.sub, choice.subAvailable, choice.setSub)}
         </div>
       )}
 
@@ -132,9 +113,7 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
       {!buyable && (
         <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-semibold flex items-center gap-2.5">
           <div className="w-2 h-2 rounded-full bg-red-500" />
-          <span>
-            {choice.showChoices ? 'عفواً! هذا الاختيار نفد من المخزون وغير متاح للشراء حالياً' : 'عفواً! هذا المنتج نفد من المخزون وغير متاح للشراء حالياً'}
-          </span>
+          <span>{choice.showChoices ? 'عفواً! هذا الاختيار نفد من المخزون وغير متاح للشراء حالياً' : 'عفواً! هذا المنتج نفد من المخزون وغير متاح للشراء حالياً'}</span>
         </div>
       )}
 

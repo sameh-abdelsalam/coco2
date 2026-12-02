@@ -7,7 +7,6 @@
 /** Base address of the API, without a trailing slash. */
 export const API_URL = String(import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
 
-
 /**
  * The signed-in session's token, kept only in memory (audit A84: in localStorage any script on the
  * page could read it). A reload stays signed in through the API's HttpOnly session cookie, which

@@ -11,62 +11,62 @@
 // The same file lives in apps/admin-dashboard, apps/storefront and apps/landing-site; change all
 // three together.
 
-const TATWEEL = 'ـ'
+const TATWEEL = 'ـ';
 // Letters that connect to the letter after them.
-const JOINS_NEXT = new Set([...'بتثجحخسشصضطظعغفقكلمنهيئ'])
-const ARABIC_RUN = /[ء-يـً-ٟ]+/g
-const DIACRITIC = /[ً-ٟ]/
-const LAM_ALEF = new Set([...'اأإآ'])
-const TARGETS = 'h1, h2, h3, h4, h5, h6, button, [role="button"], [data-tatweel]'
-const SKIP = '[data-no-tatweel], script, style, textarea, [contenteditable="true"]'
-const MIN_LETTERS = 4
+const JOINS_NEXT = new Set([...'بتثجحخسشصضطظعغفقكلمنهيئ']);
+const ARABIC_RUN = /[ء-يـً-ٟ]+/g;
+const DIACRITIC = /[ً-ٟ]/;
+const LAM_ALEF = new Set([...'اأإآ']);
+const TARGETS = 'h1, h2, h3, h4, h5, h6, button, [role="button"], [data-tatweel]';
+const SKIP = '[data-no-tatweel], script, style, textarea, [contenteditable="true"]';
+const MIN_LETTERS = 4;
 
 /** The word with one tatweel at its fixed place, or the word itself when it does not qualify. */
 export function stretchWord(word: string): string {
-  const letters = [...word]
-  if (letters.length < MIN_LETTERS || word.includes(TATWEEL) || DIACRITIC.test(word)) return word
-  const middle = (letters.length - 2) / 2
-  let best = -1
+  const letters = [...word];
+  if (letters.length < MIN_LETTERS || word.includes(TATWEEL) || DIACRITIC.test(word)) return word;
+  const middle = (letters.length - 2) / 2;
+  let best = -1;
   for (let i = 0; i < letters.length - 1; i++) {
-    if (!JOINS_NEXT.has(letters[i])) continue
-    if (letters[i] === 'ل' && LAM_ALEF.has(letters[i + 1])) continue
-    if (best === -1 || Math.abs(i - middle) < Math.abs(best - middle)) best = i
+    if (!JOINS_NEXT.has(letters[i])) continue;
+    if (letters[i] === 'ل' && LAM_ALEF.has(letters[i + 1])) continue;
+    if (best === -1 || Math.abs(i - middle) < Math.abs(best - middle)) best = i;
   }
-  if (best === -1) return word
-  return letters.slice(0, best + 1).join('') + TATWEEL + letters.slice(best + 1).join('')
+  if (best === -1) return word;
+  return letters.slice(0, best + 1).join('') + TATWEEL + letters.slice(best + 1).join('');
 }
 
 /** Every Arabic word of the text stretched by the rule above. */
 export function stretchText(text: string): string {
-  return text.replace(ARABIC_RUN, stretchWord)
+  return text.replace(ARABIC_RUN, stretchWord);
 }
 
 function inTarget(node: Node): boolean {
-  const el = node.parentElement
-  return !!el && !!el.closest(TARGETS) && !el.closest(SKIP)
+  const el = node.parentElement;
+  return !!el && !!el.closest(TARGETS) && !el.closest(SKIP);
 }
 
 function stretchNode(node: Node) {
   if (node.nodeType === Node.TEXT_NODE) {
-    const text = node.nodeValue ?? ''
-    if (!text || !inTarget(node)) return
-    const next = stretchText(text)
-    if (next !== text) node.nodeValue = next
-    return
+    const text = node.nodeValue ?? '';
+    if (!text || !inTarget(node)) return;
+    const next = stretchText(text);
+    if (next !== text) node.nodeValue = next;
+    return;
   }
-  if (node.nodeType !== Node.ELEMENT_NODE) return
-  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) stretchNode(n)
+  if (node.nodeType !== Node.ELEMENT_NODE) return;
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) stretchNode(n);
 }
 
 /** Starts the tatweel rule on the whole page and on everything that changes later. Call once. */
 export function startTatweel() {
-  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return
-  stretchNode(document.body)
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+  stretchNode(document.body);
   new MutationObserver((records) => {
     for (const r of records) {
-      if (r.type === 'characterData') stretchNode(r.target)
-      else r.addedNodes.forEach(stretchNode)
+      if (r.type === 'characterData') stretchNode(r.target);
+      else r.addedNodes.forEach(stretchNode);
     }
-  }).observe(document.body, { childList: true, subtree: true, characterData: true })
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }

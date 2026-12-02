@@ -19,12 +19,9 @@ function barcode(text: string): string {
 }
 
 function waybill(o: FullOrder, storeName: string, qr: string): string {
-  const items = (o.items ?? [])
-    .map((i) => `<li><span>${esc(i.name)}${i.variant ? ` (${esc(i.variant)})` : ''}</span><span class="num">x ${i.quantity}</span></li>`)
-    .join('');
+  const items = (o.items ?? []).map((i) => `<li><span>${esc(i.name)}${i.variant ? ` (${esc(i.variant)})` : ''}</span><span class="num">x ${i.quantity}</span></li>`).join('');
   const place = [o.customerGovernorate ?? o.customerCity, o.customerArea].filter(Boolean).map(esc).join(' - ');
-  const tracking =
-    o.trackingNumber && o.trackingNumber !== '-' ? `<div class="row"><span class="k">رقم التتبع</span><span class="num">${esc(o.trackingNumber)}</span></div>` : '';
+  const tracking = o.trackingNumber && o.trackingNumber !== '-' ? `<div class="row"><span class="k">رقم التتبع</span><span class="num">${esc(o.trackingNumber)}</span></div>` : '';
   const alt = o.customerAltPhone ? ` / ${esc(o.customerAltPhone)}` : '';
   return `<article class="wb">
     <header><span class="store">${esc(storeName)}</span><span class="carrier">${esc(o.carrierLabel)}</span></header>

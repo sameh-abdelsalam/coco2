@@ -44,11 +44,19 @@ export function HomeHero({ o }: { o: Overview }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => navigate('/orders?tab=awaiting_confirmation')} className="motion-micro motion-press bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs px-4 py-2.5 rounded-control flex items-center gap-2 cursor-pointer">
+          <button
+            type="button"
+            onClick={() => navigate('/orders?tab=awaiting_confirmation')}
+            className="motion-micro motion-press bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs px-4 py-2.5 rounded-control flex items-center gap-2 cursor-pointer"
+          >
             <SiWhatsapp className="w-4 h-4" />
             الطلبات بانتظار التأكيد
           </button>
-          <button type="button" onClick={() => navigate('/orders?tab=processing')} className="motion-micro motion-press bg-white text-[#333333] border border-[#A8A8A8] text-xs px-4 py-2.5 rounded-control flex items-center gap-2 cursor-pointer">
+          <button
+            type="button"
+            onClick={() => navigate('/orders?tab=processing')}
+            className="motion-micro motion-press bg-white text-[#333333] border border-[#A8A8A8] text-xs px-4 py-2.5 rounded-control flex items-center gap-2 cursor-pointer"
+          >
             <PackageCheck className="w-4 h-4 text-[#0F9D58]" />
             تجهيز الطلبات وطباعة البوالص
           </button>
@@ -79,8 +87,14 @@ export function HomeHero({ o }: { o: Overview }) {
             ))}
           </div>
         )}
-        <p className="text-[11px] text-[#555555]">لدى شركات الشحن الآن: {formatMoney(o.heldByCarriers)}. في الطريق للتحصيل: {formatMoney(o.toCollect)}.</p>
-        <button type="button" onClick={() => navigate('/shipping')} className="motion-micro motion-press w-full bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs py-2.5 rounded-control cursor-pointer flex items-center justify-center gap-2">
+        <p className="text-[11px] text-[#555555]">
+          لدى شركات الشحن الآن: {formatMoney(o.heldByCarriers)}. في الطريق للتحصيل: {formatMoney(o.toCollect)}.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/shipping')}
+          className="motion-micro motion-press w-full bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs py-2.5 rounded-control cursor-pointer flex items-center justify-center gap-2"
+        >
           إدارة جهات الشحن
           <ArrowUpRight className="w-4 h-4" />
         </button>

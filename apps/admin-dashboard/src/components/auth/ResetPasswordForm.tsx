@@ -56,14 +56,26 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
       {sent && (
         <>
           <Field label="كود الاستعادة" error={errors.code}>
-            <input dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(integerDigits(e.target.value).slice(0, 6))} className={inputCls} />
+            <input
+              dir="ltr"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(integerDigits(e.target.value).slice(0, 6))}
+              className={inputCls}
+            />
           </Field>
           <Field label="كلمة المرور الجديدة" hint="8 أحرف على الأقل." error={errors.password}>
             <input type="password" dir="ltr" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
           </Field>
         </>
       )}
-      <button type="submit" disabled={busy} className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-70 text-sm rounded-control cursor-pointer">
+      <button
+        type="submit"
+        disabled={busy}
+        className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-70 text-sm rounded-control cursor-pointer"
+      >
         {busy ? <DotsSpinner /> : sent ? 'تغيير كلمة المرور' : 'إرسال الكود'}
       </button>
       <p className="text-center text-xs">
