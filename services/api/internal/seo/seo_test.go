@@ -1,12 +1,21 @@
 package seo
 
 import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/domains"
 )
 
 func TestRobots(t *testing.T) {
-	got := Robots("https://hala.com", "")
+	got := Robots("https://hala.com")
 	for _, want := range []string{"Disallow: /cart", "Disallow: /checkout", "Sitemap: https://hala.com/sitemap.xml"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("store robots missing %q:\n%s", want, got)
@@ -16,6 +25,50 @@ func TestRobots(t *testing.T) {
 	for _, want := range []string{"Allow: /store/", "Disallow: /store/*/cart", "Disallow: /api/", "Sitemap: https://cocoorders.com/sitemap.xml"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("platform robots missing %q:\n%s", want, got)
+		}
+	}
+}
+
+// fakeHosts answers ByHost without a database: a known store, no store, or a broken lookup.
+type fakeHosts struct {
+	tid uuid.UUID
+	err error
+}
+
+func (f fakeHosts) ByHost(_ context.Context, _ string) (uuid.UUID, error) { return f.tid, f.err }
+
+func serve(h *Handler, target, host string) *httptest.ResponseRecorder {
+	r := chi.NewRouter()
+	h.Routes(r)
+	req := httptest.NewRequest(http.MethodGet, target, nil)
+	req.Host = host
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	return rec
+}
+
+// A store's robots.txt and sitemap are answered only for the platform host and the stores' own
+// domains; a broken lookup is an error (500), not "no such store" (404, which crawlers drop).
+func TestRobotsAndSitemapByHost(t *testing.T) {
+	platform := "cocoorders.com"
+	h := NewHandler(nil, fakeHosts{}, platform)
+
+	rec := serve(h, "/seo/robots.txt", platform)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Disallow: /api/") {
+		t.Fatalf("platform robots: %d %q", rec.Code, rec.Body.String())
+	}
+
+	h = NewHandler(nil, fakeHosts{err: domains.ErrNotFound}, platform)
+	for _, target := range []string{"/seo/robots.txt", "/seo/sitemap.xml"} {
+		if rec := serve(h, target, "hala.com"); rec.Code != http.StatusNotFound {
+			t.Fatalf("unknown domain %s: %d", target, rec.Code)
+		}
+	}
+
+	h = NewHandler(nil, fakeHosts{err: errors.New("db down")}, platform)
+	for _, target := range []string{"/seo/robots.txt", "/seo/sitemap.xml"} {
+		if rec := serve(h, target, "hala.com"); rec.Code != http.StatusInternalServerError {
+			t.Fatalf("broken lookup %s: %d", target, rec.Code)
 		}
 	}
 }
