@@ -127,6 +127,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                       {/* Action Buttons Row */}
                       <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-white/5">
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             onSelectProduct(product.id);
@@ -139,6 +140,7 @@ const CategoryProductsSectionComponent: React.FC<CategoryProductsSectionProps> =
                         </button>
 
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             quickAdd(product);

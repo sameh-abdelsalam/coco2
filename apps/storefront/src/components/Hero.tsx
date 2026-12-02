@@ -65,6 +65,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
             <div className="flex items-center justify-center lg:justify-start gap-3 sm:gap-4 flex-wrap w-full sm:w-auto">
               {/* Primary Lime Button */}
               <button
+                type="button"
                 id="hero-get-started-btn"
                 onClick={onGetStarted}
                 className="px-7 py-3 rounded-full bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-extrabold text-[13px] sm:text-[14px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"
@@ -74,6 +75,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onLearnMore }) => {
 
               {/* Secondary Link with Arrow */}
               <button
+                type="button"
                 id="hero-learn-more-btn"
                 onClick={onLearnMore}
                 className="px-5 py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/15 hover:border-white/30 text-white hover:text-[#d8f946] text-[13px] sm:text-[14px] font-bold inline-flex items-center gap-2 group transition-all cursor-pointer"

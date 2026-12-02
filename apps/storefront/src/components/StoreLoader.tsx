@@ -70,6 +70,7 @@ export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children 
       <p className="text-xs sm:text-sm text-neutral-400 max-w-sm">{content.text}</p>
       {state.kind === 'error' && (
         <button
+          type="button"
           onClick={load}
           className="px-6 py-2.5 rounded-full bg-[#d8f946] text-black font-bold text-xs sm:text-sm hover:bg-[#c2e438] transition-colors cursor-pointer"
         >

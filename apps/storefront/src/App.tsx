@@ -216,10 +216,7 @@ export default function App() {
 
         {/* Floating Rounded Navbar */}
         <Navbar
-          onOpenWallet={navigateToCart}
           onOpenCart={navigateToCart}
-          onOpenCategories={navigateToCategories}
-          connectedAccount={null}
           onNavigateHome={navigateToHome}
         />
 

@@ -25,6 +25,7 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ onGoHome }) => {
       </p>
 
       <button
+        type="button"
         onClick={onGoHome}
         className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#d8f946] hover:bg-[#c2e438] text-black font-extrabold text-sm transition-all shadow-xl shadow-[#d8f946]/20 cursor-pointer transform hover:-translate-y-0.5"
       >

@@ -174,7 +174,7 @@ read each file once, deeply, and keep what was learned:
 - [ ] F07 Dashboard speed: lazy routes, bundle size report, re-renders on the heaviest pages
 
 ### Batch 07: Store (branch quality/07-store)
-- [ ] G01 `apps/storefront/src/components` (~4.7k; cart, product and order folders done in batch 04; left: the files directly in components/, ~2.6k)
+- [x] G01 `apps/storefront/src/components` (~4.7k; cart, product, order in batch 04; the files directly in components/ in batch 05)
 - [x] G02 (code; the store speed part is left for P01) the rest of `apps/storefront/src` and its config (~2.3k), then store speed
 
 ### Batch 08: Other apps (branch quality/08-apps)
@@ -456,3 +456,4 @@ read each file once, deeply, and keep what was learned:
   (DB tests skip locally, run on CI).
 - 2026-12-02: BATCH 03 (branch quality/03-api) done by three parallel OpenCode workers (worktrees q-a, q-b, q-c; units split to about 1k lines: C01a/b, C02a/b, C03a1/a2/b, D01a, D02a/b/c/d, D03a, D04a, D05a/b/c/d/e, D06a, H02a koko-done), each reviewed line by line by the manager before commit. Manager corrections: FindByCode kept a missing code as (false, nil) (the worker's change would have failed the cart on a wrong code); collections handler build break fixed; report SQL hardened (COALESCE on confirmed_by and holder); NaN guard on statement amounts; variant lock order. Migration 0051: unique transfer reference per store plus report and worker indexes. Owner rules: no work on themes; workers never edit this file (the manager records).
 - 2026-12-02: BATCH 04 (branch quality/04-store): store frontend G01a cart, G01b product, G01c order, G02a services/utils, G02b koko client, G02c root/context, reviewed by the manager (shared utils/latin-digits.ts instead of three copies). tsc and build pass.
+- 2026-12-02: BATCH 05 (branch quality/05-store-components): G01d Navbar and CategoryProductsPage (OpenCode), G01e the other 20 files directly in components/ (Claude Sonnet subagent while the OpenCode limit was spent), reviewed by the manager. Left for the owner: the newsletter box says subscribed but sends the email nowhere (a feature decision); the footer's WhatsApp mark is lucide Phone, not SiWhatsapp (rule in CLAUDE.md section 2, but UI frozen).

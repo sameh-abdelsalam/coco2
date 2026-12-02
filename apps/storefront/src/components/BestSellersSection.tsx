@@ -172,7 +172,8 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
                         e.stopPropagation();
                         toggleLike(product.id);
                       }}
-                      aria-label={`Like ${product.title}`}
+                      aria-label={`إعجاب بمنتج ${product.title}`}
+                      aria-pressed={isLiked}
                       className={`absolute top-2 right-2 z-10 w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center backdrop-blur-md transition-colors cursor-pointer ${
                         isLiked
                           ? 'bg-red-500/20 text-red-400'
@@ -207,6 +208,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
 
                     <div className="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-white/5">
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           onSelectProduct?.(product.id);
@@ -219,6 +221,7 @@ const BestSellersSectionComponent: React.FC<BestSellersSectionProps> = ({
                       </button>
 
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           const fullProduct = getLiveWebsiteProductById(product.id);
