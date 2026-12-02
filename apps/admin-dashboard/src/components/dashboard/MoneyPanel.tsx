@@ -19,7 +19,7 @@ export const MONEY_KINDS: Record<MoneyLine['kind'], string> = {
 };
 
 const card = 'motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3';
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /**
  * The financial report (owner, 2026-11-29), from the orders' money ledger: what came in and went
@@ -28,7 +28,9 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', mon
  */
 export function MoneyPanel() {
   const period = useReportPeriod('this_month');
-  const { data: m, error, loading } = useMoneyReport(period.from, period.to);
+  const { data, error, loading } = useMoneyReport(period.from, period.to);
+  // A failed period shows its reason, never the money of the period asked before it.
+  const m = error ? null : data;
   return (
     <div className="space-y-3">
       <section className={card}>

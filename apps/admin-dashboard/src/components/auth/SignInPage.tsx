@@ -26,14 +26,14 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
     if (Object.keys(list).length) return void scrollToFirstError();
     setBusy(true);
     try {
+      // On success the page reloads into the dashboard, so the button stays busy (no second sign-in).
       await signIn(email, password);
     } catch (err) {
+      setBusy(false);
       const message = errorMessage(err);
       setErrors(err instanceof ApiError && err.status === 401 ? { password: message } : {});
       reshowFieldErrors();
       notify.error('تعذّر تسجيل الدخول', { description: message });
-    } finally {
-      setBusy(false);
     }
   };
 

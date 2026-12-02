@@ -4,6 +4,7 @@ import type { DateRange } from 'react-day-picker';
 import { chipCls } from '@/components/common/form';
 import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating-range-calendar';
 import { isoDay } from '@/lib/api/reports-api';
+import { todayISO } from '@/lib/order-dates';
 
 type Preset = 'today' | 'last_7_days' | 'last_30_days' | 'this_month' | 'custom';
 
@@ -14,13 +15,16 @@ const PRESETS: { id: Exclude<Preset, 'custom'>; label: string }[] = [
   { id: 'this_month', label: 'هذا الشهر' },
 ];
 
+/**
+ * A preset on Cairo's calendar (the store's days, as the server counts them), whatever time zone
+ * the device is set to: a device on UTC opened at 1 a.m. Cairo time used to ask for yesterday.
+ */
 function rangeOf(p: Exclude<Preset, 'custom'>): { from: string; to: string } {
-  const today = new Date();
-  const start = new Date(today);
-  if (p === 'last_7_days') start.setDate(today.getDate() - 6);
-  if (p === 'last_30_days') start.setDate(today.getDate() - 29);
-  if (p === 'this_month') start.setDate(1);
-  return { from: isoDay(start), to: isoDay(today) };
+  const to = todayISO();
+  const [y, m, d] = to.split('-').map(Number);
+  const back = p === 'last_7_days' ? 6 : p === 'last_30_days' ? 29 : 0;
+  const start = new Date(Date.UTC(y, m - 1, p === 'this_month' ? 1 : d - back));
+  return { from: start.toISOString().slice(0, 10), to };
 }
 
 /** The period of the figures: preset chips and the shared floating calendar (as in the abandoned carts summary). */

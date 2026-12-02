@@ -3,6 +3,7 @@ import type { LiveOrder } from '../../types';
 import { Clock, CheckCircle2, ShoppingBag } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { formatTwoPartName } from '@/lib/names';
+import { formatMoney } from '@/lib/money';
 
 interface LiveOrdersFeedProps {
   orders: LiveOrder[];
@@ -58,7 +59,7 @@ export const LiveOrdersFeed: React.FC<LiveOrdersFeedProps> = ({
                 </td>
                 <td className="py-3 px-2 text-[#555555] text-center whitespace-nowrap">{order.itemsCount} عناصر</td>
                 <td className="py-3 px-2 font-bold text-[#333333] text-center whitespace-nowrap">
-                  {order.total.toLocaleString('en-US')} {order.currency}
+                  {formatMoney(order.total)}
                 </td>
                 <td className="py-3 px-2 text-center whitespace-nowrap">
                   <span
