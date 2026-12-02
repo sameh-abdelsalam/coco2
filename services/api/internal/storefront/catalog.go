@@ -75,7 +75,8 @@ func publicCategories(all []catalog.Category) []Category {
 	return out
 }
 
-// visibleCategory: products of a hidden category are not shown either.
+// hiddenCategoryNames lists the hidden categories; products of a hidden category are not shown
+// either.
 func hiddenCategoryNames(all []catalog.Category) map[string]bool {
 	hidden := map[string]bool{}
 	for _, c := range all {
@@ -84,6 +85,19 @@ func hiddenCategoryNames(all []catalog.Category) map[string]bool {
 		}
 	}
 	return hidden
+}
+
+// categoryCounts is how many published products each visible category holds. The theme shows it
+// as the category's product count, so it counts the whole catalog, never one page of it.
+func categoryCounts(products []catalog.Product, categories []catalog.Category) map[string]int {
+	hidden := hiddenCategoryNames(categories)
+	counts := map[string]int{}
+	for _, p := range products {
+		if p.Status != "draft" && !hidden[p.Category] {
+			counts[p.Category]++
+		}
+	}
+	return counts
 }
 
 func publicProduct(p catalog.Product) Product {
@@ -163,8 +177,12 @@ func listProducts(products []catalog.Product, categories []catalog.Category, q P
 		q.Page = 1
 	}
 	page := ProductPage{Page: q.Page, Limit: q.Limit, Total: len(list), Data: []Product{}}
-	start := (q.Page - 1) * q.Limit
-	if start < len(list) {
+	// A page past the last one is empty. Comparing against the last page (rather than slicing at
+	// (page-1)*limit, which a page number big enough — the products handler caps nothing — can
+	// overflow into a negative start and panic, or wrap around and answer with another page's
+	// data) keeps every page number safe.
+	if q.Page <= (len(list)+q.Limit-1)/q.Limit {
+		start := (q.Page - 1) * q.Limit
 		page.Data = list[start:min(start+q.Limit, len(list))]
 	}
 	return page
