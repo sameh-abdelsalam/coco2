@@ -4,7 +4,7 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { AppHeader } from '@/components/layout/AppHeader';
-import { PageContent } from '@/components/layout/PageContent';
+import { PageContent, preloadPages } from '@/components/layout/PageContent';
 import { BottomBarsHost } from '@/components/layout/BottomBars';
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 import { useActivePage } from '@/hooks/use-active-page';
@@ -31,6 +31,8 @@ export function App() {
   // Whether protected actions take the owner's PIN or a manager's code (the PIN window's label).
   useEffect(() => {
     loadManagerAuthStatus().catch(() => {});
+    // The other pages load in the background once this one is on screen.
+    preloadPages();
   }, []);
 
   const handleNavigate = (pageId: string) => navigate(pageId === 'home' ? '/' : `/${pageId}`);

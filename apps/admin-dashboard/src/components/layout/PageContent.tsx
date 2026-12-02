@@ -1,9 +1,11 @@
+import { Suspense, lazy } from 'react';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { pageAllowed } from '@/components/app-sidebar';
-import { OrdersManagementPage } from '@/components/orders/OrdersManagementPage';
-import { CreateOrderPage } from '@/components/orders/CreateOrderPage';
-import { OrderDetailsPage } from '@/components/orders/OrderDetailsPage';
-import { ProductDetailsPage } from '@/components/products/ProductDetailsPage';
-import { CustomerDetailsPage } from '@/components/customers/CustomerDetailsPage';
+const OrdersManagementPage = lazy(() => import('@/components/orders/OrdersManagementPage').then((m) => ({ default: m.OrdersManagementPage })));
+const CreateOrderPage = lazy(() => import('@/components/orders/CreateOrderPage').then((m) => ({ default: m.CreateOrderPage })));
+const OrderDetailsPage = lazy(() => import('@/components/orders/OrderDetailsPage').then((m) => ({ default: m.OrderDetailsPage })));
+const ProductDetailsPage = lazy(() => import('@/components/products/ProductDetailsPage').then((m) => ({ default: m.ProductDetailsPage })));
+const CustomerDetailsPage = lazy(() => import('@/components/customers/CustomerDetailsPage').then((m) => ({ default: m.CustomerDetailsPage })));
 import { RecordGate } from '@/components/common/RecordGate';
 import { ordersStore } from '@/lib/orders-store';
 import { refreshOrder } from '@/lib/api/orders-api';
@@ -15,26 +17,28 @@ import { loadRecord } from '@/lib/api/records';
 const ORDER_GATE = { has: (id: string) => !!ordersStore.get(id), load: refreshOrder };
 const CUSTOMER_GATE = { has: (id: string) => !!customersStore.get(id), load: (id: string) => loadRecord(remoteCustomers, id) };
 const DAMAGED_GATE = { has: (id: string) => !!damagedStore.get(id), load: (id: string) => loadRecord(remoteDamaged, id) };
-import { ProductsManagementPage } from '@/components/products/ProductsManagementPage';
-import { CreateProductPage } from '@/components/products/CreateProductPage';
-import { CategoriesManagementPage } from '@/components/categories/CategoriesManagementPage';
-import { CreateCategoryPage } from '@/components/categories/CreateCategoryPage';
-import { CustomersManagementPage } from '@/components/customers/CustomersManagementPage';
-import { CreateCustomerPage } from '@/components/customers/CreateCustomerPage';
-import { DiscountsManagementPage } from '@/components/discounts/DiscountsManagementPage';
-import { CreateDiscountPage } from '@/components/discounts/CreateDiscountPage';
-import { TeamManagementPage } from '@/components/team/TeamManagementPage';
-import { TeamMemberPage } from '@/components/team/TeamMemberPage';
-import { PaymentAppsPage, ShippingAppsPage } from '@/components/payments/PaymentAppsPage';
-import { PaymentAppSettingsPage } from '@/components/payments/PaymentAppSettingsPage';
-import { ShippingAppSettingsPage } from '@/components/shipping/ShippingAppSettingsPage';
-import { AbandonedCartsPage } from '@/components/abandoned-carts/AbandonedCartsPage';
-import { ReturnsManagementPage } from '@/components/returns/ReturnsManagementPage';
-import { DamagedManagementPage } from '@/components/damaged/DamagedManagementPage';
-import { CreateDamagedPage } from '@/components/damaged/CreateDamagedPage';
-import { CollectionsManagementPage } from '@/components/collections/CollectionsManagementPage';
-import { SettingsPage } from '@/components/settings/SettingsPage';
-import { HomePage, type HomeSubTab } from '@/components/dashboard/HomePage';
+const ProductsManagementPage = lazy(() => import('@/components/products/ProductsManagementPage').then((m) => ({ default: m.ProductsManagementPage })));
+const CreateProductPage = lazy(() => import('@/components/products/CreateProductPage').then((m) => ({ default: m.CreateProductPage })));
+const CategoriesManagementPage = lazy(() => import('@/components/categories/CategoriesManagementPage').then((m) => ({ default: m.CategoriesManagementPage })));
+const CreateCategoryPage = lazy(() => import('@/components/categories/CreateCategoryPage').then((m) => ({ default: m.CreateCategoryPage })));
+const CustomersManagementPage = lazy(() => import('@/components/customers/CustomersManagementPage').then((m) => ({ default: m.CustomersManagementPage })));
+const CreateCustomerPage = lazy(() => import('@/components/customers/CreateCustomerPage').then((m) => ({ default: m.CreateCustomerPage })));
+const DiscountsManagementPage = lazy(() => import('@/components/discounts/DiscountsManagementPage').then((m) => ({ default: m.DiscountsManagementPage })));
+const CreateDiscountPage = lazy(() => import('@/components/discounts/CreateDiscountPage').then((m) => ({ default: m.CreateDiscountPage })));
+const TeamManagementPage = lazy(() => import('@/components/team/TeamManagementPage').then((m) => ({ default: m.TeamManagementPage })));
+const TeamMemberPage = lazy(() => import('@/components/team/TeamMemberPage').then((m) => ({ default: m.TeamMemberPage })));
+const PaymentAppsPage = lazy(() => import('@/components/payments/PaymentAppsPage').then((m) => ({ default: m.PaymentAppsPage })));
+const ShippingAppsPage = lazy(() => import('@/components/payments/PaymentAppsPage').then((m) => ({ default: m.ShippingAppsPage })));
+const PaymentAppSettingsPage = lazy(() => import('@/components/payments/PaymentAppSettingsPage').then((m) => ({ default: m.PaymentAppSettingsPage })));
+const ShippingAppSettingsPage = lazy(() => import('@/components/shipping/ShippingAppSettingsPage').then((m) => ({ default: m.ShippingAppSettingsPage })));
+const AbandonedCartsPage = lazy(() => import('@/components/abandoned-carts/AbandonedCartsPage').then((m) => ({ default: m.AbandonedCartsPage })));
+const ReturnsManagementPage = lazy(() => import('@/components/returns/ReturnsManagementPage').then((m) => ({ default: m.ReturnsManagementPage })));
+const DamagedManagementPage = lazy(() => import('@/components/damaged/DamagedManagementPage').then((m) => ({ default: m.DamagedManagementPage })));
+const CreateDamagedPage = lazy(() => import('@/components/damaged/CreateDamagedPage').then((m) => ({ default: m.CreateDamagedPage })));
+const CollectionsManagementPage = lazy(() => import('@/components/collections/CollectionsManagementPage').then((m) => ({ default: m.CollectionsManagementPage })));
+const SettingsPage = lazy(() => import('@/components/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+import type { HomeSubTab } from '@/components/dashboard/HomePage';
+const HomePage = lazy(() => import('@/components/dashboard/HomePage').then((m) => ({ default: m.HomePage })));
 import { BUILT_PAGES, type PageMeta } from '@/lib/page-metadata';
 import type { useActivePage } from '@/hooks/use-active-page';
 import { NotBuiltPage } from './NotBuiltPage';
@@ -42,11 +46,66 @@ import { NotBuiltPage } from './NotBuiltPage';
 type ActivePage = ReturnType<typeof useActivePage>;
 
 /**
+ * Each page is its own file the browser loads when it opens (F07: the dashboard was one 1.5 MB file).
+ * Once the first page is on screen, the rest load in the background, so moving between pages stays
+ * instant; until a page arrives, its place keeps the dots at a steady height.
+ */
+let preloaded = false;
+export function preloadPages() {
+  if (preloaded) return;
+  preloaded = true;
+  const load = () => {
+    void import('@/components/orders/OrdersManagementPage');
+    void import('@/components/orders/CreateOrderPage');
+    void import('@/components/orders/OrderDetailsPage');
+    void import('@/components/products/ProductDetailsPage');
+    void import('@/components/customers/CustomerDetailsPage');
+    void import('@/components/products/ProductsManagementPage');
+    void import('@/components/products/CreateProductPage');
+    void import('@/components/categories/CategoriesManagementPage');
+    void import('@/components/categories/CreateCategoryPage');
+    void import('@/components/customers/CustomersManagementPage');
+    void import('@/components/customers/CreateCustomerPage');
+    void import('@/components/discounts/DiscountsManagementPage');
+    void import('@/components/discounts/CreateDiscountPage');
+    void import('@/components/team/TeamManagementPage');
+    void import('@/components/team/TeamMemberPage');
+    void import('@/components/payments/PaymentAppsPage');
+    void import('@/components/payments/PaymentAppSettingsPage');
+    void import('@/components/shipping/ShippingAppSettingsPage');
+    void import('@/components/abandoned-carts/AbandonedCartsPage');
+    void import('@/components/returns/ReturnsManagementPage');
+    void import('@/components/damaged/DamagedManagementPage');
+    void import('@/components/damaged/CreateDamagedPage');
+    void import('@/components/collections/CollectionsManagementPage');
+    void import('@/components/settings/SettingsPage');
+    void import('@/components/dashboard/HomePage');
+  };
+  const idle = (window as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+  if (idle) idle(load);
+  else window.setTimeout(load, 1500);
+}
+
+const PageLoading = () => (
+  <div className="flex h-[30rem] items-center justify-center">
+    <DotsSpinner className="text-[#0F9D58]" />
+  </div>
+);
+
+/**
  * Renders the screen of the current page id. Edit pages are keyed by the record id
  * so switching records remounts the form with fresh data.
  * To add a page: add its PAGE_METADATA entry, its id to BUILT_PAGES, and a line here.
  */
-export function PageContent({
+export function PageContent(props: Parameters<typeof PageSwitch>[0]) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <PageSwitch {...props} />
+    </Suspense>
+  );
+}
+
+function PageSwitch({
   route,
   meta,
   onNavigate,
