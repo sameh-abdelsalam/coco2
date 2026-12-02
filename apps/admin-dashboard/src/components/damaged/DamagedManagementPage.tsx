@@ -32,6 +32,7 @@ import { useServerPage, type ServerList } from '@/hooks/use-server-page';
 import { reportFailure } from '@/lib/api/records';
 import { formatMoney as money } from '@/lib/money';
 import { notify } from '@/lib/notify';
+import { errorMessage } from '@/lib/api/client';
 
 const PAGE_SIZE = TABLE_PAGE_SIZE;
 const statusOf = (id: DamageStatus) => DAMAGE_STATUSES.find((s) => s.id === id)!;
@@ -106,6 +107,12 @@ export const DamagedManagementPage: React.FC = () => {
     { header: 'التاريخ', value: (d) => d.date },
   ];
   const stamp = () => todayISO();
+  // A delete says it is done only after the server deleted (the dialog's own message came first).
+  const removeRecords = (ids: string[], done: string) =>
+    void deleteDamaged(ids).then((error) => {
+      if (error) return reportFailure(error);
+      notify.success(done);
+    });
   const selectionActions: TableAction[] = [
     { id: 'export', label: 'تصدير المحدد', icon: Download, variant: 'primary', onRun: () => exportToCsv(selection.selectedRows, csv, `damaged-selected-${stamp()}`) },
     { id: 'delete', label: 'حذف', icon: Trash2, variant: 'destructive', onRun: () => setConfirmBulkDelete(true) },
@@ -117,10 +124,16 @@ export const DamagedManagementPage: React.FC = () => {
       icon: Download,
       onRun: async () => {
         const all: DamagedItem[] = [];
-        for (let page = 1; ; page++) {
-          const res = await fetchDamagedPage(damagedListQuery(filters, page, 200));
-          all.push(...res.data);
-          if (all.length >= res.total || res.data.length === 0) break;
+        try {
+          for (let page = 1; ; page++) {
+            const res = await fetchDamagedPage(damagedListQuery(filters, page, 200));
+            all.push(...res.data);
+            if (all.length >= res.total || res.data.length === 0) break;
+          }
+        } catch (e) {
+          // A failed page never exports a partial file as if it were all the results.
+          notify.error('تعذّر تصدير التوالف', { description: errorMessage(e) });
+          return;
         }
         exportToCsv(all, csv, `damaged-filtered-${stamp()}`);
       },
@@ -271,9 +284,10 @@ export const DamagedManagementPage: React.FC = () => {
         title={`حذف ${selection.count} تالف`}
         description={<>سيتم حذف {selection.count} سجل تالف نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} سجل`}
+        doneMessage={false}
         onConfirm={() => {
           const ids = selection.selectedIds;
-          void deleteDamaged([...ids]).then(reportFailure);
+          removeRecords([...ids], `تم حذف ${ids.size} سجل`);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -285,9 +299,10 @@ export const DamagedManagementPage: React.FC = () => {
         title={`حذف تالف ${deleting?.productName ?? ''}`}
         description={<>سيتم حذف هذا السجل نهائياً. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف السجل"
+        doneMessage={false}
         onConfirm={() => {
           if (!deleting) return;
-          void deleteDamaged([deleting.id]).then(reportFailure);
+          removeRecords([deleting.id], 'تم حذف السجل');
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}

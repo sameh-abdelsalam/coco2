@@ -28,6 +28,8 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
     existing?.startsAt || existing?.endsAt ? { from: fromIso(existing.startsAt ?? existing.endsAt), to: fromIso(existing.endsAt ?? existing.startsAt) } : undefined,
   );
   const [errors, setErrors] = useState<FieldErrors>({});
+  // A second tap while the first save is on its way would add the code twice.
+  const [saving, setSaving] = useState(false);
 
   if (editId && !existing) {
     return (
@@ -59,7 +61,9 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
       startsAt: toIso(period?.from),
       endsAt: toIso(period?.to ?? period?.from),
     };
+    setSaving(true);
     const error = await saveDiscount(existing?.id, data);
+    setSaving(false);
     if (error) return void notify.error('تعذّر حفظ كود الخصم', { description: error });
     notify.success(existing ? 'تم حفظ كود الخصم' : 'تمت إضافة كود الخصم', { description: data.code });
     navigate('/discounts');
@@ -158,7 +162,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
         </Field>
       </Step>
 
-      <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ الكود'} onSave={handleSave} onCancel={() => navigate('/discounts')} />
+      <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ الكود'} saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/discounts')} />
     </div>
   );
 };

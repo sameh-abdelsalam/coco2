@@ -19,6 +19,7 @@ import { FiltersCard, StatusTabs, TablePagination } from '@/components/common/Mo
 import { useCollection } from '@/lib/collection';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { reportFailure } from '@/lib/api/records';
+import { notify } from '@/lib/notify';
 import { DISCOUNT_STATES, discountStateOf, deleteDiscounts, discountsStore, setDiscountsActive, type Discount, type DiscountState, type DiscountType } from '@/lib/discounts-store';
 import { DISCOUNT_CSV_COLUMNS, PAGE_SIZE, getDiscountId, matchesDiscount, typeLabel } from './discounts-list-config';
 import { DiscountRow } from './DiscountRow';
@@ -32,7 +33,11 @@ export const DiscountsManagementPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<'all' | DiscountType>('all');
   const [activeTab, setActiveTab] = useState<'all' | DiscountState>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  // The page number belongs to one set of filters: changing a filter goes back to page 1.
+  const filterKey = `${activeTab}|${typeFilter}|${searchQuery}`;
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const currentPage = pageState.key === filterKey ? pageState.page : 1;
+  const setCurrentPage = (page: number) => setPageState({ key: filterKey, page });
   const { copy: copyToClipboard, isCopied } = useCopyToClipboard();
 
   const [deleting, setDeleting] = useState<Discount | null>(null);
@@ -64,7 +69,17 @@ export const DiscountsManagementPage: React.FC = () => {
   const csvColumns = DISCOUNT_CSV_COLUMNS;
   const stamp = () => todayISO();
 
-  const setActiveFor = (ids: Set<string>, active: boolean) => void setDiscountsActive([...ids], active).then(reportFailure);
+  const setActiveFor = (ids: Set<string>, active: boolean) =>
+    setDiscountsActive([...ids], active).then((error) => {
+      if (error) return reportFailure(error);
+      notify.success(active ? `تم تفعيل ${ids.size} كود` : `تم إيقاف ${ids.size} كود`);
+    });
+  // A delete says it is done only after the server deleted (the dialog's own message came first).
+  const removeCodes = (ids: string[], done: string) =>
+    void deleteDiscounts(ids).then((error) => {
+      if (error) return reportFailure(error);
+      notify.success(done);
+    });
 
   const selectionActions: TableAction[] = [
     {
@@ -194,8 +209,9 @@ export const DiscountsManagementPage: React.FC = () => {
         title={`حذف ${selection.count} كود خصم`}
         description={<>سيتم حذف {selection.count} كود خصم نهائياً، ولن يتمكن العملاء من استخدامها. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel={`حذف ${selection.count} كود`}
+        doneMessage={false}
         onConfirm={() => {
-          void deleteDiscounts([...selection.selectedIds]).then(reportFailure);
+          removeCodes([...selection.selectedIds], `تم حذف ${selection.count} كود`);
           selection.clear();
           setConfirmBulkDelete(false);
         }}
@@ -208,9 +224,10 @@ export const DiscountsManagementPage: React.FC = () => {
         title={`حذف الكود ${deleting?.code ?? ''}`}
         description={<>سيتم حذف كود الخصم {deleting?.code} نهائياً، ولن يتمكن العملاء من استخدامه. لا يمكن التراجع عن هذا الإجراء.</>}
         confirmLabel="حذف الكود"
+        doneMessage={false}
         onConfirm={() => {
           if (!deleting) return;
-          void deleteDiscounts([deleting.id]).then(reportFailure);
+          removeCodes([deleting.id], 'تم حذف الكود');
           if (selection.isSelected(deleting.id)) selection.toggle(deleting.id);
           setDeleting(null);
         }}

@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { discountValueLabel, setDiscountsActive, type Discount } from '@/lib/discounts-store';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
+import { formatMoney } from '@/lib/money';
 import { periodLabel, stateOf, typeLabel } from './discounts-list-config';
 
 type Props = {
@@ -121,7 +122,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               { label: 'مرات الاستخدام', value: String(d.used) },
               { label: 'أقصى عدد استخدامات', value: d.maxUses !== undefined ? String(d.maxUses) : 'بلا حد' },
               { label: 'المتبقي', value: d.maxUses !== undefined ? String(Math.max(d.maxUses - d.used, 0)) : 'بلا حد' },
-              { label: 'أقل قيمة للمنتجات', value: d.minSubtotal !== undefined ? `${d.minSubtotal.toLocaleString('en-US')} ج.م` : 'بلا حد أدنى' },
+              { label: 'أقل قيمة للمنتجات', value: d.minSubtotal !== undefined ? formatMoney(d.minSubtotal) : 'بلا حد أدنى' },
               { label: 'المدة', value: periodLabel(d) },
             ]}
           />
