@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListChecks, Megaphone, MessageSquareCheck, Palette, PlugZap, ShieldCheck, Store, type LucideIcon } from 'lucide-react';
+import { ListChecks, Megaphone, MessageSquareCheck, Palette, PlugZap, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
 import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
@@ -11,6 +11,7 @@ import { ConfirmationSettings } from '@/components/settings/ConfirmationSettings
 import { StoreSettings } from '@/components/settings/StoreSettings';
 import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
 import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
+import { ProfileSettings } from '@/components/settings/ProfileSettings';
 import { AiToolsCard } from '@/components/settings/AiToolsCard';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
@@ -35,6 +36,7 @@ export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; 
   { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي وحظر العملاء', icon: ListChecks },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
   { id: 'store-connection', label: 'ربط المتجر', hint: 'مفاتيح ربط أي متجر بالمنصة وعناوينه', icon: PlugZap },
+  { id: 'profile', label: 'البيانات الشخصية', hint: 'بيانات الحساب المسجل به الدخول', icon: UserRound },
 ];
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
@@ -106,7 +108,8 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
     noteTimer.current = window.setTimeout(() => setNote(''), 2500);
   };
 
-  // The API lets only the owner save settings; a team member opening the link sees why.
+  // The API lets only the owner save settings; a team member sees only their own account data.
+  if (!isOwner && tab === 'profile') return <ProfileSettings />;
   if (!isOwner)
     return (
       <SettingsCard title="الإعدادات">
@@ -161,8 +164,9 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         {/* Saves itself through its own routes; the page's save button does not apply. */}
         {active.id === 'manager-approval' && <ManagerApprovalSettings />}
         {active.id === 'store-connection' && <StoreConnectionSettings />}
+        {active.id === 'profile' && <ProfileSettings />}
 
-        {active.id !== 'style' && active.id !== 'manager-approval' && active.id !== 'store-connection' && (
+        {!['style', 'manager-approval', 'store-connection', 'profile'].includes(active.id) && (
           <FormActions
             saveLabel="حفظ الإعدادات"
             onSave={() => void save()}

@@ -457,6 +457,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 | Details tables (2026-11-29) | `DetailsTable` in `src/components/data-table/details-table.tsx`: outer border, light green header row, a line between every column and row. `AccordionFields` is one `DetailsTable`; product, variant, return and cart items, money movements, carrier account movements, remittance fees and the order page customer use it |
 | Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`) |
 | Design tokens (colors, radius, motion, font `--app-font` = Thmanyah Sans) | `src/index.css` |
+| Settings: البيانات الشخصية (2026-12-03) | Tab `profile` in `components/settings/ProfileSettings.tsx`, shows name, email, role, account number, store name and link, account creation date (`GET /auth/profile`, `internal/auth/profile.go`); only the email (with the current password) and the password (current password, or a code emailed through نسيت كلمة المرور) change there (`AccountChangeCards.tsx`, `POST /auth/email/change` and `/auth/password/change` in `internal/auth/account_change.go`). A team member opening `/settings/profile` sees it too; the other tabs stay for the owner. Last sign-in is not recorded yet |
 
 ## 4. Backend (`services/api`)
 

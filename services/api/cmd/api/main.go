@@ -256,6 +256,9 @@ func main() {
 			// A koko Pay phone signs requests with its device key instead of the 24-hour token.
 			r.Use(auth.RequireAuthWith(cfg.AppSecret, payDevices))
 			r.Get("/auth/me", authHandler.Me)
+			r.Get("/auth/profile", authHandler.GetProfile)
+			r.Post("/auth/password/change", authHandler.ChangePassword)
+			r.Post("/auth/email/change", authHandler.ChangeEmail)
 			r.Post("/auth/refresh", authHandler.Refresh)
 			// The dashboard reads this stream with fetch (EventSource cannot send the Authorization header).
 			r.Get("/events", func(w http.ResponseWriter, r *http.Request) { hub.ServeSSE(auth.TenantID(r).String(), w, r) })
