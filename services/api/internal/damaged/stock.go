@@ -32,7 +32,18 @@ func syncStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, old, saved Item, r
 	oldHeld, savedHeld := stockHeld(old), stockHeld(saved)
 	ref := catalog.StockRef{Reason: catalog.ReasonEdit, Reference: reference}
 	take := func(name, variant string, n int) error {
-		return catalog.HoldInTx(ctx, tx, tid, []catalog.StockItem{{Name: name, Variant: variant, Quantity: n}}, ref)
+		items := []catalog.StockItem{{Name: name, Variant: variant, Quantity: n}}
+		// A hold never goes below zero, but the record would later give back its full quantity
+		// (repaired, edited, deleted), so a damage larger than the stock would create pieces that
+		// never existed: it is refused instead.
+		short, err := catalog.ShortagesInTx(ctx, tx, tid, items)
+		if err != nil {
+			return err
+		}
+		if len(short) > 0 {
+			return &ValidationError{Fields: FieldErrors{"quantity": "الكمية التالفة أكبر من المتاح في المخزون: " + short[0]}}
+		}
+		return catalog.HoldInTx(ctx, tx, tid, items, ref)
 	}
 	give := func(name, variant string, n int) error {
 		return catalog.ReleaseInTx(ctx, tx, tid, []catalog.StockItem{{Name: name, Variant: variant, Quantity: n}}, ref)
