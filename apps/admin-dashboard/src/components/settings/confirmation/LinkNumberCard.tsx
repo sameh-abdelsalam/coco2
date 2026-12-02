@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, CheckCircle2, Lightbulb, ShieldCheck, Unlink, XCircle } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
+import { formatMoney } from '@/lib/money';
 import { whatsappLink } from '@/lib/phone';
 import type { useWhatsApp } from '@/lib/api/whatsapp-api';
 import type { StoreSettings } from '@/lib/settings-store';
@@ -114,9 +115,9 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
           <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
             <span className="font-bold font-mono text-[#333333]">{o.orderNumber}</span>
             <span className="text-[#333333]">{o.customerName}</span>
-            <span className="text-[#555555]">{o.total.toLocaleString('en-US')} ج.م</span>
+            <span className="text-[#555555]">{formatMoney(o.total)}</span>
             <a
-              href={whatsappLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${o.total} ج.م. هل تؤكد الطلب؟`)}
+              href={whatsappLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${formatMoney(o.total)}. هل تؤكد الطلب؟`)}
               target="_blank"
               rel="noreferrer"
               className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#0F9D58]/30 bg-[#EAF7F0] text-[#0B5E3B] font-bold hover:bg-[#D9F2E4]"

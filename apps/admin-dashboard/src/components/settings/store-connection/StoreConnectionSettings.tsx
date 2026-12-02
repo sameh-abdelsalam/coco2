@@ -85,7 +85,7 @@ export function StoreConnectionSettings() {
 
       <SecretKeysCard keys={conn.secretKeys} onChange={reload} />
 
-      <OriginsCard saved={conn.origins} onSaved={(origins) => setConn({ ...conn, origins })} />
+      <OriginsCard saved={conn.origins} onSaved={(origins) => setConn((cur) => (cur ? { ...cur, origins } : cur))} />
 
       <WebhooksCard />
 
@@ -100,7 +100,7 @@ export function StoreConnectionSettings() {
           setRotating(false);
           void rotatePublicKey()
             .then(({ publicKey }) => {
-              setConn({ ...conn, publicKey });
+              setConn((cur) => (cur ? { ...cur, publicKey } : cur));
               notify.success('تم تغيير المفتاح العام', { description: 'ضع المفتاح الجديد في المتجر.' });
             })
             .catch((e) => notify.error('تعذّر تغيير المفتاح', { description: errorMessage(e) }));

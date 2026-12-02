@@ -3,6 +3,7 @@ import { cn } from 'cn';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import type { StoreSettings } from '@/lib/settings-store';
 import { inputCls } from '@/components/common/form';
+import { latinDigits } from '@/lib/csv';
 import { SettingsCard } from '../SettingsCard';
 
 type Confirmation = StoreSettings['confirmation'];
@@ -22,7 +23,7 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
         <label key={k} className="flex flex-col gap-1.5">
           <span className="text-xs font-bold text-[#555555]">{label}</span>
           <div className="relative">
-            <input value={String(c[k] ?? 6)} onChange={(e) => set({ [k]: Number(e.target.value.replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
+            <input value={String(c[k] ?? 6)} onChange={(e) => set({ [k]: Number(latinDigits(e.target.value).replace(/\D/g, '')) || 0 })} inputMode="numeric" className={cn(inputCls, 'pl-14')} />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ساعة</span>
           </div>
           <span className="text-[11px] text-[#737373]">{hint}</span>
@@ -39,7 +40,7 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
           <input
             value={c.trustedRate === undefined ? '' : String(c.trustedRate)}
             onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, '');
+              const v = latinDigits(e.target.value).replace(/\D/g, '');
               set({ trustedRate: v === '' ? undefined : Math.min(Number(v), 100) });
             }}
             inputMode="numeric"

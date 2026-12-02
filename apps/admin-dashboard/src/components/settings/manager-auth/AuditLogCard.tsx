@@ -1,5 +1,5 @@
 import { TABLE_CARD, TABLE_PAGE_SIZE } from '@/components/data-table';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { RefreshCw } from 'lucide-react';
 import { SettingsCard } from '@/components/settings/SettingsCard';
@@ -24,16 +24,21 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
   const [page, setPage] = useState(() => lastAudit?.page ?? 1);
   const [data, setData] = useState<AuditPage | null>(lastAudit);
   const [loading, setLoading] = useState(false);
+  // Only the newest read may show: an older page that answers late must not replace it.
+  const seq = useRef(0);
 
   const load = useCallback(async (p: number) => {
+    const mine = ++seq.current;
     setLoading(true);
     try {
-      lastAudit = await loadAudit(p, PAGE_SIZE);
-      setData(lastAudit);
+      const res = await loadAudit(p, PAGE_SIZE);
+      if (mine !== seq.current) return;
+      lastAudit = res;
+      setData(res);
     } catch (e) {
-      notify.error('تعذّر تحميل سجل الموافقات', { description: errorMessage(e) });
+      if (mine === seq.current) notify.error('تعذّر تحميل سجل الموافقات', { description: errorMessage(e) });
     } finally {
-      setLoading(false);
+      if (mine === seq.current) setLoading(false);
     }
   }, []);
 
