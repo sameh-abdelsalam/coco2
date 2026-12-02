@@ -22,7 +22,9 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
   const [catalog, setCatalog] = useState<PermissionCatalog | null>(() => lastSeen<PermissionCatalog>('permissions') ?? null);
   const [member, setMember] = useState<TeamMember | null | undefined>(() => (editId ? lastSeen<{ members: TeamMember[] }>('team')?.members.find((x) => x.id === editId) : null));
   const [form, setForm] = useState(() =>
-    member ? { name: member.name, email: member.email, password: '', active: member.active, permissions: member.permissions } : { name: '', email: '', password: '', active: true, permissions: [] as string[] },
+    member
+      ? { name: member.name, email: member.email, password: '', active: member.active, permissions: member.permissions }
+      : { name: '', email: '', password: '', active: true, permissions: [] as string[] },
   );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
