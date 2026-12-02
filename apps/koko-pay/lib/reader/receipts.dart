@@ -32,7 +32,15 @@ class Receipt {
     this.orderId,
     this.phone = '',
     this.number = '',
+    this.transferId = '',
+    this.orderNumber = '',
   });
+
+  /// The transfer's id on the API, kept to ask later what became of it (matched on the dashboard).
+  final String transferId;
+
+  /// The order it paid (its number), once matched.
+  final String orderNumber;
 
   /// The transfer's number in the unified numbering (TR-1001), given by the API once sent.
   final String number;
@@ -49,7 +57,7 @@ class Receipt {
 
   String get key => '$channel|$reference';
 
-  Receipt copyWith({ReceiptState? state, String? orderId, String? number}) => Receipt(
+  Receipt copyWith({ReceiptState? state, String? orderId, String? number, String? transferId, String? orderNumber}) => Receipt(
         sender: sender,
         channel: channel,
         amount: amount,
@@ -59,6 +67,8 @@ class Receipt {
         orderId: orderId ?? this.orderId,
         phone: phone,
         number: number ?? this.number,
+        transferId: transferId ?? this.transferId,
+        orderNumber: orderNumber ?? this.orderNumber,
       );
 
   Map<String, Object?> toJson() => {
@@ -71,6 +81,8 @@ class Receipt {
         'orderId': orderId,
         'phone': phone,
         'number': number,
+        'transferId': transferId,
+        'orderNumber': orderNumber,
       };
 
   factory Receipt.fromJson(Map m) => Receipt(
@@ -83,6 +95,8 @@ class Receipt {
         orderId: m['orderId'] as String?,
         phone: '${m['phone'] ?? ''}',
         number: '${m['number'] ?? ''}',
+        transferId: '${m['transferId'] ?? ''}',
+        orderNumber: '${m['orderNumber'] ?? ''}',
       );
 }
 

@@ -17,7 +17,7 @@ class KokoContacts {
   final String website;
 }
 
-const kokoContacts = KokoContacts(whatsapp: '201035036657', facebook: 'https://www.facebook.com/KokoOrders', website: 'https://cocoorders.com');
+const kokoContacts = KokoContacts(whatsapp: '201035036657', facebook: 'https://www.facebook.com/CocoOrders', website: 'https://cocoorders.com');
 
 class ContactLinks extends StatelessWidget {
   const ContactLinks({super.key});

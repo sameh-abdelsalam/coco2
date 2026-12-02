@@ -25,7 +25,7 @@ migration `0046` moved the saved store links.
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching), `koko-done`
 (WhatsApp sessions), PostgreSQL 18 (migrations up to `0048_paged_lists`), Redis 8, Postfix with DKIM
 for the sign-up code email. Product images are stored in Cloudflare R2. The koko Pay Android app
-(`apps/koko-pay`) talks to the same API.
+(`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays
 manual); the database is backed up daily and copied encrypted to the owner's Google Drive, a restore
