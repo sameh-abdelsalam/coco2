@@ -135,7 +135,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 			o.Pricing = &p
 		}
 
-		rc, err := s.ruleContext(ctx, tx, tid)
+		rc, err := s.ruleContext(ctx, tx, tid, []string{o.ID})
 		if err != nil {
 			return err
 		}
@@ -166,7 +166,9 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 	return v, err
 }
 
-// Delete removes an order; pieces it holds go back to the stock. The caller checks the owner's PIN.
+// Delete removes an order; everything it opened closes with it, like cancel: pieces it holds go
+// back to the stock, the pending collection line is dropped and the customer's open-order count
+// closes. The caller has passed the manager approval gate.
 func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		o, err := loadOrder(ctx, tx, tid, id, true)
@@ -175,6 +177,17 @@ func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 		}
 		if o.StockHeld {
 			if err := catalog.ReleaseInTx(ctx, tx, tid, stockItems(o.Items), catalog.StockRef{Reference: o.OrderNumber + " (حذف الطلب)"}); err != nil {
+				return err
+			}
+		}
+		if err := dropPendingCollection(ctx, tx, tid, o.ID); err != nil {
+			return err
+		}
+		// Only an order still open counts in the customer's open orders: delivery, refusal and
+		// cancellation already took theirs off, and taking it off again would close another one.
+		switch o.DeliveryStatus {
+		case "new", "confirmed", "processing", "shipped":
+			if err := closeCustomerOrder(ctx, tx, tid, o.CustomerPhone); err != nil {
 				return err
 			}
 		}

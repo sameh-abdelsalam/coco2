@@ -146,10 +146,11 @@ func replaceItems(ctx context.Context, tx pgx.Tx, tid uuid.UUID, caseID string, 
 	return nil
 }
 
-// OpenCaseMoney reads the cases the orders' refund rules need (set with orders.Store.SetReturnCases).
-func OpenCaseMoney(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]orders.ReturnCaseMoney, error) {
+// OpenCaseMoney reads the listed orders' open cases the orders' refund rules need (set with
+// orders.Store.SetReturnCases; only these orders', never the whole store's, audit A24).
+func OpenCaseMoney(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderIDs []string) ([]orders.ReturnCaseMoney, error) {
 	rows, err := tx.Query(ctx, `SELECT order_id::text, money_status, paid_by_customer_piasters, customer_share_piasters,
-		surcharge_piasters FROM return_cases WHERE tenant_id = $1 AND order_id IS NOT NULL AND money_status = 'refund_pending'`, tid)
+		surcharge_piasters FROM return_cases WHERE tenant_id = $1 AND order_id = ANY(koko_uuids($2)) AND money_status = 'refund_pending'`, tid, orderIDs)
 	if err != nil {
 		return nil, err
 	}

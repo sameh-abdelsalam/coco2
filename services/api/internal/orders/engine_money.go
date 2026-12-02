@@ -38,16 +38,14 @@ func stepConfirmTransfer(s *step, in ActionInput) error {
 	}
 	// The same transaction number must never confirm two orders (audit A19): check every order of
 	// the store and the transfers koko Pay read.
-	if s.tx != nil {
-		var used bool
-		if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM order_money_ledger WHERE tenant_id = $1 AND kind = 'transfer' AND reference = $2 AND order_id <> $3::uuid)
-			OR EXISTS(SELECT 1 FROM incoming_transfers WHERE tenant_id = $1 AND reference = $2 AND order_id IS NOT NULL AND order_id <> $3::uuid)`,
-			s.tid, ref, o.ID).Scan(&used); err != nil {
-			return err
-		}
-		if used {
-			return refuse("رقم العملية هذا مسجّل على طلب آخر.")
-		}
+	var used bool
+	if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM order_money_ledger WHERE tenant_id = $1 AND kind = 'transfer' AND reference = $2 AND order_id <> $3::uuid)
+		OR EXISTS(SELECT 1 FROM incoming_transfers WHERE tenant_id = $1 AND reference = $2 AND order_id IS NOT NULL AND order_id <> $3::uuid)`,
+		s.tid, ref, o.ID).Scan(&used); err != nil {
+		return err
+	}
+	if used {
+		return refuse("رقم العملية هذا مسجّل على طلب آخر.")
 	}
 	channel := ""
 	if o.Transfer != nil {

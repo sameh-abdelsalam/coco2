@@ -129,7 +129,7 @@ read each file once, deeply, and keep what was learned:
 - [x] A03 `internal/platform`, `internal/settings`, `internal/storekeys`, `internal/team`, `internal/uploads` (~2.5k)
 
 ### Batch 02: API orders (branch quality/02-api-orders)
-- [ ] B01 `internal/orders`: engine, actions, money, confirmation files (first half by name, ~3.5k)
+- [x] B01 `internal/orders`: engine, actions, money, confirmation files (first half by name, ~3.5k)
 - [ ] B02 `internal/orders`: the rest (handlers, create, list, settings, prepay, tests) (~3.4k)
 
 ### Batch 03: API commerce (branch quality/03-api-commerce)
@@ -268,6 +268,56 @@ read each file once, deeply, and keep what was learned:
 - A03, left for the owner (audit A54): replaced or deleted product images stay in R2 forever; a
   sweep would be a new worker job plus a storage listing the `objectstore` package does not have,
   so it is the owner's call, like the log retention question (A55).
+- B01, `internal/orders/transfers.go` (`matchTransfers`, audit A23's residue): a receipt that never
+  matches (a wrong amount, an unrelated message) stays unused for ever, and every sweep reloaded
+  and locked every open-transfer order of the store for it, twice over with each new receipt.
+  Fixed at the root by turning the match around: the receipts are locked once and drive the pass,
+  each receipt queries only its own few candidate orders (reference, sender phone, customer phone)
+  and each candidate is re-checked under the order's lock (state, wallet, exact missing amount),
+  with the receipt claimed once by a guarded UPDATE. Proved by `transfers_pg_test.go`
+  (`TestPhoneMatchesWithoutReference`, `TestReferenceMatchNeedsTheSameWallet`).
+- B01, `internal/orders/transfers.go` (`matchReceipt.candidates`, audit A25): matching by
+  transaction number ignored the wallet, so a receipt read from another wallet with the same
+  number and amount confirmed the order. The reference match now requires the order's wallet (a
+  row without a channel, from before the field existed, still matches), and the existing
+  late-match test was aligned to one wallet (its purpose, live review H-4, is unchanged).
+- B01, `internal/orders/confirmation.go` (`CustomerReply`): the reply was applied without
+  re-checking the order under the row lock, so a reply racing a manual confirm confirmed the
+  order a second time and held its stock twice (`stepConfirm` holds unconditionally). Fixed by
+  requiring the state the search found (`new`, waiting for a reply) after the lock. Proved by
+  `TestLateReplyAfterManualConfirmDoesNothing`, which holds the row, lets the reply block on the
+  lock, confirms by hand and releases.
+- B01, `internal/orders/confirmation.go`, `transfers.go` (timers): a transfer or confirmation
+  cleared between the candidates query and the row lock (switch to cash, reopen) dereferenced nil
+  and panicked the sweep transaction. Every timer now re-checks under the lock and skips.
+- B01, `internal/orders/store.go` (`CreateInTx`, audit A19's gap): only `stepConfirmTransfer`
+  checked a transaction number against the store, so the create page (and a store checkout) could
+  confirm a second order with a number that had already confirmed one. The check now runs in
+  `CreateInTx` before the order number is taken. Proved by
+  `TestCreateRefusesUsedTransferReference`; `engine_money.go`'s dead `s.tx != nil` guard around the
+  same check (the step always has a transaction) was removed.
+- B01, `internal/orders/edit.go` (`Delete`): deleting a shipped order left its pending collection
+  line (the carrier kept "money to collect" for an order that no longer exists) and the customer's
+  open-order count for ever. Delete now closes what the order opened, like cancel. Proved by
+  `TestDeleteClosesWhatTheOrderOpened`.
+- B01, `internal/orders/store.go` + `external.go` + `internal/returns/pgstore.go` (`OpenCaseMoney`,
+  audit A24's residue): every step, list and detail read ALL the store's refund-pending return
+  cases to judge one order or one page. The reader now takes the orders listed (two lines in
+  `returns/pgstore.go`: `order_id = ANY(koko_uuids($2))`), and every caller passes exactly what it
+  is judging (a step one id, the list the page's ids, a new order none).
+- B01, `internal/orders/store.go` (`ViewInTx`, audit A29): the customer's tracking page read
+  through the locked `GetInTx`, so a customer refreshing blocked the merchant's steps on that
+  order. Reads that never write now use `ViewInTx` (no lock); `storefront/tracking.go`'s two call
+  sites switched. `GetInTx` keeps its lock for returns' check-then-write callers.
+- B01, `internal/orders/engine.go` (`step.today`): the records a step dates (the collected cash
+  line, damaged pieces) used the UTC day while `NewStore` promises Cairo days, so between midnight
+  and 2 am Cairo they landed on the previous day in the collections and damaged pages. `today` is
+  now the store's Cairo day (`step.loc`).
+- B01, `internal/orders` (audit A21's residue): the comments still named the owner's PIN
+  (`engine.go` Actor/log/RunAction, `edit.go` Delete) and the finished phases ("phase O5 ...
+  until then shipments cost nothing", "phase O6 ... until then there are none", in `effects.go`,
+  `store.go`, `external.go`) while the carrier billing and return cases are plugged in
+  (`cmd/api/main.go`). All corrected to the truth.
 
 ## Progress log
 
@@ -303,3 +353,27 @@ read each file once, deeply, and keep what was learned:
   before a store is known), upload type/size/path safety and secret masking re-checked.
   `PROJECT_MAP.md` rows rewritten. Checks: `go build`, `go vet`, `gofmt -l` empty, the unit
   packages' tests and the whole API suite pass, 40 packages ok (DB tests skip locally, run on CI).
+- 2026-12-02: B01 done (worker, OpenCode): all 25 non-test files of the first half of
+  `internal/orders` (activity, bulk, confirmation, derived, edit, effects, engine, engine_carrier,
+  engine_delivery, engine_money, exchange, external, flags, ledger, live, messages, paylinks,
+  pg_order, pricer, rules, status, store, sweep, transfers, types) read line by line (B02 files
+  handler/create/list/settings/prepay read for context only; callers checked: `cmd/api` wiring,
+  `cmd/worker` sweep, whatsapp worker's reply and MarkSent chain, returns' Register/Settle paths,
+  storefront tracking). The audit's earlier fixes verified in place (A16 uuid lookups via
+  migration 0042, A17 approval wording, A19 in stepConfirmTransfer, A20 due-only candidates, A22
+  advisory lock + first-error isolation, A47 reply time from delivery, A43 Cairo discount day).
+  Fixed at the root, each proved by a pg test on CI: the receipt-side transfer match (A23's
+  residue: one unmatched receipt reloaded and locked every open-transfer order every tick), the
+  wallet agreement on reference matches (A25), the customer-reply lock guard (a reply racing a
+  manual confirm held the stock twice), nil guards in the timers (a cleared transfer or
+  confirmation panicked the sweep), the create-page reference uniqueness gap (A19), delete
+  closing the collection line and the customer's open-order count, the refund rules reading only
+  the listed orders' return cases (A24's residue, two lines in `returns/pgstore.go`), the
+  unlocked tracking read (A29, `ViewInTx`, two call sites in `storefront/tracking.go`), the Cairo
+  day for a step's dated records, the stale PIN and phase-O5/O6 comments (A21's residue), the
+  dead `s.tx != nil` guard. `docs/04` lines for the create check, delete, matching wallets, the
+  per-method transfer timer and the reply re-check corrected to the code; `PROJECT_MAP.md`'s
+  orders row rewritten with the sweep/match index traps for D06/P01. Checks: `go build`,
+  `go vet`, `gofmt -l .` empty inside `services/api`, the whole API suite passes, 40 packages ok
+  (DB tests skip locally, run on CI).
+- 2026-12-02: B01 manager review (full diff) corrected two worker changes before commit: (1) transfers.go: the new SQL phone match read stored phones with digits() only, so an order phone or sender number typed with Arabic digits or a +20 prefix would no longer match a receipt (the old Go LocalPhone handled both); fixed with plainDigits() (translate Arabic digits) and both 01... and 20... forms, with unit tests. (2) edit.go Delete: closed the customer's open-order count for every order, but delivery, refusal and cancellation already close it, so deleting a finished order closed another open order; now only for new, confirmed, processing, shipped. Lesson: the worker's pg tests cannot run locally; read every SQL change.

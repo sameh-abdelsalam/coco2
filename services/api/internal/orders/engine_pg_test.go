@@ -219,5 +219,58 @@ func TestBulkSkipsWithReasons(t *testing.T) {
 	}
 }
 
+// A transaction number that already confirmed another order never confirms a second one from the
+// create page too (audit A19: the check lived only in the manual confirm step).
+func TestCreateRefusesUsedTransferReference(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	req := CreateRequest{
+		CustomerName: "هالة", CustomerPhone: "01512345678", CustomerGovernorate: "الإسكندرية", CustomerAddress: "سموحة",
+		Items: []OrderItem{{Name: "ساعة", Quantity: 1, UnitPrice: 50000}}, Total: 50000, Carrier: "bosta", PaymentPlan: "wallet",
+	}
+	req.Transfer = &TransferInput{Channel: "instapay", Arrived: true, Reference: "IP-100"}
+	if _, err := s.Create(context.Background(), tid, req, "المالك"); err != nil {
+		t.Fatal(err)
+	}
+	req.CustomerPhone = "01512345679"
+	_, err := s.Create(context.Background(), tid, req, "المالك")
+	var ve *ValidationError
+	if !errors.As(err, &ve) || ve.Fields["reference"] == "" {
+		t.Fatalf("want the used-reference refusal, got %v", err)
+	}
+}
+
+// Deleting a shipped order closes what it opened, like cancel: the pending collection line goes,
+// the customer's open-order count closes and the held pieces go back.
+func TestDeleteClosesWhatTheOrderOpened(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "حقيبة", 5)
+	o := newCodOrder(t, s, tid, "حقيبة", 1)
+	run(t, s, tid, o.ID, "confirm", ActionInput{})
+	run(t, s, tid, o.ID, "process", ActionInput{})
+	run(t, s, tid, o.ID, "ship", ActionInput{Carrier: "bosta", CarrierLabel: "بوسطة"})
+	ctx := context.Background()
+	if err := s.Delete(ctx, tid, o.ID); err != nil {
+		t.Fatal(err)
+	}
+	var lines, open int
+	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM collections WHERE order_id::text = $1`, o.ID).Scan(&lines); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `SELECT open_orders FROM customers WHERE tenant_id = $1
+			AND regexp_replace(phone, '[^0-9]', '', 'g') = $2`, tid, "01012345678").Scan(&open)
+	})
+	if lines != 0 || open != 0 {
+		t.Fatalf("delete left work open: collections %d open orders %d", lines, open)
+	}
+	if stockOf(t, s, tid, "حقيبة") != 5 {
+		t.Fatalf("held pieces must go back: %d", stockOf(t, s, tid, "حقيبة"))
+	}
+}
+
 // moneyOf turns piasters written in tests into the money type.
 func moneyOf(p int64) money.Piasters { return money.Piasters(p) }

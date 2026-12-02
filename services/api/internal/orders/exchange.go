@@ -80,7 +80,8 @@ func (s *Store) CreateExchangeOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	}
 	now := s.now()
 	o.Date = now.In(s.loc).Format("2006/01/02 15:04")
-	rc, err := s.ruleContext(ctx, tx, tid)
+	// The replacement has no id yet, so no return case can be open for it (audit A24).
+	rc, err := s.ruleContext(ctx, tx, tid, nil)
 	if err != nil {
 		return FullOrder{}, err
 	}

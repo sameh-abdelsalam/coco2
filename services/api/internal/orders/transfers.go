@@ -140,78 +140,164 @@ func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orde
 }
 
 // matchTransfers matches waiting orders with unused phone messages, always on the exact amount
-// still missing, in two ways: the transaction number the customer wrote, or (owner, 2026-11-26)
-// the number the money came from being the customer's own mobile on the order. Anything else never
-// matches by itself.
+// still missing, in two ways: the transaction number the customer wrote (on the wallet the order
+// asked for, audit A25), or (owner, 2026-11-26) the number the money came from being the
+// customer's own mobile on the order. Anything else never matches by itself.
+// The receipts drive the pass (audit A23: every waiting and failed order used to be loaded and
+// locked again for each message, for ever); each receipt is locked first, so two callers can
+// never spend it twice.
 func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
-	// Nothing to match without an unused receipt: every waiting and failed order used to be loaded
-	// and locked on every sweep, for ever (audit A23).
-	var unused bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM incoming_transfers WHERE tenant_id = $1 AND order_id IS NULL)`, tid).Scan(&unused); err != nil || !unused {
-		return err
-	}
-	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1
-		AND transfer->>'state' IN ('awaiting', 'checking', 'failed') AND delivery_status <> 'cancelled_before_ship'
-		ORDER BY created_at`, tid)
+	rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, COALESCE(sender_phone, '')
+		FROM incoming_transfers WHERE tenant_id = $1 AND order_id IS NULL ORDER BY received_at FOR UPDATE`, tid)
 	if err != nil {
 		return err
 	}
-	for _, id := range ids {
-		st, err := s.beginStep(ctx, tx, tid, id, Actor{Name: "auto"})
-		if err != nil {
+	var receipts []matchReceipt
+	for rows.Next() {
+		var r matchReceipt
+		if err := rows.Scan(&r.id, &r.channel, &r.amount, &r.reference, &r.sender); err != nil {
+			rows.Close()
 			return err
 		}
-		t := *st.order.Transfer
-		missing := MoneySummary(st.order).PrepaidMissing
-		if missing <= 0 {
-			continue
-		}
-		var msgID, channel, reference string
-		var amount money.Piasters
-		how := ""
-		// A failed transfer keeps the number the customer wrote, so money arriving late still matches.
-		if (t.State == "checking" || t.State == "failed") && t.Reference != "" {
-			err = tx.QueryRow(ctx, `SELECT id::text, channel, amount_piasters, reference FROM incoming_transfers WHERE tenant_id = $1
-				AND order_id IS NULL AND reference = $2 AND amount_piasters = $3 ORDER BY received_at LIMIT 1 FOR UPDATE`,
-				tid, t.Reference, missing).Scan(&msgID, &channel, &amount, &reference)
-			how = "رقم العملية"
-		} else {
-			err = pgx.ErrNoRows
-		}
-		// Then the number the customer said the money came from (2026-12-02), then the order's own mobile.
-		for _, by := range []struct{ phone, how string }{
-			{LocalPhone(t.SenderPhone), "الرقم الذي حوّل منه العميل"},
-			{LocalPhone(st.order.CustomerPhone), "رقم العميل"},
-		} {
-			if !errors.Is(err, pgx.ErrNoRows) || by.phone == "" {
-				continue
+		receipts = append(receipts, r)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, r := range receipts {
+		matched := false
+		for _, c := range r.candidates(tid) {
+			ids, err := orderIDs(ctx, tx, c.query, c.args...)
+			if err != nil {
+				return err
 			}
-			err = tx.QueryRow(ctx, `SELECT id::text, channel, amount_piasters, reference FROM incoming_transfers WHERE tenant_id = $1
-				AND order_id IS NULL AND sender_phone = $2 AND amount_piasters = $3 ORDER BY received_at LIMIT 1 FOR UPDATE`,
-				tid, by.phone, missing).Scan(&msgID, &channel, &amount, &reference)
-			how = by.how
-		}
-		if errors.Is(err, pgx.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE incoming_transfers SET order_id = $3::uuid WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, msgID, id); err != nil {
-			return err
-		}
-		st.addMoney(MoneyEntry{Kind: "transfer", Amount: amount, Channel: channel, Reference: reference, By: "auto"})
-		t.State, t.Reference, t.FailReason = "matched", reference, ""
-		st.order.Transfer = &t
-		st.note("money", fmt.Sprintf("تأكد التحويل تلقائيًا بمطابقة %s: %s عبر %s، رقم العملية %s", how, amount.Format(), integrationName(st, channel), reference))
-		if err := startConfirmation(st); err != nil {
-			return err
-		}
-		if _, err := s.finishStep(st); err != nil {
-			return err
+			for _, id := range ids {
+				matched, err = s.applyMatch(ctx, tx, tid, id, r, c.kind)
+				if err != nil {
+					return err
+				}
+				if matched {
+					break
+				}
+			}
+			if matched {
+				break
+			}
 		}
 	}
 	return nil
+}
+
+// matchReceipt is one unused "money received" message the pass tries to spend.
+type matchReceipt struct {
+	id                string
+	channel           string
+	amount            money.Piasters
+	reference, sender string
+}
+
+// candidates are the order searches for one receipt, in the order the match tries them: the
+// transaction number, then the number the customer said they transferred from, then the order's
+// own mobile. A receipt that names no number or phone skips those searches.
+func (r matchReceipt) candidates(tid uuid.UUID) []matchCandidate {
+	openTransfer := `delivery_status <> 'cancelled_before_ship' AND transfer->>'state' IN ('awaiting', 'checking', 'failed')`
+	out := []matchCandidate{{
+		kind: matchByReference,
+		query: `SELECT id::text FROM orders WHERE tenant_id = $1
+			AND delivery_status <> 'cancelled_before_ship' AND transfer->>'state' IN ('checking', 'failed')
+			AND transfer->>'reference' = $2 AND (transfer->>'channel' = '' OR transfer->>'channel' = $3) ORDER BY created_at`,
+		args: []any{tid, r.reference, r.channel},
+	}}
+	if r.sender != "" {
+		// The order's numbers are stored as typed, so the search reads them the way LocalPhone does:
+		// Arabic digits and separators are dropped to plain digits, and a leading 20 (international
+		// form) matches the local 01... form of the receipt.
+		forms := []string{r.sender, "2" + r.sender}
+		out = append(out,
+			matchCandidate{kind: matchBySenderPhone, query: `SELECT id::text FROM orders WHERE tenant_id = $1 AND ` + openTransfer + `
+				AND ` + plainDigits(`transfer->>'senderPhone'`) + ` = ANY($2::text[]) ORDER BY created_at`, args: []any{tid, forms}},
+			matchCandidate{kind: matchByCustomerPhone, query: `SELECT id::text FROM orders WHERE tenant_id = $1 AND ` + openTransfer + `
+				AND ` + plainDigits("customer_phone") + ` = ANY($2::text[]) ORDER BY created_at`, args: []any{tid, forms}})
+	}
+	return out
+}
+
+// plainDigits is an SQL expression that turns a stored phone into plain ASCII digits, as
+// customers.NormalizePhone does in Go (Arabic-Indic digits converted, everything else dropped).
+func plainDigits(col string) string {
+	return fmt.Sprintf(`regexp_replace(translate(%s, '٠١٢٣٤٥٦٧٨٩', '0123456789'), '[^0-9]', '', 'g')`, col)
+}
+
+// matchKind says which way a receipt was matched, for the activity log.
+type matchKind int
+
+const (
+	matchByReference matchKind = iota
+	matchBySenderPhone
+	matchByCustomerPhone
+)
+
+func (k matchKind) how() string {
+	switch k {
+	case matchByReference:
+		return "رقم العملية"
+	case matchBySenderPhone:
+		return "الرقم الذي حوّل منه العميل"
+	default:
+		return "رقم العميل"
+	}
+}
+
+// matchCandidate is one order search of a receipt.
+type matchCandidate struct {
+	kind  matchKind
+	query string
+	args  []any
+}
+
+// applyMatch spends a receipt on an order it matches. The order is re-checked under its lock: the
+// state, the number, the wallet (audit A25) and the exact amount still missing; a candidate that
+// no longer fits is skipped, never forced.
+func (s *Store) applyMatch(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, r matchReceipt, kind matchKind) (bool, error) {
+	st, err := s.beginStep(ctx, tx, tid, orderID, Actor{Name: "auto"})
+	if err != nil {
+		return false, err
+	}
+	t := st.order.Transfer
+	if t == nil || st.order.DeliveryStatus == "cancelled_before_ship" {
+		return false, nil
+	}
+	switch kind {
+	case matchByReference:
+		if (t.State != "checking" && t.State != "failed") || t.Reference != r.reference ||
+			(t.Channel != "" && t.Channel != r.channel) {
+			return false, nil
+		}
+	default:
+		if t.State != "awaiting" && t.State != "checking" && t.State != "failed" {
+			return false, nil
+		}
+	}
+	if MoneySummary(st.order).PrepaidMissing != r.amount {
+		return false, nil
+	}
+	tag, err := tx.Exec(ctx, `UPDATE incoming_transfers SET order_id = $3::uuid
+		WHERE tenant_id = $1 AND id = koko_uuid($2) AND order_id IS NULL`, tid, r.id, orderID)
+	if err != nil {
+		return false, err
+	}
+	if tag.RowsAffected() == 0 {
+		return false, nil // another caller spent the receipt between our read and the claim
+	}
+	st.addMoney(MoneyEntry{Kind: "transfer", Amount: r.amount, Channel: r.channel, Reference: r.reference, By: "auto"})
+	t.State, t.Reference, t.FailReason = "matched", r.reference, ""
+	st.note("money", fmt.Sprintf("تأكد التحويل تلقائيًا بمطابقة %s: %s عبر %s، رقم العملية %s", kind.how(), r.amount.Format(), integrationName(st, r.channel), r.reference))
+	if err := startConfirmation(st); err != nil {
+		return false, err
+	}
+	_, err = s.finishStep(st)
+	return true, err
 }
 
 // expireTransfers fails transfers that passed their waiting time: still awaiting, or with a
@@ -231,6 +317,9 @@ func (s *Store) expireTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, n
 		}
 		if MoneySummary(st.order).PrepaidMissing <= 0 {
 			continue
+		}
+		if st.order.Transfer == nil || (st.order.Transfer.State != "awaiting" && st.order.Transfer.State != "checking") {
+			continue // the order stopped waiting between the search and the lock
 		}
 		t := *st.order.Transfer
 		minutes := t.TimeoutMinutes

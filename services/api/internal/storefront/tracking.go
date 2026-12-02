@@ -105,7 +105,7 @@ func (s *Service) orderByNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID, n
 	if err != nil {
 		return orders.OrderView{}, err
 	}
-	v, err := s.orders.GetInTx(ctx, tx, tid, id)
+	v, err := s.orders.ViewInTx(ctx, tx, tid, id)
 	if err != nil {
 		return orders.OrderView{}, err
 	}
@@ -149,7 +149,7 @@ func (s *Service) TrackPhone(ctx context.Context, tid uuid.UUID, phone string) (
 			return err
 		}
 		for _, id := range ids {
-			v, err := s.orders.GetInTx(ctx, tx, tid, id)
+			v, err := s.orders.ViewInTx(ctx, tx, tid, id)
 			if err != nil {
 				return err
 			}

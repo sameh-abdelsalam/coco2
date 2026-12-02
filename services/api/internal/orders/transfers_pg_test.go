@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -103,7 +104,7 @@ func TestCheckingTransferFailsAfterWaitingTime(t *testing.T) {
 	tid := newTenant(t, pool)
 	ctx := context.Background()
 	o := newWalletOrder(t, s, tid, 50000)
-	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "VF-777", ""); err != nil {
+	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "IP-777", ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -112,11 +113,11 @@ func TestCheckingTransferFailsAfterWaitingTime(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := s.Get(ctx, tid, o.ID)
-	if got.Transfer.State != "failed" || got.Transfer.FailReason != "لم يصل تحويل يطابق رقم العملية VF-777 خلال 10 دقيقة" {
+	if got.Transfer.State != "failed" || got.Transfer.FailReason != "لم يصل تحويل يطابق رقم العملية IP-777 خلال 10 دقيقة" {
 		t.Fatalf("after waiting time: %s %q", got.Transfer.State, got.Transfer.FailReason)
 	}
 
-	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "vodafone_cash", Amount: 50000, Reference: "VF-777"}); err != nil {
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 50000, Reference: "IP-777"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Sweep(ctx); err != nil {
@@ -126,4 +127,81 @@ func TestCheckingTransferFailsAfterWaitingTime(t *testing.T) {
 	if got.Transfer.State != "matched" {
 		t.Fatalf("late money must still match: %s", got.Transfer.State)
 	}
+}
+
+// The reference match agrees on the wallet too (audit A25): a receipt read from another wallet with
+// the same number and amount never confirms the order by itself.
+func TestReferenceMatchNeedsTheSameWallet(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o := newWalletOrder(t, s, tid, 50000) // instapay
+	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "IP-500", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "vodafone_cash", Amount: 50000, Reference: "IP-500"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Get(ctx, tid, o.ID); got.Transfer.State == "matched" {
+		t.Fatal("another wallet's receipt must not match by itself")
+	}
+
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 50000, Reference: "IP-500"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Get(ctx, tid, o.ID); got.Transfer.State != "matched" {
+		t.Fatalf("the order's own wallet matches: %s", got.Transfer.State)
+	}
+}
+
+// Money that arrives with no matching number still matches when it came from the customer's own
+// mobile (owner, 2026-11-26), and from the number the customer said they would transfer from.
+func TestPhoneMatchesWithoutReference(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o1 := newWalletOrder(t, s, tid, 50000) // customer 01098765432, awaiting, no number written
+	o2 := newWalletOrder(t, s, tid, 60000)
+	if _, err := s.SubmitTransferReference(ctx, tid, o2.ID, "IP-601", "01111111111"); err != nil {
+		t.Fatal(err)
+	}
+
+	// The customer's own mobile: the receipt names no reference the orders know.
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 50000, Reference: "SMS-7", SenderPhone: "201098765432"}); err != nil {
+		t.Fatal(err)
+	}
+	// The number the customer said they would transfer from.
+	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 60000, Reference: "SMS-8", SenderPhone: "201111111111"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	got, _ := s.Get(ctx, tid, o1.ID)
+	if got.Transfer.State != "matched" || !hasHistoryText(got, "بمطابقة رقم العميل") {
+		t.Fatalf("customer's own phone must match: %s", got.Transfer.State)
+	}
+	got, _ = s.Get(ctx, tid, o2.ID)
+	if got.Transfer.State != "matched" || !hasHistoryText(got, "بمطابقة الرقم الذي حوّل منه العميل") {
+		t.Fatalf("the number the customer named must match: %s", got.Transfer.State)
+	}
+}
+
+func hasHistoryText(o OrderView, part string) bool {
+	for _, ev := range o.History {
+		if strings.Contains(ev.Text, part) {
+			return true
+		}
+	}
+	return false
 }

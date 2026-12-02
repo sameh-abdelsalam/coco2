@@ -16,7 +16,8 @@ import (
 // writes the activity log and keeps the ledger, stock, collections and customer record in step,
 // all in one transaction.
 
-// Actor is who did a step, and who approved it with the owner's PIN (employees).
+// Actor is who did a step, and which manager approved it with an authenticator code (a team
+// member's protected step; empty when the owner or the system did it).
 type Actor struct {
 	Name       string
 	ApprovedBy string
@@ -69,6 +70,7 @@ type step struct {
 	tx       pgx.Tx
 	tid      uuid.UUID
 	now      time.Time
+	loc      *time.Location // the store's day boundaries (Cairo)
 	actor    Actor
 	rules    RuleContext
 	settings flowSettings
@@ -80,7 +82,9 @@ type step struct {
 	created  bool         // the order is new: the live event is order.created
 }
 
-func (s *step) today() string { return s.now.UTC().Format("2006-01-02") }
+// today is the store's day for the records a step dates (the collected cash, damaged pieces):
+// Cairo, like every day the dashboard shows, never the server's UTC day.
+func (s *step) today() string { return s.now.In(s.loc).Format("2006-01-02") }
 
 // addMoney appends a money line to the order and to what is saved.
 func (s *step) addMoney(e MoneyEntry) {
@@ -90,7 +94,7 @@ func (s *step) addMoney(e MoneyEntry) {
 }
 
 // log writes the step's line the way commit() does in engine.ts: the reason, the actor's name,
-// then an approval line when an employee used the owner's PIN.
+// then an approval line when a manager's authenticator code let a member do the step.
 func (s *step) log(kind, text string) {
 	if s.actor.Reason != "" {
 		text += " - السبب: " + s.actor.Reason
@@ -129,7 +133,7 @@ var steps = map[string]func(*step, ActionInput) error{
 const ErrReturnWindow = "يُسجَّل الرفض والمرتجع والاستبدال من نافذة المرتجع."
 
 // RunAction runs one step on an order and saves everything it changed. The caller has already
-// checked the owner's PIN when the step needs it.
+// passed the manager approval gate when the step needs it (handler.stepActor).
 func (s *Store) RunAction(ctx context.Context, tid uuid.UUID, id, action string, in ActionInput, actor Actor) (OrderView, error) {
 	if side, ok := sideSteps[action]; ok {
 		return s.runSide(ctx, tid, id, side.allowed, side.run, in, actor)
@@ -170,11 +174,11 @@ func (s *Store) beginStep(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id stri
 	if err != nil {
 		return nil, err
 	}
-	rc, err := s.ruleContextWith(ctx, tx, tid, fs)
+	rc, err := s.ruleContextWith(ctx, tx, tid, fs, []string{id})
 	if err != nil {
 		return nil, err
 	}
-	return &step{ctx: ctx, tx: tx, tid: tid, now: s.now(), actor: actor, rules: rc, settings: fs,
+	return &step{ctx: ctx, tx: tx, tid: tid, now: s.now(), loc: s.loc, actor: actor, rules: rc, settings: fs,
 		billing: s.billing, order: o, before: WithDerived(o)}, nil
 }
 
@@ -182,7 +186,7 @@ func (s *Store) beginStep(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id stri
 // when the money moved it (as changeOrder does), then returns the saved order.
 func (s *Store) finishStep(st *step) (OrderView, error) {
 	// A step may change what the rules read (a refund closes return cases), so read it again.
-	rc, err := s.ruleContextWith(st.ctx, st.tx, st.tid, st.settings)
+	rc, err := s.ruleContextWith(st.ctx, st.tx, st.tid, st.settings, []string{st.order.ID})
 	if err != nil {
 		return OrderView{}, err
 	}
