@@ -34,7 +34,8 @@ export const shippingAreas = (appId: string | undefined, governorate: string) =>
  */
 export function ratesFor(appId: string | undefined, governorate: string, area?: string): ShippingPrices | undefined {
   const rate = integrationsStore.getAll().find((a) => a.id === appId)?.settings.rates?.[governorate]
-  if (!rate) return undefined
+  // A governorate switched off has no prices, as on the server (`integrations.RatesFor`).
+  if (!rate?.ships) return undefined
   const a = area ? rate.areas.find((x) => x.name.trim() === area.trim()) : undefined
   const pick = (k: keyof ShippingPrices) => a?.[k] ?? rate[k]
   return { price: pick('price'), cost: pick('cost'), returnPrice: pick('returnPrice'), exchangePrice: pick('exchangePrice') }
@@ -50,7 +51,9 @@ export function carrierCharges(appId: string, governorate: string, area: string 
   const fees = app?.settings.fees
   const shipping = r?.cost ?? r?.price ?? 0
   const pickup = fees?.pickupMode === 'per_shipment' ? fees.pickupFee ?? 0 : 0
-  const collection = collect > 0 ? Math.round((collect * (fees?.collectionPercent ?? 0)) / 100 + (fees?.collectionFixed ?? 0)) : 0
+  // In piasters like the server (`integrations.Quote`): the percentage rounded to the piaster, then the fixed fee.
+  const percent = Math.round(Math.round(collect * 100) * ((fees?.collectionPercent ?? 0) / 100))
+  const collection = collect > 0 ? (percent + Math.round((fees?.collectionFixed ?? 0) * 100)) / 100 : 0
   return { shipping, pickup, collection, billing: app?.settings.billing?.mode ?? 'deduct' }
 }
 

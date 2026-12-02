@@ -40,7 +40,7 @@ function waybill(o: FullOrder, storeName: string, qr: string): string {
       ${tracking}
     </div>
     <ul class="items">${items}</ul>
-    <div class="due"><span>المطلوب تحصيله</span><span class="num amount">${esc(formatMoney(amountDue(o)))}</span></div>
+    <div class="due"><span>المطلوب تحصيله</span><span class="amount">${esc(formatMoney(amountDue(o)))}</span></div>
     ${o.notes ? `<div class="notes">ملاحظات: ${esc(o.notes)}</div>` : ''}
   </article>`;
 }
