@@ -4,6 +4,10 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { StoreLoader } from './components/StoreLoader.tsx';
 import './index.css';
+import { startTatweel } from './utils/tatweel.ts';
+
+// The fixed tatweel rule for headings and buttons (owner, 2026-12-02).
+startTatweel();
 
 // A photo that fails to load falls back to the empty-photo look in index.css.
 document.addEventListener('error', (e) => {

@@ -3,35 +3,59 @@
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
 @source inline("text-[#555555] text-amber-500 text-sky-600 text-[#0F9D58] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
 
-/* The one font of koko (owner, 2026-11-27): Vodafone for everything, Arabic, English and digits.
-   The Arabic file draws Arabic letters, the English file Latin letters and digits. One weight only,
-   and nothing is ever bold: weight is fixed at regular and the browser never fakes a bold. */
+/* The one font of koko (owner, 2026-12-02): Thmanyah Serif Text for everything, Arabic, English and
+   digits (each file covers all of them). Four weights and no others, so the browser never fakes one:
+   Light 300 muted text, Regular 400 text, Medium 500 buttons, labels, table heads and sub-headings,
+   Black 900 the page title (h1) only. Every other Tailwind weight maps to one of these four below. */
 @font-face {
-  font-family: 'Vodafone';
-  src: url('/fonts/vodafone/vodafone-regular-ar.woff') format('woff');
-  font-weight: 400;
+  font-family: 'Thmanyah Serif Text';
+  src: url('/fonts/thmanyah-serif-text-Light.woff2') format('woff2');
+  font-weight: 300;
   font-style: normal;
   font-display: block;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
 }
 @font-face {
-  font-family: 'Vodafone';
-  src: url('/fonts/vodafone/vodafone-regular-en.woff') format('woff');
+  font-family: 'Thmanyah Serif Text';
+  src: url('/fonts/thmanyah-serif-text-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: block;
-  unicode-range: U+0000-05FF, U+2000-206F, U+20A0-20CF, U+2100-214F;
+}
+@font-face {
+  font-family: 'Thmanyah Serif Text';
+  src: url('/fonts/thmanyah-serif-text-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Thmanyah Serif Text';
+  src: url('/fonts/thmanyah-serif-text-Black.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: block;
 }
 
 :root {
-  --app-font: "Vodafone", sans-serif;
+  --app-font: 'Thmanyah Serif Text', serif;
 }
 
 *, *::before, *::after {
   font-family: var(--app-font) !important;
-  font-weight: 400 !important;
   font-synthesis: none;
 }
+
+/* The weight system. Element defaults sit in the base layer so a utility class still wins. */
+@layer base {
+  body { font-weight: 400; }
+  h1 { font-weight: 900; }
+  h2, h3, h4, h5, h6, b, strong, th, button, [role="button"], label, legend { font-weight: 500; }
+  input, textarea, select { font-weight: 400; }
+}
+/* Tailwind weights outside the four map to them; the Black weight is the h1 only. */
+.font-thin, .font-extralight, .font-light, [class*="text-[#737373]"] { font-weight: 300; }
+.font-normal { font-weight: 400; }
+.font-medium, .font-semibold, .font-bold, .font-extrabold, .font-black { font-weight: 500; }
 
 /* -------------------------------------------------------------------------
    THEME PALETTE: HIGH-CONTRAST GLOBAL COLOR SYSTEM & DESIGN TOKENS

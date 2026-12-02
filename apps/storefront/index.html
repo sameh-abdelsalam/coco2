@@ -13,28 +13,39 @@
     <meta name="twitter:card" content="summary_large_image" />
 
 
-    <!-- Vodafone, koko's one font. %BASE_URL% is the path the store is served under (/store/ live),
-         so the files are found wherever the store runs. -->
-    <link rel="preload" href="%BASE_URL%fonts/vodafone-regular-en.woff" as="font" type="font/woff" crossorigin />
-    <link rel="preload" href="%BASE_URL%fonts/vodafone-regular-ar.woff" as="font" type="font/woff" crossorigin />
+    <!-- Thmanyah Serif Text, koko's one font (four weights: Light 300, Regular 400, Medium 500,
+         Black 900). %BASE_URL% is the path the store is served under (/store/ live), so the files
+         are found wherever the store runs. -->
+    <link rel="preload" href="%BASE_URL%fonts/thmanyah-serif-text-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="%BASE_URL%fonts/thmanyah-serif-text-Medium.woff2" as="font" type="font/woff2" crossorigin />
     <style>
-      /* English letters and digits 0-9 use Vodafone English */
       @font-face {
-        font-family: 'Vodafone';
-        src: url('%BASE_URL%fonts/vodafone-regular-en.woff') format('woff');
-        font-weight: 400;
+        font-family: 'Thmanyah Serif Text';
+        src: url('%BASE_URL%fonts/thmanyah-serif-text-Light.woff2') format('woff2');
+        font-weight: 300;
         font-style: normal;
         font-display: block;
-        unicode-range: U+0000-007F, U+0080-00FF, U+0100-017F, U+0030-0039, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2100-214F;
       }
-      /* Arabic characters use Vodafone Arabic */
       @font-face {
-        font-family: 'Vodafone';
-        src: url('%BASE_URL%fonts/vodafone-regular-ar.woff') format('woff');
+        font-family: 'Thmanyah Serif Text';
+        src: url('%BASE_URL%fonts/thmanyah-serif-text-Regular.woff2') format('woff2');
         font-weight: 400;
         font-style: normal;
         font-display: block;
-        unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFE;
+      }
+      @font-face {
+        font-family: 'Thmanyah Serif Text';
+        src: url('%BASE_URL%fonts/thmanyah-serif-text-Medium.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Thmanyah Serif Text';
+        src: url('%BASE_URL%fonts/thmanyah-serif-text-Black.woff2') format('woff2');
+        font-weight: 900;
+        font-style: normal;
+        font-display: block;
       }
     </style>
   </head>

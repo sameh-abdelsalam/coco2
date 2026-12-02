@@ -2,8 +2,8 @@
 # platform store with the intro page. Same steps as deploy/deploy-api.sh and
 # deploy/deploy-storefront.sh, which stay for deploying by hand.
 #
-# The licensed font files are not in git: the new dashboard and store take them from the release
-# that is live on the server. Koko Done (WhatsApp) is not deployed here; it keeps its own script so
+# The font files (Thmanyah Serif Text, licence confirmed by the owner on 2026-12-02) are in git, so
+# every build already has them; the live release only adds files an older release had. Koko Done (WhatsApp) is not deployed here; it keeps its own script so
 # linked numbers are never restarted by a routine release.
 #
 # Repository secrets (set by the owner, never committed):
@@ -94,9 +94,6 @@ jobs:
         working-directory: apps/landing-site
         run: |
           npm install --no-audit --no-fund
-          # Vite gives a public file its /store/_intro/ path only if the file exists. The licensed
-          # fonts are not in git, so empty stand-ins are built and the live fonts replace them below.
-          mkdir -p public/fonts && touch public/fonts/vodafone-regular-ar.woff public/fonts/vodafone-regular-en.woff
           npm run build
           mkdir -p "$RUNNER_TEMP/web/store/_intro"
           cp -r dist/. "$RUNNER_TEMP/web/store/_intro/"

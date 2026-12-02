@@ -9,8 +9,8 @@
 #                        from the address and gets the store's public key from GET /api/v1/stores/{slug}
 #   /api/, /pay/      -> the Go API, unchanged
 # The build comes from a clean copy of the commit (default HEAD), so uncommitted work is never
-# shipped; the previous upload is kept as web.old. The Vodafone font files (licence confirmed by the
-# owner on 2026-11-27) are in git since 2026-11-30; copying them from this checkout keeps older commits deployable; WITH_FONTS=0
+# shipped; the previous upload is kept as web.old. The Thmanyah Serif Text font files (licence confirmed by the
+# owner on 2026-12-02) are in git; copying them from this checkout keeps older commits deployable; WITH_FONTS=0
 # skips them.
 set -euo pipefail
 SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
@@ -24,7 +24,7 @@ trap 'git worktree remove --force "$SRC" >/dev/null 2>&1 || true' EXIT
 
 echo "Building the platform store ($SHA)"
 if [[ "${WITH_FONTS:-1}" == "1" ]]; then
-  ls apps/storefront/public/fonts/vodafone-regular-*.woff >/dev/null 2>&1 || { echo "Vodafone fonts missing in apps/storefront/public/fonts"; exit 1; }
+  ls apps/storefront/public/fonts/thmanyah-serif-text-*.woff2 >/dev/null 2>&1 || { echo "Thmanyah fonts missing in apps/storefront/public/fonts"; exit 1; }
   mkdir -p "$SRC/apps/storefront/public/fonts" && cp -r apps/storefront/public/fonts/. "$SRC/apps/storefront/public/fonts/"
   mkdir -p "$SRC/apps/landing-site/public/fonts" && cp -r apps/storefront/public/fonts/. "$SRC/apps/landing-site/public/fonts/"
 fi

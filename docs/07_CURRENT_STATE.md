@@ -69,7 +69,7 @@ the step and shows the server's answer (`lib/order-flow/steps.ts`).
 
 ### 3.0 Look (owner, 2026-11-27 and 2026-11-28; rules in `CLAUDE.md` sections 2 to 5)
 
-- One font, Vodafone, for Arabic, English and digits; nothing is bold; digits are always English
+- One font, Thmanyah Serif Text (Light 300, Regular 400, Medium 500, Black 900 for the page title only), for Arabic, English and digits; a fixed tatweel in long words of headings and buttons (`tatweel.ts`); digits are always English
   (`ar-EG-u-nu-latn` or `en-US` for every date and number). Other fonts (Thmanyah, Bricolage) are deleted.
 - Colors after several trials: white page and white sidebar, brand green `#0F9D58`, light green
   highlights, borders `#C8C8C8`, text `#333333`; success statuses their own green; needs-attention amber.
@@ -456,7 +456,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 | Tables (2026-11-29) | `TABLE_CARD` and `TABLE_PAGE_SIZE` in `src/components/data-table/table-card.ts`: a border on every side, at most 30 rows per page, as tall as its rows. `EmptyTableRow` (`data-table/empty-table-row.tsx`): "مطابقة للبحث أو الفلاتر" only with a filter applied, otherwise "مضافة بعد". No empty-then-full jump: the first orders page is read at sign-in and every orders query opens on its last answer (`cachedOrdersPage` in `lib/api/orders-api.ts`); the approvals log keeps its last page too. Floating bars use `rounded-bar` (15px) |
 | Details tables (2026-11-29) | `DetailsTable` in `src/components/data-table/details-table.tsx`: outer border, light green header row, a line between every column and row. `AccordionFields` is one `DetailsTable`; product, variant, return and cart items, money movements, carrier account movements, remittance fees and the order page customer use it |
 | Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`) |
-| Design tokens (colors, radius, motion, font `--app-font` = Vodafone) | `src/index.css` |
+| Design tokens (colors, radius, motion, font `--app-font` = Thmanyah Serif Text) | `src/index.css` |
 
 ## 4. Backend (`services/api`)
 
@@ -509,8 +509,8 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is
   koko's own fixed template in Liquid, made from this home, rendered by the themes core.
 - `apps/landing-site`: koko's intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only koko's content: features koko has today, three plans priced in ج.م (290, 590, 990 a month) with a 14-day refund guarantee and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp 01035036657, info@cocoorders.com, facebook.com/CocoOrders; all in `LINKS` of `src/content.ts`). The name is written «كوكو أوردرز» and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Vodafone only, never bold, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`, applied on the live server 2026-11-30); fonts come from the live store release. Run locally with the `landing-site` launch entry (port 3001).
-- Fonts: Vodafone everywhere (dashboard, store, intro page, sign-up email), licence confirmed by the
-  owner; the font files are in git since 2026-11-30 and the deploy scripts upload them.
+- Fonts (owner, 2026-12-02): Thmanyah Serif Text in the dashboard, store, intro page and print frame, four weights, licence confirmed by the
+  owner; the WOFF2 files are in git (`public/fonts/`) and ship with each build. The sign-up email and koko Pay still use Vodafone.
 
 ## 6. koko Pay (`apps/koko-pay`)
 
