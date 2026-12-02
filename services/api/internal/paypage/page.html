@@ -68,7 +68,9 @@ function render(d) {
 }
 
 function form() {
-  return '<div style="margin-top:14px"><div class="muted">بعد التحويل اكتب رقم العملية الموجود في رسالة التحويل:</div>' +
+  return '<div style="margin-top:14px"><div class="muted">الرقم الذي حوّلت منه (اختياري):</div>' +
+    '<input id="sender" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">' +
+    '<div class="muted" style="margin-top:8px">بعد التحويل اكتب رقم العملية الموجود في رسالة التحويل:</div>' +
     '<input id="ref" inputmode="numeric" autocomplete="off" placeholder="رقم العملية"><div class="err" id="err"></div>' +
     '<button id="send" style="width:100%">تأكيد التحويل</button></div>';
 }
@@ -78,10 +80,12 @@ function bind() {
   const send = document.getElementById('send');
   if (send) send.onclick = async () => {
     const ref = document.getElementById('ref').value.trim();
+    const senderEl = document.getElementById('sender');
+    const sender = senderEl ? senderEl.value.trim() : '';
     const err = document.getElementById('err');
     if (!ref) { err.textContent = 'اكتب رقم العملية.'; return; }
     send.disabled = true;
-    const r = await fetch(api + '/reference', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference: ref }) });
+    const r = await fetch(api + '/reference', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference: ref, senderPhone: sender }) });
     const d = await r.json().catch(() => ({}));
     send.disabled = false;
     if (!r.ok) { err.textContent = d.error || 'حدث خطأ، حاول مجددًا.'; return; }

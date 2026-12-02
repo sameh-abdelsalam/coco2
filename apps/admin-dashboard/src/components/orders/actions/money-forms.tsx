@@ -4,7 +4,8 @@ import { Chips, Field, FieldError, inputCls } from '@/components/common/form';
 import { formatMoney } from '@/lib/money';
 import { moneySummary } from '@/lib/order-flow/ledger';
 import { refundDue } from '@/lib/order-flow/rules';
-import { getIntegrationName, refundChannels } from '@/lib/order-flow/payment-options';
+import { getIntegrationName, refundChannels, activeWallets } from '@/lib/order-flow/payment-options';
+import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import * as engine from '@/lib/order-flow/steps';
 import { errorsOrNone, type ActionFormProps } from './action-form';
 
@@ -53,6 +54,57 @@ export function SwitchCodForm({ order, errors, runRef }: ActionFormProps) {
       <p className="text-[#555555]">
         يدفع العميل {formatMoney(order.total - m.transferred)} للمندوب عند الاستلام{m.transferred > 0 ? `، والمبلغ الذي حوّله (${formatMoney(m.transferred)}) يُحسب دفعًا جزئيًا` : ''}. استخدمه بعد أن تتفق مع العميل.
       </p>
+      <FieldError message={errors.form} />
+    </div>
+  );
+}
+
+export function RequestPrepayForm({ order, errors, runRef }: ActionFormProps) {
+  const wallets = activeWallets();
+  const [amount, setAmount] = useState('');
+  const [channel, setChannel] = useState(wallets[0]?.id ?? '');
+  const [arrived, setArrived] = useState(false);
+  const [reference, setReference] = useState('');
+  const [senderPhone, setSenderPhone] = useState('');
+  runRef.current = (actor) => {
+    const e: Record<string, string> = {};
+    const n = Number(amount);
+    if (!(n > 0) || n > order.total) e.amount = `اكتب مبلغًا من 1 إلى ${formatMoney(order.total)}.`;
+    if (!channel) e.channel = 'اختر طريقة التحويل.';
+    if (arrived && !reference.trim()) e.reference = 'اكتب رقم العملية.';
+    if (senderPhone.trim() && !isEgyptMobile(senderPhone)) e.senderPhone = PHONE_ERROR;
+    return errorsOrNone(e) ?? engine.requestPrepay(order.id, { amount: n, channel, arrived, reference: reference.trim() || undefined, senderPhone: senderPhone.trim() || undefined }, actor);
+  };
+  if (wallets.length === 0) {
+    return <p className="text-xs text-amber-700">ثبّت طريقة تحويل (فودافون كاش أو انستا باي) من إدارة الدفع أولًا لتسجيل عربون.</p>;
+  }
+  return (
+    <div className="space-y-3 text-xs">
+      <p className="text-[#555555]">
+        يتفق العميل على دفع جزء من المبلغ (عربون) أو الطلب كاملًا مقدمًا بالتحويل قبل الشحن، ويُحصَّل الباقي عند الاستلام. إجمالي الطلب {formatMoney(order.total)}.
+      </p>
+      <Field label="المبلغ المدفوع مقدمًا" hint="اكتب مبلغ العربون، أو إجمالي الطلب للدفع كاملًا مقدمًا." error={errors.amount}>
+        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={inputCls} autoFocus />
+      </Field>
+      <Chips label="طريقة التحويل" options={wallets.map((w) => ({ id: w.id, label: w.name }))} value={channel} onChange={setChannel} />
+      <FieldError message={errors.channel} />
+      <Chips
+        label="هل وصل التحويل؟"
+        options={[
+          { id: 'no', label: 'لم يصل بعد، يُرسل للعميل رابط الدفع' },
+          { id: 'yes', label: 'وصل، وسأكتب رقم العملية' },
+        ]}
+        value={arrived ? 'yes' : 'no'}
+        onChange={(v) => setArrived(v === 'yes')}
+      />
+      {arrived && (
+        <Field label="رقم العملية" error={errors.reference}>
+          <input value={reference} onChange={(e) => setReference(e.target.value)} dir="ltr" className={inputCls} />
+        </Field>
+      )}
+      <Field label="رقم العميل الذي حوّل منه (اختياري)" hint="يساعد في مطابقة التحويل تلقائيًا." error={errors.senderPhone}>
+        <input value={senderPhone} onChange={(e) => setSenderPhone(e.target.value)} dir="ltr" inputMode="tel" placeholder="مثال: 01012345678" className={inputCls} />
+      </Field>
       <FieldError message={errors.form} />
     </div>
   );

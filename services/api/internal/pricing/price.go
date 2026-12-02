@@ -5,74 +5,33 @@
 package pricing
 
 import (
-	"encoding/json"
-	"math"
 	"strings"
 
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/integrations"
+	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/money"
 )
 
 // CODMethod is the id of the cash-on-delivery payment app.
 const CODMethod = "cod"
 
-// DepositRule is the merchant's deposit setting (Settings > orders and payment).
-type DepositRule struct {
-	Enabled bool           `json:"enabled"`
-	Rule    string         `json:"rule"` // shipping | fixed | percent
-	Value   money.Piasters `json:"value,omitempty"`
-	Percent float64        `json:"percent,omitempty"`
-}
-
-// Suggested is the deposit for an order total and shipping price.
-func (d DepositRule) Suggested(total, shipping money.Piasters) money.Piasters {
-	var raw money.Piasters
-	switch d.Rule {
-	case "fixed":
-		raw = d.Value
-	case "percent":
-		raw = money.Piasters(math.Round(float64(total) * d.Percent / 100))
-	default:
-		raw = shipping
-	}
-	return min(max(raw, 0), total)
-}
-
-// DepositFromFlow reads the deposit rule from the store's saved order-flow settings (the deposit
-// is on unless the merchant turned it off; the value is in pounds, or a percent).
-func DepositFromFlow(raw json.RawMessage) DepositRule {
-	var f struct {
-		DepositEnabled *bool    `json:"depositEnabled"`
-		DepositRule    string   `json:"depositRule"`
-		DepositValue   *float64 `json:"depositValue"`
-	}
-	_ = json.Unmarshal(raw, &f)
-	d := DepositRule{Enabled: f.DepositEnabled == nil || *f.DepositEnabled, Rule: f.DepositRule}
-	if d.Rule == "" {
-		d.Rule = "shipping"
-	}
-	if f.DepositValue != nil {
-		if d.Rule == "percent" {
-			d.Percent = *f.DepositValue
-		} else {
-			d.Value = money.Piasters(math.Round(*f.DepositValue * 100))
-		}
-	}
-	return d
-}
-
 // Input is everything an order total depends on.
 type Input struct {
-	Products    money.Piasters            // the products' price, from the catalog
-	Carrier     *integrations.Integration // the shipping method (nil: none)
-	Payment     *integrations.Integration // nil or the cash-on-delivery app: pay on delivery
-	Plan        string                    // asked plan: cod | wallet | deposit
+	Products money.Piasters            // the products' price, from the catalog
+	Carrier  *integrations.Integration // the shipping method (nil: none)
+	Payment  *integrations.Integration // nil or the cash-on-delivery app: pay on delivery
+	// COD is the cash on delivery app: its fee is the one cash on delivery fee, and its maximum
+	// order value applies when nothing is transferred (2026-12-02).
+	COD         *integrations.Integration
+	Plan        string // asked plan: cod | wallet | deposit
 	Governorate string
 	Area        string
 	Discount    *discounts.Discount // the code typed, already found by its code
-	Deposit     DepositRule
 	Today       string
+	// StoreRules: a store checkout, where the transfer method's mode decides what is paid ahead
+	// (orders.PrepaySettings.StorePlan); the dashboard's merchant chooses freely.
+	StoreRules bool
 
 	// Dashboard only: the shipping price the merchant typed instead of the method's price, the
 	// deposit the merchant typed (0: the store's rule), and what the customer owes from earlier
@@ -105,7 +64,6 @@ type Totals struct {
 // fields.
 type Problems struct {
 	Coupon          string          // why the discount code does not apply ("" when it does)
-	DepositDisabled bool            // a deposit was asked but the store turned deposits off
 	OverLimit       *money.Piasters // the payment method's maximum order, when exceeded
 	NoShippingPrice bool            // the shipping method has no price for the governorate or area
 	DepositMissing  bool            // the deposit comes to nothing
@@ -114,7 +72,7 @@ type Problems struct {
 
 // Any reports whether there is a problem.
 func (p Problems) Any() bool {
-	return p.Coupon != "" || p.DepositDisabled || p.OverLimit != nil || p.NoShippingPrice || p.DepositMissing || p.DepositTooHigh
+	return p.Coupon != "" || p.OverLimit != nil || p.NoShippingPrice || p.DepositMissing || p.DepositTooHigh
 }
 
 // ShippingPrice is the governorate or area price the store set on its shipping method; ok is false
@@ -130,10 +88,11 @@ func ShippingPrice(carrier *integrations.Integration, governorate, area string) 
 	return *r.Price, true
 }
 
-// Price computes the totals: products, then a discount code on the products, a prepaid discount for
-// a full transfer, the shipping price of the governorate or area with free shipping and the cash on
-// delivery fee, the payment method's extra fee, the amount carried from earlier returns, and the
-// deposit.
+// Price computes the totals: products, then a discount code on the products, the shipping price of
+// the governorate or area with free shipping, then the plan (what is paid ahead: for a store
+// checkout the transfer method's own rules decide), a discount for a full transfer, the cash on
+// delivery fee when anything is paid on delivery (from the cash on delivery app only), the transfer
+// method's extra fee, the amount carried from earlier returns, and the deposit.
 func Price(in Input) (Totals, Problems) {
 	t := Totals{Products: in.Products, Carried: in.Carried}
 	var p Problems
@@ -144,16 +103,32 @@ func Price(in Input) (Totals, Problems) {
 			t.CodeDiscount = discounts.Amount(*in.Discount, t.Products)
 		}
 	}
+	if strings.TrimSpace(in.Governorate) != "" {
+		price, ok := ShippingPrice(in.Carrier, in.Governorate, in.Area)
+		t.Shipping = price
+		if in.Carrier != nil {
+			if q := integrations.ShippingQuote(*in.Carrier, in.Governorate, t.Products, in.Area); q.IsFree {
+				t.FreeShipping, t.Shipping = true, 0
+			}
+		}
+		switch {
+		case in.ShippingOverride != nil:
+			t.Shipping, t.FreeShipping = max(*in.ShippingOverride, 0), false
+		case !ok:
+			p.NoShippingPrice = true
+		}
+	}
+
 	isWallet := in.Payment != nil && in.Payment.ID != CODMethod
 	t.Plan = CODMethod
+	var rules orders.PrepaySettings
 	if isWallet {
+		rules = orders.PrepayOf(in.Payment.Settings.Prepay)
 		t.Plan = "wallet"
-		if in.Plan == "deposit" {
-			if in.Deposit.Enabled {
-				t.Plan = "deposit"
-			} else {
-				p.DepositDisabled = true
-			}
+		if in.StoreRules {
+			t.Plan = rules.StorePlan(in.Plan, max(t.Products-t.CodeDiscount, 0)+t.Shipping)
+		} else if in.Plan == "deposit" {
+			t.Plan = "deposit"
 		}
 		terms := integrations.PaymentTerms(*in.Payment, t.Products)
 		if terms.OverLimit && terms.Max != nil {
@@ -164,21 +139,11 @@ func Price(in Input) (Totals, Problems) {
 			t.PrepaidDiscount = terms.Discount
 		}
 	}
-	if strings.TrimSpace(in.Governorate) != "" {
-		price, ok := ShippingPrice(in.Carrier, in.Governorate, in.Area)
-		t.Shipping = price
-		if in.Carrier != nil {
-			q := integrations.ShippingQuote(*in.Carrier, in.Governorate, t.Products, t.Plan != "wallet", in.Area)
-			t.FreeShipping, t.CodFee = q.IsFree, q.CodFee
-			if q.IsFree {
-				t.Shipping = 0
-			}
-		}
-		switch {
-		case in.ShippingOverride != nil:
-			t.Shipping, t.FreeShipping = max(*in.ShippingOverride, 0), false
-		case !ok:
-			p.NoShippingPrice = true
+	// Something is paid on delivery (cash on delivery, or the rest after a deposit).
+	if t.Plan != "wallet" && in.COD != nil {
+		t.CodFee = max(in.COD.Settings.ExtraFee, 0)
+		if max := in.COD.Settings.MaxOrderValue; t.Plan == CODMethod && max != nil && *max > 0 && t.Products > *max {
+			p.OverLimit = max
 		}
 	}
 	t.Total = max(t.Products-t.CodeDiscount-t.PrepaidDiscount+t.Shipping+t.CodFee+t.ExtraFee, 0) + t.Carried
@@ -186,7 +151,7 @@ func Price(in Input) (Totals, Problems) {
 	case "wallet":
 		t.PayNow = t.Total
 	case "deposit":
-		t.PayNow = in.Deposit.Suggested(t.Total, t.Shipping)
+		t.PayNow = rules.Deposit(t.Total, t.Shipping)
 		if in.DepositOverride > 0 {
 			t.PayNow = in.DepositOverride
 		}

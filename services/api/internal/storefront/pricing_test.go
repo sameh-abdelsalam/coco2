@@ -6,16 +6,17 @@ import (
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/integrations"
+	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/money"
 )
 
 func p(v money.Piasters) *money.Piasters { return &v }
 
-func carrierWith(price money.Piasters, freeFrom, codFee *money.Piasters) *integrations.Integration {
+func carrierWith(price money.Piasters, freeFrom *money.Piasters) *integrations.Integration {
 	return &integrations.Integration{ID: "own", Kind: "shipping", Name: "مناديب المتجر", Installed: true, Enabled: true,
 		Settings: integrations.IntegrationSettings{
 			Rates:    map[string]integrations.GovernorateRate{"القاهرة": {Ships: true, ShippingPrices: integrations.ShippingPrices{Price: p(price)}}},
-			Policies: &integrations.ShippingPolicies{FreeShippingFrom: freeFrom, CodFee: codFee},
+			Policies: &integrations.ShippingPolicies{FreeShippingFrom: freeFrom},
 		}}
 }
 
@@ -25,9 +26,10 @@ func line(price money.Piasters, qty int) Line {
 
 // The same totals as the dashboard's create-order page for each way to pay.
 func TestPrice(t *testing.T) {
+	cod := &integrations.Integration{ID: CODMethod, Kind: "payment", Installed: true, Enabled: true, Settings: integrations.IntegrationSettings{ExtraFee: 1000}}
 	wallet := &integrations.Integration{ID: "vodafone-cash", Kind: "payment", Installed: true, Enabled: true,
 		Settings: integrations.IntegrationSettings{PrepaidDiscount: 10, ExtraFee: 500, Accounts: []string{"01012345678"}}}
-	base := PriceInput{Lines: []Line{line(50000, 2)}, Carrier: carrierWith(6000, nil, p(1000)), Governorate: "القاهرة", Deposit: DepositRule{Enabled: true, Rule: "shipping"}, Today: "2026-11-26"}
+	base := PriceInput{Lines: []Line{line(50000, 2)}, Carrier: carrierWith(6000, nil), Governorate: "القاهرة", COD: cod, Today: "2026-11-26"}
 
 	// Cash on delivery: products 1000 + shipping 60 + cash fee 10.
 	tot, errs := Price(base)
@@ -49,17 +51,20 @@ func TestPrice(t *testing.T) {
 	if len(errs) != 0 || tot.PrepaidDiscount != 0 || tot.PayNow != 6000 || tot.Total != 107500 || tot.PayOnDelivery != 101500 {
 		t.Fatalf("deposit: %+v %v", tot, errs)
 	}
-	in.Deposit.Enabled = false
-	if _, errs = Price(in); errs["plan"] == "" {
-		t.Fatal("deposit allowed while the merchant turned it off")
+	// The store follows the merchant: a method that asks the whole amount gives no deposit.
+	in.Payment = &integrations.Integration{ID: "vodafone-cash", Kind: "payment", Installed: true, Enabled: true,
+		Settings: integrations.IntegrationSettings{Accounts: []string{"01012345678"}, Prepay: &orders.PrepaySettings{Mode: "full"}}}
+	if tot, _ = Price(in); tot.Plan != "wallet" {
+		t.Fatalf("deposit given on a full-only method: %+v", tot)
 	}
 
 	// Free shipping from 800, and a 20% code on the products.
 	in = base
-	in.Carrier = carrierWith(6000, p(80000), nil)
+	in.Carrier = carrierWith(6000, p(80000))
 	in.Discount = &discounts.Discount{Code: "EID", Type: "percent", Value: 2000, Active: true} // 20%, in hundredths
 	tot, errs = Price(in)
-	if len(errs) != 0 || !tot.FreeShipping || tot.Shipping != 0 || tot.CodeDiscount != 20000 || tot.Total != 80000 {
+	// Cash on delivery, so the cash fee 10 stays: 1000 - 200 + 10.
+	if len(errs) != 0 || !tot.FreeShipping || tot.Shipping != 0 || tot.CodeDiscount != 20000 || tot.Total != 81000 {
 		t.Fatalf("free shipping and code: %+v %v", tot, errs)
 	}
 
@@ -74,7 +79,8 @@ func TestPrice(t *testing.T) {
 // Two companies with different governorates: the store lists both, each governorate priced by the
 // company that serves it, with that company's free shipping and COD fee in the cart.
 func TestShippingPerGovernorate(t *testing.T) {
-	cairo := *carrierWith(6000, nil, p(1000))
+	cod := &integrations.Integration{ID: CODMethod, Kind: "payment", Installed: true, Enabled: true, Settings: integrations.IntegrationSettings{ExtraFee: 1000}}
+	cairo := *carrierWith(6000, nil)
 	cairo.ID, cairo.Name, cairo.Number = "co_a", "سريع", "SH-101"
 	aswan := integrations.Integration{ID: "co_b", Number: "SH-102", Kind: "shipping", Name: "الجنوب", Installed: true, Enabled: true,
 		Settings: integrations.IntegrationSettings{
@@ -93,7 +99,7 @@ func TestShippingPerGovernorate(t *testing.T) {
 		}
 	}
 
-	in := PriceInput{Lines: []Line{line(30000, 2)}, Governorate: "أسوان", Deposit: DepositRule{}, Today: "2026-11-29"}
+	in := PriceInput{Lines: []Line{line(30000, 2)}, Governorate: "أسوان", COD: cod, Today: "2026-11-29"}
 	in.Carrier = storeCarrier(apps, in.Governorate)
 	tot, errs := Price(in)
 	if len(errs) > 0 || !tot.FreeShipping || tot.Shipping != 0 || in.Carrier.ID != "co_b" {

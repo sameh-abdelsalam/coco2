@@ -118,6 +118,16 @@ func TestCartToOrder(t *testing.T) {
 	if _, err := svc.TrackOrder(ctx, other.TenantID, res.OrderNumber, "01012345678"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("another store tracked the order: %v", err)
 	}
+	// By the number alone the phone is masked; by the phone the list shows it in full (2026-12-02).
+	if byNumber, err := svc.TrackOrder(ctx, tid, res.OrderNumber, ""); err != nil || byNumber.Phone != "010*****678" {
+		t.Fatalf("track by number: %q %v", byNumber.Phone, err)
+	}
+	if list, err := svc.TrackPhone(ctx, tid, "01012345678"); err != nil || len(list) != 1 || list[0].Phone != "01012345678" || list[0].OrderNumber != res.OrderNumber {
+		t.Fatalf("track by phone: %+v %v", list, err)
+	}
+	if _, err := svc.TrackPhone(ctx, tid, "01199999999"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a phone with no orders: %v", err)
+	}
 	var channel, carrier string
 	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT channel, carrier FROM orders WHERE tenant_id = $1 AND order_number = $2`, tid, res.OrderNumber).Scan(&channel, &carrier)

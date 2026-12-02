@@ -26,6 +26,7 @@ const FORMS: Partial<Record<OrderActionId, React.FC<ActionFormProps>>> = {
   confirm_transfer: M.ConfirmTransferForm,
   remind_transfer: M.RemindTransferForm,
   switch_cod: M.SwitchCodForm,
+  request_prepay: M.RequestPrepayForm,
   refund: M.RefundForm,
   compensation: M.CompensationForm,
 };

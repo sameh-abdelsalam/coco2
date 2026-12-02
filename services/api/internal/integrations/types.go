@@ -33,10 +33,11 @@ type GovernorateRate struct {
 
 type ShippingPolicies struct {
 	FreeShippingFrom *money.Piasters `json:"freeShippingFrom,omitempty"`
-	CodFee           *money.Piasters `json:"codFee,omitempty"`
-	Refusal          CostPolicy      `json:"refusal"`
-	Returns          CostPolicy      `json:"returns"`
-	Exchange         CostPolicy      `json:"exchange"`
+	// The cash on delivery fee lives on the cash on delivery payment app only (2026-12-02;
+	// migration 0050 moved the shipping policies' fee there).
+	Refusal  CostPolicy `json:"refusal"`
+	Returns  CostPolicy `json:"returns"`
+	Exchange CostPolicy `json:"exchange"`
 	// StoreFault: who pays a return or an exchange when the fault is the store's; nil = the store.
 	StoreFault *CostPolicy `json:"storeFault,omitempty"`
 }
@@ -88,6 +89,8 @@ type IntegrationSettings struct {
 	PickupAddress   string                     `json:"pickupAddress,omitempty"`
 	DeliveryDays    string                     `json:"deliveryDays,omitempty"`
 	CollectsCash    bool                       `json:"collectsCash,omitempty"`
+	// Prepay holds a transfer method's rules (what is paid ahead, deposit, waiting time, reminder).
+	Prepay *orders.PrepaySettings `json:"prepay,omitempty"`
 }
 
 type Integration struct {
@@ -165,13 +168,12 @@ func Quote(app Integration, governorate, area string, due money.Piasters) orders
 
 type ShippingQuoteResult struct {
 	Price   money.Piasters `json:"price"`
-	CodFee  money.Piasters `json:"codFee"`
 	IsFree  bool           `json:"isFree"`
 	FromApp bool           `json:"fromApp"`
 	AppName string         `json:"appName"`
 }
 
-func ShippingQuote(app Integration, governorate string, productsTotal money.Piasters, payOnDelivery bool, area string) ShippingQuoteResult {
+func ShippingQuote(app Integration, governorate string, productsTotal money.Piasters, area string) ShippingQuoteResult {
 	r, ok := RatesFor(app.Settings.Rates, governorate, area)
 	var base money.Piasters
 	fromApp := false
@@ -180,19 +182,12 @@ func ShippingQuote(app Integration, governorate string, productsTotal money.Pias
 		fromApp = true
 	}
 	var isFree bool
-	var codFee money.Piasters
-	if app.Settings.Policies != nil {
-		if app.Settings.Policies.FreeShippingFrom != nil && *app.Settings.Policies.FreeShippingFrom > 0 && productsTotal >= *app.Settings.Policies.FreeShippingFrom {
-			isFree = true
-			base = 0
-		}
-		if payOnDelivery && app.Settings.Policies.CodFee != nil {
-			codFee = *app.Settings.Policies.CodFee
-		}
+	if p := app.Settings.Policies; p != nil && p.FreeShippingFrom != nil && *p.FreeShippingFrom > 0 && productsTotal >= *p.FreeShippingFrom {
+		isFree = true
+		base = 0
 	}
 	return ShippingQuoteResult{
 		Price:   base,
-		CodFee:  codFee,
 		IsFree:  isFree,
 		FromApp: fromApp,
 		AppName: app.Name,

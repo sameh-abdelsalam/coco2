@@ -18,11 +18,7 @@ func newWalletOrder(t *testing.T, s *Store, tid uuid.UUID, total int64) OrderVie
 	}
 	req.Items[0].UnitPrice = moneyOf(total)
 	req.Total = moneyOf(total)
-	req.Transfer = &struct {
-		Channel   string `json:"channel"`
-		Arrived   bool   `json:"arrived"`
-		Reference string `json:"reference"`
-	}{Channel: "instapay"}
+	req.Transfer = &TransferInput{Channel: "instapay"}
 	v, err := s.Create(context.Background(), tid, req, "المالك")
 	if err != nil {
 		t.Fatal(err)
@@ -41,7 +37,7 @@ func TestTransferMatchesOnlyExactNumberAndAmount(t *testing.T) {
 	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 30000, Reference: "IP-90210"}); err != nil {
 		t.Fatal(err)
 	}
-	o, err := s.SubmitTransferReference(ctx, tid, o.ID, "IP-90210")
+	o, err := s.SubmitTransferReference(ctx, tid, o.ID, "IP-90210", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +49,7 @@ func TestTransferMatchesOnlyExactNumberAndAmount(t *testing.T) {
 	if _, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 38000, Reference: "IP-90211"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "IP-90211"); err != nil {
+	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "IP-90211", ""); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Sweep(ctx); err != nil {
@@ -107,7 +103,7 @@ func TestCheckingTransferFailsAfterWaitingTime(t *testing.T) {
 	tid := newTenant(t, pool)
 	ctx := context.Background()
 	o := newWalletOrder(t, s, tid, 50000)
-	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "VF-777"); err != nil {
+	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "VF-777", ""); err != nil {
 		t.Fatal(err)
 	}
 

@@ -38,6 +38,7 @@ var ActionDone = map[string]string{
 	"confirm_transfer":  "تم تأكيد التحويل",
 	"remind_transfer":   "أُرسل تذكير التحويل للعميل",
 	"switch_cod":        "أصبح الدفع عند الاستلام",
+	"request_prepay":    "سُجّل العربون",
 	"refund":            "تم رد المبلغ للعميل",
 	"compensation":      "تم تسجيل تعويض شركة الشحن",
 }
@@ -152,6 +153,12 @@ var ActionRules = []ActionRule{
 	{ID: "switch_cod", Label: "تحويله إلى دفع عند الاستلام", Group: "money", Tone: "normal",
 		When: func(o FullOrder, _ RuleContext) bool {
 			return MoneySummary(o).PrepaidMissing > 0 && o.Transfer != nil && !IsShipped(o) && o.DeliveryStatus != "cancelled_before_ship"
+		}},
+	// A cash on delivery order before shipping: the merchant records a deposit agreed with the
+	// customer (owner, 2026-12-02).
+	{ID: "request_prepay", Label: "تسجيل عربون", Group: "money", Tone: "normal",
+		When: func(o FullOrder, _ RuleContext) bool {
+			return PaymentPlanOf(o) == "cod" && o.Transfer == nil && !IsShipped(o) && o.DeliveryStatus != "cancelled_before_ship"
 		}},
 	{ID: "refund", Label: "رد المبلغ للعميل", Group: "money", Tone: "primary", NeedsPin: true,
 		When: func(o FullOrder, ctx RuleContext) bool { return RefundDue(o, ctx) > 0 }},

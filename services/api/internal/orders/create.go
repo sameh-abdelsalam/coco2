@@ -2,6 +2,7 @@ package orders
 
 import (
 	"strings"
+	"time"
 
 	"koko/services/api/internal/customers"
 	"koko/services/api/internal/platform/money"
@@ -55,11 +56,16 @@ type CreateRequest struct {
 	DepositAmount  money.Piasters `json:"depositAmount"`
 	// Transfer is set for wallet and deposit plans: the wallet used, and whether the money has
 	// already arrived (then Reference is the transaction number).
-	Transfer *struct {
-		Channel   string `json:"channel"`
-		Arrived   bool   `json:"arrived"`
-		Reference string `json:"reference"`
-	} `json:"transfer"`
+	Transfer *TransferInput `json:"transfer"`
+}
+
+// TransferInput is the transfer of a new order: the wallet used, whether the money already arrived
+// (then Reference is the transaction number), and the number it came from when known.
+type TransferInput struct {
+	Channel     string `json:"channel"`
+	Arrived     bool   `json:"arrived"`
+	Reference   string `json:"reference"`
+	SenderPhone string `json:"senderPhone"`
 }
 
 // FieldErrors maps a form field to its message, the same keys the create page uses.
@@ -129,7 +135,7 @@ func (r CreateRequest) Validate() FieldErrors {
 }
 
 // newOrder builds the order to save from a valid request (number, date and id come from the store).
-func (r CreateRequest) newOrder(codeDiscount money.Piasters, transferDeadline string) FullOrder {
+func (r CreateRequest) newOrder(codeDiscount money.Piasters, prepay PrepaySettings, now time.Time) FullOrder {
 	itemsCount := 0
 	names := make([]string, 0, len(r.Items))
 	for _, it := range r.Items {
@@ -194,8 +200,9 @@ func (r CreateRequest) newOrder(codeDiscount money.Piasters, transferDeadline st
 		if r.Transfer.Arrived {
 			state = "matched"
 		}
-		o.Transfer = &TransferCheck{State: state, Amount: required, Channel: r.Transfer.Channel, Deadline: transferDeadline,
-			Reference: strings.TrimSpace(r.Transfer.Reference)}
+		o.Transfer = startTransfer(prepay, now, r.Transfer.Channel, required)
+		o.Transfer.State, o.Transfer.Reference = state, strings.TrimSpace(r.Transfer.Reference)
+		o.Transfer.SenderPhone = strings.TrimSpace(r.Transfer.SenderPhone)
 		if r.Transfer.Arrived {
 			o.Ledger = []MoneyEntry{{Kind: "transfer", Amount: required, Channel: r.Transfer.Channel,
 				Reference: strings.TrimSpace(r.Transfer.Reference), By: "إدخال يدوي"}}

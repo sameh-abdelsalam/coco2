@@ -39,6 +39,13 @@ type TransferCheck struct {
 	Reference  string         `json:"reference,omitempty"`
 	FailReason string         `json:"failReason,omitempty"`
 	RemindedAt string         `json:"remindedAt,omitempty"`
+	// SenderPhone is the number the customer says the money came from (2026-12-02); used in matching.
+	SenderPhone string `json:"senderPhone,omitempty"`
+	// StartedAt, TimeoutMinutes and RemindAfter (minutes, 0: no reminder) are the method's rules when
+	// the transfer started (PrepaySettings), kept so a later settings change never moves it.
+	StartedAt      string `json:"startedAt,omitempty"`
+	TimeoutMinutes int    `json:"timeoutMinutes,omitempty"`
+	RemindAfter    int    `json:"remindAfter,omitempty"`
 }
 
 type ConfirmationCheck struct {

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"koko/services/api/internal/integrations"
+	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/money"
 	"koko/services/api/internal/pricing"
@@ -21,7 +22,6 @@ type Config struct {
 	Style    json.RawMessage `json:"style"`
 	Payments []PaymentMethod `json:"payments"`
 	Shipping ShippingInfo    `json:"shipping"`
-	Deposit  DepositRule     `json:"deposit"`
 	Currency string          `json:"currency"`
 	// Tracking: which pixels the store loads in the browser and which events it sends (no keys).
 	Tracking ads.PublicConfig `json:"tracking"`
@@ -54,6 +54,9 @@ type PaymentMethod struct {
 	PrepaidDiscount float64         `json:"prepaidDiscount,omitempty"`
 	ExtraFee        money.Piasters  `json:"extraFee,omitempty"`
 	MaxOrderValue   *money.Piasters `json:"maxOrderValue,omitempty"`
+	// Prepay is what a transfer method asks ahead (its mode, deposit rule and choice), so the store
+	// shows the merchant's options; the server decides again at checkout.
+	Prepay *orders.PrepaySettings `json:"prepay,omitempty"`
 }
 
 // ShippingInfo is the store's shipping method and where it ships.
@@ -71,7 +74,6 @@ type GovernorateQuote struct {
 	Price            money.Piasters  `json:"price"`
 	Method           string          `json:"method"`
 	FreeShippingFrom *money.Piasters `json:"freeShippingFrom,omitempty"`
-	CodFee           *money.Piasters `json:"codFee,omitempty"`
 	Areas            []AreaQuote     `json:"areas,omitempty"`
 }
 
@@ -96,9 +98,6 @@ type rawStore struct {
 	Address             string            `json:"address"`
 	Social              map[string]string `json:"social"`
 }
-
-// depositRule reads the deposit setting (dashboard defaults: on, the shipping price).
-func depositRule(raw json.RawMessage) DepositRule { return pricing.DepositFromFlow(raw) }
 
 // offered says whether the store may show a payment app to customers: installed and enabled, and,
 // for a transfer (anything but cash on delivery), with at least one wallet number or address the
@@ -129,6 +128,8 @@ func paymentMethods(apps []integrations.Integration) []PaymentMethod {
 		m := PaymentMethod{ID: a.ID, Name: a.Name, PayOnDelivery: a.ID == CODMethod, ExtraFee: a.Settings.ExtraFee, MaxOrderValue: a.Settings.MaxOrderValue}
 		if !m.PayOnDelivery {
 			m.PrepaidDiscount = a.Settings.PrepaidDiscount
+			p := orders.PrepayOf(a.Settings.Prepay)
+			m.Prepay = &p
 			for _, acc := range a.Settings.Accounts {
 				if t := strings.TrimSpace(acc); t != "" {
 					m.Accounts = append(m.Accounts, t)
@@ -173,7 +174,7 @@ func shippingInfo(apps []integrations.Integration) ShippingInfo {
 		methods[carrier.ID] = carrier
 		q := GovernorateQuote{Name: g.Name, Price: price, Method: carrier.Name}
 		if p := carrier.Settings.Policies; p != nil {
-			q.FreeShippingFrom, q.CodFee = p.FreeShippingFrom, p.CodFee
+			q.FreeShippingFrom = p.FreeShippingFrom
 		}
 		for _, a := range carrier.Settings.Rates[g.Name].Areas {
 			if name := strings.TrimSpace(a.Name); name != "" {
@@ -187,8 +188,15 @@ func shippingInfo(apps []integrations.Integration) ShippingInfo {
 		for _, c := range methods {
 			info.Method = c.Name
 			if p := c.Settings.Policies; p != nil {
-				info.FreeShippingFrom, info.CodFee = p.FreeShippingFrom, p.CodFee
+				info.FreeShippingFrom = p.FreeShippingFrom
 			}
+		}
+	}
+	// The one cash on delivery fee, from the cash on delivery app (2026-12-02).
+	for _, a := range apps {
+		if a.ID == CODMethod && offered(a) && a.Settings.ExtraFee > 0 {
+			fee := a.Settings.ExtraFee
+			info.CodFee = &fee
 		}
 	}
 	return info
@@ -219,7 +227,7 @@ func buildConfig(s settings.Settings, slug, tenantName string, apps []integratio
 		style = json.RawMessage("{}")
 	}
 	return Config{Store: info, Style: style, Payments: paymentMethods(apps), Shipping: shippingInfo(apps),
-		Deposit: depositRule(s.OrderFlow), Currency: money.Currency, Tracking: publicTracking(s.Tracking)}
+		Currency: money.Currency, Tracking: publicTracking(s.Tracking)}
 }
 
 // publicTracking is the browser side of Settings > tracking.

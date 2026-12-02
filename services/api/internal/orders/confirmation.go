@@ -317,17 +317,14 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	return nil
 }
 
-// autoRemindTransfers sends the automatic WhatsApp reminder once per order, after the minutes set
-// in Settings, for transfers that have not arrived (autoRemindTransfers in transfers.ts).
+// autoRemindTransfers sends the automatic WhatsApp reminder once per order, the minutes after the
+// transfer started that its payment method set (RemindAfter, kept on the transfer; 2026-12-02), for
+// transfers that have not arrived. Only transfers whose reminder time has come are loaded (audit A20).
 func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
-	// Only transfers whose reminder time has come are loaded (audit A20).
-	fs, err := loadFlowSettings(ctx, tx, tid)
-	if err != nil || !fs.TransferReminderAuto {
-		return err
-	}
 	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' = 'awaiting'
-		AND COALESCE(transfer->>'remindedAt', '') = '' 
-		AND (CASE WHEN transfer->>'deadline' ~ '^[0-9]{4}-' THEN (transfer->>'deadline')::timestamptz END) <= $2`, tid, now.Add(time.Duration(fs.TransferTimeoutMinutes-fs.TransferReminderMins)*time.Minute))
+		AND COALESCE(transfer->>'remindedAt', '') = '' AND COALESCE((transfer->>'remindAfter')::int, 0) > 0
+		AND COALESCE(transfer->>'startedAt', '') ~ '^[0-9]{4}-'
+		AND (transfer->>'startedAt')::timestamptz + make_interval(mins => (transfer->>'remindAfter')::int) <= $2`, tid, now)
 	if err != nil {
 		return err
 	}
@@ -336,20 +333,11 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if err != nil {
 			return err
 		}
-		cs := st.settings
 		missing := MoneySummary(st.order).PrepaidMissing
-		if !cs.TransferReminderAuto || !st.rules.WhatsAppReady || !hasWhatsApp(st.order) || missing <= 0 {
+		if !st.rules.WhatsAppReady || !hasWhatsApp(st.order) || missing <= 0 {
 			continue
 		}
 		t := *st.order.Transfer
-		deadline, err := time.Parse(time.RFC3339, t.Deadline)
-		if err != nil {
-			continue
-		}
-		startedAt := deadline.Add(-time.Duration(cs.TransferTimeoutMinutes) * time.Minute)
-		if now.Sub(startedAt) < time.Duration(cs.TransferReminderMins)*time.Minute {
-			continue
-		}
 		link, err := payLink(ctx, tx, tid, st.order.ID)
 		if err != nil {
 			return err

@@ -50,6 +50,10 @@ type ActionInput struct {
 	Reference string  `json:"reference"`
 	To        string  `json:"to"`
 	Fee       float64 `json:"fee"`
+	// request_prepay: the money already arrived (Reference is its transaction number), and the
+	// number it came from.
+	Arrived     bool   `json:"arrived"`
+	SenderPhone string `json:"senderPhone"`
 }
 
 // StepError is a refusal with the message the merchant sees (422).
@@ -116,6 +120,7 @@ var steps = map[string]func(*step, ActionInput) error{
 	"confirm_transfer":  stepConfirmTransfer,
 	"remind_transfer":   stepRemindTransfer,
 	"switch_cod":        stepSwitchCod,
+	"request_prepay":    stepRequestPrepay,
 	"refund":            stepRefund,
 	"compensation":      stepCompensation,
 }

@@ -68,7 +68,7 @@ func (s IntegrationSettings) Validate() map[string]string {
 		}
 	}
 	if p := s.Policies; p != nil {
-		if negative(p.FreeShippingFrom) || negative(p.CodFee) {
+		if negative(p.FreeShippingFrom) {
 			errs["policies"] = "المبالغ لا تكون أقل من صفر."
 		}
 		if policyInvalid(p.Refusal) || policyInvalid(p.Returns) || policyInvalid(p.Exchange) || (p.StoreFault != nil && policyInvalid(*p.StoreFault)) {
@@ -87,6 +87,11 @@ func (s IntegrationSettings) Validate() map[string]string {
 	}
 	if s.Billing != nil {
 		for k, v := range s.Billing.Validate() {
+			errs[k] = v
+		}
+	}
+	if s.Prepay != nil {
+		for k, v := range s.Prepay.Validate() {
 			errs[k] = v
 		}
 	}

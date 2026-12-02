@@ -99,7 +99,7 @@ section 9.
 
 | What | Where the running commit is written | Now |
 | --- | --- | --- |
-| API, worker, dashboard | `/opt/koko/RELEASE` | `a95a378` (2026-12-02, deployed by hand with `deploy/deploy-api.sh`: #156 order account and saved price breakdown, one shipment per order; migration 0049 applied and checked; all services active) |
+| API, worker, dashboard | `/opt/koko/RELEASE` | `713eab8` (2026-12-02, deployed by the GitHub deploy after #158: shipping review and tier as plain text; all services active) |
 | Store and intro page | `/var/www/koko/web.RELEASE` | `11b0efe` (2026-12-01 06:40, written by a store deploy that did not come from this session; it ran at the same time as an API deploy) |
 | Koko Done | (no release file; binary dated 2026-11-26) | built from `services/koko-done` |
 
@@ -118,8 +118,13 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
   `/var/www/koko/web` (previous upload kept as `web.old`). The Vodafone fonts come from the local
   checkout (licence confirmed by the owner); `WITH_FONTS=0` skips them.
 - `bash deploy/deploy-koko-done.sh`: builds Koko Done, uploads, restarts, health check.
-- `deploy-api.sh` runs one at a time (lock `.build/deploy-api.lock`) and switches nothing unless the
-  uploaded files match the build byte for byte (2026-12-01: two deploys at once broke the worker).
+- Deploys never collide (2026-12-02, root cause found): GitHub deploys every merge into `main` again
+  (Actions work since 2026-12-01), and each time a deploy by hand ran too, both wrote the same file
+  names and broke the API or worker twice. Now each deploy (GitHub or `deploy-api.sh`) uploads into
+  its own folder `/tmp/koko-deploy-<run>`, checks every file byte for byte, and switches under one
+  server lock (`flock /tmp/koko-deploy.lock`); `deploy-api.sh` also refuses while a GitHub deploy
+  runs, keeps its local lock `.build/deploy-api.lock`, and is only for when the GitHub deploy is off.
+  A merge into `main` is the normal way to deploy.
 - After a deploy, record the release in `docs/10_SERVER_ACCESS.md` (this table) and commit it.
 
 ### Automatic deploy from GitHub (owner, 2026-11-27)

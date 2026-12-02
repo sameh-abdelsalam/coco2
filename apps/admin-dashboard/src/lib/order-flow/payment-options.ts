@@ -65,7 +65,8 @@ export function shippingQuote(appId: string | undefined, governorate: string, pr
   const fromApp = rate?.price !== undefined
   const free = app?.settings.policies?.freeShippingFrom
   const isFree = !!free && productsTotal >= free
-  const codFee = payOnDelivery ? app?.settings.policies?.codFee ?? 0 : 0
+  // The cash on delivery fee now lives on the cash on delivery payment app (2026-12-02).
+  const codFee = payOnDelivery ? integrationsStore.getAll().find((a) => a.id === 'cod')?.settings.extraFee ?? 0 : 0
   return { price: isFree ? 0 : rate?.price ?? 0, codFee, isFree, fromApp, missing: !!governorate && !fromApp && !isFree, appName: app?.name }
 }
 

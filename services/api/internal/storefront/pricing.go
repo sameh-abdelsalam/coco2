@@ -15,9 +15,6 @@ import (
 // CODMethod is the id of the cash-on-delivery payment app.
 const CODMethod = pricing.CODMethod
 
-// DepositRule is the merchant's deposit setting (Settings > orders and payment).
-type DepositRule = pricing.DepositRule
-
 // Totals is the order's money as the customer sees it before ordering.
 type Totals = pricing.Totals
 
@@ -36,8 +33,8 @@ type PriceInput struct {
 	Plan        string                    // cod | wallet | deposit
 	Governorate string
 	Area        string
-	Discount    *discounts.Discount // the code the customer typed, already found by its code
-	Deposit     DepositRule
+	Discount    *discounts.Discount       // the code the customer typed, already found by its code
+	COD         *integrations.Integration // the cash on delivery app (its fee and maximum)
 	Today       string
 }
 
@@ -51,13 +48,10 @@ func Price(in PriceInput) (Totals, FieldErrors) {
 		products += l.Variant.Price * money.Piasters(l.Quantity)
 	}
 	t, p := pricing.Price(pricing.Input{Products: products, Carrier: in.Carrier, Payment: in.Payment, Plan: in.Plan,
-		Governorate: in.Governorate, Area: in.Area, Discount: in.Discount, Deposit: in.Deposit, Today: in.Today})
+		Governorate: in.Governorate, Area: in.Area, Discount: in.Discount, COD: in.COD, Today: in.Today, StoreRules: true})
 	errs := FieldErrors{}
 	if p.Coupon != "" {
 		errs["coupon"] = p.Coupon
-	}
-	if p.DepositDisabled {
-		errs["plan"] = "الدفع الجزئي غير متاح في هذا المتجر."
 	}
 	if p.OverLimit != nil {
 		errs["payment"] = "طريقة الدفع هذه متاحة للطلبات حتى " + p.OverLimit.Format() + " فقط."

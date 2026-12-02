@@ -12,6 +12,12 @@ SHA="$(git rev-parse --short "$REF")"
 SRC=".build/release-$SHA"
 OUT="$(pwd)/.build"
 
+# GitHub deploys every merge into main by itself (.github/workflows/deploy.yml, working again since
+# 2026-12-01). This script is only for when that deploy is off; it refuses while a GitHub deploy runs.
+if command -v gh >/dev/null && [ -n "$(gh run list --workflow Deploy --status in_progress --json databaseId --jq '.[].databaseId' 2>/dev/null)" ]; then
+  echo "A GitHub deploy is running now. Wait for it; merging into main already deploys."; exit 1
+fi
+
 mkdir -p .build
 # One deploy at a time (2026-12-01: two deploys run together overwrote each other's uploads and put a
 # broken worker on the server). The lock is a directory, made in one step or not at all.
@@ -35,20 +41,26 @@ grep -rq "Program Files" "$SRC/apps/admin-dashboard/dist" && { echo "Build has a
 tar -C "$SRC/apps/admin-dashboard/dist" -czf .build/dashboard.tgz .
 
 echo "Uploading"
-"${SSH[@]}" 'cat > /opt/koko/bin/koko-api.new && chmod 755 /opt/koko/bin/koko-api.new' < .build/koko-api
-"${SSH[@]}" 'cat > /opt/koko/bin/koko-worker.new && chmod 755 /opt/koko/bin/koko-worker.new' < .build/koko-worker
-"${SSH[@]}" 'cat > /tmp/koko-dashboard.tgz' < .build/dashboard.tgz
-# Nothing is switched unless every file on the server is exactly the one built here.
+# Its own upload folder (2026-12-02: this script and the GitHub deploy wrote the same file names at
+# once and broke the API), and nothing is switched unless every file arrived exactly as built.
+RUN="hand-$SHA-$(date +%s)"
+"${SSH[@]}" "mkdir -p /tmp/koko-deploy-$RUN"
+for f in koko-api koko-worker dashboard.tgz; do "${SSH[@]}" "cat > /tmp/koko-deploy-$RUN/$f" < ".build/$f"; done
 SUMS="$(cd .build && sha256sum koko-api koko-worker dashboard.tgz | awk '{printf "%s ", $1}')"
-REMOTE="$("${SSH[@]}" 'sha256sum /opt/koko/bin/koko-api.new /opt/koko/bin/koko-worker.new /tmp/koko-dashboard.tgz' | awk '{printf "%s ", $1}')"
+REMOTE="$("${SSH[@]}" "cd /tmp/koko-deploy-$RUN && sha256sum koko-api koko-worker dashboard.tgz" | awk '{printf "%s ", $1}')"
 [ "$SUMS" = "$REMOTE" ] || { echo "Upload does not match the build, nothing was switched"; exit 1; }
 
 echo "Switching to the new release"
 "${SSH[@]}" "set -e
+# One switch at a time on the server, whoever deploys (this script or the GitHub deploy).
+exec 9>/tmp/koko-deploy.lock
+flock -w 900 9
+U=/tmp/koko-deploy-$RUN
+trap 'rm -rf \$U' EXIT
 cd /opt/koko/bin
-for b in koko-api koko-worker; do [ -f \$b ] && mv -f \$b \$b.old; mv \$b.new \$b; done
+for b in koko-api koko-worker; do install -m 755 \$U/\$b \$b.new; [ -f \$b ] && mv -f \$b \$b.old; mv \$b.new \$b; done
 rm -rf /var/www/koko/dashboard.new && mkdir -p /var/www/koko/dashboard.new
-tar -C /var/www/koko/dashboard.new -xzf /tmp/koko-dashboard.tgz && rm -f /tmp/koko-dashboard.tgz
+tar -C /var/www/koko/dashboard.new -xzf \$U/dashboard.tgz
 rm -rf /var/www/koko/dashboard.old
 mv /var/www/koko/dashboard /var/www/koko/dashboard.old && mv /var/www/koko/dashboard.new /var/www/koko/dashboard
 echo $SHA > /opt/koko/RELEASE

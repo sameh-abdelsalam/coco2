@@ -28,6 +28,7 @@ export type OrderActionId =
   | 'confirm_transfer'
   | 'remind_transfer'
   | 'switch_cod'
+  | 'request_prepay'
   | 'refund'
   | 'compensation'
 
@@ -56,6 +57,7 @@ const ACTION_RULES: Record<OrderActionId, ActionRule> = {
   confirm_transfer: { id: 'confirm_transfer', label: 'تأكيد التحويل يدويًا', group: 'money', tone: 'primary' },
   remind_transfer: { id: 'remind_transfer', label: 'تذكير العميل بالتحويل', group: 'money', tone: 'normal' },
   switch_cod: { id: 'switch_cod', label: 'تحويله إلى دفع عند الاستلام', group: 'money', tone: 'normal' },
+  request_prepay: { id: 'request_prepay', label: 'تسجيل عربون', group: 'money', tone: 'normal' },
   refund: { id: 'refund', label: 'رد المبلغ للعميل', group: 'money', tone: 'primary', needsPin: true },
   compensation: { id: 'compensation', label: 'تسجيل تعويض شركة الشحن', group: 'money', tone: 'normal' },
 }
@@ -98,6 +100,7 @@ export const ACTION_DONE: Record<OrderActionId, string> = {
   confirm_transfer: 'تم تأكيد التحويل',
   remind_transfer: 'أُرسل تذكير التحويل للعميل',
   switch_cod: 'أصبح الدفع عند الاستلام',
+  request_prepay: 'سُجّل العربون',
   refund: 'تم رد المبلغ للعميل',
   compensation: 'تم تسجيل تعويض شركة الشحن',
 }

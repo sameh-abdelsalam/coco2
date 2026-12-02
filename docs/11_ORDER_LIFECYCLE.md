@@ -20,7 +20,7 @@ The table, the tabs and the filters show them as separate statuses.
 | تم التأكيد يدويًا | dashboard user | Records who and when |
 | تم التأكيد تلقائيًا | system | The customer replied to the WhatsApp message with the confirm number |
 | فشل التأكيد | system | No reply within the reply window (default 24 hours, Settings > تأكيد الطلبات). Goes to "needs action": call, resend, confirm by hand, cancel |
-| فشل التحويل | system | A store order whose wallet transfer did not arrive in time. Actions: remind (sent automatically by WhatsApp after a set time when turned on, Settings > تأكيد الطلبات; otherwise by hand), switch to cash on delivery, confirm the transfer by hand, cancel |
+| فشل التحويل | system | A store order whose wallet transfer did not arrive in time (the time is each payment method's own, Payment management). Actions: remind (sent automatically by WhatsApp after the method's set time when turned on; otherwise by hand), switch to cash on delivery, confirm the transfer by hand, cancel |
 | ملغي يدويًا | dashboard user | Asks for the reason |
 | ملغي تلقائيًا | system | The customer replied with the cancel number, or the merchant's auto-cancel rule closed it |
 | قيد التجهيز | dashboard user | Packing. Stock is held from confirmation |
@@ -57,12 +57,20 @@ The order accordion always shows the payment method.
 | Partial | Part paid, the rest with the carrier | Paid in full |
 | Electronic transfer | Paid in full | Nothing to remit |
 
-A transfer is paid only when the server matches the transaction number and the exact amount.
+A transfer is paid only when the server matches the transaction number and the exact amount (by the
+transaction number + amount, else the sender number + amount, else the order's own phone + amount).
+The customer gives the number they transferred from on the store, the payment page and the dashboard.
 
-**Storefront payment rules (planned, payment management):** the merchant will be able to show or hide payment
-choices per customer type, for example new customers must transfer the shipping fee or a percent of the order,
-trusted customers may pay on delivery. Today only one deposit rule exists (`depositRule` in the order-flow
-settings: shipping price, fixed amount or percent).
+**Payment rules per method (2026-12-02, owner, `PLAN_payment_methods_2026-12-02.md`):** every payment
+rule lives on its payment method in Payment management, not in Settings. Each transfer method (Vodafone
+Cash, InstaPay) sets, as `settings.prepay` (`orders.PrepaySettings`): what the customer pays ahead
+(`mode`: full, deposit, or the customer's choice), how the deposit is worked out (`depositRule`:
+shipping price, fixed amount or percent), the first-shown choice and a minimum order for the deposit,
+the transfer waiting time and the automatic reminder, plus a prepaid discount, an extra fee and a
+maximum order value. Cash on delivery sets only its own fee (moved here from the shipping policy) and a
+maximum order value. The store enforces the method's mode; an order created in the dashboard may choose
+freely, and the merchant can register a deposit on a cash-on-delivery order before shipping with the
+`request_prepay` step ("تسجيل عربون").
 
 ## 4. Carrier pricing and billing
 

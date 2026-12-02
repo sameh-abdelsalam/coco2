@@ -18,11 +18,7 @@ import (
 	"koko/services/api/internal/platform/testdb"
 )
 
-type transfer = struct {
-	Channel   string `json:"channel"`
-	Arrived   bool   `json:"arrived"`
-	Reference string `json:"reference"`
-}
+type transfer = orders.TransferInput
 
 // A dashboard order is priced by the server from the store's own data: catalog prices, the shipping
 // method's price and cash fee, the wallet's discount and fee, the discount code, the deposit rule
@@ -47,8 +43,11 @@ func TestDashboardOrderPricedOnServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := apps.Install(ctx, tid, "own", "shipping", "مناديب المتجر", integrations.IntegrationSettings{IsDefault: true,
-		Rates:    map[string]integrations.GovernorateRate{"القاهرة": {Ships: true, ShippingPrices: integrations.ShippingPrices{Price: ptr(6000)}}},
-		Policies: &integrations.ShippingPolicies{CodFee: ptr(1000)}}); err != nil {
+		Rates: map[string]integrations.GovernorateRate{"القاهرة": {Ships: true, ShippingPrices: integrations.ShippingPrices{Price: ptr(6000)}}}}); err != nil {
+		t.Fatal(err)
+	}
+	// The cash on delivery fee lives on the cash on delivery app (2026-12-02).
+	if _, err := apps.Install(ctx, tid, CODMethod, "payment", "الدفع عند الاستلام", integrations.IntegrationSettings{ExtraFee: 1000}); err != nil {
 		t.Fatal(err)
 	}
 	name := "عباية " + suffix

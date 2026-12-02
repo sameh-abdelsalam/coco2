@@ -36,8 +36,6 @@ export interface GovernorateRate extends ShippingPrices {
 export interface ShippingPolicies {
   /** Free shipping when the order total reaches this amount (EGP). */
   freeShippingFrom?: number
-  /** Fee added when the customer picks cash on delivery (EGP). */
-  codFee?: number
   refusal: CostPolicy
   returns: CostPolicy
   exchange: CostPolicy
@@ -88,6 +86,34 @@ export interface CarrierFees {
   collectionFixed?: number
 }
 
+/**
+ * A transfer method's rules (Vodafone Cash, InstaPay): what the customer pays ahead, the deposit
+ * rule, the waiting time and the reminder. Amounts are in EGP (the API sends EGP). Mirrors the
+ * server's `orders.PrepaySettings`.
+ */
+export interface PrepaySettings {
+  /** full (the whole amount ahead) | deposit (a deposit ahead) | choice (the customer picks). */
+  mode: 'full' | 'deposit' | 'choice'
+  /** shipping (the shipping price) | fixed (depositValue) | percent (depositPercent of the total). */
+  depositRule: 'shipping' | 'fixed' | 'percent'
+  depositValue?: number
+  depositPercent?: number
+  /** The option shown first in choice mode. */
+  defaultChoice?: 'full' | 'deposit'
+  /** In choice mode the deposit shows only from this order total (0: always). */
+  depositMinOrder?: number
+  /** How long the transfer may take before the order shows a failed transfer. */
+  timeoutMinutes: number
+  /** One automatic WhatsApp reminder reminderMinutes after the transfer starts. */
+  reminderAuto: boolean
+  reminderMinutes: number
+}
+
+/** A transfer method's rules when it has none saved yet (the earlier store defaults). */
+export const defaultPrepay = (): PrepaySettings => ({
+  mode: 'choice', depositRule: 'shipping', defaultChoice: 'full', timeoutMinutes: 10, reminderAuto: true, reminderMinutes: 5,
+})
+
 export interface IntegrationSettings {
   /** Shipping company: how it is paid, and its own fees. */
   billing?: ShippingBilling
@@ -104,6 +130,8 @@ export interface IntegrationSettings {
   extraFee?: number
   /** Orders above this value cannot use this method (EGP). */
   maxOrderValue?: number
+  /** Transfer method (vodafone_cash, instapay): what the customer pays ahead and the transfer rules. */
+  prepay?: PrepaySettings
 
   /** Own couriers: name and mobile of each courier. */
   couriers?: { name: string; phone: string }[]

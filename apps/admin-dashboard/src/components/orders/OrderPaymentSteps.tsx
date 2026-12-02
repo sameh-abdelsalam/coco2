@@ -23,7 +23,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
           <>
             <Chips label="كيف يدفع العميل؟" options={p.payApps.map((a) => ({ id: a.id, label: a.name }))} value={p.method} onChange={p.setMethod} />
             <FieldError message={errors.method} />
-            {!p.isWallet && p.flow.depositEnabled && (
+            {!p.isWallet && (
               <p className="text-[11px] text-[#555555]">للدفع الجزئي اختر طريقة دفع بالتحويل، ثم «دفع جزئي، والباقي عند الاستلام».</p>
             )}
             {p.isWallet && (
@@ -31,7 +31,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                 {p.accounts.length > 0 && <p className="text-[11px] text-[#555555]">يحوّل العميل على: {p.accounts.join('، ')}</p>}
                 <Chips
                   label="ماذا يحوّل العميل؟"
-                  options={[{ id: 'wallet', label: 'المبلغ كاملًا' }, ...(p.flow.depositEnabled ? [{ id: 'deposit', label: 'دفع جزئي، والباقي عند الاستلام' }] : [])]}
+                  options={[{ id: 'wallet', label: 'المبلغ كاملًا' }, { id: 'deposit', label: 'دفع جزئي، والباقي عند الاستلام' }]}
                   value={p.plan}
                   onChange={(v) => p.setPlan(v as 'wallet' | 'deposit')}
                 />
@@ -62,7 +62,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                     )}
                     {!p.arrived && (
                       <p className="text-[11px] text-[#737373]">
-                        الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.flow.transferTimeoutMinutes} دقيقة، وتُغيَّر من الإعدادات &gt; الطلبات والدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع خطوات واضحة.
+                        الطلب لا يُجهَّز قبل وصول التحويل. مهلة التحويل {p.transferTimeoutMinutes} دقيقة حسب إعدادات هذه الطريقة في إدارة الدفع. إذا لم يصل خلالها يظهر «فشل الدفع» مع خطوات واضحة.
                       </p>
                     )}
                   </>

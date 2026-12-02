@@ -104,17 +104,6 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
             <MoneyInput className="max-w-[12rem]" value={value.freeShippingFrom || undefined} onChange={(v) => set({ freeShippingFrom: v ?? 0 })} label="الشحن مجاني إذا بلغ الطلب" />
           </Collapse>
         </div>
-        <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
-          <Switch
-            checked={value.codFee !== undefined}
-            onChange={(on) => set({ codFee: on ? 0 : undefined })}
-            label="رسوم على الدفع عند الاستلام"
-            description="مبلغ يُضاف إلى حساب الطلب إذا اختار العميل الدفع عند الاستلام."
-          />
-          <Collapse open={value.codFee !== undefined} innerClassName="pt-2.5">
-            <MoneyInput className="max-w-[12rem]" value={value.codFee || undefined} onChange={(v) => set({ codFee: v ?? 0 })} label="رسوم الدفع عند الاستلام" />
-          </Collapse>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
