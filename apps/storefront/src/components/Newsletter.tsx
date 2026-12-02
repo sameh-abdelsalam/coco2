@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Mail } from 'lucide-react';
 
 export const Newsletter: React.FC = () => {
@@ -6,16 +6,20 @@ export const Newsletter: React.FC = () => {
   const [showInput, setShowInput] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
 
+  // The thank-you line resets after a while; the timer is cleared when the section unmounts.
+  useEffect(() => {
+    if (!subscribed) return;
+    const timer = setTimeout(() => {
+      setSubscribed(false);
+      setEmail('');
+      setShowInput(false);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [subscribed]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim()) {
-      setSubscribed(true);
-      setTimeout(() => {
-        setSubscribed(false);
-        setEmail('');
-        setShowInput(false);
-      }, 4500);
-    }
+    if (email.trim()) setSubscribed(true);
   };
 
   return (
@@ -57,6 +61,7 @@ export const Newsletter: React.FC = () => {
               </form>
             ) : (
               <button
+                type="button"
                 id="newsletter-subscribe-btn"
                 onClick={() => setShowInput(true)}
                 className="px-7 sm:px-8 py-3 rounded-full bg-gradient-to-r from-[#d8f946] to-[#92ea5a] hover:from-[#e1ff54] hover:to-[#9ef267] text-neutral-950 font-semibold text-xs sm:text-[13px] tracking-wide shadow-[0_4px_20px_rgba(216,249,70,0.25)] hover:shadow-[0_6px_28px_rgba(216,249,70,0.4)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer"

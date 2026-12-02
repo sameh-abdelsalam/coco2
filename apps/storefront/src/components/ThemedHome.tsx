@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { koko } from '../koko/client';
 import { addToCart } from '../services/cartService';
+import { useToast } from '../context/ToastContext';
 
 interface Home {
   themed: boolean;
@@ -21,8 +22,17 @@ export const ThemedHome: React.FC<{
   const [home, setHome] = useState<Home | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
+  const { showToast } = useToast();
+
   useEffect(() => {
-    koko.get<Home>('/home').then(setHome, () => setHome({ themed: false, sections: [] }));
+    let alive = true;
+    koko.get<Home>('/home').then(
+      (h) => alive && setHome(h),
+      () => alive && setHome({ themed: false, sections: [] })
+    );
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // One listener for every platform action inside the theme's HTML.
@@ -38,12 +48,19 @@ export const ThemedHome: React.FC<{
       const id = el.getAttribute('data-koko-add-to-cart') || el.getAttribute('data-koko-buy-now') || '';
       const variant = el.getAttribute('data-koko-variant') || '';
       if (!variant) return onSelectProduct(id);
-      const problem = await addToCart(id, variant, 1);
-      if (!problem && el.hasAttribute('data-koko-buy-now')) onOpenCart();
+      // Same answers as the built-in cards' cart button (useQuickAdd): a refused or failed add is said.
+      try {
+        const problem = await addToCart(id, variant, 1);
+        if (problem) showToast(problem, 'warning');
+        else if (el.hasAttribute('data-koko-buy-now')) onOpenCart();
+        else showToast('تم إضافة المنتج للسلة بنجاح', 'success');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'تعذر إضافة المنتج للسلة', 'error');
+      }
     };
     root.addEventListener('click', onClick);
     return () => root.removeEventListener('click', onClick);
-  }, [home, onSelectProduct, onOpenCart]);
+  }, [home, onSelectProduct, onOpenCart, showToast]);
 
   if (!home) return null;
   if (!home.themed || home.sections.length === 0) return <>{children}</>;
