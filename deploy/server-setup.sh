@@ -180,6 +180,11 @@ add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" alway
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 add_header X-Frame-Options "DENY" always;
+# No page may be framed, change its base address or load plugins; scripts are not limited here,
+# because the store loads the merchant's ad pixels and themes (2026-12-03, quality S03).
+add_header Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" always;
+# Camera, microphone, location, payment and USB are never used by koko pages.
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
 EOF
 cat > /etc/nginx/sites-available/koko <<'EOF'
 server {

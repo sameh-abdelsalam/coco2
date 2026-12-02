@@ -1,10 +1,17 @@
 #!/bin/bash
-# Proves the newest backup can be restored: loads it into a throwaway database, compares the row
+# Proves the newest backup can be restored, from the off-server copy (Cloudflare R2, through the
+# encrypted rclone remote koko-offsite) when it is set up, otherwise from this server: loads it into a throwaway database, compares the row
 # counts of the main tables with the live database, then drops it. Runs weekly from
 # koko-restore-test.timer; a failure is reported by the monitor (no LAST_RESTORE_OK for 8 days).
 set -euo pipefail
 DIR=/var/backups/koko
 DUMP="$(ls -1t "$DIR"/koko-db-*.dump | head -1)"
+if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'koko-offsite:'; then
+  OFF="$(mktemp -d)"
+  NAME="$(rclone lsf koko-offsite:koko-backups --include 'koko-db-*.dump' | sort | tail -1)"
+  rclone copy "koko-offsite:koko-backups/$NAME" "$OFF"
+  DUMP="$OFF/$NAME"
+fi
 TEST=koko_restore_test
 
 sudo -u postgres dropdb --if-exists "$TEST"
@@ -22,5 +29,6 @@ for t in stores orders customers products; do
   echo "$t: live $live, restored $restored"
 done
 
+[ -n "${OFF:-}" ] && rm -rf "$OFF"
 date -u +%s > "$DIR/LAST_RESTORE_OK"
 echo "restore test passed with $(basename "$DUMP")"

@@ -25,7 +25,7 @@ disk=$(df --output=pcent / | tail -1 | tr -dc 0-9)
 [ "$(age /var/backups/koko/LAST_RESTORE_OK)" -lt 691200 ] || problems+=("لم تنجح تجربة استرجاع النسخة منذ أكثر من 8 أيام")
 # Only once the off-server copy is set up (rclone remote koko-offsite).
 if [ -f /root/.config/rclone/rclone.conf ]; then
-  [ "$(age /var/backups/koko/LAST_OFFSITE)" -lt 93600 ] || problems+=("لم تُرفع نسخة إلى Google Drive منذ أكثر من 26 ساعة (قد يلزم إعادة ربط Drive)")
+  [ "$(age /var/backups/koko/LAST_OFFSITE)" -lt 93600 ] || problems+=("لم تُرفع نسخة إلى التخزين الخارجي (Cloudflare R2) منذ أكثر من 26 ساعة")
 fi
 
 send() {
