@@ -3,6 +3,7 @@ package returns
 import (
 	"context"
 	"math"
+	"math/bits"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -73,19 +74,20 @@ type moneyInput struct {
 	Choices MoneyChoices
 }
 
-// suggestShipping is the return or exchange price of the company that carried the order, and the
-// customer's part by its policy. The trip back is charged to that company's account, so its own
+// suggestShipping is the return or exchange price of the company that carried the order, the
+// customer's part by its policy, and that policy (computeMoney follows it on the cost in effect).
+// The trip back is charged to that company's account, so its own
 // prices count (2026-12-02 review: before, the method serving the governorate today was used, even
 // when another company carried the order). Without one (a store courier, a removed company) the
 // method serving the governorate is used. A store fault on a return or an exchange follows the
 // store-fault rule, the store by default.
-func suggestShipping(in moneyInput) (cost, share money.Piasters, method string) {
+func suggestShipping(in moneyInput) (cost, share money.Piasters, method string, policy *integrations.CostPolicy) {
 	m := carrierApp(in.Apps, in.Carrier)
 	if m == nil {
 		m = integrations.ServingMethod(in.Apps, in.Governorate)
 	}
 	if m == nil {
-		return 0, 0, ""
+		return 0, 0, "", nil
 	}
 	// The carrier's prices count even if it no longer serves the governorate: it carried this order.
 	rates := m.Settings.Rates
@@ -102,7 +104,6 @@ func suggestShipping(in moneyInput) (cost, share money.Piasters, method string) 
 			cost = *p
 		}
 	}
-	var policy *integrations.CostPolicy
 	if pol := m.Settings.Policies; pol != nil {
 		switch {
 		case in.FaultBy == "store" && in.Type != "refusal":
@@ -120,11 +121,11 @@ func suggestShipping(in moneyInput) (cost, share money.Piasters, method string) 
 	} else if in.FaultBy == "store" && in.Type != "refusal" {
 		policy = &integrations.CostPolicy{Rule: "store"}
 	}
-	return cost, applyCostPolicy(policy, cost), m.Name
+	return cost, applyCostPolicy(policy, cost), m.Name, policy
 }
 
 // applyCostPolicy is the customer's part of a shipping cost by a who-pays rule (the customer pays
-// it all when no rule was set).
+// it all when no rule was set); a fixed part never exceeds the cost itself, the window's own rule.
 func applyCostPolicy(p *integrations.CostPolicy, cost money.Piasters) money.Piasters {
 	rule := "customer_full"
 	if p != nil && p.Rule != "" {
@@ -136,7 +137,7 @@ func applyCostPolicy(p *integrations.CostPolicy, cost money.Piasters) money.Pias
 	case "customer_half":
 		return half(cost)
 	case "customer_fixed":
-		return p.FixedAmount
+		return min(p.FixedAmount, cost)
 	}
 	return cost
 }
@@ -162,7 +163,8 @@ func payerOf(share, cost money.Piasters) string {
 // computeMoney is the case's money from the merchant's choices.
 func computeMoney(in moneyInput) CaseMoney {
 	m := CaseMoney{ItemsValue: ItemsValue(in.Items)}
-	m.SuggestedCost, m.SuggestedShare, m.MethodName = suggestShipping(in)
+	var policy *integrations.CostPolicy
+	m.SuggestedCost, m.SuggestedShare, m.MethodName, policy = suggestShipping(in)
 	m.ShippingCost = m.SuggestedCost
 	if in.Choices.ShippingCost != nil {
 		m.ShippingCost = max(*in.Choices.ShippingCost, 0)
@@ -190,7 +192,11 @@ func computeMoney(in moneyInput) CaseMoney {
 
 	m.Payer = in.Choices.Payer
 	if m.Payer == "" {
-		m.Payer = payerOf(m.SuggestedShare, m.ShippingCost)
+		// The payer that matches the policy's share of the cost in effect, so the window opens on
+		// it; a typed cost keeps the same rule. Before, the suggested share of the carrier's own
+		// price decided it, so a typed cost below the suggestion left the customer paying more
+		// than the trip costs.
+		m.Payer = payerOf(applyCostPolicy(policy, m.ShippingCost), m.ShippingCost)
 	}
 	var share money.Piasters
 	switch m.Payer {
@@ -200,7 +206,8 @@ func computeMoney(in moneyInput) CaseMoney {
 	case "half":
 		share = half(m.ShippingCost)
 	default:
-		share = m.SuggestedShare
+		// The policy's share of the cost in effect (never above it).
+		share = applyCostPolicy(policy, m.ShippingCost)
 		if in.Choices.Payer == "fixed" {
 			share = max(in.Choices.FixedShare, 0)
 		}
@@ -219,7 +226,11 @@ func computeMoney(in moneyInput) CaseMoney {
 	}
 	m.Balance = m.Paid - m.CustomerShare - m.Surcharge
 	if in.Type == "exchange" {
-		m.ExchangeDue = max(m.Difference+m.CustomerShare+m.Surcharge-max(-m.Difference, 0), 0)
+		// What the replacement order collects at the door: its total (the price difference, the
+		// customer's share and the surcharge) less the returned pieces' credit — CreateExchangeOrder
+		// computes the same on the order. The difference is inside it once: a cheaper replacement
+		// lowers the collection, and what the store owes back is the case's Balance.
+		m.ExchangeDue = max(m.Difference+m.CustomerShare+m.Surcharge, 0)
 		m.MoneyStatus = "none"
 		if m.Balance > 0 {
 			m.MoneyStatus = "refund_pending"
@@ -315,6 +326,93 @@ func hasCustomerDamage(items []ReturnItem) bool {
 		}
 	}
 	return false
+}
+
+// lineValue is one piece line's value (price x quantity) when both are sane and the product fits
+// in money.Piasters.
+func lineValue(price money.Piasters, qty int) (uint64, bool) {
+	if qty < 1 || price < 0 {
+		return 0, false
+	}
+	hi, lo := bits.Mul64(uint64(price), uint64(qty))
+	if hi != 0 {
+		return 0, false
+	}
+	return lo, true
+}
+
+// addValue adds one line's value to the running sum, false when the sum no longer fits.
+func addValue(sum, v uint64) (uint64, bool) {
+	next, carry := bits.Add64(sum, v, 0)
+	if carry != 0 || next > math.MaxInt64 {
+		return 0, false
+	}
+	return next, true
+}
+
+// itemsFit says the returned pieces' value fits in money.Piasters (productsTotalFits refuses the
+// same on the create page): a wrapped value would corrupt the case's money, and a negative price
+// is no price a real order carries.
+func itemsFit(items []ReturnItem) bool {
+	var sum uint64
+	for _, it := range items {
+		v, ok := lineValue(it.UnitPrice, it.Quantity)
+		if !ok {
+			return false
+		}
+		if sum, ok = addValue(sum, v); !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// replacementsFit says an exchange's replacements' value fits in money.Piasters: the replacement
+// order's total is this value plus the share and the surcharge.
+func replacementsFit(items []orders.ReplacementItem) bool {
+	var sum uint64
+	for _, it := range items {
+		v, ok := lineValue(it.UnitPrice, it.Quantity)
+		if !ok {
+			return false
+		}
+		if sum, ok = addValue(sum, v); !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// piecesError says why a case's pieces or an exchange's replacements cannot be saved: their value
+// must fit (itemsFit), and the replacements pair one to one with the returned pieces — the
+// replacement order charges exactly what the case's money records, so a missing or extra piece
+// would make the two disagree.
+func piecesError(caseType string, items []ReturnItem, replacements []orders.ReplacementItem) string {
+	if !itemsFit(items) {
+		return "راجع القطع: الكمية واحد على الأقل والسعر صحيح."
+	}
+	if caseType != "exchange" || len(replacements) == 0 {
+		return ""
+	}
+	if len(replacements) != len(items) {
+		return "اختر القطعة البديلة لكل قطعة."
+	}
+	if !replacementsFit(replacements) {
+		return "راجع القطع البديلة: الكمية واحد على الأقل والسعر صحيح."
+	}
+	return ""
+}
+
+// receiveError says why pieces cannot be received: the inspection list replaces the case's
+// pieces, so it is checked like the register window's (a quantity below one or an unknown
+// condition would move the wrong stock or write a wrong damaged record).
+func receiveError(items []ReturnItem) string {
+	for _, it := range items {
+		if it.Quantity < 1 || ConditionLabels[it.Condition] == "" {
+			return "راجع القطع: الكمية واحد على الأقل وحالة كل قطعة."
+		}
+	}
+	return ""
 }
 
 // carrierApp is the installed shipping app with this id, or nil (a store courier "courier:NAME",

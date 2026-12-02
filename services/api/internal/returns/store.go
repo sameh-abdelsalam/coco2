@@ -18,18 +18,24 @@ import (
 )
 
 // Store saves return cases and keeps the original order, the stock, damaged goods, the customer
-// record and the replacement order in step, in one transaction (registerReturnCase,
-// receiveReturnCase and the case money window in the dashboard).
+// record and the replacement order in step, in one transaction (Register, Update, Receive and
+// the case money window in the dashboard).
 type Store struct {
 	pool   *pgxpool.Pool
 	orders *orders.Store
 	now    func() time.Time
+	loc    *time.Location // the store's day boundaries (Cairo)
 }
 
 // NewStore returns the return cases store; it also gives the orders store its open cases reader.
+// Days are counted in Cairo time, like the orders store.
 func NewStore(pool *pgxpool.Pool, ordersStore *orders.Store) *Store {
 	ordersStore.SetReturnCases(OpenCaseMoney)
-	return &Store{pool: pool, orders: ordersStore, now: time.Now}
+	loc, err := time.LoadLocation("Africa/Cairo")
+	if err != nil {
+		loc = time.FixedZone("EET", 2*60*60)
+	}
+	return &Store{pool: pool, orders: ordersStore, now: time.Now, loc: loc}
 }
 
 // ValidationError carries the return window's field messages (422).
@@ -59,11 +65,16 @@ type RegisterRequest struct {
 
 // Register saves a new case: the original order moves to its new status, the trip is charged to
 // the carrier, returns count on the customer record, a new exchange creates its replacement order,
-// and pieces registered as already here are received now. Same as registerReturnCase.
+// and pieces registered as already here are received now.
 func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest, actor orders.Actor) (ReturnCase, error) {
 	c := req.Case
 	if errs := c.validate(true, len(req.Replacements)); len(errs) > 0 {
 		return c, &ValidationError{Fields: errs}
+	}
+	// The money the pieces carry must fit in money.Piasters and an exchange's replacements must
+	// pair with them, or the saved case and its replacement order would disagree (piecesError).
+	if why := piecesError(c.Type, c.Items, req.Replacements); why != "" {
+		return c, &ValidationError{Fields: FieldErrors{"items": why}}
 	}
 	var saved ReturnCase
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
@@ -90,7 +101,8 @@ func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest
 			PricesFromOrder(c.Items, o.Items)
 		}
 		if c.Date == "" {
-			c.Date = s.now().UTC().Format("2006-01-02")
+			// The case's day is the store's Cairo day, never the server's UTC day.
+			c.Date = s.now().In(s.loc).Format("2006-01-02")
 		}
 		m, errs, err := caseMoneyInTx(ctx, tx, tid, c, original, req.Replacements, req.Money)
 		if err != nil {
@@ -100,7 +112,9 @@ func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest
 			return &ValidationError{Fields: errs}
 		}
 		c.ShippingCost, c.CustomerShare, c.PaidByCustomer, c.Surcharge, c.MoneyStatus = m.ShippingCost, m.CustomerShare, m.Paid, m.Surcharge, m.MoneyStatus
-		wantReceive := (c.Status == "received" || c.Status == "closed") && !c.Received
+		// A new case was never received (the request's flag is not the server's): pieces marked
+		// as already here move now, so the record never says they arrived while nothing moved.
+		wantReceive := c.Status == "received" || c.Status == "closed"
 		c.Received = false
 
 		var created *orders.FullOrder
@@ -207,6 +221,10 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		if err != nil {
 			return err
 		}
+		// The type is identity too: the order's status, the customer's count, the carrier charge
+		// and an exchange's replacement order were written for it at register, and a return
+		// flipped into a refusal would un-count its pieces, so they could be returned again.
+		c.Type = prev.Type
 		if prev.OrderID != "" && c.Type != "refusal" {
 			o, err := s.orders.GetInTx(ctx, tx, tid, prev.OrderID)
 			if err != nil {
@@ -225,9 +243,12 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, c ReturnCa
 		c.ExchangeOrderID, c.ExchangeOrderNumber, c.CarriedToOrder = prev.ExchangeOrderID, prev.ExchangeOrderNumber, prev.CarriedToOrder
 		wantReceive := (c.Status == "received" || c.Status == "closed") && !prev.Received
 		c.Received = prev.Received
-		// A surcharge is for pieces the customer damaged only.
+		// A surcharge is for pieces the customer damaged only, and never negative (a negative
+		// amount would raise what the store owes the customer).
 		if !hasCustomerDamage(c.Items) {
 			c.Surcharge = 0
+		} else {
+			c.Surcharge = max(c.Surcharge, 0)
 		}
 		// Money moves only through the server's steps: what the customer paid stays, a settled
 		// status stays, and an open one follows the balance (audit A32).
@@ -287,9 +308,13 @@ func (s *Store) Receive(ctx context.Context, tid uuid.UUID, id string, req Recei
 }
 
 // receive: good pieces back to the stock, damaged ones to damaged goods, a surcharge only when the
-// customer damaged a piece, and the money status follows the new balance unless already settled.
-// Same as receiveReturnCase.
+// customer damaged a piece (never negative), and the money status follows the new balance unless
+// already settled (settledMoney, audit A32).
 func (s *Store) receive(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c *ReturnCase, items []ReturnItem, surcharge money.Piasters, status string, actor orders.Actor) error {
+	if why := receiveError(items); why != "" {
+		return &ValidationError{Fields: FieldErrors{"items": why}}
+	}
+	surcharge = max(surcharge, 0)
 	extra := money.Piasters(0)
 	for _, it := range items {
 		if it.Condition == "customer_damaged" {
@@ -297,7 +322,9 @@ func (s *Store) receive(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c *Return
 		}
 	}
 	c.Items, c.Surcharge, c.Status, c.Received = items, extra, status, true
-	if c.MoneyStatus != "refunded" && c.MoneyStatus != "collected" {
+	// Settled money stays settled: the settle and refund steps are the only way to these
+	// statuses, and receiving the pieces never reopens them.
+	if !settledMoney[c.MoneyStatus] {
 		c.MoneyStatus = DefaultMoneyStatus(c.CustomerBalance())
 	}
 	if err := updateCase(ctx, tx, tid, *c); err != nil {
@@ -305,7 +332,8 @@ func (s *Store) receive(ctx context.Context, tx pgx.Tx, tid uuid.UUID, c *Return
 	}
 	var good []orders.OrderItem
 	var goodPieces, damagedPieces []ReturnItem
-	today := s.now().UTC().Format("2006-01-02")
+	// The damaged record's day is the store's Cairo day, never the server's UTC day.
+	today := s.now().In(s.loc).Format("2006-01-02")
 	for _, it := range items {
 		if !IsDamaged(it.Condition) {
 			good = append(good, orders.OrderItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice})
