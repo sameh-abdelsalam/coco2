@@ -79,7 +79,6 @@ type ShipmentRequest struct {
 	Description   string
 	COD           money.Piasters
 	Notes         string
-	AllowOpen     bool
 	Hook          Hook // where the company pushes status changes, when it can
 }
 

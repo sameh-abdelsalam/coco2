@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -82,13 +83,15 @@ func (a *Adapter) call(ctx context.Context, c carriers.Credentials, path string,
 	return out, raw, nil
 }
 
-// Check searches a made-up barcode: a wrong key is refused as such, an unknown order is fine.
+// Check searches a made-up barcode: the "order not found" rejection proves the key was accepted,
+// a wrong key is refused as such, and anything else (a network failure, a 5xx) means the key was
+// never checked, so it is reported and the connect form does not save the values.
 func (a *Adapter) Check(ctx context.Context, c carriers.Credentials, _ string) error {
 	_, _, err := a.call(ctx, c, "/search-order", map[string]any{"search_Key": "0"})
-	if err == carriers.ErrReconnect {
-		return err
+	if err == nil || errors.Is(err, carriers.ErrRejected) {
+		return nil
 	}
-	return nil
+	return err
 }
 
 func (a *Adapter) Create(ctx context.Context, c carriers.Credentials, _ string, r carriers.ShipmentRequest) (carriers.Shipment, error) {
