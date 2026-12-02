@@ -25,7 +25,9 @@ process.stdin.on('end', () => {
     const appDir = m[1];
     const bin = path.join(appDir, 'node_modules', '.bin', process.platform === 'win32' ? 'prettier.cmd' : 'prettier');
     if (!existsSync(bin)) return;
-    execFileSync(bin, ['--write', '--log-level', 'silent', file], {
+    // On Windows the .cmd shim needs a shell, which splits unquoted paths: quote the file there.
+    const target = process.platform === 'win32' ? `"${file}"` : file;
+    execFileSync(bin, ['--write', '--log-level', 'silent', target], {
       cwd: appDir,
       stdio: 'ignore',
       timeout: 20000,
