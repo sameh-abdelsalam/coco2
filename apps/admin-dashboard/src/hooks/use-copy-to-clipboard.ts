@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { notify } from '@/lib/notify';
 
 /**
@@ -7,6 +7,8 @@ import { notify } from '@/lib/notify';
  */
 export function useCopyToClipboard(resetMs = 1500) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const copy = (text: string, key = 'default') => {
     const shown = text.length > 60 ? `${text.slice(0, 60)}...` : text;
@@ -17,7 +19,9 @@ export function useCopyToClipboard(resetMs = 1500) {
       () => notify.error('تعذّر النسخ', { description: 'اضغط على الصفحة ثم حاول مرة أخرى.', group: 'copy-failed' }),
     );
     setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), resetMs);
+    // A new copy restarts the moment, so an older copy's timer never clears the newer check mark.
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopiedKey(null), resetMs);
   };
 
   return { copy, isCopied: (key = 'default') => copiedKey === key };

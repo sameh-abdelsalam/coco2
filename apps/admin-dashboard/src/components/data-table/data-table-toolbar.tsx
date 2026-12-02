@@ -29,6 +29,7 @@ export const DataTableToolbar: React.FC<DataTableToolbarProps> = ({
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder={searchPlaceholder}
+        aria-label={searchPlaceholder}
         className="w-full h-9 pr-10 pl-4 rounded-container bg-white border border-[#C8C8C8] text-xs text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58] shadow-2xs"
       />
     </div>
