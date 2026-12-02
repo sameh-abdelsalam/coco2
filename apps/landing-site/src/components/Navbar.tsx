@@ -42,7 +42,7 @@ export function Navbar() {
         }`}
       >
         <div className="page-wrap flex items-center justify-between">
-          <Link to="/" className="inline-flex items-center" aria-label="كوكو أوردرز">
+          <Link to="/" className="inline-flex items-center" aria-label="CoCo Orders">
             <Logo />
           </Link>
           <div className="hidden lg:flex items-center gap-1 text-sm">

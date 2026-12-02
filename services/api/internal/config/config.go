@@ -99,7 +99,7 @@ func Load() (Config, error) {
 		SMTPHost:      envOr("SMTP_HOST", "127.0.0.1"),
 		SMTPPort:      envInt("SMTP_PORT", 25),
 		MailFrom:      envOr("MAIL_FROM", "no-reply@"+base),
-		MailName:      envOr("MAIL_FROM_NAME", "koko"),
+		MailName:      envOr("MAIL_FROM_NAME", "CoCo Orders"),
 		WAAddr:        envOr("WA_ADDR", "127.0.0.1:8090"),
 		WAToken:       os.Getenv("WA_TOKEN"),
 		JWTTTL:        envDuration("JWT_TTL", 30*24*time.Hour),

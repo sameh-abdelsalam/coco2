@@ -95,7 +95,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
       <form onSubmit={step === 'details' ? submitDetails : submitCode} noValidate className="motion-enter w-full max-w-3xl bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-5">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-extrabold">
-            <span className="text-[#0F9D58]">كوكو</span> <span className="text-[#333333]">أوردرز</span>
+            <span dir="ltr"><span className="text-[#0F9D58]">CoCo</span> <span className="text-[#333333]">Orders</span></span>
           </h1>
           <p className="text-xs text-[#555555]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
         </div>

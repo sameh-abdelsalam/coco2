@@ -41,6 +41,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - WhatsApp always shows the official `SiWhatsapp` icon (`#25D366`).
 - No emoji anywhere (UI, code, comments, docs, commits); use lucide-react icons.
 - Digits are always English (0-9) everywhere; format with `ar-EG-u-nu-latn` or `en-US`, calendars `numerals="latn"`. Arabic digits a customer types are only converted.
+- The platform name and logo are always English, `CoCo Orders` (owner, 2026-12-02): logo "CoCo" in brand green and "Orders" in dark text, never the Arabic spelling, in the dashboard, store, intro site, emails, pay page, API messages and the koko Pay app. The favicon letter is C.
 - Currency is Egyptian pound shown as `ج.م`.
 - Tatweel (ـ) only through the fixed rule in `src/lib/tatweel.ts` (owner, 2026-12-02): long Arabic words in headings and buttons, one tatweel each, same place every time. Never typed by hand, never in paragraphs, tables, forms, emails or messages.
 

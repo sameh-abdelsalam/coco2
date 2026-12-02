@@ -1,6 +1,6 @@
 # 15. Developer guide: connect any store to koko
 
-دليل المطور: ربط أي متجر بكوكو أوردرز. The Arabic part is first; the English part follows with the
+دليل المطور: ربط أي متجر بمنصة CoCo Orders. The Arabic part is first; the English part follows with the
 same content. The full list of routes is `services/api/openapi.yaml` (OpenAPI 3.1: generate a
 client in any language from it).
 
@@ -10,7 +10,7 @@ client in any language from it).
 
 ### ما الذي تحصل عليه
 
-أي موقع أو تطبيق، بأي لغة، يستطيع أن يعرض منتجات المتجر ويستقبل الطلبات عبر كوكو، فتمر طلباته
+أي موقع أو تطبيق، بأي لغة، يستطيع أن يعرض منتجات المتجر ويستقبل الطلبات عبر CoCo Orders، فتمر طلباته
 بنفس التأكيد عبر واتساب، ومطابقة التحويلات، والشحن، والمرتجعات. الأسعار والإجماليات يحسبها
 الخادم دائمًا، ولا يقبل سعرًا يرسله الموقع.
 
@@ -32,7 +32,7 @@ client in any language from it).
 ```
 
 يسجل مصدر الزيارة (حملات الإعلانات وأرقام النقر)، ويرسل أحداث المتجر لمنصات الإعلانات من خادم
-كوكو، ويعطيك السلة والطلب:
+CoCo Orders، ويعطيك السلة والطلب:
 
 ```js
 await Koko.cart.add('PRODUCT_ID', 'VARIANT_ID', 1);

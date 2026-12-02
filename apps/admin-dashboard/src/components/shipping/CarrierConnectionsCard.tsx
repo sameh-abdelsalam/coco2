@@ -118,7 +118,7 @@ export function CarrierConnectionsCard() {
         open={removing !== null}
         destructive
         title={`إلغاء ربط ${removing?.name ?? ''}`}
-        description="تُحذف بيانات الربط من كوكو، ولا تُنشأ شحنات جديدة عند الشركة حتى تربط الحساب من جديد. الشحنات الحالية تبقى."
+        description="تُحذف بيانات الربط من CoCo Orders، ولا تُنشأ شحنات جديدة عند الشركة حتى تربط الحساب من جديد. الشحنات الحالية تبقى."
         confirmLabel="إلغاء الربط"
         doneMessage="تم إلغاء الربط"
         onConfirm={() => {

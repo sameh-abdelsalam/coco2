@@ -86,7 +86,7 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
         open={cancelling !== null}
         destructive
         title={`إلغاء الشحنة ${cancelling?.trackingNumber ?? ''}`}
-        description="تُلغى الشحنة لدى شركة الشحن. حالة الطلب في كوكو لا تتغير، فغيّرها من خطوات الطلب إن لزم."
+        description="تُلغى الشحنة لدى شركة الشحن. حالة الطلب في CoCo Orders لا تتغير، فغيّرها من خطوات الطلب إن لزم."
         confirmLabel="إلغاء الشحنة"
         doneMessage="تم إلغاء الشحنة لدى الشركة"
         onConfirm={() => {

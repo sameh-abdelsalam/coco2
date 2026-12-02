@@ -142,7 +142,7 @@ export type Faq = { question: string; answer: string };
 
 export const faqs: Faq[] = [
   {
-    question: "ما هي كوكو أوردرز؟",
+    question: "ما هي CoCo Orders؟",
     answer:
       "منصة للتجار في مصر تجمع المتجر الإلكتروني وإدارة الطلبات في مكان واحد: التأكيد على واتساب، ومطابقة التحويلات، والشحن، والمرتجعات، وحساب المبالغ.",
   },

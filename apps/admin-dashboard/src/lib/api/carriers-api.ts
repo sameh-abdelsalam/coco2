@@ -49,7 +49,7 @@ export async function sendCarrierStatement(carrier: string, lines: CarrierStatem
     const gaps = matched.filter((m) => m.status === 'discrepancy').length;
     const unknown = (data?.unknown ?? []).length;
     notify.success(`تمت مطابقة ${matched.length} شحنة من الكشف`, {
-      description: [gaps ? `${gaps} بفرق في المبلغ تحتاج مراجعتك` : '', unknown ? `${unknown} سطر لا يطابق شحنة في كوكو` : ''].filter(Boolean).join('، ') || 'كل المبالغ مطابقة.',
+      description: [gaps ? `${gaps} بفرق في المبلغ تحتاج مراجعتك` : '', unknown ? `${unknown} سطر لا يطابق شحنة في CoCo Orders` : ''].filter(Boolean).join('، ') || 'كل المبالغ مطابقة.',
     });
     return undefined;
   } catch (e) {

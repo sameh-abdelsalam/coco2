@@ -42,7 +42,7 @@ type Record struct {
 
 var (
 	ErrInvalid  = errors.New("اكتب نطاقًا صحيحًا مثل shop.example.com، بدون https:// وبدون مسار.")
-	ErrPlatform = errors.New("هذا النطاق تابع لمنصة كوكو، اكتب نطاقك الخاص.")
+	ErrPlatform = errors.New("هذا النطاق تابع لمنصة CoCo Orders، اكتب نطاقك الخاص.")
 	ErrTaken    = errors.New("هذا النطاق مربوط بمتجر آخر.")
 	ErrNotFound = errors.New("لا يوجد نطاق مربوط بالمتجر.")
 )

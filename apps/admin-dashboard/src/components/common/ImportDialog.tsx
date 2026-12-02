@@ -184,7 +184,7 @@ function Body<T>({ spec, closing, onClose }: { spec: ImportSpec<T>; closing: boo
               </button>
               <input ref={input} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => void pick(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
             </div>
-            <p className="text-[11px] text-[#737373]">أي ترتيب أو أسماء للأعمدة: يتعرف كوكو عليها، ويسألك فقط عن عمود لم يعرفه.</p>
+            <p className="text-[11px] text-[#737373]">أي ترتيب أو أسماء للأعمدة: يتعرف CoCo Orders عليها، ويسألك فقط عن عمود لم يعرفه.</p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();

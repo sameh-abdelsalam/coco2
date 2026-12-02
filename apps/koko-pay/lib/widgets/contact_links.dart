@@ -31,7 +31,7 @@ class ContactLinks extends StatelessWidget {
       if (c.website.isNotEmpty) (LucideIcons.globe, KokoColors.text, 'الموقع', c.website),
     ];
     return Column(children: [
-      const KText('تواصل مع كوكو أوردرز', style: TextStyle(fontSize: 13, color: KokoColors.muted)),
+      const KText('تواصل مع CoCo Orders', style: TextStyle(fontSize: 13, color: KokoColors.muted)),
       const SizedBox(height: 12),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (final (icon, color, label, url) in links)
