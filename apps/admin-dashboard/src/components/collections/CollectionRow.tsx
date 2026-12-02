@@ -7,6 +7,7 @@ import { AccordionCell, DETAILS_ROW, rowClass } from '@/components/common/Module
 import { netAmount, type CollectionItem } from '@/lib/collections-store';
 import { formatMoney as money } from '@/lib/money';
 import { actionBtn, dateLabel, statusOf, type CollectionPanel } from './collections-list-config';
+import { leavingProps } from '@/lib/collection';
 
 type Props = {
   c: CollectionItem;
@@ -28,7 +29,7 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
   const st = statusOf(c.status);
   return (
     <React.Fragment>
-      <tr aria-selected={selected} className={rowClass(selected, isOpen(), selectedRowClass)}>
+      <tr {...leavingProps(c.id)} aria-selected={selected} className={rowClass(selected, isOpen(), selectedRowClass)}>
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.orderNumber}`} />
         </td>

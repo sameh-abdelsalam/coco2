@@ -9,6 +9,7 @@ import { setReturnStatus, settleReturnCase } from '@/lib/api/returns-api';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import { balanceLabel, dateLabel, money, moneyOf, statusOf, typeLabel, type ReturnPanel } from './returns-list-config';
+import { leavingProps } from '@/lib/collection';
 
 type Props = {
   c: ReturnCase;
@@ -36,7 +37,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
   const bal = customerBalance(c);
   return (
     <React.Fragment>
-      <tr aria-selected={selected} className={rowClass(selected, isOpen(), selectedRowClass)}>
+      <tr {...leavingProps(c.id)} aria-selected={selected} className={rowClass(selected, isOpen(), selectedRowClass)}>
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.orderNumber}`} />
         </td>
