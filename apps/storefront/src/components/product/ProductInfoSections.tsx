@@ -17,7 +17,9 @@ interface InfoAccordionProps {
 const InfoAccordion: React.FC<InfoAccordionProps> = ({ icon, title, hint, open, onToggle, children }) => (
   <div className="w-full rounded-xl sm:rounded-2xl border border-white/[0.07] bg-white/[0.02] overflow-hidden transition-all scroll-mt-24">
     <button
+      type="button"
       onClick={onToggle}
+      aria-expanded={open}
       className="w-full p-4 sm:p-5 flex items-center justify-between text-right gap-3 cursor-pointer hover:bg-white/[0.03] transition-colors"
     >
       <div className="flex items-center gap-3">
@@ -154,7 +156,9 @@ export const ProductInfoSections: React.FC<ProductInfoSectionsProps> = ({ produc
                   return (
                     <div key={idx} className="w-full rounded-xl bg-white/[0.03] border border-white/5 overflow-hidden">
                       <button
+                        type="button"
                         onClick={() => setOpenFaqIndex((prev) => (prev === idx ? null : idx))}
+                        aria-expanded={isFaqOpen}
                         className="w-full p-3 sm:p-4 flex items-center justify-between text-right gap-3 cursor-pointer hover:bg-white/[0.02]"
                       >
                         <span className="text-xs sm:text-sm font-semibold text-white">{faq.question}</span>

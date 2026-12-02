@@ -30,12 +30,13 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ products, bran
       const firstCard = container.querySelector<HTMLElement>(':scope > div');
       if (firstCard) {
         const gap = window.innerWidth >= 640 ? 16 : 12;
+        // Start at the middle copy, so scrolling in either direction can loop seamlessly.
         container.scrollLeft = -((firstCard.offsetWidth + gap) * products.length);
       }
     } else {
       container.scrollLeft = 0;
     }
-  }, [products.length, looping]);
+  }, [products, looping]);
 
   const scroll = (direction: 'prev' | 'next') => {
     const container = carouselRef.current;

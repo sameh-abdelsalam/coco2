@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ShoppingBag, Zap } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { addToCart } from '../../services/cartService';
@@ -19,10 +19,6 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const { variant, buyable } = choice;
-
-  useEffect(() => {
-    setQuantity(1);
-  }, [product.id]);
 
   const labels = variant ? priceLabels(variant.price, variant.compareAtPrice) : product;
 
@@ -63,11 +59,11 @@ export const ProductPurchase: React.FC<ProductPurchaseProps> = ({ product, choic
     select: (v: string) => void
   ) => (
     <div className="flex flex-col gap-2.5">
-      <label className="text-xs font-semibold text-neutral-300 flex items-center justify-between">
+      <span className="text-xs font-semibold text-neutral-300 flex items-center justify-between">
         <span>
           {title}: <strong className="text-[#d8f946]">{selected}</strong>
         </span>
-      </label>
+      </span>
 
       <div className="flex items-center gap-2.5 flex-wrap">
         {values.map((val) => {
