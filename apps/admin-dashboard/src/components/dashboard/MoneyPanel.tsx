@@ -40,7 +40,7 @@ export function MoneyPanel() {
             <p className="text-xs text-[#555555]">كل مبلغ دخل أو خرج في الفترة من سجل حساب الطلبات، بتاريخ حركته.</p>
           </div>
           <div className="flex items-center gap-2">
-            {loading && <DotsSpinner />}
+            {loading && !m && <DotsSpinner />}
             {period.picker}
           </div>
         </div>

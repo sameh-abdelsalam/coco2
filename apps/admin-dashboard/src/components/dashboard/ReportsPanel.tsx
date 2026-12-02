@@ -30,7 +30,7 @@ export function ReportsPanel() {
             <p className="text-xs text-[#555555]">الطلبات التي أُنشئت في الفترة ونتيجة كل منها حتى الآن.</p>
           </div>
           <div className="flex items-center gap-2">
-            {loading && <DotsSpinner />}
+            {loading && !o && <DotsSpinner />}
             {period.picker}
           </div>
         </div>

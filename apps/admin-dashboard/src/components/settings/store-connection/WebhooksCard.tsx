@@ -8,6 +8,7 @@ import { CopyField } from '@/components/common/CopyField';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
+import { lastSeen, remember } from '@/lib/last-seen';
 
 interface Endpoint {
   id: string;
@@ -51,8 +52,8 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', mon
  * Each call is signed with the address's secret (shown once) and retried; the log shows each one.
  */
 export function WebhooksCard() {
-  const [list, setList] = useState<Endpoint[] | null>(null);
-  const [log, setLog] = useState<Delivery[]>([]);
+  const [list, setList] = useState<Endpoint[] | null>(() => lastSeen<Endpoint[]>('webhooks') ?? null);
+  const [log, setLog] = useState<Delivery[]>(() => lastSeen<Delivery[]>('webhook-deliveries') ?? []);
   const [url, setUrl] = useState('');
   const [events, setEvents] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -63,10 +64,10 @@ export function WebhooksCard() {
   const reload = useCallback(async () => {
     try {
       const [a, b] = await Promise.all([api<{ data: Endpoint[] }>('GET', '/admin/webhooks'), api<{ data: Delivery[] }>('GET', '/admin/webhooks/deliveries')]);
-      setList(a.data);
-      setLog(b.data);
+      setList(remember('webhooks', a.data));
+      setLog(remember('webhook-deliveries', b.data));
     } catch (e) {
-      setList([]);
+      setList((l) => l ?? []);
       notify.error('تعذّر تحميل عناوين الإشعارات', { description: errorMessage(e) });
     }
   }, []);

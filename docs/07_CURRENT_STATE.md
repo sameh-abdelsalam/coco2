@@ -88,6 +88,7 @@ the step and shows the server's answer (`lib/order-flow/steps.ts`).
 
 ### 3.1 Shell and pages
 
+- Instant navigation (owner, 2026-12-03): page files are preloaded right after the first page and on sidebar hover (`components/layout/page-files.ts`); the `Suspense` boundary sits in `App.tsx` outside the keyed page and navigation is a transition, so the previous page stays until the next is ready. Reports, ad sources, store domain, store connection, webhooks, campaigns, koko Pay devices, team and permissions keep their last answer in memory (`src/lib/last-seen.ts`) and show it at once while reading again.
 - Browser tab (2026-11-28): every page names the tab "CoCo Orders | <page title>" from `PAGE_METADATA`, and the favicon is the intro site's green koko icon (`useDocumentTitle`, `src/hooks/use-document-title.ts`); the sign-in and sign-up screens name it تسجيل الدخول / إنشاء حساب.
 
 - Global header (`AppHeader`): title and description on the right, global search and notifications on

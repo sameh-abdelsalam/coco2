@@ -8,6 +8,7 @@ import { RecordNo } from '@/components/data-table';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { createMember, loadMembers, loadPermissions, setMemberPassword, updateMember, type PermissionCatalog, type TeamMember } from '@/lib/api/team-api';
 import { notify } from '@/lib/notify';
+import { lastSeen, remember } from '@/lib/last-seen';
 
 /**
  * Adding or editing a team member (owner, 2026-11-26). One tap on a ready role (customer service,
@@ -17,9 +18,14 @@ import { notify } from '@/lib/notify';
  */
 export function TeamMemberPage({ editId }: { editId?: string }) {
   const navigate = useNavigate();
-  const [catalog, setCatalog] = useState<PermissionCatalog | null>(null);
-  const [member, setMember] = useState<TeamMember | null | undefined>(editId ? undefined : null);
-  const [form, setForm] = useState({ name: '', email: '', password: '', active: true, permissions: [] as string[] });
+  // What the team page and the last visit read shows at once; both are read again below.
+  const [catalog, setCatalog] = useState<PermissionCatalog | null>(() => lastSeen<PermissionCatalog>('permissions') ?? null);
+  const [member, setMember] = useState<TeamMember | null | undefined>(() => (editId ? lastSeen<{ members: TeamMember[] }>('team')?.members.find((x) => x.id === editId) : null));
+  const [form, setForm] = useState(() =>
+    member
+      ? { name: member.name, email: member.email, password: '', active: member.active, permissions: member.permissions }
+      : { name: '', email: '', password: '', active: true, permissions: [] as string[] },
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
 
@@ -27,13 +33,16 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
   const [memberFailed, setMemberFailed] = useState(false);
   const [catalogFailed, setCatalogFailed] = useState(false);
 
+  // A form filled from the remembered member is never overwritten by the fresh read (typing may have begun).
+  const [fromMemory] = useState(() => !!member);
+
   useEffect(() => {
     // Answers that arrive after leaving the page are dropped.
     let live = true;
     loadPermissions()
       .then((c) => {
         if (!live) return;
-        setCatalog(c);
+        setCatalog(remember('permissions', c));
         if (!editId) setForm((f) => ({ ...f, permissions: c.defaults }));
       })
       .catch((e) => {
@@ -46,12 +55,14 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
         .then((list) => {
           if (!live) return;
           const m = list.find((x) => x.id === editId) ?? null;
+          if (fromMemory && m) return;
           setMember(m);
           if (m) setForm({ name: m.name, email: m.email, password: '', active: m.active, permissions: m.permissions });
         })
         .catch((e) => {
           if (!live) return;
           notify.error('تعذّر تحميل عضو الفريق', { description: errorMessage(e) });
+          if (fromMemory) return;
           setMemberFailed(true);
           setMember(null);
         });
@@ -59,7 +70,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
     return () => {
       live = false;
     };
-  }, [editId]);
+  }, [editId, fromMemory]);
 
   const groups = useMemo(() => {
     const out = new Map<string, PermissionCatalog['data']>();

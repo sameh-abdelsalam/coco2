@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { pageAllowed } from '@/components/app-sidebar';
 const OrdersManagementPage = lazy(() => import('@/components/orders/OrdersManagementPage').then((m) => ({ default: m.OrdersManagementPage })));
@@ -45,48 +45,8 @@ import { NotBuiltPage } from './NotBuiltPage';
 
 type ActivePage = ReturnType<typeof useActivePage>;
 
-/**
- * Each page is its own file the browser loads when it opens (F07: the dashboard was one 1.5 MB file).
- * Once the first page is on screen, the rest load in the background, so moving between pages stays
- * instant; until a page arrives, its place keeps the dots at a steady height.
- */
-let preloaded = false;
-export function preloadPages() {
-  if (preloaded) return;
-  preloaded = true;
-  const load = () => {
-    void import('@/components/orders/OrdersManagementPage');
-    void import('@/components/orders/CreateOrderPage');
-    void import('@/components/orders/OrderDetailsPage');
-    void import('@/components/products/ProductDetailsPage');
-    void import('@/components/customers/CustomerDetailsPage');
-    void import('@/components/products/ProductsManagementPage');
-    void import('@/components/products/CreateProductPage');
-    void import('@/components/categories/CategoriesManagementPage');
-    void import('@/components/categories/CreateCategoryPage');
-    void import('@/components/customers/CustomersManagementPage');
-    void import('@/components/customers/CreateCustomerPage');
-    void import('@/components/discounts/DiscountsManagementPage');
-    void import('@/components/discounts/CreateDiscountPage');
-    void import('@/components/team/TeamManagementPage');
-    void import('@/components/team/TeamMemberPage');
-    void import('@/components/payments/PaymentAppsPage');
-    void import('@/components/payments/PaymentAppSettingsPage');
-    void import('@/components/shipping/ShippingAppSettingsPage');
-    void import('@/components/abandoned-carts/AbandonedCartsPage');
-    void import('@/components/returns/ReturnsManagementPage');
-    void import('@/components/damaged/DamagedManagementPage');
-    void import('@/components/damaged/CreateDamagedPage');
-    void import('@/components/collections/CollectionsManagementPage');
-    void import('@/components/settings/SettingsPage');
-    void import('@/components/dashboard/HomePage');
-  };
-  const idle = (window as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
-  if (idle) idle(load);
-  else window.setTimeout(load, 1500);
-}
-
-const PageLoading = () => (
+/** Shown only on the very first open, while that page's file arrives (see `page-files.ts`). */
+export const PageLoading = () => (
   <div className="flex h-[30rem] items-center justify-center">
     <DotsSpinner className="text-[#0F9D58]" />
   </div>
@@ -97,15 +57,7 @@ const PageLoading = () => (
  * so switching records remounts the form with fresh data.
  * To add a page: add its PAGE_METADATA entry, its id to BUILT_PAGES, and a line here.
  */
-export function PageContent(props: Parameters<typeof PageSwitch>[0]) {
-  return (
-    <Suspense fallback={<PageLoading />}>
-      <PageSwitch {...props} />
-    </Suspense>
-  );
-}
-
-function PageSwitch({
+export function PageContent({
   route,
   meta,
   onNavigate,

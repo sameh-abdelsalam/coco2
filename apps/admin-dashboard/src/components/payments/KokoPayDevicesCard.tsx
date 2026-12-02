@@ -10,6 +10,7 @@ import { isDeviceOnline, loadPayDevices, stopPayDevice } from '@/lib/api/team-ap
 import { deviceProblems, type PayDevice } from '@/lib/api/pay-gateway-api';
 import { formatCairoTime } from '@/lib/order-dates';
 import { notify } from '@/lib/notify';
+import { lastSeen, remember } from '@/lib/last-seen';
 
 /**
  * أجهزة Koko Pay (in إدارة الدفع, owner 2026-11-26): the phones running the Koko Pay app, which
@@ -17,7 +18,7 @@ import { notify } from '@/lib/notify';
  * state. The owner stops a device at once (lost phone, staff change). Works on the API only.
  */
 export function KokoPayDevicesCard() {
-  const [list, setList] = useState<PayDevice[] | null>(null);
+  const [list, setList] = useState<PayDevice[] | null>(() => lastSeen<PayDevice[]>('pay-devices') ?? null);
   /** The first read failed: never shown as "no devices". */
   const [failed, setFailed] = useState(false);
   const [stopping, setStopping] = useState<PayDevice | null>(null);
@@ -26,7 +27,7 @@ export function KokoPayDevicesCard() {
   const latest = useRef(0);
   // One error notification per run of failures, not one every 30 seconds.
   const reported = useRef(false);
-  const loaded = useRef(false);
+  const loaded = useRef(lastSeen('pay-devices') !== undefined);
 
   const reload = useCallback(async () => {
     const ticket = ++latest.current;
@@ -36,7 +37,7 @@ export function KokoPayDevicesCard() {
       reported.current = false;
       loaded.current = true;
       setFailed(false);
-      setList(devices);
+      setList(remember('pay-devices', devices));
     } catch (e) {
       if (ticket !== latest.current) return;
       if (!reported.current) notify.error('تعذّر تحميل أجهزة Koko Pay', { description: errorMessage(e) });

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Suspense, startTransition, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { AppHeader } from '@/components/layout/AppHeader';
-import { PageContent, preloadPages } from '@/components/layout/PageContent';
+import { PageContent, PageLoading } from '@/components/layout/PageContent';
+import { preloadPages } from '@/components/layout/page-files';
 import { BottomBarsHost } from '@/components/layout/BottomBars';
 import type { HomeSubTab } from '@/components/dashboard/HomePage';
 import { useActivePage } from '@/hooks/use-active-page';
@@ -35,7 +36,8 @@ export function App() {
     preloadPages();
   }, []);
 
-  const handleNavigate = (pageId: string) => navigate(pageId === 'home' ? '/' : `/${pageId}`);
+  // A transition: the page on screen stays until the next one is ready, never a loading screen between pages.
+  const handleNavigate = (pageId: string) => startTransition(() => void navigate(pageId === 'home' ? '/' : `/${pageId}`));
   const currentMeta = PAGE_METADATA[activePage] || PAGE_METADATA.home;
   useDocumentTitle(currentMeta.title);
 
@@ -47,9 +49,12 @@ export function App() {
 
       <SidebarInset className="bg-[#FFFFFF] flex flex-col flex-1 min-w-0">
         <AppHeader meta={currentMeta} onBack={handleNavigate} />
-        <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
-          <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
-        </div>
+        {/* Outside the keyed wrapper, so a page still loading keeps the previous one on screen. */}
+        <Suspense fallback={<PageLoading />}>
+          <div key={activePage + location.search} className="motion-page flex-1 px-1.5 sm:px-2 py-3 space-y-3">
+            <PageContent route={route} meta={currentMeta} onNavigate={handleNavigate} homeSubTab={homeSubTab} setHomeSubTab={setHomeSubTab} />
+          </div>
+        </Suspense>
         {/* The form save bar and the table bar, always at the bottom of the open page. */}
         <BottomBarsHost />
       </SidebarInset>

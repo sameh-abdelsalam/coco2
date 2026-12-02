@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { usePendingCounts } from '@/hooks/use-pending-counts';
+import { preloadPage } from '@/components/layout/page-files';
 import type { LucideIcon } from 'lucide-react';
 
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
@@ -43,6 +44,9 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
                         e.preventDefault();
                         onSelect(item.id);
                       }}
+                      // The page's file is fetched while the pointer rests on its item, before the click.
+                      onPointerEnter={() => preloadPage(item.id)}
+                      onFocus={() => preloadPage(item.id)}
                     >
                       <item.icon className="w-4 h-4 text-[#0F9D58] group-hover/item:text-[#0B5E3B] group-data-[active=true]/item:text-[#0B5E3B] shrink-0" />
                       <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
+import { lastSeen, remember } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
 
 /**
@@ -26,17 +27,20 @@ export interface StoreDomain {
   dns: DnsRecord[];
 }
 
+const DOMAIN_KEY = 'store-domain';
+
 /** The domain, read again every 20 seconds until it works. */
 export function useStoreDomain() {
-  const [domain, setDomainState] = useState<StoreDomain | null | undefined>(undefined);
+  // The domain read before shows at once and is read again (owner, 2026-12-03: no loading on navigation).
+  const [domain, setDomainState] = useState<StoreDomain | null | undefined>(() => lastSeen<StoreDomain | null>(DOMAIN_KEY));
   // Bumped by every save and every read: a read that started before a newer one (or before a save)
   // must not put its older answer back on screen.
   const version = useRef(0);
-  const loaded = useRef(false);
+  const loaded = useRef(lastSeen(DOMAIN_KEY) !== undefined);
   const setDomain = useCallback((d: StoreDomain | null) => {
     version.current++;
     loaded.current = true;
-    setDomainState(d);
+    setDomainState(remember(DOMAIN_KEY, d));
   }, []);
   const reload = useCallback(async () => {
     const mine = ++version.current;
@@ -44,7 +48,7 @@ export function useStoreDomain() {
       const res = await api<{ data: StoreDomain | null }>('GET', '/admin/domain');
       if (mine !== version.current) return;
       loaded.current = true;
-      setDomainState(res.data);
+      setDomainState(remember(DOMAIN_KEY, res.data));
     } catch (e) {
       // A failed later read keeps the last answer on screen.
       if (mine !== version.current || loaded.current) return;
