@@ -85,6 +85,15 @@ export default function App() {
   }, [viewMode, selectedProductId, selectedCategoryId, currentOrderId]);
 
   // Synchronize state from HTML5 History API URL Path (Pathname)
+  // A malformed percent escape in the address must land on the unknown-record path, not crash routing.
+  const decodeSegment = (value: string) => {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  };
+
   const parseUrlRoute = () => {
     track('PageView');
     let hash = window.location.hash;
@@ -113,7 +122,7 @@ export default function App() {
     } else if (path === '/products' || path === '/categories') {
       setViewMode('categories');
     } else if (path.startsWith('/category/')) {
-      const catId = decodeURIComponent(path.replace('/category/', ''));
+      const catId = decodeSegment(path.replace('/category/', ''));
       if (catId) {
         setSelectedCategoryId(catId);
         setViewMode('category_products');
@@ -121,7 +130,7 @@ export default function App() {
         setViewMode('not_found');
       }
     } else if (path.startsWith('/product/')) {
-      const prodId = decodeURIComponent(path.replace('/product/', ''));
+      const prodId = decodeSegment(path.replace('/product/', ''));
       if (prodId) {
         setSelectedProductId(prodId);
         setViewMode('product_details');
@@ -132,7 +141,7 @@ export default function App() {
       setCurrentOrderId('');
       setViewMode('order_success');
     } else if (path.startsWith('/order-success/')) {
-      const orderId = decodeURIComponent(path.replace('/order-success/', ''));
+      const orderId = decodeSegment(path.replace('/order-success/', ''));
       if (orderId) {
         setCurrentOrderId(orderId);
         setViewMode('order_success');

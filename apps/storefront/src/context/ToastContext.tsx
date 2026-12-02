@@ -20,6 +20,9 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toast, setToast] = useState<WebsiteToastMessage | null>(null);
+  // Mirrors `toast` synchronously: two showToast calls in the same tick decide
+  // from the ref, so state updaters stay pure (React may invoke them twice).
+  const currentToastRef = useRef<WebsiteToastMessage | null>(null);
   const queueRef = useRef<WebsiteToastMessage[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recentToastsRef = useRef<Map<string, number>>(new Map());
@@ -34,11 +37,13 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const processNext = useCallback(() => {
     clearTimer();
     if (queueRef.current.length === 0) {
+      currentToastRef.current = null;
       setToast(null);
       return;
     }
 
     const nextToast = queueRef.current.shift()!;
+    currentToastRef.current = nextToast;
     setToast(nextToast);
 
     const duration = nextToast.durationMs || DEFAULT_DURATION_MS;
@@ -49,6 +54,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const dismissToast = useCallback(() => {
     clearTimer();
+    currentToastRef.current = null;
     setToast(null);
     setTimeout(() => {
       processNext();
@@ -68,7 +74,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return;
     }
 
-    if (toast && toast.text === cleanText) {
+    if (currentToastRef.current?.text === cleanText) {
       return;
     }
     if (queueRef.current.some((t) => t.text === cleanText)) {
@@ -84,20 +90,18 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       durationMs,
     };
 
-    setToast((current) => {
-      if (!current) {
-        clearTimer();
-        const duration = newToast.durationMs || DEFAULT_DURATION_MS;
-        timerRef.current = setTimeout(() => {
-          processNext();
-        }, duration);
-        return newToast;
-      } else {
-        queueRef.current.push(newToast);
-        return current;
-      }
-    });
-  }, [toast, clearTimer, processNext]);
+    if (!currentToastRef.current) {
+      clearTimer();
+      const duration = newToast.durationMs || DEFAULT_DURATION_MS;
+      timerRef.current = setTimeout(() => {
+        processNext();
+      }, duration);
+      currentToastRef.current = newToast;
+      setToast(newToast);
+    } else {
+      queueRef.current.push(newToast);
+    }
+  }, [clearTimer, processNext]);
 
   useEffect(() => {
     return () => clearTimer();
