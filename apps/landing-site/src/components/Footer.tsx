@@ -60,24 +60,24 @@ export function Footer() {
           <h4 className="text-base mb-5 text-white">المنصة</h4>
           <ul className="space-y-3 text-sm text-white/75">
             <li>
-              <a href="/#features" className="hover:text-white transition-colors">
+              <Link to="/#features" className="hover:text-white transition-colors">
                 المميزات
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/#plans" className="hover:text-white transition-colors">
+              <Link to="/#plans" className="hover:text-white transition-colors">
                 الخطط والأسعار
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/#faq" className="hover:text-white transition-colors">
+              <Link to="/#faq" className="hover:text-white transition-colors">
                 الأسئلة الشائعة
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/#contact" className="hover:text-white transition-colors">
+              <Link to="/#contact" className="hover:text-white transition-colors">
                 تواصل معنا
-              </a>
+              </Link>
             </li>
           </ul>
         </div>

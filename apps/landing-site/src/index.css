@@ -14,6 +14,10 @@
     scroll-behavior: smooth;
     background-color: #ffffff;
   }
+  /* A link to a section (/#faq) stops below the fixed header, never under it. */
+  section[id] {
+    scroll-margin-top: 6rem;
+  }
   /* One font in four weights (fonts.css), English digits, and every corner 7px. */
   * {
     font-family: 'Thmanyah Serif Text', serif !important;

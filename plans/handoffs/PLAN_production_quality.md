@@ -179,7 +179,7 @@ read each file once, deeply, and keep what was learned:
 
 ### Batch 08: Other apps (branch quality/08-apps)
 - [ ] H01 `apps/koko-pay` (~6.4k; split by folder if needed)
-- [ ] H02 `apps/landing-site` (~1.9k); `services/koko-done` done in batch 03
+- [x] H02 `apps/landing-site` (~1.9k); `services/koko-done` done in batch 03
 
 ### Batch 09: Docs and map (branch quality/09-docs)
 - [ ] I01 every file in `docs/`, `PROJECT_MAP.md`, `AGENTS.md`, `README` files match the real code;
@@ -460,3 +460,4 @@ read each file once, deeply, and keep what was learned:
 - 2026-12-02: BATCH 06 (branch quality/06-dashboard): the whole dashboard code read line by line (E01-E05 shared pieces, F01-F06 every page folder) by Claude Sonnet subagents while the OpenCode window was spent, each diff reviewed by the manager (Cairo months in tracking set by the manager; one digit helper reused). Highlights: three order-action amount fields accepted no digits (a broken pattern), paged lists say a failed load, money inputs take Arabic digits and decimals, success notices only after the server, no double submit anywhere, report periods and times in Cairo. Left for the owner: order number in the list does not open its record (OrderLink changes the look); sidebar collapse animates width; newsletter box fakes a subscription; store footer WhatsApp mark. E00 (Prettier) and F07 (speed) still open.
 - 2026-12-03: D06 done (manager): every chi route compared with docs/04; openapi.yaml already guarded by TestOpenAPICoversStorefrontRoutes. Added the missing ones: carriers (connect, statement, shipments, label, cancel, carrier-shipments, carrier-hooks), ads/sources, whatsapp/messages, import-templates.
 - 2026-12-03: E00 done (manager): Prettier 3 pinned in the dashboard, store and intro site (lockfiles only add prettier), shared root .prettierrc.json (printWidth 180, single quotes, semicolons) and .prettierignore, format/format:check scripts, one mechanical formatting commit (310 files, all three builds pass), CI runs format:check in each job. koko-pay and koko-js have no package, left out.
+- 2026-12-03: H02 done (manager): all 28 files of apps/landing-site read. Fixed: the companies plan button said talk to sales but opened sign-up (now WhatsApp); a section link (/#faq) stopped under the fixed header (scroll-margin); footer section links reloaded the whole page from a policy page (router links now). Left for the owner (copy): Contact says support 24/7 next to working hours Saturday to Thursday 9 to 6.
