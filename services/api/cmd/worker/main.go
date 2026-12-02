@@ -2,9 +2,6 @@ package main
 
 import (
 	"context"
-	"koko/services/api/internal/ads"
-	"koko/services/api/internal/carriers"
-	carriersall "koko/services/api/internal/carriers/all"
 	"net"
 	"os"
 	"os/signal"
@@ -13,6 +10,9 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
+	"koko/services/api/internal/ads"
+	"koko/services/api/internal/carriers"
+	carriersall "koko/services/api/internal/carriers/all"
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/config"
 	"koko/services/api/internal/customers"

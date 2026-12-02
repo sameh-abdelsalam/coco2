@@ -69,19 +69,19 @@ Done's events all the time.
 | `carts` | 545 | Abandoned carts and recovery messages |
 | `damaged` | 537 | Damaged goods, paged list |
 | `mcp` | 408 | MCP server for the merchant's AI tool |
-| `db` | 346 | Pool, per-store transactions (`WithTenantTx`), row security |
+| `db` | 346 | Pool, per-store transactions (`WithTenantTx` sets the RLS tenant), migrations applied under an advisory lock (`MigrateUp`/`MigrateDown`); tests force row security on every tenant table |
 | `team` | 318 | Team members and permissions |
 | `seo` | 301 | robots.txt and sitemap.xml per store |
 | `paydevices` | 264 | koko Pay phone keys |
-| `events` | 260 | Live stream (PostgreSQL NOTIFY to SSE) |
+| `events` | 260 | Live stream: `Notify` inside the transaction (delivered on commit), every server LISTENs, `Hub.ServeSSE` fans out per store with a 25 s heartbeat |
 | `settings` | 221 | Store settings, order and payment rules |
-| `config` | 213 | Environment variables (names only in the repo) |
+| `config` | 209 | Environment variables (names only in the repo); every public address derives from `BASE_DOMAIN`; an unreadable value refuses the start |
 | `uploads` | 202 | Product and category images to Cloudflare R2 |
 | `attention` | 123 | "تحتاج تدخّلك" counters for every list and the sidebar |
-| `mail` | 124 | Platform emails (sign-up code) |
-| `notify` | 109 | Notifications behind the bell |
+| `mail` | 124 | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
+| `notify` | 109 | Notifications behind the bell: `AddInTx` inside each event's transaction, list and mark-read routes |
 | `paypage` | 106 | Customer payment page |
-| `numbers` | 88 | Record numbers (OR-, CU-, ...) for CL and TR |
+| `numbers` | 88 | CL and TR numbers from `op_counters` (`Next` locks the counter row); every other record number comes from the `assign_number` trigger |
 | `importtemplates` | 75 | Saved column mappings for imports |
 | `platform/*` | | `egypt` (governorates), `httpx`, `idempotency`, `logger`, `money` (piasters), `objectstore` (R2), `ratelimit`, `testdb`, `ttlcache` |
 

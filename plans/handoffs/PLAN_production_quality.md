@@ -1,0 +1,172 @@
+# PLAN: production-quality pass over the whole project (owner, 2026-12-02)
+
+Owner's goal, in his words: the current product, made production-grade and world-class. Every
+line read, cleaned, consistent, fast, documented, no patches, no bugs. **No new features, no ideas
+of our own**: the product stays what it is today.
+
+Any tool or model (Claude Code on any account, OpenCode, others) can do the next unit. This file is
+the single source of truth for this work: read it, take the first unit not ticked, finish it, tick
+it, add a Progress log line. Never start over, never redo a ticked unit.
+
+## Where
+
+- Worktree `D:/koko-wt/quality`. Repository `sameh-abdelsalam/coco2` (remote `origin`).
+- Branch per batch: `quality/<NN>-<name>` (batch 01 is `quality/01-api`). The first batch is based
+  on `payment-methods-per-method` (coco2#1, not merged yet); after it merges, the next batch starts
+  from `origin/main`.
+- Baton lane in `D:/koko/NOW.md`: "Production quality pass" (the manager session keeps it current).
+
+## Roles
+
+- **Manager** (a Claude Code session): runs each unit, checks the result, commits once per unit,
+  pushes and opens one pull request per batch, updates this file and `NOW.md`.
+- **Merging** (owner, 2026-12-02: "انت ادمج طالما الوضع تمام"): the manager merges a batch pull
+  request itself (squash) only when all CI checks are green, the manager review is done, no
+  screen changed how it looks, and `/code-review` (the code-review skill) has been run on the
+  pull request with every real finding fixed (owner, 2026-12-02: one bug review before each merge). Merging deploys: the manager watches the Deploy run to "is live";
+  if it fails or rolls back, stop the pass and tell the owner. The worker never merges.
+- The worker never reads or edits `D:/koko/NOW.md` or anything outside this worktree (that rule in
+  `CLAUDE.md` is done by the manager for this task); this file replaces the baton for the worker.
+- **Worker** (OpenCode on the owner's Go plan, model `opencode-go/glm-5.3`; cheap fallback
+  `opencode-go/deepseek-v4.1-flash`): does one unit per run. If the Go limit is reached, the manager
+  or any other model does the unit itself with exactly the same rules.
+
+Run a unit (from the worktree; the worktree `opencode.json` blocks git, gh, ssh and curl):
+```
+cd D:/koko-wt/quality && opencode run "Do unit <ID> of plans/handoffs/PLAN_production_quality.md. Follow its rules exactly. When done, tick the unit and add one Progress log line, then stop."
+```
+
+## The knowledge map: nobody reads the project twice (owner, 2026-12-02)
+
+Reading the whole project in every session is costly; skipping it hurts quality. The answer is to
+read each file once, deeply, and keep what was learned:
+- Each unit ends by rewriting its area's section in `PROJECT_MAP.md` from the code just read: what
+  each file does, how data flows, the rules and traps of that area, which shared pieces it uses.
+  Short and exact (a few lines per file group), never a guess.
+- Any later session (any account, any model) starts from three small things only: its lane in
+  `NOW.md`, this plan's next unit, and the `PROJECT_MAP.md` section of the area it touches. It
+  reads code only for the files it will change (always fully) and their direct callers.
+- So the map grows into an exact, current description of the whole product, and a new session
+  understands the project in minutes without reading it again.
+
+## Saving tokens without losing quality (owner, 2026-12-02: best quality, fewer tokens)
+
+- Find code through `PROJECT_MAP.md` and `python tools/graphify.py query "..."`; never explore the
+  whole repo. Read every file of your own unit fully; read other files only to check a caller.
+- Units are small on purpose so one run fits its context without being summarised (a summarised
+  run loses detail, and that is where quality drops).
+- No long logs: checks run through `tools/test-quiet.sh` (only failures and the exit line).
+- Manager review: for units touching money, orders, auth, tenant scoping or migrations the manager
+  reads the full diff line by line; for the rest it reads the diff summary, runs the checks, and
+  reads every hunk that changes logic (not formatting). CI on the pull request runs every test.
+- Never trade quality for tokens: if a unit needs more reading to be done right, read it.
+
+## Rules for every unit (definition of done)
+
+1. `CLAUDE.md` is the law (copy, visual system, shared components, tables, modules). Read the
+   section of `docs/16_RULES_DETAILS.md` for the area you touch.
+2. Read **every file of the unit, line by line**. Use `PROJECT_MAP.md` and
+   `python tools/graphify.py query "..."` to find callers; read other files only when needed.
+3. No behaviour change unless it is a real bug. No change to how a screen looks or reads (the UI is
+   frozen). No new feature, setting, endpoint, column or screen.
+4. Bugs: find the root cause, fix it at the root, add or update a test that proves it, and write it
+   in the Findings list below (unit, file:line, cause, fix).
+5. No patches: no workaround, no special case to hide a problem, no `TODO`/`FIXME` left, no
+   commented-out code, no `any`/`as unknown as`, no `//nolint` or `@ts-ignore` without a reason that
+   is a real limit of a library.
+6. Clean: one job per file (split past a few hundred lines by responsibility); duplicated logic
+   moved to one shared place (shared pieces first: `src/components/ui|data-table|common`,
+   `src/lib`); dead code deleted (git is the backup); clear names; comments say why, not what.
+7. Fast: no N+1 queries, no query without the tenant filter, needed indexes added by a **new**
+   migration (never edit an old one), pagination on lists, no needless re-renders or request
+   waterfalls, routes lazy-loaded.
+8. Safe: every query scoped to the tenant; input validated on the server; money only through
+   `money.Piasters` / `formatMoney`; every order change through the order engine; secrets never in
+   code or logs.
+9. Docs: when code and docs differ, fix the docs to match the code (`docs/04`, `docs/03`,
+   `docs/07`, `PROJECT_MAP.md`). Never document what is not implemented.
+10. Checks must pass before ticking (run through `bash tools/test-quiet.sh <dir> <command>`):
+    Go: `go build ./...`, `go vet ./...`, `gofmt -l .` empty (in `services/api` or
+    `services/koko-done`). Dashboard: `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`.
+    Store: `npx tsc --noEmit -p tsconfig.json` and `npm run build`. Go database tests run on GitHub CI
+    (the local Windows Postgres is broken); the manager reads CI on the pull request.
+11. Update the unit's area in `PROJECT_MAP.md` (see "The knowledge map") before ticking.
+12. Never commit, push, merge, or touch `.access/`, the server, `deploy/`, `.github/`.
+13. Small steps: if the unit is too big for one run, finish whole files, write "PARTIAL: files done
+    ..." in the Progress log and leave the box unticked; the next run continues from there.
+
+## Units (tick `[x]` when done; lines are approximate)
+
+### Batch 01: API core and platform (branch quality/01-api)
+- [x] A01 `services/api/cmd`, `internal/config`, `internal/db`, `internal/events`, `internal/notify`, `internal/mail`, `internal/numbers` (~2.0k)
+- [ ] A02 `internal/auth`, `internal/managerauth` (~3.4k)
+- [ ] A03 `internal/platform`, `internal/settings`, `internal/storekeys`, `internal/team`, `internal/uploads` (~2.5k)
+
+### Batch 02: API orders (branch quality/02-api-orders)
+- [ ] B01 `internal/orders`: engine, actions, money, confirmation files (first half by name, ~3.5k)
+- [ ] B02 `internal/orders`: the rest (handlers, create, list, settings, prepay, tests) (~3.4k)
+
+### Batch 03: API commerce (branch quality/03-api-commerce)
+- [ ] C01 `internal/catalog`, `internal/customers`, `internal/carts` (~2.9k)
+- [ ] C02 `internal/discounts`, `internal/pricing`, `internal/collections`, `internal/damaged` (~2.7k)
+- [ ] C03 `internal/returns`, `internal/reports`, `internal/attention`, `internal/importtemplates` (~2.7k)
+
+### Batch 04: API integrations and store API (branch quality/04-api-integrations)
+- [ ] D01 `internal/carriers` (~3.3k)
+- [ ] D02 `internal/integrations`, `internal/whatsapp`, `internal/webhooks`, `internal/mcp` (~3.4k)
+- [ ] D03 `internal/paydevices`, `internal/paypage`, `internal/ads`, `internal/seo` (~2.4k)
+- [ ] D04 `internal/domains`, `internal/themes` (~2.0k)
+- [ ] D05 `internal/storefront` (~3.6k)
+- [ ] D06 `migrations` (read only: find missing indexes and constraints; fixes only as new migrations), `openapi.yaml` and `docs/04_API_CONTRACTS.md` match the routes (~2.1k)
+
+### Batch 05: Dashboard shared pieces (branch quality/05-dash-shared)
+- [ ] E00 Formatting for every frontend app (owner, 2026-12-02): add Prettier as a dev dependency
+      with ONE shared config in `apps/admin-dashboard`, `apps/storefront`, `apps/landing-site` (and
+      `apps/koko-pay` if it has a package), format every file in one mechanical commit with no other
+      change, and add a `prettier --check` step to `.github/workflows/ci.yml` (the manager does the
+      workflow edit). From then on `.claude/hooks/auto-format.mjs` and OpenCode format on every edit.
+- [ ] E01 `src/components/ui`, `src/index.css`, `src/App.css` (~2.3k)
+- [ ] E02 `src/components/common`, `src/components/layout`, sidebar and nav files (~2.3k)
+- [ ] E03 `src/components/data-table`, `src/hooks`, `src/types`, `src/App.tsx`, `src/main.tsx` (~1.7k)
+- [ ] E04 `src/lib` part 1: `src/lib/api`, `src/lib/order-flow`, `src/lib/print` (~2.7k)
+- [ ] E05 `src/lib` part 2: every other file in `src/lib` (~2.8k)
+
+### Batch 06: Dashboard modules (branch quality/06-dash-modules)
+- [ ] F01 `components/orders` (~3.9k)
+- [ ] F02 `components/settings` (~3.8k)
+- [ ] F03 `components/products`, `components/categories`, `components/collections` (~3.0k)
+- [ ] F04 `components/returns`, `components/damaged`, `components/shipping` (~3.7k)
+- [ ] F05 `components/customers`, `components/abandoned-carts`, `components/discounts`, `components/marketing` (~2.4k)
+- [ ] F06 `components/dashboard`, `components/payments`, `components/team`, `components/auth`, dashboard config files (~2.4k)
+- [ ] F07 Dashboard speed: lazy routes, bundle size report, re-renders on the heaviest pages
+
+### Batch 07: Store (branch quality/07-store)
+- [ ] G01 `apps/storefront/src/components` (~4.7k)
+- [ ] G02 the rest of `apps/storefront/src` and its config (~2.3k), then store speed
+
+### Batch 08: Other apps (branch quality/08-apps)
+- [ ] H01 `apps/koko-pay` (~6.4k; split by folder if needed)
+- [ ] H02 `apps/landing-site` (~1.9k), `services/koko-done` (~1.1k)
+
+### Batch 09: Docs and map (branch quality/09-docs)
+- [ ] I01 every file in `docs/`, `PROJECT_MAP.md`, `AGENTS.md`, `README` files match the real code;
+      the old repository name `sameh-abdelsalam/koko` replaced by `sameh-abdelsalam/coco2`.
+
+## Findings (real bugs found, with root cause)
+
+- A01, `cmd/loadtest/main.go` (`loadStores`, `column`): query and scan errors were swallowed
+  (`column` returned nil, `rows.Err()` never checked), so a failed read silently produced empty
+  order, phone and product samples and the tool kept running a skewed, meaningless load test.
+  Fixed at the root by propagating every error (main fails with the message instead). A test tool
+  with no test harness; proved by `go build`/`go vet` and by reading the paths, no unit test.
+
+## Progress log
+
+- 2026-12-02: plan written by the manager session; worktree `D:/koko-wt/quality` on
+  `quality/01-api` (from `payment-methods-per-method` 0e393f0). Next: A01.
+- 2026-12-02: A01 done (worker, OpenCode): all 13 files of the unit read line by line; the earlier
+  audit fixes (A1 migration lock, A5 server timeouts, A6 bad-env refusal) verified in place; one
+  real defect fixed (loadtest swallowed read errors), `config.Load` global `badEnv` state made
+  local, `cmd/api` and `cmd/worker` import groups normalized, the duplicated `/api/v1` prefix tied
+  to one const, `PROJECT_MAP.md` rows for the unit rewritten from the code. Checks: `go build`,
+  `go vet`, `gofmt -l` empty, unit packages' tests pass (DB tests skip locally, run on CI).
