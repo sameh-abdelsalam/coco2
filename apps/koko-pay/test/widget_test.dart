@@ -5,11 +5,11 @@ import 'package:koko_pay/widgets/floating_nav.dart';
 import 'package:koko_pay/widgets/koko_sheet.dart';
 
 void main() {
-  test('a tatweel at every joining place', () {
+  test('one tatweel per word, near its end', () {
     expect(tatweel('الإعدادات'), 'الإعـدادات');
     expect(tatweel('تم'), 'تم');
-    expect(tatweel('تسجيل الدخول'), 'تـسـجـيـل الـدخـول');
-    expect(tatweel('كوكو'), 'كـوكـو');
+    expect(tatweel('تسجيل الدخول'), 'تسجيـل الدخـول');
+    expect(tatweel('كوكو'), 'كوكـو');
   });
 
   testWidgets('the sheet shows its title, message and button', (tester) async {

@@ -1,12 +1,13 @@
 // Tatweel (kashida) on every Arabic text of the screen (owner, 2026-12-03: "every static text,
 // everywhere, no exception"): a fixed rule, never written by hand. Browsers cannot stretch Arabic
-// letters by themselves (no `text-justify: kashida`), so this adds a tatweel (U+0640) after every
-// letter that joins the next one: كوكو -> كـوكـو, تسجيل الدخول -> تـسـجـيـل الـدخـول.
+// letters by themselves (no `text-justify: kashida`), so this adds a tatweel (U+0640) after the last
+// letter that joins the next one, once per word and near its end (owner, 2026-12-03: less tatweel,
+// at the end of words only): كوكو -> كوكـو, تسجيل الدخول -> تسجيـل الدخـول.
 //
 // The rule, per Arabic word of at least 3 letters with no diacritics and no tatweel yet:
 //  - a tatweel goes only between two letters that really connect: the first must join the letter
 //    after it (not ا د ذ ر ز و ة ء ى أ إ آ ؤ), and never inside the lam-alef ligature;
-//  - every such place in the word gets one.
+//  - the last such place in the word gets the one tatweel.
 // What the user types (inputs, text areas, editable areas) is never changed; their placeholders are.
 // An element marked `data-no-tatweel` keeps its text as written.
 // The same file lives in apps/admin-dashboard, apps/storefront and apps/landing-site; change all
@@ -21,19 +22,16 @@ const LAM_ALEF = new Set([...'اأإآ']);
 const SKIP = '[data-no-tatweel], script, style, textarea, [contenteditable="true"], code, pre';
 const MIN_LETTERS = 3;
 
-/** The word with a tatweel at every joining place, or the word itself when it does not qualify. */
+/** The word with one tatweel at its last joining place, or the word itself when it does not qualify. */
 export function stretchWord(word: string): string {
   const letters = [...word];
   if (letters.length < MIN_LETTERS || word.includes(TATWEEL) || DIACRITIC.test(word)) return word;
-  let out = '';
-  for (let i = 0; i < letters.length; i++) {
-    out += letters[i];
-    const next = letters[i + 1];
-    if (next === undefined || !JOINS_NEXT.has(letters[i])) continue;
-    if (letters[i] === 'ل' && LAM_ALEF.has(next)) continue;
-    out += TATWEEL;
+  for (let i = letters.length - 2; i >= 0; i--) {
+    if (!JOINS_NEXT.has(letters[i])) continue;
+    if (letters[i] === 'ل' && LAM_ALEF.has(letters[i + 1])) continue;
+    return letters.slice(0, i + 1).join('') + TATWEEL + letters.slice(i + 1).join('');
   }
-  return out;
+  return word;
 }
 
 /** Every Arabic word of the text stretched by the rule above. */

@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 /// Tatweel (kashida) on static UI text (owner, 2026-12-03: every static text, everywhere), the same
-/// fixed rule as the web apps' tatweel.ts: a tatweel after every letter that joins the next one
-/// (كوكو -> كـوكـو), never inside lam-alef, in Arabic words of at least 3 letters without diacritics
+/// fixed rule as the web apps' tatweel.ts: one tatweel per word, after its last letter that joins
+/// the next one (كوكو -> كوكـو), never inside lam-alef, in Arabic words of at least 3 letters without diacritics
 /// or a tatweel already. Text the user types is never changed.
 
 const _tatweel = 'ـ';
@@ -11,18 +11,16 @@ const _lamAlef = 'اأإآ';
 final _arabicRun = RegExp('[ء-يـً-ٟ]+');
 final _diacritic = RegExp('[ً-ٟ]');
 
-/// The word with a tatweel at every joining place, or the word itself when it does not qualify.
+/// The word with one tatweel at its last joining place, or the word itself when it does not qualify.
 String stretchWord(String word) {
   final letters = word.runes.map(String.fromCharCode).toList();
   if (letters.length < 3 || word.contains(_tatweel) || _diacritic.hasMatch(word)) return word;
-  final out = StringBuffer();
-  for (var i = 0; i < letters.length; i++) {
-    out.write(letters[i]);
-    if (i == letters.length - 1 || !_joinsNext.contains(letters[i])) continue;
+  for (var i = letters.length - 2; i >= 0; i--) {
+    if (!_joinsNext.contains(letters[i])) continue;
     if (letters[i] == 'ل' && _lamAlef.contains(letters[i + 1])) continue;
-    out.write(_tatweel);
+    return letters.sublist(0, i + 1).join() + _tatweel + letters.sublist(i + 1).join();
   }
-  return out.toString();
+  return word;
 }
 
 /// Every Arabic word of [text] stretched by the rule ([count] is kept for the existing calls).

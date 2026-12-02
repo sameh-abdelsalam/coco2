@@ -43,7 +43,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Digits are always English (0-9) everywhere; format with `ar-EG-u-nu-latn` or `en-US`, calendars `numerals="latn"`. Arabic digits a customer types are only converted.
 - The platform name and logo are always English, `CoCo Orders` (owner, 2026-12-02): logo "CoCo" in brand green and "Orders" in dark text, never the Arabic spelling, in the dashboard, store, intro site, emails, pay page, API messages and the koko Pay app. The favicon letter is C.
 - Currency is Egyptian pound shown as `ج.م`.
-- Tatweel (ـ) only through the fixed rule in `tatweel.ts` of each web app and `lib/text/tatweel.dart` in koko Pay (owner, 2026-12-03: every static text, everywhere): a tatweel after every letter that joins the next one (كـوكـو، تـسـجـيـل الـدخـول), never inside lam-alef, words of 3 letters or more. Never typed by hand; what the user types is never changed.
+- Tatweel (ـ) only through the fixed rule in `tatweel.ts` of each web app and `lib/text/tatweel.dart` in koko Pay (owner, 2026-12-03: every static text, everywhere): one tatweel per word, near its end, after the last letter that joins the next one (كوكـو، تسجيـل الدخـول), never inside lam-alef, words of 3 letters or more. Never typed by hand; what the user types is never changed.
 
 ## 3. Visual system (details: `docs/16` section 3)
 
