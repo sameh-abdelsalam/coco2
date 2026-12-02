@@ -52,6 +52,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Colors: page and surfaces white with `shadow-xs`, borders `#C8C8C8` / strong `#A8A8A8`, text `#333333`, brand green `#0F9D58` (hover `#0B5E3B`), light greens `#EAF7F0` / `#F4FBF7` / `#D9F2E4`, success `#16A34A`/`#15803D`/`#DCFCE7`, attention amber.
 - Every corner 7px through the radius tokens; only the floating bottom bar and floating save buttons use `rounded-bar` (15px). Never `rounded-[Npx]` or raw `border-radius`.
 - Motion only through the "MOTION SYSTEM" tokens in `src/index.css`; animate only opacity and transform (accordion rows are the exception); closing animates too (`usePresence`, `Collapse` for anything shown by a choice); every block that mounts in a page or dialog fades in by itself (base rule with `@starting-style`); the app draws after its font is in (`fontsReady`); loading is always `DotsSpinner`, in a row that keeps the table's height.
+- No loading on navigation (owner, 2026-12-03): moving between pages, tabs and records shows what is already known at once and refreshes it in the background (`useLastSeen`/`remember` in `src/lib/last-seen.ts`, `cached*Page`, collection stores); page files are preloaded and navigation is a transition; `DotsSpinner` only when nothing was ever read.
 
 ## 4. Layout and shared components (details: `docs/16` section 4)
 

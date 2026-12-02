@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/money';
 import { notify } from '@/lib/notify';
 import { SettingsCard } from '../SettingsCard';
 import { PLATFORMS, type TrackingCardProps } from './tracking-config';
+import { lastSeen, remember } from '@/lib/last-seen';
 
 const RANGES = [
   { days: 7, label: 'آخر 7 أيام' },
@@ -28,7 +29,7 @@ const platformIcon = (id: string) => PLATFORMS.find((p) => p.key === id)?.icon;
 export function CampaignPerformanceCard(_: TrackingCardProps) {
   const [days, setDays] = useState(30);
   // undefined while loading, null when the read failed (never shown as a period without orders).
-  const [rows, setRows] = useState<CampaignRow[] | null | undefined>(undefined);
+  const [rows, setRows] = useState<CampaignRow[] | null | undefined>(() => lastSeen<CampaignRow[]>('campaigns|30'));
   const [spend, setSpend] = useState({ platform: 'meta', campaign: '', amount: '' });
   const [saving, setSaving] = useState(false);
   // Only the latest request may answer: a slower answer for an older range is dropped.
@@ -36,10 +37,13 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
 
   const reload = useCallback(() => {
     const mine = ++ticket.current;
+    // A range read before shows at once while it is read again.
+    const known = lastSeen<CampaignRow[]>(`campaigns|${days}`);
+    if (known) setRows(known);
     const to = new Date();
     const from = new Date(Date.now() - (days - 1) * 86400000);
     loadPerformance(day(from), day(to)).then(
-      (list) => mine === ticket.current && setRows(list),
+      (list) => mine === ticket.current && setRows(remember(`campaigns|${days}`, list)),
       (e) => {
         if (mine !== ticket.current) return;
         setRows(null);

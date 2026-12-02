@@ -11,6 +11,7 @@ import { errorMessage } from '@/lib/api/client';
 import { currentUser } from '@/lib/api/session';
 import { loadStoreConnection, rotatePublicKey, saveOrigins, testStoreKey, type StoreConnection } from '@/lib/api/store-connection-api';
 import { notify } from '@/lib/notify';
+import { lastSeen, remember } from '@/lib/last-seen';
 
 const btnCls =
   'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#A8A8A8] bg-white text-[#333333] text-xs font-bold cursor-pointer disabled:opacity-60';
@@ -21,14 +22,14 @@ const btnCls =
  * storefront door with the key exactly as a store would. Saves itself through its own routes.
  */
 export function StoreConnectionSettings() {
-  const [conn, setConn] = useState<StoreConnection | null>(null);
+  const [conn, setConn] = useState<StoreConnection | null>(() => lastSeen<StoreConnection>('store-connection') ?? null);
   const [testing, setTesting] = useState(false);
   const [rotating, setRotating] = useState(false);
   const isOwner = currentUser()?.role === 'owner';
 
   const reload = useCallback(async () => {
     try {
-      setConn(await loadStoreConnection());
+      setConn(remember('store-connection', await loadStoreConnection()));
     } catch (e) {
       notify.error('تعذّر تحميل بيانات ربط المتجر', { description: errorMessage(e) });
     }

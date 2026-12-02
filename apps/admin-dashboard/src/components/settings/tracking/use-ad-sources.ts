@@ -1,7 +1,7 @@
 import { isoDay, todayISO } from '@/lib/order-dates';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useLastSeen, type SeenState } from '@/lib/last-seen';
 import { loadSources, type SourceRow } from '@/lib/api/ads-api';
-import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
 /** A date as the API reads it (YYYY-MM-DD). */
@@ -15,21 +15,12 @@ export const monthStart = () => todayISO().slice(0, 8) + '01'; // the Cairo mont
  * center never reads every order. `undefined` while the first answer is on its way, `null` when the
  * read failed (reported once), so a failure never reads as a period without orders.
  */
-export function useAdSources(from = '', to = ''): SourceRow[] | null | undefined {
-  const [rows, setRows] = useState<SourceRow[] | null | undefined>(undefined);
+export function useAdSources(from = '', to = ''): SeenState<SourceRow[]>['data'] | undefined {
+  // The sources read before show at once and are read again (owner, 2026-12-03: no loading on navigation).
+  const { data, error, loading } = useLastSeen(`ad-sources|${from}|${to}`, () => loadSources(from, to));
   useEffect(() => {
-    let alive = true;
-    setRows(undefined);
-    loadSources(from, to)
-      .then((list) => alive && setRows(list))
-      .catch((e) => {
-        if (!alive) return;
-        setRows(null);
-        notify.error('تعذّر تحميل مصادر الطلبات', { description: errorMessage(e) });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [from, to]);
-  return rows;
+    if (error) notify.error('تعذّر تحميل مصادر الطلبات', { description: error });
+  }, [error]);
+  if (data) return data;
+  return error && !loading ? null : undefined;
 }

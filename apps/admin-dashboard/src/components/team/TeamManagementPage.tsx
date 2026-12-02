@@ -11,6 +11,7 @@ import { errorMessage } from '@/lib/api/client';
 import { loadMembers, loadPerformance, removeMember, PERFORMANCE_ACTIONS, type MemberPerformance, type TeamMember } from '@/lib/api/team-api';
 import { notify } from '@/lib/notify';
 import { numberMatches, urlSearch } from '@/lib/record-numbers';
+import { lastSeen, remember } from '@/lib/last-seen';
 
 /**
  * إدارة الفريق (owner, 2026-11-26): the team members with their numbers, what each may do and when
@@ -40,7 +41,7 @@ export function TeamManagementPage() {
     setFailed(m.status === 'rejected');
     if (m.status === 'rejected') return;
     lastLoaded = { members: m.value, performance: p.status === 'fulfilled' ? p.value : (lastLoaded?.performance ?? []) };
-    setData(lastLoaded);
+    setData(remember(TEAM_KEY, lastLoaded));
   }, []);
 
   useEffect(() => {
@@ -166,8 +167,9 @@ export function TeamManagementPage() {
   );
 }
 
-/** The page's last loaded data, shown at once when the page opens again. */
-let lastLoaded: { members: TeamMember[]; performance: MemberPerformance[] } | null = null;
+/** The page's last loaded data, shown at once when the page opens again (a member's edit page reads it too). */
+const TEAM_KEY = 'team';
+let lastLoaded: { members: TeamMember[]; performance: MemberPerformance[] } | null = lastSeen(TEAM_KEY) ?? null;
 
 const PERIODS = [
   { id: '1', label: 'اليوم' },
