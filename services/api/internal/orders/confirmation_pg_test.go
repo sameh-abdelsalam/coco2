@@ -95,6 +95,49 @@ func TestWhatsAppConfirmationReplies(t *testing.T) {
 	}
 }
 
+// A reply that arrives while the merchant confirms by hand must not confirm a second time: the
+// order is re-checked under its lock, so the stock is never held twice.
+func TestLateReplyAfterManualConfirmDoesNothing(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "حقيبة", 10)
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 0, "callAbove": 1000}`)
+	ctx := context.Background()
+	o := newCodOrder(t, s, tid, "حقيبة", 1) // waiting_reply
+
+	// Hold the order's row: the reply finds the waiting order and blocks on the lock, then the
+	// merchant confirms by hand and lets it in.
+	replied := make(chan struct{})
+	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, o.ID); err != nil {
+			return err
+		}
+		go func() {
+			defer close(replied)
+			ok, err := s.CustomerReply(ctx, tid, "201012345678", ReplyConfirm, "")
+			if err != nil {
+				t.Errorf("late reply: %v", err)
+			}
+			if ok {
+				t.Error("a reply after the order stopped waiting must do nothing")
+			}
+		}()
+		time.Sleep(100 * time.Millisecond) // let the reply reach the lock
+		_, err := tx.Exec(ctx, `UPDATE orders SET delivery_status = 'confirmed', confirmed_by = 'manual',
+			confirmation = jsonb_set(confirmation, '{state}', '"confirmed"') WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, o.ID)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-replied
+	got, _ := s.Get(ctx, tid, o.ID)
+	if got.DeliveryStatus != "confirmed" || stockOf(t, s, tid, "حقيبة") != 10 {
+		t.Fatalf("the late reply must not confirm twice: %s stock %d", got.DeliveryStatus, stockOf(t, s, tid, "حقيبة"))
+	}
+}
+
 func TestBigOrderNeedsCallAndNoReplyTimer(t *testing.T) {
 	pool := testdb.Open(t)
 	s := NewStore(pool)

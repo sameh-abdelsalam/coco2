@@ -1,6 +1,8 @@
 package orders
 
 import (
+	"math"
+	"math/bits"
 	"strings"
 	"time"
 
@@ -71,13 +73,36 @@ type TransferInput struct {
 // FieldErrors maps a form field to its message, the same keys the create page uses.
 type FieldErrors map[string]string
 
-// ProductsSubtotal is the price of the products before discounts and fees.
+// ProductsSubtotal is the price of the products before discounts and fees. Only read after
+// Validate passed, which refuses amounts that do not fit in money.Piasters.
 func (r CreateRequest) ProductsSubtotal() money.Piasters {
 	var s money.Piasters
 	for _, it := range r.Items {
 		s += it.UnitPrice * money.Piasters(it.Quantity)
 	}
 	return s
+}
+
+// productsTotalFits is the lines' subtotal when every amount fits in money.Piasters. A quantity or
+// price no real order carries would silently wrap every amount of the order (the total, the code
+// discount, the ledger), so Validate refuses it as a products problem.
+func productsTotalFits(items []OrderItem) (money.Piasters, bool) {
+	var sum uint64
+	for _, it := range items {
+		if it.Quantity < 1 || it.UnitPrice < 0 {
+			return 0, false
+		}
+		hi, lo := bits.Mul64(uint64(it.UnitPrice), uint64(it.Quantity))
+		if hi != 0 {
+			return 0, false
+		}
+		next, carry := bits.Add64(sum, lo, 0)
+		if carry != 0 || next > math.MaxInt64 {
+			return 0, false
+		}
+		sum = next
+	}
+	return money.Piasters(sum), true
 }
 
 // Validate checks the request with the create page's messages (CreateOrderPage and
@@ -106,6 +131,9 @@ func (r CreateRequest) Validate() FieldErrors {
 		if strings.TrimSpace(it.Name) == "" || it.Quantity < 1 || it.UnitPrice < 0 {
 			e["products"] = "راجع المنتجات: الكمية واحد على الأقل والسعر صحيح."
 		}
+	}
+	if _, ok := productsTotalFits(r.Items); !ok {
+		e["products"] = "راجع المنتجات: الكمية واحد على الأقل والسعر صحيح."
 	}
 	if r.Carrier == "" {
 		e["carrier"] = "ثبّت طريقة شحن من إدارة الشحن أولًا، ثم اخترها هنا."

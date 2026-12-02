@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -36,10 +37,10 @@ type Store struct {
 	pool *pgxpool.Pool
 	now  func() time.Time
 	loc  *time.Location // the store's day boundaries for period filters
-	// returnCases reads the open return cases the refund rules need. Return cases move to the
-	// backend in phase O6, which sets this to read them; until then there are none.
-	returnCases func(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]ReturnCaseMoney, error)
-	// billing prices shipments and charges carrier accounts (phase O5 sets the real one).
+	// returnCases reads the open return cases of the orders listed, for the refund rules
+	// (internal/returns sets it; a step never loads the whole store's cases).
+	returnCases func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderIDs []string) ([]ReturnCaseMoney, error)
+	// billing prices shipments and charges carrier accounts (internal/integrations).
 	billing CarrierBilling
 	// pricer prices dashboard orders (internal/pricing; nil until main sets it).
 	pricer Pricer
@@ -51,27 +52,27 @@ func NewStore(pool *pgxpool.Pool) *Store {
 	if err != nil {
 		loc = time.FixedZone("EET", 2*60*60)
 	}
-	none := func(context.Context, pgx.Tx, uuid.UUID) ([]ReturnCaseMoney, error) { return nil, nil }
+	none := func(context.Context, pgx.Tx, uuid.UUID, []string) ([]ReturnCaseMoney, error) { return nil, nil }
 	return &Store{pool: pool, now: time.Now, loc: loc, returnCases: none, billing: noCarrierBilling{}}
 }
 
-// ruleContext reads what the rules need from outside the order: whether WhatsApp can be used
-// and the open return cases.
-func (s *Store) ruleContext(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (RuleContext, error) {
+// ruleContext reads what the rules need from outside the order: whether WhatsApp can be used and
+// the open return cases of the orders listed (audit A24: only these orders', never the store's).
+func (s *Store) ruleContext(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderIDs []string) (RuleContext, error) {
 	fs, err := loadFlowSettings(ctx, tx, tid)
 	if err != nil {
 		return RuleContext{}, err
 	}
-	return s.ruleContextWith(ctx, tx, tid, fs)
+	return s.ruleContextWith(ctx, tx, tid, fs, orderIDs)
 }
 
 // ruleContextWith is ruleContext with the settings already read (a step reads them once, audit A24).
-func (s *Store) ruleContextWith(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSettings) (RuleContext, error) {
+func (s *Store) ruleContextWith(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSettings, orderIDs []string) (RuleContext, error) {
 	ready, err := whatsappReady(ctx, tx, tid, fs)
 	if err != nil {
 		return RuleContext{}, err
 	}
-	cases, err := s.returnCases(ctx, tx, tid)
+	cases, err := s.returnCases(ctx, tx, tid, orderIDs)
 	return RuleContext{WhatsAppReady: ready, ReturnCases: cases}, err
 }
 
@@ -115,13 +116,13 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, er
 		if err := loadChildren(ctx, tx, list); err != nil {
 			return err
 		}
-		rc, err := s.ruleContext(ctx, tx, tid)
-		if err != nil {
-			return err
-		}
 		ids := make([]string, len(list))
 		for i, o := range list {
 			ids[i] = o.ID
+		}
+		rc, err := s.ruleContext(ctx, tx, tid, ids)
+		if err != nil {
+			return err
 		}
 		flags, err := loadFlags(ctx, tx, tid, ids)
 		if err != nil {
@@ -160,7 +161,7 @@ func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (OrderView, e
 		if err != nil {
 			return err
 		}
-		rc, err := s.ruleContext(ctx, tx, tid)
+		rc, err := s.ruleContext(ctx, tx, tid, []string{o.ID})
 		if err != nil {
 			return err
 		}
@@ -174,13 +175,28 @@ func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (OrderView, e
 	return v, err
 }
 
-// GetInTx reads one order inside the caller's transaction (locked for the rest of it).
+// GetInTx reads one order inside the caller's transaction with the row locked, for callers that
+// check the order and then write in the same transaction (returns' registration and settle). Reads
+// that never write use ViewInTx (a locked read would block the order's steps for nothing, audit A29).
 func (s *Store) GetInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string) (OrderView, error) {
 	o, err := loadOrder(ctx, tx, tid, id, true)
 	if err != nil {
 		return OrderView{}, err
 	}
-	rc, err := s.ruleContext(ctx, tx, tid)
+	rc, err := s.ruleContext(ctx, tx, tid, []string{o.ID})
+	if err != nil {
+		return OrderView{}, err
+	}
+	return viewOf(o, rc), nil
+}
+
+// ViewInTx reads one order inside the caller's transaction without locking it.
+func (s *Store) ViewInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string) (OrderView, error) {
+	o, err := loadOrder(ctx, tx, tid, id, false)
+	if err != nil {
+		return OrderView{}, err
+	}
+	rc, err := s.ruleContext(ctx, tx, tid, []string{o.ID})
 	if err != nil {
 		return OrderView{}, err
 	}
@@ -204,6 +220,21 @@ func (s *Store) Create(ctx context.Context, tid uuid.UUID, req CreateRequest, ac
 func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req CreateRequest, actor string) (OrderView, error) {
 	if errs := req.Validate(); len(errs) > 0 {
 		return OrderView{}, &ValidationError{Fields: errs}
+	}
+	// A transaction number the request says already arrived must never confirm two orders
+	// (audit A19): check it against every order of the store and the transfers koko Pay read,
+	// like stepConfirmTransfer does.
+	if req.Transfer != nil && req.Transfer.Arrived {
+		ref := strings.TrimSpace(req.Transfer.Reference)
+		var used bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM order_money_ledger WHERE tenant_id = $1 AND kind = 'transfer' AND reference = $2)
+			OR EXISTS(SELECT 1 FROM incoming_transfers WHERE tenant_id = $1 AND reference = $2 AND order_id IS NOT NULL)`, tid, ref).Scan(&used)
+		if err != nil {
+			return OrderView{}, err
+		}
+		if used {
+			return OrderView{}, &ValidationError{Fields: FieldErrors{"reference": "رقم العملية هذا مسجّل على طلب آخر."}}
+		}
 	}
 	now := s.now()
 	var codeDiscount money.Piasters
@@ -237,7 +268,8 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	if err := saveOrderCustomer(ctx, tx, tid, o); err != nil {
 		return OrderView{}, err
 	}
-	rc, err := s.ruleContext(ctx, tx, tid)
+	// The order has no id yet, so no return case can be open for it (audit A24 reads only these).
+	rc, err := s.ruleContext(ctx, tx, tid, nil)
 	if err != nil {
 		return OrderView{}, err
 	}

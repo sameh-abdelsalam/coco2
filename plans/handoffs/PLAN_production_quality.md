@@ -75,6 +75,12 @@ read each file once, deeply, and keep what was learned:
   reads every hunk that changes logic (not formatting). CI on the pull request runs every test.
 - Never trade quality for tokens: if a unit needs more reading to be done right, read it.
 
+## Unit size and stuck runs (owner, 2026-12-02: a model that stalls and thinks too long wastes the day)
+
+- A unit is at most about 1k lines of non-test code with its tests; split a bigger one before starting (B02 at 3.4k stalled for hours with no change, so it was split into B02a and B02b).
+- Every worker run has a time limit (`timeout 1500`). A run with no file changed after 10 minutes is stuck: stop it, split the unit smaller, run again. Never wait on a silent run.
+- Limits are read, not guessed: `curl -s -H "Authorization: Bearer <the opencode-go key from ~/.local/share/opencode/auth.json>" https://opencode.ai/zen/go/v1/usage` returns the percent used for the 5-hour, weekly and monthly windows (never print the key).
+
 ## Rules for every unit (definition of done)
 
 1. `CLAUDE.md` is the law (copy, visual system, shared components, tables, modules). Read the
@@ -129,8 +135,9 @@ read each file once, deeply, and keep what was learned:
 - [x] A03 `internal/platform`, `internal/settings`, `internal/storekeys`, `internal/team`, `internal/uploads` (~2.5k)
 
 ### Batch 02: API orders (branch quality/02-api-orders)
-- [ ] B01 `internal/orders`: engine, actions, money, confirmation files (first half by name, ~3.5k)
-- [ ] B02 `internal/orders`: the rest (handlers, create, list, settings, prepay, tests) (~3.4k)
+- [x] B01 `internal/orders`: engine, actions, money, confirmation files (first half by name, ~3.5k)
+- [x] B02a `internal/orders`: handler, create, list (~0.7k, with their tests)
+- [x] B02b `internal/orders`: settings, prepay, remaining tests (~0.5k)
 
 ### Batch 03: API commerce (branch quality/03-api-commerce)
 - [ ] C01 `internal/catalog`, `internal/customers`, `internal/carts` (~2.9k)
@@ -268,6 +275,94 @@ read each file once, deeply, and keep what was learned:
 - A03, left for the owner (audit A54): replaced or deleted product images stay in R2 forever; a
   sweep would be a new worker job plus a storage listing the `objectstore` package does not have,
   so it is the owner's call, like the log retention question (A55).
+- B01, `internal/orders/transfers.go` (`matchTransfers`, audit A23's residue): a receipt that never
+  matches (a wrong amount, an unrelated message) stays unused for ever, and every sweep reloaded
+  and locked every open-transfer order of the store for it, twice over with each new receipt.
+  Fixed at the root by turning the match around: the receipts are locked once and drive the pass,
+  each receipt queries only its own few candidate orders (reference, sender phone, customer phone)
+  and each candidate is re-checked under the order's lock (state, wallet, exact missing amount),
+  with the receipt claimed once by a guarded UPDATE. Proved by `transfers_pg_test.go`
+  (`TestPhoneMatchesWithoutReference`, `TestReferenceMatchNeedsTheSameWallet`).
+- B01, `internal/orders/transfers.go` (`matchReceipt.candidates`, audit A25): matching by
+  transaction number ignored the wallet, so a receipt read from another wallet with the same
+  number and amount confirmed the order. The reference match now requires the order's wallet (a
+  row without a channel, from before the field existed, still matches), and the existing
+  late-match test was aligned to one wallet (its purpose, live review H-4, is unchanged).
+- B01, `internal/orders/confirmation.go` (`CustomerReply`): the reply was applied without
+  re-checking the order under the row lock, so a reply racing a manual confirm confirmed the
+  order a second time and held its stock twice (`stepConfirm` holds unconditionally). Fixed by
+  requiring the state the search found (`new`, waiting for a reply) after the lock. Proved by
+  `TestLateReplyAfterManualConfirmDoesNothing`, which holds the row, lets the reply block on the
+  lock, confirms by hand and releases.
+- B01, `internal/orders/confirmation.go`, `transfers.go` (timers): a transfer or confirmation
+  cleared between the candidates query and the row lock (switch to cash, reopen) dereferenced nil
+  and panicked the sweep transaction. Every timer now re-checks under the lock and skips.
+- B01, `internal/orders/store.go` (`CreateInTx`, audit A19's gap): only `stepConfirmTransfer`
+  checked a transaction number against the store, so the create page (and a store checkout) could
+  confirm a second order with a number that had already confirmed one. The check now runs in
+  `CreateInTx` before the order number is taken. Proved by
+  `TestCreateRefusesUsedTransferReference`; `engine_money.go`'s dead `s.tx != nil` guard around the
+  same check (the step always has a transaction) was removed.
+- B01, `internal/orders/edit.go` (`Delete`): deleting a shipped order left its pending collection
+  line (the carrier kept "money to collect" for an order that no longer exists) and the customer's
+  open-order count for ever. Delete now closes what the order opened, like cancel. Proved by
+  `TestDeleteClosesWhatTheOrderOpened`.
+- B01, `internal/orders/store.go` + `external.go` + `internal/returns/pgstore.go` (`OpenCaseMoney`,
+  audit A24's residue): every step, list and detail read ALL the store's refund-pending return
+  cases to judge one order or one page. The reader now takes the orders listed (two lines in
+  `returns/pgstore.go`: `order_id = ANY(koko_uuids($2))`), and every caller passes exactly what it
+  is judging (a step one id, the list the page's ids, a new order none).
+- B01, `internal/orders/store.go` (`ViewInTx`, audit A29): the customer's tracking page read
+  through the locked `GetInTx`, so a customer refreshing blocked the merchant's steps on that
+  order. Reads that never write now use `ViewInTx` (no lock); `storefront/tracking.go`'s two call
+  sites switched. `GetInTx` keeps its lock for returns' check-then-write callers.
+- B01, `internal/orders/engine.go` (`step.today`): the records a step dates (the collected cash
+  line, damaged pieces) used the UTC day while `NewStore` promises Cairo days, so between midnight
+  and 2 am Cairo they landed on the previous day in the collections and damaged pages. `today` is
+  now the store's Cairo day (`step.loc`).
+- B01, `internal/orders` (audit A21's residue): the comments still named the owner's PIN
+  (`engine.go` Actor/log/RunAction, `edit.go` Delete) and the finished phases ("phase O5 ...
+  until then shipments cost nothing", "phase O6 ... until then there are none", in `effects.go`,
+  `store.go`, `external.go`) while the carrier billing and return cases are plugged in
+  (`cmd/api/main.go`). All corrected to the truth.
+- B02a, `internal/orders/create.go` (`Validate`): an item quantity or price whose amount does not
+  fit in `money.Piasters` (int64) was accepted — a quantity of 4e15 or a price from an imported
+  file silently wrapped the products subtotal, so the saved order's total, code discount and first
+  ledger line carried corrupted money. `Validate`, the one gate every saved order passes
+  (dashboard create, store checkout, exchange, resend, dashboard edit), now refuses such lines as
+  a products error through an overflow-checked subtotal (`productsTotalFits`); proved by
+  `create_test.go` (runs locally, no database).
+- B02a, `internal/orders/handler.go` + `list.go` (stale comments): `TransferReference` still said
+  "until the storefront exists" (the storefront has been live), and the list header pointed at
+  `orderMatchesTab`/`matchesOrderFilters` in `orders-list-config.ts`, removed when filtering moved
+  to the server (the dashboard now sends the filters through `orderListQuery`). `ParseListParams`
+  said unknown values mean "all" (only empty ones do). All corrected to the truth; no behaviour
+  change.
+- B02a, left for D06 (`internal/orders/store.go` `CreateInTx` + `engine_money.go`
+  `stepConfirmTransfer` + migration 0043): the store-wide uniqueness of a hand-typed transfer
+  reference is only a check-then-act EXISTS (the `ledger_reference` index is plain, not unique),
+  so two concurrent callers can confirm two different orders with one receipt — one transfer
+  double-counted. The root fix is a partial unique index (a new migration) with the constraint
+  violation answered as the existing 422 "رقم العملية هذا مسجّل على طلب آخر."; migrations are D06's
+  unit, so it is recorded here and in `PROJECT_MAP.md` for that pass.
+- B02b, `internal/orders/prepay.go` (`LoadPrepay`): the empty-JSON checks ran before the error
+  check, and Scan leaves its destination empty when a read fails, so any database error during a
+  store checkout, a dashboard create or a prepay step silently became the method's default rules
+  (a 10-minute waiting time and a shipping deposit instead of the saved ones); the `if err != nil`
+  below was unreachable. Fixed at the root by checking the error first (proved by
+  `TestLoadPrepayPropagatesReadErrors`, a pg test that cancels the read context; DB tests run on CI).
+- B02b, `internal/orders/settings.go`: `flowSettings.TrustedRate` and `flowSettings.NumberAge`
+  were loaded from the saved JSON and never read by any Go code — the trusted threshold is decided
+  inside `customer_rating()` (migration 0034) and the number age and `sendResultHours` are read by
+  the WhatsApp worker, each from the JSON itself — so the fields (and their comments suggesting
+  the engine used them) only misled a reader. Deleted as dead code, with comments now saying where
+  those settings really live.
+- B02b, left for E02/F02 (dashboard file, outside this unit's folder): `apps/admin-dashboard/src/lib/
+  settings-store.ts` still documents `callAbove` as "empty = never", while the settings page and the
+  server say and do "empty = 1000 ج.م, write 0 to turn it off" (owner, 2026-11-29). The comment is
+  stale; the batch 05/06 pass over those files should correct it.
+
+- 2026-12-02 second review of batch 02 (kimi-k3.1-pro). Fixed: receipts are locked `SKIP LOCKED` (two callers locking receipts and orders in opposite order could deadlock; the sweep retries a skipped receipt), and the reference match reads a missing `channel` as empty. Left for the next orders pass (narrow races or older behavior, each needs its own test): (1) `applyMatch` by phone does not re-compare the phone under the order lock; (2) expiry in `engine_delivery.go` does not re-read the deadline after a concurrent reminder; (3) `CustomerReply` does not re-check the phone under the lock; (4) deleting a reopened cancelled order may decrement the customer's `open_orders` twice (reopen never restores it); (5) transfer reference uniqueness is D06 (partial unique index).
 
 ## Progress log
 
@@ -303,3 +398,59 @@ read each file once, deeply, and keep what was learned:
   before a store is known), upload type/size/path safety and secret masking re-checked.
   `PROJECT_MAP.md` rows rewritten. Checks: `go build`, `go vet`, `gofmt -l` empty, the unit
   packages' tests and the whole API suite pass, 40 packages ok (DB tests skip locally, run on CI).
+- 2026-12-02: B01 done (worker, OpenCode): all 25 non-test files of the first half of
+  `internal/orders` (activity, bulk, confirmation, derived, edit, effects, engine, engine_carrier,
+  engine_delivery, engine_money, exchange, external, flags, ledger, live, messages, paylinks,
+  pg_order, pricer, rules, status, store, sweep, transfers, types) read line by line (B02 files
+  handler/create/list/settings/prepay read for context only; callers checked: `cmd/api` wiring,
+  `cmd/worker` sweep, whatsapp worker's reply and MarkSent chain, returns' Register/Settle paths,
+  storefront tracking). The audit's earlier fixes verified in place (A16 uuid lookups via
+  migration 0042, A17 approval wording, A19 in stepConfirmTransfer, A20 due-only candidates, A22
+  advisory lock + first-error isolation, A47 reply time from delivery, A43 Cairo discount day).
+  Fixed at the root, each proved by a pg test on CI: the receipt-side transfer match (A23's
+  residue: one unmatched receipt reloaded and locked every open-transfer order every tick), the
+  wallet agreement on reference matches (A25), the customer-reply lock guard (a reply racing a
+  manual confirm held the stock twice), nil guards in the timers (a cleared transfer or
+  confirmation panicked the sweep), the create-page reference uniqueness gap (A19), delete
+  closing the collection line and the customer's open-order count, the refund rules reading only
+  the listed orders' return cases (A24's residue, two lines in `returns/pgstore.go`), the
+  unlocked tracking read (A29, `ViewInTx`, two call sites in `storefront/tracking.go`), the Cairo
+  day for a step's dated records, the stale PIN and phase-O5/O6 comments (A21's residue), the
+  dead `s.tx != nil` guard. `docs/04` lines for the create check, delete, matching wallets, the
+  per-method transfer timer and the reply re-check corrected to the code; `PROJECT_MAP.md`'s
+  orders row rewritten with the sweep/match index traps for D06/P01. Checks: `go build`,
+  `go vet`, `gofmt -l .` empty inside `services/api`, the whole API suite passes, 40 packages ok
+  (DB tests skip locally, run on CI).
+- 2026-12-02: B01 manager review (full diff) corrected two worker changes before commit: (1) transfers.go: the new SQL phone match read stored phones with digits() only, so an order phone or sender number typed with Arabic digits or a +20 prefix would no longer match a receipt (the old Go LocalPhone handled both); fixed with plainDigits() (translate Arabic digits) and both 01... and 20... forms, with unit tests. (2) edit.go Delete: closed the customer's open-order count for every order, but delivery, refusal and cancellation already close it, so deleting a finished order closed another open order; now only for new, confirmed, processing, shipped. Lesson: the worker's pg tests cannot run locally; read every SQL change.
+- 2026-12-02: B02a done (worker, OpenCode): handler.go, create.go, list.go and their tests
+  (`store_pg_test.go`, `parity_test.go`, `fixtures_test.go`) read line by line (callers checked:
+  `pricer.go`/`pricing/orders.go` for the dashboard create path, `storefront/checkout.go` for the
+  store path, `edit.go`'s reuse of `Validate`, `auth/permissions.go` + `managerauth/actions.go` for
+  the double approval gates, `orders-list-config.ts` for the filter parity, `orderColumns`/
+  `loadChildren`/`loadFlags` behind `List`). Fixed at the root: `Validate` now refuses amounts that
+  do not fit in `money.Piasters` (overflow-checked subtotal, `create_test.go` proves it locally);
+  three stale comments corrected (the storefront/`orderMatchesTab`/"unknown means all" ones).
+  Verified sound, no change needed: bulk is capped at 500 and never runs refund/reopen, the step
+  PIN gates match `managerauth.Protected`, `ListIncomingTransfers` is capped, list filters keep the
+  dashboard's parity and parameterized SQL. The transfer-reference uniqueness race recorded for D06
+  (plain index, not unique).   `PROJECT_MAP.md` orders row extended with the handler/create/list
+  knowledge and that trap. Checks: `gofmt -l .` empty, `go vet ./internal/orders/...`,
+  `go build ./...`, `go test ./internal/orders/...` plus pricing and storefront packages pass
+  (DB tests skip locally, run on CI).
+- 2026-12-02: B02b done (worker, OpenCode): settings.go, prepay.go and the 11 remaining test files
+  (carrier, confirmation, engine, messages, paylinks, phone_match, prepay, pricer_stub, rating,
+  transfers candidates and transfers pg tests) read line by line (callers checked:
+  `CreateInTx`/`stepRequestPrepay`/`stepRemindTransfer` behind `LoadPrepay`, `whatsappReady`,
+  `customer_rating()` (migration 0034) and the WhatsApp worker's own reads of trustedRate,
+  numberAge and sendResultHours, the dashboard's `settings-store.ts`/`payment-prepay.ts` parity:
+  callAbove nil = 1000 default and 0 = off, prepay amounts in pounds through `money.Piasters`,
+  `Validate` matching `validatePrepay`, `DefaultPrepay` matching `defaultPrepay`). Fixed at the
+  root: `LoadPrepay` no longer swallows a failed read into the default rules (the empty-JSON
+  checks ran before the error check and Scan leaves its destination empty on error; reordered,
+  proved by the new `TestLoadPrepayPropagatesReadErrors` pg test on CI); the dead
+  `flowSettings.TrustedRate`/`NumberAge` fields deleted with comments now saying where those
+  settings really live. The stale `callAbove` "empty = never" comment in
+  `settings-store.ts` recorded for the batch 05/06 pass (outside this unit's folder).
+  `PROJECT_MAP.md` orders row extended with the settings/prepay knowledge. Checks: `gofmt -l .`
+  empty, `go vet ./internal/orders/...`, `go build ./...`, `go test ./internal/orders/...` pass
+  (DB tests skip locally, run on CI).

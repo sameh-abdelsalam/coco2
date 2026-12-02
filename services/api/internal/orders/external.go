@@ -29,11 +29,11 @@ func (s *Store) RecordRemittance(ctx context.Context, tx pgx.Tx, tid uuid.UUID, 
 	return err
 }
 
-// SetCarrierBilling plugs in shipping prices and carrier accounts (phase O5).
+// SetCarrierBilling plugs in shipping prices and carrier accounts (internal/integrations).
 func (s *Store) SetCarrierBilling(b CarrierBilling) { s.billing = b }
 
-// SetReturnCases plugs in the open return cases the refund rules read (phase O6).
-func (s *Store) SetReturnCases(f func(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]ReturnCaseMoney, error)) {
+// SetReturnCases plugs in the reader of the listed orders' open return cases (internal/returns).
+func (s *Store) SetReturnCases(f func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderIDs []string) ([]ReturnCaseMoney, error)) {
 	s.returnCases = f
 }
 

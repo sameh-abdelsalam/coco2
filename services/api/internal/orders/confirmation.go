@@ -160,6 +160,13 @@ func (s *Store) CustomerReply(ctx context.Context, tid uuid.UUID, phone string, 
 		if err != nil {
 			return err
 		}
+		// The order must still wait for the answer it was found by: between the search above and
+		// this lock the merchant may have confirmed or cancelled it, and a second confirmation
+		// would hold the stock twice.
+		c := st.order.Confirmation
+		if st.order.DeliveryStatus != "new" || c == nil || (c.State != "waiting_reply" && c.State != "no_reply") {
+			return nil
+		}
 		if err := applyReply(st, reply, note); err != nil {
 			return err
 		}
@@ -284,7 +291,15 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if err != nil {
 			return err
 		}
+		// The search found this order new; between then and this lock the merchant may have moved
+		// it, and the auto cancel must never cancel a second time.
+		if st.order.DeliveryStatus != "new" {
+			continue
+		}
 		c := st.order.Confirmation
+		if c == nil {
+			continue // the order was reopened (its confirmation starts over) between the search and the lock
+		}
 		sentAt, err := time.Parse(time.RFC3339, c.SentAt)
 		if err != nil {
 			continue
@@ -337,7 +352,16 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if !st.rules.WhatsAppReady || !hasWhatsApp(st.order) || missing <= 0 {
 			continue
 		}
+		if st.order.Transfer == nil {
+			continue // the order stopped waiting (switched to cash, confirmed) between the search and the lock
+		}
 		t := *st.order.Transfer
+		if t.State != "awaiting" {
+			continue // the customer wrote the number or it matched between the search and the lock
+		}
+		if t.RemindedAt != "" || t.RemindAfter <= 0 {
+			continue // the reminder went out or the method never asks for one (re-checked under the lock)
+		}
 		link, err := payLink(ctx, tx, tid, st.order.ID)
 		if err != nil {
 			return err

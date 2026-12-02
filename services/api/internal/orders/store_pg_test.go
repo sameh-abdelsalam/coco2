@@ -54,7 +54,7 @@ func seedFixture(t *testing.T, s *Store, tid uuid.UUID) []FullOrder {
 	t.Helper()
 	f := loadParityFixture(t)
 	cases := fixtureCases(t)
-	s.returnCases = func(context.Context, pgx.Tx, uuid.UUID) ([]ReturnCaseMoney, error) { return cases, nil }
+	s.returnCases = func(context.Context, pgx.Tx, uuid.UUID, []string) ([]ReturnCaseMoney, error) { return cases, nil }
 	var saved []FullOrder
 	ctx := context.Background()
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {

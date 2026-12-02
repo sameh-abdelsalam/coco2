@@ -24,8 +24,8 @@ type CarrierQuote struct {
 }
 
 // CarrierBilling prices a shipment and charges the carrier account (prepaid balance or monthly
-// invoice), returning the text for the activity log. Shipping apps and their rates move to the
-// backend in phase O5, which sets the real one; until then shipments cost nothing here.
+// invoice), returning the text for the activity log. main plugs the shipping apps' implementation
+// in (internal/integrations); a store without one (tests, the worker's bare store) charges nothing.
 type CarrierBilling interface {
 	Quote(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier, governorate, area string, due money.Piasters) (CarrierQuote, error)
 	Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier string, cost money.Piasters) (string, error)

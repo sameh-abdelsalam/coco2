@@ -51,3 +51,24 @@ func TestRequestPrepay(t *testing.T) {
 		t.Fatalf("waiting deposit: %+v status %s", tr, v2.PaymentStatus)
 	}
 }
+
+// A failed read must surface: a checkout or a dashboard create that cannot read a method's rules
+// must never silently run on the default rules (a wrong waiting time and deposit).
+func TestLoadPrepayPropagatesReadErrors(t *testing.T) {
+	pool := testdb.Open(t)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if _, err := tx.Exec(ctx, "SELECT set_config('app.current_tenant_id', $1, true)", tid.String()); err != nil {
+		t.Fatal(err)
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := LoadPrepay(canceled, tx, tid, "vodafone_cash"); err == nil {
+		t.Fatal("a failed read silently became the default rules")
+	}
+}

@@ -74,7 +74,8 @@ func (c ReturnCaseMoney) CustomerBalance() money.Piasters {
 type RuleContext struct {
 	// WhatsAppReady is true when the store's WhatsApp is linked and confirmation by WhatsApp is on.
 	WhatsAppReady bool
-	// ReturnCases may hold any cases; only this order's are used.
+	// ReturnCases holds the open cases of the orders being judged only (audit A24); each order
+	// reads its own.
 	ReturnCases []ReturnCaseMoney
 }
 
