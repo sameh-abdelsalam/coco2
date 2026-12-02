@@ -136,14 +136,15 @@ func escapeLike(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
 
-// ListPage returns one page of the store's cases with the tab counters (over the filters) and the
-// sums of the filtered cases.
+// ListPage returns one page of the store's cases with the tab counters (over all of the store's
+// cases, like the orders list) and the sums of the filtered cases.
 func (s *Store) ListPage(ctx context.Context, tid uuid.UUID, p ListParams) (Page, error) {
 	page := Page{Cases: []ReturnCase{}, Page: p.Page, PageSize: p.Limit, TabCounts: map[string]int{}}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		where, args := p.whereClause()
 		args[0] = tid
-		// Counters of every tab over the same filters, and the sums of the shown tab, in one pass.
+		// The tab counters cover all of the store's cases (the filters narrow only the total and
+		// the sums, which also follow the shown tab), in one pass.
 		tab := tabSQL(p.Tab)
 		inTab := "true"
 		if tab != "" {
