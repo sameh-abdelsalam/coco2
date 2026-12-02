@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"sort"
 	"strings"
@@ -40,11 +39,14 @@ type Worker struct {
 	orders *orders.Store
 	log    *slog.Logger
 	now    func() time.Time
+	// claimIdle: how long an event stays unacknowledged before this worker claims it back and
+	// tries again. Tests shrink it to recover an event in milliseconds.
+	claimIdle time.Duration
 }
 
 // NewWorker returns the WhatsApp worker.
 func NewWorker(pool *pgxpool.Pool, rdb *redis.Client, sender Sender, ordersStore *orders.Store, log *slog.Logger) *Worker {
-	return &Worker{pool: pool, rdb: rdb, sender: sender, orders: ordersStore, log: log, now: time.Now}
+	return &Worker{pool: pool, rdb: rdb, sender: sender, orders: ordersStore, log: log, now: time.Now, claimIdle: time.Minute}
 }
 
 // DailyLimit is how many messages a number may send today: an old number up to 200 a day, a new one
@@ -81,6 +83,9 @@ func (w *Worker) Deliver(ctx context.Context) error {
 		tenants = append(tenants, id)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	for _, tid := range tenants {
 		if err := w.deliverStore(ctx, tid); err != nil {
 			w.log.Error("whatsapp delivery failed", "tenant", tid, "error", err)
@@ -134,11 +139,14 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		var since *time.Time
 		err = tx.QueryRow(ctx, `SELECT l.state, l.connected_since, COALESCE(s.confirmation->>'numberAge', '')
 			FROM whatsapp_links l LEFT JOIN store_settings s ON s.tenant_id = l.tenant_id WHERE l.tenant_id = $1`, tid).Scan(&state, &since, &age)
-		if errors.Is(err, pgx.ErrNoRows) || state != "connected" {
-			return nil // not linked: messages wait
-		}
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil // not linked: messages wait
+			}
 			return err
+		}
+		if state != "connected" {
+			return nil
 		}
 		var lastDay, lastHour int
 		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FILTER (WHERE handed_at > $2), COUNT(*) FILTER (WHERE handed_at > $3)
@@ -194,14 +202,21 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 	for i, q := range batch {
 		// Koko Done queues and paces the sending itself; the outbox id comes back on the result event.
 		if err := w.sender.SendMessage(ctx, tid.String(), q.phone, q.text, q.id, q.poll); err != nil {
-			// Koko Done unreachable: this message and the rest go back to the queue for the next tick.
+			// Koko Done unreachable (or the worker is shutting down): this message and the rest go
+			// back to the queue for the next tick. The requeue must run on the context that cannot
+			// be canceled: a shutdown may be the very thing that failed the send, and a requeue lost
+			// to it would leave the batch handed for ever, later marked failed with its
+			// confirmation orders.
+			w.log.Error("whatsapp send failed; the batch returns to the queue", "tenant", tid, "error", err)
 			rest := make([]string, 0, len(batch)-i)
 			for _, r := range batch[i:] {
 				rest = append(rest, r.id)
 			}
-			return db.WithTenantTx(context.WithoutCancel(ctx), w.pool, tid, func(tx pgx.Tx) error {
-				_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET status = 'queued', handed_at = NULL, error = $3
-					WHERE tenant_id = $1 AND status = 'handed' AND id = ANY(koko_uuids($2))`, tid, rest, err.Error())
+			sendErr := err
+			nc := context.WithoutCancel(ctx)
+			return db.WithTenantTx(nc, w.pool, tid, func(tx pgx.Tx) error {
+				_, err := tx.Exec(nc, `UPDATE whatsapp_outbox SET status = 'queued', handed_at = NULL, error = $3
+					WHERE tenant_id = $1 AND status = 'handed' AND id = ANY(koko_uuids($2))`, tid, rest, sendErr.Error())
 				return err
 			})
 		}
@@ -219,13 +234,21 @@ type Event struct {
 	Error  string `json:"error"`
 }
 
+// maxEventTries: after this many failed deliveries an event is dropped with a log, so an event
+// that can never be applied (for example one for a store deleted between Koko Done publishing it
+// and the worker reading it) cannot loop for ever.
+const maxEventTries = 10
+
 // ReadEvents reads the stream in a consumer group until ctx ends, so each event is handled once
-// even with several workers. An event is acknowledged only after it was applied.
+// even with several workers. An event is acknowledged only after it was applied; one that failed
+// to apply, or that a worker read and then died before acknowledging it, is claimed back after
+// claimIdle and tried again (XReadGroup with ">" never shows it again).
 func (w *Worker) ReadEvents(ctx context.Context, consumer string) {
 	if err := w.rdb.XGroupCreateMkStream(ctx, Stream, group, "0").Err(); err != nil && !strings.Contains(err.Error(), "BUSYGROUP") {
 		w.log.Error("whatsapp stream group", "error", err)
 	}
 	for ctx.Err() == nil {
+		w.claimPending(ctx, consumer)
 		res, err := w.rdb.XReadGroup(ctx, &redis.XReadGroupArgs{Group: group, Consumer: consumer,
 			Streams: []string{Stream, ">"}, Count: 50, Block: 5 * time.Second}).Result()
 		if err != nil {
@@ -237,16 +260,53 @@ func (w *Worker) ReadEvents(ctx context.Context, consumer string) {
 		}
 		for _, s := range res {
 			for _, m := range s.Messages {
-				data, _ := m.Values["data"].(string)
-				var e Event
-				if err := json.Unmarshal([]byte(data), &e); err == nil {
-					if err := w.Apply(ctx, e); err != nil {
-						w.log.Error("whatsapp event", "type", e.Type, "error", err)
-						continue // not acknowledged: it is read again
-					}
-				}
-				w.rdb.XAck(ctx, Stream, group, m.ID)
+				w.handle(ctx, m)
 			}
+		}
+	}
+}
+
+// handle applies one stream event and acknowledges it only when it was applied (an unreadable
+// event is dropped, as before); a failed apply leaves it pending for the next claim pass.
+func (w *Worker) handle(ctx context.Context, m redis.XMessage) {
+	data, _ := m.Values["data"].(string)
+	var e Event
+	if err := json.Unmarshal([]byte(data), &e); err == nil {
+		if err := w.Apply(ctx, e); err != nil {
+			w.log.Error("whatsapp event", "type", e.Type, "error", err)
+			return // not acknowledged: claimPending tries it again
+		}
+	}
+	w.rdb.XAck(ctx, Stream, group, m.ID)
+}
+
+// claimPending re-delivers the events some worker read but never acknowledged: an apply that
+// failed on a database hiccup, or a worker that died between the read and the ack. Without this
+// pass such an event was lost for ever, and a store that missed its "connected" event never
+// delivered a message again.
+func (w *Worker) claimPending(ctx context.Context, consumer string) {
+	pending, err := w.rdb.XPendingExt(ctx, &redis.XPendingExtArgs{Stream: Stream, Group: group, Idle: w.claimIdle, Start: "-", End: "+", Count: 50}).Result()
+	if err != nil {
+		if !errors.Is(err, redis.Nil) && ctx.Err() == nil {
+			w.log.Error("whatsapp stream pending", "error", err)
+		}
+		return
+	}
+	for _, p := range pending {
+		if p.RetryCount >= maxEventTries {
+			w.log.Error("whatsapp event dropped after repeated failures", "id", p.ID, "tries", p.RetryCount)
+			w.rdb.XAck(ctx, Stream, group, p.ID)
+			continue
+		}
+		msgs, err := w.rdb.XClaim(ctx, &redis.XClaimArgs{Stream: Stream, Group: group, Consumer: consumer, MinIdle: w.claimIdle, Messages: []string{p.ID}}).Result()
+		if err != nil {
+			if !errors.Is(err, redis.Nil) && ctx.Err() == nil {
+				w.log.Error("whatsapp stream claim", "error", err)
+			}
+			continue
+		}
+		for _, m := range msgs {
+			w.handle(ctx, m)
 		}
 	}
 }
@@ -291,7 +351,7 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 			return err
 		}
 		if e.Type == "failed" && kind == "confirmation" && orderID != "" {
-			return w.orders.MarkSendFailed(ctx, tid, orderID, fmt.Sprint(e.Error))
+			return w.orders.MarkSendFailed(ctx, tid, orderID, e.Error)
 		}
 		if e.Type == "sent" && kind == "confirmation" && orderID != "" {
 			return w.orders.MarkSent(ctx, tid, orderID)

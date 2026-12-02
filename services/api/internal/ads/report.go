@@ -18,8 +18,9 @@ type Store struct{ pool *pgxpool.Pool }
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
 // Campaign is one row of the performance table: a platform and campaign over a period. Delivered
-// orders are the real result for cash on delivery; cost per delivered order and return on spend are
-// computed from the merchant's spend.
+// orders are the real result for cash on delivery, the same set as Sources (the order reached the
+// customer and kept at least part of its value; a full return is not a result); cost per delivered
+// order and return on spend are computed from the merchant's spend.
 type Campaign struct {
 	Platform         string         `json:"platform"`
 	Campaign         string         `json:"campaign"`
@@ -44,12 +45,12 @@ func (s *Store) Performance(ctx context.Context, tid uuid.UUID, from, to time.Ti
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT source, COALESCE(NULLIF(attribution->>'campaign', ''), ''),
 				COUNT(*),
-				COUNT(*) FILTER (WHERE delivery_status IN ('confirmed','processing','shipped','delivered','partial_return','full_return','exchanged')),
-				COUNT(*) FILTER (WHERE delivery_status IN ('delivered','partial_return','full_return','exchanged')),
-				COUNT(*) FILTER (WHERE delivery_status = 'delivery_refused'),
-				COUNT(*) FILTER (WHERE delivery_status = 'cancelled_before_ship'),
-				COALESCE(SUM(total_piasters), 0)::bigint,
-				COALESCE(SUM(total_piasters) FILTER (WHERE delivery_status IN ('delivered','partial_return','full_return','exchanged')), 0)::bigint
+			COUNT(*) FILTER (WHERE delivery_status IN ('confirmed','processing','shipped','delivered','partial_return','full_return','exchanged')),
+			COUNT(*) FILTER (WHERE delivery_status IN ('delivered','partial_return','exchanged')),
+			COUNT(*) FILTER (WHERE delivery_status = 'delivery_refused'),
+			COUNT(*) FILTER (WHERE delivery_status = 'cancelled_before_ship'),
+			COALESCE(SUM(total_piasters), 0)::bigint,
+			COALESCE(SUM(total_piasters) FILTER (WHERE delivery_status IN ('delivered','partial_return','exchanged')), 0)::bigint
 			FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3
 			GROUP BY 1, 2 ORDER BY 3 DESC`, tid, from, end)
 		if err != nil {

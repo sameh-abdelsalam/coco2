@@ -37,10 +37,28 @@ type manager struct {
 
 	mu       sync.RWMutex
 	sessions map[string]*session
+
+	linkMu    sync.Mutex
+	linkLocks map[string]*sync.Mutex // one link attempt at a time per store
 }
 
 func newManager(cfg config, c *sqlstore.Container, t *sessionTable, p *publisher) *manager {
-	return &manager{cfg: cfg, container: c, table: t, pub: p, sessions: map[string]*session{}}
+	return &manager{cfg: cfg, container: c, table: t, pub: p,
+		sessions: map[string]*session{}, linkLocks: map[string]*sync.Mutex{}}
+}
+
+// lockLink serializes the link attempts of one store. The QR dialog asks again every few seconds;
+// without this, a second attempt arriving before the first has its QR code would kill it and start
+// over, and on a slow WhatsApp handshake the polls would keep killing every attempt for ever.
+func (m *manager) lockLink(tenant string) *sync.Mutex {
+	m.linkMu.Lock()
+	defer m.linkMu.Unlock()
+	lk := m.linkLocks[tenant]
+	if lk == nil {
+		lk = &sync.Mutex{}
+		m.linkLocks[tenant] = lk
+	}
+	return lk
 }
 
 // restoreAll reconnects every linked number after a restart (no new QR scan needed).
@@ -49,6 +67,7 @@ func (m *manager) restoreAll(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	restored := 0
 	for tenant, jidStr := range rows {
 		jid, err := types.ParseJID(jidStr)
 		if err != nil {
@@ -56,9 +75,16 @@ func (m *manager) restoreAll(ctx context.Context) error {
 			continue
 		}
 		dev, err := m.container.GetDevice(ctx, jid)
-		if err != nil || dev == nil {
+		if err != nil {
+			// A failed read is not a missing device: keep the row so the next restart can restore it.
+			log.Printf("tenant %s: read device: %v", tenant, err)
+			continue
+		}
+		if dev == nil {
 			log.Printf("tenant %s: device missing, needs a new link", tenant)
-			_ = m.table.remove(ctx, tenant)
+			if err := m.table.remove(ctx, tenant); err != nil {
+				log.Printf("tenant %s: remove stale row: %v", tenant, err)
+			}
 			continue
 		}
 		s := m.newSession(tenant, whatsmeow.NewClient(dev, waLog.Stdout("wa/"+tenant, "WARN", false)))
@@ -66,8 +92,9 @@ func (m *manager) restoreAll(ctx context.Context) error {
 		if err := s.client.Connect(); err != nil {
 			log.Printf("tenant %s: connect: %v", tenant, err)
 		}
+		restored++
 	}
-	log.Printf("restored %d sessions", len(rows))
+	log.Printf("restored %d sessions", restored)
 	return nil
 }
 
@@ -89,15 +116,22 @@ func (m *manager) get(tenant string) *session {
 }
 
 // startLink returns the current QR code for the store, creating a fresh device when needed.
+// The whole attempt runs under the store's link lock, so the QR dialog's repeated asks either
+// reuse this attempt's code or wait for it, never kill it.
 func (m *manager) startLink(tenant string) (string, bool, error) {
+	lk := m.lockLink(tenant)
+	lk.Lock()
+	defer lk.Unlock()
+
 	if s := m.get(tenant); s != nil {
 		s.mu.Lock()
-		defer s.mu.Unlock()
-		if s.paired {
+		paired, qr, fresh := s.paired, s.qr, time.Since(s.qrAt) < 50*time.Second
+		s.mu.Unlock()
+		if paired {
 			return "", true, nil
 		}
-		if s.qr != "" && time.Since(s.qrAt) < 50*time.Second {
-			return s.qr, false, nil
+		if qr != "" && fresh {
+			return qr, false, nil
 		}
 		m.drop(tenant)
 	}
@@ -106,11 +140,11 @@ func (m *manager) startLink(tenant string) (string, bool, error) {
 	s := m.newSession(tenant, cli)
 	qrCh, err := cli.GetQRChannel(context.Background())
 	if err != nil {
-		m.drop(tenant)
+		m.dropIfCurrent(s)
 		return "", false, err
 	}
 	if err := cli.Connect(); err != nil {
-		m.drop(tenant)
+		m.dropIfCurrent(s)
 		return "", false, err
 	}
 
@@ -134,7 +168,7 @@ func (m *manager) startLink(tenant string) (string, bool, error) {
 				paired := s.paired
 				s.mu.Unlock()
 				if !paired {
-					m.drop(tenant)
+					m.dropIfCurrent(s)
 				}
 				if !sent {
 					close(first)
@@ -151,9 +185,21 @@ func (m *manager) startLink(tenant string) (string, bool, error) {
 		}
 		return code, false, nil
 	case <-time.After(20 * time.Second):
-		m.drop(tenant)
+		m.dropIfCurrent(s)
 		return "", false, errors.New("whatsapp did not answer, try again")
 	}
+}
+
+// dropIfCurrent stops this attempt's session and forgets it, but only when no newer attempt
+// replaced it in the manager: a dead attempt must never disconnect a live one.
+func (m *manager) dropIfCurrent(s *session) {
+	m.mu.Lock()
+	if m.sessions[s.tenant] == s {
+		delete(m.sessions, s.tenant)
+	}
+	m.mu.Unlock()
+	s.sender.stop()
+	s.client.Disconnect()
 }
 
 // drop disconnects without logging out (keeps nothing in memory).
@@ -233,10 +279,12 @@ func (m *manager) onEvent(s *session, evt any) {
 	}
 }
 
-// onMessage forwards a customer's text (for example "1") to the API. Groups, status and our own messages are ignored.
+// onMessage forwards a customer's text (for example "1") to the API. Groups, status, newsletter
+// posts and our own messages are ignored.
 func (m *manager) onMessage(s *session, e *events.Message) {
 	info := e.Info
-	if info.IsFromMe || info.IsGroup || info.Chat.Server == types.BroadcastServer {
+	if info.IsFromMe || info.IsGroup ||
+		info.Chat.Server == types.BroadcastServer || info.Chat.Server == types.NewsletterServer {
 		return
 	}
 	if e.Message.GetPollUpdateMessage() != nil {

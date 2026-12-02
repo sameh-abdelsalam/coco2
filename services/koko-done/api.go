@@ -54,8 +54,12 @@ func newAPI(cfg config, m *manager) http.Handler {
 		}
 		body.Text = strings.TrimSpace(body.Text)
 		phone, err := normalizePhone(body.Phone)
-		if err != nil || body.Text == "" {
+		if err != nil {
 			fail(w, http.StatusBadRequest, errBadPhone)
+			return
+		}
+		if body.Text == "" {
+			fail(w, http.StatusBadRequest, errEmptyText)
 			return
 		}
 		body.Phone = phone
@@ -102,6 +106,7 @@ func (e apiError) Error() string { return string(e) }
 const (
 	errUnauthorized = apiError("unauthorized")
 	errBadTenant    = apiError("invalid store id")
+	errEmptyText    = apiError("message text is required")
 )
 
 func reply(w http.ResponseWriter, code int, v any) {

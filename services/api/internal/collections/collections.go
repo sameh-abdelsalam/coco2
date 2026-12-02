@@ -22,10 +22,6 @@ type CollectionItem struct {
 	AttentionReason string `json:"attentionReason,omitempty"`
 }
 
-func NetAmount(c CollectionItem) money.Piasters {
-	return c.Amount - c.Fees
-}
-
 // SplitRemittance shares what arrived and the fees of one handover across its lines, in
 // proportion to each line's collected amount; the rounding remainder goes to the last line, so
 // the shares always add up to the totals (audit A30: the whole batch used to land on every line).

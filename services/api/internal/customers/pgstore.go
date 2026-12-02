@@ -136,6 +136,8 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 	return page, err
 }
 
+// Create saves a new customer's contact details and block; the order counters move with the
+// orders (the engine and the returns keep them), never from the form, so they start at zero.
 func (s *PGStore) Create(ctx context.Context, tid uuid.UUID, c Customer) (Customer, error) {
 	c.Phone = NormalizePhone(c.Phone)
 	c.AltPhone = NormalizePhone(c.AltPhone)
@@ -143,10 +145,9 @@ func (s *PGStore) Create(ctx context.Context, tid uuid.UUID, c Customer) (Custom
 		var err error
 		c, err = scan(tx.QueryRow(ctx,
 			`INSERT INTO customers (tenant_id, name, phone, alt_phone, has_whatsapp, governorate, address,
-			   delivered_orders, refused_orders, returned_orders, open_orders, notes, blocked, blocked_reason)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING `+columns,
-			tid, c.Name, c.Phone, c.AltPhone, c.HasWhatsApp, c.Governorate, c.Address,
-			c.DeliveredOrders, c.RefusedOrders, c.ReturnedOrders, c.OpenOrders, c.Notes, c.Blocked, blockReason(c)))
+			   notes, blocked, blocked_reason)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING `+columns,
+			tid, c.Name, c.Phone, c.AltPhone, c.HasWhatsApp, c.Governorate, c.Address, c.Notes, c.Blocked, blockReason(c)))
 		return err
 	})
 	return c, mapErr(err)
@@ -184,35 +185,6 @@ func (s *PGStore) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 		}
 		return err
 	}))
-}
-
-func (s *PGStore) FindByPhone(ctx context.Context, tid uuid.UUID, phone string) (Customer, bool) {
-	var c Customer
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var err error
-		c, err = scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM customers WHERE tenant_id = $1 AND phone = $2`,
-			tid, NormalizePhone(phone)))
-		return err
-	})
-	return c, err == nil
-}
-
-// RecordOutcome adds one finished order to the customer's delivery record.
-func (s *PGStore) RecordOutcome(ctx context.Context, tid uuid.UUID, phone, outcome string) error {
-	column := map[string]string{
-		"delivered": "delivered_orders",
-		"refused":   "refused_orders",
-		"returned":  "returned_orders",
-	}[outcome]
-	if column == "" {
-		return nil
-	}
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx,
-			`UPDATE customers SET `+column+` = `+column+` + 1 WHERE tenant_id = $1 AND phone = $2`,
-			tid, NormalizePhone(phone))
-		return err
-	})
 }
 
 func mapErr(err error) error {

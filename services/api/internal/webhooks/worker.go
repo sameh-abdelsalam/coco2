@@ -78,6 +78,9 @@ func (w *Worker) RunOnce(ctx context.Context) error {
 		tenants = append(tenants, id)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	var errs []error
 	for _, tid := range tenants {
 		if err := w.runTenant(ctx, tid, time.Now()); err != nil {
@@ -166,10 +169,7 @@ func (w *Worker) record(ctx context.Context, tid uuid.UUID, d due, code int, sen
 		if attempts >= MaxAttempts {
 			status = "failed"
 		}
-		msg := sendErr.Error()
-		if len(msg) > 300 {
-			msg = msg[:300]
-		}
+		msg := truncateUTF8(sendErr.Error(), 300)
 		_, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET status = $3, attempts = $4, response_code = $5, error = $6, next_at = $7
 			WHERE tenant_id = $1 AND id = $2`, tid, d.id, status, attempts, code, msg, next)
 		return err

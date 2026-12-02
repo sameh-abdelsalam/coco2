@@ -13,6 +13,4 @@ type Store interface {
 	Create(ctx context.Context, tenantID uuid.UUID, c Customer) (Customer, error)
 	Update(ctx context.Context, tenantID uuid.UUID, id string, c Customer) (Customer, error)
 	Delete(ctx context.Context, tenantID uuid.UUID, id string) error
-	FindByPhone(ctx context.Context, tenantID uuid.UUID, phone string) (Customer, bool)
-	RecordOutcome(ctx context.Context, tenantID uuid.UUID, phone, outcome string) error
 }

@@ -122,21 +122,25 @@ func (s *Store) DeleteLink(ctx context.Context, tid uuid.UUID, id string) error 
 	})
 }
 
-// Click counts a click and returns where the link goes.
+// Click counts a click and returns where the link goes. Only a missing code or link is ErrNotFound;
+// a database failure is returned as itself, never as a missing link.
 func (s *Store) Click(ctx context.Context, code string) (string, error) {
 	code = strings.ToUpper(strings.TrimSpace(code))
 	var tid uuid.UUID
 	if err := s.pool.QueryRow(ctx, `SELECT tenant_id FROM ad_link_codes WHERE code = $1`, code).Scan(&tid); err != nil {
-		return "", ErrNotFound
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", ErrNotFound
+		}
+		return "", err
 	}
 	var target string
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `UPDATE ad_links SET clicks = clicks + 1, last_click_at = NOW() WHERE tenant_id = $1 AND code = $2 RETURNING url`, tid, code).Scan(&target)
 	})
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrNotFound
 	}
-	return target, nil
+	return target, err
 }
 
 // OwnDomain is the store's own domain, or "" when it has none.

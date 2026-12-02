@@ -23,3 +23,20 @@ func TestIsEgyptMobileAndDeliveryRate(t *testing.T) {
 		}
 	}
 }
+
+// A search text must match itself in LIKE: backslash, percent and underscore are all literals.
+func TestEscapeLike(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"سارة", "سارة"},
+		{"100%", `100\%`},
+		{"a_b", `a\_b`},
+		{`100\%`, `100\\\%`},
+		{`a\b`, `a\\b`},
+		{`abc\`, `abc\\`},
+	}
+	for _, tc := range cases {
+		if got := escapeLike(tc.in); got != tc.want {
+			t.Errorf("escapeLike(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}

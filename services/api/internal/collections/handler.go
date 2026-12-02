@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/orders"
@@ -29,12 +28,6 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/collections/{id}/resolve-short", h.ResolveShort)
 }
 
-func tenantFrom(r *http.Request) uuid.UUID {
-	c, _ := auth.ClaimsFromContext(r.Context())
-	id, _ := uuid.Parse(c.TenantID)
-	return id
-}
-
 func actorFrom(r *http.Request) orders.Actor {
 	c, _ := auth.ClaimsFromContext(r.Context())
 	return orders.Actor{Name: c.Name}
@@ -43,7 +36,7 @@ func actorFrom(r *http.Request) orders.Actor {
 // List answers one page of the collections list (tab, filters, search, page; counters, tiles and
 // holders). Month boundaries are Cairo days.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	page, err := h.store.ListPage(r.Context(), tenantFrom(r), ParseListParams(r.URL.Query()), time.Now().In(cairo))
+	page, err := h.store.ListPage(r.Context(), auth.TenantID(r), ParseListParams(r.URL.Query()), time.Now().In(cairo))
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
 		return
@@ -74,7 +67,7 @@ func (h *Handler) Remit(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "مرجع التوريد أطول من المسموح.", nil)
 		return
 	}
-	err := h.store.Remit(r.Context(), tenantFrom(r), req.CollectionIDs, req.ArrivedAmount, req.Fees, strings.TrimSpace(req.Reference), actorFrom(r))
+	err := h.store.Remit(r.Context(), auth.TenantID(r), req.CollectionIDs, req.ArrivedAmount, req.Fees, strings.TrimSpace(req.Reference), actorFrom(r))
 	var re *RemitError
 	if errors.As(err, &re) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", re.Message, nil)
@@ -99,7 +92,7 @@ func (h *Handler) ResolveShort(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "اختر طريقة تسوية العجز.", nil)
 		return
 	}
-	err := h.store.ResolveShort(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Mode, actorFrom(r))
+	err := h.store.ResolveShort(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req.Mode, actorFrom(r))
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
 		return

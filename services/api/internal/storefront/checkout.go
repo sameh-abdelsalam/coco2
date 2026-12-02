@@ -98,7 +98,10 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		if c.Governorate == "" {
 			problems["governorate"] = "اختر المحافظة."
 		}
-		if blocked, err := s.customerBlocked(ctx, tx, tid, in.Phone, in.AltPhone); err != nil {
+		// The customer's details, trimmed once: the order, the merchant's bell and the cart row
+		// all carry the same value.
+		name, phone, altPhone := strings.TrimSpace(in.Name), strings.TrimSpace(in.Phone), strings.TrimSpace(in.AltPhone)
+		if blocked, err := s.customerBlocked(ctx, tx, tid, phone, altPhone); err != nil {
 			return err
 		} else if blocked {
 			problems["phone"] = customers.BlockedMessage
@@ -108,9 +111,9 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		}
 		req := orders.CreateRequest{
 			Channel:             "store",
-			CustomerName:        in.Name,
-			CustomerPhone:       in.Phone,
-			CustomerAltPhone:    in.AltPhone,
+			CustomerName:        name,
+			CustomerPhone:       phone,
+			CustomerAltPhone:    altPhone,
 			CustomerGovernorate: c.Governorate,
 			CustomerArea:        c.Area,
 			CustomerAddress:     in.Address,
@@ -160,12 +163,12 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		}
 		// The bell tells the merchant about every order from the store.
 		if err := notify.AddInTx(ctx, tx, tid, notify.KindStoreOrder, "طلب جديد من المتجر: "+view.OrderNumber,
-			in.Name+"، "+cart.Totals.Total.Format(), "/orders/"+view.ID); err != nil {
+			name+"، "+cart.Totals.Total.Format(), "/orders/"+view.ID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE storefront_carts SET order_id = $3, order_number = $4, governorate = $5, area = $6,
 			payment_method = $7, plan = $8, customer_name = $9, customer_phone = $10, step = 'payment', updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
-			tid, cartID, view.ID, view.OrderNumber, c.Governorate, c.Area, c.Payment, c.Plan, strings.TrimSpace(in.Name), strings.TrimSpace(in.Phone)); err != nil {
+			tid, cartID, view.ID, view.OrderNumber, c.Governorate, c.Area, c.Payment, c.Plan, name, phone); err != nil {
 			return err
 		}
 		result = resultFrom(view.FullOrder, cfg.Payments)
@@ -180,7 +183,9 @@ func (s *Service) resultOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number
 	if err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND order_number = $2`, tid, number).Scan(&id); err != nil {
 		return OrderResult{}, err
 	}
-	view, err := s.orders.GetInTx(ctx, tx, tid, id)
+	// ViewInTx, not the locking GetInTx: the retry only reads the order to answer again, and a
+	// locked read would block the order's steps for nothing (audit A29's rule).
+	view, err := s.orders.ViewInTx(ctx, tx, tid, id)
 	if err != nil {
 		return OrderResult{}, err
 	}
