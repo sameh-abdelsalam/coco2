@@ -19,7 +19,7 @@ import (
 
 // Abandoned carts and their WhatsApp recovery messages (owner, 2026-11-28).
 //
-// koko-worker calls SweepCarts once a minute. For every store it:
+// koko-worker calls SweepCarts once a minute. For every active store it:
 //  1. registers store carts that have a phone and no order and stayed idle for the merchant's
 //     wait (RecoverySettings.AbandonAfterMinutes) as abandoned carts, with their value, step,
 //     source and score, and keeps them up to date while the customer comes back;
@@ -51,9 +51,11 @@ type abandonedItem struct {
 	UnitPrice float64 `json:"unitPrice"`
 }
 
-// SweepCarts runs the three steps above for every store.
+// SweepCarts runs the three steps above for every active store. A suspended or maintenance
+// store's link opens nothing (the storefront refuses it, like its store key), so its carts wait
+// and its customers get no messages until the store is active again.
 func (s *Service) SweepCarts(ctx context.Context, storeHost string) error {
-	rows, err := s.pool.Query(ctx, `SELECT id, slug FROM tenants`)
+	rows, err := s.pool.Query(ctx, `SELECT id, slug FROM tenants WHERE status = 'active'`)
 	if err != nil {
 		return err
 	}
@@ -118,12 +120,14 @@ func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, storeLink stri
 		}
 		// "After a WhatsApp message" only when a recovery message really reached WhatsApp before the
 		// order: a message that was only queued, or failed (a number not on WhatsApp), does not count
-		// (third live review, H-6, 2026-11-30).
+		// (third live review, H-6, 2026-11-30). Any message the store sends counts, not just the
+		// first: the bound is the earliest recorded send (the first, or the second when the store
+		// turned the first message off).
 		if _, err := tx.Exec(ctx, `UPDATE abandoned_carts a
-				SET status = CASE WHEN a.first_sent_at IS NOT NULL AND EXISTS (
+				SET status = CASE WHEN COALESCE(a.first_sent_at, a.second_sent_at, a.third_sent_at) IS NOT NULL AND EXISTS (
 						SELECT 1 FROM whatsapp_outbox w WHERE w.tenant_id = $1 AND w.kind = 'cart_recovery'
 							AND w.status = 'sent' AND w.phone IN ('2' || a.phone, a.phone)
-							AND w.created_at >= a.first_sent_at - INTERVAL '1 minute'
+							AND w.created_at >= COALESCE(a.first_sent_at, a.second_sent_at, a.third_sent_at) - INTERVAL '1 minute'
 							AND w.created_at <= COALESCE((SELECT o.created_at FROM orders o WHERE o.tenant_id = $1 AND o.id = c.order_id), $2))
 					THEN 'recovered_whatsapp' ELSE 'recovered_self' END,
 				    order_number = c.order_number, recovered_at = $2,

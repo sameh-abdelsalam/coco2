@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/catalog"
@@ -160,4 +161,228 @@ func TestCartRecovery(t *testing.T) {
 		t.Fatal("a recovered cart got another message")
 	}
 
+}
+
+// strp is the pointer the cart patch fields want.
+func strp(s string) *string { return &s }
+
+// recoveryStore is a fresh store with one published product, ready for a sweep test, with the
+// exec, count, messages and sweep helpers the recovery tests share (exec and count always pass
+// the tenant id as $1).
+type recoveryStore struct {
+	svc  *Service
+	tid  uuid.UUID
+	slug string
+	prod catalog.Product
+	pool *pgxpool.Pool
+	exec func(sql string, args ...any)
+	// count runs a scalar query with the tenant id as $1 and any extra args after it.
+	count    func(sql string, args ...any) int
+	messages func() int
+	sweep    func(at time.Time)
+}
+
+func newRecoveryStore(t *testing.T) recoveryStore {
+	t.Helper()
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "rc-"+suffix, "المالك", "rc-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	cat := catalog.NewPGStore(pool)
+	prod, err := cat.CreateProduct(ctx, tid, catalog.Product{Name: "قميص " + suffix, Code: "SH-" + suffix, Category: catalog.Uncategorized,
+		Status: "published", Variants: []catalog.ProductVariant{{Name: "أساسي", Price: 25000, Stock: 5}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := NewService(pool, cat, settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool))
+	f := recoveryStore{svc: svc, tid: tid, slug: "rc-" + suffix, prod: prod, pool: pool}
+	f.exec = func(sql string, args ...any) {
+		t.Helper()
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, append([]any{tid}, args...)...)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.count = func(sql string, args ...any) int {
+		t.Helper()
+		var n int
+		if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, sql, append([]any{tid}, args...)...).Scan(&n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	f.messages = func() int {
+		return f.count(`SELECT COUNT(*) FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'cart_recovery'`)
+	}
+	f.sweep = func(at time.Time) {
+		t.Helper()
+		if err := svc.sweepTenant(ctx, tid, "https://cocoorders.com/store/rc-"+suffix, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return f
+}
+
+// recoveryOn saves recovery settings (one enabled message after 30 minutes unless the JSON says
+// otherwise) and links WhatsApp, so the sweep has what it needs to send.
+func (f recoveryStore) recoveryOn(t *testing.T, settings string) {
+	t.Helper()
+	f.exec(`INSERT INTO store_settings (tenant_id, cart_recovery) VALUES ($1, $2::jsonb)
+		ON CONFLICT (tenant_id) DO UPDATE SET cart_recovery = EXCLUDED.cart_recovery`, settings)
+	f.exec(`INSERT INTO whatsapp_links (tenant_id, state, detail, updated_at) VALUES ($1, 'connected', '', NOW())
+		ON CONFLICT (tenant_id) DO UPDATE SET state = 'connected'`)
+}
+
+// A suspended store is not swept at all: its link opens nothing (the storefront refuses it), so
+// its carts are not registered and no message is queued until the store is active again.
+func TestSweepSkipsInactiveStores(t *testing.T) {
+	f := newRecoveryStore(t)
+	ctx := context.Background()
+	items := []CartItem{{ProductID: f.prod.ID, Quantity: 1}}
+	if _, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Name: strp("سارة"), Phone: strp("01012345678")}); err != nil {
+		t.Fatal(err)
+	}
+	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30,"text":""}],"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, time.Now().Add(-time.Hour))
+
+	f.exec(`UPDATE tenants SET status = 'suspended' WHERE id = $1`)
+	if err := f.svc.SweepCarts(ctx, "cocoorders.com"); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1`); n != 0 {
+		t.Fatalf("a suspended store's cart was registered: %d", n)
+	}
+	if n := f.messages(); n != 0 {
+		t.Fatalf("a suspended store queued %d messages", n)
+	}
+
+	f.exec(`UPDATE tenants SET status = 'active' WHERE id = $1`)
+	f.sweep(time.Now())
+	if n := f.count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1 AND status = 'abandoned'`); n != 1 {
+		t.Fatalf("abandoned carts after reactivation = %d, want 1", n)
+	}
+	if n := f.messages(); n != 1 {
+		t.Fatalf("messages after reactivation = %d, want 1", n)
+	}
+}
+
+// A cart that comes back after the second message (the first is turned off, which the settings
+// allow) is recovered after WhatsApp too, not "on its own": any message the store really sent
+// counts, whichever column recorded it.
+func TestRecoveredAfterSecondMessageOnly(t *testing.T) {
+	f := newRecoveryStore(t)
+	ctx := context.Background()
+	items := []CartItem{{ProductID: f.prod.ID, Quantity: 1}}
+	cart, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Name: strp("سارة"), Phone: strp("01012345678")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[
+		{"enabled":false,"delayMinutes":30,"text":""},
+		{"enabled":true,"delayMinutes":120,"text":"ثانيًا يا {name}: {link}"}],"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+	start := time.Now()
+	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, start.Add(-3*time.Hour))
+
+	f.sweep(start) // the first message is off; only the second is due
+	if n := f.messages(); n != 1 {
+		t.Fatalf("messages = %d, want 1 (the second)", n)
+	}
+	if n := f.count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1 AND first_sent_at IS NULL AND second_sent_at IS NOT NULL`); n != 1 {
+		t.Fatal("the second message did not land on second_sent_at with first_sent_at empty")
+	}
+
+	// The cart becomes an order and the message really reached WhatsApp: recovered_whatsapp.
+	f.exec(`UPDATE whatsapp_outbox w SET status = 'sent', created_at = a.second_sent_at FROM abandoned_carts a
+		WHERE w.tenant_id = $1 AND a.tenant_id = $1 AND a.cart_id = $2 AND w.kind = 'cart_recovery'`, cart.ID)
+	f.exec(`UPDATE storefront_carts SET order_id = gen_random_uuid(), order_number = 'OR-9002' WHERE tenant_id = $1 AND id = $2`, cart.ID)
+	f.sweep(start.Add(4 * time.Hour))
+	if n := f.count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1 AND status = 'recovered_whatsapp' AND order_number = 'OR-9002'`); n != 1 {
+		t.Fatal("a cart recovered by the second message was not marked recovered after WhatsApp")
+	}
+	if n := f.messages(); n != 1 {
+		t.Fatal("a recovered cart got another message")
+	}
+}
+
+// A message whose text promises a code ({coupon}) waits while the code cannot be used, instead
+// of reaching the customer with an empty promise; once the code works, the message goes out with
+// the code in the placeholder's place.
+func TestCouponTemplateWaitsForUsableCode(t *testing.T) {
+	f := newRecoveryStore(t)
+	ctx := context.Background()
+	suffix := strings.TrimPrefix(f.slug, "rc-")
+	code, err := discounts.NewPGStore(f.pool).Create(ctx, f.tid,
+		discounts.Discount{Code: "WAIT" + strings.ToUpper(suffix[:4]), Type: "percent", Value: 1000, Active: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := []CartItem{{ProductID: f.prod.ID, Quantity: 1}}
+	if _, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Name: strp("سارة"), Phone: strp("01012345678")}); err != nil {
+		t.Fatal(err)
+	}
+	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[
+		{"enabled":true,"delayMinutes":30,"text":"خصم {coupon} ينتظرك يا {name}: {link}","couponId":"`+code.ID+`"}],
+		"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, time.Now().Add(-40*time.Minute))
+
+	f.sweep(time.Now()) // the code is stopped: the promise cannot be kept
+	if n := f.messages(); n != 0 {
+		t.Fatalf("a message promising {coupon} went out with no usable code: %d", n)
+	}
+	f.exec(`UPDATE discounts SET active = true WHERE tenant_id = $1 AND id = $2`, code.ID)
+	f.sweep(time.Now()) // the code works now: the same message goes out, still due
+	if n := f.messages(); n != 1 {
+		t.Fatalf("messages once the code works = %d, want 1", n)
+	}
+	var text string
+	if err := db.WithTenantTx(ctx, f.pool, f.tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT text FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'cart_recovery'`, f.tid).Scan(&text)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, code.Code) || strings.Contains(text, "{coupon}") {
+		t.Fatalf("the code was not put in the placeholder's place: %q", text)
+	}
+}
+
+// A message set to exactly the longest delay the settings allow (3 days) is still sent: a cart
+// idle exactly SendWindow is due; one idle a minute longer has left the window.
+func TestSendWindowBoundary(t *testing.T) {
+	f := newRecoveryStore(t)
+	ctx := context.Background()
+	items := []CartItem{{ProductID: f.prod.ID, Quantity: 1}}
+	atEdge, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Name: strp("سارة"), Phone: strp("01012345678")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pastEdge, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Name: strp("منى"), Phone: strp("01112345678")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":4320,"text":""}],
+		"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+	// Postgres keeps microseconds: the boundary must be exact for both carts.
+	start := time.Now().Truncate(time.Microsecond)
+	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1 AND id = $3`, start.Add(-SendWindow), atEdge.ID)
+	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1 AND id = $3`, start.Add(-SendWindow-time.Minute), pastEdge.ID)
+
+	f.sweep(start)
+	sent := func(cartID string) int {
+		return f.count(`SELECT COUNT(*) FROM abandoned_carts a JOIN storefront_carts c ON c.tenant_id = a.tenant_id AND c.id = a.cart_id
+			WHERE a.tenant_id = $1 AND c.id = $2 AND a.first_sent_at IS NOT NULL`, cartID)
+	}
+	if n := sent(atEdge.ID); n != 1 {
+		t.Fatal("a cart idle exactly SendWindow did not get the 3-day message")
+	}
+	if n := sent(pastEdge.ID); n != 0 {
+		t.Fatal("a cart idle longer than SendWindow got a message")
+	}
 }
