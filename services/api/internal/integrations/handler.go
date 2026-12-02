@@ -64,6 +64,15 @@ func (h *Handler) Install(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	it, err := h.store.Install(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Kind, req.Name, req.Settings)
+	var cov *CoverageError
+	if errors.As(err, &cov) {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "بعض المحافظات تشحنها طريقة أخرى. أوقفها هناك أولًا.", coverageErrors(cov))
+		return
+	}
+	if errors.Is(err, ErrNotFound) {
+		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
+		return
+	}
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
 		return

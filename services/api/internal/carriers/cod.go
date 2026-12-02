@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"io"
+	"math"
 	"strconv"
 	"strings"
 
@@ -48,12 +49,16 @@ func MatchStatement(open []Receivable, lines []StatementLine) (matched []Match, 
 		byTracking[strings.TrimSpace(r.TrackingNumber)] = r
 	}
 	for _, l := range lines {
-		r, ok := byTracking[strings.TrimSpace(l.TrackingNumber)]
+		// The map is keyed by the trimmed number, so the settled entry must be deleted by the
+		// same key: a receivable stored with surrounding whitespace would otherwise be settled
+		// again by every further line carrying its number.
+		key := strings.TrimSpace(l.TrackingNumber)
+		r, ok := byTracking[key]
 		if !ok {
 			unknown = append(unknown, l)
 			continue
 		}
-		delete(byTracking, r.TrackingNumber)
+		delete(byTracking, key)
 		got := l.Amount + l.Fees // the company may pay the net of its fees
 		status := "remitted"
 		gap := int64(r.Expected - got)
@@ -109,7 +114,16 @@ func ParseStatementCSV(r io.Reader) ([]StatementLine, error) {
 			return 0, nil
 		}
 		f, err := strconv.ParseFloat(strings.ReplaceAll(s, ",", ""), 64)
-		return Piasters(f), err
+		if err != nil {
+			return 0, err
+		}
+		// A value whose piasters do not fit int64 would wrap through the float conversion and
+		// corrupt every amount written from the statement, so it is refused like a bad number.
+		p := math.Round(f * 100)
+		if math.IsNaN(p) || math.Abs(p) >= float64(1<<63) {
+			return 0, strconv.ErrRange
+		}
+		return money.Piasters(p), nil
 	}
 	var out []StatementLine
 	for line := 2; ; line++ {

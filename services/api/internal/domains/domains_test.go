@@ -1,9 +1,54 @@
 package domains
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
 	"testing"
 	"time"
 )
+
+// testCertPEM makes a self-signed certificate covering names, like the ones the issuer stores.
+func testCertPEM(names ...string) []byte {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		panic(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: names[0]},
+		DNSNames:     names,
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(90 * 24 * time.Hour),
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		panic(err)
+	}
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+}
+
+// A certificate counts as covering a name only when its leaf really lists it; one that cannot be
+// read is never a reason to re-issue.
+func TestCertCovers(t *testing.T) {
+	both := string(testCertPEM("a.example.com", "www.a.example.com"))
+	if !certCovers(both, "www.a.example.com") {
+		t.Error("a certificate listing www must count as covered")
+	}
+	bare := string(testCertPEM("a.example.com"))
+	if certCovers(bare, "www.a.example.com") {
+		t.Error("a certificate without www must not count as covered")
+	}
+	if !certCovers("not a pem", "www.a.example.com") || !certCovers("", "www.a.example.com") {
+		t.Error("an unreadable certificate counts as covered")
+	}
+}
 
 func TestNormalize(t *testing.T) {
 	ok := map[string]string{

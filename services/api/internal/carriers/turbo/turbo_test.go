@@ -41,6 +41,22 @@ func TestAdapterAgainstLocalTurbo(t *testing.T) {
 	if err := a.Check(ctx, c, "prod"); err != nil {
 		t.Fatalf("an unknown order is not a key problem: %v", err)
 	}
+	// A company that cannot be reached must fail the connect health check: an unverified key
+	// must never be saved as working.
+	unreachable := New()
+	unreachable.Base = "http://127.0.0.1:1"
+	if err := unreachable.Check(ctx, c, "prod"); err == nil {
+		t.Fatal("a network failure must fail the check")
+	}
+	srv500 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer srv500.Close()
+	broken := New()
+	broken.Base = srv500.URL
+	if err := broken.Check(ctx, c, "prod"); err == nil {
+		t.Fatal("a server error must fail the check")
+	}
 	sh, err := a.Create(ctx, c, "prod", carriers.ShipmentRequest{OrderNumber: "OR-1", ReceiverName: "س", ReceiverPhone: "010", Governorate: "الجيزة", Zone: "الدقي", COD: carriers.Piasters(450)})
 	if err != nil || sh.TrackingNumber != "TB123456" || body["amount_to_be_collected"].(float64) != 450 || body["government"] != "الجيزة" {
 		t.Fatalf("create = %+v %v %v", sh, err, body)

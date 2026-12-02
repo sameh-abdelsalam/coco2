@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/domains"
 )
 
 // HostLookup finds the store whose active custom domain is a host.
@@ -46,13 +47,12 @@ func (h *Handler) Routes(r chi.Router) {
 // Pages a search engine never needs (the cart, checkout and order tracking).
 var private = []string{"/cart", "/checkout", "/order"}
 
-// Robots is a store's robots.txt; base is the store's address ("https://hala.com" or
-// "https://cocoorders.com/store/hala").
-func Robots(base, pathPrefix string) string {
+// Robots is a store's robots.txt on its own domain; base is the store's address ("https://hala.com").
+func Robots(base string) string {
 	var b strings.Builder
 	b.WriteString("User-agent: *\nAllow: /\n")
 	for _, p := range private {
-		b.WriteString("Disallow: " + pathPrefix + p + "\n")
+		b.WriteString("Disallow: " + p + "\n")
 	}
 	b.WriteString("Sitemap: " + base + "/sitemap.xml\n")
 	return b.String()
@@ -96,10 +96,15 @@ func (h *Handler) robots(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := h.domains.ByHost(r.Context(), host); err != nil {
-		http.NotFound(w, r)
+		if errors.Is(err, domains.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		// A broken lookup is an error, not "no such store": crawlers retry a 500 but drop a 404.
+		http.Error(w, "error", http.StatusInternalServerError)
 		return
 	}
-	_, _ = w.Write([]byte(Robots("https://"+host, "")))
+	_, _ = w.Write([]byte(Robots("https://" + host)))
 }
 
 type urlEntry struct {
@@ -155,16 +160,22 @@ func (h *Handler) sitemap(w http.ResponseWriter, r *http.Request) {
 	}
 	tid, err := h.domains.ByHost(ctx, host)
 	if err != nil {
-		http.NotFound(w, r)
+		if errors.Is(err, domains.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		http.Error(w, "error", http.StatusInternalServerError)
 		return
 	}
 	h.storeSitemap(w, r, tid, "https://"+host)
 }
 
 // StorePages are a store's public pages: home, all products, each category and each product.
+// A sitemap file holds at most 50,000 URLs (the protocol's limit), so the two fixed pages, the
+// categories and the 49,000 products below must fit in one file: 998 categories at most.
 func StorePages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, base string) ([]urlEntry, error) {
 	out := []urlEntry{{Loc: base + "/"}, {Loc: base + "/products"}}
-	rows, err := tx.Query(ctx, `SELECT slug FROM categories WHERE tenant_id = $1 AND status = 'published' ORDER BY name`, tid)
+	rows, err := tx.Query(ctx, `SELECT slug FROM categories WHERE tenant_id = $1 AND status = 'published' ORDER BY name LIMIT 998`, tid)
 	if err != nil {
 		return nil, err
 	}
@@ -175,6 +186,11 @@ func StorePages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, base string) ([]u
 			return nil, err
 		}
 		out = append(out, urlEntry{Loc: base + "/category/" + slug})
+	}
+	// A failed read must not pass as a short list (the products loop checks rows.Err too).
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
 	}
 	rows.Close()
 	rows, err = tx.Query(ctx, `SELECT id::text, updated_at FROM products WHERE tenant_id = $1 AND status = 'published'
@@ -225,6 +241,10 @@ func (h *Handler) platformIndex(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		idx.Sitemaps = append(idx.Sitemaps, urlEntry{Loc: fmt.Sprintf("https://%s/store/%s/sitemap.xml", h.platformHost, slug)})
+	}
+	if err := rows.Err(); err != nil {
+		http.Error(w, "error", http.StatusInternalServerError)
+		return
 	}
 	writeXML(w, idx)
 }

@@ -14,6 +14,13 @@ import (
 
 // Money steps, same as the money section of engine.ts.
 
+// errTransferRefUsed is the refusal every path gives when one transfer reference would confirm a
+// second order of a store: the checks while an order is locked, and the database's unique index
+// (migration 0051) when two callers race past them. The automatic match reads it before spending a
+// receipt; a race that still reaches the insert fails the transaction, which the next pass retries
+// with the reference then visible and skipped.
+var errTransferRefUsed = &StepError{Message: "رقم العملية هذا مسجّل على طلب آخر."}
+
 // stepConfirmTransfer records a wallet transfer by hand (a late transfer, or one the merchant checked).
 func stepConfirmTransfer(s *step, in ActionInput) error {
 	o := &s.order
@@ -45,7 +52,7 @@ func stepConfirmTransfer(s *step, in ActionInput) error {
 		return err
 	}
 	if used {
-		return refuse("رقم العملية هذا مسجّل على طلب آخر.")
+		return errTransferRefUsed
 	}
 	channel := ""
 	if o.Transfer != nil {

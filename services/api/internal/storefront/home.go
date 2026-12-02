@@ -64,18 +64,17 @@ func (s *Service) Home(ctx context.Context, tid uuid.UUID) (Home, error) {
 	if err != nil {
 		return out, err
 	}
-	page, err := s.Products(ctx, tid, ProductQuery{Limit: 48, Page: 1})
+	// One snapshot feeds the grid, the categories and their product counts, so a count is of
+	// the whole catalog, not of the first 48 products.
+	products, categories, err := s.catalogData(ctx, tid)
 	if err != nil {
 		return out, err
 	}
-	cats, err := s.Categories(ctx, tid)
-	if err != nil {
-		return out, err
-	}
+	page := listProducts(products, categories, ProductQuery{Limit: 48, Page: 1})
+	cats := publicCategories(categories)
 	link := "https://" + s.storeHost + "/store/" + cfg.Store.Slug
 	p := themes.Page{Store: themes.Store{Name: cfg.Store.Name, Slug: cfg.Store.Slug, URL: link, Logo: cfg.Store.Logo, Bio: cfg.Store.Bio,
 		Announcement: cfg.Store.Announcement, Phone: cfg.Store.Phone, WhatsApp: cfg.Store.WhatsApp}, ThemeData: d.ThemeData}
-	counts := map[string]int{}
 	for _, pr := range page.Data {
 		tp := themes.Product{ID: pr.ID, Number: pr.Number, Name: pr.Name, Category: pr.Category, Description: pr.Description, Image: pr.Image,
 			Images: pr.Images, HasVariants: pr.HasVariants}
@@ -87,8 +86,8 @@ func (s *Service) Home(ctx context.Context, tid uuid.UUID) (Home, error) {
 			tp.Variants = append(tp.Variants, tv)
 		}
 		p.Products = append(p.Products, tp)
-		counts[pr.Category]++
 	}
+	counts := categoryCounts(products, categories)
 	for _, c := range cats {
 		p.Categories = append(p.Categories, themes.Category{ID: c.ID, Slug: c.Slug, Name: c.Name, Description: c.Description, Image: c.Image, Products: counts[c.Name]})
 	}

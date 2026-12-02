@@ -167,6 +167,20 @@ func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) er
 		return err
 	}
 	for _, r := range receipts {
+		// A receipt whose number already confirmed an order (typed by hand on the create page or a
+		// manual confirm before the message arrived) can never confirm a second one: skip it before
+		// any candidate is tried, so the automatic match spends each number once too. The unique
+		// index, migration 0051, is the last word on a race; its scope is numbers, not blanks.
+		if r.reference != "" {
+			var used bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM order_money_ledger WHERE tenant_id = $1 AND kind = 'transfer' AND reference = $2)`,
+				tid, r.reference).Scan(&used); err != nil {
+				return err
+			}
+			if used {
+				continue
+			}
+		}
 		matched := false
 		for _, c := range r.candidates(tid) {
 			ids, err := orderIDs(ctx, tx, c.query, c.args...)

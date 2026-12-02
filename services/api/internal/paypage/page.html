@@ -36,6 +36,9 @@
 const token = location.pathname.split('/').filter(Boolean).pop();
 const api = '/api/v1/pay/' + token;
 const app = document.getElementById('app');
+// The page is plain HTML: every value written by the store (its name, the wallet app and numbers)
+// or by the customer (the reference) goes in as text, never markup.
+const esc = (s) => (s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => (Math.round(n * 100) / 100).toLocaleString('en-US') + ' ج.م';
 let timer;
 
@@ -48,7 +51,7 @@ function left(deadline) {
 
 function render(d) {
   if (d.storeName) document.title = 'صفحة الدفع | ' + d.storeName;
-  const head = '<div class="muted">' + (d.storeName || '') + ' - طلب رقم <b>' + d.orderNumber + '</b></div>';
+  const head = '<div class="muted">' + esc(d.storeName) + ' - طلب رقم <b>' + esc(d.orderNumber) + '</b></div>';
   if (d.state === 'paid') {
     app.className = 'card ok';
     app.innerHTML = '<div class="mark">&#10003;</div><h2>تم تأكيد الدفع</h2>' + head + '<p class="muted">وصل التحويل وتأكد الطلب، وسيصلك تأكيد الطلب على واتساب.</p>';
@@ -56,15 +59,15 @@ function render(d) {
   }
   if (d.state === 'closed') { app.className = 'card'; app.innerHTML = head + '<p>هذا الطلب لا ينتظر تحويلًا.</p>'; return; }
   if (d.state === 'failed') { app.className = 'card'; app.innerHTML = head + '<p>انتهت مهلة التحويل. إذا حوّلت المبلغ اكتب رقم العملية بالأسفل، أو انتظر تواصل المتجر معك.</p>' + form(d); bind(); return; }
-  const accounts = (d.accounts || []).map((a) => '<div class="row"><span class="num">' + a + '</span><button class="small" data-copy="' + a + '">نسخ</button></div>').join('');
+  const accounts = (d.accounts || []).map((a) => '<div class="row"><span class="num">' + esc(a) + '</span><button class="small" data-copy="' + esc(a) + '">نسخ</button></div>').join('');
   app.className = 'card';
   app.innerHTML = head +
     '<div class="muted" style="margin-top:12px">المبلغ المطلوب تحويله' + (d.deposit ? ' (دفع جزئي، والباقي عند الاستلام)' : '') + '</div>' +
     '<div class="amount">' + money(d.amount) + '</div>' +
-    '<div class="muted">حوّل عبر ' + (d.channel || 'المحفظة') + ' على أحد هذه الأرقام:</div>' + accounts +
+    '<div class="muted">حوّل عبر ' + (esc(d.channel) || 'المحفظة') + ' على أحد هذه الأرقام:</div>' + accounts +
     '<p class="muted" id="left">' + (d.deadline ? left(d.deadline) : '') + '</p>' +
     (d.state === 'checking'
-      ? '<p><b>جارٍ التحقق من التحويل...</b><br><span class="muted">رقم العملية ' + (d.reference || '') + '. تتحدث الصفحة تلقائيًا عند وصوله.</span></p>'
+      ? '<p><b>جارٍ التحقق من التحويل...</b><br><span class="muted">رقم العملية ' + esc(d.reference) + '. تتحدث الصفحة تلقائيًا عند وصوله.</span></p>'
       : form(d));
   bind();
 }
@@ -87,9 +90,11 @@ function bind() {
     const err = document.getElementById('err');
     if (!ref) { err.textContent = 'اكتب رقم العملية.'; return; }
     send.disabled = true;
-    const r = await fetch(api + '/reference', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference: ref, senderPhone: sender }) });
-    const d = await r.json().catch(() => ({}));
+    // A request that never answers (the phone went offline) must not leave the button dead and the page silent.
+    const r = await fetch(api + '/reference', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference: ref, senderPhone: sender }) }).catch(() => null);
     send.disabled = false;
+    if (!r) { err.textContent = 'حدث خطأ، حاول مجددًا.'; return; }
+    const d = await r.json().catch(() => ({}));
     if (!r.ok) { err.textContent = d.error || 'حدث خطأ، حاول مجددًا.'; return; }
     render(d);
   };
