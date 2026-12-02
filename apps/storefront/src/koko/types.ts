@@ -19,6 +19,19 @@ export interface ApiStoreInfo {
   returnPolicy?: string;
 }
 
+/** A transfer method's advance-payment rules (what the customer pays ahead); amounts in EGP. */
+export interface ApiPrepay {
+  mode: 'full' | 'deposit' | 'choice';
+  depositRule: 'shipping' | 'fixed' | 'percent';
+  depositValue?: number;
+  depositPercent?: number;
+  defaultChoice?: 'full' | 'deposit';
+  depositMinOrder?: number;
+  timeoutMinutes: number;
+  reminderAuto: boolean;
+  reminderMinutes: number;
+}
+
 export interface ApiPaymentMethod {
   id: string;
   name: string;
@@ -27,6 +40,8 @@ export interface ApiPaymentMethod {
   prepaidDiscount?: number;
   extraFee?: number;
   maxOrderValue?: number;
+  /** Transfer methods only: what the customer pays ahead (full, deposit or their choice). */
+  prepay?: ApiPrepay;
 }
 
 export interface ApiAreaQuote {
@@ -50,7 +65,6 @@ export interface ApiStoreConfig {
     codFee?: number;
     governorates: ApiGovernorateQuote[];
   };
-  deposit: { enabled: boolean; rule: string; value?: number; percent?: number };
   currency: string;
   /** Pixels to load and events to send (ids only, the keys stay on the server). */
   tracking?: ApiTracking;
@@ -231,7 +245,13 @@ export interface TrackedOrder {
   items: { name: string; variant?: string; quantity: number; unitPrice: number; image?: string }[];
   total: number;
   payment: string;
+  /** The customer's phone, masked unless they searched by it. */
+  phone?: string;
   trackingNumber?: string;
   awaitingTransfer: boolean;
   payNow?: number;
+  /** The transfer's step: awaiting (transfer and write the numbers), checking, failed, paid. */
+  transferState?: 'awaiting' | 'checking' | 'failed' | 'paid';
+  /** ISO deadline for the transfer. */
+  transferBy?: string;
 }

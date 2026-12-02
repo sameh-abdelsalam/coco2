@@ -20,7 +20,6 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
   const config = storeConfig();
   const payments = config?.payments || [];
   const governorates = config?.shipping.governorates || [];
-  const depositEnabled = !!config?.deposit.enabled;
 
   const [step, setStep] = useState<Step>(initialStep);
   const [fullName, setFullName] = useState(cart?.customerName || '');
@@ -37,6 +36,22 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
 
   const paymentMethod = payments.find((p) => p.id === payment);
   const governorateAreas = governorates.find((g) => g.name === governorate)?.areas || [];
+
+  // The deposit / full choice shows only for a transfer method that lets the customer choose, and
+  // only once the order reaches the method's minimum (owner, 2026-12-02: each method's own rule).
+  const prepay = paymentMethod && !paymentMethod.payOnDelivery ? paymentMethod.prepay : undefined;
+  const orderTotal = cart?.totals.total ?? 0;
+  const depositEnabled = !!prepay && prepay.mode === 'choice' && orderTotal >= (prepay.depositMinOrder ?? 0);
+
+  /** The plan a method starts the customer on (the server enforces the method's mode again). */
+  const planForMethod = (m: typeof paymentMethod, current: PaymentPlan): PaymentPlan => {
+    if (!m || m.payOnDelivery) return 'cod';
+    const pre = m.prepay;
+    if (!pre || pre.mode === 'full') return 'wallet';
+    if (pre.mode === 'deposit') return 'deposit';
+    if (current === 'wallet' || current === 'deposit') return current;
+    return pre.defaultChoice === 'deposit' ? 'deposit' : 'wallet';
+  };
 
   // Keep the cart's payment in step with the page's default choice.
   useEffect(() => {
@@ -90,7 +105,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
 
   const choosePayment = (id: string) => {
     const method = payments.find((p) => p.id === id);
-    const nextPlan: PaymentPlan = !method || method.payOnDelivery ? 'cod' : plan === 'deposit' ? 'deposit' : 'wallet';
+    const nextPlan = planForMethod(method, plan);
     setPaymentState(id);
     setPlanState(nextPlan);
     run(() => patchCart({ payment: id, plan: nextPlan }));

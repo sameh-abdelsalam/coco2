@@ -20,6 +20,7 @@ export interface StepInputs {
   cancelOrder: { reason: string; by?: StatusActor };
   markLost: { note: string } & Omit<LostRecord, 'goodsCost' | 'resendOrderId'>;
   confirmTransfer: { amount: number; reference: string };
+  requestPrepay: { amount: number; channel: string; arrived: boolean; reference?: string; senderPhone?: string };
   refundCustomer: { channel: string; to: string; reference: string; fee?: number };
   recordCompensation: { amount: number; reference: string };
 }
@@ -59,6 +60,8 @@ export const markLost = (id: string, input: StepInputs['markLost'], actor: Actor
 export const reopenOrder = (id: string, actor: Actor) => remote(id, 'reopen', { reason: actor.reason }, actor);
 
 export const confirmTransfer = (id: string, input: StepInputs['confirmTransfer'], actor: Actor) => remote(id, 'confirm_transfer', input, actor);
+
+export const requestPrepay = (id: string, input: StepInputs['requestPrepay'], actor: Actor) => remote(id, 'request_prepay', input, actor);
 
 export const remindTransfer = (id: string, actor: Actor) => remote(id, 'remind_transfer', {}, actor);
 

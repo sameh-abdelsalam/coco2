@@ -217,13 +217,14 @@ func (h *Handler) BulkShip(w http.ResponseWriter, r *http.Request) {
 // the merchant types it from the customer's message).
 func (h *Handler) TransferReference(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Reference string `json:"reference"`
+		Reference   string `json:"reference"`
+		SenderPhone string `json:"senderPhone"`
 	}
 	if err := httpx.DecodeJSON(r, &req, 8<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	v, err := h.store.SubmitTransferReference(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req.Reference)
+	v, err := h.store.SubmitTransferReference(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req.Reference, req.SenderPhone)
 	if err != nil {
 		writeError(w, err)
 		return

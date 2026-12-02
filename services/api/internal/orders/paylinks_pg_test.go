@@ -50,7 +50,7 @@ func TestPaymentPage(t *testing.T) {
 	if _, err := s.PayInfoByToken(ctx, "ZZZZZZZZ"); !errors.Is(err, ErrPayLinkNotFound) {
 		t.Fatalf("a wrong link opened a page: %v", err)
 	}
-	if err := s.SubmitPayReference(ctx, token, "IP-555"); err != nil {
+	if err := s.SubmitPayReference(ctx, token, "IP-555", ""); err != nil {
 		t.Fatal(err)
 	}
 	if info, _ = s.PayInfoByToken(ctx, token); info.State != "checking" || info.Reference != "IP-555" {

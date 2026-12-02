@@ -178,10 +178,6 @@ func (s *Service) priceCart(ctx context.Context, tid uuid.UUID, c cartRow) (Cart
 	if err != nil {
 		return Cart{}, nil, nil, nil, err
 	}
-	st, err := s.settings.Get(ctx, tid)
-	if err != nil {
-		return Cart{}, nil, nil, nil, err
-	}
 	lines, view, problems := resolve(c.Items, products, categories)
 	carrier := storeCarrier(apps, c.Governorate)
 	var payment *integrations.Integration
@@ -191,7 +187,7 @@ func (s *Service) priceCart(ctx context.Context, tid uuid.UUID, c cartRow) (Cart
 		}
 	}
 	in := PriceInput{Lines: lines, Carrier: carrier, Payment: payment, Plan: c.Plan, Governorate: c.Governorate, Area: c.Area,
-		Deposit: depositRule(st.OrderFlow), Today: s.today()}
+		COD: paymentApp(apps, CODMethod), Today: s.today()}
 	if code := discounts.NormalizeCode(c.Coupon); code != "" {
 		if d, ok := s.discounts.FindByCode(ctx, tid, code); ok {
 			in.Discount = &d

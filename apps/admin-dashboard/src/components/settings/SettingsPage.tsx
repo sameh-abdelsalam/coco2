@@ -69,10 +69,6 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
     if (!isMobile(draft.store.phone)) (e.phone ??= PHONE_ERROR);
     if (!isMobile(draft.store.whatsapp)) (e.whatsapp ??= PHONE_ERROR);
     if (draft.store.email && !/^\S+@\S+\.\S+$/.test(draft.store.email)) (e.email ??= 'البريد الإلكتروني غير صحيح.');
-    if (draft.orderFlow.transferTimeoutMinutes < 1) (e.transferTimeoutMinutes ??= 'المهلة دقيقة واحدة على الأقل.');
-    if (draft.orderFlow.depositEnabled && draft.orderFlow.depositRule !== 'shipping' && !(draft.orderFlow.depositValue > 0)) (e.depositValue ??= 'اكتب قيمة الدفع الجزئي.');
-    if (draft.orderFlow.depositRule === 'percent' && draft.orderFlow.depositValue >= 100) (e.depositValue ??= 'النسبة أقل من 100%.');
-    if (draft.confirmation.transferReminderAuto && (draft.confirmation.transferReminderMinutes < 1 || draft.confirmation.transferReminderMinutes >= draft.orderFlow.transferTimeoutMinutes)) (e.transferReminderMinutes ??= `اختر مدة من دقيقة إلى أقل من مهلة التحويل (${draft.orderFlow.transferTimeoutMinutes} دقيقة).`);
     (['meta', 'tiktok', 'google', 'snapchat'] as const).forEach((k) => {
       if (draft.tracking[k].enabled && !draft.tracking[k].id) (e['tracking-' + k] ??= `اكتب معرّف البكسل لمنصة ${TRACKING_NAMES[k]} أو أوقف تتبعها.`);
     });
@@ -144,7 +140,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
           />
         )}
         {active.id === 'confirmation' && (
-          <ConfirmationSettings c={draft.confirmation} set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))} storeName={draft.store.name} errors={errors} />
+          <ConfirmationSettings c={draft.confirmation} set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))} storeName={draft.store.name} />
         )}
 
         {/* Saves itself through its own routes; the page's save button does not apply. */}

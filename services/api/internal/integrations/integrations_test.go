@@ -39,15 +39,15 @@ func TestShippingQuoteAndPaymentTerms(t *testing.T) {
 		ID:   "bosta",
 		Name: "بوسطة",
 		Settings: IntegrationSettings{
-			Policies: &ShippingPolicies{FreeShippingFrom: ptr(100000), CodFee: ptr(1500)},
+			Policies: &ShippingPolicies{FreeShippingFrom: ptr(100000)},
 			Rates: map[string]GovernorateRate{
 				"الجيزة": {Ships: true, ShippingPrices: ShippingPrices{Price: ptr(6000)}},
 			},
 		},
 	}
 
-	res := ShippingQuote(shipApp, "الجيزة", 120000, true, "")
-	if !res.IsFree || res.Price != 0 || res.CodFee != 1500 {
+	res := ShippingQuote(shipApp, "الجيزة", 120000, "")
+	if !res.IsFree || res.Price != 0 {
 		t.Fatalf("unexpected shipping quote: %+v", res)
 	}
 

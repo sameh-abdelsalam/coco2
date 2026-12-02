@@ -131,28 +131,14 @@ export interface StoreSettings {
     callAbove?: number
     /** Confirm automatically for customers with a delivery rate at or above this percent (empty = never). */
     trustedRate?: number
-    /** Remind the customer about a missing wallet transfer by WhatsApp automatically (off = by hand from the order page). */
-    transferReminderAuto: boolean
-    /** Minutes after the order before the automatic reminder is sent (once per order). */
-    transferReminderMinutes: number
   }
-  /** Rules of the order flow: transfers, deposits, delivery attempts and stock. */
+  /** Rules of the order flow: the return window, customer tiers and stock. */
   orderFlow: OrderFlowSettings
 }
 
-/** How the deposit amount is set for orders paid with a deposit. */
-export type DepositRule = 'shipping' | 'fixed' | 'percent'
-
 export interface OrderFlowSettings {
-  /** Minutes a wallet transfer can wait before the payment fails. */
-  transferTimeoutMinutes: number
   /** Days after delivery a customer may return or exchange; older cases show a warning (0 = no limit). */
   returnWindowDays: number
-  /** Deposits: allowed or not, and how the amount is set. */
-  depositEnabled: boolean
-  depositRule: DepositRule
-  /** Fixed amount (EGP) or percent of the order, depending on the rule. */
-  depositValue: number
   /** Refused orders after which a customer is blocked at checkout (0 = off). */
   autoBlockRefusals: number
   /** Customer tiers (decided on the server, customer_rating): delivered orders before a customer can be trusted. */
@@ -203,8 +189,8 @@ export const settingsStore = createCollection<StoreSettings>([
       domainVerified: false,
       eventsPrioritized: false,
     },
-    confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, sendResultHours: 6, autoCancelHours: 0, transferReminderAuto: true, transferReminderMinutes: 5 },
-    orderFlow: { transferTimeoutMinutes: 10, returnWindowDays: 14, depositEnabled: true, depositRule: 'shipping', depositValue: 0, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },
+    confirmation: { whatsappEnabled: false, autoSend: true, message: '', replyHours: 6, sendResultHours: 6, autoCancelHours: 0 },
+    orderFlow: { returnWindowDays: 14, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },
   },
 ])
 

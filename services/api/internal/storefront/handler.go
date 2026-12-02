@@ -37,8 +37,11 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/carts/{id}", h.getCart)
 	r.Patch("/carts/{id}", h.updateCart)
 	r.With(h.limit("checkout", 20, time.Hour)).Post("/carts/{id}/checkout", h.checkout)
-	r.With(h.limit("track", 60, 10*time.Minute)).Get("/orders/{number}", h.trackOrder)
-	r.With(h.limit("track", 60, 10*time.Minute)).Post("/orders/{number}/transfer-reference", h.transferReference)
+	// Tracking by order number or by phone (owner, 2026-12-02): generous for people, a stop for
+	// scripts that guess numbers.
+	r.With(h.limit("track", 60, time.Minute)).Get("/orders", h.trackPhone)
+	r.With(h.limit("track", 60, time.Minute)).Get("/orders/{number}", h.trackOrder)
+	r.With(h.limit("track", 60, time.Minute)).Post("/orders/{number}/transfer-reference", h.transferReference)
 }
 
 // limit counts per visitor address and store, on top of the store-wide limit, for the routes a
@@ -217,16 +220,27 @@ func (h *Handler) trackOrder(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, t)
 }
 
+// trackPhone lists the newest orders of a phone.
+func (h *Handler) trackPhone(w http.ResponseWriter, r *http.Request) {
+	list, err := h.svc.TrackPhone(r.Context(), storekeys.TenantID(r), r.URL.Query().Get("phone"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
+}
+
 func (h *Handler) transferReference(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Phone     string `json:"phone"`
-		Reference string `json:"reference"`
+		Phone       string `json:"phone"`
+		Reference   string `json:"reference"`
+		SenderPhone string `json:"senderPhone"`
 	}
 	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	if err := h.svc.SubmitTransferReference(r.Context(), storekeys.TenantID(r), chi.URLParam(r, "number"), req.Phone, req.Reference); err != nil {
+	if err := h.svc.SubmitTransferReference(r.Context(), storekeys.TenantID(r), chi.URLParam(r, "number"), req.Phone, req.Reference, req.SenderPhone); err != nil {
 		writeError(w, err)
 		return
 	}

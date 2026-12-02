@@ -3,6 +3,7 @@ package storefront
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -38,7 +39,8 @@ type TrackedItem struct {
 	Image     string         `json:"image,omitempty"`
 }
 
-// TrackedOrder is what the customer sees of an order.
+// TrackedOrder is what the customer sees of an order: never the name or the address (owner,
+// 2026-12-02), and the phone in full only when the customer searched by it.
 type TrackedOrder struct {
 	OrderNumber    string         `json:"orderNumber"`
 	Date           string         `json:"date"`
@@ -47,17 +49,56 @@ type TrackedOrder struct {
 	Items          []TrackedItem  `json:"items"`
 	Total          money.Piasters `json:"total"`
 	Payment        string         `json:"payment"`
+	Phone          string         `json:"phone"`
 	TrackingNumber string         `json:"trackingNumber,omitempty"`
-	// AwaitingTransfer: the customer still has to transfer PayNow (then send its reference).
+	// AwaitingTransfer: the customer still has to transfer PayNow (then send its numbers).
 	AwaitingTransfer bool           `json:"awaitingTransfer"`
 	PayNow           money.Piasters `json:"payNow,omitempty"`
+	// TransferState is the transfer's step for the store's screens: awaiting (transfer and write the
+	// numbers), checking (numbers written, the receipt is being matched), failed (time passed), paid.
+	TransferState string `json:"transferState,omitempty"`
+	TransferBy    string `json:"transferBy,omitempty"`
 }
 
-// orderForCustomer finds an order by number, only when the phone is the customer's (so a number
-// alone never shows someone else's order).
-func (s *Service) orderForCustomer(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number, phone string) (orders.OrderView, error) {
+// maskPhone keeps the first three and last three digits: 010****657.
+func maskPhone(p string) string {
+	d := customers.NormalizePhone(p)
+	if len(d) < 7 {
+		return ""
+	}
+	return d[:3] + strings.Repeat("*", len(d)-6) + d[len(d)-3:]
+}
+
+// trackedOf is what the customer sees of one order.
+func trackedOf(v orders.OrderView, fullPhone bool) TrackedOrder {
+	t := TrackedOrder{OrderNumber: v.OrderNumber, Date: v.Date, Status: v.DeliveryStatus, StatusLabel: customerStatus[v.DeliveryStatus],
+		Total: v.Total, Payment: v.PaymentChannel, Items: []TrackedItem{}, Phone: maskPhone(v.CustomerPhone)}
+	if fullPhone {
+		t.Phone = customers.NormalizePhone(v.CustomerPhone)
+	}
+	if v.TrackingNumber != "-" {
+		t.TrackingNumber = v.TrackingNumber
+	}
+	for _, it := range v.Items {
+		t.Items = append(t.Items, TrackedItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice, Image: it.Image})
+	}
+	if tr := v.Transfer; tr != nil {
+		t.TransferState, t.TransferBy = tr.State, tr.Deadline
+		if tr.State == "matched" {
+			t.TransferState = "paid"
+		}
+		if tr.State != "matched" {
+			t.AwaitingTransfer, t.PayNow = true, v.MoneySummary.PrepaidMissing
+		}
+	}
+	return t
+}
+
+// orderByNumber finds an order by its number. A phone, when given, must be the order's (main or
+// extra), so a wrong pair answers "not found" as before.
+func (s *Service) orderByNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number, phone string) (orders.OrderView, error) {
 	var id string
-	err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND order_number = $2`, tid, number).Scan(&id)
+	err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND order_number = $2`, tid, strings.ToUpper(strings.TrimSpace(number))).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return orders.OrderView{}, ErrNotFound
 	}
@@ -68,49 +109,72 @@ func (s *Service) orderForCustomer(ctx context.Context, tx pgx.Tx, tid uuid.UUID
 	if err != nil {
 		return orders.OrderView{}, err
 	}
-	want := customers.NormalizePhone(phone)
-	if want == "" || (customers.NormalizePhone(v.CustomerPhone) != want && customers.NormalizePhone(v.CustomerAltPhone) != want) {
+	if want := customers.NormalizePhone(phone); want != "" && customers.NormalizePhone(v.CustomerPhone) != want && customers.NormalizePhone(v.CustomerAltPhone) != want {
 		return orders.OrderView{}, ErrNotFound
 	}
 	return v, nil
 }
 
-// TrackOrder returns an order for its customer.
+// TrackOrder returns an order by its number (owner, 2026-12-02: the number alone is enough; the
+// phone is shown masked unless the customer also gave it).
 func (s *Service) TrackOrder(ctx context.Context, tid uuid.UUID, number, phone string) (TrackedOrder, error) {
 	var t TrackedOrder
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		v, err := s.orderForCustomer(ctx, tx, tid, number, phone)
+		v, err := s.orderByNumber(ctx, tx, tid, number, phone)
 		if err != nil {
 			return err
 		}
-		t = TrackedOrder{OrderNumber: v.OrderNumber, Date: v.Date, Status: v.DeliveryStatus, StatusLabel: customerStatus[v.DeliveryStatus],
-			Total: v.Total, Payment: v.PaymentChannel, Items: []TrackedItem{}}
-		if v.TrackingNumber != "-" {
-			t.TrackingNumber = v.TrackingNumber
-		}
-		for _, it := range v.Items {
-			t.Items = append(t.Items, TrackedItem{Name: it.Name, Variant: it.Variant, Quantity: it.Quantity, UnitPrice: it.UnitPrice, Image: it.Image})
-		}
-		if v.Transfer != nil && (v.Transfer.State == "awaiting" || v.Transfer.State == "failed") {
-			t.AwaitingTransfer, t.PayNow = true, v.Transfer.Amount
-		}
+		t = trackedOf(v, customers.NormalizePhone(phone) != "")
 		return nil
 	})
 	return t, err
 }
 
+// TrackPhone returns the newest orders of a phone (main or extra number), newest first.
+func (s *Service) TrackPhone(ctx context.Context, tid uuid.UUID, phone string) ([]TrackedOrder, error) {
+	p := customers.NormalizePhone(phone)
+	if !customers.IsEgyptMobile(p) {
+		return nil, ErrNotFound
+	}
+	out := []TrackedOrder{}
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1
+			AND (regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2 OR regexp_replace(customer_alt_phone, '[^0-9]', '', 'g') = $2)
+			ORDER BY created_at DESC LIMIT 20`, tid, p)
+		if err != nil {
+			return err
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			v, err := s.orders.GetInTx(ctx, tx, tid, id)
+			if err != nil {
+				return err
+			}
+			out = append(out, trackedOf(v, true))
+		}
+		return nil
+	})
+	if err == nil && len(out) == 0 {
+		return nil, ErrNotFound
+	}
+	return out, err
+}
+
 // SubmitTransferReference records the transaction number the customer gave for their transfer;
 // matching then runs at once (the same path as the dashboard and the payment page).
-func (s *Service) SubmitTransferReference(ctx context.Context, tid uuid.UUID, number, phone, reference string) error {
+func (s *Service) SubmitTransferReference(ctx context.Context, tid uuid.UUID, number, phone, reference, senderPhone string) error {
 	var id string
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		v, err := s.orderForCustomer(ctx, tx, tid, number, phone)
+		v, err := s.orderByNumber(ctx, tx, tid, number, phone)
 		id = v.ID
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	_, err = s.orders.SubmitTransferReference(ctx, tid, id, reference)
+	_, err = s.orders.SubmitTransferReference(ctx, tid, id, reference, senderPhone)
 	return err
 }

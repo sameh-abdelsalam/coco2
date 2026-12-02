@@ -157,7 +157,7 @@ func StepPermission(action string) string {
 	switch action {
 	case "confirm", "cancel", "send_confirmation", "reopen":
 		return "orders.confirm"
-	case "confirm_transfer", "remind_transfer", "switch_cod", "refund", "compensation":
+	case "confirm_transfer", "remind_transfer", "switch_cod", "request_prepay", "refund", "compensation":
 		return "money.transfers"
 	default: // process, ship, deliver, refuse, return, exchange, lost
 		return "orders.fulfil"

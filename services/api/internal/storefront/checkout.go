@@ -148,11 +148,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 				req.DepositAmount = cart.Totals.PayNow
 			}
 			req.PaymentChannel = payment.Name
-			req.Transfer = &struct {
-				Channel   string `json:"channel"`
-				Arrived   bool   `json:"arrived"`
-				Reference string `json:"reference"`
-			}{Channel: payment.ID}
+			req.Transfer = &orders.TransferInput{Channel: payment.ID}
 		}
 		view, err := s.orders.CreateInTx(ctx, tx, tid, req, "المتجر")
 		var ve *orders.ValidationError

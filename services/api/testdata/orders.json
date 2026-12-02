@@ -342,6 +342,13 @@
             "group": "delivery",
             "blocked": null,
             "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
           }
         ]
       }
@@ -440,6 +447,13 @@
             "id": "cancel",
             "label": "إلغاء الطلب",
             "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
             "blocked": null,
             "needsPin": false
           }
@@ -546,6 +560,13 @@
             "group": "delivery",
             "blocked": null,
             "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
           }
         ]
       }
@@ -644,6 +665,13 @@
             "id": "cancel",
             "label": "إلغاء الطلب",
             "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
             "blocked": null,
             "needsPin": false
           }
@@ -745,6 +773,13 @@
             "group": "delivery",
             "blocked": null,
             "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
           }
         ]
       }
@@ -841,6 +876,13 @@
             "id": "cancel",
             "label": "إلغاء الطلب",
             "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
             "blocked": null,
             "needsPin": false
           }
@@ -946,6 +988,13 @@
             "id": "cancel",
             "label": "إلغاء الطلب",
             "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
             "blocked": null,
             "needsPin": false
           }
@@ -1552,6 +1601,13 @@
             "group": "delivery",
             "blocked": null,
             "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
           }
         ]
       }
@@ -1897,6 +1953,13 @@
             "id": "cancel",
             "label": "إلغاء الطلب",
             "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
             "blocked": null,
             "needsPin": false
           }
@@ -2493,6 +2556,13 @@
             "group": "delivery",
             "blocked": null,
             "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
+            "blocked": null,
+            "needsPin": false
           }
         ]
       }
@@ -2595,6 +2665,13 @@
             "id": "cancel",
             "label": "إلغاء الطلب",
             "group": "delivery",
+            "blocked": null,
+            "needsPin": false
+          },
+          {
+            "id": "request_prepay",
+            "label": "تسجيل عربون",
+            "group": "money",
             "blocked": null,
             "needsPin": false
           }

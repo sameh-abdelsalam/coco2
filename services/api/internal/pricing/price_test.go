@@ -4,27 +4,35 @@ import (
 	"testing"
 
 	"koko/services/api/internal/integrations"
+	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/money"
 )
 
 func ptr(v money.Piasters) *money.Piasters { return &v }
 
-func cairoCarrier(price money.Piasters, freeFrom, codFee *money.Piasters) *integrations.Integration {
+func cairoCarrier(price money.Piasters, freeFrom *money.Piasters) *integrations.Integration {
 	return &integrations.Integration{ID: "own", Kind: "shipping", Name: "مناديب المتجر", Installed: true, Enabled: true,
 		Settings: integrations.IntegrationSettings{
 			Rates:    map[string]integrations.GovernorateRate{"القاهرة": {Ships: true, ShippingPrices: integrations.ShippingPrices{Price: ptr(price)}}},
-			Policies: &integrations.ShippingPolicies{FreeShippingFrom: freeFrom, CodFee: codFee},
+			Policies: &integrations.ShippingPolicies{FreeShippingFrom: freeFrom},
 		}}
 }
 
-var wallet = &integrations.Integration{ID: "vodafone-cash", Kind: "payment", Name: "فودافون كاش", Installed: true, Enabled: true,
-	Settings: integrations.IntegrationSettings{PrepaidDiscount: 10, ExtraFee: 500, Accounts: []string{"01012345678"}}}
+// codApp is the cash on delivery app: its fee is the one cash on delivery fee (2026-12-02).
+func codApp(fee money.Piasters) *integrations.Integration {
+	return &integrations.Integration{ID: CODMethod, Kind: "payment", Name: "الدفع عند الاستلام", Installed: true, Enabled: true,
+		Settings: integrations.IntegrationSettings{ExtraFee: fee}}
+}
+
+func walletWith(p *orders.PrepaySettings) *integrations.Integration {
+	return &integrations.Integration{ID: "vodafone-cash", Kind: "payment", Name: "فودافون كاش", Installed: true, Enabled: true,
+		Settings: integrations.IntegrationSettings{PrepaidDiscount: 10, ExtraFee: 500, Accounts: []string{"01012345678"}, Prepay: p}}
+}
 
 // The dashboard-only parts: a typed shipping price, a typed deposit, and the amount carried from
 // earlier returns, which is added after every discount and counts in the deposit's total.
 func TestPriceDashboardChoices(t *testing.T) {
-	base := Input{Products: 100000, Carrier: cairoCarrier(6000, nil, ptr(1000)), Governorate: "القاهرة",
-		Deposit: DepositRule{Enabled: true, Rule: "shipping"}, Today: "2026-11-30"}
+	base := Input{Products: 100000, Carrier: cairoCarrier(6000, nil), COD: codApp(1000), Governorate: "القاهرة", Today: "2026-11-30"}
 
 	// A typed shipping price replaces the method's price; the cash fee stays.
 	in := base
@@ -47,7 +55,7 @@ func TestPriceDashboardChoices(t *testing.T) {
 
 	// Free shipping from 500 is free, unless the merchant typed a price.
 	in = base
-	in.Carrier = cairoCarrier(6000, ptr(50000), nil)
+	in.Carrier = cairoCarrier(6000, ptr(50000))
 	if tot, _ := Price(in); !tot.FreeShipping || tot.Shipping != 0 {
 		t.Fatalf("free shipping: %+v", tot)
 	}
@@ -63,11 +71,12 @@ func TestPriceDashboardChoices(t *testing.T) {
 		t.Fatalf("carried: %+v", tot)
 	}
 
-	// Deposit: the store's rule (the shipping price) unless the merchant typed one; never the whole total.
+	// Deposit: the method's rule (the shipping price) unless the merchant typed one; never the whole
+	// total. The rest is paid on delivery, so the cash fee applies.
 	in = base
-	in.Payment, in.Plan = wallet, "deposit"
+	in.Payment, in.Plan = walletWith(nil), "deposit"
 	tot, p = Price(in)
-	if p.Any() || tot.Plan != "deposit" || tot.PayNow != 6000 || tot.PrepaidDiscount != 0 || tot.ExtraFee != 500 {
+	if p.Any() || tot.Plan != "deposit" || tot.PayNow != 6000 || tot.PrepaidDiscount != 0 || tot.ExtraFee != 500 || tot.CodFee != 1000 {
 		t.Fatalf("deposit by rule: %+v %+v", tot, p)
 	}
 	in.DepositOverride = 20000
@@ -79,29 +88,37 @@ func TestPriceDashboardChoices(t *testing.T) {
 		t.Fatalf("deposit over the total: %+v %+v", tot, p)
 	}
 	in.DepositOverride = 0
-	in.Deposit = DepositRule{Enabled: true, Rule: "fixed"}
+	in.Payment = walletWith(&orders.PrepaySettings{Mode: "choice", DepositRule: "fixed"})
 	if _, p := Price(in); !p.DepositMissing {
 		t.Fatal("a zero deposit must be a problem")
 	}
-	in.Deposit = DepositRule{Enabled: false}
-	if tot, p := Price(in); !p.DepositDisabled || tot.Plan != "wallet" {
-		t.Fatalf("deposit turned off: %+v %+v", tot, p)
+	// The dashboard's merchant may take a deposit even where the store asks the whole amount.
+	in.Payment = walletWith(&orders.PrepaySettings{Mode: "full"})
+	if tot, _ := Price(in); tot.Plan != "deposit" {
+		t.Fatalf("dashboard deposit on a full-only method: %+v", tot)
 	}
 }
 
-func TestDepositFromFlow(t *testing.T) {
-	cases := []struct {
-		raw  string
-		want DepositRule
-	}{
-		{``, DepositRule{Enabled: true, Rule: "shipping"}},
-		{`{"depositEnabled":false}`, DepositRule{Enabled: false, Rule: "shipping"}},
-		{`{"depositRule":"fixed","depositValue":75.5}`, DepositRule{Enabled: true, Rule: "fixed", Value: 7550}},
-		{`{"depositRule":"percent","depositValue":30}`, DepositRule{Enabled: true, Rule: "percent", Percent: 30}},
+// In the store the merchant's mode decides what the customer pays ahead (owner, 2026-12-02).
+func TestStorePlanFollowsTheMerchant(t *testing.T) {
+	base := Input{Products: 100000, Carrier: cairoCarrier(6000, nil), COD: codApp(1000), Governorate: "القاهرة", Today: "2026-12-02", StoreRules: true}
+	plan := func(p *orders.PrepaySettings, asked string) Totals {
+		t.Helper()
+		in := base
+		in.Payment, in.Plan = walletWith(p), asked
+		tot, _ := Price(in)
+		return tot
 	}
-	for _, c := range cases {
-		if got := DepositFromFlow([]byte(c.raw)); got != c.want {
-			t.Errorf("%s: got %+v, want %+v", c.raw, got, c.want)
-		}
+	if tot := plan(&orders.PrepaySettings{Mode: "full"}, "deposit"); tot.Plan != "wallet" || tot.PayNow != tot.Total || tot.CodFee != 0 {
+		t.Fatalf("full only: %+v", tot)
+	}
+	if tot := plan(&orders.PrepaySettings{Mode: "deposit", DepositRule: "percent", DepositPercent: 20}, "wallet"); tot.Plan != "deposit" || tot.PayNow != tot.Total/5 {
+		t.Fatalf("deposit only, 20%%: %+v", tot)
+	}
+	if tot := plan(&orders.PrepaySettings{Mode: "choice", DepositRule: "fixed", DepositValue: 10000}, "deposit"); tot.Plan != "deposit" || tot.PayNow != 10000 {
+		t.Fatalf("choice, deposit picked: %+v", tot)
+	}
+	if tot := plan(&orders.PrepaySettings{Mode: "choice", DepositRule: "shipping", DepositMinOrder: 200000}, "deposit"); tot.Plan != "wallet" {
+		t.Fatalf("choice below the deposit minimum: %+v", tot)
 	}
 }

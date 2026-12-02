@@ -6,7 +6,6 @@ import { refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/l
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { StoreSettings } from '@/lib/settings-store';
-import type { FieldErrors } from '@/components/common/form';
 import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
 import { Bullets } from './confirmation/confirmation-parts';
 import { LinkNumberCard } from './confirmation/LinkNumberCard';
@@ -18,7 +17,7 @@ import { ConfirmationRulesCards } from './confirmation/ConfirmationRulesCards';
 type Confirmation = StoreSettings['confirmation'];
 
 /** Order confirmation over WhatsApp: link the number, sending rules, how it works, and limits. */
-export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; storeName: string; errors: FieldErrors }> = ({ c, set, storeName, errors }) => {
+export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; storeName: string }> = ({ c, set, storeName }) => {
   // New orders, read from the server (the dashboard holds only the orders it has read).
   const newOrders = useOrdersMatching('deliveryStatus=new');
   const [qrOpen, setQrOpen] = useState(false);
@@ -41,7 +40,7 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
       <ConfirmationMessagesCard c={c} set={set} storeName={storeName} connected={connected} />
       <MessageLogCard />
       <HowItWorksCard />
-      <ConfirmationRulesCards c={c} set={set} connected={connected} errors={errors} />
+      <ConfirmationRulesCards c={c} set={set} />
       <LimitsCard />
 
       <WhatsAppQrDialog open={qrOpen} onClose={closeQr}>

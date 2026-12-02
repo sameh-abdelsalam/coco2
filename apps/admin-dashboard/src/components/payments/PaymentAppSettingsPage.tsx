@@ -7,7 +7,10 @@ import { Switch } from '@/components/ui/switch';
 import { integrationsStore } from '@/lib/integrations-store';
 import { saveAppSettings } from '@/lib/api/integrations-api';
 import { AppTile } from '@/components/payments/PaymentAppsPage';
-import { Field, FieldError, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, UnitInput, addRowBtnCls, inputCls } from '@/components/common/form';
+import { PrepaySettingsFields } from '@/components/payments/PrepaySettingsFields';
+import { PrepaySummaryCard } from '@/components/payments/PrepaySummaryCard';
+import { prepayFromSettings, validatePrepay } from '@/lib/payment-prepay';
+import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, UnitInput, addRowBtnCls, inputCls, FieldError } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
 const toStr = (n?: number) => (n === undefined ? '' : String(n));
@@ -18,11 +21,17 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
   const navigate = useNavigate();
   const app = integrationsStore.get(appId);
 
+  // Transfer methods take a wallet/InstaPay number, advance-payment rules, a discount and a fee;
+  // cash on delivery takes only its own fee and a maximum order value.
+  const isTransfer = app?.id === 'vodafone_cash' || app?.id === 'instapay';
+  const isWallet = app?.id === 'vodafone_cash';
+
   const [enabled, setEnabled] = useState(app?.enabled ?? true);
   const [accounts, setAccounts] = useState<string[]>(app?.settings.accounts?.length ? app.settings.accounts : ['']);
   const [prepaidDiscount, setPrepaidDiscount] = useState(toStr(app?.settings.prepaidDiscount));
   const [extraFee, setExtraFee] = useState(toStr(app?.settings.extraFee));
   const [maxOrderValue, setMaxOrderValue] = useState(toStr(app?.settings.maxOrderValue));
+  const [prepay, setPrepay] = useState(prepayFromSettings(app?.settings.prepay));
   const [errors, setErrors] = useState<FieldErrors>({});
 
   if (!app || !app.installed || app.kind !== 'payment') {
@@ -31,27 +40,30 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
     );
   }
 
-  // Wallets always take their numbers, even when the installed app's settings have none yet (review F-11).
-  const usesAccounts = app.settings.accounts !== undefined || app.id === 'vodafone_cash' || app.id === 'instapay';
-  const isWallet = app.id === 'vodafone_cash';
   const accountsLabel = isWallet ? 'أرقام المحفظة' : 'أرقام أو عناوين انستا باي';
+  const patchPrepay = (patch: Partial<typeof prepay>) => setPrepay((prev) => ({ ...prev, ...patch }));
 
   const handleSave = async () => {
     const list: FieldErrors = {};
     const filled = accounts.map((a) => a.trim()).filter(Boolean);
-    if (usesAccounts && enabled && filled.length === 0) (list.accounts ??= `أضف رقمًا واحدًا على الأقل في «${accountsLabel}» قبل تفعيل الطريقة.`);
+    if (isTransfer && enabled && filled.length === 0) (list.accounts ??= `أضف رقمًا واحدًا على الأقل في «${accountsLabel}» قبل تفعيل الطريقة.`);
     if (isWallet) accounts.forEach((a, i) => { if (a.trim() && !isEgyptMobile(a)) list['account-' + i] = PHONE_ERROR; });
     if (prepaidDiscount !== '' && !(Number(prepaidDiscount) > 0 && Number(prepaidDiscount) <= 100)) (list.prepaidDiscount ??= 'خصم الدفع المقدم يجب أن يكون بين 1% و100%.');
+    if (isTransfer) Object.assign(list, validatePrepay(prepay));
     setErrors(list);
     if (Object.keys(list).length) {
       scrollToFirstError();
       return;
     }
-    const error = await saveAppSettings(app, enabled, {
-      ...(usesAccounts ? { accounts: filled.length ? filled : [''] } : {}),
-      prepaidDiscount: usesAccounts ? toNum(prepaidDiscount) : undefined,
-      extraFee: usesAccounts ? undefined : toNum(extraFee),
-      maxOrderValue: usesAccounts ? undefined : toNum(maxOrderValue),
+    const error = await saveAppSettings(app, enabled, isTransfer ? {
+      accounts: filled.length ? filled : [''],
+      prepaidDiscount: toNum(prepaidDiscount),
+      extraFee: toNum(extraFee),
+      maxOrderValue: toNum(maxOrderValue),
+      prepay,
+    } : {
+      extraFee: toNum(extraFee),
+      maxOrderValue: toNum(maxOrderValue),
     });
     if (error) return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
     notify.success(`تم حفظ إعدادات ${app.name}`);
@@ -75,14 +87,16 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
           </div>
         </header>
 
-        {usesAccounts && app.enabled && !app.settings.accounts?.some((a) => a.trim()) && (
+        {isTransfer && <PrepaySummaryCard prepay={prepay} discount={toNum(prepaidDiscount)} extraFee={toNum(extraFee)} maxOrderValue={toNum(maxOrderValue)} />}
+
+        {isTransfer && app.enabled && !app.settings.accounts?.some((a) => a.trim()) && (
           <p className="flex items-start gap-2 p-3 rounded-container border border-amber-200 bg-amber-50 text-xs text-amber-800 leading-relaxed">
             <TriangleAlert className="w-4 h-4 shrink-0" />
             لا تظهر {app.name} لعملائك عند الدفع حتى تضيف {isWallet ? 'رقم محفظة' : 'رقمًا أو عنوانًا'} يحوّلون عليه.
           </p>
         )}
 
-        {usesAccounts && (
+        {isTransfer && (
           <div className="space-y-2">
             <span className="block text-xs font-bold text-[#555555]">{accountsLabel}</span>
             {accounts.map((acc, i) => (
@@ -122,13 +136,24 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
           </div>
         )}
 
-        {usesAccounts ? (
-          <Field error={errors.prepaidDiscount} label="خصم الدفع المقدم (اختياري)" hint="حافز ليدفع العميل مقدمًا. اتركه فارغًا إذا لم يكن هناك خصم." className="max-w-xs">
-            <UnitInput value={prepaidDiscount} onChange={setPrepaidDiscount} unit="%" />
-          </Field>
+        {isTransfer ? (
+          <>
+            <PrepaySettingsFields prepay={prepay} onChange={patchPrepay} errors={errors} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+              <Field error={errors.prepaidDiscount} label="خصم الدفع المقدم (اختياري)" hint="حافز ليدفع العميل مقدمًا. اتركه فارغًا إذا لم يكن هناك خصم.">
+                <UnitInput value={prepaidDiscount} onChange={setPrepaidDiscount} unit="%" />
+              </Field>
+              <Field label="أقصى قيمة للطلب (اختياري)" hint="لا تظهر هذه الطريقة للطلبات الأعلى من هذه القيمة.">
+                <UnitInput value={maxOrderValue} onChange={setMaxOrderValue} unit="ج.م" />
+              </Field>
+              <Field label="رسوم إضافية (اختياري)" hint="تُضاف إلى الطلب عند اختيار هذه الطريقة. الأفضل تركها فارغة.">
+                <UnitInput value={extraFee} onChange={setExtraFee} unit="ج.م" />
+              </Field>
+            </div>
+          </>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-            <Field label="رسوم إضافية للدفع عند الاستلام (اختياري)" hint="تُضاف إلى الطلب عند اختيار هذه الطريقة. اتركها فارغة إذا لم تكن هناك رسوم.">
+            <Field label="رسوم الدفع عند الاستلام (اختياري)" hint="تُضاف إلى الطلب عند اختيار الدفع عند الاستلام. مثال: رسوم 10 ج.م تجعل طلب 500 ج.م يُحصَّل منه 510 ج.م.">
               <UnitInput value={extraFee} onChange={setExtraFee} unit="ج.م" />
             </Field>
             <Field label="أقصى قيمة للطلب (اختياري)" hint="لا تظهر هذه الطريقة للطلبات الأعلى من هذه القيمة.">

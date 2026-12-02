@@ -217,11 +217,16 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 		}
 		codeDiscount = amount
 	}
-	timeout, err := transferTimeout(ctx, tx, tid)
-	if err != nil {
-		return OrderView{}, err
+	prepay := DefaultPrepay()
+	if req.Transfer != nil && req.Transfer.Channel != "" {
+		p, err := LoadPrepay(ctx, tx, tid, req.Transfer.Channel)
+		if err != nil {
+			return OrderView{}, err
+		}
+		prepay = p
 	}
-	o := req.newOrder(codeDiscount, now.Add(timeout).UTC().Format(time.RFC3339))
+	o := req.newOrder(codeDiscount, prepay, now)
+	var err error
 	if o.OrderNumber, err = nextOrderNumber(ctx, tx, tid); err != nil {
 		return OrderView{}, err
 	}
@@ -280,17 +285,6 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 		return OrderView{}, err
 	}
 	return s.finishStep(st)
-}
-
-// transferTimeout is how long a wallet transfer may take (Settings > orders and payment).
-func transferTimeout(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (time.Duration, error) {
-	var minutes int
-	err := tx.QueryRow(ctx, `SELECT COALESCE((order_flow->>'transferTimeoutMinutes')::int, 10)
-		FROM store_settings WHERE tenant_id = $1`, tid).Scan(&minutes)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 10 * time.Minute, nil
-	}
-	return time.Duration(minutes) * time.Minute, err
 }
 
 // nextOrderNumber continues the store's numbering (OR-10401, OR-10402, ...; see numbering in docs).

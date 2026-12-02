@@ -189,12 +189,18 @@ paths:
       responses:
         "201": { description: The order, content: { application/json: { schema: { $ref: "#/components/schemas/OrderResult" } } } }
         "422": { $ref: "#/components/responses/Problem" }
+  /storefront/orders:
+    get:
+      summary: "The newest 20 orders of a phone (main or extra number), phone in full; never a name or address"
+      parameters:
+        - { name: phone, in: query, required: true, schema: { type: string } }
+      responses: { "200": { description: "{data: [tracked order]}" }, "404": { $ref: "#/components/responses/Problem" } }
   /storefront/orders/{number}:
     get:
-      summary: Track an order (the customer's phone is required)
+      summary: "Track an order by its number; the phone is optional (when given it must be the order's and is shown in full, otherwise masked)"
       parameters:
         - { name: number, in: path, required: true, schema: { type: string } }
-        - { name: phone, in: query, required: true, schema: { type: string } }
+        - { name: phone, in: query, required: false, schema: { type: string } }
       responses: { "200": { description: Order tracking }, "404": { $ref: "#/components/responses/Problem" } }
   /storefront/orders/{number}/transfer-reference:
     post:
@@ -204,7 +210,7 @@ paths:
       requestBody:
         content:
           application/json:
-            schema: { type: object, required: [phone, reference], properties: { phone: { type: string }, reference: { type: string } } }
+            schema: { type: object, required: [reference], properties: { phone: { type: string }, reference: { type: string }, senderPhone: { type: string } } }
       responses: { "200": { description: Saved }, "422": { $ref: "#/components/responses/Problem" } }
 webhooks:
   order.created:

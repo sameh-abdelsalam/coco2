@@ -3,10 +3,12 @@ package orders
 import (
 	"errors"
 	"fmt"
-	"koko/services/api/internal/customers"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/customers"
 	"koko/services/api/internal/platform/money"
 )
 
@@ -72,10 +74,19 @@ func stepConfirmTransfer(s *step, in ActionInput) error {
 // waiting time.
 func stepRemindTransfer(s *step, _ ActionInput) error {
 	o := &s.order
-	minutes := s.settings.TransferTimeoutMinutes
 	t := *o.Transfer
+	minutes := t.TimeoutMinutes
+	if minutes <= 0 {
+		p, err := LoadPrepay(s.ctx, s.tx, s.tid, t.Channel)
+		if err != nil {
+			return err
+		}
+		minutes = p.TimeoutMinutes
+	}
 	t.State, t.FailReason = "awaiting", ""
 	t.Deadline = s.now.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339)
+	// A reminder sent by hand stands for the automatic one.
+	t.RemindedAt = s.now.UTC().Format(time.RFC3339)
 	o.Transfer = &t
 	if s.rules.WhatsAppReady && hasWhatsApp(*o) {
 		link, err := payLink(s.ctx, s.tx, s.tid, o.ID)
@@ -235,4 +246,58 @@ func (s *step) rateCustomer() error {
 // needsCall reports a tier that needs a phone call even after the customer confirms on WhatsApp.
 func needsCall(tier string) bool {
 	return tier == customers.TierRisky || tier == customers.TierCritical
+}
+
+// stepRequestPrepay records what the merchant agreed with a cash on delivery customer before
+// shipping (owner, 2026-12-02): a deposit, or the whole amount, by a transfer method. Either the
+// money already arrived (its transaction number, then it is confirmed at once), or the order waits
+// for it like any transfer order and the customer gets the payment link. The rest is collected on
+// delivery.
+func stepRequestPrepay(s *step, in ActionInput) error {
+	o := &s.order
+	amount := money.FromEGP(in.Amount)
+	if amount <= 0 {
+		return refuse("اكتب مبلغ العربون.")
+	}
+	if amount > o.Total {
+		return refuse("المبلغ أكبر من إجمالي الطلب (%s).", o.Total.Format())
+	}
+	channel := strings.TrimSpace(in.Channel)
+	var name string
+	err := s.tx.QueryRow(s.ctx, `SELECT name FROM integrations WHERE tenant_id = $1 AND id = $2 AND kind = 'payment'
+		AND installed AND enabled AND id <> 'cod'`, s.tid, channel).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return refuse("اختر طريقة التحويل.")
+	}
+	if err != nil {
+		return err
+	}
+	sender := strings.TrimSpace(in.SenderPhone)
+	if sender != "" && !customers.IsEgyptMobile(sender) {
+		return refuse("اكتب الرقم الذي حوّل منه العميل صحيحًا، مثل 01012345678.")
+	}
+	if in.Arrived && strings.TrimSpace(in.Reference) == "" {
+		return refuse("اكتب رقم العملية.")
+	}
+	prepay, err := LoadPrepay(s.ctx, s.tx, s.tid, channel)
+	if err != nil {
+		return err
+	}
+	if amount == o.Total {
+		o.PaymentMethod, o.PaymentPlan, o.DepositAmount = "online", "wallet", 0
+	} else {
+		o.PaymentMethod, o.PaymentPlan, o.DepositAmount = "cod", "deposit", amount
+	}
+	o.PaymentChannel = name
+	o.Transfer = startTransfer(prepay, s.now, channel, amount)
+	o.Transfer.SenderPhone = sender
+	what := "عربون"
+	if amount == o.Total {
+		what = "دفع الطلب كاملًا مقدمًا"
+	}
+	s.log("money", fmt.Sprintf("اتُّفق مع العميل على %s %s عبر %s، والباقي عند الاستلام %s", what, amount.Format(), name, (o.Total-amount).Format()))
+	if in.Arrived {
+		return stepConfirmTransfer(s, ActionInput{Amount: in.Amount, Reference: in.Reference})
+	}
+	return sendPaymentLink(s)
 }

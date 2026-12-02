@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/numbers"
 	"koko/services/api/internal/platform/money"
@@ -93,11 +94,17 @@ func (s *Store) ListIncomingTransfers(ctx context.Context, tid uuid.UUID) ([]Inc
 	return out, err
 }
 
-// SubmitTransferReference records the transaction number the customer wrote, then tries to match it.
-func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orderID, reference string) (OrderView, error) {
+// SubmitTransferReference records the transaction number and the number the money came from that
+// the customer wrote, then tries to match them.
+func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orderID, reference, senderPhone string) (OrderView, error) {
 	reference = strings.TrimSpace(reference)
 	if reference == "" {
 		return OrderView{}, &StepError{Message: "اكتب رقم العملية."}
+	}
+	// The number the money came from is optional, but a wrong one is refused (2026-12-02).
+	senderPhone = strings.TrimSpace(senderPhone)
+	if senderPhone != "" && !customers.IsEgyptMobile(senderPhone) {
+		return OrderView{}, &StepError{Message: "اكتب الرقم الذي حوّلت منه صحيحًا، مثل 01012345678."}
 	}
 	var v OrderView
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
@@ -111,6 +118,9 @@ func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orde
 		}
 		next := *t
 		next.State, next.Reference = "checking", reference
+		if senderPhone != "" {
+			next.SenderPhone = senderPhone
+		}
 		st.order.Transfer = &next
 		st.note("money", fmt.Sprintf("كتب العميل رقم العملية %s، وجارٍ التحقق", reference))
 		if _, err := s.finishStep(st); err != nil {
@@ -168,15 +178,18 @@ func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) er
 		} else {
 			err = pgx.ErrNoRows
 		}
-		if errors.Is(err, pgx.ErrNoRows) {
-			phone := LocalPhone(st.order.CustomerPhone)
-			if phone == "" {
+		// Then the number the customer said the money came from (2026-12-02), then the order's own mobile.
+		for _, by := range []struct{ phone, how string }{
+			{LocalPhone(t.SenderPhone), "الرقم الذي حوّل منه العميل"},
+			{LocalPhone(st.order.CustomerPhone), "رقم العميل"},
+		} {
+			if !errors.Is(err, pgx.ErrNoRows) || by.phone == "" {
 				continue
 			}
 			err = tx.QueryRow(ctx, `SELECT id::text, channel, amount_piasters, reference FROM incoming_transfers WHERE tenant_id = $1
 				AND order_id IS NULL AND sender_phone = $2 AND amount_piasters = $3 ORDER BY received_at LIMIT 1 FOR UPDATE`,
-				tid, phone, missing).Scan(&msgID, &channel, &amount, &reference)
-			how = "رقم العميل"
+				tid, by.phone, missing).Scan(&msgID, &channel, &amount, &reference)
+			how = by.how
 		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
@@ -219,11 +232,17 @@ func (s *Store) expireTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, n
 		if MoneySummary(st.order).PrepaidMissing <= 0 {
 			continue
 		}
-		minutes := st.settings.TransferTimeoutMinutes
 		t := *st.order.Transfer
-		reason := fmt.Sprintf("لم يصل التحويل خلال %d دقيقة", minutes)
+		minutes := t.TimeoutMinutes
+		reason := "لم يصل التحويل في المهلة المحددة"
+		if minutes > 0 {
+			reason = fmt.Sprintf("لم يصل التحويل خلال %d دقيقة", minutes)
+		}
 		if t.State == "checking" && t.Reference != "" {
-			reason = fmt.Sprintf("لم يصل تحويل يطابق رقم العملية %s خلال %d دقيقة", t.Reference, minutes)
+			reason = fmt.Sprintf("لم يصل تحويل يطابق رقم العملية %s في المهلة المحددة", t.Reference)
+			if minutes > 0 {
+				reason = fmt.Sprintf("لم يصل تحويل يطابق رقم العملية %s خلال %d دقيقة", t.Reference, minutes)
+			}
 		}
 		t.State, t.FailReason = "failed", reason
 		st.order.Transfer = &t

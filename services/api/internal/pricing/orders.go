@@ -2,8 +2,6 @@ package pricing
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"strings"
 	"time"
 
@@ -149,12 +147,7 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 		fee := req.ShippingFee
 		in.ShippingOverride = &fee
 	}
-	var flow json.RawMessage
-	err = tx.QueryRow(ctx, `SELECT order_flow FROM store_settings WHERE tenant_id = $1`, tid).Scan(&flow)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return q, err
-	}
-	in.Deposit = DepositFromFlow(flow)
+	in.COD = activeApp(apps, "payment", CODMethod)
 	if req.PaymentPlan == "deposit" {
 		in.DepositOverride = req.DepositAmount
 	}
@@ -187,7 +180,9 @@ func (p *OrderPricer) QuoteInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, r
 
 	t, problems := Price(in)
 	q.Totals = t
-	q.DepositSuggested = in.Deposit.Suggested(t.Total, t.Shipping)
+	if in.Payment != nil {
+		q.DepositSuggested = orders.PrepayOf(in.Payment.Settings.Prepay).Deposit(t.Total, t.Shipping)
+	}
 	if problems.Coupon != "" {
 		q.Errors["coupon"] = problems.Coupon
 	}

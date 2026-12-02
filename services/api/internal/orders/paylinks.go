@@ -234,7 +234,7 @@ func (s *Store) PayInfoByToken(ctx context.Context, token string) (PayInfo, erro
 }
 
 // SubmitPayReference records the transaction number the customer wrote on the page, then matches.
-func (s *Store) SubmitPayReference(ctx context.Context, token, reference string) error {
+func (s *Store) SubmitPayReference(ctx context.Context, token, reference, senderPhone string) error {
 	token = normalizeToken(token)
 	tid, ok := s.tenantOfToken(ctx, token)
 	if !ok {
@@ -249,7 +249,7 @@ func (s *Store) SubmitPayReference(ctx context.Context, token, reference string)
 	if err != nil {
 		return err
 	}
-	_, err = s.SubmitTransferReference(ctx, tid, id, reference)
+	_, err = s.SubmitTransferReference(ctx, tid, id, reference, senderPhone)
 	return err
 }
 

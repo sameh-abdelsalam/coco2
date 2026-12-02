@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useCollection } from '@/lib/collection';
 import { integrationsStore } from '@/lib/integrations-store';
-import { settingsStore } from '@/lib/settings-store';
 import { activePaymentApps, activeShippingApps } from '@/lib/order-flow/payment-options';
 import type { FieldErrors } from '@/components/common/form';
 import type { FullOrder, OrderItem, PaymentPlan } from '@/types';
@@ -31,8 +30,6 @@ export interface OrderDraft {
 export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDraft) {
   const [apps] = useCollection(integrationsStore);
   const [discounts] = useCollection(discountsStore);
-  const [settings] = useCollection(settingsStore);
-  const flow = settings[0].orderFlow;
   const payApps = activePaymentApps(apps);
   const shipApps = activeShippingApps(apps);
 
@@ -49,7 +46,9 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   const [discountCode, setDiscountCode] = useState(existing?.discountCode ?? '');
 
   const isWallet = method !== 'cod';
-  const askedPlan: PaymentPlan = isWallet ? (plan === 'deposit' && flow.depositEnabled ? 'deposit' : 'wallet') : 'cod';
+  // A merchant creating an order may always choose full or deposit; the store enforces the method's
+  // mode, the dashboard does not (owner, 2026-12-02).
+  const askedPlan: PaymentPlan = isWallet ? (plan === 'deposit' ? 'deposit' : 'wallet') : 'cod';
   const typedShipping = shippingEdited && shipping.trim() !== '';
   const request: OrderQuoteRequest | null = existing
     ? null
@@ -89,7 +88,10 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   const carrier = existing ? existing.carrier : chosenCarrier || quote?.carrier || '';
   const total = existing ? editTotal : t?.total ?? 0;
   const prepaidRequired = existing ? 0 : t?.payNow ?? 0;
-  const appAccounts = (payApps.find((a) => a.id === method)?.settings.accounts ?? []).filter(Boolean);
+  const methodApp = payApps.find((a) => a.id === method);
+  const appAccounts = (methodApp?.settings.accounts ?? []).filter(Boolean);
+  // The transfer waiting time of the chosen method (its own prepay rule), for the note on the page.
+  const transferTimeoutMinutes = methodApp?.settings.prepay?.timeoutMinutes ?? 10;
 
   /** The server's problems for the payment and shipping fields (a new order only). */
   const validate = (e: FieldErrors) => {
@@ -115,7 +117,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   return {
     payApps,
     shipApps,
-    flow,
+    transferTimeoutMinutes,
     method,
     setMethod,
     plan: effPlan,

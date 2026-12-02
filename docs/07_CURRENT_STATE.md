@@ -187,8 +187,9 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 - Steps (`rules.ts`), each in its floating window: confirm, send the WhatsApp confirmation, start
   preparing, hand to a carrier, delivered (full or a lower amount), cancel before shipping, refusal /
   return / exchange (return window), lost shipment (`LostForm`: who bears it, resend or refund),
-  reopen, confirm a transfer by hand, remind the transfer, switch to cash on delivery, refund (the
-  full amount owed), carrier compensation.
+  reopen, confirm a transfer by hand, remind the transfer, switch to cash on delivery, register a
+  deposit (تسجيل عربون: a deposit or the whole amount by transfer on a cash-on-delivery order before
+  shipping), refund (the full amount owed), carrier compensation.
 - Protected actions (refund, reopen, delete, and the deletes of other records): the owner acts
   directly; a team member needs a 6-digit code from a manager's authenticator app (one approval
   window, `ApprovalPrompt` and `usePinGate` in `PinGate.tsx`). With no app linked only the owner may
@@ -199,9 +200,11 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   sent. Orders at or above the call amount still need a call; optional auto cancel.
 - Wallet transfers (`internal/orders/transfers.go` on the API): the
   customer's transaction number or own mobile is matched with koko Pay's receipts on the exact
-  amount; after the waiting time (default 10 minutes) the payment fails, with actions (remind, switch
-  to cash on delivery, confirm by hand, cancel). An automatic reminder can go out once after N
-  minutes. Every order waiting for a transfer gets a payment link (`/pay/<code>`).
+  amount; after the waiting time (each method's own, default 10 minutes) the payment fails, with
+  actions (remind, switch to cash on delivery, confirm by hand, cancel). An automatic reminder can go
+  out once after the method's N minutes. The customer gives the number they transferred from, used in
+  matching (reference + amount, else sender + amount, else the order's phone + amount). Every order
+  waiting for a transfer gets a payment link (`/pay/<code>`).
 
 ### 3.3 Catalog, customers and discounts
 
@@ -226,7 +229,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   product code or SKU, and adding the same product and variant again raises its quantity; the
   "full amount or part" buttons answer at once; shipping company: pickup fees and collection fees in
   their own cards, collection fees behind a switch with a worked example; shipping policies: free
-  shipping and the cash on delivery fee behind switches, the four "who pays" questions as closed rows
+  shipping behind a switch (the cash on delivery fee moved to the cash-on-delivery payment method on
+  2026-12-02), the four "who pays" questions as closed rows
   showing the chosen answer; "one price for many governorates" in three numbered steps with switches
   instead of checkboxes.
 - Payments, shipping and collections review (2026-12-01, owner): a remittance line is remitted
@@ -311,7 +315,21 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 
 - Payments and shipping are app stores (`AppStorePage`) on `integrationsStore`: install, settings,
   uninstall. Payment apps: cash on delivery, Vodafone Cash, InstaPay (and the other wallets in
-  `order-catalog.ts`). Shipping (2026-11-29, `PLAN_shipping_carriers_2026-11-28.md`): one
+  `order-catalog.ts`).
+- Every payment rule lives on its payment method now, not in Settings (2026-12-02, owner, plan
+  `PLAN_payment_methods_2026-12-02.md`): each transfer method (Vodafone Cash, InstaPay) sets, on its
+  own page (`PaymentAppSettingsPage`, `PrepaySettingsFields`), what the customer pays ahead (the whole
+  amount, a deposit, or the customer's choice), how the deposit is worked out (shipping price, a fixed
+  amount or a percent), the first-shown choice and a minimum order for the deposit, the transfer
+  waiting time, the automatic reminder, a prepaid discount, an extra fee and a maximum order value;
+  a card at the top (`PrepaySummaryCard`) explains from the saved rules what the store's customer sees.
+  Cash on delivery sets only its own fee (moved here from the shipping policy) and a maximum order
+  value. The rules are saved as `settings.prepay` on the method (`orders.PrepaySettings`); the store
+  enforces each method's mode while an order created in the dashboard may choose freely, and the order
+  page gained a "تسجيل عربون" step for a deposit on a cash-on-delivery order before shipping. The old
+  Settings cards (transfer time, deposit, transfer reminder) and the shipping-policy cash-on-delivery
+  fee were removed.
+- Shipping (2026-11-29, `PLAN_shipping_carriers_2026-11-28.md`): one
   "إضافة جهة شحن" button (`AddShippingDialog`) adds any number of shipping companies (`co_<id>`, the
   first keeps `private_company`; each with its name, phone, delivery days, prices, policies, billing
   and account; deleted only with no orders being prepared or on their way) or a courier to the one
@@ -416,9 +434,10 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   loads the pixels and sends the events with `koko/tracking.ts`.
 - Order confirmation (`ConfirmationSettings`, `whatsapp/`): WhatsApp link with a live QR from Koko
   Done, number status, the four message templates with a live preview, confirmation rules.
-- Orders and payment (`OrderFlowSettings`): transfer waiting time, الدفع الجزئي rule, return window
-  days, and the automatic block of numbers with many refusals (`autoBlockRefusals`, 0 = off). The
-  automatic transfer reminder is in the confirmation tab. Settings are the owner's: hidden from team
+- Orders and payment (`OrderFlowSettings`): return window days, customer tiers, the stock alert, and
+  the automatic block of numbers with many refusals (`autoBlockRefusals`, 0 = off). The transfer
+  waiting time, the deposit rule and the transfer reminder are no longer here: they moved to each
+  payment method's page in Payment management (2026-12-02). Settings are the owner's: hidden from team
   members in the menu, and the page says so if opened.
 - Manager approval (`manager-auth/`): link an authenticator app with a QR code, linked managers,
   audit log.
@@ -475,9 +494,17 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   categories, products and the visitor's server cart before the pages render. Unknown store: "هذا
   المتجر غير موجود"; turned off: "<name> غير متاح حاليًا". Cart and checkout show the server's totals
   and problems, governorates, payment apps, discount code, full transfer or الدفع الجزئي, and place
-  the order through the same engine (`channel: store`). Order page and `/track` by number and phone,
-  with the transaction number field for transfers. A build with `VITE_KOKO_STORE_KEY` opens one fixed
-  store (local work).
+  the order through the same engine (`channel: store`). The deposit / full choice at checkout follows
+  the chosen method's own rule (`payments[].prepay`, 2026-12-02): shown only when the method lets the
+  customer choose and the order reaches its minimum; a method set to full or to deposit fixes the plan.
+  After a transfer order the page does not say "done": it shows "باقي خطوة واحدة لتأكيد طلبك" with the
+  amount, the number to transfer to (copy), the deadline, the number the customer transferred from,
+  the transaction number and "تأكيد التحويل" (`TransferBox`), then a waiting screen "جاري مراجعة
+  التحويل", then "تم تأكيد الدفع" or "لم يصل التحويل" (`OrderPage`, polling `transferState`). The
+  customer payment page (`/pay/<code>`) has the same steps and the sender-number field. Order page and
+  `/track` by order number OR phone (by phone a list of that phone's orders to pick from; no name or
+  address; the phone shown masked unless searched by it). A build with `VITE_KOKO_STORE_KEY` opens one
+  fixed store (local work).
 - The home sections (hero, marquees, partners, gallery) are still fixed BigBoyz design content.
   The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is
   koko's own fixed template in Liquid, made from this home, rendered by the themes core.
@@ -591,8 +618,8 @@ Left, in this order:
    collections review (dashboard pages, carrier adapters and hooks, pay page, koko Pay phones,
    server logs, speed); a complete order details page with every money line and detail; the fake
    orders page once its design is agreed.
-1. GitHub billing (owner): every Actions job is refused since 2026-11-30; until fixed, check
-   locally and deploy by hand.
+1. (Done 2026-12-01: GitHub Actions run again; CI checks every pull request and a merge into main
+   deploys by itself, so no deploy by hand.)
 2. Owner trials: a real custom domain, ad tracking with a merchant's real keys, printing on real
    printers, confirmation and cart recovery on a linked WhatsApp number, koko Pay on a phone, the
    store on a real 4G phone (goal under 2.5 s), an AI tool connected through MCP, a real Bosta account.

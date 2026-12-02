@@ -243,11 +243,7 @@ func TestCreateNumbersAndValidates(t *testing.T) {
 
 	wallet := req
 	wallet.PaymentPlan = "wallet"
-	wallet.Transfer = &struct {
-		Channel   string `json:"channel"`
-		Arrived   bool   `json:"arrived"`
-		Reference string `json:"reference"`
-	}{Channel: "vodafone_cash"}
+	wallet.Transfer = &TransferInput{Channel: "vodafone_cash"}
 	w, err := s.Create(ctx, tid, wallet, "المالك")
 	if err != nil {
 		t.Fatalf("create wallet: %v", err)

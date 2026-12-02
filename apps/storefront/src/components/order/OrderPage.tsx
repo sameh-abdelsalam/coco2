@@ -1,11 +1,11 @@
 import { thumb } from '../../koko/images';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, CheckCircle2, Copy, PackageSearch, ShoppingBag, Truck } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Loader2, PackageSearch, ShoppingBag, Smartphone, Truck } from 'lucide-react';
 import { KokoError } from '../../koko/client';
 import { formatEGP } from '../../koko/money';
 import { storeConfig } from '../../koko/store-data';
 import type { TrackedOrder } from '../../koko/types';
-import { lastOrder, trackOrder } from '../../services/orderService';
+import { lastOrder, trackByPhone, trackOrder } from '../../services/orderService';
 import { validateEgyptianPhone } from '../../utils/validation';
 import { TransferBox } from './TransferBox';
 
@@ -24,6 +24,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const [number, setNumber] = useState(orderNumber);
   const [phone, setPhone] = useState(placed?.phone || '');
   const [order, setOrder] = useState<TrackedOrder | null>(null);
+  const [list, setList] = useState<TrackedOrder[] | null>(null);
   const [loading, setLoading] = useState(!!placed);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -31,11 +32,27 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const load = useCallback(async (num: string, ph: string) => {
     try {
       setOrder(await trackOrder(num, ph));
+      setList(null);
       setError(null);
     } catch (err) {
       setOrder(null);
       if (err instanceof KokoError && err.status === 404) setError('لا يوجد طلب بهذا الرقم ورقم الهاتف.');
       else setError(err instanceof Error ? err.message : 'تعذر عرض الطلب الآن.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Search by phone only: the newest orders of that number, to pick one.
+  const loadByPhone = useCallback(async (ph: string) => {
+    try {
+      setList(await trackByPhone(ph));
+      setOrder(null);
+      setError(null);
+    } catch (err) {
+      setList(null);
+      if (err instanceof KokoError && err.status === 404) setError('لا توجد طلبات على هذا الرقم.');
+      else setError(err instanceof Error ? err.message : 'تعذر عرض الطلبات الآن.');
     } finally {
       setLoading(false);
     }
@@ -57,11 +74,16 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
 
   const submitLookup = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!number.trim()) return setError('اكتب رقم الطلب.');
-    const check = validateEgyptianPhone(phone.trim());
-    if (!check.isValid) return setError(check.errorMessage || 'رقم الهاتف غير صحيح');
+    const num = number.trim();
+    const ph = phone.trim();
+    if (num) {
+      setLoading(true);
+      return load(num.toUpperCase(), ph);
+    }
+    const check = validateEgyptianPhone(ph);
+    if (!check.isValid) return setError('اكتب رقم الطلب، أو رقم الهاتف المسجل في الطلب.');
     setLoading(true);
-    load(number.trim().toUpperCase(), phone.trim());
+    loadByPhone(ph);
   };
 
   const displayNumber = order?.orderNumber || orderNumber;
@@ -79,11 +101,19 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const wallet = storeConfig()?.payments.find((p) => p.name === order?.payment);
   const accounts = placed?.result.accounts || wallet?.accounts || [];
 
+  // A transfer order is not "done" until the payment is confirmed (owner, 2026-12-02).
+  const transferState = order?.transferState;
+  const pendingTransfer = order ? transferState !== undefined && transferState !== 'paid' : placed?.result.next === 'transfer';
+  const transferAmount = order?.payNow || placed?.result.payNow || 0;
+  const transferDeadline = order?.transferBy || placed?.result.transferBy;
+
   return (
     <div dir="rtl" className="w-full min-h-screen pt-32 sm:pt-36 pb-20 px-4 sm:px-6 lg:px-8 max-w-[800px] mx-auto text-white">
       <div className="bg-[#171719]/90 backdrop-blur-md border border-white/[0.08] p-6 sm:p-10 rounded-3xl shadow-2xl text-center">
         <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#d8f946]/10 border-2 border-[#d8f946] flex items-center justify-center mx-auto mb-6 shadow-xl shadow-[#d8f946]/20">
-          {placed ? (
+          {pendingTransfer ? (
+            <Smartphone className="w-10 h-10 sm:w-12 sm:h-12 text-[#d8f946]" />
+          ) : placed || order ? (
             <CheckCircle2 className="w-10 h-10 sm:w-12 sm:h-12 text-[#d8f946]" />
           ) : (
             <PackageSearch className="w-10 h-10 sm:w-12 sm:h-12 text-[#d8f946]" />
@@ -91,14 +121,14 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
         </div>
 
         <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-2">
-          {placed ? 'تم استلام طلبك بنجاح!' : 'متابعة الطلب'}
+          {pendingTransfer ? 'باقي خطوة واحدة لتأكيد طلبك' : placed ? 'تم استلام طلبك بنجاح!' : 'متابعة الطلب'}
         </h1>
         <p className="text-xs sm:text-sm text-neutral-400 mb-6">
-          {placed
-            ? placed.result.next === 'transfer'
-              ? 'حوّل المبلغ المطلوب ثم اكتب رقم العملية لتأكيد الطلب'
-              : 'شكراً لتسوقك معنا، سيصلك تأكيد الطلب على الواتساب'
-            : 'اكتب رقم الطلب ورقم الهاتف المسجل في الطلب'}
+          {pendingTransfer
+            ? 'حوّل المبلغ المطلوب ثم اكتب رقم العملية لتأكيد الطلب'
+            : placed
+            ? 'شكراً لتسوقك معنا، سيصلك تأكيد الطلب على الواتساب'
+            : 'اكتب رقم الطلب، أو رقم الهاتف المسجل في الطلب'}
         </p>
 
         {displayNumber && (
@@ -147,20 +177,65 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
 
         {error && <p className="text-xs text-red-400 mb-4">{error}</p>}
 
+        {list && list.length > 0 && (
+          <div className="space-y-2.5 text-right mb-2">
+            <p className="text-xs text-neutral-400">اختر الطلب لعرض تفاصيله:</p>
+            {list.map((o) => (
+              <button
+                key={o.orderNumber}
+                type="button"
+                onClick={() => {
+                  setNumber(o.orderNumber);
+                  setLoading(true);
+                  load(o.orderNumber, phone.trim());
+                }}
+                className="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#121214] border border-white/10 hover:border-[#d8f946]/40 transition-colors cursor-pointer text-right"
+              >
+                <div>
+                  <div className="text-sm font-extrabold text-[#d8f946]" dir="ltr">{o.orderNumber}</div>
+                  <div className="text-[11px] text-neutral-400 mt-0.5">{o.date} · {o.statusLabel}</div>
+                </div>
+                <div className="text-xs font-bold text-white">{formatEGP(o.total)}</div>
+              </button>
+            ))}
+          </div>
+        )}
+
         {loading ? (
           <div className="py-8 text-center text-sm text-neutral-400">جاري تحميل تفاصيل الطلب...</div>
         ) : order ? (
           <div className="space-y-6 text-right">
-            {order.awaitingTransfer && (
+            {(transferState === 'awaiting' || transferState === 'failed') && (
               <TransferBox
                 orderNumber={order.orderNumber}
                 phone={phone}
-                amount={order.payNow || placed?.result.payNow || 0}
+                amount={transferAmount}
                 accounts={accounts}
                 paymentName={order.payment}
-                transferBy={placed?.result.transferBy}
+                transferBy={transferDeadline}
+                failed={transferState === 'failed'}
                 onSent={() => load(order.orderNumber, phone)}
               />
+            )}
+
+            {transferState === 'checking' && (
+              <div className="p-5 rounded-2xl bg-[#131314] border border-[#d8f946]/30 flex items-center gap-3 text-right">
+                <Loader2 className="w-6 h-6 text-[#d8f946] animate-spin shrink-0" />
+                <div>
+                  <h3 className="text-sm font-bold text-white">جاري مراجعة التحويل</h3>
+                  <p className="text-xs text-neutral-400 mt-0.5">تأكد أنك حوّلت المبلغ ({formatEGP(transferAmount)}). ستتحدث الحالة هنا تلقائيًا.</p>
+                </div>
+              </div>
+            )}
+
+            {transferState === 'paid' && (
+              <div className="p-5 rounded-2xl bg-green-500/10 border border-green-500/30 flex items-center gap-3 text-right">
+                <CheckCircle2 className="w-6 h-6 text-green-400 shrink-0" />
+                <div>
+                  <h3 className="text-sm font-bold text-white">تم تأكيد الدفع</h3>
+                  <p className="text-xs text-neutral-400 mt-0.5">وصل تحويلك، وجارٍ تجهيز طلبك.</p>
+                </div>
+              </div>
             )}
 
             <div className="p-5 rounded-2xl bg-[#131314] border border-white/5 space-y-3">

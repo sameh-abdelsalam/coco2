@@ -80,13 +80,14 @@ func (h *Handler) reference(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Reference string `json:"reference"`
+		Reference   string `json:"reference"`
+		SenderPhone string `json:"senderPhone"`
 	}
 	if err := httpx.DecodeJSON(r, &req, 2<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	err := h.orders.SubmitPayReference(r.Context(), chi.URLParam(r, "token"), req.Reference)
+	err := h.orders.SubmitPayReference(r.Context(), chi.URLParam(r, "token"), req.Reference, req.SenderPhone)
 	var se *orders.StepError
 	switch {
 	case errors.Is(err, orders.ErrPayLinkNotFound):
