@@ -54,7 +54,7 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
   const value = balance ? (saved.balance ?? 0) : (saved.owed ?? 0);
 
   return (
-    <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 sm:p-4 space-y-3 max-w-3xl">
+    <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 sm:p-4 space-y-3">
       {(balance || owed) && (
         <div className="flex flex-wrap items-center gap-3">
           <div className="w-9 h-9 rounded-icon bg-white text-[#0F9D58] flex items-center justify-center shrink-0 border border-[#C8C8C8]">

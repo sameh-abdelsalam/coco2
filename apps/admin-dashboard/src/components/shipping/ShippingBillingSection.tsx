@@ -81,7 +81,7 @@ export function ShippingBillingSection({
       <CarrierAccountPanel appId={appId} draft={billing} />
 
       {/* The company's two extra fees, each in its own card with what it means (owner, 2026-12-01). */}
-      <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2 max-w-2xl">
+      <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
         <div>
           <span className="block text-xs font-bold text-[#333333]">رسوم استلام الشحنات من المتجر</span>
           <span className="block text-[11px] text-[#737373] mt-0.5">بعض الشركات تأخذ مبلغًا عندما يأتي مندوبها إلى المتجر ليأخذ الشحنات.</span>
@@ -93,7 +93,7 @@ export function ShippingBillingSection({
         </Collapse>
       </div>
 
-      <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2 max-w-2xl">
+      <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
         <Switch
           checked={collecting}
           onChange={(on) => onFees({ ...fees, collectionPercent: on ? (fees.collectionPercent ?? 0) : undefined, collectionFixed: on ? (fees.collectionFixed ?? 0) : undefined })}
@@ -137,7 +137,7 @@ export function ShippingBillingSection({
 function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; errors: FieldErrors; set: (patch: Partial<ShippingBilling>) => void }) {
   if (billing.mode === 'deduct')
     return (
-      <div className="space-y-2 max-w-2xl">
+      <div className="space-y-2">
         <Chips
           label="متى تحوّل الشركة المبالغ إليك؟"
           options={SETTLEMENTS}
@@ -161,7 +161,7 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
   if (billing.mode === 'per_shipment') {
     const timing = PAY_TIMINGS.find((t) => t.id === billing.payTiming);
     return (
-      <div className="space-y-3 max-w-2xl">
+      <div className="space-y-3">
         <div>
           <Chips label="كيف تدفع للشركة؟" options={PAY_METHODS} value={billing.payMethod ?? ''} onChange={(v) => set({ payMethod: v as ShippingBilling['payMethod'] })} />
           <FieldError message={errors.payMethod} />

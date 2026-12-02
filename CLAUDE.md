@@ -56,6 +56,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 ## 4. Layout and shared components (details: `docs/16` section 4)
 
 - Header, page titles and tab titles through `PAGE_METADATA` and `useDocumentTitle`.
+- Forms: every question with the field it opens right under it (in `Collapse`), never side by side with another question; fields side by side only when they are peers; bordered boxes and option rows span the card, only inputs keep a reading width (`max-w-sm`) (owner, 2026-12-03).
 - Forms from `src/components/common/form.tsx`; every form ends with the floating `FormActions`; errors under their field (`FieldErrors`, `scrollToFirstError`).
 - Phones only `isEgyptMobile`; money only `formatMoney`; every event calls `notify`; floating windows in `ModalOverlay`; dates only `FloatingRangeCalendar`; long lists searchable, never a native select; on/off is `Switch`; status explanations `StatusNote`; printing only through `src/lib/print/`.
 
