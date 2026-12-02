@@ -26,7 +26,7 @@ migration range), the same pull request updates this file. Live work and the nex
 
 ```
 Browser / store / phone --HTTPS--> nginx --> koko-api on 127.0.0.1 (chi)
-  RealIP -> Recoverer -> RequestLogger
+  RealIP -> RequestID -> Recoverer -> RequestLogger (id in every log line)
   /healthz, /health              database and Redis check
   /pay/<code>                    customer payment page (internal/paypage)
   /api/v1 public                 signup, login, logout, password reset, store lookup, ad links and
@@ -49,15 +49,15 @@ Done's events all the time.
 | --- | --- | --- |
 | `orders` | 6,608 | The order engine: steps, money ledger, stock, transfers, WhatsApp confirmation, sweep, bulk actions, derived fields (`derived.go`) |
 | `storefront` | 3,548 | The stores' door: store, catalog, cart, checkout, orders from a store |
-| `auth` | 1,939 | Sign-up with email code, login, JWT, refresh, team permissions, password reset |
+| `auth` | 2,101 | Sign-up by 6-digit email code (Redis, code HMAC-hashed with APP_SECRET, 10 minutes, 5 tries), login (bcrypt; a missing email burns a dummy hash so timing never tells which addresses exist), JWT HS256 + HttpOnly cookie (`cookie.go`; a cookie write needs `X-Koko-Client`), refresh and `/auth/me` re-read the user so a stopped member is signed out at once, password reset (same answer with or without an account), employee routes; `permissions.go` is the one permission list: every admin route needs a rule, an unlisted route is the owner's only; `PGStore.FindUserByEmail` runs under the one-shot `app.login_lookup` RLS policy |
+| `managerauth` | 1,494 | Manager approval with authenticator codes: TOTP secrets sealed AES-256-GCM per store and manager (`totp.go`); the gate on `/admin` matches the one `Protected` list (`actions.go`, order steps mirror `orders.NeedsPin`), writes every code attempt to the audit log in the same transaction; one code approves one action for one employee while valid (batch deletes), 5 wrong codes lock 10 minutes; with no manager linked only the owner may act (no PIN since 2026-11-26); `settings.security` is defined but wires no route (AUDIT.md A35, the owner's call) |
 | `returns` | 1,880 | Refusals, returns, exchanges, their money (`money.go`), inspection, paged list |
 | `ads` | 1,659 | Ad tracking to Meta, TikTok, Snap, GA4 from the server; short links; feed |
-| `managerauth` | 1,489 | Manager approval with authenticator codes |
 | `carriers` | 1,485 | Shipping company accounts, one adapter per company (Bosta) |
 | `integrations` | 1,443 | Payment and shipping apps (install, settings), carrier billing and account movements |
 | `catalog` | 1,437 | Products, categories, variants, stock and the stock log |
 | `domains` | 1,157 | Merchant custom domains: DNS checks, Let's Encrypt |
-| `storekeys` | 894 | Store keys for any website, CORS |
+| `storekeys` | 903 | Store keys for any website: public `pk_live_` (browser, allowed addresses or the platform host, CORS), secret `sk_live_` shown once, SHA-256 stored, rotate and revoke; `RequireStore` verifies, limits (600/min per visitor address, 30,000/min per store) and caches the verified key 30 s; a key works only while the store is active; `/stores/{slug}`, `/stores/by-host/{host}` lookups |
 | `customers` | 869 | Customers, phone normalizing, tier on the row (`customer_rating`), paged list |
 | `themes` | 841 | Theme contract and Liquid rendering |
 | `pricing` | 800 | One price calculation for the store checkout and the dashboard |
@@ -69,21 +69,21 @@ Done's events all the time.
 | `carts` | 545 | Abandoned carts and recovery messages |
 | `damaged` | 537 | Damaged goods, paged list |
 | `mcp` | 408 | MCP server for the merchant's AI tool |
-| `db` | 346 | Pool, per-store transactions (`WithTenantTx`), row security |
-| `team` | 318 | Team members and permissions |
+| `db` | 346 | Pool, per-store transactions (`WithTenantTx` sets the RLS tenant), migrations applied under an advisory lock (`MigrateUp`/`MigrateDown`); tests force row security on every tenant table |
+| `team` | 318 | Team members and permissions (owner only): list, create, update (the owner's row keeps its rights), password, remove (row kept for logs, email freed), performance per member from `team_activity` (Cairo days) |
 | `seo` | 301 | robots.txt and sitemap.xml per store |
 | `paydevices` | 264 | koko Pay phone keys |
-| `events` | 260 | Live stream (PostgreSQL NOTIFY to SSE) |
-| `settings` | 221 | Store settings, order and payment rules |
-| `config` | 213 | Environment variables (names only in the repo) |
-| `uploads` | 202 | Product and category images to Cloudflare R2 |
+| `events` | 260 | Live stream: `Notify` inside the transaction (delivered on commit), every server LISTENs, `Hub.ServeSSE` fans out per store with a 25 s heartbeat |
+| `settings` | 220 | Store settings as the dashboard's JSON sections, one row per store (`store_settings`); read for every member, saved by the owner, sections sent replace, missing ones stay; ad-platform keys (`secrets.go`) are masked on read and merged on save, never returned |
+| `config` | 209 | Environment variables (names only in the repo); every public address derives from `BASE_DOMAIN`; an unreadable value refuses the start |
+| `uploads` | 202 | Product and category images to Cloudflare R2: the browser makes WebP/JPEG large and small, the server checks type by content, size and pixel sides, keeps them under `<tenant>/<month>/<uuid>` with a year cache; replaced files stay in storage until the owner decides on a sweep (AUDIT.md A54) |
 | `attention` | 123 | "تحتاج تدخّلك" counters for every list and the sidebar |
-| `mail` | 124 | Platform emails (sign-up code) |
-| `notify` | 109 | Notifications behind the bell |
+| `mail` | 124 | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
+| `notify` | 109 | Notifications behind the bell: `AddInTx` inside each event's transaction, list and mark-read routes |
 | `paypage` | 106 | Customer payment page |
-| `numbers` | 88 | Record numbers (OR-, CU-, ...) for CL and TR |
+| `numbers` | 88 | CL and TR numbers from `op_counters` (`Next` locks the counter row); every other record number comes from the `assign_number` trigger |
 | `importtemplates` | 75 | Saved column mappings for imports |
-| `platform/*` | | `egypt` (governorates), `httpx`, `idempotency`, `logger`, `money` (piasters), `objectstore` (R2), `ratelimit`, `testdb`, `ttlcache` |
+| `platform/*` | | `egypt` (governorates), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |
 
 Migrations: `services/api/migrations/0001` to `0048` (embedded, one server migrates at a time).
 Record numbers come from the database trigger `assign_number`.

@@ -22,7 +22,8 @@ var reservedSlugs = map[string]bool{
 	"api": true, "admin": true, "dashboard": true, "pay": true, "store": true, "koko": true,
 }
 
-// Handler serves authentication, tenant registration, employees, and owner PIN endpoints.
+// Handler serves the sign-in routes (login, refresh, me), the sign-up code flow, password reset,
+// and the older employee routes; the owner PIN is gone (2026-11-26).
 type Handler struct {
 	store   Store
 	limiter ratelimit.Limiter
@@ -71,7 +72,14 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 
 	u, err := h.store.FindUserByEmail(r.Context(), req.Email)
-	if err != nil || !u.Active || !VerifySecret(u.PasswordHash, req.Password) {
+	if err != nil {
+		// A missing address costs the same bcrypt work as a wrong password (audit A15), so the
+		// answer time never tells which addresses have an account.
+		VerifySecret(loginDummyHash, req.Password)
+		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "البريد الإلكتروني أو كلمة المرور غير صحيحة.", nil)
+		return
+	}
+	if !u.Active || !VerifySecret(u.PasswordHash, req.Password) {
 		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "البريد الإلكتروني أو كلمة المرور غير صحيحة.", nil)
 		return
 	}
@@ -139,6 +147,11 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	u, err := h.store.FindUserByID(r.Context(), tid, uid)
 	if err != nil {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "الحساب غير موجود.", nil)
+		return
+	}
+	// A stopped member is signed out at once, as on every admin route (audit A9).
+	if !u.Active {
+		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "تم إيقاف حسابك في هذا المتجر.", nil)
 		return
 	}
 	// What the member may do, for the dashboard to show only that (the API checks every request).

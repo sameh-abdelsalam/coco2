@@ -1,25 +1,22 @@
 package main
 
 import (
-	"koko/services/api/internal/themes"
-	"koko/services/api/internal/webhooks"
-	"strings"
-
 	"context"
-	"github.com/google/uuid"
-	"koko/services/api/internal/ads"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/jackc/pgx/v5"
+	"koko/services/api/internal/ads"
 	"koko/services/api/internal/attention"
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/carriers"
@@ -57,10 +54,16 @@ import (
 	"koko/services/api/internal/storefront"
 	"koko/services/api/internal/storekeys"
 	"koko/services/api/internal/team"
+	"koko/services/api/internal/themes"
 	"koko/services/api/internal/uploads"
+	"koko/services/api/internal/webhooks"
 	"koko/services/api/internal/whatsapp"
 	"koko/services/api/migrations"
 )
+
+// apiPrefix is where the API is served (nginx sends /api/ here); the manager approval gate needs
+// the same prefix to find the routes it protects.
+const apiPrefix = "/api/v1"
 
 func main() {
 	cfg, err := config.Load()
@@ -134,7 +137,7 @@ func main() {
 		log.Error("manager approval setup failed", "error", err)
 		os.Exit(1)
 	}
-	managerGate := managerauth.NewGate(managerStore, "/api/v1/admin")
+	managerGate := managerauth.NewGate(managerStore, apiPrefix+"/admin")
 	managerHandler := managerauth.NewHandler(managerStore)
 	payDevices := paydevices.NewStore(pool)
 	payDevicesHandler := paydevices.NewHandler(payDevices)
@@ -195,6 +198,7 @@ func main() {
 	// The API listens on 127.0.0.1 behind nginx, which sends the client address in X-Real-IP;
 	// the sign-in and sign-up limits count per client, not per proxy.
 	r.Use(middleware.RealIP)
+	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
 	r.Use(httpx.RequestLogger(log))
 
@@ -216,7 +220,7 @@ func main() {
 	domainsHandler.GateRoute(r)                                // old store addresses move to the store's own domain (301)
 	seo.NewHandler(pool, domainStore, cfg.StoreHost).Routes(r) // robots.txt and sitemaps of the stores
 
-	r.Route("/api/v1", func(r chi.Router) {
+	r.Route(apiPrefix, func(r chi.Router) {
 		payPage.Routes(r)
 		// Ad tracking: short campaign links and the product feed the ad platforms read (no login).
 		adsHandler.PublicRoutes(r)

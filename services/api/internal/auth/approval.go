@@ -3,12 +3,13 @@ package auth
 import "context"
 
 // Approval records that a sensitive action was approved before its handler ran: by a manager's
-// authenticator code (internal/managerauth) or, for a store with no linked manager, by the owner's
-// PIN. Handlers that check the PIN themselves (order steps, order delete) see it and do not ask again.
+// authenticator code (internal/managerauth) or, for a store with no linked manager, by the owner
+// acting directly (no PIN since 2026-11-26). Handlers that check the approval themselves (order
+// steps, order delete) see it and do not ask again.
 type Approval struct {
-	ManagerUserID string // empty for a PIN approval
-	ManagerName   string // shown in the order's activity log ("المالك" for a PIN approval)
-	Method        string // "totp" or "pin"
+	ManagerUserID string // empty when the owner acted directly
+	ManagerName   string // shown in the order's activity log
+	Method        string // "totp" (a manager's code) or "owner" (the owner's own action)
 }
 
 const approvalCtxKey ctxKey = "auth_approval"

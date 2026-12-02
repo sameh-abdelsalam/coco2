@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 // ErrorBody matches the API error contract.
@@ -55,7 +57,8 @@ func DecodeJSON(r *http.Request, dst any, maxBytes int64) error {
 	return nil
 }
 
-// RequestLogger logs completed HTTP requests with status and latency.
+// RequestLogger logs completed HTTP requests with status, latency and the request id chi's
+// RequestID middleware put on the context (audit A7: one request can be followed through the logs).
 func RequestLogger(log *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -63,6 +66,7 @@ func RequestLogger(log *slog.Logger) func(http.Handler) http.Handler {
 			sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 			next.ServeHTTP(sw, r)
 			log.Info("http_request",
+				"request_id", middleware.GetReqID(r.Context()),
 				"method", r.Method,
 				"path", r.URL.Path,
 				"status", sw.status,

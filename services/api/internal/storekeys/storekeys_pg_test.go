@@ -13,8 +13,8 @@ import (
 )
 
 // The public key is made on first view and recognized; rotating stops the old one; a secret key is
-// shown once, recognized, and stops when revoked; another store's id or a tampered key never
-// passes; allowed addresses are cleaned and returned with the caller.
+// shown once, recognized, and stops when revoked; another store's id, a tampered key and the key
+// of a stopped store never pass; allowed addresses are cleaned and returned with the caller.
 func TestStoreKeyLifecycle(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
@@ -78,6 +78,13 @@ func TestStoreKeyLifecycle(t *testing.T) {
 	c, err = s.Verify(ctx, rotated.Display)
 	if err != nil || len(c.Origins) != 2 {
 		t.Fatalf("caller origins: %+v %v", c, err)
+	}
+	// A key stops working when its store is no longer active (A38), like the slug lookup.
+	if _, err := pool.Exec(ctx, `UPDATE tenants SET status = 'suspended' WHERE id = $1`, u.TenantID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Verify(ctx, rotated.Display); !errors.Is(err, ErrInvalidKey) {
+		t.Fatalf("key of a stopped store passed: %v", err)
 	}
 	if info, err := s.Info(ctx, u.TenantID); err != nil || info.Slug != "keys-"+suffix {
 		t.Fatalf("info: %+v %v", info, err)

@@ -99,5 +99,6 @@ var Protected = []Route{
 	{Method: "POST", Pattern: "/carts/bulk-delete", Action: ActionCartDelete},
 	{Method: "DELETE", Pattern: "/whatsapp/link", Action: ActionWhatsAppUnlink},
 	{Method: "POST", Pattern: "/manager-auth/setup", Action: ActionManagerEnable, EvenOwner: true},
-	{Method: "DELETE", Pattern: "/manager-auth/managers/{userId}", Action: ActionManagerReset, EvenOwner: true},
+	// The gate's own pattern: the {id} it captures is the audit line's entity id.
+	{Method: "DELETE", Pattern: "/manager-auth/managers/{id}", Action: ActionManagerReset, EvenOwner: true},
 }

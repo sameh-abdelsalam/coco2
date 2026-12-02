@@ -287,6 +287,9 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 		out = append(out, s)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("no stores")
 	}
@@ -302,8 +305,12 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 		if s.big {
 			sample = 2000
 		}
-		s.orders = column(ctx, pool, `SELECT id::text FROM orders WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample)
-		s.phones = column(ctx, pool, `SELECT phone FROM customers WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample)
+		if s.orders, err = column(ctx, pool, `SELECT id::text FROM orders WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample); err != nil {
+			return nil, err
+		}
+		if s.phones, err = column(ctx, pool, `SELECT phone FROM customers WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample); err != nil {
+			return nil, err
+		}
 		rs, err := pool.Query(ctx, `SELECT p.id::text, min(v.id::text) FROM products p JOIN product_variants v ON v.product_id = p.id
 			WHERE p.tenant_id = $1 AND p.status = 'published' GROUP BY p.id LIMIT 200`, s.id)
 		if err != nil {
@@ -318,24 +325,30 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 			s.variants = append(s.variants, v)
 		}
 		rs.Close()
+		if err := rs.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }
 
-func column(ctx context.Context, pool *pgxpool.Pool, q, tid string, n int) []string {
+// column reads one string column of a store's rows; a failed read is returned, never swallowed
+// into an empty sample that would quietly skew the whole run.
+func column(ctx context.Context, pool *pgxpool.Pool, q, tid string, n int) ([]string, error) {
 	rows, err := pool.Query(ctx, q, tid, n)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	defer rows.Close()
 	var out []string
 	for rows.Next() {
 		var v string
-		if rows.Scan(&v) == nil {
-			out = append(out, v)
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
 		}
+		out = append(out, v)
 	}
-	return out
+	return out, rows.Err()
 }
 
 // giveKeys makes a secret store key for the first n stores (the biggest first) through the API.

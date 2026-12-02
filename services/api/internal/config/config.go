@@ -58,8 +58,36 @@ func (c ImagesConfig) Ready() bool {
 	return c.Endpoint != "" && c.AccessKey != "" && c.SecretKey != "" && c.Bucket != "" && c.PublicURL != ""
 }
 
-// Load reads configuration from environment variables and validates required values.
+// Load reads configuration from environment variables and validates required values. A value set
+// to something unreadable fails the start together with the required ones (audit A6: a typo used
+// to fall back to the default unnoticed).
 func Load() (Config, error) {
+	var bad []string
+	envInt := func(key string, fallback int) int {
+		v := strings.TrimSpace(os.Getenv(key))
+		if v == "" {
+			return fallback
+		}
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			bad = append(bad, key+" is not a whole number")
+			return fallback
+		}
+		return n
+	}
+	envDuration := func(key string, fallback time.Duration) time.Duration {
+		v := strings.TrimSpace(os.Getenv(key))
+		if v == "" {
+			return fallback
+		}
+		d, err := time.ParseDuration(v)
+		if err != nil {
+			bad = append(bad, key+" is not a duration such as 720h")
+			return fallback
+		}
+		return d
+	}
+
 	base := strings.ToLower(envOr("BASE_DOMAIN", "cocoorders.com"))
 	cfg := Config{
 		BaseDomain:    base,
@@ -90,21 +118,19 @@ func Load() (Config, error) {
 		},
 	}
 
-	errs := append([]string(nil), badEnv...)
-	badEnv = nil
 	if strings.TrimSpace(cfg.AppSecret) == "" {
-		errs = append(errs, "APP_SECRET is required")
+		bad = append(bad, "APP_SECRET is required")
 	} else if cfg.AppEnv != "development" && len(cfg.AppSecret) < 32 {
-		errs = append(errs, "APP_SECRET must be at least 32 characters outside development")
+		bad = append(bad, "APP_SECRET must be at least 32 characters outside development")
 	}
 	if strings.TrimSpace(cfg.DatabaseURL) == "" {
-		errs = append(errs, "DATABASE_URL is required")
+		bad = append(bad, "DATABASE_URL is required")
 	}
 	if strings.TrimSpace(cfg.RedisURL) == "" {
-		errs = append(errs, "REDIS_URL is required")
+		bad = append(bad, "REDIS_URL is required")
 	}
-	if len(errs) > 0 {
-		return Config{}, errors.New(strings.Join(errs, "; "))
+	if len(bad) > 0 {
+		return Config{}, errors.New(strings.Join(bad, "; "))
 	}
 	return cfg, nil
 }
@@ -114,36 +140,6 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
-}
-
-// badEnv lists variables set to a value that does not read (audit A6: a typo used to fall back to
-// the default unnoticed); Load refuses to start with them.
-var badEnv []string
-
-func envInt(key string, fallback int) int {
-	v := strings.TrimSpace(os.Getenv(key))
-	if v == "" {
-		return fallback
-	}
-	n, err := strconv.Atoi(v)
-	if err != nil {
-		badEnv = append(badEnv, key+" is not a whole number")
-		return fallback
-	}
-	return n
-}
-
-func envDuration(key string, fallback time.Duration) time.Duration {
-	v := strings.TrimSpace(os.Getenv(key))
-	if v == "" {
-		return fallback
-	}
-	d, err := time.ParseDuration(v)
-	if err != nil {
-		badEnv = append(badEnv, key+" is not a duration such as 720h")
-		return fallback
-	}
-	return d
 }
 
 // String redacts secrets for safe logging.

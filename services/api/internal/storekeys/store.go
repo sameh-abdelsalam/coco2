@@ -321,7 +321,8 @@ func origins(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]string, error) {
 	return out, rows.Err()
 }
 
-// Verify recognizes the store from a key. It returns ErrInvalidKey for a wrong or revoked key.
+// Verify recognizes the store from a key. It returns ErrInvalidKey for a wrong or revoked key,
+// and for the key of a store that is no longer active, like the slug and domain lookups (A38).
 func (s *Store) Verify(ctx context.Context, key string) (Caller, error) {
 	tid, kind, ok := tenantOf(key)
 	if !ok {
@@ -330,7 +331,8 @@ func (s *Store) Verify(ctx context.Context, key string) (Caller, error) {
 	c := Caller{TenantID: tid, Kind: kind}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var id uuid.UUID
-		err := tx.QueryRow(ctx, `SELECT id FROM store_keys WHERE tenant_id = $1 AND kind = $2 AND secret_hash = $3 AND revoked_at IS NULL`,
+		err := tx.QueryRow(ctx, `SELECT k.id FROM store_keys k JOIN tenants t ON t.id = k.tenant_id
+			WHERE k.tenant_id = $1 AND k.kind = $2 AND k.secret_hash = $3 AND k.revoked_at IS NULL AND t.status = 'active'`,
 			tid, kind, hash(key)).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrInvalidKey
