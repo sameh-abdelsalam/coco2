@@ -613,6 +613,19 @@ The history of finished work (the domain move, the reviews, imports, carriers, s
 `BACKEND_PROGRESS_LOG.md` on 2026-11-30. Work in progress: `D:/koko/NOW.md`. Paused plans:
 `plans/handoffs/` (each starts with what is left).
 
+Done 2026-12-02 and 2026-12-03 (coco2 #3 to #28, live `019c5c1`; the full list with PR numbers is the
+lane in `NOW.md` and the Progress log of `plans/handoffs/PLAN_production_quality.md`): the production
+quality pass over the API, store, dashboard, intro site and koko Pay; koko Pay tied to each store
+(setup on the server, transfers followed, phone health on the dashboard); Thmanyah Sans and the
+tatweel rule everywhere; smooth dashboard (no jumps, fades, instant navigation) and the form layout
+rule; the personal data settings tab; purpose-clear code emails; a password change signs out
+everywhere; security checks in CI; server hardening; backups on Cloudflare R2 with a proved
+restore; mail delivery fixed (reverse DNS).
+
+Left from the quality pass (plan units): an external uptime check (the owner creates the
+account), I01/I02 documents checked against the code, P01/P02 load test and server sizing, a release
+signing key for koko Pay.
+
 Left, in this order:
 
 0. The owner's list from 2026-12-01 (details in `NOW.md`; the review and the order page done 2026-12-02): finish the payments, shipping and
@@ -635,9 +648,9 @@ Left, in this order:
 Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details in
 `10_SERVER_ACCESS.md` "Domain move"):
 
-1. koko Pay: the code points at `https://dashboard.cocoorders.com/api/v1`, but no new build was
-   made (owner, 2026-11-30: the app will be changed first). Installed apps still call the old domain
-   and stop until the new build is installed. Keep the Android package id `online.kokoorders.koko_pay`.
+1. koko Pay: built on 2026-12-03 for `https://dashboard.cocoorders.com/api/v1` and installed on the
+   owner's phone (debug-signed). Other phones need the new build. Keep the Android package id
+   `online.kokoorders.koko_pay`.
 2. Merchant domain `masrypay.online`: its `www` record at Hostinger is a CNAME to `kokoorders.online`
    and is down; change it to `cocoorders.com` (the bare domain is an A record and works).
 3. Zoho Mail (the owner does it): domain added in Zoho (organization "Coco Orders"); still to do: the
@@ -648,8 +661,8 @@ Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details 
    `kokoorders.online` zone in Cloudflare and stop its registration, then on the server
    `certbot delete` for `kokoorders.online` and `dashboard.kokoorders.online` and remove
    `/etc/opendkim/keys/kokoorders.online`.
-5. Optional: reverse DNS (PTR) of the server to `mail.cocoorders.com` in the Contabo panel (better
-   mail delivery); add `cocoorders.com` to Google Search Console and submit the store sitemaps; the
+5. Done 2026-12-03: reverse DNS of the server is `mail.cocoorders.com` (mail reaches the inbox).
+   Optional: add `cocoorders.com` to Google Search Console and submit the store sitemaps; the
    koko-backup branding shows "verify branding" (sign-in still works, `drive.file` is not sensitive).
 6. `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` in `koko.env` were set by hand for the minutes before the
    deploy; they equal the `BASE_DOMAIN` defaults and can be removed.
