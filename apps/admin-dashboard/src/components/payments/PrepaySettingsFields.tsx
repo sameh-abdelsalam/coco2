@@ -1,4 +1,5 @@
 import React from 'react';
+import { Collapse } from '@/components/ui/collapse';
 import type { PrepaySettings } from '@/lib/integrations-store';
 import { Field, Chips, UnitInput } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
@@ -29,65 +30,62 @@ export const PrepaySettingsFields: React.FC<{
       ]}
     />
 
-    {p.mode !== 'full' && (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-        <Chips
-          label="كيف يُحسب العربون"
-          value={p.depositRule}
-          onChange={(id) => onChange({ depositRule: id as PrepaySettings['depositRule'] })}
-          options={[
-            { id: 'shipping', label: 'مصاريف الشحن' },
-            { id: 'fixed', label: 'مبلغ ثابت' },
-            { id: 'percent', label: 'نسبة من الطلب' },
-          ]}
-        />
-        {p.depositRule === 'fixed' && (
-          <Field error={errors.depositValue} label="مبلغ العربون" hint="يحوّله العميل مقدمًا على كل طلب.">
-            <UnitInput value={numStr(p.depositValue)} onChange={(v) => onChange({ depositValue: toNum(v) })} unit="ج.م" />
-          </Field>
-        )}
-        {p.depositRule === 'percent' && (
-          <Field error={errors.depositValue} label="نسبة العربون" hint="تُحسب من قيمة الطلب. مثال: 20% على طلب 500 ج.م عربون 100 ج.م.">
-            <UnitInput value={numStr(p.depositPercent)} onChange={(v) => onChange({ depositPercent: toNum(v) })} unit="%" />
-          </Field>
-        )}
-      </div>
-    )}
-
-    {p.mode === 'choice' && (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-        <Chips
-          label="الخيار الظاهر أولًا للعميل"
-          value={p.defaultChoice ?? 'full'}
-          onChange={(id) => onChange({ defaultChoice: id as PrepaySettings['defaultChoice'] })}
-          options={[
-            { id: 'full', label: 'الدفع الكامل' },
-            { id: 'deposit', label: 'العربون' },
-          ]}
-        />
-        <Field error={errors.depositMinOrder} label="أقل قيمة طلب يظهر عندها العربون (اختياري)" hint="اتركها فارغة ليظهر العربون لكل الطلبات.">
-          <UnitInput value={numStr(p.depositMinOrder)} onChange={(v) => onChange({ depositMinOrder: toNum(v) })} unit="ج.م" />
+    {/* Each question with the field it opens right under it (owner, 2026-12-03: a field must show
+        which question it belongs to); inputs keep a reading width, the rows span the card. */}
+    <Collapse open={p.mode !== 'full'} innerClassName="space-y-3">
+      <Chips
+        label="كيف يُحسب العربون"
+        value={p.depositRule}
+        onChange={(id) => onChange({ depositRule: id as PrepaySettings['depositRule'] })}
+        options={[
+          { id: 'shipping', label: 'مصاريف الشحن' },
+          { id: 'fixed', label: 'مبلغ ثابت' },
+          { id: 'percent', label: 'نسبة من الطلب' },
+        ]}
+      />
+      <Collapse open={p.depositRule === 'fixed'}>
+        <Field error={errors.depositValue} label="مبلغ العربون" hint="يحوّله العميل مقدمًا على كل طلب." className="max-w-sm">
+          <UnitInput value={numStr(p.depositValue)} onChange={(v) => onChange({ depositValue: toNum(v) })} unit="ج.م" />
         </Field>
-      </div>
-    )}
+      </Collapse>
+      <Collapse open={p.depositRule === 'percent'}>
+        <Field error={errors.depositValue} label="نسبة العربون" hint="تُحسب من قيمة الطلب. مثال: 20% على طلب 500 ج.م عربون 100 ج.م." className="max-w-sm">
+          <UnitInput value={numStr(p.depositPercent)} onChange={(v) => onChange({ depositPercent: toNum(v) })} unit="%" />
+        </Field>
+      </Collapse>
+    </Collapse>
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-      <Field error={errors.timeoutMinutes} label="مهلة التحويل" hint="بعدها يظهر الطلب كتحويل لم يصل. مثال: 10 دقائق.">
-        <UnitInput value={numStr(p.timeoutMinutes)} onChange={(v) => onChange({ timeoutMinutes: Number(v) || 0 })} unit="دقيقة" integer />
+    <Collapse open={p.mode === 'choice'} innerClassName="space-y-3">
+      <Chips
+        label="الخيار الظاهر أولًا للعميل"
+        value={p.defaultChoice ?? 'full'}
+        onChange={(id) => onChange({ defaultChoice: id as PrepaySettings['defaultChoice'] })}
+        options={[
+          { id: 'full', label: 'الدفع الكامل' },
+          { id: 'deposit', label: 'العربون' },
+        ]}
+      />
+      <Field error={errors.depositMinOrder} label="أقل قيمة طلب يظهر عندها العربون (اختياري)" hint="اتركها فارغة ليظهر العربون لكل الطلبات." className="max-w-sm">
+        <UnitInput value={numStr(p.depositMinOrder)} onChange={(v) => onChange({ depositMinOrder: toNum(v) })} unit="ج.م" />
       </Field>
+    </Collapse>
+
+    <Field error={errors.timeoutMinutes} label="مهلة التحويل" hint="بعدها يظهر الطلب كتحويل لم يصل. مثال: 10 دقائق." className="max-w-sm">
+      <UnitInput value={numStr(p.timeoutMinutes)} onChange={(v) => onChange({ timeoutMinutes: Number(v) || 0 })} unit="دقيقة" integer />
+    </Field>
+
+    <div className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3">
+      <Switch
+        checked={p.reminderAuto}
+        onChange={(v) => onChange({ reminderAuto: v })}
+        label="تذكير تلقائي بالتحويل"
+        description="رسالة واتساب واحدة تُذكّر العميل بإتمام التحويل إذا تأخر."
+      />
+      <Collapse open={p.reminderAuto} innerClassName="pt-3">
+        <Field error={errors.reminderMinutes} label="يُرسل التذكير بعد" hint="يجب أن يكون قبل انتهاء مهلة التحويل. مثال: 5 دقائق." className="max-w-sm">
+          <UnitInput value={numStr(p.reminderMinutes)} onChange={(v) => onChange({ reminderMinutes: Number(v) || 0 })} unit="دقيقة" integer />
+        </Field>
+      </Collapse>
     </div>
-
-    <Switch
-      checked={p.reminderAuto}
-      onChange={(v) => onChange({ reminderAuto: v })}
-      label="تذكير تلقائي بالتحويل"
-      description="رسالة واتساب واحدة تُذكّر العميل بإتمام التحويل إذا تأخر."
-      className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
-    />
-    {p.reminderAuto && (
-      <Field error={errors.reminderMinutes} label="يُرسل التذكير بعد" hint="يجب أن يكون قبل انتهاء مهلة التحويل. مثال: 5 دقائق." className="max-w-xs">
-        <UnitInput value={numStr(p.reminderMinutes)} onChange={(v) => onChange({ reminderMinutes: Number(v) || 0 })} unit="دقيقة" integer />
-      </Field>
-    )}
   </div>
 );

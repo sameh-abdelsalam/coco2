@@ -124,7 +124,7 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
       </header>
 
       {/* On and off switches, the amount under them (owner, 2026-12-01). Off saves nothing. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+      <div>
         <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
           <Switch
             checked={value.freeShippingFrom !== undefined}
