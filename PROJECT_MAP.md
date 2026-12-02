@@ -14,7 +14,7 @@ migration range), the same pull request updates this file. Live work and the nex
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
 | `apps/storefront` | React, Vite | One store build for every merchant at `cocoorders.com/store/<slug>/` (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
 | `apps/landing-site` | React, Vite | Intro site at `cocoorders.com` (`/privacy`, `/terms`, `/refund`) | with the store |
-| `apps/koko-pay` | Flutter | Android app that reads wallet SMS and confirms transfers | built by hand |
+| `apps/koko-pay` | Flutter | Android app that reads wallet SMS and confirms transfers; saves its setup on the server, follows each transfer until matched, reports its health | built by hand (`flutter build apk --release`, install with adb) |
 | `apps/koko-js` | plain JS | `koko.js`: connects any website to a koko store with one line | with the store |
 | `deploy/` | bash, systemd, nginx | Server setup, one deploy script per part, `ops/` backup, Friday restore test, 5-minute monitor | |
 | `tools/` | bash, python | `testdb.sh` (local PostgreSQL 5433 and Redis 6380), `dev-api.sh`, `test-quiet.sh`, `loadtest/`, `graphify.py` | |
@@ -72,7 +72,7 @@ Done's events all the time.
 | `db` | 346 | Pool, per-store transactions (`WithTenantTx` sets the RLS tenant), migrations applied under an advisory lock (`MigrateUp`/`MigrateDown`); tests force row security on every tenant table |
 | `team` | 318 | Team members and permissions (owner only): list, create, update (the owner's row keeps its rights), password, remove (row kept for logs, email freed), performance per member from `team_activity` (Cairo days) |
 | `seo` | 301 | robots.txt and sitemap.xml per store |
-| `paydevices` | 264 | koko Pay phone keys |
+| `paydevices` | 520 | koko Pay phone keys; each phone's setup (SIMs, senders, templates), health report and receipt status (`me.go`, `/admin/pay-devices/me/*`) |
 | `events` | 260 | Live stream: `Notify` inside the transaction (delivered on commit), every server LISTENs, `Hub.ServeSSE` fans out per store with a 25 s heartbeat |
 | `settings` | 220 | Store settings as the dashboard's JSON sections, one row per store (`store_settings`); read for every member, saved by the owner, sections sent replace, missing ones stay; ad-platform keys (`secrets.go`) are masked on read and merged on save, never returned |
 | `config` | 209 | Environment variables (names only in the repo); every public address derives from `BASE_DOMAIN`; an unreadable value refuses the start |
