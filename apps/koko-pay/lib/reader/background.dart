@@ -106,6 +106,9 @@ class Reader {
       if (known.add(r.key)) log.receipts.add(r);
     }
     log.unread = still;
+    // Saved before sending: the queue was already emptied, so a pass cut short while sending (no
+    // network for long, the phone closing the service) must not lose what it read.
+    await log.save();
 
     await _send(log);
     await log.save();
