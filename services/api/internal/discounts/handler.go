@@ -81,15 +81,14 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := chi.URLParam(r, "id")
-	used := 0
-	if list, err := h.store.List(r.Context(), auth.TenantID(r)); err == nil {
-		for _, d := range list {
-			if d.ID == id {
-				used = d.Used
-			}
-		}
+	// The saved usage count decides whether a smaller maximum is allowed; a failed read refuses the
+	// change instead of validating against nothing.
+	current, err := h.store.Get(r.Context(), auth.TenantID(r), id)
+	if err != nil {
+		writeStoreError(w, err)
+		return
 	}
-	if invalid(w, Validate(req, used)) {
+	if invalid(w, Validate(req, current.Used)) {
 		return
 	}
 	d, err := h.store.Update(r.Context(), auth.TenantID(r), id, req)

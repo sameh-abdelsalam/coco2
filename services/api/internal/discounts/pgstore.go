@@ -65,6 +65,17 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID) ([]Discount, error) {
 	return out, err
 }
 
+// Get reads one discount by its id.
+func (s *PGStore) Get(ctx context.Context, tid uuid.UUID, id string) (Discount, error) {
+	var d Discount
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var err error
+		d, err = scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM discounts WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id))
+		return err
+	})
+	return d, mapErr(err)
+}
+
 func (s *PGStore) Create(ctx context.Context, tid uuid.UUID, d Discount) (Discount, error) {
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
@@ -112,22 +123,20 @@ func (s *PGStore) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	}))
 }
 
-func (s *PGStore) FindByCode(ctx context.Context, tid uuid.UUID, code string) (Discount, bool) {
+func (s *PGStore) FindByCode(ctx context.Context, tid uuid.UUID, code string) (Discount, bool, error) {
 	var d Discount
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
 		d, err = scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM discounts WHERE tenant_id = $1 AND code = $2`, tid, NormalizeCode(code)))
 		return err
 	})
-	return d, err == nil
-}
-
-// IncrementUse counts one order that used the code; it is a single UPDATE so parallel orders never lose a count.
-func (s *PGStore) IncrementUse(ctx context.Context, tid uuid.UUID, code string) error {
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE discounts SET used = used + 1 WHERE tenant_id = $1 AND code = $2`, tid, NormalizeCode(code))
-		return err
-	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Discount{}, false, nil // no such code: the customer is told, nothing failed
+	}
+	if err != nil {
+		return Discount{}, false, err
+	}
+	return d, true, nil
 }
 
 func mapErr(err error) error {

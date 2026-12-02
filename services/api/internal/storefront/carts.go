@@ -189,7 +189,11 @@ func (s *Service) priceCart(ctx context.Context, tid uuid.UUID, c cartRow) (Cart
 	in := PriceInput{Lines: lines, Carrier: carrier, Payment: payment, Plan: c.Plan, Governorate: c.Governorate, Area: c.Area,
 		COD: paymentApp(apps, CODMethod), Today: s.today()}
 	if code := discounts.NormalizeCode(c.Coupon); code != "" {
-		if d, ok := s.discounts.FindByCode(ctx, tid, code); ok {
+		d, ok, err := s.discounts.FindByCode(ctx, tid, code)
+		if err != nil {
+			return Cart{}, nil, nil, nil, err
+		}
+		if ok {
 			in.Discount = &d
 		} else {
 			problems["coupon"] = "كود الخصم غير صحيح."
