@@ -171,7 +171,7 @@ read each file once, deeply, and keep what was learned:
 - [x] F04 `components/returns`, `components/damaged`, `components/shipping` (~3.7k)
 - [x] F05 `components/customers`, `components/abandoned-carts`, `components/discounts`, `components/marketing` (~2.4k)
 - [x] F06 `components/dashboard`, `components/payments`, `components/team`, `components/auth`, dashboard config files (~2.4k)
-- [ ] F07 Dashboard speed: lazy routes, bundle size report, re-renders on the heaviest pages
+- [x] F07 Dashboard speed: lazy routes, bundle size report, re-renders on the heaviest pages
 
 ### Batch 07: Store (branch quality/07-store)
 - [x] G01 `apps/storefront/src/components` (~4.7k; cart, product, order in batch 04; the files directly in components/ in batch 05)
@@ -462,3 +462,4 @@ read each file once, deeply, and keep what was learned:
 - 2026-12-03: E00 done (manager): Prettier 3 pinned in the dashboard, store and intro site (lockfiles only add prettier), shared root .prettierrc.json (printWidth 180, single quotes, semicolons) and .prettierignore, format/format:check scripts, one mechanical formatting commit (310 files, all three builds pass), CI runs format:check in each job. koko-pay and koko-js have no package, left out.
 - 2026-12-03: H02 done (manager): all 28 files of apps/landing-site read. Fixed: the companies plan button said talk to sales but opened sign-up (now WhatsApp); a section link (/#faq) stopped under the fixed header (scroll-margin); footer section links reloaded the whole page from a policy page (router links now). Left for the owner (copy): Contact says support 24/7 next to working hours Saturday to Thursday 9 to 6.
 - 2026-12-03: S01+S02 (manager): npm audit fix (no major bumps, lockfiles only) in the store and intro site, 0 vulnerabilities left in all three apps; CI runs govulncheck for both Go modules and npm audit --omit=dev --audit-level=high per frontend; checkout v5, setup-node v5, setup-go v6 (Node 24). deploy.yml action versions left as they are.
+- 2026-12-03: F07 (manager): every page of the dashboard is its own chunk (React.lazy in PageContent, Suspense with a steady-height spinner) and all pages preload in the background after the first one (preloadPages from App). First file 1,512 KB -> 546 KB (gzip 426 -> 170 KB). Re-render tuning left: no page measured slow.
