@@ -29,19 +29,22 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', mon
  * for which order and by whom, newest first (GET /admin/stock/movements).
  */
 export function StockMovementsStep({ productId }: { productId: string }) {
-  const [list, setList] = useState<Movement[] | null>(null);
+  // 'failed': a load error is said as one, never shown as an empty log.
+  const [list, setList] = useState<Movement[] | 'failed' | null>(null);
   useEffect(() => {
     let alive = true;
     api<{ data: Movement[] }>('GET', `/admin/stock/movements?product=${encodeURIComponent(productId)}`)
-      .then((res) => alive && setList(res.data))
-      .catch(() => alive && setList([]));
+      .then((res) => alive && setList(res.data ?? []))
+      .catch(() => alive && setList('failed'));
     return () => {
       alive = false;
     };
   }, [productId]);
   return (
     <Step title="حركة المخزون" hint="كل قطعة خرجت أو عادت، وسببها، والطلب الذي أخذها.">
-      {list === null ? null : list.length === 0 ? (
+      {list === null ? null : list === 'failed' ? (
+        <p className="text-xs text-rose-700 text-center py-4">تعذّر تحميل حركة المخزون. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
+      ) : list.length === 0 ? (
         <p className="text-xs text-[#737373] text-center py-4">لا توجد حركات بعد. تظهر هنا أول حركة عند أول طلب أو تعديل للمخزون.</p>
       ) : (
         <DetailsTable

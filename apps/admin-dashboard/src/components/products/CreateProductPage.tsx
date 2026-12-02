@@ -21,8 +21,13 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
   const [errors, setErrors] = useState<FieldErrors>({});
   const { dims, setDims, published } = form;
 
+  // A second press while the first save runs would create the product twice.
+  const [saving, setSaving] = useState(false);
+
   const handleSave = async () => {
-    const { errors: list, failed } = await form.save();
+    if (saving) return;
+    setSaving(true);
+    const { errors: list, failed } = await form.save().finally(() => setSaving(false));
     setErrors(list);
     if (failed) return void notify.error('تعذّر حفظ المنتج', { description: failed });
     if (Object.keys(list).length) {
@@ -109,6 +114,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
       <FormActions
         saveLabel={editId ? 'حفظ التعديلات' : published ? 'حفظ ونشر المنتج' : 'حفظ كمسودة'}
         onSave={handleSave}
+        saving={saving}
         onCancel={() => navigate('/products')}
       />
     </div>
