@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestSignAndCheckURL(t *testing.T) {
@@ -25,5 +26,25 @@ func TestSignAndCheckURL(t *testing.T) {
 	}
 	if Backoff(1) != time.Minute || Backoff(9) != 6*time.Hour {
 		t.Fatal("backoff")
+	}
+}
+
+// An error message longer than the column's cut must be shortened on a rune boundary: a cut
+// through the middle of a rune would make Postgres refuse the recording UPDATE, so the delivery
+// would never record and the worker would re-send it for ever.
+func TestTruncateUTF8(t *testing.T) {
+	if got := truncateUTF8("قصير", 300); got != "قصير" {
+		t.Fatalf("a short string changed: %q", got)
+	}
+	// Byte 300 would land inside the last rune ("م" is two bytes): the cut backs up to it.
+	long := "x" + strings.Repeat("م", 150)
+	got := truncateUTF8(long, 300)
+	if len(got) != 299 || !utf8.ValidString(got) {
+		t.Fatalf("cut to %d bytes, valid UTF-8: %t", len(got), utf8.ValidString(got))
+	}
+	// A boundary that already lands between runes is kept as is.
+	long = strings.Repeat("م", 151)
+	if got := truncateUTF8(long, 300); len(got) != 300 || !utf8.ValidString(got) {
+		t.Fatalf("cut to %d bytes, valid UTF-8: %t", len(got), utf8.ValidString(got))
 	}
 }

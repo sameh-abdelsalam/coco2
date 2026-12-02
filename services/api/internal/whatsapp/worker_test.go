@@ -116,3 +116,56 @@ func TestDeliverAndResult(t *testing.T) {
 		t.Fatalf("failed tab: %+v", failed)
 	}
 }
+
+// cancelSender simulates the shutdown landing inside the batch: the store's first send cancels
+// the worker's context and fails, like an HTTP call does when the process is stopping.
+type cancelSender struct {
+	tenant string
+	cancel context.CancelFunc
+}
+
+func (f *cancelSender) SendMessage(ctx context.Context, tenant, _, _, _ string, _ json.RawMessage) error {
+	if tenant == f.tenant {
+		f.cancel()
+	}
+	return ctx.Err()
+}
+
+// A send that fails on the canceled context must still put the claimed messages back in the
+// queue: a requeue lost to the same cancellation would leave them handed for ever, and the
+// handed timeout would later mark them failed with their orders.
+func TestDeliverRequeuesWhenTheSendFails(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "wa-"+suffix, "المالك", "wa-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO whatsapp_links (tenant_id, state) VALUES ($1, 'connected')`, tid); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text) VALUES ($1, 'cart_recovery', '201012345678', 'مرحبًا')`, tid)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	w := NewWorker(pool, nil, &cancelSender{tenant: tid.String(), cancel: cancel}, orders.NewStore(pool), slog.Default())
+	if err := w.Deliver(runCtx); err != nil {
+		t.Fatalf("the batch returned to the queue, so delivery reports nothing: %v", err)
+	}
+	var status string
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT status FROM whatsapp_outbox WHERE tenant_id = $1`, tid).Scan(&status)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if status != "queued" {
+		t.Fatalf("a canceled send left the message %q instead of queued", status)
+	}
+}

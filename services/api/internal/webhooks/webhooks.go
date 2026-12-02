@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -135,3 +136,17 @@ func Backoff(attempts int) time.Duration {
 
 // MaxAttempts is how many times a delivery is tried before it is marked failed.
 const MaxAttempts = 6
+
+// truncateUTF8 shortens s to at most max bytes without splitting a rune: Postgres refuses text
+// that is not valid UTF-8, so a byte-only cut (an error message holding a long non-ASCII URL)
+// would make the recording UPDATE fail, and with it the delivery would never record, be claimed
+// again and re-sent for ever.
+func truncateUTF8(s string, max int) string {
+	if len(s) <= max {
+		return s
+	}
+	for max > 0 && !utf8.RuneStart(s[max]) {
+		max--
+	}
+	return s[:max]
+}

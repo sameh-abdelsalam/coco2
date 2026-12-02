@@ -185,8 +185,10 @@ func (h *Handler) deliveries(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
 	out := []Delivery{}
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		// One order event queues a row per endpoint in one transaction, all with the same
+		// created_at: the id breaks the tie so the log window never flickers between loads.
 		rows, err := tx.Query(r.Context(), `SELECT id::text, endpoint_id::text, event, status, attempts, response_code, error, created_at, sent_at, next_at
-			FROM webhook_deliveries WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`, tid)
+			FROM webhook_deliveries WHERE tenant_id = $1 ORDER BY created_at DESC, id DESC LIMIT 100`, tid)
 		if err != nil {
 			return err
 		}
