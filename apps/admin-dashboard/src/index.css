@@ -3,41 +3,12 @@
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
 @source inline("text-[#555555] text-amber-500 text-sky-600 text-[#0F9D58] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
 
-/* The one font of koko (owner, 2026-12-02): Thmanyah Serif Text for everything, Arabic, English and
-   digits (each file covers all of them). Four weights and no others, so the browser never fakes one:
+/* The one font of koko (owner, 2026-12-03): Thmanyah Sans for everything, Arabic, English and digits,
+   loaded by its package (@dawod/thmanyah-font-web/sans.css in main.tsx). Weights by importance:
    Light 300 muted text, Regular 400 text, Medium 500 buttons, labels, table heads and sub-headings,
-   Black 900 the page title (h1) only. Every other Tailwind weight maps to one of these four below. */
-@font-face {
-  font-family: 'Thmanyah Serif Text';
-  src: url('/fonts/thmanyah-serif-text-Light.woff2') format('woff2');
-  font-weight: 300;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Thmanyah Serif Text';
-  src: url('/fonts/thmanyah-serif-text-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Thmanyah Serif Text';
-  src: url('/fonts/thmanyah-serif-text-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Thmanyah Serif Text';
-  src: url('/fonts/thmanyah-serif-text-Black.woff2') format('woff2');
-  font-weight: 900;
-  font-style: normal;
-  font-display: block;
-}
-
+   Bold 700 section titles (h2) and bold classes, Black 900 the page title (h1). */
 :root {
-  --app-font: 'Thmanyah Serif Text', serif;
+  --app-font: 'Thmanyah Sans', sans-serif;
 }
 
 *,
@@ -55,7 +26,9 @@
   h1 {
     font-weight: 900;
   }
-  h2,
+  h2 {
+    font-weight: 700;
+  }
   h3,
   h4,
   h5,
@@ -75,7 +48,7 @@
     font-weight: 400;
   }
 }
-/* Tailwind weights outside the four map to them; the Black weight is the h1 only. */
+/* Tailwind weights map to the five weights the font has. */
 .font-thin,
 .font-extralight,
 .font-light,
@@ -85,12 +58,16 @@
 .font-normal {
   font-weight: 400;
 }
-.font-medium,
+.font-medium {
+  font-weight: 500;
+}
 .font-semibold,
-.font-bold,
+.font-bold {
+  font-weight: 700;
+}
 .font-extrabold,
 .font-black {
-  font-weight: 500;
+  font-weight: 900;
 }
 
 /* -------------------------------------------------------------------------
