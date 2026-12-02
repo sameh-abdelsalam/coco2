@@ -33,13 +33,18 @@ const AUDIENCES = [
  * the customers themselves are read from the server only when a file is downloaded.
  */
 export function AudiencesCard() {
-  const [counts, setCounts] = useState<Record<string, number> | undefined>(undefined);
+  // undefined while loading, null when the counters failed: the download still works, without a count.
+  const [counts, setCounts] = useState<Record<string, number> | null | undefined>(undefined);
   const [busy, setBusy] = useState('');
   useEffect(() => {
     let alive = true;
     fetchCustomersPage('limit=1')
       .then((res) => alive && setCounts(res.tabCounts))
-      .catch(() => alive && setCounts({}));
+      .catch((e) => {
+        if (!alive) return;
+        setCounts(null);
+        notify.error('تعذّر تحميل عدد العملاء', { description: errorMessage(e) });
+      });
     return () => {
       alive = false;
     };
@@ -61,7 +66,7 @@ export function AudiencesCard() {
     <SettingsCard title="جماهير جاهزة للإعلانات" hint="نزّل القائمة وارفعها في ميتا كجمهور مخصص (Custom Audience). أقوى استخدام: استبعاد من يرفضون، وجمهور مشابه لمن يستلمون.">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         {AUDIENCES.map((a) => {
-          const count = counts === undefined ? undefined : a.tabs.reduce((s, tab) => s + (counts[tab] ?? 0), 0);
+          const count = counts == null ? counts : a.tabs.reduce((s, tab) => s + (counts[tab] ?? 0), 0);
           return (
             <div key={a.name} className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
               <span className="block text-sm font-bold text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">{a.name}</span>
@@ -69,11 +74,11 @@ export function AudiencesCard() {
               <button
                 type="button"
                 onClick={() => void download(a)}
-                disabled={!count || busy !== ''}
+                disabled={count === undefined || count === 0 || busy !== ''}
                 className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#0F9D58] text-[#0B5E3B] bg-white hover:bg-[#EAF7F0] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {busy === a.file || count === undefined ? <DotsSpinner /> : <Download className="w-3.5 h-3.5" />}
-                {count === undefined ? 'تنزيل' : `تنزيل (${count} عميل)`}
+                {count == null ? 'تنزيل' : `تنزيل (${count} عميل)`}
               </button>
             </div>
           );

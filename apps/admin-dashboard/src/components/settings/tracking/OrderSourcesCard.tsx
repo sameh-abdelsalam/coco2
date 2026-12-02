@@ -15,6 +15,8 @@ export function OrderSourcesCard() {
         <div className="flex justify-center py-3">
           <DotsSpinner />
         </div>
+      ) : rows === null ? (
+        <p className="text-xs text-rose-700 text-center py-2">تعذّر تحميل مصادر الطلبات.</p>
       ) : rows.length === 0 ? (
         <p className="text-xs text-[#737373] text-center py-2">لا توجد طلبات بعد.</p>
       ) : (

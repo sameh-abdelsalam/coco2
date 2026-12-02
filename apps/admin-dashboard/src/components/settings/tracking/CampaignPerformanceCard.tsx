@@ -1,9 +1,12 @@
-import { isoDay } from '@/lib/order-dates';
-import { useCallback, useEffect, useState } from 'react';
+import { isoDay, todayISO } from '@/lib/order-dates';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Field, UnitInput, chipCls, inputCls } from '@/components/common/form';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { loadPerformance, saveSpend, type CampaignRow } from '@/lib/api/ads-api';
+import { errorMessage } from '@/lib/api/client';
 import { formatMoney } from '@/lib/money';
+import { notify } from '@/lib/notify';
 import { SettingsCard } from '../SettingsCard';
 import { PLATFORMS, type TrackingCardProps } from './tracking-config';
 
@@ -24,22 +27,45 @@ const platformIcon = (id: string) => PLATFORMS.find((p) => p.key === id)?.icon;
  */
 export function CampaignPerformanceCard(_: TrackingCardProps) {
   const [days, setDays] = useState(30);
-  const [rows, setRows] = useState<CampaignRow[]>([]);
+  // undefined while loading, null when the read failed (never shown as a period without orders).
+  const [rows, setRows] = useState<CampaignRow[] | null | undefined>(undefined);
   const [spend, setSpend] = useState({ platform: 'meta', campaign: '', amount: '' });
+  const [saving, setSaving] = useState(false);
+  // Only the latest request may answer: a slower answer for an older range is dropped.
+  const ticket = useRef(0);
 
   const reload = useCallback(() => {
+    const mine = ++ticket.current;
     const to = new Date();
     const from = new Date(Date.now() - (days - 1) * 86400000);
-    loadPerformance(day(from), day(to)).then(setRows, () => setRows([]));
+    loadPerformance(day(from), day(to)).then(
+      (list) => mine === ticket.current && setRows(list),
+      (e) => {
+        if (mine !== ticket.current) return;
+        setRows(null);
+        notify.error('تعذّر تحميل أداء الحملات', { description: errorMessage(e) });
+      },
+    );
   }, [days]);
-  useEffect(reload, [reload]);
+  useEffect(() => {
+    reload();
+    return () => {
+      ticket.current++;
+    };
+  }, [reload]);
 
   const addSpend = async () => {
+    // "0" is a real amount: it removes the saved spend; only an empty field is ignored.
+    if (saving || spend.amount === '' || spend.amount === '.') return;
     const amount = Number(spend.amount);
-    if (!amount) return;
-    if (await saveSpend(new Date().toISOString().slice(0, 7), spend.platform, spend.campaign.trim(), amount)) {
-      setSpend((s) => ({ ...s, campaign: '', amount: '' }));
-      reload();
+    setSaving(true);
+    try {
+      if (await saveSpend(todayISO().slice(0, 7), spend.platform, spend.campaign.trim(), amount)) {
+        setSpend((s) => ({ ...s, campaign: '', amount: '' }));
+        reload();
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -65,14 +91,30 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#C8C8C8]">
-            {rows.length === 0 && (
+            {rows === undefined && (
+              <tr>
+                <td colSpan={head.length} className="py-6">
+                  <span className="flex justify-center">
+                    <DotsSpinner />
+                  </span>
+                </td>
+              </tr>
+            )}
+            {rows === null && (
+              <tr>
+                <td colSpan={head.length} className="py-6 text-rose-700">
+                  تعذّر تحميل أداء الحملات.
+                </td>
+              </tr>
+            )}
+            {rows?.length === 0 && (
               <tr>
                 <td colSpan={head.length} className="py-6 text-[#737373]">
                   لا توجد طلبات في هذه الفترة.
                 </td>
               </tr>
             )}
-            {rows.map((r) => (
+            {rows?.map((r) => (
               <tr key={`${r.platform}|${r.campaign}`}>
                 <td className="py-2 px-1">
                   <span className="inline-flex items-center gap-1 font-bold text-[#333333]">
@@ -113,7 +155,7 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
             <Field label="المبلغ">
               <UnitInput value={spend.amount} onChange={(v) => setSpend((s) => ({ ...s, amount: v }))} unit="ج.م" />
             </Field>
-            <button type="button" onClick={addSpend} className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer">
+            <button type="button" onClick={addSpend} disabled={saving} className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer">
               <Plus className="w-4 h-4" />
               حفظ الإنفاق
             </button>
