@@ -67,7 +67,7 @@ func (h *Handler) Remit(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "مرجع التوريد أطول من المسموح.", nil)
 		return
 	}
-	err := h.store.Remit(r.Context(), tenantFrom(r), req.CollectionIDs, req.ArrivedAmount, req.Fees, strings.TrimSpace(req.Reference), actorFrom(r))
+	err := h.store.Remit(r.Context(), auth.TenantID(r), req.CollectionIDs, req.ArrivedAmount, req.Fees, strings.TrimSpace(req.Reference), actorFrom(r))
 	var re *RemitError
 	if errors.As(err, &re) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", re.Message, nil)
@@ -92,7 +92,7 @@ func (h *Handler) ResolveShort(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "اختر طريقة تسوية العجز.", nil)
 		return
 	}
-	err := h.store.ResolveShort(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Mode, actorFrom(r))
+	err := h.store.ResolveShort(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req.Mode, actorFrom(r))
 	if errors.Is(err, ErrNotFound) {
 		httpx.Error(w, http.StatusNotFound, "not_found", err.Error(), nil)
 		return
