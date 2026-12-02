@@ -92,7 +92,9 @@ func TestDeviceSetupHealthReceipts(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range list {
-		if d.ID == first.ID && (d.HealthAt == nil || d.SetupAt == nil || !strings.Contains(string(d.Health), `"waiting":2`)) {
+		var h Health
+		_ = json.Unmarshal(d.Health, &h)
+		if d.ID == first.ID && (d.HealthAt == nil || d.SetupAt == nil || h.Waiting != 2 || !h.Permissions["sms"]) {
 			t.Fatalf("list health: %+v", d)
 		}
 	}
