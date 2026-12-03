@@ -16,7 +16,10 @@ test('a wrong code is refused and no store is opened', async ({ page }) => {
   await page.locator('input[autocomplete="new-password"]').fill('Strong-pass-123');
   await page.getByRole('button', { name: ar('إرسال كود التأكيد') }).click();
   await page.locator('input[autocomplete="one-time-code"]').fill('000000');
+  // Wait for the server's answer itself: it must refuse, before the screen is checked.
+  const answer = page.waitForResponse((r) => r.url().includes('/auth/signup/verify'));
   await page.getByRole('button', { name: ar('تأكيد وإنشاء المتجر') }).click();
+  expect((await answer).status()).toBeGreaterThanOrEqual(400);
   await expect(page.locator('input[autocomplete="one-time-code"]')).toBeVisible();
   await expect(page.getByRole('link', { name: ar('الطلبات') })).toHaveCount(0);
 });
