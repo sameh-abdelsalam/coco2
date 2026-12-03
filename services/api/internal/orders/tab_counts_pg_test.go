@@ -52,12 +52,12 @@ func TestKeptTabCountsMatchRealCounts(t *testing.T) {
 		if _, err := tx.Exec(ctx, compactTabCounts, tid, 0); err != nil {
 			return err
 		}
-		var rows int
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM order_tab_counts WHERE tenant_id = $1`, tid).Scan(&rows); err != nil {
+		var rows, keys int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(DISTINCT (status_view, waits_for_transfer, needs_action)) FROM order_tab_counts WHERE tenant_id = $1`, tid).Scan(&rows, &keys); err != nil {
 			return err
 		}
-		if rows > 20 {
-			t.Errorf("after folding: %d rows, want one per counter", rows)
+		if rows != keys {
+			t.Errorf("after folding: %d rows for %d counters, want one each", rows, keys)
 		}
 		if err := check("folded"); err != nil {
 			return err
