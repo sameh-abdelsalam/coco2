@@ -34,3 +34,7 @@ __pycache__/
 
 # The owner's videos stay on this machine only (owner, 2026-11-30)
 /فيديوهات/
+
+# End-to-end run output
+e2e/report/
+e2e/test-results/
