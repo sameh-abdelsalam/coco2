@@ -3,19 +3,28 @@
 -- Run as a superuser after the API has applied the migrations:
 --   psql -v stores=1000 -v big=5 -v big_orders=200000 -v small_orders=1000 -f seed.sql
 -- Big stores get big_orders orders, the rest small_orders. Customers are a fifth of the orders,
--- products 2,000 for a big store and 50 for a small one, two variants each.
+-- products big_products for a big store (default 2,000) and small_products for a small one (default
+-- 50), two variants each.
 \set ON_ERROR_STOP on
 \timing on
 
 -- Triggers (record numbers, foreign keys) are off while seeding; numbers are written here and
 -- the counters set at the end, so later inserts by the API continue after them.
 SET session_replication_role = replica;
+\if :{?big_products}
+\else
+\set big_products 2000
+\endif
+\if :{?small_products}
+\else
+\set small_products 50
+\endif
 
 CREATE TEMP TABLE seed_t AS
 SELECT gen_random_uuid() AS tid, n,
        CASE WHEN n <= :big THEN :big_orders ELSE :small_orders END AS ord,
        CASE WHEN n <= :big THEN :big_orders / 5 ELSE :small_orders / 5 END AS cust,
-       CASE WHEN n <= :big THEN 2000 ELSE 50 END AS prod
+       CASE WHEN n <= :big THEN :big_products ELSE :small_products END AS prod
 FROM generate_series(1, :stores) n;
 
 INSERT INTO tenants (id, slug, name, created_at)
