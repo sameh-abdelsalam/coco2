@@ -91,7 +91,12 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, er
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		where, args := p.whereClause()
 		args[0] = tid
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM orders o WHERE `+where, args...).Scan(&page.Total); err != nil {
+		if err := readTabCounts(ctx, tx, tid, page.TabCounts); err != nil {
+			return err
+		}
+		if p.onlyTab() {
+			page.Total = page.TabCounts[p.Tab]
+		} else if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM orders o WHERE `+where, args...).Scan(&page.Total); err != nil {
 			return err
 		}
 		args = append(args, p.Limit, (p.Page-1)*p.Limit)
@@ -135,22 +140,27 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, er
 			}
 			page.Orders = append(page.Orders, v)
 		}
-		counts, err := tx.Query(ctx, tabCountsQuery, tid)
-		if err != nil {
-			return err
-		}
-		defer counts.Close()
-		for counts.Next() {
-			var tab string
-			var n int
-			if err := counts.Scan(&tab, &n); err != nil {
-				return err
-			}
-			page.TabCounts[tab] = n
-		}
-		return counts.Err()
+		return nil
 	})
 	return page, err
+}
+
+// readTabCounts fills the tab counters (kept numbers, never counted).
+func readTabCounts(ctx context.Context, tx pgx.Tx, tid uuid.UUID, out TabCounts) error {
+	counts, err := tx.Query(ctx, tabCountsQuery, tid)
+	if err != nil {
+		return err
+	}
+	defer counts.Close()
+	for counts.Next() {
+		var tab string
+		var n int
+		if err := counts.Scan(&tab, &n); err != nil {
+			return err
+		}
+		out[tab] = n
+	}
+	return counts.Err()
 }
 
 // Get returns one order with everything the dashboard shows for it.

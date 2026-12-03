@@ -107,6 +107,35 @@ func (s *Service) catalogFresh(ctx context.Context, tid uuid.UUID) ([]catalog.Pr
 	return products, categories, err
 }
 
+// cartCatalog reads, fresh, only the products a cart holds (load test 2026-12-03: reading the whole
+// catalog for every cart call took seconds on a store of 20,000 products). A line that names a
+// product by its number, not its id, falls back to the whole catalog.
+func (s *Service) cartCatalog(ctx context.Context, tid uuid.UUID, items []CartItem) ([]catalog.Product, []catalog.Category, error) {
+	seen := map[string]bool{}
+	for _, it := range items {
+		if _, err := uuid.Parse(it.ProductID); err != nil {
+			return s.catalogFresh(ctx, tid)
+		}
+		seen[it.ProductID] = true
+	}
+	categories, err := s.catalog.ListCategories(ctx, tid)
+	if err != nil {
+		return nil, nil, err
+	}
+	products := make([]catalog.Product, 0, len(seen))
+	for id := range seen {
+		p, err := s.catalog.GetProduct(ctx, tid, id)
+		if errors.Is(err, catalog.ErrNotFound) {
+			continue // resolve reports it as no longer available
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		products = append(products, p)
+	}
+	return products, categories, nil
+}
+
 // Products returns one page of published products.
 func (s *Service) Products(ctx context.Context, tid uuid.UUID, q ProductQuery) (ProductPage, error) {
 	products, categories, err := s.catalogData(ctx, tid)

@@ -170,7 +170,7 @@ func resolve(items []CartItem, products []catalog.Product, categories []catalog.
 
 // priceCart turns a stored cart into what the store shows: lines, totals and problems.
 func (s *Service) priceCart(ctx context.Context, tid uuid.UUID, c cartRow) (Cart, []Line, *integrations.Integration, *integrations.Integration, error) {
-	products, categories, err := s.catalogFresh(ctx, tid) // prices and stock must be current
+	products, categories, err := s.cartCatalog(ctx, tid, c.Items) // prices and stock must be current
 	if err != nil {
 		return Cart{}, nil, nil, nil, err
 	}

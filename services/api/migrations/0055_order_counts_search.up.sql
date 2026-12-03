@@ -1,12 +1,9 @@
 -- Order list under load (load test 2026-12-03, quality P01).
--- 1. The status tab counters read the store's orders once, from this index alone (no table reads),
---    instead of four passes over the whole store on every list call.
--- 2. Search compares (fields kept apart by a line break, so a search never matches across two) one stored lower-case text instead of five lower() calls per order. Row-level
---    security never lets LIKE use a trigram index (LIKE is not leakproof), so the four trigram
---    indexes only slowed every order write and are dropped.
-
-CREATE INDEX IF NOT EXISTS idx_orders_tab_counts
-    ON orders(tenant_id, status_view, waits_for_transfer) INCLUDE (needs_action_reason);
+-- 1. The status tab counters: see 5 below.
+-- 2. Search compares one stored lower-case text instead of five lower() calls per order (fields
+--    kept apart by a line break, so a search never matches across two). Row-level security never
+--    lets LIKE use a trigram index (LIKE is not leakproof), so the four trigram indexes only
+--    slowed every order write and are dropped.
 
 ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS search_text TEXT
@@ -26,3 +23,58 @@ CREATE INDEX IF NOT EXISTS idx_items_tenant_order
 -- 4. The collections summary sums by status and holder from this index alone.
 CREATE INDEX IF NOT EXISTS idx_collections_summary
     ON collections(tenant_id, status, holder_type) INCLUDE (amount_piasters, fees_piasters, remitted_at);
+
+-- 5. The tab counters kept as numbers, changed by a trigger with every order written: the list
+--    reads a few rows instead of counting the whole store on every call (load test: 0.4 to 1 s on a
+--    store of 300,000 orders).
+CREATE TABLE IF NOT EXISTS order_tab_counts (
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    status_view TEXT NOT NULL,
+    waits_for_transfer BOOLEAN NOT NULL,
+    needs_action BOOLEAN NOT NULL,
+    n BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (tenant_id, status_view, waits_for_transfer, needs_action)
+);
+ALTER TABLE order_tab_counts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE order_tab_counts FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_order_tab_counts ON order_tab_counts;
+CREATE POLICY tenant_isolation_order_tab_counts ON order_tab_counts
+    USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid);
+
+CREATE OR REPLACE FUNCTION koko_orders_tab_counts() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'UPDATE' AND NEW.tenant_id = OLD.tenant_id AND NEW.status_view = OLD.status_view
+        AND NEW.waits_for_transfer = OLD.waits_for_transfer
+        AND (NEW.needs_action_reason <> '') = (OLD.needs_action_reason <> '') THEN
+        RETURN NULL;
+    END IF;
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        UPDATE order_tab_counts SET n = n - 1
+         WHERE tenant_id = OLD.tenant_id AND status_view = OLD.status_view
+           AND waits_for_transfer = OLD.waits_for_transfer AND needs_action = (OLD.needs_action_reason <> '');
+    END IF;
+    IF TG_OP IN ('UPDATE', 'INSERT') THEN
+        INSERT INTO order_tab_counts (tenant_id, status_view, waits_for_transfer, needs_action, n)
+        VALUES (NEW.tenant_id, NEW.status_view, NEW.waits_for_transfer, NEW.needs_action_reason <> '', 1)
+        ON CONFLICT (tenant_id, status_view, waits_for_transfer, needs_action) DO UPDATE SET n = order_tab_counts.n + 1;
+    END IF;
+    RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS orders_tab_counts ON orders;
+CREATE TRIGGER orders_tab_counts AFTER INSERT OR UPDATE OR DELETE ON orders
+    FOR EACH ROW EXECUTE FUNCTION koko_orders_tab_counts();
+
+-- Existing orders, store by store (orders keeps forced row security).
+DO $$
+DECLARE
+    t RECORD;
+BEGIN
+    FOR t IN SELECT id FROM tenants LOOP
+        PERFORM set_config('app.current_tenant_id', t.id::text, true);
+        DELETE FROM order_tab_counts WHERE tenant_id = t.id;
+        INSERT INTO order_tab_counts (tenant_id, status_view, waits_for_transfer, needs_action, n)
+        SELECT tenant_id, status_view, waits_for_transfer, needs_action_reason <> '', COUNT(*)
+          FROM orders WHERE tenant_id = t.id GROUP BY 1, 2, 3, 4;
+    END LOOP;
+    PERFORM set_config('app.current_tenant_id', '', true);
+END $$;

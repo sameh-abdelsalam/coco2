@@ -146,17 +146,23 @@ func (p ListParams) whereClause() (string, []any) {
 	return strings.Join(conds, " AND "), args
 }
 
-// TabCounts are the counters on the status tabs, over all of the store's orders: one pass over
-// idx_orders_tab_counts (migration 0055), never the table.
+// TabCounts are the counters on the status tabs, over all of the store's orders: read from the
+// numbers kept by a trigger in order_tab_counts (migration 0055), never counted.
 type TabCounts map[string]int
 
 const tabCountsQuery = `WITH g AS (
-		SELECT status_view, waits_for_transfer AS w, needs_action_reason <> '' AS na, COUNT(*) AS n
-		FROM orders WHERE tenant_id = $1 GROUP BY 1, 2, 3)
+		SELECT status_view, waits_for_transfer AS w, needs_action AS na, n
+		FROM order_tab_counts WHERE tenant_id = $1 AND n > 0)
 	SELECT 'all', COALESCE(SUM(n), 0)::int FROM g
 	UNION ALL SELECT 'needs_action', COALESCE(SUM(n) FILTER (WHERE na), 0)::int FROM g
 	UNION ALL SELECT 'waiting_payment', COALESCE(SUM(n) FILTER (WHERE w), 0)::int FROM g
 	UNION ALL SELECT status_view, SUM(n)::int FROM g WHERE NOT w GROUP BY status_view`
+
+// onlyTab is true when the list has no filter but its tab, so its total is that tab's counter.
+func (p ListParams) onlyTab() bool {
+	return p.Search == "" && p.From.IsZero() && p.PaymentStatus == "all" && p.PaymentMethod == "all" &&
+		p.CustomerStatus == "all" && p.Delivery == "" && p.Number == "" && p.Customer == ""
+}
 
 func orAll(s string) string {
 	if s == "" {
