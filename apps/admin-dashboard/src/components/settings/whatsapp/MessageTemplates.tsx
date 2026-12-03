@@ -44,8 +44,8 @@ function WaText({ text }: { text: string }) {
   );
 }
 
-const storeBubble = 'max-w-[90%] px-3 py-2 text-xs leading-relaxed bg-white border border-[#DEE0ED] rounded-container rounded-tr-badge shadow-xs';
-const customerBubble = 'px-3 py-2 text-xs font-bold bg-[#DCF8C6] text-[#252943] rounded-container rounded-tl-badge shadow-xs';
+const storeBubble = 'max-w-[90%] px-3 py-2 text-xs leading-relaxed bg-white border border-[#D4D4D4] rounded-container rounded-tr-badge shadow-xs';
+const customerBubble = 'px-3 py-2 text-xs font-bold bg-[#DCF8C6] text-[#000000] rounded-container rounded-tl-badge shadow-xs';
 
 /** How the message looks on the customer's phone, filled with a real order (or the example). */
 function Preview({ k, text, reply }: { k: MessageKey; text: string; reply?: string }) {
@@ -65,12 +65,12 @@ function Preview({ k, text, reply }: { k: MessageKey; text: string; reply?: stri
         <div className="flex justify-start">
           <div className={cn(storeBubble, 'w-64 space-y-1.5')}>
             <span className="flex items-center gap-1.5 font-bold">
-              <BarChart3 className="w-3.5 h-3.5 text-[#252943]" />
+              <BarChart3 className="w-3.5 h-3.5 text-[#000000]" />
               {REPLY_POLL.question}
             </span>
             {REPLY_POLL.options.map((o) => (
-              <span key={o} className="flex items-center gap-2 py-1 border-t border-[#DEE0ED]">
-                <span className="w-3.5 h-3.5 rounded-full border border-[#33A4FA]" />
+              <span key={o} className="flex items-center gap-2 py-1 border-t border-[#D4D4D4]">
+                <span className="w-3.5 h-3.5 rounded-full border border-[#1ED760]" />
                 {o}
               </span>
             ))}
@@ -114,17 +114,17 @@ function Editor({
   };
 
   return (
-    <div className="rounded-container border border-[#DEE0ED] bg-[#FFFFFF] p-3 space-y-2">
+    <div className="rounded-container border border-[#D4D4D4] bg-[#FFFFFF] p-3 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <span className="block text-sm font-bold text-[#252943]">{title}</span>
-          <span className="block text-xs text-[#252943] mt-0.5">{hint}</span>
+          <span className="block text-sm font-bold text-[#000000]">{title}</span>
+          <span className="block text-xs text-[#000000] mt-0.5">{hint}</span>
         </div>
         {custom && (
           <button
             type="button"
             onClick={() => onChange('')}
-            className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-white border border-[#33A4FA] text-xs font-bold text-[#252943] cursor-pointer"
+            className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-white border border-[#1ED760] text-xs font-bold text-[#000000] cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             النص الجاهز
@@ -146,13 +146,13 @@ function Editor({
                 key={p.token}
                 type="button"
                 onClick={() => insert(p.token)}
-                className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#33A4FA] text-[11px] font-bold text-[#252943] hover:text-[#252943] cursor-pointer"
+                className="motion-micro motion-press px-2 py-0.5 rounded-badge bg-white border border-[#1ED760] text-[11px] font-bold text-[#000000] hover:text-[#000000] cursor-pointer"
               >
                 {p.label}
               </button>
             ))}
           </div>
-          <span className="block text-[11px] text-[#252943]">النص بين نجمتين يظهر عريضًا في واتساب، مثل *الإجمالي*.</span>
+          <span className="block text-[11px] text-[#000000]">النص بين نجمتين يظهر عريضًا في واتساب، مثل *الإجمالي*.</span>
         </div>
         <Preview k={k} reply={reply} text={renderMessage(text, storeName, order)} />
       </div>

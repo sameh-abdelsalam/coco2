@@ -55,7 +55,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
               <button
                 type="button"
                 onClick={() => form.setCode(generateProductCode())}
-                className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#33A4FA] bg-white text-xs font-bold text-[#252943] hover:bg-[#F1F2F8] cursor-pointer"
+                className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 rounded-control border border-[#1ED760] bg-white text-xs font-bold text-[#000000] hover:bg-[#F2F2F2] cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 كود جديد
@@ -101,7 +101,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
           onChange={form.setPublished}
           label={published ? 'منشور' : 'مسودة'}
           description={published ? 'سيظهر المنتج في متجرك بعد الحفظ مباشرة.' : 'سيُحفظ المنتج ولن يظهر في متجرك حتى تنشره.'}
-          className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
+          className="p-3 rounded-container bg-[#FFFFFF] border border-[#D4D4D4]"
         />
       </Step>
 

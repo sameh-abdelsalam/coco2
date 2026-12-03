@@ -47,12 +47,12 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
 
   return (
     <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4">
-      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#DEE0ED] rounded-surface shadow-xs p-6 space-y-4">
+      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#D4D4D4] rounded-surface shadow-xs p-6 space-y-4">
         <div className="text-center space-y-1">
           <h1 className="flex justify-center">
-            <BrandLogo size={72} />
+            <BrandLogo size={34} />
           </h1>
-          <p className="text-xs text-[#252943]">سجّل الدخول لإدارة متجرك</p>
+          <p className="text-xs text-[#000000]">سجّل الدخول لإدارة متجرك</p>
         </div>
         <Field label="البريد الإلكتروني" error={errors.email}>
           <input type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
@@ -60,19 +60,19 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
         <Field label="كلمة المرور" error={errors.password}>
           <input type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
         </Field>
-        <button type="button" onClick={() => setResetting(true)} className="motion-micro block text-xs text-[#252943] hover:text-[#252943] cursor-pointer">
+        <button type="button" onClick={() => setResetting(true)} className="motion-micro block text-xs text-[#000000] hover:text-[#000000] cursor-pointer">
           نسيت كلمة المرور؟
         </button>
         <button
           type="submit"
           disabled={busy}
-          className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#3A4EFB] text-white hover:bg-[#33A4FA] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer"
+          className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer"
         >
           {busy ? <DotsSpinner /> : 'تسجيل الدخول'}
         </button>
-        <p className="text-center text-xs text-[#252943]">
+        <p className="text-center text-xs text-[#000000]">
           ليس لديك حساب؟{' '}
-          <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#252943] hover:text-[#252943] cursor-pointer">
+          <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#000000] hover:text-[#000000] cursor-pointer">
             أنشئ متجرك
           </button>
         </p>

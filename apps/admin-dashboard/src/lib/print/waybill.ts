@@ -12,7 +12,7 @@ export const amountDue = (o: FullOrder) => moneySummary(o).dueOnDelivery;
 /** Code 128 barcode of the order number (read by every courier scanner), drawn by JsBarcode. */
 function barcode(text: string): string {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  JsBarcode(svg, text, { format: 'CODE128', displayValue: false, margin: 0, height: 40, width: 2, background: '#ffffff', lineColor: '#252943' });
+  JsBarcode(svg, text, { format: 'CODE128', displayValue: false, margin: 0, height: 40, width: 2, background: '#ffffff', lineColor: '#000000' });
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('class', 'bars');
   return svg.outerHTML;

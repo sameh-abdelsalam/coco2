@@ -69,14 +69,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (loadError)
     return (
       <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center p-4">
-        <div className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-6 max-w-sm w-full text-center space-y-3">
-          <h1 className="text-base text-[#252943]">تعذّر تحميل بيانات المتجر</h1>
-          <p className="text-xs text-[#252943] leading-relaxed">{loadError}</p>
+        <div className="motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-6 max-w-sm w-full text-center space-y-3">
+          <h1 className="text-base text-[#000000]">تعذّر تحميل بيانات المتجر</h1>
+          <p className="text-xs text-[#000000] leading-relaxed">{loadError}</p>
           <div className="flex items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setAttempt((n) => n + 1)}
-              className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control bg-[#3A4EFB] text-white text-sm hover:bg-[#33A4FA] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control bg-[#1DB954] text-[#000000] text-sm hover:bg-[#1ED760] cursor-pointer"
             >
               <RotateCw className="w-4 h-4" />
               إعادة المحاولة
@@ -84,7 +84,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => void logOut()}
-              className="motion-micro motion-press px-4 py-2 rounded-control border border-[#33A4FA] bg-white text-sm text-[#252943] hover:bg-[#F1F2F8] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control border border-[#1ED760] bg-white text-sm text-[#000000] hover:bg-[#F2F2F2] cursor-pointer"
             >
               تسجيل الخروج
             </button>
@@ -96,7 +96,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (!signedIn || !ready)
     return (
       <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center">
-        <DotsSpinner className="text-[#252943]" />
+        <DotsSpinner className="text-[#000000]" />
         <Toaster />
       </div>
     );

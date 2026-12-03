@@ -88,24 +88,24 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
 
   return (
     <div className="space-y-3 pb-8">
-      <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-4 sm:p-5 space-y-4">
         <header className="flex items-start gap-3">
           <AppTile app={app} size="lg" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-[#252943]">{app.name}</h2>
-              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#F1F2F8] text-[#252943]' : 'bg-[#F1F2F8] text-[#252943]')}>
+              <h2 className="text-base font-bold text-[#000000]">{app.name}</h2>
+              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#F2F2F2] text-[#000000]' : 'bg-[#F2F2F2] text-[#000000]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
             </div>
-            <p className="text-xs text-[#252943] mt-1 leading-relaxed">{app.howItWorks}</p>
+            <p className="text-xs text-[#000000] mt-1 leading-relaxed">{app.howItWorks}</p>
           </div>
         </header>
 
         {isTransfer && <PrepaySummaryCard prepay={prepay} discount={toNum(prepaidDiscount)} extraFee={toNum(extraFee)} maxOrderValue={toNum(maxOrderValue)} />}
 
         {isTransfer && app.enabled && !app.settings.accounts?.some((a) => a.trim()) && (
-          <p className="flex items-start gap-2 p-3 rounded-container border border-[#3A4EFB] bg-[#F1F2F8] text-xs text-[#252943] leading-relaxed">
+          <p className="flex items-start gap-2 p-3 rounded-container border border-[#1DB954] bg-[#F2F2F2] text-xs text-[#000000] leading-relaxed">
             <TriangleAlert className="w-4 h-4 shrink-0" />
             لا تظهر {app.name} لعملائك عند الدفع حتى تضيف {isWallet ? 'رقم محفظة' : 'رقمًا أو عنوانًا'} يحوّلون عليه.
           </p>
@@ -113,7 +113,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
 
         {isTransfer && (
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-[#252943]">{accountsLabel}</span>
+            <span className="block text-xs font-bold text-[#000000]">{accountsLabel}</span>
             {accounts.map((acc, i) => (
               <div key={i} className="motion-enter flex items-start gap-2 max-w-md">
                 <div className="flex-1 flex flex-col gap-1">
@@ -124,7 +124,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
                     inputMode={isWallet ? 'tel' : 'text'}
                     placeholder={isWallet ? 'مثال: 01012345678' : 'مثال: name@instapay'}
                     aria-label={`${accountsLabel} ${i + 1}`}
-                    className={cn(inputCls, 'text-right font-mono', errors['account-' + i] && '!border-[#252943]')}
+                    className={cn(inputCls, 'text-right font-mono', errors['account-' + i] && '!border-[#000000]')}
                   />
                   <FieldError message={errors['account-' + i]} />
                 </div>
@@ -133,7 +133,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
                   onClick={() => setAccounts((prev) => prev.filter((_, j) => j !== i))}
                   disabled={accounts.length === 1}
                   aria-label={`حذف الرقم ${i + 1}`}
-                  className="motion-micro w-10 h-10 shrink-0 rounded-icon border border-[#252943] bg-white text-[#252943] flex items-center justify-center cursor-pointer hover:bg-[#F1F2F8] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="motion-micro w-10 h-10 shrink-0 rounded-icon border border-[#000000] bg-white text-[#000000] flex items-center justify-center cursor-pointer hover:bg-[#F2F2F2] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -178,7 +178,7 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
           onChange={setEnabled}
           label="هذه الطريقة ظاهرة لعملائك"
           description="أوقفها إذا كنت لا تريد أن يختارها العميل في صفحة الدفع."
-          className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
+          className="p-3 rounded-container bg-[#FFFFFF] border border-[#D4D4D4]"
         />
       </section>
 

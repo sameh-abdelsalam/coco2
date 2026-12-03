@@ -26,7 +26,7 @@ export interface AppStoreCopy {
 
 export const AppTile: React.FC<{ app: Integration; size?: 'md' | 'lg' }> = ({ app, size = 'md' }) =>
   app.logo ? (
-    <div className={cn('shrink-0 rounded-container bg-white border border-[#DEE0ED] flex items-center justify-center p-1.5 shadow-xs', size === 'lg' ? 'w-28 h-16' : 'w-20 h-12')}>
+    <div className={cn('shrink-0 rounded-container bg-white border border-[#D4D4D4] flex items-center justify-center p-1.5 shadow-xs', size === 'lg' ? 'w-28 h-16' : 'w-20 h-12')}>
       <img src={app.logo} alt={app.name} className="max-w-full max-h-full object-contain" />
     </div>
   ) : (
@@ -57,30 +57,30 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
   };
 
   return (
-    <article className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 flex flex-col gap-3">
+    <article className="motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-4 flex flex-col gap-3">
       <div className="flex items-start gap-3">
         <AppTile app={app} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#252943]">{app.name}</h3>
+            <h3 className="text-sm font-bold text-[#000000]">{app.name}</h3>
             {app.number && (
-              <span dir="ltr" className="font-mono text-[10px] text-[#252943]">
+              <span dir="ltr" className="font-mono text-[10px] text-[#000000]">
                 {app.number}
               </span>
             )}
             {app.installed && !installing && (
-              <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', app.enabled ? 'bg-[#F1F2F8] text-[#252943]' : 'bg-[#F1F2F8] text-[#252943]')}>
+              <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', app.enabled ? 'bg-[#F2F2F2] text-[#000000]' : 'bg-[#F2F2F2] text-[#000000]')}>
                 {app.enabled ? copy.activeLabel : copy.stoppedLabel}
               </span>
             )}
           </div>
-          <p className="text-xs text-[#252943] mt-1 leading-relaxed">{app.summary}</p>
+          <p className="text-xs text-[#000000] mt-1 leading-relaxed">{app.summary}</p>
         </div>
       </div>
 
       <div className="mt-auto">
         {installing ? (
-          <div className="h-9 flex items-center justify-center gap-2 text-[11px] text-[#252943]" role="status" aria-live="polite">
+          <div className="h-9 flex items-center justify-center gap-2 text-[11px] text-[#000000]" role="status" aria-live="polite">
             <DotsSpinner />
             <span>جارٍ التثبيت</span>
           </div>
@@ -89,7 +89,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
             <button
               type="button"
               onClick={() => navigate(`${copy.basePath}/${app.id}`)}
-              className="motion-micro motion-press flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-control bg-[#3A4EFB] text-white text-xs font-bold hover:bg-[#33A4FA] cursor-pointer"
+              className="motion-micro motion-press flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-control bg-[#1DB954] text-[#000000] text-xs font-bold hover:bg-[#1ED760] cursor-pointer"
             >
               <Settings2 className="w-4 h-4" />
               الإعدادات
@@ -99,7 +99,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
               onClick={() => onUninstall(app)}
               title={isCompany(app.id) ? 'حذف الشركة' : 'إلغاء التثبيت'}
               aria-label={isCompany(app.id) ? `حذف ${app.name}` : `إلغاء تثبيت ${app.name}`}
-              className="motion-micro w-9 h-9 rounded-control border border-[#252943] bg-white text-[#252943] hover:bg-[#F1F2F8] flex items-center justify-center cursor-pointer"
+              className="motion-micro w-9 h-9 rounded-control border border-[#000000] bg-white text-[#000000] hover:bg-[#F2F2F2] flex items-center justify-center cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -108,7 +108,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
           <button
             type="button"
             onClick={install}
-            className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#C9E825] text-[#252943] bg-[#F1F2F8] hover:bg-[#F1F2F8] text-xs font-bold cursor-pointer"
+            className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#1ED760] text-[#000000] bg-[#F2F2F2] hover:bg-[#F2F2F2] text-xs font-bold cursor-pointer"
           >
             <Download className="w-4 h-4" />
             تثبيت
@@ -135,9 +135,9 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
   return (
     <div className="space-y-4 pb-4">
       {overlap.length > 0 && (
-        <div role="alert" className="motion-enter rounded-surface border border-[#3A4EFB] bg-[#F1F2F8] p-3 text-xs text-[#252943] space-y-1">
+        <div role="alert" className="motion-enter rounded-surface border border-[#1DB954] bg-[#F2F2F2] p-3 text-xs text-[#000000] space-y-1">
           <p className="flex items-center gap-1.5">
-            <AlertTriangle className="w-4 h-4 text-[#252943]" />
+            <AlertTriangle className="w-4 h-4 text-[#000000]" />
             كل محافظة تشحنها جهة واحدة. هذه المحافظات مفعّلة في أكثر من جهة، ويستخدم المتجر الأقدم رقمًا حتى توقفها في الأخرى:
           </p>
           <ul className="pr-6 list-disc">
@@ -151,15 +151,15 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
       )}
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[#252943] flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[#252943]" />
+          <h2 className="text-sm font-bold text-[#000000] flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4 text-[#000000]" />
             {copy.installedTitle} ({installed.length})
           </h2>
           {shipping && (
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[#3A4EFB] text-white text-xs hover:bg-[#33A4FA] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-[#1DB954] text-[#000000] text-xs hover:bg-[#1ED760] cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               إضافة جهة شحن
@@ -167,7 +167,7 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
           )}
         </div>
         {installed.length === 0 ? (
-          <p className="text-xs text-[#252943] bg-white rounded-surface border border-[#DEE0ED] p-4 text-center">{copy.emptyText}</p>
+          <p className="text-xs text-[#000000] bg-white rounded-surface border border-[#D4D4D4] p-4 text-center">{copy.emptyText}</p>
         ) : (
           <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {installed.map((a) => (
@@ -179,8 +179,8 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
 
       {available.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-bold text-[#252943] flex items-center gap-1.5">
-            <Download className="w-4 h-4 text-[#252943]" />
+          <h2 className="text-sm font-bold text-[#000000] flex items-center gap-1.5">
+            <Download className="w-4 h-4 text-[#000000]" />
             متاحة للتثبيت ({available.length})
           </h2>
           <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">

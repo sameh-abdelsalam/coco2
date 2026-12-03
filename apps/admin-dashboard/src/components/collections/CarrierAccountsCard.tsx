@@ -17,14 +17,14 @@ export function CarrierAccountsCard() {
   const accounts = apps.filter((a) => a.kind === 'shipping' && a.installed && (usesBalance(a.settings.billing) || usesOwed(a.settings.billing)));
   if (accounts.length === 0) return null;
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-3">
+    <section className="motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-4 sm:p-5 space-y-3">
       <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#252943] text-[#C9E825] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-icon bg-[#000000] text-[#1ED760] flex items-center justify-center shrink-0">
           <Wallet className="w-4 h-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base text-[#252943]">حساباتك لدى شركات الشحن</h2>
-          <p className="text-xs text-[#252943] mt-0.5">الرصيد المتبقي أو المبلغ المستحق لكل شركة. اضغط على الشركة لإضافة رصيد أو تسجيل دفع.</p>
+          <h2 className="text-sm sm:text-base text-[#000000]">حساباتك لدى شركات الشحن</h2>
+          <p className="text-xs text-[#000000] mt-0.5">الرصيد المتبقي أو المبلغ المستحق لكل شركة. اضغط على الشركة لإضافة رصيد أو تسجيل دفع.</p>
         </div>
       </header>
       <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -41,23 +41,23 @@ export function CarrierAccountsCard() {
               onClick={() => navigate(`/shipping/${a.id}`)}
               className={cn(
                 'motion-micro motion-press text-right rounded-container border p-3 cursor-pointer',
-                low ? 'bg-[#F1F2F8] border-[#3A4EFB]' : 'bg-[#FFFFFF] border-[#DEE0ED]',
+                low ? 'bg-[#F2F2F2] border-[#1DB954]' : 'bg-[#FFFFFF] border-[#D4D4D4]',
               )}
             >
-              <span className="block text-xs text-[#252943]">{a.name}</span>
-              <span className="block text-xs text-[#252943]">
+              <span className="block text-xs text-[#000000]">{a.name}</span>
+              <span className="block text-xs text-[#000000]">
                 {BILLING_MODES.find((m) => m.id === b.mode)?.label}: {balance ? 'الرصيد المتبقي' : 'المستحق للشركة'}
               </span>
-              <span className={cn('block text-base mt-1', balance && value < 0 ? 'text-[#252943]' : low ? 'text-[#252943]' : balance ? 'text-[#252943]' : 'text-[#252943]')}>
+              <span className={cn('block text-base mt-1', balance && value < 0 ? 'text-[#000000]' : low ? 'text-[#000000]' : balance ? 'text-[#000000]' : 'text-[#000000]')}>
                 {formatMoney(value)}
               </span>
               {low && (
-                <span className="mt-1 flex items-center gap-1 text-xs text-[#252943]">
+                <span className="mt-1 flex items-center gap-1 text-xs text-[#000000]">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   أقل من {formatMoney(b.lowBalanceAt!)}، أضف رصيدًا
                 </span>
               )}
-              {!low && shortfall > 0 && <span className="mt-1 block text-xs text-[#252943]">ينقص التأمين {formatMoney(shortfall)}</span>}
+              {!low && shortfall > 0 && <span className="mt-1 block text-xs text-[#000000]">ينقص التأمين {formatMoney(shortfall)}</span>}
             </button>
           );
         })}

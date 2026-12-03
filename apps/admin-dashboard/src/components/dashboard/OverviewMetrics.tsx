@@ -19,27 +19,27 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ metrics }) => 
       {metrics.map((metric, idx) => {
         const Icon = getIcon(metric.title);
         return (
-          <div key={idx} className="bg-white border border-[#DEE0ED] rounded-surface p-5 hover:border-[#C9E825] hover:shadow-md transition-all shadow-xs">
-            <div className="flex items-center justify-between text-[#252943]">
-              <span className="text-xs font-semibold text-[#252943]">{metric.title}</span>
-              <div className="w-9 h-9 rounded-icon bg-[#F1F2F8] flex items-center justify-center text-[#252943]">
-                <Icon className="w-4 h-4 text-[#252943]" />
+          <div key={idx} className="bg-white border border-[#D4D4D4] rounded-surface p-5 hover:border-[#1ED760] hover:shadow-md transition-all shadow-xs">
+            <div className="flex items-center justify-between text-[#000000]">
+              <span className="text-xs font-semibold text-[#000000]">{metric.title}</span>
+              <div className="w-9 h-9 rounded-icon bg-[#F2F2F2] flex items-center justify-center text-[#000000]">
+                <Icon className="w-4 h-4 text-[#000000]" />
               </div>
             </div>
 
             <div className="mt-3 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-[#252943]  tracking-tight">{metric.value}</span>
+              <span className="text-2xl font-bold text-[#000000]  tracking-tight">{metric.value}</span>
               <div
                 className={`flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-full ${
-                  metric.isPositive ? 'text-[#252943] bg-[#F1F2F8] border border-[#3A4EFB]' : 'text-[#252943] bg-[#F1F2F8] border border-[#252943]'
+                  metric.isPositive ? 'text-[#000000] bg-[#F2F2F2] border border-[#1DB954]' : 'text-[#000000] bg-[#F2F2F2] border border-[#000000]'
                 }`}
               >
-                {metric.isPositive ? <ArrowUpRight className="w-3.5 h-3.5 text-[#252943]" /> : <ArrowDownRight className="w-3.5 h-3.5 text-[#252943]" />}
+                {metric.isPositive ? <ArrowUpRight className="w-3.5 h-3.5 text-[#000000]" /> : <ArrowDownRight className="w-3.5 h-3.5 text-[#000000]" />}
                 <span className="">{metric.change}</span>
               </div>
             </div>
 
-            <div className="mt-2 text-[11px] text-[#252943] font-medium">مقارنة ب {metric.timeframe}</div>
+            <div className="mt-2 text-[11px] text-[#000000] font-medium">مقارنة ب {metric.timeframe}</div>
           </div>
         );
       })}

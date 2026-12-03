@@ -11,10 +11,10 @@ import { leavingProps } from '@/lib/collection';
 /** The category (or product) image, or a folder icon when there is none. */
 export const Thumb: React.FC<{ src?: string; alt: string }> = ({ src, alt }) =>
   src ? (
-    <img src={src} alt={alt} className="w-9 h-9 rounded-icon object-cover border border-[#DEE0ED] mx-auto" />
+    <img src={src} alt={alt} className="w-9 h-9 rounded-icon object-cover border border-[#D4D4D4] mx-auto" />
   ) : (
-    <div className="w-9 h-9 rounded-icon bg-[#F1F2F8] border border-[#DEE0ED] flex items-center justify-center mx-auto" aria-hidden="true">
-      <FolderTree className="w-4 h-4 text-[#252943]" />
+    <div className="w-9 h-9 rounded-icon bg-[#F2F2F2] border border-[#D4D4D4] flex items-center justify-center mx-auto" aria-hidden="true">
+      <FolderTree className="w-4 h-4 text-[#000000]" />
     </div>
   );
 
@@ -37,7 +37,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
     <tr
       {...leavingProps(c.id)}
       aria-selected={selected}
-      className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#F1F2F8] [&>td:first-child]:shadow-[inset_-3px_0_0_#C9E825]' : '')}
+      className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#F2F2F2] [&>td:first-child]:shadow-[inset_-3px_0_0_#1ED760]' : '')}
     >
       <td className="py-3 px-1 text-center align-middle">
         <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.name}`} />
@@ -45,11 +45,11 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
       <td className="py-2 px-1.5 align-middle">
         <Thumb src={c.image} alt={c.name} />
       </td>
-      <td className="py-3 px-1.5 align-middle font-bold text-[#252943]">
+      <td className="py-3 px-1.5 align-middle font-bold text-[#000000]">
         {c.name}
         <RecordNo number={c.number} />
       </td>
-      <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#252943] whitespace-nowrap" dir="ltr">
+      <td className="py-3 px-1.5 align-middle font-mono text-[11px] text-[#000000] whitespace-nowrap" dir="ltr">
         /{c.slug}
       </td>
       <td className="py-3 px-1 align-middle whitespace-nowrap">
@@ -61,8 +61,8 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
           title="عرض منتجات الفئة"
           className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
         >
-          <span className="font-bold text-[#252943]">{items.length} منتج</span>
-          <ChevronDown className={cn('w-3.5 h-3.5 text-[#252943] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#252943]')} />
+          <span className="font-bold text-[#000000]">{items.length} منتج</span>
+          <ChevronDown className={cn('w-3.5 h-3.5 text-[#000000] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#000000]')} />
         </button>
       </td>
       <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', statusOf(c.status).color)}>{statusOf(c.status).label}</td>
@@ -73,7 +73,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
             onClick={onEdit}
             title="تعديل الفئة"
             aria-label={`تعديل ${c.name}`}
-            className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer shrink-0"
+            className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#1ED760] cursor-pointer shrink-0"
           >
             <Pencil className="w-3.5 h-3.5" />
           </button>
@@ -82,7 +82,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
             onClick={onView}
             title="معاينة الفئة"
             aria-label={`معاينة ${c.name}`}
-            className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer shrink-0"
+            className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#1ED760] cursor-pointer shrink-0"
           >
             <Eye className="w-3.5 h-3.5" />
           </button>
@@ -91,7 +91,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
             onClick={onDelete}
             title="حذف الفئة"
             aria-label={`حذف ${c.name}`}
-            className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer shrink-0"
+            className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#000000] cursor-pointer shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -99,12 +99,12 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
       </td>
     </tr>
 
-    <AccordionRow open={expanded} colSpan={7} id={'cat-products-' + c.id} className="bg-[#FFFFFF] [&>td]:shadow-[inset_-3px_0_0_#C9E825]">
+    <AccordionRow open={expanded} colSpan={7} id={'cat-products-' + c.id} className="bg-[#FFFFFF] [&>td]:shadow-[inset_-3px_0_0_#1ED760]">
       {/* w-0 + min-w-full: the details never widen the table columns */}
       <div className="w-0 min-w-full">
         <div className="motion-enter w-full text-xs text-center">
           {items.length === 0 ? (
-            <p className="py-2 text-[#252943]">لا توجد منتجات في هذه الفئة.</p>
+            <p className="py-2 text-[#000000]">لا توجد منتجات في هذه الفئة.</p>
           ) : (
             <DetailsTable
               headers={['الصورة', 'المنتج', 'كود المنتج', 'سعر البيع', 'المخزون']}
@@ -114,7 +114,7 @@ export const CategoryRow: React.FC<Props> = ({ c, items, selected, onSelect, exp
                 return [
                   <Thumb src={p.image} alt={p.name} />,
                   <span className="font-bold">{p.name}</span>,
-                  <span className="font-mono text-[11px] text-[#252943] break-all">{p.code}</span>,
+                  <span className="font-mono text-[11px] text-[#000000] break-all">{p.code}</span>,
                   <span className="font-bold whitespace-nowrap">{priceLabel(p)}</span>,
                   <span className={cn('font-bold whitespace-nowrap', STOCK_TEXT_COLOR[ss])}>{ss === 'out_of_stock' ? 'نفد' : st}</span>,
                 ];

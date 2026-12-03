@@ -95,7 +95,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
     >
       {!active && !link && (
         <div className="space-y-3">
-          <ol className="space-y-1.5 text-xs text-[#252943] leading-relaxed list-decimal pr-4">
+          <ol className="space-y-1.5 text-xs text-[#000000] leading-relaxed list-decimal pr-4">
             {STEPS.map((s) => (
               <li key={s}>{s}</li>
             ))}
@@ -104,7 +104,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
             type="button"
             onClick={begin}
             disabled={busy}
-            className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#3A4EFB] text-white hover:bg-[#33A4FA] text-sm font-bold cursor-pointer disabled:opacity-60"
+            className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] text-sm font-bold cursor-pointer disabled:opacity-60"
           >
             {busy ? <DotsSpinner /> : <Smartphone className="w-4 h-4" />}
             ابدأ الربط
@@ -114,7 +114,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
 
       {link && (
         <div className="motion-enter grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 items-start">
-          <div className="justify-self-center p-2 bg-white border border-[#DEE0ED] rounded-container">
+          <div className="justify-self-center p-2 bg-white border border-[#D4D4D4] rounded-container">
             {qr ? (
               <img src={qr} alt="رمز ربط تطبيق المصادقة" width={220} height={220} />
             ) : (
@@ -124,7 +124,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
             )}
           </div>
           <div className="space-y-3 min-w-0">
-            <p className="text-xs text-[#252943] leading-relaxed">
+            <p className="text-xs text-[#000000] leading-relaxed">
               امسح الرمز من تطبيق المصادقة. إذا تعذّر المسح، أضف حسابًا جديدًا في التطبيق والصق المفتاح التالي. لا يظهر المفتاح مرة أخرى بعد الربط.
             </p>
             <CopyField value={link.secret} label="المفتاح السري لتطبيق المصادقة" />
@@ -146,7 +146,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
                 type="button"
                 onClick={confirm}
                 disabled={busy}
-                className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#3A4EFB] text-white hover:bg-[#33A4FA] text-sm font-bold cursor-pointer disabled:opacity-60"
+                className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] text-sm font-bold cursor-pointer disabled:opacity-60"
               >
                 {busy && <DotsSpinner />}
                 تأكيد الربط
@@ -155,7 +155,7 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
                 type="button"
                 onClick={() => setLink(null)}
                 disabled={busy}
-                className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#33A4FA] text-[#252943] hover:bg-[#F1F2F8] text-sm font-bold cursor-pointer"
+                className="motion-micro motion-press px-5 py-2.5 rounded-control bg-white border border-[#1ED760] text-[#000000] hover:bg-[#F2F2F2] text-sm font-bold cursor-pointer"
               >
                 إلغاء
               </button>
@@ -165,25 +165,25 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
       )}
 
       {active && (
-        <p className="text-xs text-[#252943] leading-relaxed">
+        <p className="text-xs text-[#000000] leading-relaxed">
           تطبيق المصادقة على هاتفك مربوط. عند طلب موظف لإجراء محمي، أعطه الكود الظاهر الآن في التطبيق. الكود الواحد يوافق على نوع واحد من الإجراءات لموظف واحد أثناء صلاحيته.
         </p>
       )}
 
       {managers.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-bold text-[#252943]">المديرون المربوطون</h3>
-          <ul className="divide-y divide-[#DEE0ED] border border-[#DEE0ED] rounded-container">
+          <h3 className="text-xs font-bold text-[#000000]">المديرون المربوطون</h3>
+          <ul className="divide-y divide-[#D4D4D4] border border-[#D4D4D4] rounded-container">
             {managers.map((m) => (
               <li key={m.userId} className="flex items-center justify-between gap-3 px-3 py-2.5">
                 <span className="min-w-0">
-                  <span className="block text-sm font-bold text-[#252943] truncate">{m.name}</span>
-                  <span className={m.locked ? 'text-[11px] text-[#252943]' : 'text-[11px] text-[#252943]'}>{linkState(m)}</span>
+                  <span className="block text-sm font-bold text-[#000000] truncate">{m.name}</span>
+                  <span className={m.locked ? 'text-[11px] text-[#000000]' : 'text-[11px] text-[#000000]'}>{linkState(m)}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setUnlinking(m)}
-                  className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#252943] bg-white text-[#252943] text-xs font-bold hover:bg-[#F1F2F8] cursor-pointer"
+                  className="motion-micro motion-press shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#000000] bg-white text-[#000000] text-xs font-bold hover:bg-[#F2F2F2] cursor-pointer"
                 >
                   <Link2Off className="w-3.5 h-3.5" />
                   إلغاء الربط

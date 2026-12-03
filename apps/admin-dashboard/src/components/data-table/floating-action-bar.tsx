@@ -52,9 +52,9 @@ const ActionButton: React.FC<{ action: TableAction; disabled?: boolean }> = ({ a
       }}
       className={cn(
         'h-8 px-2.5 rounded-control text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
-        action.variant === 'primary' && 'bar-primary bg-[#3A4EFB] hover:bg-[#33A4FA] text-white',
-        action.variant === 'destructive' && 'text-[#252943] hover:bg-[#F1F2F8]',
-        (!action.variant || action.variant === 'default') && 'text-[#252943] hover:bg-[#F1F2F8]',
+        action.variant === 'primary' && 'bar-primary bg-[#1DB954] hover:bg-[#1ED760] text-[#000000]',
+        action.variant === 'destructive' && 'text-[#000000] hover:bg-[#F2F2F2]',
+        (!action.variant || action.variant === 'default') && 'text-[#000000] hover:bg-[#F2F2F2]',
       )}
     >
       {busy ? <DotsSpinner className="size-3.5" /> : <Icon className="w-3.5 h-3.5" />}
@@ -97,27 +97,27 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
           // One style in every state: solid green bar, no glow, white buttons with dark text side by side at the start (right), one close button at the end (left).
           floatingBarCls,
           'self-center w-full max-w-4xl overflow-x-auto flex items-center justify-start gap-2 h-12 px-4 transition-[opacity,transform] duration-200 ease-out',
-          '[&_button]:!rounded-bar [&_.bar-chip]:!rounded-bar [&_button]:!bg-white [&_button]:!text-[#252943] [&_button_svg]:!text-[#252943] [&_button:hover]:!bg-[#F1F2F8] [&_.bar-chip]:!bg-white [&_.bar-chip]:!text-[#252943] [&_.bar-chip_*]:!text-[#252943] [&_.bar-sep]:!bg-white/40',
+          '[&_button]:!rounded-bar [&_.bar-chip]:!rounded-bar [&_button]:!bg-white [&_button]:!text-[#000000] [&_button_svg]:!text-[#000000] [&_button:hover]:!bg-[#F2F2F2] [&_.bar-chip]:!bg-white [&_.bar-chip]:!text-[#000000] [&_.bar-chip_*]:!text-[#000000] [&_.bar-sep]:!bg-white/40',
           visible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none',
         )}
       >
         {hasSelection && (
           <div className="bar-group flex items-center gap-1">
-            <span className="bar-chip px-2 h-7 rounded-badge bg-[#F1F2F8] text-[#252943] text-xs font-bold flex items-center whitespace-nowrap">{selectedCount} محدد</span>
+            <span className="bar-chip px-2 h-7 rounded-badge bg-[#F2F2F2] text-[#000000] text-xs font-bold flex items-center whitespace-nowrap">{selectedCount} محدد</span>
             {selActions.map((a) => (
               <ActionButton key={a.id} action={a} disabled={!hasSelection} />
             ))}
           </div>
         )}
 
-        {hasSelection && hasFilters && <div className="bar-sep w-px h-6 bg-[#F1F2F8] mx-1 shrink-0" />}
+        {hasSelection && hasFilters && <div className="bar-sep w-px h-6 bg-[#F2F2F2] mx-1 shrink-0" />}
 
         {hasFilters && (
           <div className="bar-group flex items-center gap-1">
-            <span className="bar-chip px-2 h-7 rounded-badge bg-[#F1F2F8] text-[#252943] text-xs font-bold flex items-center gap-1 whitespace-nowrap">
-              <Filter className="w-3 h-3 text-[#252943]" />
+            <span className="bar-chip px-2 h-7 rounded-badge bg-[#F2F2F2] text-[#000000] text-xs font-bold flex items-center gap-1 whitespace-nowrap">
+              <Filter className="w-3 h-3 text-[#000000]" />
               {activeFilterCount} فلتر
-              {filteredCount !== undefined && <span className="hidden sm:inline font-normal text-[#252943]">({filteredCount} نتيجة)</span>}
+              {filteredCount !== undefined && <span className="hidden sm:inline font-normal text-[#000000]">({filteredCount} نتيجة)</span>}
             </span>
             {fActions.map((a) => (
               <ActionButton key={a.id} action={a} />

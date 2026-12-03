@@ -8,10 +8,10 @@ import { AlertTriangle } from 'lucide-react';
 export function AttentionStrip({ reason, colSpan }: { reason: string | undefined; colSpan: number }) {
   if (!reason) return null;
   return (
-    <tr className="bg-[#F1F2F8] border-t border-[#3A4EFB]">
+    <tr className="bg-[#F2F2F2] border-t border-[#1DB954]">
       <td colSpan={colSpan} className="px-3 py-1.5">
-        <span className="inline-flex items-center gap-1.5 text-xs text-[#252943]">
-          <AlertTriangle className="w-3.5 h-3.5 text-[#252943] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 text-xs text-[#000000]">
+          <AlertTriangle className="w-3.5 h-3.5 text-[#000000] shrink-0" />
           <span>{reason}</span>
         </span>
       </td>

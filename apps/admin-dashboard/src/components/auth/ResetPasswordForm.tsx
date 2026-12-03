@@ -45,10 +45,10 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#DEE0ED] rounded-surface shadow-xs p-6 space-y-4">
+    <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#D4D4D4] rounded-surface shadow-xs p-6 space-y-4">
       <div className="text-center space-y-1">
-        <h1 className="text-xl text-[#252943]">استعادة كلمة المرور</h1>
-        <p className="text-xs text-[#252943]">{sent ? 'اكتب الكود الذي وصل إلى بريدك وكلمة المرور الجديدة.' : 'اكتب بريد حسابك ليصلك كود الاستعادة.'}</p>
+        <h1 className="text-xl text-[#000000]">استعادة كلمة المرور</h1>
+        <p className="text-xs text-[#000000]">{sent ? 'اكتب الكود الذي وصل إلى بريدك وكلمة المرور الجديدة.' : 'اكتب بريد حسابك ليصلك كود الاستعادة.'}</p>
       </div>
       <Field label="البريد الإلكتروني" error={errors.email}>
         <input type="email" dir="ltr" autoComplete="username" value={email} disabled={sent} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
@@ -74,12 +74,12 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
       <button
         type="submit"
         disabled={busy}
-        className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#3A4EFB] text-white hover:bg-[#33A4FA] disabled:opacity-70 text-sm rounded-control cursor-pointer"
+        className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] disabled:opacity-70 text-sm rounded-control cursor-pointer"
       >
         {busy ? <DotsSpinner /> : sent ? 'تغيير كلمة المرور' : 'إرسال الكود'}
       </button>
       <p className="text-center text-xs">
-        <button type="button" onClick={onDone} className="motion-micro text-xs text-[#252943] hover:text-[#252943] cursor-pointer">
+        <button type="button" onClick={onDone} className="motion-micro text-xs text-[#000000] hover:text-[#000000] cursor-pointer">
           العودة لتسجيل الدخول
         </button>
       </p>

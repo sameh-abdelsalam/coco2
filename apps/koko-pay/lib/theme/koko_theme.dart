@@ -3,18 +3,18 @@ import 'package:flutter/services.dart';
 
 /// The platform's colors, radii and font (CLAUDE.md section 3), so the app looks like the dashboard.
 abstract final class KokoColors {
-  static const page = Color(0xFFE9EDF2);
+  static const page = Color(0xFFF2F2F2);
   static const surface = Color(0xFFFFFFFF);
-  static const surface2 = Color(0xFFF1F4F7);
-  static const border = Color(0xFFC5CED9);
-  static const borderStrong = Color(0xFFAAB6C5);
-  static const text = Color(0xFF17212F);
-  static const text2 = Color(0xFF526174);
-  static const muted = Color(0xFF68778A);
-  static const brand = Color(0xFF00A844);
-  static const brandHover = Color(0xFF008F3A);
-  static const brandLight = Color(0xFFE5F5EB);
-  static const brandLightText = Color(0xFF007E33);
+  static const surface2 = Color(0xFFF2F2F2);
+  static const border = Color(0xFFD4D4D4);
+  static const borderStrong = Color(0xFFD4D4D4);
+  static const text = Color(0xFF000000);
+  static const text2 = Color(0xFF000000);
+  static const muted = Color(0xFF000000);
+  static const brand = Color(0xFF1DB954);
+  static const brandHover = Color(0xFF1ED760);
+  static const brandLight = Color(0xFFF2F2F2);
+  static const brandLightText = Color(0xFF0F7A38);
   static const danger = Color(0xFFE11D48);
 }
 

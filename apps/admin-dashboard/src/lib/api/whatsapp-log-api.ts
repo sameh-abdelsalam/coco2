@@ -36,9 +36,9 @@ export const WA_KIND_LABEL: Record<string, string> = {
 };
 
 export const WA_STATUS: Record<WaLogStatus, { label: string; cls: string }> = {
-  waiting: { label: 'في انتظار الإرسال', cls: 'text-[#252943]' },
-  sent: { label: 'أُرسلت', cls: 'text-[#252943]' },
-  failed: { label: 'لم تُرسل', cls: 'text-[#252943]' },
+  waiting: { label: 'في انتظار الإرسال', cls: 'text-[#000000]' },
+  sent: { label: 'أُرسلت', cls: 'text-[#000000]' },
+  failed: { label: 'لم تُرسل', cls: 'text-[#000000]' },
 };
 
 export const fetchWaLog = (tab: WaLogTab, page: number) => api<WaLogPage>('GET', `/admin/whatsapp/messages?page=${page}${tab === 'all' ? '' : `&status=${tab}`}`);

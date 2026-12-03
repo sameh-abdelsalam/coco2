@@ -15,19 +15,19 @@ const top = (rows: CartCount[] | undefined, label: (key: string) => string = (k)
     .map((r) => ({ ...r, key: label(r.key) }));
 
 const Breakdown: React.FC<{ title: string; hint: string; rows: Row[] }> = ({ title, hint, rows }) => (
-  <div className="rounded-container border border-[#DEE0ED] p-3 space-y-2">
+  <div className="rounded-container border border-[#D4D4D4] p-3 space-y-2">
     <div>
-      <h3 className="text-xs font-bold text-[#252943]">{title}</h3>
-      <p className="text-[11px] text-[#252943]">{hint}</p>
+      <h3 className="text-xs font-bold text-[#000000]">{title}</h3>
+      <p className="text-[11px] text-[#000000]">{hint}</p>
     </div>
     {rows.length === 0 ? (
-      <p className="text-xs text-[#252943]">لا توجد بيانات في هذه الفترة.</p>
+      <p className="text-xs text-[#000000]">لا توجد بيانات في هذه الفترة.</p>
     ) : (
       <ul className="text-xs">
         {rows.map((r) => (
-          <li key={r.key} className="flex items-center justify-between gap-2 py-1.5 border-b border-[#DEE0ED] last:border-b-0">
-            <span className="font-bold text-[#252943] truncate">{r.key}</span>
-            <span className="text-[#252943] whitespace-nowrap">
+          <li key={r.key} className="flex items-center justify-between gap-2 py-1.5 border-b border-[#D4D4D4] last:border-b-0">
+            <span className="font-bold text-[#000000] truncate">{r.key}</span>
+            <span className="text-[#000000] whitespace-nowrap">
               {r.carts} سلة، عاد {r.recovered}، {money(r.value)}
             </span>
           </li>
@@ -47,15 +47,15 @@ export const CartsInsights: React.FC<{ stats: CartStats | null }> = ({ stats }) 
   const byWhatsApp = stats?.recoveredWhatsapp ?? 0;
   const stopAtShipping = stats?.stopAtShipping ?? 0;
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#252943] text-[#C9E825] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-icon bg-[#000000] text-[#1ED760] flex items-center justify-center shrink-0">
           <Lightbulb className="w-4 h-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-[#252943]">لماذا يترك العملاء السلة</h2>
-          <p className="text-xs text-[#252943] mt-0.5">
-            رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[#252943]">{money(recoveredByMessages)}</span> من {byWhatsApp} طلب.
+          <h2 className="text-sm sm:text-base font-bold text-[#000000]">لماذا يترك العملاء السلة</h2>
+          <p className="text-xs text-[#000000] mt-0.5">
+            رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[#000000]">{money(recoveredByMessages)}</span> من {byWhatsApp} طلب.
             {stopAtShipping > 0 && ` توقف ${stopAtShipping} عميل عند خطوة الشحن: راجع أسعار الشحن للمحافظات الأكثر تركًا.`}
           </p>
         </div>

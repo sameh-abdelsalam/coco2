@@ -62,25 +62,25 @@ export function KokoPayDevicesCard() {
   return (
     <SettingsCard title="أجهزة Koko Pay" hint="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">
       {list === null && failed ? (
-        <p className="text-xs text-[#252943]">تعذّر تحميل الأجهزة. تُعاد المحاولة تلقائيًا.</p>
+        <p className="text-xs text-[#000000]">تعذّر تحميل الأجهزة. تُعاد المحاولة تلقائيًا.</p>
       ) : list === null ? (
         <div className="flex justify-center py-4">
           <DotsSpinner />
         </div>
       ) : list.length === 0 ? (
-        <p className="text-xs text-[#252943]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
+        <p className="text-xs text-[#000000]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
       ) : (
-        <div className="rounded-container border border-[#DEE0ED] divide-y divide-[#DEE0ED] text-xs">
+        <div className="rounded-container border border-[#D4D4D4] divide-y divide-[#D4D4D4] text-xs">
           {list.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <Smartphone size={16} className="text-[#252943]" />
+                <Smartphone size={16} className="text-[#000000]" />
                 <div>
-                  <span className="font-bold text-[#252943]">{d.name || 'جهاز'}</span>
+                  <span className="font-bold text-[#000000]">{d.name || 'جهاز'}</span>
                   <RecordNo number={d.number} />
                 </div>
               </div>
-              <span className="text-[#252943]">
+              <span className="text-[#000000]">
                 {d.userName} - آخر اتصال: {seen(d)}
                 {lastReceipt(d) && ` - آخر تحويل: ${lastReceipt(d)}`}
               </span>
@@ -93,7 +93,7 @@ export function KokoPayDevicesCard() {
                     <button
                       type="button"
                       onClick={() => setStopping(d)}
-                      className="motion-micro h-7 px-2.5 rounded-control border border-[#252943] bg-white text-[#252943] text-[11px] font-bold cursor-pointer"
+                      className="motion-micro h-7 px-2.5 rounded-control border border-[#000000] bg-white text-[#000000] text-[11px] font-bold cursor-pointer"
                     >
                       إيقاف
                     </button>
@@ -101,7 +101,7 @@ export function KokoPayDevicesCard() {
                 </div>
               )}
               {deviceProblems(d).length > 0 && (
-                <ul className="basis-full space-y-0.5 text-[11px] text-[#252943]">
+                <ul className="basis-full space-y-0.5 text-[11px] text-[#000000]">
                   {deviceProblems(d).map((p) => (
                     <li key={p}>{p}</li>
                   ))}

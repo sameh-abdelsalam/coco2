@@ -70,18 +70,18 @@ export function ApprovalPrompt() {
 
   return (
     <ModalOverlay onClose={closing ? undefined : () => finish(null)}>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#33A4FA]/40 flex items-center justify-center p-4 z-[120] backdrop-blur-sm" role="presentation">
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-black/20 flex items-center justify-center p-4 z-[120] backdrop-blur-md" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#DEE0ED] shadow-2xl max-w-sm w-full overflow-hidden"
+          className="motion-dialog bg-white rounded-surface border border-[#D4D4D4] shadow-2xl max-w-sm w-full overflow-hidden"
         >
-          <header className="p-4 border-b border-[#DEE0ED] bg-[#F1F2F8] flex items-center gap-2">
-            {req.kind === 'code' ? <Smartphone className="w-4 h-4 text-[#252943]" /> : <ShieldCheck className="w-4 h-4 text-[#252943]" />}
-            <h3 id={titleId} className="text-sm font-bold text-[#252943]">
+          <header className="p-4 border-b border-[#D4D4D4] bg-[#F2F2F2] flex items-center gap-2">
+            {req.kind === 'code' ? <Smartphone className="w-4 h-4 text-[#000000]" /> : <ShieldCheck className="w-4 h-4 text-[#000000]" />}
+            <h3 id={titleId} className="text-sm font-bold text-[#000000]">
               {copy.title}
             </h3>
           </header>
@@ -92,7 +92,7 @@ export function ApprovalPrompt() {
               submit();
             }}
           >
-            <p className="text-xs text-[#252943] leading-relaxed">{copy.hint}</p>
+            <p className="text-xs text-[#000000] leading-relaxed">{copy.hint}</p>
             <Field label={copy.label} error={error}>
               <input
                 value={value}
@@ -109,12 +109,12 @@ export function ApprovalPrompt() {
               />
             </Field>
           </form>
-          <footer className="px-4 py-3 border-t border-[#DEE0ED] bg-[#F1F2F8] flex justify-between gap-2">
+          <footer className="px-4 py-3 border-t border-[#D4D4D4] bg-[#F2F2F2] flex justify-between gap-2">
             <button
               type="button"
               onClick={() => finish(null)}
               disabled={closing}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#33A4FA] text-[#252943] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#1ED760] text-[#000000] cursor-pointer"
             >
               إلغاء
             </button>
@@ -122,7 +122,7 @@ export function ApprovalPrompt() {
               type="button"
               onClick={submit}
               disabled={closing}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] cursor-pointer"
             >
               موافقة
             </button>

@@ -4,14 +4,14 @@
  * it is never picked by hand.
  */
 export const PAYMENT_STATUSES = [
-  { id: 'unpaid', label: 'عند الاستلام', badge: 'bg-[#F1F2F8] text-[#252943] border border-[#DEE0ED]', solid: 'bg-[#33A4FA]' },
-  { id: 'awaiting_transfer', label: 'انتظار التحويل', badge: 'bg-[#F1F2F8] text-[#252943] border border-[#DEE0ED]', solid: 'bg-[#33A4FA]' },
-  { id: 'awaiting_confirmation', label: 'فحص التحويل', badge: 'bg-[#F1F2F8] text-[#252943] border border-[#3A4EFB]', solid: 'bg-[#3A4EFB]' },
-  { id: 'partially_paid', label: 'مدفوع جزئيًا', badge: 'bg-[#F1F2F8] text-[#252943] border border-[#DEE0ED]', solid: 'bg-[#33A4FA]' },
-  { id: 'paid', label: 'مدفوع بالكامل', badge: 'bg-[#F1F2F8] text-[#252943] border border-[#33A4FA]/30', solid: 'bg-[#3A4EFB]' },
-  { id: 'collected_by_courier', label: 'حصّله المندوب', badge: 'bg-[#F1F2F8] text-[#252943] border border-[#3A4EFB]', solid: 'bg-[#3A4EFB]' },
-  { id: 'payment_issue', label: 'فشل التحويل', badge: 'bg-[#F1F2F8] text-[#252943] border border-[#252943]', solid: 'bg-[#252943]' },
-  { id: 'refunded', label: 'تم رد المبلغ', badge: 'bg-[#F1F2F8] text-[#252943] border border-[#DEE0ED]', solid: 'bg-[#33A4FA]' },
+  { id: 'unpaid', label: 'عند الاستلام', badge: 'bg-[#F2F2F2] text-[#000000] border border-[#D4D4D4]', solid: 'bg-[#1ED760]' },
+  { id: 'awaiting_transfer', label: 'انتظار التحويل', badge: 'bg-[#F2F2F2] text-[#000000] border border-[#D4D4D4]', solid: 'bg-[#1ED760]' },
+  { id: 'awaiting_confirmation', label: 'فحص التحويل', badge: 'bg-[#F2F2F2] text-[#000000] border border-[#1DB954]', solid: 'bg-[#1DB954]' },
+  { id: 'partially_paid', label: 'مدفوع جزئيًا', badge: 'bg-[#F2F2F2] text-[#000000] border border-[#D4D4D4]', solid: 'bg-[#1ED760]' },
+  { id: 'paid', label: 'مدفوع بالكامل', badge: 'bg-[#F2F2F2] text-[#000000] border border-[#1ED760]/30', solid: 'bg-[#1DB954]' },
+  { id: 'collected_by_courier', label: 'حصّله المندوب', badge: 'bg-[#F2F2F2] text-[#000000] border border-[#1DB954]', solid: 'bg-[#1DB954]' },
+  { id: 'payment_issue', label: 'فشل التحويل', badge: 'bg-[#F2F2F2] text-[#000000] border border-[#000000]', solid: 'bg-[#000000]' },
+  { id: 'refunded', label: 'تم رد المبلغ', badge: 'bg-[#F2F2F2] text-[#000000] border border-[#D4D4D4]', solid: 'bg-[#1ED760]' },
 ] as const;
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]['id'];

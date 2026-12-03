@@ -4,7 +4,7 @@ import { formatMoney } from '@/lib/money';
 
 /** Every shipping company and courier of the period: shipments, on the way, received, refused and the cash it holds. */
 export function CarriersReport({ carriers }: { carriers: CarrierReport[] }) {
-  if (carriers.length === 0) return <p className="text-xs text-[#252943] text-center py-6">لم تُشحن طلبات في هذه الفترة بعد.</p>;
+  if (carriers.length === 0) return <p className="text-xs text-[#000000] text-center py-6">لم تُشحن طلبات في هذه الفترة بعد.</p>;
   return (
     <DetailsTable
       headers={['جهة الشحن', 'الشحنات', 'في الطريق', 'استلمها العملاء', 'رفض', 'نسبة الاستلام', 'معها للمتجر']}

@@ -14,13 +14,20 @@ records DNS only). `kokoorders.online` is dropped with no redirects. The API rea
 (default `cocoorders.com`) and builds the store host, dashboard address, pay links and sender from it;
 migration `0046` moved the saved store links.
 
-| Address | What it serves | Built from |
-| --- | --- | --- |
-| `https://dashboard.cocoorders.com` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
-| `https://cocoorders.com/` | Intro site (and `/privacy`, `/terms`, `/refund`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
-| `https://cocoorders.com/store/<slug>/` | The platform store, one build for every merchant | `apps/storefront` |
-| `https://cocoorders.com/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
-| `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
+The platform look was repainted on 2026-12-04 (owner): green `#1DB954` with black text everywhere,
+lines `#D4D4D4`, soft panels `#F2F2F2`, every container a white box with a 2px `#0F7A38` bottom line
+and one light shadow, modal backdrops a neutral blur, floating bars solid green with white buttons,
+and the platform name written out in Liberation Sans Bold instead of a logo image. It covers the
+dashboard, the intro site, the code email and the pay page. The store (`apps/storefront`) keeps the
+merchant's own theme and colours untouched. The rules are in `CLAUDE.md` and `docs/16` section 3.
+
+| Address                                | What it serves                                                          | Built from                                                     |
+| -------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `https://dashboard.cocoorders.com`     | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`)                 | `apps/admin-dashboard`                                         |
+| `https://cocoorders.com/`              | Intro site (and `/privacy`, `/terms`, `/refund`)                        | `apps/landing-site` (built page; files under `/store/_intro/`) |
+| `https://cocoorders.com/store/<slug>/` | The platform store, one build for every merchant                        | `apps/storefront`                                              |
+| `https://cocoorders.com/pay/<code>`    | Customer payment page for wallet transfers                              | `services/api/internal/paypage`                                |
+| `/api/v1/*` on both hosts              | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api`                                                 |
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching), `koko-done`
 (WhatsApp sessions), PostgreSQL 18 (migrations up to `0048_paged_lists`), Redis 8, Postfix with DKIM
@@ -47,16 +54,16 @@ that plan's phase 4 part 3 onward (`PLAN_server_calculations_2026-11-30.md`).
 
 ## 2. Parts of the system
 
-| Part | Folder | Stack |
-| --- | --- | --- |
-| Dashboard | `apps/admin-dashboard` | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui on Radix, react-router-dom, date-fns, lucide-react, react-icons, qrcode |
-| Store | `apps/storefront` | React 19, Vite, Tailwind 4; the owner's BigBoyz store rewired to the storefront API |
-| Intro site | `apps/landing-site` | React 19, Vite, Tailwind 4, motion, react-router-dom, react-icons; live at `/`, `/privacy`, `/terms` and `/refund` |
-| koko Pay | `apps/koko-pay` | Flutter (Android) |
-| API and worker | `services/api` (`cmd/api`, `cmd/worker`) | Go, chi, pgx, go-redis, pquerna/otp |
-| WhatsApp service | `services/koko-done` | Go on whatsmeow |
-| Server setup and deploy | `deploy/` | Bash, systemd, nginx |
-| Local tools | `tools/` | `testdb.sh` (local PostgreSQL and Redis), `dev-api.sh`, `graphify.py` |
+| Part                    | Folder                                   | Stack                                                                                                                         |
+| ----------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard               | `apps/admin-dashboard`                   | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui on Radix, react-router-dom, date-fns, lucide-react, react-icons, qrcode |
+| Store                   | `apps/storefront`                        | React 19, Vite, Tailwind 4; the owner's BigBoyz store rewired to the storefront API                                           |
+| Intro site              | `apps/landing-site`                      | React 19, Vite, Tailwind 4, motion, react-router-dom, react-icons; live at `/`, `/privacy`, `/terms` and `/refund`            |
+| koko Pay                | `apps/koko-pay`                          | Flutter (Android)                                                                                                             |
+| API and worker          | `services/api` (`cmd/api`, `cmd/worker`) | Go, chi, pgx, go-redis, pquerna/otp                                                                                           |
+| WhatsApp service        | `services/koko-done`                     | Go on whatsmeow                                                                                                               |
+| Server setup and deploy | `deploy/`                                | Bash, systemd, nginx                                                                                                          |
+| Local tools             | `tools/`                                 | `testdb.sh` (local PostgreSQL and Redis), `dev-api.sh`, `graphify.py`                                                         |
 
 The dashboard runs only on the API (owner, 2026-11-28: the sample-data mode was deleted). `VITE_API_URL`
 defaults to `/api/v1`; locally the `admin-dashboard-api` launch config proxies it to the local API.
@@ -123,22 +130,22 @@ the step and shows the server's answer (`lib/order-flow/steps.ts`).
   live counters, smart table with accordions, floating action bar, pagination. Edit opens the create
   page at `/<module>/<id>/edit`.
 
-| Module | List | Create / edit |
-| --- | --- | --- |
-| Home | `/` | - |
-| Orders | `/orders`, details `/orders/<id>` | `/orders/new`, `/orders/<id>/edit` |
-| Products | `/products`, details `/products/<id>` | `/products/new`, `/products/<id>/edit` |
-| Categories | `/categories` | `/categories/new`, `/categories/<id>/edit` |
-| Customers | `/customers`, details `/customers/<id>` | `/customers/new`, `/customers/<id>/edit` |
-| Discount codes | `/discounts` | `/discounts/new`, `/discounts/<id>/edit` |
-| Payments (app store) | `/payments` | `/payments/<app-id>` (settings) |
-| Shipping (app store) | `/shipping` | `/shipping/<app-id>` (settings) |
-| Abandoned carts | `/abandoned-carts` | - |
-| Returns (refusal, return, exchange) | `/returns` | floating window, no route |
-| Damaged goods | `/damaged` | `/damaged/new`, `/damaged/<id>/edit` |
-| Collections (cash on delivery) | `/collections` | - |
-| Team (إدارة الفريق, owner only) | `/team` | `/team/new`, `/team/<id>/edit` |
-| Settings | `/settings/<tab>` | - |
+| Module                              | List                                    | Create / edit                              |
+| ----------------------------------- | --------------------------------------- | ------------------------------------------ |
+| Home                                | `/`                                     | -                                          |
+| Orders                              | `/orders`, details `/orders/<id>`       | `/orders/new`, `/orders/<id>/edit`         |
+| Products                            | `/products`, details `/products/<id>`   | `/products/new`, `/products/<id>/edit`     |
+| Categories                          | `/categories`                           | `/categories/new`, `/categories/<id>/edit` |
+| Customers                           | `/customers`, details `/customers/<id>` | `/customers/new`, `/customers/<id>/edit`   |
+| Discount codes                      | `/discounts`                            | `/discounts/new`, `/discounts/<id>/edit`   |
+| Payments (app store)                | `/payments`                             | `/payments/<app-id>` (settings)            |
+| Shipping (app store)                | `/shipping`                             | `/shipping/<app-id>` (settings)            |
+| Abandoned carts                     | `/abandoned-carts`                      | -                                          |
+| Returns (refusal, return, exchange) | `/returns`                              | floating window, no route                  |
+| Damaged goods                       | `/damaged`                              | `/damaged/new`, `/damaged/<id>/edit`       |
+| Collections (cash on delivery)      | `/collections`                          | -                                          |
+| Team (إدارة الفريق, owner only)     | `/team`                                 | `/team/new`, `/team/<id>/edit`             |
+| Settings                            | `/settings/<tab>`                       | -                                          |
 
 ### 3.2 Orders (`src/components/orders/`, engine in `src/lib/order-flow/`)
 
@@ -238,7 +245,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   once only (before, the same money could be written twice on an order); the remittance window
   takes only collected money of one company or courier, never more than was collected, dated in
   Cairo time; every saved payment or shipping setting is checked on the server (`integrations/
-  validate.go`: no negative prices or fees, percents 0 to 100, courier numbers, who-pays rules);
+validate.go`: no negative prices or fees, percents 0 to 100, courier numbers, who-pays rules);
   a company account that holds money or a debt is never lost: its payment mode cannot change and
   the company can be neither deleted nor uninstalled until it is settled, and a shipping method
   with orders being prepared or shipped cannot be uninstalled (owner: everything closed first);
@@ -410,6 +417,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 ### 3.6 Settings (`src/components/settings/`, data in `src/lib/settings-store.ts`)
 
 Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only):
+
 - Store (`StoreSettings`): store link (set at sign-up, `cocoorders.com/store/<slug>`), storefront
   on/off, store info, policies, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
 - Store style (`StoreDesignOffer`): a free design offer for paid plans; disabled because every store
@@ -445,20 +453,20 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 
 ### 3.7 Shared building blocks
 
-| Area | Files |
-| --- | --- |
-| Stores (`createCollection`, filled from the API by `src/lib/api/sync.ts` in API mode) | `src/lib/*-store.ts` |
-| API client | `src/lib/api/` (`client.ts`: token, `Idempotency-Key`, approval retry, Arabic errors; one file per area; `live.ts` reads `/api/v1/events`) |
-| Order steps and checks | `src/lib/order-flow/` (`steps` sends each step to the server; `rules`, `ledger`, `stock`, `confirmation`, `payment-options`, `messages`, `derive` show and check) |
-| Helpers | `money.ts`, `phone.ts`, `images.ts`, `names.ts`, `notify.ts`, `record-numbers.ts`, `order-catalog.ts` |
-| Data tables | `src/components/data-table/` |
-| Page pieces | `src/components/common/` (`ModulePage`, `form`, `ApprovalPrompt`, `PinGate`, `StatusPill`, `CopyField`, `GovernorateSelect`) |
-| Floating save buttons (2026-11-29) | `FormActions` in `src/components/common/form.tsx`: save and cancel floating on their own on the left, no bar behind them (`ui/floating-bar.ts`, 15px, dark shadow), drawn with the table bar at the very bottom of the screen through `layout/BottomBars.tsx`; a spacer keeps the end of the page visible above it. Used by every create and edit page (orders, products, categories, customers, discounts, damaged goods, team, payment and shipping app settings), the settings tabs, the store addresses card (ربط المتجر) and the abandoned carts settings card (stacked above the table bar) |
-| Tables (2026-11-29) | `TABLE_CARD` and `TABLE_PAGE_SIZE` in `src/components/data-table/table-card.ts`: a border on every side, at most 30 rows per page, as tall as its rows. `EmptyTableRow` (`data-table/empty-table-row.tsx`): "مطابقة للبحث أو الفلاتر" only with a filter applied, otherwise "مضافة بعد". No empty-then-full jump: the first orders page is read at sign-in and every orders query opens on its last answer (`cachedOrdersPage` in `lib/api/orders-api.ts`); the approvals log keeps its last page too. Floating bars use `rounded-bar` (15px) |
-| Details tables (2026-11-29) | `DetailsTable` in `src/components/data-table/details-table.tsx`: outer border, light green header row, a line between every column and row. `AccordionFields` is one `DetailsTable`; product, variant, return and cart items, money movements, carrier account movements, remittance fees and the order page customer use it |
-| Floating windows, calendar, switch, spinner | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`) |
-| Design tokens (colors, radius, motion, font `--app-font` = Thmanyah Sans) | `src/index.css` |
-| Settings: البيانات الشخصية (2026-12-03) | Tab `profile` in `components/settings/ProfileSettings.tsx`, shows name, email, role, account number, store name and link, account creation date (`GET /auth/profile`, `internal/auth/profile.go`); only the email (with the current password) and the password (current password, or a code emailed through نسيت كلمة المرور) change there (`AccountChangeCards.tsx`, `POST /auth/email/change` and `/auth/password/change` in `internal/auth/account_change.go`). A team member opening `/settings/profile` sees it too; the other tabs stay for the owner. Last sign-in is not recorded yet |
+| Area                                                                                  | Files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stores (`createCollection`, filled from the API by `src/lib/api/sync.ts` in API mode) | `src/lib/*-store.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| API client                                                                            | `src/lib/api/` (`client.ts`: token, `Idempotency-Key`, approval retry, Arabic errors; one file per area; `live.ts` reads `/api/v1/events`)                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Order steps and checks                                                                | `src/lib/order-flow/` (`steps` sends each step to the server; `rules`, `ledger`, `stock`, `confirmation`, `payment-options`, `messages`, `derive` show and check)                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Helpers                                                                               | `money.ts`, `phone.ts`, `images.ts`, `names.ts`, `notify.ts`, `record-numbers.ts`, `order-catalog.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Data tables                                                                           | `src/components/data-table/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Page pieces                                                                           | `src/components/common/` (`ModulePage`, `form`, `ApprovalPrompt`, `PinGate`, `StatusPill`, `CopyField`, `GovernorateSelect`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Floating save buttons (2026-11-29)                                                    | `FormActions` in `src/components/common/form.tsx`: save and cancel floating on their own on the left, no bar behind them (`ui/floating-bar.ts`, 15px, dark shadow), drawn with the table bar at the very bottom of the screen through `layout/BottomBars.tsx`; a spacer keeps the end of the page visible above it. Used by every create and edit page (orders, products, categories, customers, discounts, damaged goods, team, payment and shipping app settings), the settings tabs, the store addresses card (ربط المتجر) and the abandoned carts settings card (stacked above the table bar) |
+| Tables (2026-11-29)                                                                   | `TABLE_CARD` and `TABLE_PAGE_SIZE` in `src/components/data-table/table-card.ts`: a border on every side, at most 30 rows per page, as tall as its rows. `EmptyTableRow` (`data-table/empty-table-row.tsx`): "مطابقة للبحث أو الفلاتر" only with a filter applied, otherwise "مضافة بعد". No empty-then-full jump: the first orders page is read at sign-in and every orders query opens on its last answer (`cachedOrdersPage` in `lib/api/orders-api.ts`); the approvals log keeps its last page too. Floating bars use `rounded-bar` (15px)                                                     |
+| Details tables (2026-11-29)                                                           | `DetailsTable` in `src/components/data-table/details-table.tsx`: outer border, light green header row, a line between every column and row. `AccordionFields` is one `DetailsTable`; product, variant, return and cart items, money movements, carrier account movements, remittance fees and the order page customer use it                                                                                                                                                                                                                                                                      |
+| Floating windows, calendar, switch, spinner                                           | `src/components/ui/` (`modal-overlay`, `floating-range-calendar`, `switch`, `dots-spinner`, `toaster`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Design tokens (colors, radius, motion, font `--app-font` = Thmanyah Sans)             | `src/index.css`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Settings: البيانات الشخصية (2026-12-03)                                               | Tab `profile` in `components/settings/ProfileSettings.tsx`, shows name, email, role, account number, store name and link, account creation date (`GET /auth/profile`, `internal/auth/profile.go`); only the email (with the current password) and the password (current password, or a code emailed through نسيت كلمة المرور) change there (`AccountChangeCards.tsx`, `POST /auth/email/change` and `/auth/password/change` in `internal/auth/account_change.go`). A team member opening `/settings/profile` sees it too; the other tabs stay for the owner. Last sign-in is not recorded yet     |
 
 ## 4. Backend (`services/api`)
 

@@ -13,7 +13,7 @@ interface SwitchProps {
   hideLabel?: boolean;
 }
 
-/** Shared on/off switch: the darker brand green (#3A4EFB) when on, grey when off. */
+/** Shared on/off switch: the darker brand green (#1DB954) when on, grey when off. */
 export function Switch({ checked, onChange, label, description, className, disabled, hideLabel }: SwitchProps) {
   return (
     <label
@@ -25,8 +25,8 @@ export function Switch({ checked, onChange, label, description, className, disab
       )}
     >
       <span className={hideLabel ? 'sr-only' : 'min-w-0'}>
-        <span className="block text-sm font-bold text-[#252943]">{label}</span>
-        {description && <span className="block text-xs text-[#252943] mt-0.5">{description}</span>}
+        <span className="block text-sm font-bold text-[#000000]">{label}</span>
+        {description && <span className="block text-xs text-[#000000] mt-0.5">{description}</span>}
       </span>
       <button
         type="button"

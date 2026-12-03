@@ -5,7 +5,7 @@ import { cn } from 'cn';
 export function StatusPill({ ok, okText, badText }: { ok: boolean; okText: string; badText: string }) {
   return (
     <span
-      className={cn('shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold', ok ? 'bg-[#F1F2F8] text-[#252943]' : 'bg-[#F1F2F8] text-[#252943]')}
+      className={cn('shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold', ok ? 'bg-[#F2F2F2] text-[#000000]' : 'bg-[#F2F2F2] text-[#000000]')}
     >
       {ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
       {ok ? okText : badText}

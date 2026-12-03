@@ -6,27 +6,27 @@ import { SiWhatsapp } from 'react-icons/si';
 
 export function HeroMockup() {
   return (
-    <div className="relative w-full min-h-[420px] hidden lg:block bg-brand-soft border border-[#C8C8C8] overflow-hidden text-right">
+    <div className="relative w-full min-h-[420px] hidden lg:block bg-brand-soft border border-[#D4D4D4] overflow-hidden text-right">
       <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8 }}
-        className="absolute top-10 right-10 bg-white p-6 shadow-xl w-80 border border-[#C8C8C8]"
+        className="absolute top-10 right-10 bg-white p-6 shadow-xl w-80 border border-[#D4D4D4]"
       >
         <div className="flex items-center justify-between mb-5">
-          <div className="text-sm flex items-center gap-2 text-[#333333]">
+          <div className="text-sm flex items-center gap-2 text-[#000000]">
             <SiWhatsapp size={18} className="text-[#25D366]" /> تأكيد الطلب على واتساب
           </div>
-          <span className="bg-brand-soft text-[#23D200] px-2 py-0.5 text-[11px]">تم التأكيد</span>
+          <span className="bg-brand-soft text-[#0F7A38] px-2 py-0.5 text-[11px]">تم التأكيد</span>
         </div>
         <div className="space-y-3">
-          <div className="bg-[#F3F4F6] p-3 text-xs text-[#555555] leading-relaxed w-5/6">
+          <div className="bg-[#F2F2F2] p-3 text-xs text-[#000000] leading-relaxed w-5/6">
             مرحبًا أحمد، تم تسجيل طلبك OR-10401 بمبلغ 850 ج.م.
             <br />
             للتأكيد أرسل 1، وللإلغاء أرسل 2.
           </div>
           <div className="flex justify-end">
-            <div className="bg-[#D9F2E4] px-4 py-2 text-sm text-[#333333]">1</div>
+            <div className="bg-[#F2F2F2] px-4 py-2 text-sm text-[#000000]">1</div>
           </div>
         </div>
       </motion.div>
@@ -35,21 +35,21 @@ export function HeroMockup() {
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8, delay: 0.2 }}
-        className="absolute bottom-10 left-10 bg-white p-6 shadow-xl w-72 border border-[#C8C8C8]"
+        className="absolute bottom-10 left-10 bg-white p-6 shadow-xl w-72 border border-[#D4D4D4]"
       >
         <div className="flex items-center gap-3 mb-4">
           <div className="w-11 h-11 bg-brand-soft flex items-center justify-center text-brand-dark">
             <Wallet size={22} />
           </div>
           <div>
-            <div className="text-sm text-[#333333]">تحويل مطابق</div>
-            <div className="text-xs text-[#737373]">قرأه تطبيق koko Pay</div>
+            <div className="text-sm text-[#000000]">تحويل مطابق</div>
+            <div className="text-xs text-[#000000]">قرأه تطبيق koko Pay</div>
           </div>
         </div>
-        <div className="bg-brand-soft p-3 text-xs leading-relaxed text-[#555555] border border-[#C8C8C8] space-y-1">
+        <div className="bg-brand-soft p-3 text-xs leading-relaxed text-[#000000] border border-[#D4D4D4] space-y-1">
           <div>فودافون كاش: 300 ج.م</div>
           <div>الطلب OR-10402</div>
-          <div className="flex items-center gap-1 text-[#23D200]">
+          <div className="flex items-center gap-1 text-[#0F7A38]">
             <CheckCircle2 size={14} /> مدفوع جزئيًا
           </div>
         </div>

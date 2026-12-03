@@ -8,8 +8,8 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 export function PlatformBrand() {
   return (
     <div className="relative flex w-full items-center justify-center">
-      <BrandLogo size={44} className="group-data-[collapsible=icon]:hidden" />
-      <SidebarTrigger className="absolute left-0 text-[#252943] hover:text-black hover:bg-[#F1F2F8] rounded-icon group-data-[collapsible=icon]:static" />
+      <BrandLogo size={22} className="group-data-[collapsible=icon]:hidden" />
+      <SidebarTrigger className="absolute left-0 text-[#000000] hover:text-black hover:bg-[#F2F2F2] rounded-icon group-data-[collapsible=icon]:static" />
     </div>
   );
 }

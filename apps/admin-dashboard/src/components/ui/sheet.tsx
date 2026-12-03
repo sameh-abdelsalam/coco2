@@ -22,7 +22,7 @@ function SheetPortal({ ...props }: React.ComponentProps<typeof SheetPrimitive.Po
 }
 
 function SheetOverlay({ className, ...props }: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
-  return <SheetPrimitive.Overlay data-slot="sheet-overlay" className={cn('motion-backdrop fixed inset-0 z-50 bg-black/50', className)} {...props} />;
+  return <SheetPrimitive.Overlay data-slot="sheet-overlay" className={cn('motion-backdrop fixed inset-0 z-50 bg-black/20 backdrop-blur-md', className)} {...props} />;
 }
 
 function SheetContent({

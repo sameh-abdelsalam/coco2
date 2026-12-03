@@ -16,23 +16,23 @@ export const RETURN_TYPES: { id: ReturnType; label: string; hint: string }[] = [
 export type ReturnStatus = 'awaiting' | 'in_transit' | 'received' | 'closed';
 
 export const RETURN_STATUSES: { id: ReturnStatus; label: string; color: string; solid: string }[] = [
-  { id: 'awaiting', label: 'القطع ما زالت عند العميل', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
-  { id: 'in_transit', label: 'القطع في الطريق إلى المخزن', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
-  { id: 'received', label: 'القطع وصلت وفُحصت', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
-  { id: 'closed', label: 'الحالة انتهت', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
+  { id: 'awaiting', label: 'القطع ما زالت عند العميل', color: 'text-[#000000]', solid: 'bg-[#1DB954]' },
+  { id: 'in_transit', label: 'القطع في الطريق إلى المخزن', color: 'text-[#000000]', solid: 'bg-[#1ED760]' },
+  { id: 'received', label: 'القطع وصلت وفُحصت', color: 'text-[#000000]', solid: 'bg-[#1ED760]' },
+  { id: 'closed', label: 'الحالة انتهت', color: 'text-[#000000]', solid: 'bg-[#1DB954]' },
 ];
 
 /** Where the customer's money stands for this case. */
 export type MoneyStatus = 'none' | 'refund_pending' | 'refunded' | 'collect_pending' | 'collected' | 'carried_forward' | 'waived';
 
 export const MONEY_STATUSES: { id: MoneyStatus; label: string; color: string; solid: string }[] = [
-  { id: 'none', label: 'لا توجد مبالغ مستحقة', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
-  { id: 'refund_pending', label: 'مبلغ مستحق للعميل', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
-  { id: 'refunded', label: 'تم رد المبلغ للعميل', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
-  { id: 'collect_pending', label: 'مبلغ مستحق على العميل', color: 'text-[#252943]', solid: 'bg-[#252943]' },
-  { id: 'collected', label: 'تم التحصيل من العميل', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
-  { id: 'carried_forward', label: 'تُضاف على طلبه القادم', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
-  { id: 'waived', label: 'تم التنازل عن المبلغ', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
+  { id: 'none', label: 'لا توجد مبالغ مستحقة', color: 'text-[#000000]', solid: 'bg-[#1ED760]' },
+  { id: 'refund_pending', label: 'مبلغ مستحق للعميل', color: 'text-[#000000]', solid: 'bg-[#1DB954]' },
+  { id: 'refunded', label: 'تم رد المبلغ للعميل', color: 'text-[#000000]', solid: 'bg-[#1DB954]' },
+  { id: 'collect_pending', label: 'مبلغ مستحق على العميل', color: 'text-[#000000]', solid: 'bg-[#000000]' },
+  { id: 'collected', label: 'تم التحصيل من العميل', color: 'text-[#000000]', solid: 'bg-[#1ED760]' },
+  { id: 'carried_forward', label: 'تُضاف على طلبه القادم', color: 'text-[#000000]', solid: 'bg-[#1ED760]' },
+  { id: 'waived', label: 'تم التنازل عن المبلغ', color: 'text-[#000000]', solid: 'bg-[#1ED760]' },
 ];
 
 /** good: back to the stock; damaged: in shipping or by the store; customer_damaged: the customer damaged it (a surcharge may apply). */

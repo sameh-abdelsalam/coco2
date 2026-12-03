@@ -67,14 +67,14 @@ export function AiToolsCard() {
       title="عدّل متجرك بأداة الذكاء الاصطناعي التي تستخدمها"
       hint="اربط ChatGPT أو Claude أو Gemini بمتجرك، ثم اطلب منه بكلامك العادي: «خلّي المتجر أسود في دهبي وحط بانر العيد فوق». الأداة تغيّر شكل المتجر فقط، ولا تستطيع تغيير الأسعار أو المخزون أو الطلبات أو العملاء."
     >
-      <ol className="list-decimal pr-5 space-y-1 text-xs text-[#252943]">
+      <ol className="list-decimal pr-5 space-y-1 text-xs text-[#000000]">
         <li>اكتب اسم الأداة واضغط «إنشاء رمز ربط»، وانسخ الرمز.</li>
         <li>في إعدادات الأداة أضف خادم MCP جديدًا بالعنوان التالي، واختر المصادقة بالرمز (Bearer) والصق الرمز.</li>
         <li>اطلب من الأداة التعديل الذي تريده، وافتح متجرك لترى النتيجة. يمكنك إلغاء الربط في أي وقت من هنا.</li>
       </ol>
       <CopyField value={mcpUrl()} label="عنوان خادم MCP" />
       {created?.token && (
-        <div className="rounded-container border border-[#3A4EFB] bg-[#F1F2F8] p-3 space-y-2 text-xs text-[#252943]">
+        <div className="rounded-container border border-[#1DB954] bg-[#F2F2F2] p-3 space-y-2 text-xs text-[#000000]">
           <p>رمز ربط {created.name}. انسخه الآن، فلن يظهر مرة أخرى. من يملك الرمز يستطيع تغيير شكل متجرك فقط.</p>
           <CopyField value={created.token} label="رمز الربط" />
         </div>
@@ -87,7 +87,7 @@ export function AiToolsCard() {
           type="button"
           onClick={() => void add()}
           disabled={saving || !name.trim()}
-          className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer disabled:opacity-50"
+          className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] cursor-pointer disabled:opacity-50"
         >
           {saving ? <DotsSpinner /> : <Plus className="w-3.5 h-3.5" />}
           إنشاء رمز ربط
@@ -110,7 +110,7 @@ export function AiToolsCard() {
               type="button"
               onClick={() => setRemoving(t)}
               aria-label={`إلغاء ربط ${t.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#000000] cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>,

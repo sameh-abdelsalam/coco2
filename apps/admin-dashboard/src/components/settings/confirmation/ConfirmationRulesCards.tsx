@@ -21,7 +21,7 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
           ] as const
         ).map(([k, label, hint]) => (
           <label key={k} className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#252943]">{label}</span>
+            <span className="text-xs font-bold text-[#000000]">{label}</span>
             <div className="relative">
               <input
                 value={String(c[k] ?? 6)}
@@ -29,18 +29,18 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
                 inputMode="numeric"
                 className={cn(inputCls, 'pl-14')}
               />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#252943]">ساعة</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#000000]">ساعة</span>
             </div>
-            <span className="text-[11px] text-[#252943]">{hint}</span>
+            <span className="text-[11px] text-[#000000]">{hint}</span>
           </label>
         ))}
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#252943]">حد المكالمة للطلبات الكبيرة (جنيه)</span>
+          <span className="text-xs font-bold text-[#000000]">حد المكالمة للطلبات الكبيرة (جنيه)</span>
           <MoneyInput value={c.callAbove} onChange={(v) => set({ callAbove: v })} label="حد المكالمة للطلبات الكبيرة" placeholder="1000" />
-          <span className="text-[11px] text-[#252943]">الطلبات بهذه القيمة فأكثر تحتاج مكالمة هاتفية حتى من العميل الموثوق. إذا تُرك فارغًا يكون 1000 ج.م، واكتب 0 لإيقافه.</span>
+          <span className="text-[11px] text-[#000000]">الطلبات بهذه القيمة فأكثر تحتاج مكالمة هاتفية حتى من العميل الموثوق. إذا تُرك فارغًا يكون 1000 ج.م، واكتب 0 لإيقافه.</span>
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#252943]">نسبة الثقة (%)</span>
+          <span className="text-xs font-bold text-[#000000]">نسبة الثقة (%)</span>
           <div className="relative">
             <input
               value={c.trustedRate === undefined ? '' : String(c.trustedRate)}
@@ -52,9 +52,9 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
               placeholder="90"
               className={cn(inputCls, 'pl-10')}
             />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#252943]">%</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#000000]">%</span>
           </div>
-          <span className="text-[11px] text-[#252943]">العميل الذي يستلم طلباته بهذه النسبة فأكثر يكون موثوقًا ويُؤكَّد طلبه تلقائيًا. إذا تُرك فارغًا تكون 90%.</span>
+          <span className="text-[11px] text-[#000000]">العميل الذي يستلم طلباته بهذه النسبة فأكثر يكون موثوقًا ويُؤكَّد طلبه تلقائيًا. إذا تُرك فارغًا تكون 90%.</span>
         </label>
       </div>
     </SettingsCard>

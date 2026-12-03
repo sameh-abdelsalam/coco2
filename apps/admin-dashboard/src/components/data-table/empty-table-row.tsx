@@ -19,8 +19,8 @@ export const EmptyTableRow: React.FC<{ colSpan: number; filtered: boolean; empty
   failed,
 }) => (
   <tr>
-    <td colSpan={colSpan} className={loading ? 'h-[30rem] text-center align-middle' : 'py-12 text-center text-[#252943]'}>
-      {loading ? <DotsSpinner className="mx-auto text-[#252943]" /> : failed ? 'تعذّر تحميل البيانات. أعد المحاولة.' : filtered ? noMatch : empty}
+    <td colSpan={colSpan} className={loading ? 'h-[30rem] text-center align-middle' : 'py-12 text-center text-[#000000]'}>
+      {loading ? <DotsSpinner className="mx-auto text-[#000000]" /> : failed ? 'تعذّر تحميل البيانات. أعد المحاولة.' : filtered ? noMatch : empty}
     </td>
   </tr>
 );

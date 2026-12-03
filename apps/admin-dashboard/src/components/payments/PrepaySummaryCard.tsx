@@ -15,12 +15,12 @@ export const PrepaySummaryCard: React.FC<{
 }> = ({ prepay, discount, extraFee, maxOrderValue }) => {
   const lines = prepaySummary(prepay, { discount, extraFee, maxOrderValue });
   return (
-    <div className="flex items-start gap-2.5 p-3.5 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]">
-      <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#252943]" />
+    <div className="flex items-start gap-2.5 p-3.5 rounded-container bg-[#FFFFFF] border border-[#D4D4D4]">
+      <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#000000]" />
       <div className="space-y-1.5 text-xs leading-relaxed">
-        <p className="font-bold text-[#252943]">ماذا يرى عميلك الآن</p>
+        <p className="font-bold text-[#000000]">ماذا يرى عميلك الآن</p>
         {lines.map((line, i) => (
-          <p key={i} className="text-[#252943]">
+          <p key={i} className="text-[#000000]">
             {line}
           </p>
         ))}

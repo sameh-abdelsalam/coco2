@@ -58,23 +58,23 @@ export function PrintPaperPrompt() {
 
   return (
     <ModalOverlay onClose={closing ? undefined : () => finish(null)}>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#33A4FA]/40 flex items-center justify-center p-4 z-[120] backdrop-blur-sm" role="presentation">
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-black/20 flex items-center justify-center p-4 z-[120] backdrop-blur-md" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#DEE0ED] shadow-2xl max-w-md w-full overflow-hidden"
+          className="motion-dialog bg-white rounded-surface border border-[#D4D4D4] shadow-2xl max-w-md w-full overflow-hidden"
         >
-          <header className="p-4 border-b border-[#DEE0ED] bg-[#F1F2F8] flex items-center gap-2">
-            <Printer className="w-4 h-4 text-[#252943]" />
-            <h3 id={titleId} className="text-sm font-bold text-[#252943]">
+          <header className="p-4 border-b border-[#D4D4D4] bg-[#F2F2F2] flex items-center gap-2">
+            <Printer className="w-4 h-4 text-[#000000]" />
+            <h3 id={titleId} className="text-sm font-bold text-[#000000]">
               {req.kind === 'waybill' ? `طباعة ${req.count} بوليصة` : 'طباعة كشف المندوب'}
             </h3>
           </header>
           <div className="p-4 space-y-3">
-            <p className="text-xs text-[#252943]">اختر مقاس الورق حسب طابعتك. يُحفظ اختيارك على هذا الجهاز، وفي نافذة الطباعة اختر الطابعة نفسها أو «حفظ كملف PDF».</p>
+            <p className="text-xs text-[#000000]">اختر مقاس الورق حسب طابعتك. يُحفظ اختيارك على هذا الجهاز، وفي نافذة الطباعة اختر الطابعة نفسها أو «حفظ كملف PDF».</p>
             <div role="radiogroup" aria-label="مقاس الورق" className="space-y-1.5">
               {papers.map((p) => (
                 <button
@@ -85,21 +85,21 @@ export function PrintPaperPrompt() {
                   onClick={() => setChoice(p.id)}
                   className={cn(
                     'motion-micro w-full text-right p-2.5 rounded-control border cursor-pointer',
-                    choice === p.id ? 'border-[#C9E825] bg-[#F1F2F8]' : 'border-[#DEE0ED] bg-white hover:bg-[#F1F2F8]',
+                    choice === p.id ? 'border-[#1ED760] bg-[#F2F2F2]' : 'border-[#D4D4D4] bg-white hover:bg-[#F2F2F2]',
                   )}
                 >
-                  <span className="block text-sm text-[#252943]">{p.label}</span>
-                  <span className="block text-[11px] text-[#252943]">{p.hint}</span>
+                  <span className="block text-sm text-[#000000]">{p.label}</span>
+                  <span className="block text-[11px] text-[#000000]">{p.hint}</span>
                 </button>
               ))}
             </div>
           </div>
-          <footer className="p-4 border-t border-[#DEE0ED] flex justify-end gap-2">
+          <footer className="p-4 border-t border-[#D4D4D4] flex justify-end gap-2">
             <button
               type="button"
               disabled={closing}
               onClick={() => finish(null)}
-              className="motion-micro px-4 py-2 rounded-control border border-[#33A4FA] bg-white text-sm text-[#252943] cursor-pointer"
+              className="motion-micro px-4 py-2 rounded-control border border-[#1ED760] bg-white text-sm text-[#000000] cursor-pointer"
             >
               إلغاء
             </button>
@@ -107,7 +107,7 @@ export function PrintPaperPrompt() {
               type="button"
               disabled={closing || !choice}
               onClick={() => finish(choice)}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-5 py-2 rounded-control bg-[#3A4EFB] hover:bg-[#33A4FA] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-5 py-2 rounded-control bg-[#1DB954] hover:bg-[#1ED760] text-[#000000] text-sm font-bold cursor-pointer disabled:opacity-50"
             >
               <Printer className="w-4 h-4" />
               طباعة

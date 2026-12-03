@@ -9,8 +9,8 @@ function ContactCard({ href, icon, title, text, value, external }: { href?: stri
     <>
       <div className="w-14 h-14 shrink-0 bg-brand-soft flex items-center justify-center">{icon}</div>
       <div className="space-y-1.5 min-w-0">
-        <h3 className="text-xl text-[#333333]">{title}</h3>
-        <p className="text-[#555555] leading-relaxed text-sm">{text}</p>
+        <h3 className="text-xl text-[#000000]">{title}</h3>
+        <p className="text-[#000000] leading-relaxed text-sm">{text}</p>
         <p className="text-black break-all font-sans" dir="ltr">
           {value}
         </p>
@@ -24,23 +24,23 @@ function ContactCard({ href, icon, title, text, value, external }: { href?: stri
         href={href}
         target={external ? '_blank' : undefined}
         rel={external ? 'noreferrer' : undefined}
-        className="bg-white border border-[#C8C8C8] shadow-sm p-8 flex items-start gap-5 hover:border-brand transition-colors text-right"
+        className="bg-white border border-[#D4D4D4] shadow-sm p-8 flex items-start gap-5 hover:border-brand transition-colors text-right"
       >
         {content}
       </a>
     );
   }
 
-  return <div className="bg-white border border-[#C8C8C8] shadow-sm p-8 flex items-start gap-5 text-right">{content}</div>;
+  return <div className="bg-white border border-[#D4D4D4] shadow-sm p-8 flex items-start gap-5 text-right">{content}</div>;
 }
 
 export function Contact() {
   return (
-    <section id="contact" className="py-24 bg-brand-soft border-t border-[#C8C8C8]">
+    <section id="contact" className="py-24 bg-brand-soft border-t border-[#D4D4D4]">
       <div className="page-wrap">
         <div className="text-center mb-14">
-          <h2 className="text-4xl md:text-5xl mb-4 text-[#333333]">تواصل معنا</h2>
-          <p className="text-[#555555] text-lg">فريق الدعم الفني وخدمة العملاء في خدمتك لأي استفسار حول المنصة أو الاشتراكات وبوابات الدفع.</p>
+          <h2 className="text-4xl md:text-5xl mb-4 text-[#000000]">تواصل معنا</h2>
+          <p className="text-[#000000] text-lg">فريق الدعم الفني وخدمة العملاء في خدمتك لأي استفسار حول المنصة أو الاشتراكات وبوابات الدفع.</p>
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-6">

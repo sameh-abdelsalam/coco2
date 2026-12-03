@@ -14,7 +14,7 @@ import { notify } from '@/lib/notify';
 import { lastSeen, remember } from '@/lib/last-seen';
 
 const btnCls =
-  'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#33A4FA] bg-white text-[#252943] text-xs font-bold cursor-pointer disabled:opacity-60';
+  'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#1ED760] bg-white text-[#000000] text-xs font-bold cursor-pointer disabled:opacity-60';
 
 /**
  * Settings > ربط المتجر (storefront plan S1, owner only): the keys any store uses to reach koko,
@@ -42,7 +42,7 @@ export function StoreConnectionSettings() {
   if (!isOwner) {
     return (
       <SettingsCard title="ربط المتجر">
-        <p className="text-xs text-[#252943]">ربط المتجر متاح لمالك المتجر فقط.</p>
+        <p className="text-xs text-[#000000]">ربط المتجر متاح لمالك المتجر فقط.</p>
       </SettingsCard>
     );
   }
@@ -149,7 +149,7 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
               <button
                 type="button"
                 onClick={() => setRows(rows.filter((_, j) => j !== i))}
-                className="motion-micro self-end h-10 px-3 rounded-control border border-[#252943] bg-white text-[#252943] text-xs font-bold cursor-pointer"
+                className="motion-micro self-end h-10 px-3 rounded-control border border-[#000000] bg-white text-[#000000] text-xs font-bold cursor-pointer"
               >
                 حذف
               </button>

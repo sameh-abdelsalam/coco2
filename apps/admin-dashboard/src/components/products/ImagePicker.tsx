@@ -24,17 +24,17 @@ export function ImagePicker({
   return (
     <div className={cn('relative shrink-0', size)}>
       {uploading > 0 ? (
-        <div className="w-full h-full rounded-icon border border-[#DEE0ED] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
+        <div className="w-full h-full rounded-icon border border-[#D4D4D4] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
           <DotsSpinner />
         </div>
       ) : src ? (
         <>
-          <img src={src} alt={label} className="w-full h-full object-cover rounded-icon border border-[#DEE0ED]" />
+          <img src={src} alt={label} className="w-full h-full object-cover rounded-icon border border-[#D4D4D4]" />
           <button
             type="button"
             onClick={onClear}
             aria-label={`إزالة ${label}`}
-            className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-white border border-[#33A4FA] text-[#252943] flex items-center justify-center cursor-pointer"
+            className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-white border border-[#1ED760] text-[#000000] flex items-center justify-center cursor-pointer"
           >
             <X className="w-3 h-3" />
           </button>
@@ -44,7 +44,7 @@ export function ImagePicker({
           type="button"
           onClick={() => ref.current?.click()}
           aria-label={label}
-          className="motion-micro w-full h-full rounded-icon border border-dashed border-[#33A4FA] bg-white text-[#252943] hover:bg-[#F1F2F8] flex items-center justify-center cursor-pointer"
+          className="motion-micro w-full h-full rounded-icon border border-dashed border-[#1ED760] bg-white text-[#000000] hover:bg-[#F2F2F2] flex items-center justify-center cursor-pointer"
         >
           <ImagePlus className="w-4 h-4" />
         </button>

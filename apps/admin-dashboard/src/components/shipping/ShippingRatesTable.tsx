@@ -25,8 +25,8 @@ const areasLabel = (n: number) => (n === 0 ? 'بدون مناطق' : n === 1 ? '
 const priceText = (n?: number) => (n === undefined ? '-' : formatMoney(n));
 
 /** Divider styles shared with the other accordions: header line, then light lines between rows. */
-const HEAD_LINE = 'border-b border-[#DEE0ED]';
-const ROW_LINE = 'border-b border-[#DEE0ED] last:border-b-0';
+const HEAD_LINE = 'border-b border-[#D4D4D4]';
+const ROW_LINE = 'border-b border-[#D4D4D4] last:border-b-0';
 
 /**
  * Governorates as a data table: each row has the "we ship there" switch, its prices and areas
@@ -61,7 +61,7 @@ export function ShippingRatesTable({
     <div className={TABLE_CARD}>
       <table className="even-cols w-full text-center table-auto border-collapse">
         <thead>
-          <tr className="bg-[#F1F2F8] border-b border-[#DEE0ED] text-[#252943] text-xs font-bold">
+          <tr className="bg-[#F2F2F2] border-b border-[#D4D4D4] text-[#000000] text-xs font-bold">
             <th className="py-3 px-1">
               <SelectionCheckbox state={allState} onChange={onToggleAll} label="تحديد كل المحافظات الظاهرة" />
             </th>
@@ -72,10 +72,10 @@ export function ShippingRatesTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#DEE0ED] text-xs">
+        <tbody className="divide-y divide-[#D4D4D4] text-xs">
           {names.length === 0 && (
             <tr>
-              <td colSpan={8} className="py-10 text-[#252943]">
+              <td colSpan={8} className="py-10 text-[#000000]">
                 لا توجد محافظة أو منطقة بهذا الاسم.
               </td>
             </tr>
@@ -88,9 +88,9 @@ export function ShippingRatesTable({
                   <td className="py-3 px-1 align-middle">
                     <SelectionCheckbox state={selected.has(name)} onChange={() => onToggle(name)} label={`تحديد ${name}`} />
                   </td>
-                  <td className="py-3 px-1.5 align-middle font-bold text-[#252943]">
+                  <td className="py-3 px-1.5 align-middle font-bold text-[#000000]">
                     {name}
-                    {takenBy[name] && !errors['rate:' + name] && <span className="block text-[10px] text-[#252943]">تشحنها {takenBy[name]}</span>}
+                    {takenBy[name] && !errors['rate:' + name] && <span className="block text-[10px] text-[#000000]">تشحنها {takenBy[name]}</span>}
                     <FieldError message={errors['rate:' + name]} />
                   </td>
                   <td className="py-3 px-1.5 align-middle">
@@ -100,16 +100,16 @@ export function ShippingRatesTable({
                     <td key={f.key} className="py-3 px-1 align-middle whitespace-nowrap">
                       {k === 0 ? (
                         <AccordionCell open={isOpen(name, 'prices')} onClick={() => toggle(name, 'prices')} title={`تعديل أسعار ${name}`}>
-                          <span className={cn('font-bold', r.price === undefined ? 'text-[#252943]' : 'text-[#252943]')}>{priceText(r.price)}</span>
+                          <span className={cn('font-bold', r.price === undefined ? 'text-[#000000]' : 'text-[#000000]')}>{priceText(r.price)}</span>
                         </AccordionCell>
                       ) : (
-                        <span className="text-[#252943]">{priceText(r[f.key])}</span>
+                        <span className="text-[#000000]">{priceText(r[f.key])}</span>
                       )}
                     </td>
                   ))}
                   <td className="py-3 px-1 align-middle whitespace-nowrap">
                     <AccordionCell open={isOpen(name, 'areas')} onClick={() => toggle(name, 'areas')} title={`مناطق ${name}`}>
-                      <span className="font-bold text-[#252943]">{areasLabel(r.areas.length)}</span>
+                      <span className="font-bold text-[#000000]">{areasLabel(r.areas.length)}</span>
                     </AccordionCell>
                   </td>
                 </tr>
@@ -139,14 +139,14 @@ function GovernoratePrices({ name, rate, onUpdate }: { name: string; rate: Gover
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {PRICE_FIELDS.map((f) => (
           <label key={f.key} className="flex flex-col gap-1">
-            <span className={cn('text-[11px] font-bold text-[#252943] pb-1', HEAD_LINE)}>{f.label}</span>
+            <span className={cn('text-[11px] font-bold text-[#000000] pb-1', HEAD_LINE)}>{f.label}</span>
             <MoneyInput
               value={rate[f.key]}
               onChange={(v) => onUpdate({ [f.key]: v })}
               label={`${name}: ${f.label}`}
               placeholder={f.key === 'cost' && rate.price !== undefined ? String(rate.price) : '0'}
             />
-            <span className="text-[10px] text-[#252943]">{f.hint}</span>
+            <span className="text-[10px] text-[#000000]">{f.hint}</span>
           </label>
         ))}
       </div>
@@ -160,10 +160,10 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
   const cols = 'grid grid-cols-[minmax(8rem,1.4fr)_repeat(4,minmax(6rem,1fr))_2.5rem] gap-2 items-center';
   return (
     <div className="motion-enter space-y-2 text-right">
-      <p className="text-[11px] text-[#252943]">المنطقة تتبع أسعار {name}، إلا إذا كتبت لها سعرًا خاصًا. الرقم الباهت في الخانة هو سعر المحافظة.</p>
+      <p className="text-[11px] text-[#000000]">المنطقة تتبع أسعار {name}، إلا إذا كتبت لها سعرًا خاصًا. الرقم الباهت في الخانة هو سعر المحافظة.</p>
       {rate.areas.length > 0 && (
         <div>
-          <div className={cn(cols, HEAD_LINE, 'pb-1.5 text-[11px] font-bold text-[#252943] text-center')}>
+          <div className={cn(cols, HEAD_LINE, 'pb-1.5 text-[11px] font-bold text-[#000000] text-center')}>
             <span>اسم المنطقة</span>
             {PRICE_FIELDS.map((f) => (
               <span key={f.key}>{f.label}</span>
@@ -177,7 +177,7 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
                 onChange={(e) => setArea(i, { name: e.target.value })}
                 placeholder="مثل: مدينة نصر"
                 aria-label={`اسم المنطقة ${i + 1} في ${name}`}
-                className="motion-micro h-10 w-full px-3 rounded-control border border-[#DEE0ED] bg-white text-sm focus:outline-none focus:border-[#C9E825]"
+                className="motion-micro h-10 w-full px-3 rounded-control border border-[#D4D4D4] bg-white text-sm focus:outline-none focus:border-[#1ED760]"
               />
               {PRICE_FIELDS.map((f) => (
                 <MoneyInput
@@ -192,7 +192,7 @@ function AreasEditor({ name, rate, onUpdate }: { name: string; rate: Governorate
                 type="button"
                 onClick={() => onUpdate({ areas: rate.areas.filter((_, j) => j !== i) })}
                 aria-label={`حذف المنطقة ${a.name || i + 1}`}
-                className="motion-micro w-10 h-10 rounded-icon border border-[#252943] bg-white text-[#252943] flex items-center justify-center cursor-pointer"
+                className="motion-micro w-10 h-10 rounded-icon border border-[#000000] bg-white text-[#000000] flex items-center justify-center cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

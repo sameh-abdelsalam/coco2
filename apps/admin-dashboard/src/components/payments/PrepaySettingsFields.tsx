@@ -74,7 +74,7 @@ export const PrepaySettingsFields: React.FC<{
       <UnitInput value={numStr(p.timeoutMinutes)} onChange={(v) => onChange({ timeoutMinutes: Number(v) || 0 })} unit="دقيقة" integer />
     </Field>
 
-    <div className="rounded-container bg-[#FFFFFF] border border-[#DEE0ED] p-3">
+    <div className="rounded-container bg-[#FFFFFF] border border-[#D4D4D4] p-3">
       <Switch
         checked={p.reminderAuto}
         onChange={(v) => onChange({ reminderAuto: v })}

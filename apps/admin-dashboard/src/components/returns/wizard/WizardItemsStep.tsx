@@ -11,7 +11,7 @@ import type { ReturnWizard } from './use-return-wizard';
  * product, and shows the price difference.
  */
 export function WizardItemsStep({ w }: { w: ReturnWizard }) {
-  if (w.lines.length === 0) return <p className="text-xs text-[#252943] text-center py-3">لا توجد قطع في هذا الطلب.</p>;
+  if (w.lines.length === 0) return <p className="text-xs text-[#000000] text-center py-3">لا توجد قطع في هذا الطلب.</p>;
   const refusal = w.type === 'refusal';
   const exchange = w.type === 'exchange' && !w.existing;
   // The customer never received a refused order, so only shipping damage applies to it.
@@ -19,7 +19,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
   const full = w.lines.every((l) => l.include && l.quantity === l.ordered);
   return (
     <div className="space-y-2">
-      {refusal && <p className="text-[11px] text-[#252943]">في رفض الاستلام يرجع الطلب كله. حدد حالة كل قطعة فقط.</p>}
+      {refusal && <p className="text-[11px] text-[#000000]">في رفض الاستلام يرجع الطلب كله. حدد حالة كل قطعة فقط.</p>}
       {w.type === 'return' && !w.existing && (
         <Chips
           label="نوع المرتجع"
@@ -32,7 +32,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
         />
       )}
       {w.lines.map((l, i) => (
-        <div key={i} className={cn('p-2.5 rounded-container border space-y-2', l.include ? 'bg-[#FFFFFF] border-[#DEE0ED]' : 'bg-[#FFFFFF] border-[#DEE0ED]')}>
+        <div key={i} className={cn('p-2.5 rounded-container border space-y-2', l.include ? 'bg-[#FFFFFF] border-[#D4D4D4]' : 'bg-[#FFFFFF] border-[#D4D4D4]')}>
           <div className="grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_6rem_auto] gap-3 items-center">
             <input
               type="checkbox"
@@ -40,12 +40,12 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
               disabled={refusal}
               onChange={(e) => w.updateLine(i, { include: e.target.checked })}
               aria-label={`إرجاع ${l.name}`}
-              className="w-4 h-4 accent-[#C9E825] cursor-pointer disabled:cursor-not-allowed"
+              className="w-4 h-4 accent-[#1ED760] cursor-pointer disabled:cursor-not-allowed"
             />
             <span className="text-xs">
-              <span className="font-bold text-[#252943]">{l.name}</span>
-              {l.variant && <span className="text-[#252943]"> - {l.variant}</span>}
-              <span className="text-[#252943]"> (في الطلب {l.ordered})</span>
+              <span className="font-bold text-[#000000]">{l.name}</span>
+              {l.variant && <span className="text-[#000000]"> - {l.variant}</span>}
+              <span className="text-[#000000]"> (في الطلب {l.ordered})</span>
             </span>
             <input
               value={String(l.quantity)}
@@ -68,9 +68,9 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
                     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
                     l.condition === cnd
                       ? cnd === 'good'
-                        ? 'bg-[#3A4EFB] text-white border-transparent'
-                        : 'bg-[#252943] text-white border-transparent'
-                      : 'bg-white text-[#252943] border-[#DEE0ED]',
+                        ? 'bg-[#1DB954] text-[#000000] border-transparent'
+                        : 'bg-[#000000] text-white border-transparent'
+                      : 'bg-white text-[#000000] border-[#D4D4D4]',
                   )}
                 >
                   {CONDITION_LABELS[cnd]}
@@ -80,12 +80,12 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
           </div>
           {exchange && l.include && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
-              <span className="text-[11px] font-bold text-[#252943] shrink-0">يُرسل بدلًا منها (اضغط لاختيار مقاس أو لون آخر)</span>
+              <span className="text-[11px] font-bold text-[#000000] shrink-0">يُرسل بدلًا منها (اضغط لاختيار مقاس أو لون آخر)</span>
               <ReplacementPicker
                 value={`${l.newName}${l.newVariant ? ` - ${l.newVariant}` : ''}`}
                 onPick={(p) => w.updateLine(i, { newName: p.name, newVariant: p.variant, newPrice: p.price })}
               />
-              <span className={cn('text-[11px] font-bold shrink-0', l.newPrice > l.unitPrice ? 'text-[#252943]' : l.newPrice < l.unitPrice ? 'text-[#252943]' : 'text-[#252943]')}>
+              <span className={cn('text-[11px] font-bold shrink-0', l.newPrice > l.unitPrice ? 'text-[#000000]' : l.newPrice < l.unitPrice ? 'text-[#000000]' : 'text-[#000000]')}>
                 {l.newPrice === l.unitPrice
                   ? 'نفس السعر'
                   : l.newPrice > l.unitPrice
@@ -96,7 +96,7 @@ export function WizardItemsStep({ w }: { w: ReturnWizard }) {
           )}
         </div>
       ))}
-      {exchange && <p className="text-[11px] text-[#252943]">عند الحفظ يُنشأ طلب جديد بالقطع البديلة لنفس العميل والعنوان، وتُحجز من المخزون.</p>}
+      {exchange && <p className="text-[11px] text-[#000000]">عند الحفظ يُنشأ طلب جديد بالقطع البديلة لنفس العميل والعنوان، وتُحجز من المخزون.</p>}
       <FieldError message={w.errors.items} />
     </div>
   );

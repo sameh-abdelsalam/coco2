@@ -43,19 +43,19 @@ export function ShippingBillingSection({
   const [percentText, setPercentText] = useNumberText(fees.collectionPercent || undefined);
   const exampleFee = Math.round(((1000 * (fees.collectionPercent ?? 0)) / 100 + (fees.collectionFixed ?? 0)) * 100) / 100;
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-5">
+    <section className="motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-4 sm:p-5 space-y-5">
       <header className="flex items-start gap-3">
-        <span className="w-9 h-9 shrink-0 rounded-icon bg-[#252943] flex items-center justify-center">
-          <Receipt className="w-4 h-4 text-[#C9E825]" aria-hidden="true" />
+        <span className="w-9 h-9 shrink-0 rounded-icon bg-[#000000] flex items-center justify-center">
+          <Receipt className="w-4 h-4 text-[#1ED760]" aria-hidden="true" />
         </span>
         <div>
-          <h2 className="text-sm sm:text-base text-[#252943]">المحاسبة مع الشركة</h2>
-          <p className="text-xs text-[#252943] mt-0.5">طريقة الدفع لشركة الشحن ورسومها. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار.</p>
+          <h2 className="text-sm sm:text-base text-[#000000]">المحاسبة مع الشركة</h2>
+          <p className="text-xs text-[#000000] mt-0.5">طريقة الدفع لشركة الشحن ورسومها. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار.</p>
         </div>
       </header>
 
       <div className="space-y-2">
-        <span className="block text-xs text-[#252943]">كيف تدفع للشركة سعر الشحن؟</span>
+        <span className="block text-xs text-[#000000]">كيف تدفع للشركة سعر الشحن؟</span>
         <div role="radiogroup" aria-label="طريقة الدفع لشركة الشحن" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
           {BILLING_MODES.map((m) => {
             const on = billing.mode === m.id;
@@ -68,14 +68,14 @@ export function ShippingBillingSection({
                 onClick={() => set({ mode: m.id as BillingMode })}
                 className={cn(
                   'motion-micro motion-press text-right rounded-container border p-3 cursor-pointer',
-                  on ? 'bg-[#F1F2F8] border-[#C9E825]' : 'bg-white border-[#33A4FA]',
+                  on ? 'bg-[#F2F2F2] border-[#1ED760]' : 'bg-white border-[#1ED760]',
                 )}
               >
-                <span className={cn('flex items-center gap-2 text-sm', on ? 'text-[#252943]' : 'text-[#252943]')}>
-                  <span className={cn('w-3.5 h-3.5 rounded-full border-2 shrink-0', on ? 'border-[#C9E825] bg-[#F1F2F8]' : 'border-[#33A4FA]')} />
+                <span className={cn('flex items-center gap-2 text-sm', on ? 'text-[#000000]' : 'text-[#000000]')}>
+                  <span className={cn('w-3.5 h-3.5 rounded-full border-2 shrink-0', on ? 'border-[#1ED760] bg-[#F2F2F2]' : 'border-[#1ED760]')} />
                   {m.label}
                 </span>
-                <span className="block text-xs text-[#252943] mt-1 leading-relaxed">{m.hint}</span>
+                <span className="block text-xs text-[#000000] mt-1 leading-relaxed">{m.hint}</span>
               </button>
             );
           })}
@@ -87,19 +87,19 @@ export function ShippingBillingSection({
       <CarrierAccountPanel appId={appId} draft={billing} />
 
       {/* The company's two extra fees, each in its own card with what it means (owner, 2026-12-01). */}
-      <div className="rounded-container border border-[#DEE0ED] bg-[#FFFFFF] p-3 space-y-2">
+      <div className="rounded-container border border-[#D4D4D4] bg-[#FFFFFF] p-3 space-y-2">
         <div>
-          <span className="block text-xs font-bold text-[#252943]">رسوم استلام الشحنات من المتجر</span>
-          <span className="block text-[11px] text-[#252943] mt-0.5">بعض الشركات تأخذ مبلغًا عندما يأتي مندوبها إلى المتجر ليأخذ الشحنات.</span>
+          <span className="block text-xs font-bold text-[#000000]">رسوم استلام الشحنات من المتجر</span>
+          <span className="block text-[11px] text-[#000000] mt-0.5">بعض الشركات تأخذ مبلغًا عندما يأتي مندوبها إلى المتجر ليأخذ الشحنات.</span>
         </div>
         <Chips label="هل تأخذ الشركة هذه الرسوم؟" options={PICKUP} value={fees.pickupMode} onChange={(v) => onFees({ ...fees, pickupMode: v as CarrierFees['pickupMode'] })} />
-        {pickup?.hint && <p className="text-xs text-[#252943]">{pickup.hint}</p>}
+        {pickup?.hint && <p className="text-xs text-[#000000]">{pickup.hint}</p>}
         <Collapse open={fees.pickupMode !== 'none'} innerClassName="pt-1">
           <MoneyInput className="max-w-[12rem]" value={fees.pickupFee} onChange={(v) => onFees({ ...fees, pickupFee: v })} label="رسوم الاستلام" />
         </Collapse>
       </div>
 
-      <div className="rounded-container border border-[#DEE0ED] bg-[#FFFFFF] p-3 space-y-2">
+      <div className="rounded-container border border-[#D4D4D4] bg-[#FFFFFF] p-3 space-y-2">
         <Switch
           checked={collecting}
           onChange={(on) => onFees({ ...fees, collectionPercent: on ? (fees.collectionPercent ?? 0) : undefined, collectionFixed: on ? (fees.collectionFixed ?? 0) : undefined })}
@@ -123,14 +123,14 @@ export function ShippingBillingSection({
                   aria-label="نسبة رسوم التحصيل"
                   className={`${inputCls} pl-10`}
                 />
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#252943]">%</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#000000]">%</span>
               </div>
             </Field>
             <Field label="مبلغ ثابت لكل طلب">
               <MoneyInput value={fees.collectionFixed || undefined} onChange={(v) => onFees({ ...fees, collectionFixed: v ?? 0 })} label="رسوم التحصيل لكل طلب" />
             </Field>
           </div>
-          <p className="text-xs text-[#252943]">
+          <p className="text-xs text-[#000000]">
             مثال: طلب حسابه 1,000 ج.م تأخذ الشركة منه {formatMoney(exampleFee)} وتحوّل لك {formatMoney(1000 - exampleFee)}.
           </p>
         </Collapse>
@@ -161,7 +161,7 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
             />
           </Field>
         </Collapse>
-        <p className="text-xs text-[#252943]">تسجّل كل تحويل يصلك في صفحة التحصيلات، وتظهر فيها الرسوم المتوقع خصمها من كل طلب.</p>
+        <p className="text-xs text-[#000000]">تسجّل كل تحويل يصلك في صفحة التحصيلات، وتظهر فيها الرسوم المتوقع خصمها من كل طلب.</p>
       </div>
     );
   if (billing.mode === 'per_shipment') {
@@ -179,7 +179,7 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
             value={billing.payTiming ?? ''}
             onChange={(v) => set({ payTiming: v as ShippingBilling['payTiming'] })}
           />
-          {timing && <p className="text-xs text-[#252943] mt-1">{timing.hint}</p>}
+          {timing && <p className="text-xs text-[#000000] mt-1">{timing.hint}</p>}
           <FieldError message={errors.payTiming} />
         </div>
       </div>
@@ -198,5 +198,5 @@ function ModeSettings({ billing, errors, set }: { billing: ShippingBilling; erro
         </Field>
       </div>
     );
-  return <p className="text-xs text-[#252943] max-w-2xl">يُضاف سعر كل شحنة إلى المبلغ المستحق للشركة، وتسجّل السداد عندما تدفع في نهاية الشهر.</p>;
+  return <p className="text-xs text-[#000000] max-w-2xl">يُضاف سعر كل شحنة إلى المبلغ المستحق للشركة، وتسجّل السداد عندما تدفع في نهاية الشهر.</p>;
 }

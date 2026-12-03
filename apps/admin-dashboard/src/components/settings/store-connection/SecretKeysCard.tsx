@@ -42,34 +42,34 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
       hint="لخادم المتجر فقط، عندما يكون للمتجر خادم خاص به (مثل متجر مبني بلغة PHP أو Next.js). لا تضعه أبدًا في صفحات المتجر؛ يرفضه koko إذا جاء من المتصفح."
     >
       {fresh && (
-        <div className="motion-enter space-y-2 rounded-container border border-[#3A4EFB] bg-[#F1F2F8] p-3">
-          <p className="flex items-center gap-2 text-xs font-bold text-[#252943]">
+        <div className="motion-enter space-y-2 rounded-container border border-[#1DB954] bg-[#F2F2F2] p-3">
+          <p className="flex items-center gap-2 text-xs font-bold text-[#000000]">
             <TriangleAlert size={14} />
             انسخ المفتاح الآن واحفظه في خادم المتجر. لن يظهر مرة أخرى.
           </p>
           <CopyField value={fresh} label="المفتاح السري الجديد" />
-          <button type="button" onClick={() => setFresh(null)} className="motion-micro text-xs font-bold text-[#252943] cursor-pointer">
+          <button type="button" onClick={() => setFresh(null)} className="motion-micro text-xs font-bold text-[#000000] cursor-pointer">
             تم النسخ، أخفِ المفتاح
           </button>
         </div>
       )}
 
       {keys.length > 0 && (
-        <div className="rounded-container border border-[#DEE0ED] divide-y divide-[#DEE0ED] text-xs">
+        <div className="rounded-container border border-[#D4D4D4] divide-y divide-[#D4D4D4] text-xs">
           {keys.map((k) => (
             <div key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
               <div className="flex items-center gap-2">
-                <KeyRound size={16} className="text-[#252943]" />
-                <span className="font-bold text-[#252943]">{k.name || 'مفتاح سري'}</span>
-                <span dir="ltr" className="font-mono text-[#252943]">
+                <KeyRound size={16} className="text-[#000000]" />
+                <span className="font-bold text-[#000000]">{k.name || 'مفتاح سري'}</span>
+                <span dir="ltr" className="font-mono text-[#000000]">
                   {k.display}
                 </span>
               </div>
-              <span className="text-[#252943]">آخر استخدام: {when(k.lastUsedAt)}</span>
+              <span className="text-[#000000]">آخر استخدام: {when(k.lastUsedAt)}</span>
               <button
                 type="button"
                 onClick={() => setStopping(k)}
-                className="motion-micro h-7 px-2.5 rounded-control border border-[#252943] bg-white text-[#252943] text-[11px] font-bold cursor-pointer"
+                className="motion-micro h-7 px-2.5 rounded-control border border-[#000000] bg-white text-[#000000] text-[11px] font-bold cursor-pointer"
               >
                 إيقاف
               </button>
@@ -86,7 +86,7 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
           type="button"
           onClick={() => void create()}
           disabled={creating}
-          className="motion-micro motion-press h-10 px-4 inline-flex items-center gap-2 rounded-control bg-[#3A4EFB] hover:bg-[#33A4FA] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press h-10 px-4 inline-flex items-center gap-2 rounded-control bg-[#1DB954] hover:bg-[#1ED760] text-[#000000] text-sm font-bold cursor-pointer disabled:opacity-60"
         >
           {creating ? <DotsSpinner /> : 'إنشاء مفتاح سري'}
         </button>

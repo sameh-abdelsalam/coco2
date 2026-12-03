@@ -23,52 +23,52 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
     };
   }, []);
   const btn =
-    'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#33A4FA] bg-white text-xs font-bold text-[#252943] cursor-pointer';
+    'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#1ED760] bg-white text-xs font-bold text-[#000000] cursor-pointer';
   return (
     <SettingsCard
       title={`آخر الأحداث المرسلة من المنصة (${PLATFORM_NAME})`}
       hint="كل حدث أرسله الخادم إلى منصات الإعلانات ورد المنصة عليه. الحدث الفاشل يُعاد تلقائيًا حتى 6 مرات، والخطأ الدائم يظهر سببه هنا."
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-[#252943]">
-          آخر 24 ساعة: <span className="font-bold text-[#252943]">{health.sent} نجح</span>، <span className="font-bold text-[#252943]">{health.pending} في الانتظار</span>،{' '}
-          <span className="font-bold text-[#252943]">{health.failed} فشل</span>
+        <span className="text-[#000000]">
+          آخر 24 ساعة: <span className="font-bold text-[#000000]">{health.sent} نجح</span>، <span className="font-bold text-[#000000]">{health.pending} في الانتظار</span>،{' '}
+          <span className="font-bold text-[#000000]">{health.failed} فشل</span>
         </span>
         <span className="flex items-center gap-1.5">
           <button type="button" onClick={() => loadAdLog()} className={btn}>
-            <RefreshCw className="w-3.5 h-3.5 text-[#252943]" />
+            <RefreshCw className="w-3.5 h-3.5 text-[#000000]" />
             تحديث
           </button>
           {health.failed > 0 && (
             <button type="button" onClick={() => retryFailed()} className={btn}>
-              <RotateCcw className="w-3.5 h-3.5 text-[#252943]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#000000]" />
               إعادة إرسال الفاشل
             </button>
           )}
         </span>
       </div>
-      {events.length === 0 && !loaded && tried && <p className="text-xs text-[#252943]">تعذّر تحميل السجل.</p>}
-      {events.length === 0 && loaded && <p className="text-xs text-[#252943]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
-      <div className="rounded-container border border-[#DEE0ED] overflow-hidden divide-y divide-[#DEE0ED]">
+      {events.length === 0 && !loaded && tried && <p className="text-xs text-[#000000]">تعذّر تحميل السجل.</p>}
+      {events.length === 0 && loaded && <p className="text-xs text-[#000000]">لم يُرسل أي حدث بعد. فعّل منصة واحفظ رمز الوصول، ثم جرّب «إرسال حدث تجريبي».</p>}
+      <div className="rounded-container border border-[#D4D4D4] overflow-hidden divide-y divide-[#D4D4D4]">
         {events.map((e) => {
           const p = PLATFORMS.find((x) => x.key === e.platform)!;
           const open = openEvent === e.id;
           return (
-            <div key={e.id} className={cn(open && 'bg-[#F1F2F8]')}>
+            <div key={e.id} className={cn(open && 'bg-[#F2F2F2]')}>
               <div className="grid grid-cols-[2rem_1fr_1fr_1fr_auto] gap-3 items-center px-3 py-2 text-xs">
                 <span>{p.icon}</span>
-                <span className="font-bold font-mono text-[#252943]" dir="ltr">
+                <span className="font-bold font-mono text-[#000000]" dir="ltr">
                   {e.event}
                 </span>
-                <span className="font-mono text-[#252943]">{e.orderNumber ?? '-'}</span>
-                <span className="text-[#252943]">{new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                <span className="font-mono text-[#000000]">{e.orderNumber ?? '-'}</span>
+                <span className="text-[#000000]">{new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                 {e.status === 'pending' ? (
-                  <span className="inline-flex items-center gap-1 font-bold text-[#252943]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[#000000]">
                     <Clock className="w-3.5 h-3.5" />
                     {e.attempts > 0 ? `محاولة ${e.attempts + 1}` : 'في الانتظار'}
                   </span>
                 ) : e.ok ? (
-                  <span className="inline-flex items-center gap-1 font-bold text-[#252943]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[#000000]">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     نجح
                   </span>
@@ -77,7 +77,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                     type="button"
                     onClick={() => setOpenEvent(open ? null : e.id)}
                     aria-expanded={open}
-                    className="inline-flex items-center gap-1 font-bold text-[#252943] cursor-pointer"
+                    className="inline-flex items-center gap-1 font-bold text-[#000000] cursor-pointer"
                   >
                     <XCircle className="w-3.5 h-3.5" />
                     فشل
@@ -86,7 +86,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                 )}
               </div>
               <Collapse open={!!(open && e.error)}>
-                <div className="px-3 pb-2.5 flex flex-wrap items-center gap-2 text-xs text-[#252943]">
+                <div className="px-3 pb-2.5 flex flex-wrap items-center gap-2 text-xs text-[#000000]">
                   <p>
                     <span className="font-bold">تفاصيل الخطأ: </span>
                     {e.error}
@@ -94,7 +94,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                   <button
                     type="button"
                     onClick={() => onFixPlatform(e.platform)}
-                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#252943] text-white hover:bg-[#252943] font-bold cursor-pointer"
+                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#000000] text-white hover:bg-[#000000] font-bold cursor-pointer"
                   >
                     {e.platform === 'meta' ? 'تحديث رمز ميتا' : `فتح إعدادات ${p.name}`}
                   </button>

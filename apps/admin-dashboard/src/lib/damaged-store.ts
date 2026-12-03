@@ -15,11 +15,11 @@ export const DAMAGE_SOURCES: { id: DamageSource; label: string }[] = [
 export type DamageStatus = 'pending' | 'written_off' | 'repaired' | 'to_supplier' | 'claimed';
 
 export const DAMAGE_STATUSES: { id: DamageStatus; label: string; color: string; solid: string }[] = [
-  { id: 'pending', label: 'بانتظار القرار', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
-  { id: 'written_off', label: 'شُطب كخسارة', color: 'text-[#252943]', solid: 'bg-[#252943]' },
-  { id: 'repaired', label: 'أُصلح وعاد للمخزون', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
-  { id: 'to_supplier', label: 'أُعيد للمورد', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
-  { id: 'claimed', label: 'عُوّض من شركة الشحن', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
+  { id: 'pending', label: 'بانتظار القرار', color: 'text-[#000000]', solid: 'bg-[#1DB954]' },
+  { id: 'written_off', label: 'شُطب كخسارة', color: 'text-[#000000]', solid: 'bg-[#000000]' },
+  { id: 'repaired', label: 'أُصلح وعاد للمخزون', color: 'text-[#000000]', solid: 'bg-[#1DB954]' },
+  { id: 'to_supplier', label: 'أُعيد للمورد', color: 'text-[#000000]', solid: 'bg-[#1ED760]' },
+  { id: 'claimed', label: 'عُوّض من شركة الشحن', color: 'text-[#000000]', solid: 'bg-[#1ED760]' },
 ];
 
 export interface DamagedItem {

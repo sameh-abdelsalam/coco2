@@ -71,13 +71,13 @@ const PLAN_TIERS: PlanTier[] = [
 
 export function Plans() {
   return (
-    <section id="plans" className="py-24 bg-brand-soft border-t border-[#C8C8C8]">
+    <section id="plans" className="py-24 bg-brand-soft border-t border-[#D4D4D4]">
       <div className="page-wrap">
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <h2 className="text-3xl md:text-5xl mb-4 text-[#333333]">
+          <h2 className="text-3xl md:text-5xl mb-4 text-[#000000]">
             الخطط <span className="text-brand-dark">والأسعار</span>
           </h2>
-          <p className="text-[#555555] text-lg leading-relaxed">
+          <p className="text-[#000000] text-lg leading-relaxed">
             باقات واضحة ومرنة بدون أي رسوم خفية. اختر الباقة المناسبة لحجم متجرك وابدأ فورًا مع ضمان استرداد المبلغ لمدة 14 يومًا.
           </p>
         </div>
@@ -87,21 +87,21 @@ export function Plans() {
             <div
               key={tier.id}
               className={`bg-white border relative p-8 md:p-10 flex flex-col justify-between transition-all ${
-                tier.popular ? 'border-brand shadow-md ring-2 ring-brand/20' : 'border-[#C8C8C8] shadow-sm hover:border-brand/60'
+                tier.popular ? 'border-brand shadow-md ring-2 ring-brand/20' : 'border-[#D4D4D4] shadow-sm hover:border-brand/60'
               }`}
             >
               {tier.popular && <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand text-black text-xs px-4 py-1 tracking-wide">الأكثر طلبًا</div>}
 
               <div>
-                <h3 className="text-2xl text-[#333333] mb-2">{tier.name}</h3>
-                <p className="text-sm text-[#737373] min-h-[40px] leading-relaxed mb-6">{tier.description}</p>
+                <h3 className="text-2xl text-[#000000] mb-2">{tier.name}</h3>
+                <p className="text-sm text-[#000000] min-h-[40px] leading-relaxed mb-6">{tier.description}</p>
 
-                <div className="flex items-baseline gap-1 pb-6 mb-6 border-b border-[#C8C8C8]/60">
-                  <span className="text-4xl md:text-5xl text-[#333333]">{tier.price}</span>
-                  <span className="text-base text-[#555555]">ج.م / {tier.period}</span>
+                <div className="flex items-baseline gap-1 pb-6 mb-6 border-b border-[#D4D4D4]/60">
+                  <span className="text-4xl md:text-5xl text-[#000000]">{tier.price}</span>
+                  <span className="text-base text-[#000000]">ج.م / {tier.period}</span>
                 </div>
 
-                <ul className="space-y-3.5 mb-8 text-sm text-[#555555]">
+                <ul className="space-y-3.5 mb-8 text-sm text-[#000000]">
                   {tier.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-2.5 leading-relaxed">
                       <div className="w-5 h-5 rounded-full bg-brand-soft text-black flex items-center justify-center shrink-0 mt-0.5">
@@ -130,25 +130,25 @@ export function Plans() {
         </div>
 
         {/* Guarantee and Payment Methods compliance banner */}
-        <div className="max-w-4xl mx-auto bg-white border border-[#C8C8C8] p-6 md:p-8 space-y-6 shadow-sm text-center">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-[#333333]">
+        <div className="max-w-4xl mx-auto bg-white border border-[#D4D4D4] p-6 md:p-8 space-y-6 shadow-sm text-center">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-[#000000]">
             <div className="w-10 h-10 rounded-full bg-brand-soft text-brand-dark flex items-center justify-center shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div className="text-center sm:text-right">
               <h4 className="text-lg">ضمان استرداد المبلغ خلال 14 يومًا</h4>
-              <p className="text-sm text-[#555555]">
+              <p className="text-sm text-[#000000]">
                 إذا لم تكن راضيًا عن الخدمة خلال أول 14 يومًا من اشتراكك، يمكنك طلب استرداد المبلغ بالكامل دون تعقيد وفقًا لقانون حماية المستهلك المصري.
               </p>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#C8C8C8]/60">
+          <div className="pt-4 border-t border-[#D4D4D4]/60">
             <PaymentBadgesRow />
           </div>
 
           <div className="pt-2 flex flex-wrap justify-center gap-4">
-            <a href={LINKS.whatsapp} target="_blank" rel="noreferrer" className="text-xs text-[#555555] hover:text-black flex items-center gap-1.5 transition-colors">
+            <a href={LINKS.whatsapp} target="_blank" rel="noreferrer" className="text-xs text-[#000000] hover:text-black flex items-center gap-1.5 transition-colors">
               <SiWhatsapp className="w-4 h-4 text-[#25D366]" /> هل لديك استفسار عن الخطط والاشتراكات؟ تواصل معنا
             </a>
           </div>

@@ -51,11 +51,11 @@ var codeEmailHTML = template.Must(template.New("code").Parse(`<!doctype html>
 @media (prefers-color-scheme: dark) {
   body, .bg { background: #FFFFFF !important; }
   .card { background: #FFFFFF !important; }
-  .ink { color: #17212F !important; }
-  .muted { color: #526174 !important; }
-  .brand { color: #00A844 !important; }
+  .ink { color: #000000 !important; }
+  .muted { color: #000000 !important; }
+  .brand { color: #1DB954 !important; }
 }
-[data-ogsc] .ink { color: #17212F !important; }
+[data-ogsc] .ink { color: #000000 !important; }
 [data-ogsb] .bg, [data-ogsb] .card { background: #FFFFFF !important; }
 body, table, td, p, h1, div, span { font-family: 'Thmanyah Sans', Tahoma, Arial, sans-serif; font-weight: 400; }
 </style>
@@ -64,36 +64,36 @@ body, table, td, p, h1, div, span { font-family: 'Thmanyah Sans', Tahoma, Arial,
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" bgcolor="#FFFFFF" style="background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF);">
   <tr>
     <td align="center" style="padding:32px 16px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" bgcolor="#FFFFFF" style="max-width:480px; background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF); border:1px solid #C5CED9; border-radius:5px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" bgcolor="#FFFFFF" style="max-width:480px; background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF); border:1px solid #D4D4D4; border-radius:7px;">
         <tr>
           <td align="center" dir="rtl" style="padding:28px 24px 8px; text-align:center;">
-            <p style="margin:0; font-size:30px; font-weight:500;"><span dir="ltr"><span class="brand" style="color:#00A844;">CoCo</span> <span class="ink" style="color:#17212F;">Orders</span></span></p>
+            <p style="margin:0; font-size:30px; font-weight:700; font-family:'Liberation Sans', Arial, Helvetica, sans-serif;"><span dir="ltr"><span class="brand" style="color:#1DB954; font-family:'Liberation Sans', Arial, Helvetica, sans-serif;">CoCo</span> <span class="ink" style="color:#000000; font-family:'Liberation Sans', Arial, Helvetica, sans-serif;">Orders</span></span></p>
           </td>
         </tr>
         <tr>
           <td align="center" dir="rtl" style="padding:8px 24px 0; text-align:center;">
-            <h1 class="ink" style="margin:0; font-size:22px; font-weight:900; color:#17212F;">{{.Title}}</h1>
-            <p class="muted" style="margin:8px 0 0; font-size:15px; color:#526174;">{{.Lead}}</p>
+            <h1 class="ink" style="margin:0; font-size:22px; font-weight:900; color:#000000;">{{.Title}}</h1>
+            <p class="muted" style="margin:8px 0 0; font-size:15px; color:#000000;">{{.Lead}}</p>
           </td>
         </tr>
         <tr>
           <td align="center" style="padding:20px 24px;">
-            <div dir="ltr" class="brand" style="display:inline-block; padding:12px 24px; border:1px dashed #00A844; border-radius:5px; font-size:34px; font-weight:500; letter-spacing:10px; color:#00A844; font-family:'Thmanyah Sans', Tahoma, Arial, sans-serif;">{{.Code}}</div>
+            <div dir="ltr" class="brand" style="display:inline-block; padding:12px 24px; border:1px dashed #1DB954; border-radius:7px; font-size:34px; font-weight:500; letter-spacing:10px; color:#1DB954; font-family:'Thmanyah Sans', Tahoma, Arial, sans-serif;">{{.Code}}</div>
           </td>
         </tr>
         <tr>
           <td align="center" dir="rtl" style="padding:0 24px 8px; text-align:center;">
-            <p class="ink" style="margin:0; font-size:15px; color:#17212F;">الكود صالح لمدة {{.Minutes}} دقائق.</p>
-            <p class="ink" style="margin:6px 0 0; font-size:15px; color:#17212F;">يُمنع مشاركة الكود مع أي شخص، ولن يطلبه فريق CoCo Orders أبدًا.</p>
+            <p class="ink" style="margin:0; font-size:15px; color:#000000;">الكود صالح لمدة {{.Minutes}} دقائق.</p>
+            <p class="ink" style="margin:6px 0 0; font-size:15px; color:#000000;">يُمنع مشاركة الكود مع أي شخص، ولن يطلبه فريق CoCo Orders أبدًا.</p>
           </td>
         </tr>
         <tr>
-          <td align="center" dir="rtl" style="padding:16px 24px 28px; text-align:center; border-top:1px dashed #C5CED9;">
-            <p class="muted" style="margin:0; font-size:13px; color:#68778A;">{{.Ignore}}</p>
+          <td align="center" dir="rtl" style="padding:16px 24px 28px; text-align:center; border-top:1px dashed #D4D4D4;">
+            <p class="muted" style="margin:0; font-size:13px; color:#000000;">{{.Ignore}}</p>
           </td>
         </tr>
       </table>
-      <p dir="rtl" style="margin:16px 0 0; font-size:12px; color:#68778A; text-align:center;">CoCo Orders · متجرك أونلاين في دقيقة</p>
+      <p dir="rtl" style="margin:16px 0 0; font-size:12px; color:#000000; text-align:center;">CoCo Orders · متجرك أونلاين في دقيقة</p>
     </td>
   </tr>
 </table>

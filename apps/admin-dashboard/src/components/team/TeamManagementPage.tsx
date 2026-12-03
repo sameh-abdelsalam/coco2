@@ -74,7 +74,7 @@ export function TeamManagementPage() {
           <div className={TABLE_CARD}>
             {
               <table className="table-auto w-full text-xs">
-                <thead className="bg-[#F1F2F8] border-b border-[#DEE0ED] text-[#252943]">
+                <thead className="bg-[#F2F2F2] border-b border-[#D4D4D4] text-[#000000]">
                   <tr>
                     <th className="py-2.5 px-2 text-center font-bold">العضو</th>
                     <th className="py-2.5 px-2 text-center font-bold">البريد الإلكتروني</th>
@@ -84,21 +84,21 @@ export function TeamManagementPage() {
                     <th className="py-2.5 px-2 text-center font-bold">إجراءات</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DEE0ED]">
+                <tbody className="divide-y divide-[#D4D4D4]">
                   {shown.map((m) => (
                     <tr key={m.id} className="motion-row">
-                      <td className="py-3 px-2 text-center font-bold text-[#252943]">
+                      <td className="py-3 px-2 text-center font-bold text-[#000000]">
                         {m.name}
                         <RecordNo number={m.number} />
                       </td>
-                      <td className="py-3 px-2 text-center text-[#252943]" dir="ltr">
+                      <td className="py-3 px-2 text-center text-[#000000]" dir="ltr">
                         {m.email}
                       </td>
-                      <td className="py-3 px-2 text-center text-[#252943]">{m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : `${m.permissions.length} صلاحية`}</td>
+                      <td className="py-3 px-2 text-center text-[#000000]">{m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : `${m.permissions.length} صلاحية`}</td>
                       <td className="py-3 px-2 text-center">
-                        <span className={cn('font-bold', m.active ? 'text-[#252943]' : 'text-[#252943]')}>{m.active ? 'نشط' : 'موقوف'}</span>
+                        <span className={cn('font-bold', m.active ? 'text-[#000000]' : 'text-[#000000]')}>{m.active ? 'نشط' : 'موقوف'}</span>
                       </td>
-                      <td className="py-3 px-2 text-center text-[#252943]">
+                      <td className="py-3 px-2 text-center text-[#000000]">
                         {m.lastActivity ? new Date(m.lastActivity).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لا يوجد'}
                       </td>
                       <td className="py-3 px-2 text-center">
@@ -107,7 +107,7 @@ export function TeamManagementPage() {
                           onClick={() => navigate(`/team/${m.id}/edit`)}
                           title="تعديل"
                           aria-label={`تعديل ${m.name}`}
-                          className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer"
+                          className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#1ED760] cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -117,7 +117,7 @@ export function TeamManagementPage() {
                             onClick={() => setRemoving(m)}
                             title="حذف"
                             aria-label={`حذف ${m.name}`}
-                            className="motion-micro p-1.5 mr-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer"
+                            className="motion-micro p-1.5 mr-1.5 rounded-icon bg-white text-[#000000] border border-[#000000] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -228,9 +228,9 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
     <SettingsCard title="أداء الفريق" hint="ما أنجزه كل عضو في الفترة المختارة. تُحسب العمليات منذ تفعيل إدارة الفريق.">
       <Chips label="الفترة" options={PERIODS} value={days} onChange={choose} />
       {
-        <div className={cn('motion-micro bg-white border border-[#DEE0ED] overflow-hidden rounded-icon', loading && 'opacity-60')}>
+        <div className={cn('motion-micro bg-white border border-[#D4D4D4] overflow-hidden rounded-icon', loading && 'opacity-60')}>
           <table className="table-auto w-full text-xs">
-            <thead className="bg-[#F1F2F8] border-b border-[#DEE0ED] text-[#252943]">
+            <thead className="bg-[#F2F2F2] border-b border-[#D4D4D4] text-[#000000]">
               <tr>
                 <th className="py-2.5 px-2 text-center font-bold">العضو</th>
                 {PERFORMANCE_ACTIONS.map((a) => (
@@ -241,19 +241,19 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
                 <th className="py-2.5 px-2 text-center font-bold">كل العمليات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DEE0ED]">
+            <tbody className="divide-y divide-[#D4D4D4]">
               {rows.map((p) => (
                 <tr key={p.userId}>
-                  <td className="py-3 px-2 text-center font-bold text-[#252943]">
+                  <td className="py-3 px-2 text-center font-bold text-[#000000]">
                     {p.name}
                     <RecordNo number={p.number} />
                   </td>
                   {PERFORMANCE_ACTIONS.map((a) => (
-                    <td key={a.key} className="py-3 px-2 text-center text-[#252943]">
+                    <td key={a.key} className="py-3 px-2 text-center text-[#000000]">
                       {p.counts[a.key] ?? 0}
                     </td>
                   ))}
-                  <td className="py-3 px-2 text-center font-bold text-[#252943]">{p.total}</td>
+                  <td className="py-3 px-2 text-center font-bold text-[#000000]">{p.total}</td>
                 </tr>
               ))}
             </tbody>

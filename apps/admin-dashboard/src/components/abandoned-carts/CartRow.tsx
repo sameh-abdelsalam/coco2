@@ -27,16 +27,16 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
       <tr
         {...leavingProps(c.id)}
         aria-selected={selected}
-        className={cn('transition-colors cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#F1F2F8] [&>td:first-child]:shadow-[inset_-3px_0_0_#C9E825]' : '')}
+        className={cn('transition-colors cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#F2F2F2] [&>td:first-child]:shadow-[inset_-3px_0_0_#1ED760]' : '')}
       >
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد سلة ${c.customerName}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#252943]">
+        <td className="py-3 px-1.5 align-middle font-bold text-[#000000]">
           {c.customerName}
           <RecordNo number={c.number} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-mono text-[#252943] whitespace-nowrap" dir="ltr">
+        <td className="py-3 px-1.5 align-middle font-mono text-[#000000] whitespace-nowrap" dir="ltr">
           {c.phone}
         </td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
@@ -47,20 +47,20 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
             title="عرض محتوى السلة"
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
-            <span className="font-bold text-[#252943]">{money(cartValue(c))}</span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#252943] transition-transform duration-200', expanded && 'rotate-180 text-[#252943]')} />
+            <span className="font-bold text-[#000000]">{money(cartValue(c))}</span>
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#000000] transition-transform duration-200', expanded && 'rotate-180 text-[#000000]')} />
           </button>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#252943]">{c.step ? CART_STEPS[c.step] : '-'}</td>
-        <td className="py-3 px-1.5 align-middle text-[#252943]" title={c.attribution?.campaign ? `الحملة: ${c.attribution.campaign}` : undefined}>
+        <td className="py-3 px-1.5 align-middle text-[#000000]">{c.step ? CART_STEPS[c.step] : '-'}</td>
+        <td className="py-3 px-1.5 align-middle text-[#000000]" title={c.attribution?.campaign ? `الحملة: ${c.attribution.campaign}` : undefined}>
           {sourceLabel(c)}
-          {c.attribution?.campaign && <span className="block text-[10px] text-[#252943]">{c.attribution.campaign}</span>}
+          {c.attribution?.campaign && <span className="block text-[10px] text-[#000000]">{c.attribution.campaign}</span>}
         </td>
         <td className={cn('py-3 px-1.5 align-middle font-bold', scoreColor(c.score ?? 0))} title="الأولوية من 100: نسبة استلام العميل وقيمة السلة ومرحلة توقفه">
           {c.score ?? '-'}
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#252943] whitespace-nowrap">{activityLabel(c.lastActivity)}</td>
-        <td className="py-3 px-1.5 align-middle text-[#252943]">{c.messagesSent ?? 0}</td>
+        <td className="py-3 px-1.5 align-middle text-[#000000] whitespace-nowrap">{activityLabel(c.lastActivity)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#000000]">{c.messagesSent ?? 0}</td>
         <td className={cn('py-3 px-1.5 align-middle font-bold leading-tight', st.color)}>{st.label}</td>
         <td className="py-3 px-2 align-middle whitespace-nowrap">
           <div className="inline-flex items-center gap-1">
@@ -70,7 +70,7 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
               rel="noreferrer"
               title="مراسلة العميل عبر واتساب"
               aria-label={`مراسلة ${c.customerName} عبر واتساب`}
-              className="motion-micro p-1.5 rounded-icon bg-[#F1F2F8] text-[#25D366] border border-[#DEE0ED]"
+              className="motion-micro p-1.5 rounded-icon bg-[#F2F2F2] text-[#25D366] border border-[#D4D4D4]"
             >
               <SiWhatsapp className="w-3.5 h-3.5" />
             </a>
@@ -79,33 +79,33 @@ export const CartRow: React.FC<Props> = ({ c, selected, onSelect, expanded, onTo
               onClick={onDelete}
               title="حذف السلة"
               aria-label={`حذف سلة ${c.customerName}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#000000] cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         </td>
       </tr>
-      <AccordionRow open={expanded} colSpan={11} className="bg-[#FFFFFF] [&>td]:shadow-[inset_-3px_0_0_#C9E825]">
+      <AccordionRow open={expanded} colSpan={11} className="bg-[#FFFFFF] [&>td]:shadow-[inset_-3px_0_0_#1ED760]">
         <div className="w-0 min-w-full">
           <div className="w-full text-xs text-center">
             <DetailsTable
               headers={['المنتج', 'المتغير', 'الكمية', 'سعر القطعة', 'الإجمالي']}
               rows={c.items.map((it) => [
                 <span className="font-bold">{it.name}</span>,
-                <span className="text-[#252943]">{it.variant || '-'}</span>,
+                <span className="text-[#000000]">{it.variant || '-'}</span>,
                 <span className="font-bold">{it.quantity}</span>,
                 money(it.unitPrice),
-                <span className="font-bold text-[#252943]">{money(it.unitPrice * it.quantity)}</span>,
+                <span className="font-bold text-[#000000]">{money(it.unitPrice * it.quantity)}</span>,
               ])}
             />
             {c.orderNumber && (
-              <p className="mt-2 text-[#252943]">
-                تحوّلت إلى الطلب <OrderLink orderNumber={c.orderNumber} className="font-bold font-mono text-[#252943]" />
+              <p className="mt-2 text-[#000000]">
+                تحوّلت إلى الطلب <OrderLink orderNumber={c.orderNumber} className="font-bold font-mono text-[#000000]" />
                 {!!c.recoveredTotal && (
                   <>
                     {' '}
-                    بقيمة <span className="font-bold text-[#252943]">{money(c.recoveredTotal)}</span>
+                    بقيمة <span className="font-bold text-[#000000]">{money(c.recoveredTotal)}</span>
                   </>
                 )}
                 {c.couponCode && (

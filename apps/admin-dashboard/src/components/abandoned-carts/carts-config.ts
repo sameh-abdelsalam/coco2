@@ -62,7 +62,7 @@ export const SOURCE_LABELS: Record<string, string> = { meta: 'ميتا', tiktok:
 export const sourceLabel = (c: AbandonedCart) => (c.source ? (SOURCE_LABELS[c.source] ?? c.source) : 'بدون إعلان');
 
 /** The follow-up score's color: green worth a call, amber maybe, grey low. */
-export const scoreColor = (score: number) => (score >= 70 ? 'text-[#252943]' : score >= 40 ? 'text-[#252943]' : 'text-[#252943]');
+export const scoreColor = (score: number) => (score >= 70 ? 'text-[#000000]' : score >= 40 ? 'text-[#000000]' : 'text-[#000000]');
 
 /** Default recovery texts, used when the merchant leaves a message empty. */
 export const DEFAULT_FIRST = 'مرحبًا {name}، لاحظنا أنك تركت منتجات في سلتك في {store}. أكمل طلبك من هنا: {link}';

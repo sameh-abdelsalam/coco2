@@ -11,7 +11,7 @@ import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type Trac
 import { testPlatform } from '@/lib/api/ads-api';
 
 const ltr = cn(inputCls, 'text-right font-mono');
-const switchBox = 'p-2.5 rounded-container bg-white border border-[#DEE0ED]';
+const switchBox = 'p-2.5 rounded-container bg-white border border-[#D4D4D4]';
 
 /** Collapsible platform row: icon tile, name and hint, connection pill; opens its settings below. */
 function PlatformRow({
@@ -37,15 +37,15 @@ function PlatformRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn('rounded-container border', open ? 'border-[#DEE0ED] bg-[#FFFFFF]' : 'border-[#DEE0ED] bg-[#FFFFFF]')}>
+    <div className={cn('rounded-container border', open ? 'border-[#D4D4D4] bg-[#FFFFFF]' : 'border-[#D4D4D4] bg-[#FFFFFF]')}>
       <button type="button" onClick={onToggle} aria-expanded={withChevron ? open : undefined} className="w-full flex items-center gap-3 p-3 text-right cursor-pointer">
-        <span className="w-10 h-10 rounded-icon bg-white border border-[#DEE0ED] flex items-center justify-center shrink-0">{icon}</span>
+        <span className="w-10 h-10 rounded-icon bg-white border border-[#D4D4D4] flex items-center justify-center shrink-0">{icon}</span>
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-bold text-[#252943]">{name}</span>
-          <span className="block text-[11px] text-[#252943] mt-0.5 leading-relaxed">{hint}</span>
+          <span className="block text-sm font-bold text-[#000000]">{name}</span>
+          <span className="block text-[11px] text-[#000000] mt-0.5 leading-relaxed">{hint}</span>
         </span>
         <StatusPill ok={connected} okText={browserOnly ? 'مربوط من المتصفح فقط، بلا إرسال من الخادم' : 'مربوط'} badText="غير مربوط" />
-        {withChevron && <ChevronDown className={cn('w-4 h-4 text-[#252943] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#252943]')} />}
+        {withChevron && <ChevronDown className={cn('w-4 h-4 text-[#000000] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#000000]')} />}
       </button>
       {open && <div className="motion-enter px-3 pb-3 space-y-3">{children}</div>}
     </div>
@@ -91,7 +91,7 @@ function SecretField({
           <button
             type="button"
             onClick={onClear}
-            className="motion-micro shrink-0 px-3 py-2 rounded-control border border-[#252943] text-[#252943] bg-white text-xs font-bold cursor-pointer"
+            className="motion-micro shrink-0 px-3 py-2 rounded-control border border-[#000000] text-[#000000] bg-white text-xs font-bold cursor-pointer"
           >
             حذف
           </button>
@@ -191,12 +191,12 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                 <button
                   type="button"
                   onClick={() => testPlatform(p.key)}
-                  className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control border border-[#33A4FA] bg-white text-xs font-bold text-[#252943] cursor-pointer"
+                  className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control border border-[#1ED760] bg-white text-xs font-bold text-[#000000] cursor-pointer"
                 >
-                  <Send className="w-3.5 h-3.5 text-[#252943]" />
+                  <Send className="w-3.5 h-3.5 text-[#000000]" />
                   إرسال حدث تجريبي
                 </button>
-                <span className="text-[11px] text-[#252943]">احفظ الإعدادات أولًا، ثم تظهر نتيجة التجربة في سجل الأحداث.</span>
+                <span className="text-[11px] text-[#000000]">احفظ الإعدادات أولًا، ثم تظهر نتيجة التجربة في سجل الأحداث.</span>
               </div>
             </PlatformRow>
           );

@@ -68,14 +68,14 @@ export function AudiencesCard() {
         {AUDIENCES.map((a) => {
           const count = counts == null ? counts : a.tabs.reduce((s, tab) => s + (counts[tab] ?? 0), 0);
           return (
-            <div key={a.name} className="rounded-container border border-[#DEE0ED] bg-[#FFFFFF] p-3 space-y-2">
-              <span className="block text-sm font-bold text-[#252943] pb-1.5 border-b border-[#DEE0ED]">{a.name}</span>
-              <span className="block text-[11px] text-[#252943]">{a.hint}</span>
+            <div key={a.name} className="rounded-container border border-[#D4D4D4] bg-[#FFFFFF] p-3 space-y-2">
+              <span className="block text-sm font-bold text-[#000000] pb-1.5 border-b border-[#D4D4D4]">{a.name}</span>
+              <span className="block text-[11px] text-[#000000]">{a.hint}</span>
               <button
                 type="button"
                 onClick={() => void download(a)}
                 disabled={count === undefined || count === 0 || busy !== ''}
-                className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#C9E825] text-[#252943] bg-white hover:bg-[#F1F2F8] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="motion-micro motion-press w-full inline-flex items-center justify-center gap-1.5 h-9 rounded-control border border-[#1ED760] text-[#000000] bg-white hover:bg-[#F2F2F2] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {busy === a.file || count === undefined ? <DotsSpinner /> : <Download className="w-3.5 h-3.5" />}
                 {count == null ? 'تنزيل' : `تنزيل (${count} عميل)`}

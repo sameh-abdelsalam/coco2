@@ -12,7 +12,7 @@ export function TierBadge({ tier, rating, rate, compact }: { tier?: CustomerTier
   return (
     <span className="inline-flex flex-col items-center gap-0.5">
       <span className={cn('text-xs whitespace-nowrap', TIER_TONES[t])}>{TIER_LABELS[t]}</span>
-      {line && !compact && <span className="text-[10px] text-[#252943] whitespace-nowrap">{line}</span>}
+      {line && !compact && <span className="text-[10px] text-[#000000] whitespace-nowrap">{line}</span>}
     </span>
   );
 }

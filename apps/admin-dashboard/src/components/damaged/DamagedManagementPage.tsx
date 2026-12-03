@@ -170,12 +170,12 @@ export const DamagedManagementPage: React.FC = () => {
         primaryAction={{ label: 'تسجيل تالف', icon: Plus, onClick: () => navigate('/damaged/new') }}
       />
 
-      <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-3 sm:p-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <Stat label="إجمالي الخسارة" value={money(totalLoss)} tone="text-[#252943]" />
+          <Stat label="إجمالي الخسارة" value={money(totalLoss)} tone="text-[#000000]" />
           <Stat label="القطع التالفة" value={pieces} />
-          <Stat label="بانتظار القرار" value={sums?.pending ?? 0} tone="text-[#252943]" />
-          <Stat label="أُصلحت أو عُوّضت" value={sums?.recovered ?? 0} tone="text-[#252943]" />
+          <Stat label="بانتظار القرار" value={sums?.pending ?? 0} tone="text-[#000000]" />
+          <Stat label="أُصلحت أو عُوّضت" value={sums?.recovered ?? 0} tone="text-[#000000]" />
         </div>
       </section>
 
@@ -200,7 +200,7 @@ export const DamagedManagementPage: React.FC = () => {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F2F8] border-b border-[#DEE0ED] text-[#252943] text-xs font-bold">
+            <tr className="bg-[#F2F2F2] border-b border-[#D4D4D4] text-[#000000] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل التوالف في هذه الصفحة" />
               </th>
@@ -211,7 +211,7 @@ export const DamagedManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#DEE0ED] text-xs">
+          <tbody className="divide-y divide-[#D4D4D4] text-xs">
             {list.loading || pageRows.length === 0 ? (
               <EmptyTableRow
                 colSpan={8}
@@ -231,22 +231,22 @@ export const DamagedManagementPage: React.FC = () => {
                         <SelectionCheckbox state={selection.isSelected(d.id)} onChange={() => selection.toggle(d.id)} label={`تحديد ${d.productName}`} />
                       </td>
                       <td className="py-3 px-1.5 align-middle">
-                        <span className="block font-bold text-[#252943]">{d.productName}</span>
+                        <span className="block font-bold text-[#000000]">{d.productName}</span>
                         <RecordNo number={d.number} />
-                        {d.variant && <span className="block text-[10px] text-[#252943] mt-0.5">{d.variant}</span>}
+                        {d.variant && <span className="block text-[10px] text-[#000000] mt-0.5">{d.variant}</span>}
                       </td>
-                      <td className="py-3 px-1.5 align-middle font-bold text-[#252943]">{d.quantity}</td>
+                      <td className="py-3 px-1.5 align-middle font-bold text-[#000000]">{d.quantity}</td>
                       <td className="py-3 px-1 align-middle whitespace-nowrap">
                         <AccordionCell open={isOpen(d.id, 'loss')} onClick={() => toggle(d.id, 'loss')} title="تفاصيل التالف">
                           {/* A repaired or compensated piece costs the store nothing: say why instead of a bare 0 (H-10). */}
                           {d.status === 'repaired' || d.status === 'claimed' ? (
-                            <span className="text-[#252943]">لا خسارة ({d.status === 'repaired' ? 'أُصلح' : 'عُوّض'})</span>
+                            <span className="text-[#000000]">لا خسارة ({d.status === 'repaired' ? 'أُصلح' : 'عُوّض'})</span>
                           ) : (
-                            <span className={cn('font-bold', damageLoss(d) ? 'text-[#252943]' : 'text-[#252943]')}>{money(damageLoss(d))}</span>
+                            <span className={cn('font-bold', damageLoss(d) ? 'text-[#000000]' : 'text-[#000000]')}>{money(damageLoss(d))}</span>
                           )}
                         </AccordionCell>
                       </td>
-                      <td className="py-3 px-1.5 align-middle text-[#252943]">
+                      <td className="py-3 px-1.5 align-middle text-[#000000]">
                         {sourceLabel(d.source)}
                         {d.orderNumber && <OrderLink orderNumber={d.orderNumber} className="block mx-auto text-[10px] mt-0.5" />}
                       </td>
@@ -255,7 +255,7 @@ export const DamagedManagementPage: React.FC = () => {
                           <span className={cn('font-bold leading-tight', st.color)}>{st.label}</span>
                         </AccordionCell>
                       </td>
-                      <td className="py-3 px-1.5 align-middle text-[#252943] whitespace-nowrap">{dateLabel(d.date)}</td>
+                      <td className="py-3 px-1.5 align-middle text-[#000000] whitespace-nowrap">{dateLabel(d.date)}</td>
                       <td className="py-3 px-2 align-middle whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           <button
@@ -263,7 +263,7 @@ export const DamagedManagementPage: React.FC = () => {
                             onClick={() => navigate(`/damaged/${d.id}/edit`)}
                             title="تعديل"
                             aria-label={`تعديل ${d.productName}`}
-                            className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer"
+                            className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#1ED760] cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -272,7 +272,7 @@ export const DamagedManagementPage: React.FC = () => {
                             onClick={() => setDeleting(d)}
                             title="حذف"
                             aria-label={`حذف ${d.productName}`}
-                            className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer"
+                            className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#000000] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

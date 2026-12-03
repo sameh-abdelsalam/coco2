@@ -1,12 +1,13 @@
 @import 'tailwindcss';
 
-/* CoCo Orders colors (owner, 2026-12-04): lime #BBFF00 fills with black text, green #23D200 for
-   hover fills and green text, black, white; the soft background is the lime at 20%. */
+/* CoCo Orders colors (owner, 2026-12-04), the same palette as the dashboard: green #1DB954 fills
+   with black text, dark green #0F7A38 for hover fills and green text, black, white; the soft
+   background is the green at 20%. Lines #D4D4D4, soft panels #F2F2F2. */
 @theme {
-  --color-brand: #bbff00;
-  --color-brand-dark: #23d200;
-  --color-brand-soft: color-mix(in srgb, #bbff00 20%, transparent);
-  --font-sans: 'Thmanyah Serif Display', serif;
+  --color-brand: #1db954;
+  --color-brand-dark: #0f7a38;
+  --color-brand-soft: color-mix(in srgb, #1db954 20%, transparent);
+  --font-sans: 'Thmanyah Sans', sans-serif;
 }
 
 @layer base {
@@ -26,7 +27,7 @@
     border-radius: 7px !important;
   }
   body {
-    @apply font-sans antialiased bg-white text-[#333333] font-normal;
+    @apply font-sans antialiased bg-white text-[#000000] font-normal;
   }
   h1 {
     font-weight: 900;
@@ -51,6 +52,39 @@
     font-weight: 400;
   }
 }
+/* The platform name is the one mark that keeps a face of its own (owner, 2026-12-04): Liberation
+   Sans Bold, never the app font, so it must beat the `*` rule above. The bundled file is Arimo
+   (@fontsource/arimo, latin-700, imported in main.tsx): Liberation Sans under its Google Fonts
+   name, same designer and same letterforms, so every machine draws the mark the same. */
+.brand-wordmark,
+.brand-wordmark * {
+  font-family: 'Arimo', 'Liberation Sans', Arial, Helvetica, sans-serif !important;
+}
+
+/* The same container look as the dashboard (owner, 2026-12-04): a white box with a 1px #D4D4D4
+   border, a 2px dark green bottom line and one light shadow. Only real containers, never chips
+   or buttons, and never anything that draws its own inset marker. */
+section[class*='rounded-'][class*='border-[#D4D4D4]']:not([class*='shadow-[inset']),
+div[class*='rounded-'][class*='border-[#D4D4D4]']:not([class*='shadow-[inset']),
+article[class*='rounded-'][class*='border-[#D4D4D4]']:not([class*='shadow-[inset']) {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #0f7a38;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 8px 20px rgb(0 0 0 / 0.12);
+}
+
+/* The same light shadow on every filled button; a ghost button stays flat. */
+button[class^='bg-[#']:not([class*='shadow-[inset']),
+button[class*=' bg-[#']:not([class*='shadow-[inset']),
+a[class^='bg-[#']:not([class*='shadow-[inset']),
+a[class*=' bg-[#']:not([class*='shadow-[inset']) {
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 8px 20px rgb(0 0 0 / 0.12);
+}
+
 /* Tailwind weights outside the four map to them; the Black weight is the h1 only. */
 .font-thin,
 .font-extralight,

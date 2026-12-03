@@ -145,7 +145,7 @@ export const DiscountsManagementPage: React.FC = () => {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F2F8] border-b border-[#DEE0ED] text-[#252943] text-xs font-bold">
+            <tr className="bg-[#F2F2F2] border-b border-[#D4D4D4] text-[#000000] text-xs font-bold">
               <th className="py-3 px-1 text-center">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل أكواد هذه الصفحة" />
               </th>
@@ -156,7 +156,7 @@ export const DiscountsManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#DEE0ED] text-xs">
+          <tbody className="divide-y divide-[#D4D4D4] text-xs">
             {pageRows.length === 0 ? (
               <EmptyTableRow colSpan={9} filtered={hasActiveFilters} empty="لا توجد أكواد خصم مضافة بعد." noMatch="لا توجد أكواد خصم مطابقة للبحث أو الفلاتر." />
             ) : (

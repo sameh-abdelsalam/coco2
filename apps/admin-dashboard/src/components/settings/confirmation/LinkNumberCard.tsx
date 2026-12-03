@@ -28,8 +28,8 @@ type Props = {
 export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connected, waiting, onOpenQr, onUnlink }) => (
   <SettingsCard n={1} title="ربط رقم واتساب" hint="تُرسل الرسائل من رقمك أنت، ويرى العميل اسمك ورقمك.">
     <div className="space-y-2">
-      <span className="block text-sm font-bold text-[#252943]">هل هذا الرقم قديم أم جديد؟</span>
-      <span className="block text-xs text-[#252943] leading-relaxed">
+      <span className="block text-sm font-bold text-[#000000]">هل هذا الرقم قديم أم جديد؟</span>
+      <span className="block text-xs text-[#000000] leading-relaxed">
         يحدد عمر الرقم حد الرسائل اليومي على واتساب: الرقم القديم الذي عليه محادثات حقيقية يُسمح له بعدد رسائل أكبر، والرقم الجديد يبدأ بعدد أقل يزيد تدريجيًا، ليبقى الرقم يعمل
         بثبات.
       </span>
@@ -48,11 +48,11 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
             onClick={() => set({ numberAge: id })}
             className={cn(
               'motion-micro text-right p-3 rounded-container border cursor-pointer',
-              c.numberAge === id ? 'bg-[#F1F2F8] border-[#C9E825]' : 'bg-white border-[#DEE0ED] hover:bg-[#FFFFFF]',
+              c.numberAge === id ? 'bg-[#F2F2F2] border-[#1ED760]' : 'bg-white border-[#D4D4D4] hover:bg-[#FFFFFF]',
             )}
           >
-            <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[#252943]' : 'text-[#252943]')}>{label}</span>
-            <span className="block text-xs text-[#252943] mt-1">{hint}</span>
+            <span className={cn('block text-sm font-bold', c.numberAge === id ? 'text-[#000000]' : 'text-[#000000]')}>{label}</span>
+            <span className="block text-xs text-[#000000] mt-1">{hint}</span>
           </button>
         ))}
       </div>
@@ -60,7 +60,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
 
     <Box
       tone="info"
-      icon={<Lightbulb className="w-4 h-4 text-[#252943] shrink-0 mt-0.5" />}
+      icon={<Lightbulb className="w-4 h-4 text-[#000000] shrink-0 mt-0.5" />}
       title="نصيحة"
       hint="يُفضّل تخصيص رقم لإشعارات الطلبات الآلية بعيدًا عن رقم المبيعات، حتى لا تزدحم محادثاتك مع العملاء برسائل التأكيد."
     />
@@ -69,22 +69,22 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
       type="button"
       onClick={onOpenQr}
       disabled={!c.numberAge}
-      className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#3A4EFB] text-white text-sm font-bold hover:bg-[#33A4FA] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#1DB954] text-[#000000] text-sm font-bold hover:bg-[#1ED760] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <SiWhatsapp className="w-4 h-4" />
       {wa.linked ? 'اربط رقمًا آخر' : 'اربط الرقم'}
     </button>
-    {!c.numberAge && <p className="text-[11px] text-[#252943] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
+    {!c.numberAge && <p className="text-[11px] text-[#000000] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
 
     <Box
       title="صحة الرقم"
       hint="نراقب رقمك ونوقف الإرسال إذا حدث أي خلل."
-      icon={<ShieldCheck className="w-4 h-4 text-[#252943] shrink-0 mt-0.5" />}
+      icon={<ShieldCheck className="w-4 h-4 text-[#000000] shrink-0 mt-0.5" />}
       aside={
         <span
           className={cn(
             'inline-flex items-center gap-1 px-2 py-0.5 rounded-badge text-[11px] font-bold',
-            connected ? 'bg-[#F1F2F8] text-[#252943]' : 'bg-[#F1F2F8] text-[#252943]',
+            connected ? 'bg-[#F2F2F2] text-[#000000]' : 'bg-[#F2F2F2] text-[#000000]',
           )}
         >
           {connected ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
@@ -92,21 +92,21 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
         </span>
       }
     >
-      {!wa.linked && <p className="text-xs text-[#252943]">اربط الرقم أولًا ليعمل التأكيد.</p>}
+      {!wa.linked && <p className="text-xs text-[#000000]">اربط الرقم أولًا ليعمل التأكيد.</p>}
       {wa.linked && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-[#252943]">
+          <span className="text-[#000000]">
             الرقم:{' '}
-            <span dir="ltr" className="font-bold text-[#252943]">
+            <span dir="ltr" className="font-bold text-[#000000]">
               {wa.phone ? `+${wa.phone}` : '-'}
             </span>{' '}
-            · رسائل في الانتظار: <span className="font-bold text-[#252943]">{wa.queued}</span>
-            {!wa.connected && <span className="block text-[#252943] mt-1">الهاتف غير متصل الآن. تأكد أن الهاتف يعمل وعليه إنترنت.</span>}
+            · رسائل في الانتظار: <span className="font-bold text-[#000000]">{wa.queued}</span>
+            {!wa.connected && <span className="block text-[#000000] mt-1">الهاتف غير متصل الآن. تأكد أن الهاتف يعمل وعليه إنترنت.</span>}
           </span>
           <button
             type="button"
             onClick={onUnlink}
-            className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-white border border-[#252943] text-[#252943] font-bold cursor-pointer"
+            className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-white border border-[#000000] text-[#000000] font-bold cursor-pointer"
           >
             <Unlink className="w-3.5 h-3.5" />
             فصل الرقم
@@ -115,7 +115,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
       )}
     </Box>
 
-    <Box title="إذا توقف الإرسال" icon={<AlertTriangle className="w-4 h-4 text-[#252943] shrink-0 mt-0.5" />}>
+    <Box title="إذا توقف الإرسال" icon={<AlertTriangle className="w-4 h-4 text-[#000000] shrink-0 mt-0.5" />}>
       <Bullets
         ordered
         items={[
@@ -129,19 +129,19 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
 
     <Box title="طلبات تنتظر تأكيدًا يدويًا" hint={waiting.length ? `${waiting.length} طلب` : undefined}>
       {waiting.length === 0 ? (
-        <p className="text-xs text-[#252943]">لا توجد طلبات تنتظر التأكيد.</p>
+        <p className="text-xs text-[#000000]">لا توجد طلبات تنتظر التأكيد.</p>
       ) : (
-        <div className="rounded-container border border-[#DEE0ED] bg-white divide-y divide-[#DEE0ED]">
+        <div className="rounded-container border border-[#D4D4D4] bg-white divide-y divide-[#D4D4D4]">
           {waiting.map((o) => (
             <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
-              <span className="font-bold font-mono text-[#252943]">{o.orderNumber}</span>
-              <span className="text-[#252943]">{o.customerName}</span>
-              <span className="text-[#252943]">{formatMoney(o.total)}</span>
+              <span className="font-bold font-mono text-[#000000]">{o.orderNumber}</span>
+              <span className="text-[#000000]">{o.customerName}</span>
+              <span className="text-[#000000]">{formatMoney(o.total)}</span>
               <a
                 href={whatsappLink(o.customerPhone, `مرحبًا ${o.customerName}، شكرًا لطلبك من ${storeName}. طلبك رقم ${o.orderNumber} بقيمة ${formatMoney(o.total)}. هل تؤكد الطلب؟`)}
                 target="_blank"
                 rel="noreferrer"
-                className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#DEE0ED] bg-[#F1F2F8] text-[#252943] font-bold hover:bg-[#F1F2F8]"
+                className="motion-micro inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control border border-[#D4D4D4] bg-[#F2F2F2] text-[#000000] font-bold hover:bg-[#F2F2F2]"
               >
                 <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
                 تأكيد عبر واتساب

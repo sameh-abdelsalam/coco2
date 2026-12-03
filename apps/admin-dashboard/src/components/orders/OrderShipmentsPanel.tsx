@@ -80,8 +80,8 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
           </span>,
           <span>
             {STATUS_LABELS[s.status] ?? s.status}
-            {s.attempts > 0 && <span className="block text-[11px] text-[#252943]">محاولات التوصيل: {s.attempts}</span>}
-            {s.exceptionReason && <span className="block text-[11px] text-[#252943]">{s.exceptionReason}</span>}
+            {s.attempts > 0 && <span className="block text-[11px] text-[#000000]">محاولات التوصيل: {s.attempts}</span>}
+            {s.exceptionReason && <span className="block text-[11px] text-[#000000]">{s.exceptionReason}</span>}
           </span>,
           when(s.updatedAt),
           <span className="inline-flex gap-1.5">
@@ -90,7 +90,7 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
               onClick={() => void print(s)}
               aria-label="طباعة بوليصة الشركة"
               title="طباعة بوليصة الشركة"
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#1ED760] cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
             </button>
@@ -100,7 +100,7 @@ export function OrderShipmentsPanel({ orderId }: { orderId: string }) {
                 onClick={() => setCancelling(s)}
                 aria-label="إلغاء الشحنة لدى الشركة"
                 title="إلغاء الشحنة لدى الشركة"
-                className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer"
+                className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#000000] cursor-pointer"
               >
                 <XCircle className="w-3.5 h-3.5" />
               </button>

@@ -49,9 +49,9 @@ function CopyPayLink({ orderId }: { orderId: string }) {
       type="button"
       onClick={() => void run()}
       disabled={busy}
-      className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#33A4FA] text-[#252943] cursor-pointer disabled:opacity-60"
+      className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#1ED760] text-[#000000] cursor-pointer disabled:opacity-60"
     >
-      {busy ? <DotsSpinner /> : isCopied() ? <Check className="w-3.5 h-3.5 text-[#252943]" /> : <Link2 className="w-3.5 h-3.5" />}
+      {busy ? <DotsSpinner /> : isCopied() ? <Check className="w-3.5 h-3.5 text-[#000000]" /> : <Link2 className="w-3.5 h-3.5" />}
       {isCopied() ? 'تم نسخ رابط الدفع' : 'نسخ رابط الدفع'}
     </button>
   );
@@ -96,7 +96,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
           return <StatusNote tone="waiting" text={`في انتظار أن يحوّل العميل ${amount} عبر ${channel}. آخر موعد للتحويل الساعة ${deadline}، وبعده يصبح الطلب «فشل التحويل».`} />;
         })()}
       {t?.senderPhone && (
-        <p className="text-[11px] text-[#252943]">
+        <p className="text-[11px] text-[#000000]">
           رقم العميل الذي حوّل منه:{' '}
           <span dir="ltr" className="font-mono">
             {t.senderPhone}
@@ -104,13 +104,13 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
         </p>
       )}
       {t && m.prepaidMissing > 0 && t.state !== 'matched' && <CopyPayLink orderId={order.id} />}
-      {due > 0 && <p className="rounded-container bg-[#F1F2F8] text-[#252943] p-2 text-xs font-bold text-center">مستحق للعميل {formatMoney(due)}</p>}
+      {due > 0 && <p className="rounded-container bg-[#F2F2F2] text-[#000000] p-2 text-xs font-bold text-center">مستحق للعميل {formatMoney(due)}</p>}
       {!compact && (order.ledger ?? []).length > 0 && (
         <DetailsTable
           headers={['الحركة', 'المبلغ', 'الوسيلة', 'رقم العملية', 'بواسطة', 'الوقت']}
           rows={(order.ledger ?? []).map((e) => [
             <span className="font-bold">{MONEY_KIND_LABELS[e.kind]}</span>,
-            <span className={e.kind === 'refund' ? 'font-bold text-[#252943]' : 'font-bold text-[#252943]'}>
+            <span className={e.kind === 'refund' ? 'font-bold text-[#000000]' : 'font-bold text-[#000000]'}>
               {e.kind === 'refund' ? '-' : ''}
               {formatMoney(e.amount)}
               {e.fee ? ` (رسوم ${formatMoney(e.fee)})` : ''}
@@ -118,7 +118,7 @@ export function OrderMoneyPanel({ order, compact }: { order: FullOrder; compact?
             e.channel ? getIntegrationName(e.channel) : <NotAvailable />,
             e.reference ? <span dir="ltr">{e.reference}</span> : <NotAvailable />,
             e.by === 'auto' ? 'تلقائي' : e.by || <NotAvailable />,
-            <span className="text-[#252943]">{formatCairoTime(e.at)}</span>,
+            <span className="text-[#000000]">{formatCairoTime(e.at)}</span>,
           ])}
         />
       )}

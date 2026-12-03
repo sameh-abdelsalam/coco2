@@ -107,17 +107,17 @@ export function ExportColumnsPrompt() {
   const closing = presence.state === 'closed';
   return (
     <ModalOverlay onClose={closing ? undefined : () => close(null)}>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#33A4FA]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-black/20 flex items-center justify-center p-4 z-[100] backdrop-blur-md" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#DEE0ED] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
+          className="motion-dialog bg-white rounded-surface border border-[#D4D4D4] shadow-2xl max-w-lg w-full max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         >
-          <header className="p-4 border-b border-[#DEE0ED] bg-[#F1F2F8] flex items-center justify-between gap-3">
-            <h3 id={titleId} className="text-sm text-[#252943]">
+          <header className="p-4 border-b border-[#D4D4D4] bg-[#F2F2F2] flex items-center justify-between gap-3">
+            <h3 id={titleId} className="text-sm text-[#000000]">
               أعمدة الملف
             </h3>
             <button
@@ -125,13 +125,13 @@ export function ExportColumnsPrompt() {
               onClick={() => close(null)}
               disabled={closing}
               aria-label="إغلاق"
-              className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#33A4FA] flex items-center justify-center text-[#252943] cursor-pointer"
+              className="motion-micro w-8 h-8 rounded-icon bg-white border border-[#1ED760] flex items-center justify-center text-[#000000] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </header>
           <div className="p-4 space-y-2 overflow-y-auto">
-            <p className="text-xs text-[#252943]">اختر الأعمدة وترتيبها، وغيّر اسم أي عمود ليطابق الشيت الذي تحتاجه (مثل شيت شركة الشحن).</p>
+            <p className="text-xs text-[#000000]">اختر الأعمدة وترتيبها، وغيّر اسم أي عمود ليطابق الشيت الذي تحتاجه (مثل شيت شركة الشحن).</p>
             {cols.map((c, i) => (
               <div key={c.header} className="flex items-center gap-2 text-xs">
                 <input
@@ -144,14 +144,14 @@ export function ExportColumnsPrompt() {
                   value={c.name}
                   disabled={!c.keep}
                   onChange={(e) => setCols((all) => all.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))}
-                  className="flex-1 h-8 px-2 rounded-control border border-[#DEE0ED] text-xs disabled:opacity-50"
+                  className="flex-1 h-8 px-2 rounded-control border border-[#D4D4D4] text-xs disabled:opacity-50"
                 />
                 <button
                   type="button"
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
                   aria-label="أعلى"
-                  className="motion-micro p-1.5 rounded-icon border border-[#33A4FA] bg-white disabled:opacity-40 cursor-pointer"
+                  className="motion-micro p-1.5 rounded-icon border border-[#1ED760] bg-white disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowUp className="w-3.5 h-3.5" />
                 </button>
@@ -160,14 +160,14 @@ export function ExportColumnsPrompt() {
                   onClick={() => move(i, 1)}
                   disabled={i === cols.length - 1}
                   aria-label="أسفل"
-                  className="motion-micro p-1.5 rounded-icon border border-[#33A4FA] bg-white disabled:opacity-40 cursor-pointer"
+                  className="motion-micro p-1.5 rounded-icon border border-[#1ED760] bg-white disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
               </div>
             ))}
             <div className="flex items-center gap-2 text-xs pt-2">
-              <span className="text-[#252943]">صيغة الملف:</span>
+              <span className="text-[#000000]">صيغة الملف:</span>
               {(
                 [
                   ['xlsx', 'Excel'],
@@ -178,23 +178,23 @@ export function ExportColumnsPrompt() {
                   key={id}
                   type="button"
                   onClick={() => setFormat(id)}
-                  className={`motion-micro px-3 py-1 rounded-control border cursor-pointer ${format === id ? 'bg-[#3A4EFB] text-white border-[#3A4EFB]' : 'bg-white text-[#252943] border-[#33A4FA]'}`}
+                  className={`motion-micro px-3 py-1 rounded-control border cursor-pointer ${format === id ? 'bg-[#1DB954] text-[#000000] border-[#1DB954]' : 'bg-white text-[#000000] border-[#1ED760]'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-2 text-xs text-[#252943] pt-2">
+            <label className="flex items-center gap-2 text-xs text-[#000000] pt-2">
               <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
               احفظ هذا الشكل لهذا التصدير
             </label>
           </div>
-          <footer className="p-4 border-t border-[#DEE0ED] flex justify-end gap-2">
+          <footer className="p-4 border-t border-[#D4D4D4] flex justify-end gap-2">
             <button
               type="button"
               onClick={() => close(null)}
               disabled={closing}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-white border border-[#33A4FA] text-[#252943] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-white border border-[#1ED760] text-[#000000] cursor-pointer"
             >
               إلغاء
             </button>
@@ -202,7 +202,7 @@ export function ExportColumnsPrompt() {
               type="button"
               onClick={confirm}
               disabled={closing}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] cursor-pointer"
             >
               تنزيل الملف
             </button>

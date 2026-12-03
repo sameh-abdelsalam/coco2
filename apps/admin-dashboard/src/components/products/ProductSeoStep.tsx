@@ -40,8 +40,8 @@ export function ProductSeoStep({ form }: { form: ProductForm }) {
           className={textareaCls}
         />
       </Field>
-      <div className="rounded-container border border-[#DEE0ED] bg-white p-3 space-y-0.5" aria-label="معاينة نتيجة البحث">
-        <span className="block text-[11px] text-[#252943]">{store}</span>
+      <div className="rounded-container border border-[#D4D4D4] bg-white p-3 space-y-0.5" aria-label="معاينة نتيجة البحث">
+        <span className="block text-[11px] text-[#000000]">{store}</span>
         <span className="block text-sm text-[#1a0dab] truncate">
           {title} | {store}
         </span>

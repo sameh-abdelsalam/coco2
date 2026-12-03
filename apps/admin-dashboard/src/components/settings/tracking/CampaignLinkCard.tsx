@@ -65,7 +65,7 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
               setUtmSource(source);
               setUtmMedium(medium);
             }}
-            className="motion-micro rounded-badge border border-[#33A4FA] bg-white px-2.5 py-1.5 text-xs font-bold text-[#252943] hover:bg-[#F1F2F8] hover:text-[#252943] cursor-pointer"
+            className="motion-micro rounded-badge border border-[#1ED760] bg-white px-2.5 py-1.5 text-xs font-bold text-[#000000] hover:bg-[#F2F2F2] hover:text-[#000000] cursor-pointer"
           >
             {label}
           </button>
@@ -100,8 +100,8 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
           <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="women_cairo" className={inputCls} />
         </Field>
       </div>
-      <div className="flex items-center gap-2 text-xs text-[#252943]">
-        <Link2 className="w-4 h-4 text-[#252943]" />
+      <div className="flex items-center gap-2 text-xs text-[#000000]">
+        <Link2 className="w-4 h-4 text-[#000000]" />
         الرابط الجاهز:
       </div>
       <CopyField value={link} label="رابط الحملة" />

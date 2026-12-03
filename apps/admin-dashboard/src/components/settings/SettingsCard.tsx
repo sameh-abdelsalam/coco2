@@ -22,19 +22,19 @@ export const SettingsCard: React.FC<{
 }> = ({ n, title, hint, aside, className, icon, children }) => {
   const Icon = icon ?? cardIcon(title);
   return (
-    <section className={cn('motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4 overflow-hidden', className)}>
-      <header className="flex items-start justify-between gap-3 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 py-3 bg-[#F1F2F8] border-b border-[#DEE0ED]">
+    <section className={cn('motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-4 sm:p-5 space-y-4 overflow-hidden', className)}>
+      <header className="flex items-start justify-between gap-3 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 py-3 bg-[#F2F2F2] border-b border-[#D4D4D4]">
         <div className="flex items-start gap-3">
           {n !== undefined ? (
-            <span className="w-8 h-8 shrink-0 rounded-icon bg-[#252943] text-[#C9E825] text-sm font-bold flex items-center justify-center">{n}</span>
+            <span className="w-8 h-8 shrink-0 rounded-icon bg-[#000000] text-[#1ED760] text-sm font-bold flex items-center justify-center">{n}</span>
           ) : (
-            <span className="w-8 h-8 shrink-0 rounded-icon bg-[#252943] flex items-center justify-center">
-              <Icon className="w-4 h-4 text-[#C9E825]" aria-hidden="true" />
+            <span className="w-8 h-8 shrink-0 rounded-icon bg-[#000000] flex items-center justify-center">
+              <Icon className="w-4 h-4 text-[#1ED760]" aria-hidden="true" />
             </span>
           )}
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#252943]">{title}</h2>
-            {hint && <p className="text-xs text-[#252943] mt-0.5 leading-relaxed">{hint}</p>}
+            <h2 className="text-sm sm:text-base font-bold text-[#000000]">{title}</h2>
+            {hint && <p className="text-xs text-[#000000] mt-0.5 leading-relaxed">{hint}</p>}
           </div>
         </div>
         {aside}

@@ -28,11 +28,11 @@ export function StableBadge({
     chevron && (
       <ChevronDown
         aria-hidden="true"
-        className={cn('w-3.5 h-3.5 shrink-0 transition-transform duration-200', visible ? (open ? 'rotate-180 text-[#252943]' : 'text-[#252943]') : 'invisible')}
+        className={cn('w-3.5 h-3.5 shrink-0 transition-transform duration-200', visible ? (open ? 'rotate-180 text-[#000000]' : 'text-[#000000]') : 'invisible')}
       />
     );
   return (
-    <span className={cn('inline-grid text-center leading-tight max-w-[9rem] text-xs font-bold', colorClass ?? 'text-[#252943]')}>
+    <span className={cn('inline-grid text-center leading-tight max-w-[9rem] text-xs font-bold', colorClass ?? 'text-[#000000]')}>
       {labels.map((l) => (
         <span key={l} aria-hidden="true" className="invisible [grid-area:1/1] inline-flex items-center justify-center gap-1 whitespace-normal">
           {l}

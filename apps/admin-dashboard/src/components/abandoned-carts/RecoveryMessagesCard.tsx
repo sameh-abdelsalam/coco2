@@ -60,21 +60,21 @@ export const RecoveryMessagesCard: React.FC = () => {
   };
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4">
+    <section className="motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-4 sm:p-5 space-y-4">
       <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#F1F2F8] text-[#25D366] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-icon bg-[#F2F2F2] text-[#25D366] flex items-center justify-center shrink-0">
           <SiWhatsapp className="w-4 h-4" />
         </div>
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-[#252943]">إعدادات السلات المتروكة ورسائل الاسترجاع</h2>
-          <p className="text-xs text-[#252943] mt-0.5 leading-relaxed">
+          <h2 className="text-sm sm:text-base font-bold text-[#000000]">إعدادات السلات المتروكة ورسائل الاسترجاع</h2>
+          <p className="text-xs text-[#000000] mt-0.5 leading-relaxed">
             تُرسل من رقم واتساب المتجر المربوط، وتتوقف فور إكمال العميل طلبه. كل رسالة وكل خيار يمكنك تشغيله أو إيقافه وتعديله.
           </p>
         </div>
       </header>
 
       {!whatsappConnected && (
-        <div role="note" className="flex items-start gap-2 p-3 rounded-container bg-[#F1F2F8] border border-[#3A4EFB] text-xs text-[#252943]">
+        <div role="note" className="flex items-start gap-2 p-3 rounded-container bg-[#F2F2F2] border border-[#1DB954] text-xs text-[#000000]">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>واتساب غير مربوط بعد، لذلك المفاتيح متوقفة. اربط رقم واتساب المتجر ثم عد إلى هنا لتشغيل الرسائل.</span>
         </div>
@@ -86,7 +86,7 @@ export const RecoveryMessagesCard: React.FC = () => {
         disabled={!whatsappConnected}
         label="تشغيل الرسائل"
         description="تُرسل الرسائل المفعّلة تلقائيًا لكل سلة متروكة بحسب توقيت كل رسالة. السلات تُسجل في الجدول سواء كانت الرسائل مفعّلة أم لا."
-        className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
+        className="p-3 rounded-container bg-[#FFFFFF] border border-[#D4D4D4]"
       />
 
       <RecoveryOptions draft={draft} set={set} errors={errors} />

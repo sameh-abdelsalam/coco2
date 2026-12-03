@@ -156,12 +156,12 @@ export const ReturnsManagementPage: React.FC = () => {
         primaryAction={{ label: 'تسجيل مرتجع', icon: Plus, onClick: () => setWizard({}) }}
       />
 
-      <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-3 sm:p-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
           <Stat label="تكلفة شحن المرتجعات" value={money(shippingTotal)} />
           <Stat label="يتحملها العملاء" value={money(customerShareTotal)} sub={`ويتحمل المتجر ${money(shippingTotal - customerShareTotal)}`} />
-          <Stat label="مستحق للعملاء" value={money(owedToCustomers)} tone="text-[#252943]" />
-          <Stat label="مستحق على العملاء" value={money(owedByCustomers)} tone="text-[#252943]" />
+          <Stat label="مستحق للعملاء" value={money(owedToCustomers)} tone="text-[#000000]" />
+          <Stat label="مستحق على العملاء" value={money(owedByCustomers)} tone="text-[#000000]" />
         </div>
       </section>
 
@@ -201,7 +201,7 @@ export const ReturnsManagementPage: React.FC = () => {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#F1F2F8] border-b border-[#DEE0ED] text-[#252943] text-xs font-bold">
+            <tr className="bg-[#F2F2F2] border-b border-[#D4D4D4] text-[#000000] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل الحالات في هذه الصفحة" />
               </th>
@@ -212,7 +212,7 @@ export const ReturnsManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#DEE0ED] text-xs">
+          <tbody className="divide-y divide-[#D4D4D4] text-xs">
             {list.loading || pageRows.length === 0 ? (
               <EmptyTableRow
                 colSpan={10}

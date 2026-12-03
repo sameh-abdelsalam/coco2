@@ -18,10 +18,10 @@ export const RecoveryMessageBlock: React.FC<{
 }> = ({ index, message: m, onChange, coupons, errors, disabled }) => {
   const key = `messages.${index}`;
   return (
-    <div className="rounded-container border border-[#DEE0ED] p-3 space-y-3">
-      <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-[#DEE0ED]">
-        <h3 className="text-xs font-bold text-[#252943] flex items-center gap-1.5">
-          <MessageSquareText className="w-4 h-4 text-[#252943]" />
+    <div className="rounded-container border border-[#D4D4D4] p-3 space-y-3">
+      <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-[#D4D4D4]">
+        <h3 className="text-xs font-bold text-[#000000] flex items-center gap-1.5">
+          <MessageSquareText className="w-4 h-4 text-[#000000]" />
           {MESSAGE_TITLES[index]}
         </h3>
         <Switch checked={m.enabled} onChange={(v) => onChange({ enabled: v })} disabled={disabled} label={`تشغيل ${MESSAGE_TITLES[index]}`} hideLabel />
@@ -29,15 +29,15 @@ export const RecoveryMessageBlock: React.FC<{
       <Collapse open={m.enabled} innerClassName="space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-[14rem_1fr] gap-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#252943]">تُرسل بعد آخر نشاط بمدة</span>
+            <span className="text-xs font-bold text-[#000000]">تُرسل بعد آخر نشاط بمدة</span>
             <UnitInput value={String(m.delayMinutes)} onChange={(v) => onChange({ delayMinutes: Number(v) || 0 })} unit="دقيقة" integer />
-            <span className="text-[11px] text-[#252943]">ساعة = 60، يوم = 1440 دقيقة.</span>
+            <span className="text-[11px] text-[#000000]">ساعة = 60، يوم = 1440 دقيقة.</span>
             <FieldError message={errors[`${key}.delayMinutes`]} />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#252943]">نص الرسالة</span>
+            <span className="text-xs font-bold text-[#000000]">نص الرسالة</span>
             <textarea value={m.text} onChange={(e) => onChange({ text: e.target.value })} rows={3} placeholder={DEFAULT_TEXTS[index]} className={textareaCls} />
-            <span className="text-[11px] text-[#252943]">
+            <span className="text-[11px] text-[#000000]">
               اتركه فارغًا لاستخدام النص الجاهز. يمكنك استخدام:{' '}
               <span dir="ltr" className="font-mono">
                 {'{name} {store} {link} {coupon}'}
@@ -48,7 +48,7 @@ export const RecoveryMessageBlock: React.FC<{
           </label>
         </div>
         <div className="space-y-2">
-          <span className="block text-xs font-bold text-[#252943]">كود خصم مع هذه الرسالة</span>
+          <span className="block text-xs font-bold text-[#000000]">كود خصم مع هذه الرسالة</span>
           <div role="radiogroup" aria-label="كود الخصم" className="flex flex-wrap gap-1.5">
             <button type="button" role="radio" aria-checked={!m.couponId} onClick={() => onChange({ couponId: '' })} className={chipCls(!m.couponId)}>
               بدون خصم
@@ -69,8 +69,8 @@ export const RecoveryMessageBlock: React.FC<{
               </button>
             ))}
           </div>
-          {coupons.length === 0 && <span className="text-[11px] text-[#252943]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>}
-          <span className="block text-[11px] text-[#252943]">
+          {coupons.length === 0 && <span className="text-[11px] text-[#000000]">لا توجد أكواد خصم نشطة. أضف كودًا من صفحة أكواد الخصم.</span>}
+          <span className="block text-[11px] text-[#000000]">
             يُضاف سطر الخصم في نهاية الرسالة ما دام الكود صالحًا. مثال متدرج: الأولى بدون خصم، والثانية خصم صغير، والثالثة خصم أكبر.
           </span>
         </div>

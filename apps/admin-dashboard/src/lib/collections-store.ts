@@ -12,10 +12,10 @@ export type HolderType = 'company' | 'courier';
 export type CollectionStatus = 'out_for_delivery' | 'held' | 'remitted' | 'short';
 
 export const COLLECTION_STATUSES: { id: CollectionStatus; label: string; color: string; solid: string }[] = [
-  { id: 'out_for_delivery', label: 'لم يُحصَّل بعد', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
-  { id: 'held', label: 'محصَّل ولم يُورَّد', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
-  { id: 'remitted', label: 'تم التوريد', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
-  { id: 'short', label: 'وصل ناقصًا، قيد المطالبة', color: 'text-[#252943]', solid: 'bg-[#252943]' },
+  { id: 'out_for_delivery', label: 'لم يُحصَّل بعد', color: 'text-[#000000]', solid: 'bg-[#1ED760]' },
+  { id: 'held', label: 'محصَّل ولم يُورَّد', color: 'text-[#000000]', solid: 'bg-[#1DB954]' },
+  { id: 'remitted', label: 'تم التوريد', color: 'text-[#000000]', solid: 'bg-[#1DB954]' },
+  { id: 'short', label: 'وصل ناقصًا، قيد المطالبة', color: 'text-[#000000]', solid: 'bg-[#000000]' },
 ];
 
 export interface CollectionItem {

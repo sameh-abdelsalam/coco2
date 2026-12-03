@@ -28,7 +28,7 @@ const TABS: { id: HomeSubTab; label: string; icon: typeof Package }[] = [
   { id: 'shipping', label: 'الشحن', icon: Truck },
 ];
 
-const card = 'motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-3';
+const card = 'motion-enter bg-white rounded-surface border border-[#D4D4D4] shadow-xs p-4 sm:p-5 space-y-3';
 
 /** Overview: the cards and figures of a period, counted on the server, and the newest orders. */
 function OverviewTab() {
@@ -46,7 +46,7 @@ function OverviewTab() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">{period.picker}</div>
       {!data ? (
-        <div className={cn(card, 'flex items-center justify-center py-10 text-xs text-[#252943]')}>{error || <DotsSpinner />}</div>
+        <div className={cn(card, 'flex items-center justify-center py-10 text-xs text-[#000000]')}>{error || <DotsSpinner />}</div>
       ) : (
         <>
           <HomeHero o={data} />
@@ -71,22 +71,22 @@ function ShippingTab() {
     <section className={card}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm text-[#252943]">جهات الشحن</h3>
-          <p className="text-xs text-[#252943]">شحنات الفترة ونتيجتها، والمبالغ التي مع كل جهة للمتجر الآن.</p>
+          <h3 className="text-sm text-[#000000]">جهات الشحن</h3>
+          <p className="text-xs text-[#000000]">شحنات الفترة ونتيجتها، والمبالغ التي مع كل جهة للمتجر الآن.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {period.picker}
           <button
             type="button"
             onClick={() => navigate('/shipping')}
-            className="motion-micro motion-press bg-[#3A4EFB] hover:bg-[#33A4FA] text-white text-xs px-4 py-2 rounded-control flex items-center gap-2 cursor-pointer"
+            className="motion-micro motion-press bg-[#1DB954] hover:bg-[#1ED760] text-[#000000] text-xs px-4 py-2 rounded-control flex items-center gap-2 cursor-pointer"
           >
             <Truck className="w-4 h-4" />
             إدارة جهات الشحن
           </button>
         </div>
       </div>
-      {data ? <CarriersReport carriers={data.carriers} /> : <div className="flex justify-center py-6 text-xs text-[#252943]">{error || <DotsSpinner />}</div>}
+      {data ? <CarriersReport carriers={data.carriers} /> : <div className="flex justify-center py-6 text-xs text-[#000000]">{error || <DotsSpinner />}</div>}
     </section>
   );
 }
@@ -101,7 +101,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
   const storeName = settings[0]?.store.name;
   return (
     <>
-      <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-surface border border-[#DEE0ED] shadow-xs overflow-x-auto">
+      <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-surface border border-[#D4D4D4] shadow-xs overflow-x-auto">
         <div className="flex items-center gap-2">
           {TABS.filter((t) => t.id !== 'tracking' || can('ads.manage')).map((t) => (
             <button
@@ -110,7 +110,7 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
               onClick={() => setHomeSubTab(t.id)}
               className={cn(
                 'motion-micro px-4 py-2 rounded-control text-xs flex items-center gap-2 cursor-pointer whitespace-nowrap',
-                homeSubTab === t.id ? 'bg-[#3A4EFB] text-white shadow-xs' : 'text-[#252943] hover:bg-[#F1F2F8] hover:text-[#252943]',
+                homeSubTab === t.id ? 'bg-[#1DB954] text-[#000000] shadow-xs' : 'text-[#000000] hover:bg-[#F2F2F2] hover:text-[#000000]',
               )}
             >
               <t.icon className="w-4 h-4" />
@@ -119,9 +119,9 @@ export function HomePage({ homeSubTab, setHomeSubTab }: { homeSubTab: HomeSubTab
           ))}
         </div>
         {storeName && (
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#F1F2F8] border border-[#DEE0ED] text-[11px] text-[#252943]">
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-control bg-[#F2F2F2] border border-[#D4D4D4] text-[11px] text-[#000000]">
             <span>المتجر:</span>
-            <span className="text-[#252943]">{storeName}</span>
+            <span className="text-[#000000]">{storeName}</span>
           </div>
         )}
       </div>

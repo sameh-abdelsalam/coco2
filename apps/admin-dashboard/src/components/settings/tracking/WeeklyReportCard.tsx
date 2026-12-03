@@ -42,7 +42,7 @@ export function WeeklyReportCard() {
         type="button"
         onClick={() => void download()}
         disabled={loading}
-        className="motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[#3A4EFB] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#33A4FA] cursor-pointer disabled:opacity-60"
+        className="motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[#1DB954] px-4 py-2.5 text-sm font-bold text-[#000000] hover:bg-[#1ED760] cursor-pointer disabled:opacity-60"
       >
         {loading ? <DotsSpinner className="text-black" /> : <Download className="w-4 h-4" />}
         تنزيل تقرير الأسبوع

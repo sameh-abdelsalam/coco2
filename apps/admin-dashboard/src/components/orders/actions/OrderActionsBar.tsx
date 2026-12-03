@@ -11,9 +11,9 @@ const CASE_ACTIONS: Partial<Record<OrderActionId, 'refusal' | 'return' | 'exchan
 const btnCls = (tone: ActionRule['tone'], blocked: boolean) =>
   cn(
     'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
-    tone === 'primary' && !blocked && 'bg-[#3A4EFB] text-white border-transparent hover:bg-[#33A4FA]',
-    tone === 'danger' && !blocked && 'bg-white text-[#252943] border-[#252943]',
-    (tone === 'normal' || blocked) && 'bg-white text-[#252943] border-[#DEE0ED] hover:bg-[#F1F2F8]',
+    tone === 'primary' && !blocked && 'bg-[#1DB954] text-[#000000] border-transparent hover:bg-[#1ED760]',
+    tone === 'danger' && !blocked && 'bg-white text-[#000000] border-[#000000]',
+    (tone === 'normal' || blocked) && 'bg-white text-[#000000] border-[#D4D4D4] hover:bg-[#F2F2F2]',
   );
 
 /**
@@ -37,9 +37,9 @@ export function OrderActionsBar({ order, group, title, inline }: { order: FullOr
   return (
     <div className={cn('space-y-2', inline && 'text-right')}>
       <div className={cn(inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : 'space-y-2')}>
-        {title && <span className={cn('block text-xs font-bold text-[#252943]', inline && 'shrink-0')}>{title}</span>}
+        {title && <span className={cn('block text-xs font-bold text-[#000000]', inline && 'shrink-0')}>{title}</span>}
         {actions.length === 0 ? (
-          <p className="text-xs text-[#252943]">{group === 'money' ? 'لا يوجد إجراء على المبالغ الآن.' : 'لا توجد خطوة تالية لهذا الطلب.'}</p>
+          <p className="text-xs text-[#000000]">{group === 'money' ? 'لا يوجد إجراء على المبالغ الآن.' : 'لا توجد خطوة تالية لهذا الطلب.'}</p>
         ) : (
           <div className={cn('flex flex-wrap gap-1.5', !inline && 'justify-center')}>
             {actions.map(({ rule, blocked }) => (
@@ -51,7 +51,7 @@ export function OrderActionsBar({ order, group, title, inline }: { order: FullOr
         )}
       </div>
       {blockedReasons.map((r) => (
-        <p key={r} className={cn('text-[11px] text-[#252943]', inline ? 'text-right' : 'text-center')}>
+        <p key={r} className={cn('text-[11px] text-[#000000]', inline ? 'text-right' : 'text-center')}>
           {r}
         </p>
       ))}

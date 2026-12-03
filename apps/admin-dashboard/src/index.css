@@ -1,14 +1,16 @@
 @import 'tailwindcss';
 
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
-@source inline("text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943]");
+@source inline("text-[#000000] text-[#000000] text-[#000000] text-[#000000] text-[#000000] text-[#000000] text-[#000000] text-[#000000] text-[#000000] text-[#000000] text-[#000000] text-[#000000] text-[#000000]");
 
-/* The one font of koko (owner, 2026-12-03): Thmanyah Sans for everything, Arabic, English and digits,
-   loaded by its package (@dawod/thmanyah-font-web/sans.css in main.tsx). Weights by importance:
-   Light 300 muted text, Regular 400 text, Medium 500 buttons, labels, table heads and sub-headings,
-   Bold 700 section titles (h2) and bold classes, Black 900 the page title (h1). */
+/* The one font of koko (owner, 2026-12-03): Thmanyah Sans for everything, Arabic, English and
+   digits, from its package (@dawod/thmanyah-font-web/sans.css in main.tsx): no @font-face by hand
+   and no font file outside git, so CI builds it the same as this machine.
+   Weights by importance: Light 300 muted text, Regular 400 text, Medium 500 buttons, labels,
+   table heads and sub-headings, Bold 700 section titles (h2) and bold classes, Black 900 the
+   page title (h1). */
 :root {
-  --app-font: 'Thmanyah Serif Text', serif; /* owner preview 2026-12-04 (was Thmanyah Sans) */
+  --app-font: 'Thmanyah Sans', sans-serif;
 }
 
 *,
@@ -16,6 +18,17 @@
 *::after {
   font-family: var(--app-font) !important;
   font-synthesis: none;
+}
+
+/* The platform name is the one mark that keeps a face of its own (owner, 2026-12-04): Liberation
+   Sans Bold, never the app font, so it must beat the `!important` above. The bundled file is
+   Arimo (@fontsource/arimo, latin-700, imported in main.tsx): Liberation Sans under its Google
+   Fonts name, same designer and same letterforms, so every machine draws the mark the same.
+   A machine with the real Liberation Sans installed uses it; Arial is the last resort and has
+   the same metrics. */
+.brand-wordmark,
+.brand-wordmark * {
+  font-family: 'Arimo', 'Liberation Sans', Arial, Helvetica, sans-serif !important;
 }
 
 /* The weight system. Element defaults sit in the base layer so a utility class still wins. */
@@ -52,7 +65,7 @@
 .font-thin,
 .font-extralight,
 .font-light,
-[class*='text-[#252943]'] {
+[class*='text-[#000000]'] {
   font-weight: 300;
 }
 .font-normal {
@@ -71,17 +84,17 @@
 }
 
 /* -------------------------------------------------------------------------
-   COCO ORDERS PALETTE (owner, 2026-12-04): black and lime, cool green-tinted neutrals,
+   COCO ORDERS PALETTE (owner, 2026-12-04): Green #1DB954, Black, Dark grey #323232, Light grey #E8E8E8 (lines use a deeper #D4D4D4), White,
    every text readable on its background. Use only these.
    Page        #FFFFFF  background
-   Ink         #252943  all text, black buttons, icon boxes (lime text and icons on it)
-   Ink soft    #33A4FA  hover of black buttons
-   Lime        #C9E825  brand accent on ink, focus ring
-   Lime deep   #3A4EFB  switch on, success
-   Surface     #F1F2F8  table heads, hover, selected rows, soft panels
-   Line        #DEE0ED  borders of cards, inputs, tables
-   Line strong #DEE0ED  dividers under table heads
-   Text 2      #252943  secondary text (never pale grey)
+   Ink         #000000  all text, black buttons, icon boxes (lime text and icons on it)
+   Ink soft    #1ED760  hover of green buttons
+   Accent      #1ED760  light green: accent on black, focus ring
+   Green       #1DB954  primary buttons, selected, switch on
+   Surface     #F2F2F2  table heads, hover, selected rows, soft panels
+   Line        #D4D4D4  borders of cards, inputs, tables
+   Line strong #D4D4D4  dividers under table heads
+   Text 2      #000000  secondary text (never pale grey)
    Danger      #C62828  on #FDEDED ; hover #A61F1F
    Attention   #B86E00  fill, #7A4A00 text, #FFF3DC soft, #E7B45C line
    ------------------------------------------------------------------------- */
@@ -89,35 +102,35 @@
   :root {
     --radius: 7px; /* shadcn base; every rounded corner is 7px (owner, 2026-11-28) */
     --background: #ffffff;
-    --foreground: #252943;
+    --foreground: #000000;
     --card: #ffffff;
-    --card-foreground: #252943;
+    --card-foreground: #000000;
     --popover: #ffffff;
-    --popover-foreground: #252943;
-    --primary: #3a4efb;
+    --popover-foreground: #000000;
+    --primary: #1db954;
     --primary-foreground: #ffffff;
-    --secondary: #f1f2f8;
-    --secondary-foreground: #252943;
-    --muted: #f1f2f8;
-    --muted-foreground: #252943;
-    --accent: #c9e825;
-    --accent-foreground: #252943;
-    --destructive: #252943;
+    --secondary: #f2f2f2;
+    --secondary-foreground: #000000;
+    --muted: #f2f2f2;
+    --muted-foreground: #000000;
+    --accent: #1ed760;
+    --accent-foreground: #000000;
+    --destructive: #000000;
     --destructive-foreground: #ffffff;
-    --border: #dee0ed;
-    --border-strong: #33a4fa;
-    --input: #dee0ed;
-    --ring: #c9e825;
+    --border: #d4d4d4;
+    --border-strong: #1ed760;
+    --input: #d4d4d4;
+    --ring: #1ed760;
 
     /* Sidebar Theme */
     --sidebar: #ffffff;
-    --sidebar-foreground: #252943;
-    --sidebar-primary: #3a4efb;
+    --sidebar-foreground: #000000;
+    --sidebar-primary: #1db954;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #3a4efb;
+    --sidebar-accent: #1db954;
     --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: #dee0ed;
-    --sidebar-ring: #c9e825;
+    --sidebar-border: #d4d4d4;
+    --sidebar-ring: #1ed760;
   }
 }
 
@@ -201,7 +214,7 @@ pre,
 
 body {
   background-color: #ffffff;
-  color: #252943;
+  color: #000000;
   min-height: 100vh;
   margin: 0;
   font-family: var(--app-font) !important;
@@ -214,13 +227,29 @@ h4,
 h5,
 h6 {
   font-family: var(--app-font) !important;
-  color: #252943;
+  color: #000000;
   letter-spacing: -0.01em;
 }
 
 @theme inline {
-  /* The page behind the cards is white, so cards stand out by a clear shadow; Vodafone web shadow (owner, 2026-11-28). */
-  --shadow-xs: 0 3px 6px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.06);
+  /* ONE LIGHT SHADOW (owner, 2026-12-04): every container and every filled button lifts off the
+     page by the same soft shadow, never a heavy one. The whole shadow scale is flattened onto
+     --shadow-soft here, so a component asking for shadow-2xl gets the same light shadow as one
+     asking for shadow-xs and no component file needs its own exception. */
+  --shadow-2xs: 0 2px 4px rgb(0 0 0 / 0.08), 0 8px 20px rgb(0 0 0 / 0.12);
+  --shadow-xs: 0 2px 4px rgb(0 0 0 / 0.08), 0 8px 20px rgb(0 0 0 / 0.12);
+  --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.08), 0 8px 20px rgb(0 0 0 / 0.12);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 0.08), 0 8px 20px rgb(0 0 0 / 0.12);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.08), 0 8px 20px rgb(0 0 0 / 0.12);
+  --shadow-xl: 0 2px 4px rgb(0 0 0 / 0.08), 0 8px 20px rgb(0 0 0 / 0.12);
+  --shadow-2xl: 0 2px 4px rgb(0 0 0 / 0.08), 0 8px 20px rgb(0 0 0 / 0.12);
+  --inset-shadow-2xs: 0 0 #0000;
+  --inset-shadow-xs: 0 0 #0000;
+  --inset-shadow-sm: 0 0 #0000;
+  --drop-shadow-xs: 0 0 #0000;
+  --drop-shadow-sm: 0 0 #0000;
+  --drop-shadow-md: 0 0 #0000;
+  --drop-shadow-lg: 0 0 #0000;
   --font-sans: var(--app-font);
   /* RADIUS SYSTEM: the only place radius values are defined. Utilities: rounded-surface / -container / -control / -icon / -badge / -bar */
   --radius-surface: 7px; /* large surfaces, primary cards, sections, dialogs */
@@ -240,13 +269,13 @@ h6 {
   --color-canvas: #ffffff;
   --color-surface: #ffffff;
   --color-surface-secondary: #ffffff;
-  --color-border-subtle: #dee0ed;
-  --color-border-strong: #33a4fa;
-  --color-brand: #c9e825;
-  --color-brand-light: #c9e825;
-  --color-text-primary: #252943;
-  --color-text-secondary: #252943;
-  --color-text-muted: #252943;
+  --color-border-subtle: #d4d4d4;
+  --color-border-strong: #1ed760;
+  --color-brand: #1ed760;
+  --color-brand-light: #1ed760;
+  --color-text-primary: #000000;
+  --color-text-secondary: #000000;
+  --color-text-muted: #000000;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -607,9 +636,10 @@ tr[data-leaving] {
   }
 }
 
-/* Shared on/off switch (owner, 2026-12-04): a wider pill, a white knob with a soft shadow that
-   stretches while pressed. Off light grey #DEE0ED, on dark lime #3A4EFB. The knob moves and stretches
-   with transform only (the dashboard is right-to-left, so "on" sits on the left). */
+/* Shared on/off switch (owner, 2026-12-04): a wider pill, a flat white knob that stretches while
+   pressed. Off light grey #D4D4D4, on green #1DB954.
+   The knob moves and stretches with transform only (the dashboard is right-to-left, so "on" sits
+   on the left). */
 .ui-switch {
   --sw-w: 48px;
   --sw-h: 28px;
@@ -621,10 +651,10 @@ tr[data-leaving] {
   width: var(--sw-w);
   height: var(--sw-h);
   border-radius: calc(var(--sw-h) / 2);
-  background-color: #dee0ed;
+  background-color: #d4d4d4;
 }
 .ui-switch[data-checked='true'] {
-  background-color: #3a4efb;
+  background-color: #1db954;
 }
 .ui-switch-knob {
   position: absolute;
@@ -634,7 +664,6 @@ tr[data-leaving] {
   height: var(--sw-knob);
   border-radius: 9999px;
   background: #ffffff;
-  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12);
   transform-origin: right center;
   transform: translate3d(0, 0, 0) scaleX(1);
   transition: transform var(--motion-overlay-in) var(--ease-motion-out);
@@ -642,7 +671,6 @@ tr[data-leaving] {
 .ui-switch[data-checked='true'] .ui-switch-knob {
   transform-origin: left center;
   transform: translate3d(calc(var(--sw-travel) * -1), 0, 0) scaleX(1);
-  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
 }
 /* Pressed: the knob stretches toward the side it will move to. */
 .ui-switch:active:not(:disabled) .ui-switch-knob {
@@ -659,13 +687,51 @@ tr[data-leaving] {
 
 /* Anything on a black fill shows its icons in lime (owner, 2026-12-04): a black icon box never
    hides its black icon, open or closed. Unlayered, so it wins over an icon's own colour class. */
-[class*='bg-[#252943]']:not([class*='bg-[#252943]/']) svg {
-  color: #c9e825;
+[class*='bg-[#000000]']:not([class*='bg-[#000000]/']) svg {
+  color: #1ed760;
 }
 
-/* Icons on the blue fill are white (buttons, selected items). */
-[class*='bg-[#3A4EFB]']:not([class*='bg-[#3A4EFB]/']) svg {
-  color: #ffffff;
+/* Text and icons on the green fill are black (white on #1DB954 is too faint to read). */
+[class*='bg-[#1DB954']:not([class*='bg-[#1DB954]/']),
+[class*='bg-[#1DB954']:not([class*='bg-[#1DB954]/']) svg {
+  color: #000000;
+}
+
+/* A solid line under every container (owner, 2026-12-04): a container is flat, its sides and top
+   are the 1px #D4D4D4 border, and its bottom edge is a 2px dark green line that makes it read as a
+   block sitting on the page. Only real containers get it (cards, table cards, dialogs, popovers,
+   dropdowns, floating bars), never chips, badges or buttons. Anything that draws its own inset
+   marker (the green bar on a selected tab or an open table row) is left alone, so this rule never
+   wipes that marker out. */
+section[class*='rounded-surface']:not([class*='shadow-[inset']),
+div[class*='rounded-surface'][class*='border-[#D4D4D4]']:not([class*='shadow-[inset']),
+div[class*='rounded-container'][class*='border-[#D4D4D4]']:not([class*='shadow-[inset']),
+ul[class*='rounded-container'][class*='border-[#D4D4D4]']:not([class*='shadow-[inset']),
+[class*='rounded-icon'][class*='border-[#D4D4D4]'][class*='w-full']:not([class*='shadow-[inset']),
+div[class*='rounded-bar'][class*='border-[#D4D4D4]']:not([class*='shadow-[inset']),
+div[class*='rounded-bar'][class*='border-[#0F7A38]']:not([class*='shadow-[inset']) {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #0f7a38;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 8px 20px rgb(0 0 0 / 0.12);
+}
+
+/* The same light shadow on every filled button (owner, 2026-12-04). Only buttons that carry a
+   fill of their own: the selector matches a `bg-[#...]` or `bg-white` class at the start of the
+   class list or after a space, so a ghost button that only names a `hover:bg-...` is left flat.
+   A button that draws its own inset marker (a selected settings tab) keeps that marker: its
+   box-shadow is the marker itself, so this rule must not replace it. */
+button[class^='bg-[#']:not([class*='shadow-[inset']),
+button[class*=' bg-[#']:not([class*='shadow-[inset']),
+button[class^='bg-white']:not([class*='shadow-[inset']),
+button[class*=' bg-white']:not([class*='shadow-[inset']),
+a[class^='bg-[#']:not([class*='shadow-[inset']),
+a[class*=' bg-[#']:not([class*='shadow-[inset']) {
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 8px 20px rgb(0 0 0 / 0.12);
 }
 
 /* Every card head sits on a light band of the card colour (owner, 2026-12-04). Cards whose head
@@ -673,8 +739,8 @@ tr[data-leaving] {
 section.rounded-surface > header:first-child:not([class*='bg-[']) {
   margin: -1rem -1rem 0;
   padding: 0.75rem 1rem;
-  background: #f1f2f8;
-  border-bottom: 1px solid #dee0ed;
+  background: #f2f2f2;
+  border-bottom: 1px solid #d4d4d4;
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
 }

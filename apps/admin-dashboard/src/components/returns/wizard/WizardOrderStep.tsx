@@ -19,11 +19,11 @@ export function OrderSummary({ w }: { w: ReturnWizard }) {
     ['الدفع', order ? getPaymentStatus(order.paymentStatus).label : '-'],
   ];
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#FFFFFF] border border-[#DEE0ED] p-3">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-center rounded-container bg-[#FFFFFF] border border-[#D4D4D4] p-3">
       {cells.map(([l, v]) => (
         <div key={l}>
-          <span className="block text-[11px] text-[#252943] pb-1 mb-1 border-b border-[#DEE0ED]">{l}</span>
-          <span className="font-bold text-[#252943]">{v}</span>
+          <span className="block text-[11px] text-[#000000] pb-1 mb-1 border-b border-[#D4D4D4]">{l}</span>
+          <span className="font-bold text-[#000000]">{v}</span>
         </div>
       ))}
     </div>
@@ -38,17 +38,17 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#252943]" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#000000]" />
         <input
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="رقم الطلب أو اسم العميل أو الموبايل"
           aria-label="البحث عن الطلب"
-          className={cn(inputCls, 'pr-9', w.errors.order && '!border-[#252943]')}
+          className={cn(inputCls, 'pr-9', w.errors.order && '!border-[#000000]')}
         />
         {results.length > 0 && (
-          <ul className="motion-overlay absolute z-10 mt-1 w-full bg-white border border-[#DEE0ED] rounded-container shadow-lg overflow-hidden">
+          <ul className="motion-overlay absolute z-10 mt-1 w-full bg-white border border-[#D4D4D4] rounded-container shadow-lg overflow-hidden">
             {results.map((o) => (
               <li key={o.id}>
                 <button
@@ -57,10 +57,10 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
                     w.pickOrder(o);
                     setQuery('');
                   }}
-                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F1F2F8] cursor-pointer"
+                  className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F2F2F2] cursor-pointer"
                 >
-                  <span className="font-bold font-mono text-[#252943]">{o.orderNumber}</span>
-                  <span className="text-[#252943]">{o.customerName}</span>
+                  <span className="font-bold font-mono text-[#000000]">{o.orderNumber}</span>
+                  <span className="text-[#000000]">{o.customerName}</span>
                   <span className="font-bold">{formatMoney(o.total)}</span>
                 </button>
               </li>

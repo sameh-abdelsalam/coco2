@@ -38,7 +38,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
     <div className="space-y-3 pb-8">
       <DetailsHeader
         media={
-          <span className="w-10 h-10 rounded-icon bg-[#F1F2F8] border border-[#DEE0ED] flex items-center justify-center text-[#252943]">
+          <span className="w-10 h-10 rounded-icon bg-[#F2F2F2] border border-[#D4D4D4] flex items-center justify-center text-[#000000]">
             <UserRound className="w-5 h-5" />
           </span>
         }
@@ -82,7 +82,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
           ]}
         />
         {isCustomerBlocked(c) && (
-          <div className="flex items-center gap-2 rounded-container bg-[#F1F2F8] border border-[#252943] px-3 py-2.5 text-xs font-bold text-[#252943]">
+          <div className="flex items-center gap-2 rounded-container bg-[#F2F2F2] border border-[#000000] px-3 py-2.5 text-xs font-bold text-[#000000]">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             {blockedText(c)}
           </div>
@@ -101,7 +101,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               { label: 'العنوان', value: c.address || 'غير متوفر' },
             ]}
           />
-          {c.notes && <p className="text-xs text-[#252943] leading-relaxed">ملاحظات: {c.notes}</p>}
+          {c.notes && <p className="text-xs text-[#000000] leading-relaxed">ملاحظات: {c.notes}</p>}
         </Step>
 
         <Step title="تقييم العميل" hint="كيف استلم العميل طلباته، وما يلزم قبل شحن طلبه القادم.">
@@ -115,24 +115,24 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[tier] },
             ]}
           />
-          <p className={tier === 'critical' ? 'text-xs text-[#252943]' : 'text-xs text-[#252943]'}>
+          <p className={tier === 'critical' ? 'text-xs text-[#000000]' : 'text-xs text-[#000000]'}>
             {TIER_ADVICE[tier]} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.
           </p>
         </Step>
 
         <Step title="طلبات العميل" hint="أحدث طلبات العميل، الأحدث أولًا. رقم الطلب يفتحه.">
           {orders === null ? null : orders === 'failed' ? (
-            <p className="text-xs text-[#252943] text-center py-4">تعذّر تحميل طلبات العميل. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
+            <p className="text-xs text-[#000000] text-center py-4">تعذّر تحميل طلبات العميل. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
           ) : orders.length === 0 ? (
-            <p className="text-xs text-[#252943] text-center py-4">لا توجد طلبات لهذا العميل بعد.</p>
+            <p className="text-xs text-[#000000] text-center py-4">لا توجد طلبات لهذا العميل بعد.</p>
           ) : (
             <DetailsTable
               headers={['رقم الطلب', 'التاريخ', 'المبلغ', 'الحالة']}
               rows={orders.map((o) => [
                 <OrderLink orderNumber={o.orderNumber} />,
-                <span className="text-[#252943]">{o.date}</span>,
+                <span className="text-[#000000]">{o.date}</span>,
                 money(o.total),
-                <span className="text-[#252943]">{o.deliveryStatusLabel}</span>,
+                <span className="text-[#000000]">{o.deliveryStatusLabel}</span>,
               ])}
             />
           )}

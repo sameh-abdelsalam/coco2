@@ -18,10 +18,10 @@ export function DetailsTable({
   className?: string;
 }) {
   return (
-    <div className={cn('motion-enter w-full overflow-hidden rounded-icon border border-[#DEE0ED] bg-white', className)}>
+    <div className={cn('motion-enter w-full overflow-hidden rounded-icon border border-[#D4D4D4] bg-white', className)}>
       <table className="even-cols w-full table-auto border-collapse text-center text-xs">
         <thead>
-          <tr className="bg-[#F1F2F8] text-[11px] text-[#252943]">
+          <tr className="bg-[#F2F2F2] text-[11px] text-[#000000]">
             {headers.map((h, i) => (
               <th key={i} className={cellCls}>
                 {h}
@@ -31,9 +31,9 @@ export function DetailsTable({
         </thead>
         <tbody>
           {rows.map((cells, r) => (
-            <tr key={r} className="border-t border-[#DEE0ED]">
+            <tr key={r} className="border-t border-[#D4D4D4]">
               {cells.map((c, i) => (
-                <td key={i} className={cn(cellCls, 'text-[#252943] whitespace-normal break-words')}>
+                <td key={i} className={cn(cellCls, 'text-[#000000] whitespace-normal break-words')}>
                   {c}
                 </td>
               ))}
@@ -46,9 +46,9 @@ export function DetailsTable({
 }
 
 /** Every cell: padding and a line on its left side, except the last (leftmost in RTL) column. */
-const cellCls = 'px-2 py-1.5 align-middle border-l border-[#DEE0ED] last:border-l-0';
+const cellCls = 'px-2 py-1.5 align-middle border-l border-[#D4D4D4] last:border-l-0';
 
 /** The muted text shown in a cell that has no value. */
 // «لا يوجد», not «غير متوفر»: an empty cell means there is nothing (no channel, no reference), not
 // that koko failed to find a value (third live review, G-9 and G-13).
-export const NotAvailable = () => <span className="text-[#252943]">لا يوجد</span>;
+export const NotAvailable = () => <span className="text-[#000000]">لا يوجد</span>;

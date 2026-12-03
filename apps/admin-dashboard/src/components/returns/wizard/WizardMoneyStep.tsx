@@ -11,7 +11,10 @@ export const balanceText = (balance: number) =>
   balance > 0 ? `مستحق للعميل: ${formatMoney(Math.abs(balance))}` : balance < 0 ? `مستحق على العميل: ${formatMoney(Math.abs(balance))}` : 'لا توجد مبالغ بين المتجر والعميل';
 
 export const balanceCls = (balance: number) =>
-  cn('rounded-container p-3 text-center text-sm font-bold', balance > 0 ? 'bg-[#F1F2F8] text-[#252943]' : balance < 0 ? 'bg-[#F1F2F8] text-[#252943]' : 'bg-[#F1F2F8] text-[#252943]');
+  cn(
+    'rounded-container p-3 text-center text-sm font-bold',
+    balance > 0 ? 'bg-[#F2F2F2] text-[#000000]' : balance < 0 ? 'bg-[#F2F2F2] text-[#000000]' : 'bg-[#F2F2F2] text-[#000000]',
+  );
 
 /**
  * A new exchange's money as the server quoted it: what the replacement order collects at the door,
@@ -99,7 +102,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
       )}
 
       {w.canRefundNow && !w.existing && (
-        <div className="space-y-3 rounded-container border border-[#DEE0ED] p-3">
+        <div className="space-y-3 rounded-container border border-[#D4D4D4] p-3">
           <Chips
             label="متى يُرد المبلغ للعميل؟"
             options={[
@@ -125,7 +128,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
                   <input value={w.refund.reference} onChange={(e) => w.setRefund({ ...w.refund, reference: e.target.value })} dir="ltr" className={inputCls} />
                 </Field>
               </div>
-              <p className="text-[11px] text-[#252943]">يُسجَّل في حساب الطلب أنه رُد للعميل {formatMoney(w.balance)} مرة واحدة.</p>
+              <p className="text-[11px] text-[#000000]">يُسجَّل في حساب الطلب أنه رُد للعميل {formatMoney(w.balance)} مرة واحدة.</p>
             </>
           )}
           <FieldError message={w.saved?.refundError} />
@@ -133,12 +136,12 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
       )}
 
       {w.type !== 'exchange' && !w.refundChosen && (
-        <p className="text-xs text-[#252943]">
+        <p className="text-xs text-[#000000]">
           حالة المبالغ: <span className={MONEY_STATUSES.find((s) => s.id === w.effMoneyStatus)?.color}>{MONEY_STATUSES.find((s) => s.id === w.effMoneyStatus)?.label}</span>
-          <span className="block text-[11px] text-[#252943] mt-0.5">تُحسب من المبالغ أعلاه. الرد والتحصيل والتنازل يُسجَّلون من صفحة المرتجعات بعد الحفظ.</span>
+          <span className="block text-[11px] text-[#000000] mt-0.5">تُحسب من المبالغ أعلاه. الرد والتحصيل والتنازل يُسجَّلون من صفحة المرتجعات بعد الحفظ.</span>
         </p>
       )}
-      {w.moneyFailed && <p className="text-[11px] text-[#252943]">تعذّر تحديث المبالغ من الخادم الآن. تُحسب من جديد عند الحفظ.</p>}
+      {w.moneyFailed && <p className="text-[11px] text-[#000000]">تعذّر تحديث المبالغ من الخادم الآن. تُحسب من جديد عند الحفظ.</p>}
     </div>
   );
 }

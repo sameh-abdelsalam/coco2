@@ -25,17 +25,17 @@ const when = (e: OrderEvent) => (e.kind === 'created' ? e.at : formatCairoTime(e
 export function OrderHistoryCard({ order }: { order: FullOrder }) {
   const events = orderEvents(order);
   return (
-    <ol className="relative space-y-3 pr-4 before:absolute before:right-[0.6rem] before:top-1 before:bottom-1 before:w-px before:bg-[#F1F2F8]">
+    <ol className="relative space-y-3 pr-4 before:absolute before:right-[0.6rem] before:top-1 before:bottom-1 before:w-px before:bg-[#F2F2F2]">
       {events.map((e, i) => {
         const Icon = ICONS[e.kind];
         return (
           <li key={i} className="relative flex items-start gap-3">
-            <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-full bg-[#F1F2F8] text-[#252943] ring-2 ring-white">
+            <span className="absolute -right-4 flex h-5 w-5 items-center justify-center rounded-full bg-[#F2F2F2] text-[#000000] ring-2 ring-white">
               <Icon className="h-3 w-3" />
             </span>
             <div className="pr-4">
-              <p className="text-xs font-bold text-[#252943]">{e.text}</p>
-              <p className="text-[11px] text-[#252943]">{when(e)}</p>
+              <p className="text-xs font-bold text-[#000000]">{e.text}</p>
+              <p className="text-[11px] text-[#000000]">{when(e)}</p>
             </div>
           </li>
         );

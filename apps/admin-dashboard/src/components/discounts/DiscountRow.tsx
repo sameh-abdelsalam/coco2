@@ -30,14 +30,14 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
     <React.Fragment>
       <tr
         aria-selected={selected}
-        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#F1F2F8] [&>td:first-child]:shadow-[inset_-3px_0_0_#C9E825]' : '')}
+        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : expanded ? 'bg-[#F2F2F2] [&>td:first-child]:shadow-[inset_-3px_0_0_#1ED760]' : '')}
       >
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${d.code}`} />
         </td>
         <td className="py-3 px-1.5 align-middle whitespace-nowrap">
           <span className="inline-flex items-center gap-1">
-            <span className="font-bold font-mono text-[#252943]" dir="ltr">
+            <span className="font-bold font-mono text-[#000000]" dir="ltr">
               {d.code}
             </span>
             <RecordNo number={d.number} />
@@ -46,14 +46,14 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               onClick={onCopy}
               title="نسخ الكود"
               aria-label={`نسخ الكود ${d.code}`}
-              className="motion-micro w-6 h-6 rounded-icon text-[#252943] flex items-center justify-center cursor-pointer"
+              className="motion-micro w-6 h-6 rounded-icon text-[#000000] flex items-center justify-center cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#252943]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-[#000000]" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </span>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#252943]">{typeLabel(d.type)}</td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#252943] whitespace-nowrap">{discountValueLabel(d)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#000000]">{typeLabel(d.type)}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#000000] whitespace-nowrap">{discountValueLabel(d)}</td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <button
             type="button"
@@ -62,13 +62,13 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
             title="عرض تفاصيل الكود"
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
-            <span className="font-bold text-[#252943]">
+            <span className="font-bold text-[#000000]">
               {d.used} {d.maxUses !== undefined ? `من ${d.maxUses}` : 'مرة'}
             </span>
-            <ChevronDown className={cn('w-3.5 h-3.5 text-[#252943] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#252943]')} />
+            <ChevronDown className={cn('w-3.5 h-3.5 text-[#000000] shrink-0 transition-transform duration-200', expanded && 'rotate-180 text-[#000000]')} />
           </button>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#252943]">{periodLabel(d)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#000000]">{periodLabel(d)}</td>
         <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', st.color)}>{st.label}</td>
         <td className="py-3 px-1.5 align-middle">
           <div className="inline-flex">
@@ -92,7 +92,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               onClick={onEdit}
               title="تعديل الكود"
               aria-label={`تعديل ${d.code}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#1ED760] cursor-pointer shrink-0"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -101,7 +101,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
               onClick={onDelete}
               title="حذف الكود"
               aria-label={`حذف ${d.code}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#000000] border border-[#000000] cursor-pointer shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -109,7 +109,7 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
         </td>
       </tr>
 
-      <AccordionRow open={expanded} colSpan={9} className="bg-[#FFFFFF] [&>td]:shadow-[inset_-3px_0_0_#C9E825]">
+      <AccordionRow open={expanded} colSpan={9} className="bg-[#FFFFFF] [&>td]:shadow-[inset_-3px_0_0_#1ED760]">
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           <AccordionFields

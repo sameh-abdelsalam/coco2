@@ -9,8 +9,8 @@ export const PAGE_SIZE = TABLE_PAGE_SIZE;
 export const getCategoryId = (c: Category) => c.id;
 
 export const STATUSES: { id: CategoryStatus; label: string; color: string }[] = [
-  { id: 'published', label: 'ظاهرة في المتجر', color: 'text-[#252943]' },
-  { id: 'hidden', label: 'مخفية', color: 'text-[#252943]' },
+  { id: 'published', label: 'ظاهرة في المتجر', color: 'text-[#000000]' },
+  { id: 'hidden', label: 'مخفية', color: 'text-[#000000]' },
 ];
 export const statusOf = (id: CategoryStatus) => STATUSES.find((s) => s.id === id)!;
 

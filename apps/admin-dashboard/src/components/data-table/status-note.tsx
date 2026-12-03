@@ -4,11 +4,11 @@ import { AlertTriangle, CheckCircle2, Clock, Info, XCircle } from 'lucide-react'
 export type NoteTone = 'waiting' | 'info' | 'danger' | 'success' | 'neutral';
 
 const TONES: Record<NoteTone, { cls: string; Icon: LucideIcon }> = {
-  waiting: { cls: 'bg-[#F1F2F8] text-[#252943]', Icon: Clock },
-  info: { cls: 'bg-[#F1F2F8] text-[#252943]', Icon: Info },
-  danger: { cls: 'bg-[#F1F2F8] text-[#252943]', Icon: XCircle },
-  success: { cls: 'bg-[#F1F2F8] text-[#252943]', Icon: CheckCircle2 },
-  neutral: { cls: 'bg-[#FFFFFF] text-[#252943]', Icon: AlertTriangle },
+  waiting: { cls: 'bg-[#F2F2F2] text-[#000000]', Icon: Clock },
+  info: { cls: 'bg-[#F2F2F2] text-[#000000]', Icon: Info },
+  danger: { cls: 'bg-[#F2F2F2] text-[#000000]', Icon: XCircle },
+  success: { cls: 'bg-[#F2F2F2] text-[#000000]', Icon: CheckCircle2 },
+  neutral: { cls: 'bg-[#FFFFFF] text-[#000000]', Icon: AlertTriangle },
 };
 
 /**

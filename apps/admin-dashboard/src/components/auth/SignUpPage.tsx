@@ -10,8 +10,8 @@ import { notify } from '@/lib/notify';
 const RESEND_AFTER = 60;
 
 const primaryBtn =
-  'motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#3A4EFB] text-white hover:bg-[#33A4FA] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer';
-const linkBtn = 'motion-micro text-xs font-bold text-[#252943] hover:text-[#252943] disabled:text-[#252943] cursor-pointer';
+  'motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer';
+const linkBtn = 'motion-micro text-xs font-bold text-[#000000] hover:text-[#000000] disabled:text-[#000000] cursor-pointer';
 
 /** The fields the API names in its answer, shown under their own inputs. */
 const fieldsOf = (e: unknown): FieldErrors => (e instanceof ApiError ? e.fields : {});
@@ -96,20 +96,20 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
       <form
         onSubmit={step === 'details' ? submitDetails : submitCode}
         noValidate
-        className="motion-enter w-full max-w-3xl bg-white border border-[#DEE0ED] rounded-surface shadow-xs p-6 space-y-5"
+        className="motion-enter w-full max-w-3xl bg-white border border-[#D4D4D4] rounded-surface shadow-xs p-6 space-y-5"
       >
         <div className="text-center space-y-1">
           <h1 className="flex justify-center">
-            <BrandLogo size={72} />
+            <BrandLogo size={34} />
           </h1>
-          <p className="text-xs text-[#252943]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
+          <p className="text-xs text-[#000000]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
         </div>
 
         {step === 'details' ? (
           <>
             <div className="grid gap-5 md:grid-cols-2 md:gap-6">
               <section className="space-y-4">
-                <h2 className="text-sm font-extrabold text-[#252943] border-b border-[#DEE0ED] pb-2">بيانات المتجر</h2>
+                <h2 className="text-sm font-extrabold text-[#000000] border-b border-[#D4D4D4] pb-2">بيانات المتجر</h2>
                 <Field label="اسم المتجر" error={errors.storeName}>
                   <input value={details.storeName} onChange={set('storeName')} autoComplete="organization" className={inputCls} />
                 </Field>
@@ -118,7 +118,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
                 </Field>
               </section>
               <section className="space-y-4">
-                <h2 className="text-sm font-extrabold text-[#252943] border-b border-[#DEE0ED] pb-2">بيانات حسابك</h2>
+                <h2 className="text-sm font-extrabold text-[#000000] border-b border-[#D4D4D4] pb-2">بيانات حسابك</h2>
                 <Field label="اسمك" error={errors.name}>
                   <input value={details.name} onChange={set('name')} autoComplete="name" className={inputCls} />
                 </Field>
@@ -138,9 +138,9 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           </>
         ) : (
           <div className="max-w-sm mx-auto space-y-4">
-            <p className="text-xs text-[#252943] text-center">
+            <p className="text-xs text-[#000000] text-center">
               أُرسل كود من 6 أرقام إلى{' '}
-              <span dir="ltr" className="font-bold text-[#252943]">
+              <span dir="ltr" className="font-bold text-[#000000]">
                 {details.email.trim()}
               </span>
               ، وهو صالح لمدة 10 دقائق.
@@ -170,7 +170,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           </div>
         )}
 
-        <p className="text-center text-xs text-[#252943]">
+        <p className="text-center text-xs text-[#000000]">
           لديك حساب بالفعل؟{' '}
           <button type="button" onClick={onSignIn} className={linkBtn}>
             تسجيل الدخول

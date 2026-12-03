@@ -37,7 +37,7 @@ const ROLL_CSS = `.sheet { width: 80mm; padding: 3mm; font-size: 3.2mm; page-bre
 const PAGE_CSS = `.sheet { padding: 10mm; font-size: 3.2mm; page-break-after: always; } .sheet:last-child { page-break-after: auto; }
   h1 { font-size: 5mm; margin: 0 0 1mm; } p { margin: 0; } table { width: 100%; border-collapse: collapse; margin-top: 3mm; }
   th, td { border: 0.3mm solid #000; padding: 1.6mm; text-align: center; vertical-align: top; } thead { display: table-header-group; }
-  tr { break-inside: avoid; } th { background: #DEE0ED; } td.addr { text-align: right; overflow-wrap: anywhere; } td.sig { min-width: 28mm; }
+  tr { break-inside: avoid; } th { background: #D4D4D4; } td.addr { text-align: right; overflow-wrap: anywhere; } td.sig { min-width: 28mm; }
   tfoot td { font-size: 3.6mm; } .sign { display: flex; justify-content: space-between; margin-top: 10mm; }`;
 
 /** Prints the courier sheet: orders grouped by courier or company, amounts to collect, signatures. */

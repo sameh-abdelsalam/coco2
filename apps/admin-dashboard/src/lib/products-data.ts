@@ -81,9 +81,9 @@ export const STOCK_STATUSES: { id: StockStatus; label: string }[] = [
 export const stockStatusOf = (stock: number): StockStatus => (stock <= 0 ? 'out_of_stock' : stock <= LOW_STOCK_LIMIT ? 'low_stock' : 'in_stock');
 
 export const STOCK_TEXT_COLOR: Record<StockStatus, string> = {
-  in_stock: 'text-[#252943]',
-  low_stock: 'text-[#252943]',
-  out_of_stock: 'text-[#252943]',
+  in_stock: 'text-[#000000]',
+  low_stock: 'text-[#000000]',
+  out_of_stock: 'text-[#000000]',
 };
 
 /** Generates a product code such as PRD-7K2QX. */

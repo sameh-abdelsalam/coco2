@@ -51,19 +51,19 @@ export function Navbar() {
                 key={tab.id}
                 tab={tab}
                 active={active === tab.id}
-                className={`px-3 py-2 transition-colors ${active === tab.id ? 'bg-brand-soft text-black' : 'text-[#333333] hover:text-black hover:bg-brand-soft'}`}
+                className={`px-3 py-2 transition-colors ${active === tab.id ? 'bg-brand-soft text-black' : 'text-[#000000] hover:text-black hover:bg-brand-soft'}`}
               />
             ))}
           </div>
           <div className="hidden lg:flex items-center gap-3">
-            <a href={LINKS.login} className="border border-[#A8A8A8] bg-white text-[#333333] px-5 py-2 text-sm hover:border-brand transition-colors">
+            <a href={LINKS.login} className="border border-[#D4D4D4] bg-white text-[#000000] px-5 py-2 text-sm hover:border-brand transition-colors">
               تسجيل الدخول
             </a>
             <a href={LINKS.signup} className="bg-brand text-black px-5 py-2 text-sm hover:bg-brand-dark transition-colors">
               افتح متجرك الآن
             </a>
           </div>
-          <button className="lg:hidden p-2 text-[#333333] focus:outline-none" onClick={() => setOpen(!open)} aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}>
+          <button className="lg:hidden p-2 text-[#000000] focus:outline-none" onClick={() => setOpen(!open)} aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}>
             {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
@@ -85,14 +85,14 @@ export function Navbar() {
                   tab={tab}
                   active={active === tab.id}
                   onClick={() => setOpen(false)}
-                  className={`px-3 py-2.5 ${active === tab.id ? 'bg-brand-soft text-black' : 'text-[#333333]'}`}
+                  className={`px-3 py-2.5 ${active === tab.id ? 'bg-brand-soft text-black' : 'text-[#000000]'}`}
                 />
               ))}
             </nav>
             <a href={LINKS.signup} className="bg-brand text-black py-3 text-center text-sm">
               افتح متجرك الآن
             </a>
-            <a href={LINKS.login} className="border border-[#A8A8A8] text-[#333333] py-3 text-center text-sm">
+            <a href={LINKS.login} className="border border-[#D4D4D4] text-[#000000] py-3 text-center text-sm">
               تسجيل الدخول
             </a>
           </motion.div>

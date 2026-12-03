@@ -80,15 +80,15 @@ export function CarrierConnectionsCard() {
         {list.map((c) => {
           const conn = c.connections.find((x) => x.environment === 'prod') ?? c.connections[0];
           return (
-            <div key={c.id} className="rounded-container border border-[#DEE0ED] p-3 space-y-3">
+            <div key={c.id} className="rounded-container border border-[#D4D4D4] p-3 space-y-3">
               <div className="flex items-center gap-3">
-                <span className="flex-1 text-sm text-[#252943]">{c.name}</span>
+                <span className="flex-1 text-sm text-[#000000]">{c.name}</span>
                 <StatusPill ok={conn?.status === 'ok'} okText={conn?.environment === 'test' ? 'مربوط (تجربة)' : 'مربوط'} badText={conn ? 'يحتاج إعادة الربط' : 'غير مربوط'} />
                 {conn && (
                   <button
                     type="button"
                     onClick={() => setStatementFor({ id: c.id, name: c.name, open: true })}
-                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#33A4FA] text-[#252943] cursor-pointer"
+                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#1ED760] text-[#000000] cursor-pointer"
                     title="كشف الشركة كما هو: Excel أو CSV أو رابط Google Sheets"
                   >
                     <FileUp className="w-3.5 h-3.5" />
@@ -99,7 +99,7 @@ export function CarrierConnectionsCard() {
                   <button
                     type="button"
                     onClick={() => setRemoving({ id: c.id, name: c.name, environment: conn.environment })}
-                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#252943] text-[#252943] cursor-pointer"
+                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-white border border-[#000000] text-[#000000] cursor-pointer"
                   >
                     <Unlink className="w-3.5 h-3.5" />
                     إلغاء الربط
@@ -108,14 +108,14 @@ export function CarrierConnectionsCard() {
                   <button
                     type="button"
                     onClick={() => setOpen(open === c.id ? null : c.id)}
-                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer"
+                    className="motion-micro inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] cursor-pointer"
                   >
                     <Link2 className="w-3.5 h-3.5" />
                     ربط الحساب
                   </button>
                 )}
               </div>
-              {!c.capabilities.cancel && c.capabilities.cancelNote && <p className="text-[11px] text-[#252943]">إلغاء الشحنة: {c.capabilities.cancelNote}</p>}
+              {!c.capabilities.cancel && c.capabilities.cancelNote && <p className="text-[11px] text-[#000000]">إلغاء الشحنة: {c.capabilities.cancelNote}</p>}
               {open === c.id && (
                 <div className="motion-enter space-y-3">
                   <Chips label="الحساب" options={ENVS} value={env} onChange={(v) => setEnv(v as 'prod' | 'test')} />
@@ -135,7 +135,7 @@ export function CarrierConnectionsCard() {
                     type="button"
                     disabled={busy}
                     onClick={() => void connect(c)}
-                    className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-4 rounded-control text-xs bg-[#3A4EFB] text-white hover:bg-[#33A4FA] disabled:opacity-60 cursor-pointer"
+                    className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-4 rounded-control text-xs bg-[#1DB954] text-[#000000] hover:bg-[#1ED760] disabled:opacity-60 cursor-pointer"
                   >
                     {busy ? <DotsSpinner /> : 'اختبار الاتصال والربط'}
                   </button>
