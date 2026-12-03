@@ -76,3 +76,35 @@ export async function apiStore() {
     });
   return { slug, email, call };
 }
+
+/** A store ready to take orders, as a merchant sets it up: one shipping company that serves Cairo
+ *  (50 EGP to Dokki) and the product the order names. */
+export async function readyStore() {
+  const s = await apiStore();
+  const company = await s.call('POST', '/admin/integrations/shipping', { name: 'شركة الاختبار' });
+  expect(company.status, await company.clone().text()).toBe(201);
+  const carrier = (await company.json()).data;
+  const settings = await s.call('PUT', `/admin/integrations/${carrier.id}/settings`, {
+    enabled: true,
+    settings: { companyName: 'شركة الاختبار', deliveryDays: '2-4', collectsCash: true, rates: { القاهرة: { ships: true, areas: [{ name: 'الدقي', price: 50 }] } } },
+  });
+  expect(settings.status, await settings.clone().text()).toBe(200);
+  const product = await s.call('POST', '/admin/products', {
+    name: 'حقيبة', code: 'BAG-1', category: '', status: 'published',
+    variants: [{ name: 'افتراضي', sku: 'BAG-1', price: 200, stock: 50 }],
+  });
+  expect(product.status, await product.clone().text()).toBe(201);
+  return { ...s, carrierId: carrier.id as string };
+}
+
+export const order = {
+  customerName: 'منى أحمد',
+  customerPhone: '01012345678',
+  customerGovernorate: 'القاهرة',
+  customerAddress: 'شارع التحرير، الدقي',
+  customerArea: 'الدقي',
+  paymentPlan: 'cod',
+  shippingManual: true,
+  shippingFee: 50,
+  items: [{ name: 'حقيبة', quantity: 2, unitPrice: 200 }],
+};
