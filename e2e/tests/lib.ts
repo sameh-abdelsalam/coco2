@@ -1,0 +1,50 @@
+// Helpers shared by the end-to-end tests.
+import { expect, type Page } from '@playwright/test';
+
+const MAIL_API = process.env.MAIL_API || 'http://127.0.0.1:8025/api/v1';
+
+/** Matches Arabic screen text whatever tatweel the page added (tatweel.ts stretches every word). */
+export const ar = (text: string) =>
+  new RegExp(
+    [...text]
+      .map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 'ـ?')
+      .join(''),
+  );
+
+/** A fresh value for one run, so tests never collide on unique names. */
+export const unique = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+
+/** The newest 6-digit code mailed to this address (Mailpit catches every mail of the run). */
+export async function mailedCode(email: string): Promise<string> {
+  let code = '';
+  await expect
+    .poll(
+      async () => {
+        const list = await (await fetch(`${MAIL_API}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
+        const id = list.messages?.[0]?.ID;
+        if (!id) return '';
+        const msg = await (await fetch(`${MAIL_API}/message/${id}`)).json();
+        code = /\b(\d{6})\b/.exec(`${msg.Text ?? ''} ${msg.HTML ?? ''}`)?.[1] ?? '';
+        return code;
+      },
+      { timeout: 20_000, message: `no code mailed to ${email}` },
+    )
+    .not.toBe('');
+  return code;
+}
+
+/** Signs up a new store through the real screens and returns its owner's details. */
+export async function signUp(page: Page) {
+  const slug = unique('e2e-');
+  const owner = { store: `متجر ${slug}`, slug, name: 'تاجر الاختبار', email: `${slug}@e2e.test`, password: 'Strong-pass-123' };
+  await page.goto('/?signup=1');
+  await page.locator('input[autocomplete="organization"]').fill(owner.store);
+  await page.locator('input[autocapitalize="none"]').fill(owner.slug);
+  await page.locator('input[autocomplete="name"]').fill(owner.name);
+  await page.locator('input[type="email"]').fill(owner.email);
+  await page.locator('input[autocomplete="new-password"]').fill(owner.password);
+  await page.getByRole('button', { name: ar('إرسال كود التأكيد') }).click();
+  await page.locator('input[autocomplete="one-time-code"]').fill(await mailedCode(owner.email));
+  await page.getByRole('button', { name: ar('تأكيد وإنشاء المتجر') }).click();
+  return owner;
+}
