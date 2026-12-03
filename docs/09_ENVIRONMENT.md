@@ -1,0 +1,48 @@
+# 09. Environment variables
+
+> Every setting the services read, from the code (`services/api/internal/config/config.go`,
+> `services/koko-done/config.go`, the apps' `import.meta.env`), checked 2026-12-03. On the server they
+> live in `/etc/koko/koko.env` (`10_SERVER_ACCESS.md`). A value that cannot be read (a word where a
+> number belongs) stops the API at start, together with the missing required ones.
+
+## API and worker (`koko-api`, `koko-worker`)
+
+| Name | Required | Default | What it is |
+| --- | --- | --- | --- |
+| `APP_SECRET` | yes | none | Signs sign-in tokens and is the root of the keys that encrypt saved secrets (`05_SECURITY.md`). At least 32 characters outside development. Losing it makes saved secrets unreadable |
+| `DATABASE_URL` | yes | none | PostgreSQL connection |
+| `REDIS_URL` | yes | none | Redis connection |
+| `APP_ENV` | no | `development` | `production` on the server |
+| `APP_ADDR` | no | `127.0.0.1:8080` | Where the API listens |
+| `BASE_DOMAIN` | no | `cocoorders.com` | koko's domain; the addresses below default from it |
+| `PUBLIC_URL` | no | `https://dashboard.<BASE_DOMAIN>` | The dashboard address (used by emails) |
+| `PAY_URL` | no | `https://<BASE_DOMAIN>/pay/` | Where customers open their payment page |
+| `STORE_HOST` | no | `<BASE_DOMAIN>` | Host serving every store at `/store/<slug>` |
+| `JWT_TTL` | no | `720h` | How long a sign-in lasts (a Go duration) |
+| `SMTP_HOST`, `SMTP_PORT` | no | `127.0.0.1`, `25` | Mail server (the server's Postfix) |
+| `MAIL_FROM`, `MAIL_FROM_NAME` | no | `no-reply@<BASE_DOMAIN>`, `CoCo Orders` | Sender of the code emails |
+| `WA_ADDR`, `WA_TOKEN` | no | `127.0.0.1:8090`, empty | Address and shared key of Koko Done (WhatsApp) |
+| `CERT_DIR` | no | `/var/lib/koko/certs` | Where the worker writes custom domains' certificates for nginx |
+| `ACME_DIRECTORY`, `ACME_EMAIL` | no | Let's Encrypt, empty | Certificate authority and its contact email for custom domains |
+| `R2_ENDPOINT`, `R2_IMAGES_ACCESS_KEY_ID`, `R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET`, `R2_IMAGES_PUBLIC_URL` | no | empty | Cloudflare R2 bucket for product and category images; uploads answer "not set up" until all five are set |
+
+Tests only: `TEST_DATABASE_URL`, `TEST_REDIS_URL` (the database tests skip without them; CI sets them).
+
+## Koko Done (`services/koko-done`)
+
+`WA_ADDR` (default `127.0.0.1:8090`), `WA_TOKEN`, `DATABASE_URL`, `REDIS_URL`, and `WA_EVENTS_STREAM`
+(default `koko:whatsapp:events`). `deploy/deploy-koko-done.sh` adds `WA_TOKEN` and `WA_ADDR` to the
+settings file when they are missing.
+
+## Web apps (build time)
+
+| App | Name | What it is |
+| --- | --- | --- |
+| Dashboard | `VITE_API_URL` | API address (`/api/v1` in production) |
+| Store | `VITE_KOKO_API_URL` | API address (`/api/v1` in production) |
+| Store | `KOKO_STORE_BASE` | Path the store is served under (`/store/`) |
+| Store | `VITE_KOKO_STORE_KEY` | Local work only: a store key, so the store opens without a link name |
+
+## Server extras (`deploy/ops`)
+
+`/etc/koko/ops.env` holds `ALERT_EMAIL`, where the monitor sends its alerts.

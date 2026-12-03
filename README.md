@@ -43,6 +43,8 @@ Checks: dashboard `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`; s
 
 ## GitHub
 
-The repository `sameh-abdelsalam/koko` is private (owner, 2026-11-27). `.gitignore` keeps
+The repository is `sameh-abdelsalam/coco2`, public since 2026-12-02 so CI minutes are free (the old
+private `sameh-abdelsalam/koko` is disconnected). `.gitignore` keeps
 out `.access/`, env files, `node_modules`, builds, `.tools/`, the generated graph (except
-`GRAPH_REPORT.md`). Everything else is in git, the font files too (owner, 2026-11-30). Changes enter `main` only through pull requests (`.githooks/pre-push`).
+`GRAPH_REPORT.md`). Everything else is in git; the web apps load their font from an npm package, only koko Pay keeps
+font files (`apps/koko-pay/assets/fonts`). Changes enter `main` only through pull requests (`.githooks/pre-push`).

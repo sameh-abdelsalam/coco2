@@ -9,9 +9,8 @@
 #                        from the address and gets the store's public key from GET /api/v1/stores/{slug}
 #   /api/, /pay/      -> the Go API, unchanged
 # The build comes from a clean copy of the commit (default HEAD), so uncommitted work is never
-# shipped; the previous upload is kept as web.old. The Thmanyah Serif Text font files (licence confirmed by the
-# owner on 2026-12-02) are in git; copying them from this checkout keeps older commits deployable; WITH_FONTS=0
-# skips them.
+# shipped; the previous upload is kept as web.old. The font (Thmanyah Sans) comes from the npm package
+# @dawod/thmanyah-font-web inside the build, so no font file is copied.
 set -euo pipefail
 SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
 REF="${1:-HEAD}"
@@ -23,11 +22,6 @@ git worktree add --detach "$SRC" "$REF" >/dev/null
 trap 'git worktree remove --force "$SRC" >/dev/null 2>&1 || true' EXIT
 
 echo "Building the platform store ($SHA)"
-if [[ "${WITH_FONTS:-1}" == "1" ]]; then
-  ls apps/storefront/public/fonts/thmanyah-serif-text-*.woff2 >/dev/null 2>&1 || { echo "Thmanyah fonts missing in apps/storefront/public/fonts"; exit 1; }
-  mkdir -p "$SRC/apps/storefront/public/fonts" && cp -r apps/storefront/public/fonts/. "$SRC/apps/storefront/public/fonts/"
-  mkdir -p "$SRC/apps/landing-site/public/fonts" && cp -r apps/storefront/public/fonts/. "$SRC/apps/landing-site/public/fonts/"
-fi
 # Given through a file: Git Bash would turn an environment value starting with / into a Windows path.
 # No store key: every store is found from its link name.
 printf 'VITE_KOKO_API_URL=/api/v1\nKOKO_STORE_BASE=/store/\n' >"$SRC/apps/storefront/.env.production.local"

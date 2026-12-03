@@ -145,7 +145,7 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
   `npm run build`; store and intro `npx tsc --noEmit`.
 - CI and the automatic deploy (`.github/workflows`) do not run since 2026-11-30 (GitHub billing);
   until fixed, check locally and deploy by hand with the scripts in `deploy/`.
-- Live releases are recorded in `docs/10_SERVER_ACCESS.md`.
+- The live release is in `D:/koko/NOW.md` ("LIVE NOW"); every merged pull request is listed in `docs/CHANGELOG.md`.
 
 ## 8. Docs, one fact in one place
 
@@ -158,7 +158,11 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
 | `docs/01_ARCHITECTURE.md` | Architecture and the scale principle |
 | `docs/02_REQUIREMENTS.md`, `03_DATABASE_SCHEMA.md`, `04_API_CONTRACTS.md` | Requirements, tables, endpoints |
 | `docs/08_PROJECT_STRUCTURE.md` | Every dashboard file in detail |
-| `docs/10_SERVER_ACCESS.md` | Server, deploy commands, releases |
+| `docs/05_SECURITY.md` | Sign-in, permissions, store isolation, secrets, headers |
+| `docs/09_ENVIRONMENT.md` | Every setting the services read |
+| `docs/10_SERVER_ACCESS.md` | Server, deploy, backups and monitoring |
+| `docs/12_TROUBLESHOOTING.md` | What to do when something breaks, restore, rebuild the server |
+| `docs/CHANGELOG.md`, `docs/adr/` | What changed per release; big decisions and why |
 | `docs/11_ORDER_LIFECYCLE.md` | Order statuses, money, refusal, return, exchange |
 | `docs/15_DEVELOPER_GUIDE.md` | Public API, webhooks, MCP for developers |
 | `docs/PERFORMANCE_LOAD_TEST.md`, `AUDIT.md` | Load test results, quality audit findings |

@@ -10,7 +10,7 @@ it, add a Progress log line. Never start over, never redo a ticked unit.
 
 ## Where
 
-- Worktree `D:/koko-wt/quality`. Repository `sameh-abdelsalam/coco2` (remote `origin`).
+- Each batch works in its own worktree named in its lane in `D:/koko/NOW.md` (batch 09: `D:/koko-wt/docs`). Repository `sameh-abdelsalam/coco2` (remote `origin`). `D:/koko` stays on `main`.
 - Branch per batch: `quality/<NN>-<name>` (batch 01 is `quality/01-api`). The first batch is based
   on `payment-methods-per-method` (coco2#1, not merged yet); after it merges, the next batch starts
   from `origin/main`.
@@ -47,7 +47,7 @@ it, add a Progress log line. Never start over, never redo a ticked unit.
 
 Run a unit (from the worktree; the worktree `opencode.json` blocks git, gh, ssh and curl):
 ```
-cd D:/koko-wt/quality && opencode run "Do unit <ID> of plans/handoffs/PLAN_production_quality.md. Follow its rules exactly. When done, tick the unit and add one Progress log line, then stop."
+cd <the batch worktree> && opencode run "Do unit <ID> of plans/handoffs/PLAN_production_quality.md. Follow its rules exactly. When done, tick the unit and add one Progress log line, then stop."
 ```
 
 ## The knowledge map: nobody reads the project twice (owner, 2026-12-02)
@@ -182,9 +182,9 @@ read each file once, deeply, and keep what was learned:
 - [x] H02 `apps/landing-site` (~1.9k); `services/koko-done` done in batch 03
 
 ### Batch 09: Docs and map (branch quality/09-docs)
-- [ ] I01 every file in `docs/`, `PROJECT_MAP.md`, `AGENTS.md`, `README` files match the real code;
+- [x] I01 every file in `docs/`, `PROJECT_MAP.md`, `AGENTS.md`, `README` files match the real code;
       the old repository name `sameh-abdelsalam/koko` replaced by `sameh-abdelsalam/coco2`.
-- [ ] I02 the missing docs, from the real code only, inside the existing numbered set (no copies):
+- [x] I02 the missing docs, from the real code only, inside the existing numbered set (no copies):
       security (auth, sessions, tenant isolation, secrets, headers), environment variables (every
       `config.Load` key), troubleshooting and recovery (from `docs/10` and `deploy/ops`), a changelog,
       `docs/adr/` (one short ADR per big decision already taken: modular monolith, order engine and
@@ -208,7 +208,7 @@ read each file once, deeply, and keep what was learned:
 - [x] S02 CI (manager edits `.github/workflows/ci.yml`): a `govulncheck` step for both Go modules, an
       `npm audit --omit=dev --audit-level=high` step per frontend, the Prettier check after E00, and
       action versions that run on Node 24.
-- [ ] S03 Server hardening (the owner gave the access and said "ظبط", 2026-12-02; all data is test
+- [x] S03 Server hardening (the owner gave the access and said "ظبط", 2026-12-02; all data is test
       data, so NO backup is taken before a change, but a failing check still rolls the change back).
       HSTS, nosniff, X-Frame-Options and the nginx rate limit already exist (the first audit was wrong).
       To do: a tested `Permissions-Policy` and CSP in `koko-headers.conf` (check the dashboard, store
@@ -465,3 +465,4 @@ read each file once, deeply, and keep what was learned:
 - 2026-12-03: F07 (manager): every page of the dashboard is its own chunk (React.lazy in PageContent, Suspense with a steady-height spinner) and all pages preload in the background after the first one (preloadPages from App). First file 1,512 KB -> 546 KB (gzip 426 -> 170 KB). Re-render tuning left: no page measured slow.
 - 2026-12-03: S03 (manager, owner yes): CSP (frame-ancestors, base-uri, object-src) and Permissions-Policy live and in server-setup.sh, all sites 200 and the store loads without console errors; stray PermitRootLogin yes commented (effective no); 0 pending updates (automatic updates already applied them, no reboot needed); off-server backup moved from Google Drive to Cloudflare R2 under the same crypt, backup run and restore from R2 proved; weekly restore test now downloads from R2; monitor text updated. Left in S03: an external uptime check (needs an account the owner creates). Mail deliverability (PTR, SPF, DKIM, DMARC) runs in its own session.
 - 2026-12-03: H01 (manager): koko Pay read on the money paths (native SMS queue, background reader, receipt templates, sending, session, setup sync). Fixed: the reader saved what it took from the native queue only after sending, so a pass cut short while sending lost those receipts (now saved before sending); the 300-receipt cap could drop a receipt not sent yet (unsent ones are always kept). flutter analyze clean, tests pass.
+- 2026-12-03: I01, I02 (docs session, worktree D:/koko-wt/docs): repo name, every path in the docs checked against git, docs/03 all tables, docs/04 all 143 routes, new docs/05 security, 09 environment, 12 troubleshooting, CHANGELOG, adr/007-010, Mermaid diagrams in 01, 05, 10; hand deploy scripts no longer copy deleted font folders.

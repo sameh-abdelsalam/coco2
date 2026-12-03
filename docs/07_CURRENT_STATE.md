@@ -159,7 +159,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   (`OrderCarrierPanel`). Floating bar: bulk status (`BulkStatusDialog`, simple steps only, each order
   through the engine, skipped ones listed with the reason), bulk shipping (`BulkShipDialog`), export,
   delete. Under the customer: "رقم محظور" and "طلب مكرر" (another order from the same mobile within a
-  day, `lib/order-flags.ts`). "استيراد من ملف" imports orders from CSV (one line per product, lines
+  day; worked out by the API in `internal/orders/flags.go`). "استيراد من ملف" imports orders from CSV (one line per product, lines
   with the same file number make one order, cash on delivery with the method that serves the governorate).
 - Details page (`OrderDetailsPage`): one column of full-width tables, one under the other with nothing beside them (owner, 2026-11-30): a statuses table (status, payment, confirmation, total, the
   needs-action reason), products, money (`OrderMoneyPanel`: plan, required transfer or الدفع الجزئي,

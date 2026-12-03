@@ -99,12 +99,12 @@ section 9.
 
 | What | Where the running commit is written | Now |
 | --- | --- | --- |
-| API, worker, dashboard | `/opt/koko/RELEASE` | `713eab8` (2026-12-02, deployed by the GitHub deploy after #158: shipping review and tier as plain text; all services active) |
-| Store and intro page | `/var/www/koko/web.RELEASE` | `11b0efe` (2026-12-01 06:40, written by a store deploy that did not come from this session; it ran at the same time as an API deploy) |
+| API, worker, dashboard | `/opt/koko/RELEASE` | written by every GitHub deploy; the live commit is in `D:/koko/NOW.md` ("LIVE NOW") and in the Deploy run's log line "Release <sha> is live" |
+| Store and intro page | `/var/www/koko/web.RELEASE` | written by the same GitHub deploy |
 | Koko Done | (no release file; binary dated 2026-11-26) | built from `services/koko-done` |
 
-Release history is in `git log` (commits "Docs: server runs release ..."). Migrations run up to
-`0025_store_links`.
+Release history is the list of merged pull requests (each merge into `main` is deployed). The API runs
+every migration in `services/api/migrations` at start.
 
 Leftovers that are no longer served and can be deleted with the owner's yes: `/var/www/koko/store`,
 `store.old` and `store.RELEASE` (the earlier one-store deploy for the account `sam`).
@@ -115,8 +115,8 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
   copy (uncommitted work is never shipped), uploads, keeps `.old` and `dashboard.old`, restarts, health
   check, writes `/opt/koko/RELEASE`.
 - `bash deploy/deploy-storefront.sh`: builds the store for `/store/` and copies the intro page into
-  `/var/www/koko/web` (previous upload kept as `web.old`). The Vodafone fonts come from the local
-  checkout (licence confirmed by the owner); `WITH_FONTS=0` skips them.
+  `/var/www/koko/web` (previous upload kept as `web.old`). The font comes from an npm package inside
+  the build (`docs/16` section 3).
 - `bash deploy/deploy-koko-done.sh`: builds Koko Done, uploads, restarts, health check.
 - Deploys never collide (2026-12-02, root cause found): GitHub deploys every merge into `main` again
   (Actions work since 2026-12-01), and each time a deploy by hand ran too, both wrote the same file
@@ -125,15 +125,30 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
   server lock (`flock /tmp/koko-deploy.lock`); `deploy-api.sh` also refuses while a GitHub deploy
   runs, keeps its local lock `.build/deploy-api.lock`, and is only for when the GitHub deploy is off.
   A merge into `main` is the normal way to deploy.
-- After a deploy, record the release in `docs/10_SERVER_ACCESS.md` (this table) and commit it.
 
 ### Automatic deploy from GitHub (owner, 2026-11-27)
+
+```mermaid
+flowchart LR
+    PR["Pull request"] --> CI["CI: Go and web checks,
+vulnerabilities, formatting"]
+    CI -->|green, merged| Main["main"]
+    Main --> Check["Deploy: came from a
+merged pull request?"]
+    Check -->|no| Stop["Stop"]
+    Check -->|yes| Build["Build API, worker,
+dashboard, store, intro"]
+    Build --> Up["Upload under server lock"]
+    Up --> Switch["Switch, keep .old"]
+    Switch --> Health{"/healthz ok
+in 30 s?"}
+    Health -->|yes| Live["Release is live"]
+    Health -->|no| Back["Put .old back, restart"]
+```
 
 - `.github/workflows/deploy.yml` ships `main` after the CI run on it passes: API and worker,
   dashboard, store and intro page, with the same switch, `.old` copies and health check as the
   scripts above. It can also be started by hand from the Actions tab (Run workflow).
-- The licensed fonts never go to GitHub: the new dashboard and store take `fonts/` from the release
-  that is live on the server.
 - Koko Done is not deployed automatically (a release must never restart the linked WhatsApp numbers);
   it keeps `deploy-koko-done.sh`.
 - It needs four repository secrets set by the owner: `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`),

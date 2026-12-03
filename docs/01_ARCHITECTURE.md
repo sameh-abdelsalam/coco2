@@ -59,9 +59,37 @@ flowchart TD
     RealtimeCentrifugo -->|Live SSE Alert| AdminDashboard
 ```
 
-### Built today (checked 2026-11-27)
+### Built today (checked 2026-12-03)
 
 One server runs every part as its own service, so each can move to its own server later:
+
+```mermaid
+flowchart LR
+    Browser["Dashboard, store, intro site
+(browsers)"] --> Nginx["nginx
+(TLS, headers, rate limit)"]
+    Phone["koko Pay phone"] --> Nginx
+    OwnSite["Merchant's own site
+(X-Store-Key)"] --> Nginx
+    Nginx -->|/api/, /pay/| API["koko-api (Go, chi)"]
+    Nginx -->|static files| Web["Built web apps"]
+    API --> PG[("PostgreSQL 18
+row-level security")]
+    API --> Redis[("Redis 8
+rate limits, codes")]
+    API --> R2[("Cloudflare R2
+images")]
+    Worker["koko-worker
+timers, outboxes, matching"] --> PG
+    Worker -->|send| Done["koko-done
+WhatsApp"]
+    Done -->|replies stream| Redis
+    Redis --> Worker
+    Worker -->|webhooks, carriers, ads| Outside["Outside services"]
+    PG -->|NOTIFY koko_events| API
+    API -->|SSE live events| Browser
+```
+
 
 | Target in the diagram | Built today |
 | --- | --- |
@@ -97,6 +125,9 @@ The platform starts on a single server. The API, the queue workers, PostgreSQL a
 The components in the ADRs below (Redis, queues, the real-time engine, the ledger) stay part of the design. "Built today" above shows which ones are built; the rest are added when load tests show the need.
 
 ## 2. Core Architectural Decisions (ADRs)
+
+ADR-001 to ADR-006 are below; later ones (modular monolith, order engine, money in piasters, deploy
+through merged pull requests) are in `adr/`.
 
 ### ADR-001: Backend Technology Selection
 * **Status:** confirmed by the owner (2026-11-24). koko is an independent project; decisions are never taken from any other project.

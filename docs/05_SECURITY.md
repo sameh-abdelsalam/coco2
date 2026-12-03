@@ -1,0 +1,85 @@
+# 05. Security
+
+> How koko protects accounts, stores' data and secrets, as the code does it today (checked against
+> the code 2026-12-03). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
+
+## 1. Sign-in and sessions (`services/api/internal/auth`)
+
+- Passwords are stored only as bcrypt hashes (`password.go`, default cost).
+- A sign-in gives a JWT signed with HS256 by `APP_SECRET`, valid `JWT_TTL` (30 days by default).
+- The dashboard keeps the token in the cookie `koko_session` (`cookie.go`): `HttpOnly` (page scripts
+  cannot read it), `SameSite=Strict`, `Secure` over HTTPS, path `/api/`. The dashboard holds the token
+  only in memory and gets it again from the cookie on start; it renews it every 6 hours.
+- Every write signed by the cookie must also carry the header `X-Koko-Client` (`middleware.go`):
+  another site cannot add a custom header, so a forged form or link never acts as the merchant.
+- A password change or reset records `users.password_changed_at` (migration 0053); every token
+  issued before it is refused with 401 on admin routes, `/auth/me` and `/auth/refresh`.
+- koko Pay phones do not use the sign-in token: each phone gets its own device key (header
+  `Authorization: Device <key>`, `internal/paydevices`); a stopped phone gets `401 device_revoked`.
+```mermaid
+sequenceDiagram
+    participant D as Dashboard
+    participant A as koko-api
+    participant P as PostgreSQL
+    D->>A: POST /auth/login (email, password)
+    A->>P: user row, bcrypt check
+    A-->>D: koko_session cookie (HttpOnly, Strict) + token in memory
+    D->>A: admin call (cookie, X-Koko-Client on writes)
+    A->>A: verify JWT, refuse if older than password_changed_at
+    A->>A: RequirePermissions for the route
+    A->>P: WithTenantTx (app.current_tenant_id), row-level security
+    P-->>A: only this store's rows
+    A-->>D: answer
+```
+
+- Sign-up and password reset use a 6-digit email code kept hashed in Redis for 10 minutes, 5 tries.
+
+## 2. Who may do what
+
+- Roles: the store owner and team members. Each admin route lists the permissions it needs
+  (`RequiredPermissions` in `auth/permissions.go`); `RequirePermissions` refuses a member without them.
+- Protected actions (refund, reopen, deletes) by a team member need a manager's authenticator code
+  in `X-Manager-Code` (`internal/managerauth`, TOTP). The TOTP secret is encrypted (AES-256-GCM), each
+  code works once, and every attempt is written to `manager_auth_audit` (never the code itself).
+
+## 3. Keeping stores apart (tenant isolation)
+
+- Every store table carries `tenant_id`, and PostgreSQL row-level security is forced on them: a query
+  sees only the rows of the store set in `app.current_tenant_id`.
+- Every store query runs inside `db.WithTenantTx`, which sets that value for the transaction.
+- The few lookups made before the store is known (short payment codes, ad link codes, AI tool keys,
+  store keys) are separate small tables without row security that only point to the store.
+- The database role `koko` is an ordinary login role (made in `deploy/server-setup.sh`), not a
+  superuser, so row-level security applies to it.
+
+## 4. Stores' own sites and visitors
+
+- Another site calls the storefront API with a store key in `X-Store-Key` (`internal/storekeys`);
+  from a browser only the store's allowed addresses are accepted.
+- Rate limits in Redis (`platform/ratelimit`; counted in memory while Redis is down): sign-up and
+  code tries, store lookup (120 a minute per address), each store visitor and each store per minute,
+  the payment page. nginx also limits the API to 100 requests a second per address.
+
+## 5. Secrets
+
+- Server secrets live only in `/etc/koko/koko.env` on the server (root:koko, 640), never in git.
+- Saved third-party keys (shipping company accounts, custom domain certificates' keys) are encrypted
+  with AES-256-GCM using a key derived from `APP_SECRET` by HKDF-SHA256, one label per use
+  (`carriers/credentials.go`, `domains/seal.go`). Without `APP_SECRET` a restored database cannot
+  open them, so the backup keeps the settings file only in the encrypted off-server copy.
+- Device keys and AI tool keys are stored as hashes only.
+- Each webhook endpoint has its own secret (`webhook_endpoints.secret`); every delivery is signed with HMAC-SHA256 of it (`webhooks/webhooks.go`).
+
+## 6. Web headers (nginx `koko-headers.conf`)
+
+`Strict-Transport-Security` (one year, subdomains), `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`,
+`Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` (scripts are not
+limited because stores load ad pixels and themes), and a `Permissions-Policy` that turns off camera,
+microphone, location, payment and USB.
+
+## 7. Checks that run on every pull request
+
+CI (`.github/workflows/ci.yml`) runs `govulncheck` on the Go services and `npm audit` (high and above,
+shipped packages) on the dashboard, the store and the intro site. Only commits from a merged pull
+request are deployed (`.github/workflows/deploy.yml`).
