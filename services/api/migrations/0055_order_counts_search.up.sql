@@ -78,3 +78,6 @@ BEGIN
     END LOOP;
     PERFORM set_config('app.current_tenant_id', '', true);
 END $$;
+
+-- 6. The holder filter of the collections page (its distinct holders) from an index, not the table.
+CREATE INDEX IF NOT EXISTS idx_collections_holder ON collections(tenant_id, holder) WHERE holder <> '';

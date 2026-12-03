@@ -1,3 +1,4 @@
+DROP INDEX IF EXISTS idx_collections_holder;
 DROP TRIGGER IF EXISTS orders_tab_counts ON orders;
 DROP FUNCTION IF EXISTS koko_orders_tab_counts();
 DROP TABLE IF EXISTS order_tab_counts;
