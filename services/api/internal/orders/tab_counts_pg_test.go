@@ -32,15 +32,35 @@ func TestKeptTabCountsMatchRealCounts(t *testing.T) {
 				return err
 			}
 		}
-		var mismatches int
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM (
+		check := func(when string) error {
+			var mismatches int
+			if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM (
 			SELECT status_view, waits_for_transfer, needs_action_reason <> '' AS na, COUNT(*) AS n FROM orders WHERE tenant_id = $1 GROUP BY 1, 2, 3
-		) real FULL JOIN (SELECT status_view, waits_for_transfer, needs_action AS na, n FROM order_tab_counts WHERE tenant_id = $1 AND n <> 0) kept
+		) real FULL JOIN (SELECT status_view, waits_for_transfer, needs_action AS na, SUM(n) AS n FROM order_tab_counts WHERE tenant_id = $1 GROUP BY 1, 2, 3 HAVING SUM(n) <> 0) kept
 		USING (status_view, waits_for_transfer, na) WHERE real.n IS DISTINCT FROM kept.n`, tid).Scan(&mismatches); err != nil {
+				return err
+			}
+			if mismatches != 0 {
+				t.Errorf("%s: %d tab counters differ from the real count", when, mismatches)
+			}
+			return nil
+		}
+		if err := check("appended"); err != nil {
 			return err
 		}
-		if mismatches != 0 {
-			t.Errorf("%d tab counters differ from the real count", mismatches)
+		// Folding the changes keeps the same numbers in fewer rows.
+		if _, err := tx.Exec(ctx, compactTabCounts, tid, 0); err != nil {
+			return err
+		}
+		var rows int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM order_tab_counts WHERE tenant_id = $1`, tid).Scan(&rows); err != nil {
+			return err
+		}
+		if rows > 20 {
+			t.Errorf("after folding: %d rows, want one per counter", rows)
+		}
+		if err := check("folded"); err != nil {
+			return err
 		}
 		return nil
 	})

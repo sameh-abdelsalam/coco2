@@ -146,13 +146,13 @@ func (p ListParams) whereClause() (string, []any) {
 	return strings.Join(conds, " AND "), args
 }
 
-// TabCounts are the counters on the status tabs, over all of the store's orders: read from the
-// numbers kept by a trigger in order_tab_counts (migration 0055), never counted.
+// TabCounts are the counters on the status tabs, over all of the store's orders: the sum of the
+// changes a trigger appends to order_tab_counts (migration 0055), never counted.
 type TabCounts map[string]int
 
 const tabCountsQuery = `WITH g AS (
-		SELECT status_view, waits_for_transfer AS w, needs_action AS na, n
-		FROM order_tab_counts WHERE tenant_id = $1 AND n > 0)
+		SELECT status_view, waits_for_transfer AS w, needs_action AS na, SUM(n) AS n
+		FROM order_tab_counts WHERE tenant_id = $1 GROUP BY 1, 2, 3)
 	SELECT 'all', COALESCE(SUM(n), 0)::int FROM g
 	UNION ALL SELECT 'needs_action', COALESCE(SUM(n) FILTER (WHERE na), 0)::int FROM g
 	UNION ALL SELECT 'waiting_payment', COALESCE(SUM(n) FILTER (WHERE w), 0)::int FROM g

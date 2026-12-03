@@ -24,17 +24,19 @@ CREATE INDEX IF NOT EXISTS idx_items_tenant_order
 CREATE INDEX IF NOT EXISTS idx_collections_summary
     ON collections(tenant_id, status, holder_type) INCLUDE (amount_piasters, fees_piasters, remitted_at);
 
--- 5. The tab counters kept as numbers, changed by a trigger with every order written: the list
---    reads a few rows instead of counting the whole store on every call (load test: 0.4 to 1 s on a
---    store of 300,000 orders).
+-- 5. The tab counters kept as numbers: every order write appends signed changes (+1 / -1) through a
+--    trigger, and the list reads their sum, instead of counting the whole store on every call (load
+--    test: 0.4 to 1 s on a store of 300,000 orders). Only appends, never an update of a shared row,
+--    so order writes never wait on or deadlock over the counters. The list folds a store's changes
+--    into one row per counter when they pile up (orders/list.go, compactTabCounts).
 CREATE TABLE IF NOT EXISTS order_tab_counts (
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
     status_view TEXT NOT NULL,
     waits_for_transfer BOOLEAN NOT NULL,
     needs_action BOOLEAN NOT NULL,
-    n BIGINT NOT NULL DEFAULT 0,
-    PRIMARY KEY (tenant_id, status_view, waits_for_transfer, needs_action)
+    n BIGINT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_order_tab_counts_tenant ON order_tab_counts(tenant_id);
 ALTER TABLE order_tab_counts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_tab_counts FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant_isolation_order_tab_counts ON order_tab_counts;
@@ -49,14 +51,12 @@ BEGIN
         RETURN NULL;
     END IF;
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
-        UPDATE order_tab_counts SET n = n - 1
-         WHERE tenant_id = OLD.tenant_id AND status_view = OLD.status_view
-           AND waits_for_transfer = OLD.waits_for_transfer AND needs_action = (OLD.needs_action_reason <> '');
+        INSERT INTO order_tab_counts (tenant_id, status_view, waits_for_transfer, needs_action, n)
+        VALUES (OLD.tenant_id, OLD.status_view, OLD.waits_for_transfer, OLD.needs_action_reason <> '', -1);
     END IF;
     IF TG_OP IN ('UPDATE', 'INSERT') THEN
         INSERT INTO order_tab_counts (tenant_id, status_view, waits_for_transfer, needs_action, n)
-        VALUES (NEW.tenant_id, NEW.status_view, NEW.waits_for_transfer, NEW.needs_action_reason <> '', 1)
-        ON CONFLICT (tenant_id, status_view, waits_for_transfer, needs_action) DO UPDATE SET n = order_tab_counts.n + 1;
+        VALUES (NEW.tenant_id, NEW.status_view, NEW.waits_for_transfer, NEW.needs_action_reason <> '', 1);
     END IF;
     RETURN NULL;
 END $$;

@@ -145,8 +145,26 @@ func (s *Store) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, er
 	return page, err
 }
 
+// compactTabCountsAt is how many appended counter changes a store may gather before a list call
+// folds them into one row per counter.
+const compactTabCountsAt = 200
+
+// compactTabCounts folds a store's appended counter changes into one row per counter once they
+// pile up. Only one call per store does it at a time (a transaction advisory lock, others skip);
+// changes appended meanwhile are not in the deleted set and stay as they are.
+const compactTabCounts = `WITH gate AS (
+		SELECT pg_try_advisory_xact_lock(hashtext('order_tab_counts:' || $1::text)) AS ok
+		WHERE (SELECT COUNT(*) FROM order_tab_counts WHERE tenant_id = $1) > $2),
+	del AS (DELETE FROM order_tab_counts WHERE tenant_id = $1 AND (SELECT ok FROM gate) RETURNING *)
+	INSERT INTO order_tab_counts (tenant_id, status_view, waits_for_transfer, needs_action, n)
+	SELECT tenant_id, status_view, waits_for_transfer, needs_action, SUM(n) FROM del
+	GROUP BY 1, 2, 3, 4 HAVING SUM(n) <> 0`
+
 // readTabCounts fills the tab counters (kept numbers, never counted).
 func readTabCounts(ctx context.Context, tx pgx.Tx, tid uuid.UUID, out TabCounts) error {
+	if _, err := tx.Exec(ctx, compactTabCounts, tid, compactTabCountsAt); err != nil {
+		return err
+	}
 	counts, err := tx.Query(ctx, tabCountsQuery, tid)
 	if err != nil {
 		return err
