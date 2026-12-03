@@ -24,7 +24,6 @@ const BODIES: Record<string, (carrier: string) => object> = {
   ship: (carrier) => ({ carrier, trackingNumber: `TRK-${Math.random().toString(36).slice(2, 8)}` }),
   deliver: () => ({}),
   cancel: () => ({ reason: 'اختبار' }),
-  refuse: () => ({ reason: 'اختبار' }),
   refund: () => ({ channel: 'فودافون كاش', to: '01001234567' }),
 };
 
@@ -50,13 +49,19 @@ test('300 random steps over 30 orders keep every amount exactly right', async ()
 
     for (let k = 0; k < 10; k++) {
       const offered: string[] = (o.actions ?? []).filter((a: { blocked: string | null }) => !a.blocked).map((a: { id: string }) => a.id);
-      const choices = offered.filter((a) => a in BODIES || a === 'return');
+      // Refusal and return are registered from the returns window (as the dashboard does), not as steps.
+      const choices = offered.filter((a) => a in BODIES || a === 'return' || a === 'refuse');
       if (choices.length === 0) break;
       const action = choices[Math.floor(rand() * choices.length)];
       road.push(`${o.number ?? o.orderNumber}:${action}`);
       const where = `seed ${seed} road ${road.slice(-12).join(' ')}`;
 
-      if (action === 'return') {
+      if (action === 'refuse') {
+        const res = await s.call('POST', '/admin/returns', {
+          case: { type: 'refusal', orderId: o.id, items: [{ name: 'حقيبة', quantity, unitPrice: 200, condition: 'good' }], faultBy: 'customer', status: 'awaiting' },
+        });
+        expect(res.status, `${where}: ${await res.clone().text()}`).toBe(201);
+      } else if (action === 'return') {
         if (returnable === 0) continue;
         const pieces = 1 + Math.floor(rand() * returnable);
         const res = await s.call('POST', '/admin/returns', {

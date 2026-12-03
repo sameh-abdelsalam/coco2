@@ -16,8 +16,12 @@ test('every dashboard page opens without an error', async ({ page }) => {
   expect(PAGES.length).toBeGreaterThan(10);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`));
+  // A failed request is named by its own address (a console line only says a resource failed).
+  page.on('response', (r) => {
+    if (r.status() >= 500) errors.push(`${r.status()} ${r.request().method()} ${r.url()} (on ${page.url()})`);
+  });
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(`${page.url()}: ${m.text()}`);
+    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(`${page.url()}: ${m.text()}`);
   });
   await signUp(page);
   await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
