@@ -51,7 +51,7 @@ var TierActions = map[string]string{
 }
 
 // RatingSQL is the LATERAL join that rates a customer row aliased c (columns r.*).
-const RatingSQL = `LEFT JOIN LATERAL customer_rating(c.tenant_id, regexp_replace(c.phone, '[^0-9]', '', 'g'), c.blocked) r ON true`
+const RatingSQL = `LEFT JOIN LATERAL customer_rating(c.tenant_id, c.phone_digits, c.blocked) r ON true`
 
 // RatingColumns are the rating columns read by scanRating, in order.
 const RatingColumns = `COALESCE(r.delivered, 0), COALESCE(r.refused, 0), COALESCE(r.returned, 0), COALESCE(r.refused_30d, 0), r.rate, COALESCE(r.return_rate, 0), COALESCE(r.tier, 'new')`
@@ -62,7 +62,7 @@ func RatingOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) (Rati
 	var r Rating
 	digits := NormalizePhone(phone)
 	err := tx.QueryRow(ctx, `SELECT `+RatingColumns+` FROM customer_rating($1, $2,
-		COALESCE((SELECT bool_or(blocked) FROM customers WHERE tenant_id = $1 AND regexp_replace(phone, '[^0-9]', '', 'g') = $2), false)) r`,
+		COALESCE((SELECT bool_or(blocked) FROM customers WHERE tenant_id = $1 AND phone_digits = $2), false)) r`,
 		tid, digits).Scan(&r.Delivered, &r.Refused, &r.Returned, &r.Refused30d, &r.Rate, &r.ReturnRate, &r.Tier)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Rating{Tier: TierNew}, nil

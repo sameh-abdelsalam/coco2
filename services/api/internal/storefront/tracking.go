@@ -139,7 +139,7 @@ func (s *Service) TrackPhone(ctx context.Context, tid uuid.UUID, phone string) (
 	out := []TrackedOrder{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1
-			AND (regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2 OR regexp_replace(customer_alt_phone, '[^0-9]', '', 'g') = $2)
+			AND (customer_phone_digits = $2 OR customer_alt_phone_digits = $2)
 			ORDER BY created_at DESC LIMIT 20`, tid, p)
 		if err != nil {
 			return err

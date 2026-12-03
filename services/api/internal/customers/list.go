@@ -78,7 +78,7 @@ func (p ListParams) whereClause() (string, []any) {
 		add("c.governorate = $%d", p.Governorate)
 	}
 	if p.Phone != "" {
-		add("(regexp_replace(c.phone, '[^0-9]', '', 'g') = $%[1]d OR regexp_replace(c.alt_phone, '[^0-9]', '', 'g') = $%[1]d)", p.Phone)
+		add("(c.phone_digits = $%[1]d OR c.alt_phone_digits = $%[1]d)", p.Phone)
 	}
 	if p.Search != "" {
 		args = append(args, "%"+escapeLike(strings.ToLower(p.Search))+"%")

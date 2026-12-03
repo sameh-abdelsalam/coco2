@@ -3,6 +3,8 @@ package db
 import (
 	"context"
 	"fmt"
+	"runtime"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -10,10 +12,17 @@ import (
 )
 
 // OpenPool connects to PostgreSQL and verifies connectivity.
+//
+// The pool follows the server's size (quality P02): four connections per CPU, at least 10, unless
+// the address sets pool_max_conns itself. pgx's own default (one per CPU, at least 4) made every
+// request wait behind a few slow ones in the load test of 2026-12-03 (p50 10 s at 100 in flight).
 func OpenPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("parse database url: %w", err)
+	}
+	if !strings.Contains(databaseURL, "pool_max_conns") {
+		cfg.MaxConns = int32(PoolSize(runtime.NumCPU()))
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
@@ -25,6 +34,9 @@ func OpenPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	}
 	return pool, nil
 }
+
+// PoolSize is the number of database connections of one program on a server with cpus CPUs.
+func PoolSize(cpus int) int { return max(10, 4*cpus) }
 
 // WithTenantTx runs fn inside a transaction with app.current_tenant_id set for PostgreSQL RLS.
 func WithTenantTx(ctx context.Context, pool *pgxpool.Pool, tenantID uuid.UUID, fn func(pgx.Tx) error) error {

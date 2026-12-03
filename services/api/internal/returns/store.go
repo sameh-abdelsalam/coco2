@@ -160,7 +160,7 @@ func (s *Store) Register(ctx context.Context, tid uuid.UUID, req RegisterRequest
 func (s *Store) applyToOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o orders.OrderView, c ReturnCase, actor orders.Actor) error {
 	if c.Type != "refusal" {
 		if _, err := tx.Exec(ctx, `UPDATE customers SET returned_orders = returned_orders + 1 WHERE tenant_id = $1
-			AND regexp_replace(phone, '[^0-9]', '', 'g') = $2`, tid, customers.NormalizePhone(o.CustomerPhone)); err != nil {
+			AND phone_digits = $2`, tid, customers.NormalizePhone(o.CustomerPhone)); err != nil {
 			return err
 		}
 	}
@@ -445,5 +445,5 @@ func (s *Store) Carried(ctx context.Context, tid uuid.UUID, phone string) ([]Ret
 // the server, and saving the order links the same cases to it (markCarriedCases).
 func CarriedInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) ([]ReturnCase, error) {
 	return queryCases(ctx, tx, `tenant_id = $1 AND money_status = 'carried_forward' AND carried_to_order = ''
-		AND regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2`, tid, customers.NormalizePhone(phone))
+		AND customer_phone_digits = $2`, tid, customers.NormalizePhone(phone))
 }

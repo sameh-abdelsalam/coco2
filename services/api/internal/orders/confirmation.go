@@ -148,7 +148,7 @@ func (s *Store) CustomerReply(ctx context.Context, tid uuid.UUID, phone string, 
 		var id string
 		err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new'
 			AND confirmation->>'channel' = 'whatsapp' AND confirmation->>'state' IN ('waiting_reply', 'no_reply')
-			AND regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2 ORDER BY created_at DESC LIMIT 1`,
+			AND customer_phone_digits = $2 ORDER BY created_at DESC LIMIT 1`,
 			tid, LocalPhone(phone)).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
