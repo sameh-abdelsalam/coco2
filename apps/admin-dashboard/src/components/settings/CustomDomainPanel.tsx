@@ -11,10 +11,10 @@ import { removeStoreDomain, saveStoreDomain, type DomainStatus, type StoreDomain
 
 /** How each status reads, with its color and icon. */
 export const DOMAIN_STATUS: Record<DomainStatus, { label: string; tone: string; icon: typeof Clock }> = {
-  pending: { label: 'في انتظار سجل DNS', tone: 'text-amber-700 bg-amber-50 border-amber-200', icon: Clock },
-  issuing: { label: 'جارٍ إصدار شهادة الأمان', tone: 'text-amber-700 bg-amber-50 border-amber-200', icon: Clock },
-  active: { label: 'يعمل', tone: 'text-[#15803D] bg-[#DCFCE7] border-[#BBF7D0]', icon: CheckCircle2 },
-  failed: { label: 'لم ينجح بعد', tone: 'text-rose-700 bg-rose-50 border-rose-200', icon: TriangleAlert },
+  pending: { label: 'في انتظار سجل DNS', tone: 'text-[#252943] bg-[#F1F2F8] border-[#3A4EFB]', icon: Clock },
+  issuing: { label: 'جارٍ إصدار شهادة الأمان', tone: 'text-[#252943] bg-[#F1F2F8] border-[#3A4EFB]', icon: Clock },
+  active: { label: 'يعمل', tone: 'text-[#252943] bg-[#F1F2F8] border-[#3A4EFB]', icon: CheckCircle2 },
+  failed: { label: 'لم ينجح بعد', tone: 'text-[#252943] bg-[#F1F2F8] border-[#252943]', icon: TriangleAlert },
 };
 
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) : '');
@@ -85,9 +85,9 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
             type="button"
             onClick={() => void save()}
             disabled={saving || (!!domain && value === domain.domain && withWww === domain.withWww)}
-            className="motion-micro motion-press px-5 py-2 rounded-control bg-[#0F9D58] text-white text-sm hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+            className="motion-micro motion-press px-5 py-2 rounded-control bg-[#3A4EFB] text-white text-sm hover:bg-[#33A4FA] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
           >
-            {saving && <DotsSpinner className="text-white" />}
+            {saving && <DotsSpinner className="text-black" />}
             {domain ? 'حفظ النطاق' : 'ربط النطاق'}
           </button>
         </div>
@@ -96,10 +96,10 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
       {bare && <Switch checked={withWww} onChange={setWithWww} label="يفتح المتجر أيضًا مع www" description={`مثل www.${value.trim() || 'example.com'}`} />}
 
       {domain && status && StatusIcon && (
-        <div className="motion-enter rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-3 text-xs">
+        <div className="motion-enter rounded-container border border-[#DEE0ED] bg-[#FFFFFF] p-3 space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-[#333333]" dir="ltr">
-              <Globe2 className="w-4 h-4 text-[#0F9D58]" />
+            <span className="flex items-center gap-1.5 text-[#252943]" dir="ltr">
+              <Globe2 className="w-4 h-4 text-[#252943]" />
               {domain.domain}
             </span>
             <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-badge border text-[11px]', status.tone)}>
@@ -107,31 +107,31 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
               {status.label}
             </span>
           </div>
-          {domain.message && <p className="text-[#555555] leading-relaxed">{domain.message}</p>}
+          {domain.message && <p className="text-[#252943] leading-relaxed">{domain.message}</p>}
           {domain.status === 'active' ? (
-            <p className="text-[#555555]">
+            <p className="text-[#252943]">
               متجرك يفتح الآن على https://{domain.domain}. تُجدَّد شهادة الأمان تلقائيًا{domain.certExpiresAt ? `، وتنتهي الحالية في ${when(domain.certExpiresAt)}` : ''}. كل روابط
               المتجر القديمة تنتقل تلقائيًا إلى نفس الصفحة على النطاق الجديد بتحويل دائم (301)، فيحتفظ المتجر بترتيبه في جوجل.
             </p>
           ) : (
             <>
-              <span className="block text-[#333333] pb-1.5 border-b border-[#0F9D58]/30">أضف هذا السجل في لوحة النطاق لدى شركة النطاق</span>
+              <span className="block text-[#252943] pb-1.5 border-b border-[#DEE0ED]">أضف هذا السجل في لوحة النطاق لدى شركة النطاق</span>
               <div className="space-y-2">
                 {domain.dns.map((r) => (
                   <div key={`${r.type}-${r.name}-${r.value}`} className="grid grid-cols-3 gap-2 text-center" dir="ltr">
                     <div>
-                      <span className="block text-[11px] text-[#555555]">Type</span>
-                      <span className="block font-mono text-[#333333]">{r.type}</span>
+                      <span className="block text-[11px] text-[#252943]">Type</span>
+                      <span className="block font-mono text-[#252943]">{r.type}</span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-[#555555]">Name</span>
-                      <span className="block font-mono text-[#333333]">{r.name}</span>
+                      <span className="block text-[11px] text-[#252943]">Name</span>
+                      <span className="block font-mono text-[#252943]">{r.name}</span>
                     </div>
                     <CopyField value={r.value} label="Value" />
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-[#737373]">
+              <p className="text-[11px] text-[#252943]">
                 يُفحص السجل تلقائيًا كل دقائق، وبعد ظهوره تُصدر شهادة الأمان وحدها. آخر فحص: {when(domain.checkedAt) || 'لم يتم بعد'}. يبقى رابط المتجر الأساسي يعمل حتى يعمل النطاق،
                 ثم تنتقل روابطه القديمة إلى النطاق بتحويل دائم يحفظ ترتيب المتجر في جوجل.
               </p>
@@ -140,7 +140,7 @@ export function CustomDomainPanel({ domain, setDomain }: { domain: StoreDomain |
           <button
             type="button"
             onClick={() => setConfirmRemove(true)}
-            className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-rose-300 bg-white text-rose-700 cursor-pointer"
+            className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-[#252943] bg-white text-[#252943] cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             فصل النطاق

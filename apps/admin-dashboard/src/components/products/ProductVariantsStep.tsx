@@ -22,12 +22,12 @@ export function ProductVariantsStep({ form, errors }: { form: ProductForm; error
         onChange={setHasVariants}
         label="هذا المنتج له متغيرات"
         description="مثل الألوان والمقاسات (أسود / L، أبيض / M)."
-        className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+        className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
       />
 
       {!hasVariants ? (
         <div className="motion-enter space-y-1.5">
-          <div className="hidden sm:grid grid-cols-4 gap-2 text-[11px] font-bold text-[#555555] px-1">
+          <div className="hidden sm:grid grid-cols-4 gap-2 text-[11px] font-bold text-[#252943] px-1">
             <span>سعر البيع</span>
             <span>قبل الخصم (اختياري)</span>
             <span>سعر الشراء (اختياري)</span>
@@ -63,10 +63,10 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
   const one = m.subs.length === 1 && !m.subs[0].name.trim();
   const cols = one ? 'lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_2.25rem]' : 'lg:grid-cols-[1.5fr_1.5fr_1fr_1fr_1fr_1fr_2.25rem]';
   return (
-    <div className="rounded-container border border-[#C8C8C8] overflow-hidden">
-      <div className="flex flex-wrap items-end gap-2 p-3 bg-[#EAF7F0] border-b border-[#C8C8C8]">
+    <div className="rounded-container border border-[#DEE0ED] overflow-hidden">
+      <div className="flex flex-wrap items-end gap-2 p-3 bg-[#F1F2F8] border-b border-[#DEE0ED]">
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-bold text-[#555555]">الصورة</span>
+          <span className="text-[11px] font-bold text-[#252943]">الصورة</span>
           <ImagePicker
             src={m.image}
             onPick={(u) => updateMain(m.key, { image: u })}
@@ -88,14 +88,14 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
           />
         </Field>
         <RemoveRowButton label={`حذف المتغير ${i + 1}`} onClick={() => setMains((prev) => prev.filter((x) => x.key !== m.key))} disabled={mains.length === 1} />
-        <p className="basis-full text-[11px] text-[#555555]">
+        <p className="basis-full text-[11px] text-[#252943]">
           {one ? 'سعر البيع والمخزون لهذا المتغير.' : 'سعر البيع والمخزون في المتغيرات الفرعية. إجمالي المخزون:'}{' '}
-          {!one && <span className="font-bold text-[#333333]">{mainStock(m)}</span>}
+          {!one && <span className="font-bold text-[#252943]">{mainStock(m)}</span>}
         </p>
       </div>
 
       <div className="p-3 space-y-2">
-        <div className={cn('hidden lg:grid gap-2 text-[11px] font-bold text-[#555555] px-1', cols)}>
+        <div className={cn('hidden lg:grid gap-2 text-[11px] font-bold text-[#252943] px-1', cols)}>
           {!one && <span>المتغير الفرعي</span>}
           <span>الكود (SKU)</span>
           <span>سعر البيع</span>
@@ -133,7 +133,7 @@ function MainVariantCard({ form, main: m, index: i }: { form: ProductForm; main:
         ))}
         <button type="button" onClick={() => updateMain(m.key, { subs: [...m.subs, newSub()] })} className={addRowBtnCls}>
           <Plus className="w-3.5 h-3.5" />
-          أضف متغيرًا فرعيًا تحت <span className="text-[#333333] bg-white px-1.5 py-0.5 rounded-badge border border-[#C8C8C8]">{m.name.trim() || `المتغير ${i + 1}`}</span>
+          أضف متغيرًا فرعيًا تحت <span className="text-[#252943] bg-white px-1.5 py-0.5 rounded-badge border border-[#DEE0ED]">{m.name.trim() || `المتغير ${i + 1}`}</span>
         </button>
       </div>
     </div>

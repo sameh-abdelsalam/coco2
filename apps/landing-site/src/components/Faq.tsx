@@ -11,7 +11,7 @@ function FaqItem({ faq }: { faq: FaqEntry }) {
       <button onClick={() => setOpen(!open)} className="w-full px-6 py-5 text-start flex items-center justify-between gap-4 focus:outline-none cursor-pointer" aria-expanded={open}>
         <span className="text-lg text-[#333333]">{withBrand(faq.question)}</span>
         <span
-          className={`shrink-0 w-8 h-8 flex items-center justify-center transition-transform duration-300 ${open ? 'rotate-180 bg-brand text-white' : 'bg-brand-soft text-brand'}`}
+          className={`shrink-0 w-8 h-8 flex items-center justify-center transition-transform duration-300 ${open ? 'rotate-180 bg-brand text-black' : 'bg-brand-soft text-brand-dark'}`}
         >
           <ChevronDown className="w-5 h-5" />
         </span>

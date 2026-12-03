@@ -14,6 +14,8 @@
 // three together (koko Pay has the same rule in lib/text/tatweel.dart).
 
 const TATWEEL = 'ـ';
+// How many tatweel marks each word gets: one, a small touch (owner, 2026-12-04).
+const STRETCH = 1;
 // Letters that connect to the letter after them.
 const JOINS_NEXT = new Set([...'بتثجحخسشصضطظعغفقكلمنهيئ']);
 const ARABIC_RUN = /[ء-يـً-ٟ]+/g;
@@ -29,7 +31,7 @@ export function stretchWord(word: string): string {
   for (let i = letters.length - 2; i >= 0; i--) {
     if (!JOINS_NEXT.has(letters[i])) continue;
     if (letters[i] === 'ل' && LAM_ALEF.has(letters[i + 1])) continue;
-    return letters.slice(0, i + 1).join('') + TATWEEL + letters.slice(i + 1).join('');
+    return letters.slice(0, i + 1).join('') + TATWEEL.repeat(STRETCH) + letters.slice(i + 1).join('');
   }
   return word;
 }

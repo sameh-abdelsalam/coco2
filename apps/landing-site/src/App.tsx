@@ -40,7 +40,7 @@ function useScrollOnRoute() {
 export default function App() {
   useScrollOnRoute();
   return (
-    <div className="min-h-screen bg-white text-[#333333] selection:bg-brand selection:text-white" dir="rtl">
+    <div className="min-h-screen bg-white text-[#333333] selection:bg-brand selection:text-black" dir="rtl">
       <Navbar />
       <main className="pt-24 lg:pt-32">
         <Routes>

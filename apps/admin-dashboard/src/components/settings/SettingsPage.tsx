@@ -22,7 +22,7 @@ const TRACKING_NAMES = { meta: 'ميتا', tiktok: 'تيك توك', google: 'ج�
 const TrackingPlatformIcons = () => (
   <span className="flex items-center gap-1.5 mt-1" aria-label="منصات الإعلانات المدعومة">
     <SiMeta className="w-3.5 h-3.5 text-[#0866FF]" aria-hidden="true" />
-    <SiTiktok className="w-3.5 h-3.5 text-[#333333]" aria-hidden="true" />
+    <SiTiktok className="w-3.5 h-3.5 text-[#252943]" aria-hidden="true" />
     <SiGoogle className="w-3.5 h-3.5 text-[#4285F4]" aria-hidden="true" />
     <SiSnapchat className="w-3.5 h-3.5 text-[#D9A900]" aria-hidden="true" />
   </span>
@@ -113,14 +113,14 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   if (!isOwner)
     return (
       <SettingsCard title="الإعدادات">
-        <p className="text-xs text-[#555555]">الإعدادات متاحة لمالك المتجر فقط.</p>
+        <p className="text-xs text-[#252943]">الإعدادات متاحة لمالك المتجر فقط.</p>
       </SettingsCard>
     );
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
       {/* Inner side navigation */}
-      <nav aria-label="أقسام الإعدادات" className="lg:sticky lg:top-20 bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
+      <nav aria-label="أقسام الإعدادات" className="lg:sticky lg:top-20 bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
         {SETTINGS_TABS.map((t) => {
           const Icon = t.icon;
           const sel = t.id === active.id;
@@ -132,13 +132,13 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
               aria-current={sel ? 'page' : undefined}
               className={cn(
                 'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
-                sel ? 'bg-[#EAF7F0] text-[#0B5E3B] lg:shadow-[inset_-3px_0_0_#0F9D58]' : 'text-[#333333] hover:bg-[#EAF7F0]',
+                sel ? 'bg-[#F1F2F8] text-[#252943] lg:shadow-[inset_-3px_0_0_#C9E825]' : 'text-[#252943] hover:bg-[#F1F2F8]',
               )}
             >
-              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#0F9D58]' : 'text-[#555555]')} />
+              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#252943]' : 'text-[#252943]')} />
               <span className="min-w-0">
                 <span className="block text-sm font-bold whitespace-nowrap">{t.label}</span>
-                <span className="hidden lg:block text-[11px] text-[#737373] mt-0.5">{t.hint}</span>
+                <span className="hidden lg:block text-[11px] text-[#252943] mt-0.5">{t.hint}</span>
               </span>
             </button>
           );

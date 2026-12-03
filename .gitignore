@@ -38,3 +38,6 @@ __pycache__/
 # End-to-end run output
 e2e/report/
 e2e/test-results/
+
+# Official Thmanyah font files: never in git (public repo; the licence forbids redistribution).
+apps/*/src/assets/fonts/thmanyah/

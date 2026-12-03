@@ -33,21 +33,21 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.orderNumber}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#333333] whitespace-nowrap">
+        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#252943] whitespace-nowrap">
           <OrderLink orderNumber={c.orderNumber} />
           {c.remittanceNumber && <RecordNo number={c.remittanceNumber} />}
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">{c.customerName}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#252943]">{c.customerName}</td>
         <td className="py-3 px-1.5 align-middle">
-          <span className="block font-bold text-[#333333]">{c.holder}</span>
-          <span className="block text-[10px] text-[#555555] mt-0.5">{c.holderType === 'company' ? 'شركة شحن' : 'مندوب المتجر'}</span>
+          <span className="block font-bold text-[#252943]">{c.holder}</span>
+          <span className="block text-[10px] text-[#252943] mt-0.5">{c.holderType === 'company' ? 'شركة شحن' : 'مندوب المتجر'}</span>
         </td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <AccordionCell open={isOpen('amount')} onClick={() => onToggle('amount')} title="تفاصيل المبلغ">
-            <span className="font-bold text-[#333333]">{money(netAmount(c))}</span>
+            <span className="font-bold text-[#252943]">{money(netAmount(c))}</span>
           </AccordionCell>
         </td>
-        <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{dateLabel(c.collectedAt) || '-'}</td>
+        <td className="py-3 px-1.5 align-middle text-[#252943] whitespace-nowrap">{dateLabel(c.collectedAt) || '-'}</td>
         <td className="py-3 px-1 align-middle">
           <AccordionCell open={isOpen('status')} onClick={() => onToggle('status')} title="الإجراءات">
             <span className={cn('font-bold leading-tight', st.color)}>{st.label}</span>
@@ -60,12 +60,12 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
               onClick={onEditOrder}
               title="فتح الطلب"
               aria-label={`فتح الطلب ${c.orderNumber}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
           ) : (
-            <span className="text-[#737373]">-</span>
+            <span className="text-[#252943]">-</span>
           )}
         </td>
       </tr>
@@ -85,7 +85,7 @@ export const CollectionRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, 
           )}
           {openPanel === 'status' && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
-              <span className="shrink-0 font-bold text-[#555555]">
+              <span className="shrink-0 font-bold text-[#252943]">
                 {c.status === 'out_for_delivery'
                   ? 'يتحول إلى «محصَّل» تلقائيًا عند تسجيل توصيل الطلب.'
                   : c.status === 'held'

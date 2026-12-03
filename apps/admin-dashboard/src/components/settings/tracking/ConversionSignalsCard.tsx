@@ -12,26 +12,26 @@ export function ConversionSignalsCard({ t, set }: TrackingCardProps) {
           onChange={(on) => set({ confirmedOrders: on })}
           label="إرسال طلب مؤكد"
           description="بعد تأكيد العميل عبر واتساب أو المكالمة، ستصل إشارة مستقلة للمنصة كي تتعلم من الطلبات الجادة."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
         />
         <Switch
           checked={t.onlinePaidOrders}
           onChange={(on) => set({ onlinePaidOrders: on })}
           label="إرسال طلب مدفوع أونلاين"
           description="إشارة منفصلة للطلبات المدفوعة قبل الشحن، حتى لا تختلط بطلبات الدفع عند الاستلام."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
         />
         <Switch
           checked={!!t.deliveredOrders}
           onChange={(on) => set({ deliveredOrders: on })}
           label="إرسال طلب مُسلَّم"
           description="عندما يستلم العميل الطلب فعلًا تصل إشارة مستقلة، وهي أدق إشارة للدفع عند الاستلام."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
         />
       </div>
       <div className="space-y-2 pt-1">
-        <h3 className="text-xs font-bold text-[#333333]">أحداث المتجر المرسلة</h3>
-        <p className="text-[11px] text-[#737373]">كل حدث يُرسل إلى كل المنصات المربوطة من المتصفح ومن الخادم. أوقف ما لا تحتاجه.</p>
+        <h3 className="text-xs font-bold text-[#252943]">أحداث المتجر المرسلة</h3>
+        <p className="text-[11px] text-[#252943]">كل حدث يُرسل إلى كل المنصات المربوطة من المتصفح ومن الخادم. أوقف ما لا تحتاجه.</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {EVENT_SWITCHES.map(([key, label, hint]) => {
             const events = t.events ?? DEFAULT_EVENTS;
@@ -42,7 +42,7 @@ export function ConversionSignalsCard({ t, set }: TrackingCardProps) {
                 onChange={(on) => set({ events: { ...events, [key]: on } })}
                 label={label}
                 description={hint}
-                className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+                className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
               />
             );
           })}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BrandLogo } from '@/components/common/brand-logo';
 import { Field, inputCls, reshowFieldErrors, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
@@ -46,14 +47,12 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
 
   return (
     <div className="min-h-svh bg-[#FFFFFF] flex items-center justify-center px-4">
-      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-4">
+      <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#DEE0ED] rounded-surface shadow-xs p-6 space-y-4">
         <div className="text-center space-y-1">
-          <h1 className="text-xl font-extrabold">
-            <span dir="ltr">
-              <span className="text-[#0F9D58]">CoCo</span> <span className="text-[#333333]">Orders</span>
-            </span>
+          <h1 className="flex justify-center">
+            <BrandLogo size={72} />
           </h1>
-          <p className="text-xs text-[#555555]">سجّل الدخول لإدارة متجرك</p>
+          <p className="text-xs text-[#252943]">سجّل الدخول لإدارة متجرك</p>
         </div>
         <Field label="البريد الإلكتروني" error={errors.email}>
           <input type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
@@ -61,19 +60,19 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
         <Field label="كلمة المرور" error={errors.password}>
           <input type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
         </Field>
-        <button type="button" onClick={() => setResetting(true)} className="motion-micro block text-xs text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer">
+        <button type="button" onClick={() => setResetting(true)} className="motion-micro block text-xs text-[#252943] hover:text-[#252943] cursor-pointer">
           نسيت كلمة المرور؟
         </button>
         <button
           type="submit"
           disabled={busy}
-          className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer"
+          className="motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#3A4EFB] text-white hover:bg-[#33A4FA] disabled:opacity-70 text-sm font-bold rounded-control cursor-pointer"
         >
           {busy ? <DotsSpinner /> : 'تسجيل الدخول'}
         </button>
-        <p className="text-center text-xs text-[#555555]">
+        <p className="text-center text-xs text-[#252943]">
           ليس لديك حساب؟{' '}
-          <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer">
+          <button type="button" onClick={onSignUp} className="motion-micro text-xs font-bold text-[#252943] hover:text-[#252943] cursor-pointer">
             أنشئ متجرك
           </button>
         </p>

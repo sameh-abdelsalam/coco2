@@ -25,11 +25,11 @@ export interface Discount {
 export type DiscountState = 'active' | 'scheduled' | 'expired' | 'used_up' | 'stopped';
 
 export const DISCOUNT_STATES: { id: DiscountState; label: string; color: string }[] = [
-  { id: 'active', label: 'نشط', color: 'text-[#15803D]' },
-  { id: 'scheduled', label: 'مجدول', color: 'text-sky-600' },
-  { id: 'expired', label: 'منتهي', color: 'text-[#737373]' },
-  { id: 'used_up', label: 'استُنفد', color: 'text-amber-600' },
-  { id: 'stopped', label: 'موقوف', color: 'text-rose-600' },
+  { id: 'active', label: 'نشط', color: 'text-[#252943]' },
+  { id: 'scheduled', label: 'مجدول', color: 'text-[#252943]' },
+  { id: 'expired', label: 'منتهي', color: 'text-[#252943]' },
+  { id: 'used_up', label: 'استُنفد', color: 'text-[#252943]' },
+  { id: 'stopped', label: 'موقوف', color: 'text-[#252943]' },
 ];
 
 /** Today in Cairo, the same day the server checks a code against (`discounts.Today`). */

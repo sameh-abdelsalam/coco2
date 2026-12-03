@@ -8,7 +8,7 @@ export function Text({ text }: { text: string }) {
   return (
     <>
       {withBrand(before)}
-      <a href={`mailto:${POLICY_EMAIL}`} className="text-brand-dark underline" dir="ltr">
+      <a href={`mailto:${POLICY_EMAIL}`} className="text-black underline" dir="ltr">
         {POLICY_EMAIL}
       </a>
       {withBrand(after)}
@@ -70,7 +70,7 @@ export function PolicyPageView({ ar, en, extraEn }: { ar: Policy; en: Policy; ex
       <div className="bg-white border border-[#C8C8C8] shadow-sm p-8 md:p-12 text-right">
         <PolicyBlock policy={ar} />
       </div>
-      <div lang="en" dir="ltr" className="bg-[#F4FBF7] border border-[#C8C8C8] p-8 md:p-12 text-left">
+      <div lang="en" dir="ltr" className="bg-brand-soft border border-[#C8C8C8] p-8 md:p-12 text-left">
         <PolicyBlock policy={en} extra={extraEn} />
       </div>
     </div>

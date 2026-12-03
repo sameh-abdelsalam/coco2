@@ -52,7 +52,7 @@ export const MessageLogCard: React.FC = () => {
       />
       <div className={TABLE_CARD}>
         <table className="table-auto w-full even-cols text-xs text-center">
-          <thead className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333]">
+          <thead className="bg-[#F1F2F8] border-b border-[#DEE0ED] text-[#252943]">
             <tr>
               <th className="px-2 py-2.5">وقت الطلب</th>
               <th className="px-2 py-2.5">العميل</th>
@@ -62,7 +62,7 @@ export const MessageLogCard: React.FC = () => {
               <th className="px-2 py-2.5">وقت الإرسال</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8]">
+          <tbody className="divide-y divide-[#DEE0ED]">
             {rows.length === 0 && (
               <EmptyTableRow colSpan={COLS} loading={!res} filtered={tab !== 'all'} empty="لا توجد رسائل مرسلة بعد." noMatch="لا توجد رسائل مطابقة لهذا التبويب." />
             )}
@@ -71,11 +71,11 @@ export const MessageLogCard: React.FC = () => {
               const st = WA_STATUS[m.status];
               return (
                 <React.Fragment key={m.id}>
-                  <tr className={open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : undefined}>
+                  <tr className={open ? 'bg-[#F1F2F8] [&>td:first-child]:shadow-[inset_-3px_0_0_#C9E825]' : undefined}>
                     <td className="px-2 py-2.5">{formatWaTime(m.createdAt)}</td>
                     <td className="px-2 py-2.5">
-                      <div>{m.customer || <span className="text-[#737373]">عميل</span>}</div>
-                      <div className="text-[#555555]" dir="ltr">
+                      <div>{m.customer || <span className="text-[#252943]">عميل</span>}</div>
+                      <div className="text-[#252943]" dir="ltr">
                         {localPhone(m.phone)}
                       </div>
                     </td>

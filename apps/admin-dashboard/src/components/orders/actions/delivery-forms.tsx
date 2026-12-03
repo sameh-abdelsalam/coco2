@@ -55,7 +55,7 @@ export function ConfirmForm({ order, errors, runRef }: ActionFormProps) {
         ]}
       />
       {c && c.state !== 'manual' && (
-        <p className="rounded-container bg-[#EAF7F0] p-3 text-[#333333]">
+        <p className="rounded-container bg-[#F1F2F8] p-3 text-[#252943]">
           حالة التأكيد: <span className="font-bold">{CONFIRMATION_LABELS[c.state]}</span>
           {c.customerNote && <span className="block mt-1">ما كتبه العميل: {c.customerNote}</span>}
         </p>
@@ -69,9 +69,9 @@ export function ConfirmForm({ order, errors, runRef }: ActionFormProps) {
         value={how}
         onChange={(v) => setHow(v as 'phone' | 'manual')}
       />
-      <p className="text-[#555555]">تأكد أن العنوان صحيح. عند التأكيد تُحجز القطع من المخزون.</p>
+      <p className="text-[#252943]">تأكد أن العنوان صحيح. عند التأكيد تُحجز القطع من المخزون.</p>
       {short.length > 0 && (
-        <div className="rounded-container bg-amber-50 text-amber-800 p-3 space-y-2">
+        <div className="rounded-container bg-[#F1F2F8] text-[#252943] p-3 space-y-2">
           <p className="font-bold">المخزون لا يكفي:</p>
           {short.map((s) => (
             <p key={s}>{s}</p>
@@ -88,7 +88,7 @@ export function ProcessForm({ order, errors, runRef }: ActionFormProps) {
   runRef.current = (actor) => engine.startProcessing(order.id, actor);
   return (
     <div className="space-y-2 text-xs">
-      <p className="text-[#555555]">يبدأ تجهيز الطلب وتغليفه. {order.stockHeld ? 'القطع محجوزة بالفعل.' : 'ستُحجز القطع من المخزون الآن.'}</p>
+      <p className="text-[#252943]">يبدأ تجهيز الطلب وتغليفه. {order.stockHeld ? 'القطع محجوزة بالفعل.' : 'ستُحجز القطع من المخزون الآن.'}</p>
       <FieldError message={errors.form} />
     </div>
   );
@@ -111,7 +111,7 @@ export function ShipForm({ order, errors, runRef }: ActionFormProps) {
       <StatusChanger title="مناديب المتجر" options={options.filter((o) => o.group === 'courier')} value={carrier} onChange={setCarrier} />
       <FieldError message={errors.carrier} />
       {picked && quote.fromApp && (
-        <p className="text-[#555555]">
+        <p className="text-[#252943]">
           سعر {quote.appName} لمحافظة العميل: {formatMoney(quote.price)}.
         </p>
       )}
@@ -119,7 +119,7 @@ export function ShipForm({ order, errors, runRef }: ActionFormProps) {
       <Field label="رقم البوليصة أو التتبع (اختياري)">
         <input value={tracking} onChange={(e) => setTracking(e.target.value)} dir="ltr" className={inputCls} />
       </Field>
-      <div className="rounded-container bg-[#EAF7F0] text-[#0B5E3B] p-3 font-bold text-center">
+      <div className="rounded-container bg-[#F1F2F8] text-[#252943] p-3 font-bold text-center">
         {due > 0 ? `يحصّل المندوب من العميل ${formatMoney(due)}` : 'الطلب مدفوع، ولا يحصّل المندوب أي مبلغ'}
       </div>
       <FieldError message={errors.form} />
@@ -143,7 +143,7 @@ export function DeliverForm({ order, errors, runRef }: ActionFormProps) {
   if (due === 0)
     return (
       <div className="space-y-2 text-xs">
-        <p className="text-[#555555]">الطلب مدفوع بالكامل، ولا يوجد مبلغ للتحصيل.</p>
+        <p className="text-[#252943]">الطلب مدفوع بالكامل، ولا يوجد مبلغ للتحصيل.</p>
         <FieldError message={errors.form} />
       </div>
     );
@@ -166,7 +166,7 @@ export function DeliverForm({ order, errors, runRef }: ActionFormProps) {
           <ReasonField label="السبب" options={['خصم اتفقت عليه مع العميل', 'قطعة ناقصة', 'العميل أخذ جزءًا من الطلب']} value={reason} onChange={setReason} error={errors.reason} />
         </>
       )}
-      <p className="text-[#555555]">المبلغ يظهر في صفحة التحصيلات حتى تورّده شركة الشحن أو المندوب.</p>
+      <p className="text-[#252943]">المبلغ يظهر في صفحة التحصيلات حتى تورّده شركة الشحن أو المندوب.</p>
       <FieldError message={errors.form} />
     </div>
   );
@@ -179,8 +179,8 @@ export function CancelForm({ order, errors, runRef }: ActionFormProps) {
   return (
     <div className="space-y-3 text-xs">
       <ReasonField label="لماذا أُلغي الطلب؟" options={CANCEL_REASONS} value={reason} onChange={setReason} error={errors.reason} />
-      {order.stockHeld && <p className="text-[#555555]">ستعود القطع إلى المخزون.</p>}
-      {paid > 0 && <p className="rounded-container bg-amber-50 text-amber-800 p-3 font-bold">دفع العميل {formatMoney(paid)}. بعد الإلغاء يظهر زر «رد المبلغ للعميل».</p>}
+      {order.stockHeld && <p className="text-[#252943]">ستعود القطع إلى المخزون.</p>}
+      {paid > 0 && <p className="rounded-container bg-[#F1F2F8] text-[#252943] p-3 font-bold">دفع العميل {formatMoney(paid)}. بعد الإلغاء يظهر زر «رد المبلغ للعميل».</p>}
       <FieldError message={errors.form} />
     </div>
   );
@@ -229,7 +229,7 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="قيمة القطع بسعر الشراء">
-          <div className={cn(inputCls, 'bg-[#EAF7F0]')}>{formatMoney(goods)}</div>
+          <div className={cn(inputCls, 'bg-[#F1F2F8]')}>{formatMoney(goods)}</div>
         </Field>
         <Field label="مصاريف الشحن المدفوعة">
           <input value={shipping} onChange={(e) => setShipping(decimalDigits(e.target.value))} inputMode="decimal" className={inputCls} />
@@ -264,7 +264,7 @@ export function LostForm({ order, errors, runRef }: ActionFormProps) {
       <Field label="ملاحظة (اختياري)">
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="مثل: رقم الشكوى لدى الشركة" className={inputCls} />
       </Field>
-      <p className="text-[#555555]">
+      <p className="text-[#252943]">
         تظهر القطع في صفحة البضاعة التالفة{bearer === 'store' ? ' مشطوبة كخسارة' : ' بانتظار التعويض، ويظهر زر لتسجيل التعويض عندما يصل'}.
         {paid > 0 && resolution === 'refund' && ' بعد الحفظ يظهر زر «رد المبلغ للعميل».'}
       </p>
@@ -278,7 +278,7 @@ export function ReopenForm({ order, errors, runRef }: ActionFormProps) {
   runRef.current = (actor) => (actor.reason || reason.trim() ? engine.reopenOrder(order.id, { ...actor, reason: actor.reason || reason.trim() }) : { reason: 'اكتب السبب.' });
   return (
     <div className="space-y-3 text-xs">
-      <p className="text-[#555555]">يعود الطلب إلى «جديد» ويبدأ تأكيده من جديد، فتُرسل رسالة التأكيد عبر واتساب إذا كان الإرسال التلقائي مفعّلًا. تُسجَّل الإعادة في سجل الطلب.</p>
+      <p className="text-[#252943]">يعود الطلب إلى «جديد» ويبدأ تأكيده من جديد، فتُرسل رسالة التأكيد عبر واتساب إذا كان الإرسال التلقائي مفعّلًا. تُسجَّل الإعادة في سجل الطلب.</p>
       <Field label="السبب" error={errors.reason}>
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: العميل اتصل وطلب الطلب مرة أخرى" className={inputCls} />
       </Field>
@@ -291,7 +291,7 @@ export function SendConfirmationForm({ order, errors, runRef }: ActionFormProps)
   runRef.current = (actor) => engine.sendConfirmation(order.id, actor);
   return (
     <div className="space-y-2 text-xs">
-      <p className="text-[#555555]">تُرسل للعميل رسالة واتساب فيها تفاصيل الطلب، ثم تصويت باختيار واحد: تأكيد، أو تعديل، أو إلغاء. ويتأكد الطلب تلقائيًا عندما يختار العميل تأكيد.</p>
+      <p className="text-[#252943]">تُرسل للعميل رسالة واتساب فيها تفاصيل الطلب، ثم تصويت باختيار واحد: تأكيد، أو تعديل، أو إلغاء. ويتأكد الطلب تلقائيًا عندما يختار العميل تأكيد.</p>
       <FieldError message={errors.form} />
     </div>
   );

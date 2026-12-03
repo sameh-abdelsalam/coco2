@@ -67,23 +67,23 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
 
   return (
     <ModalOverlay onClose={closing ? undefined : close}>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[110] backdrop-blur-sm" role="presentation">
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#33A4FA]/40 flex items-center justify-center p-4 z-[110] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-sm w-full overflow-hidden"
+          className="motion-dialog bg-white rounded-surface border border-[#DEE0ED] shadow-2xl max-w-sm w-full overflow-hidden"
         >
-          <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#0F9D58]" />
-            <h3 id={titleId} className="text-sm font-bold text-[#333333]">
+          <header className="p-4 border-b border-[#DEE0ED] bg-[#F1F2F8] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#252943]" />
+            <h3 id={titleId} className="text-sm font-bold text-[#252943]">
               {copy.title}
             </h3>
           </header>
           <div className="p-4 space-y-3">
-            <p className="text-xs text-[#555555] leading-relaxed">
+            <p className="text-xs text-[#252943] leading-relaxed">
               «{presence.value.title}»: {copy.hint}
             </p>
             <Field label={copy.label} error={errors.pin}>
@@ -102,12 +102,12 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: العميل اتصل وطلب إعادة الطلب" className={inputCls} />
             </Field>
           </div>
-          <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+          <footer className="px-4 py-3 border-t border-[#DEE0ED] bg-[#F1F2F8] flex justify-between gap-2">
             <button
               type="button"
               onClick={close}
               disabled={closing}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#33A4FA] text-[#252943] cursor-pointer"
             >
               إلغاء
             </button>
@@ -115,7 +115,7 @@ function ApprovalDialog({ pending, onClose }: { pending: Pending | null; onClose
               type="button"
               onClick={submit}
               disabled={closing}
-              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+              className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer"
             >
               موافقة
             </button>

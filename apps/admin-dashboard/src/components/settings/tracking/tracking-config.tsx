@@ -34,7 +34,7 @@ export const PLATFORMS: PlatformDef[] = [
     icon: <SiMeta className="w-5 h-5 text-[#0866FF]" />,
     source: 'meta',
   },
-  { key: 'tiktok', name: 'تيك توك', hint: 'البكسل وواجهة الأحداث (Events API).', icon: <SiTiktok className="w-5 h-5 text-[#333333]" />, source: 'tiktok' },
+  { key: 'tiktok', name: 'تيك توك', hint: 'البكسل وواجهة الأحداث (Events API).', icon: <SiTiktok className="w-5 h-5 text-[#252943]" />, source: 'tiktok' },
   { key: 'google', name: 'جوجل', hint: 'Analytics 4 وإعلانات جوجل وTag Manager.', icon: <SiGoogle className="w-5 h-5 text-[#4285F4]" />, source: 'google' },
   { key: 'snapchat', name: 'سناب شات', hint: 'البكسل وواجهة التحويلات (Conversions API).', icon: <SiSnapchat className="w-5 h-5 text-[#FFCC00]" />, source: 'snapchat' },
 ];

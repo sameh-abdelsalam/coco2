@@ -4,19 +4,19 @@ import type { PageMeta } from '@/lib/page-metadata';
 /** Placeholder card for a menu entry whose screen is not built yet. */
 export function NotBuiltPage({ meta, onNavigate }: { meta: PageMeta; onNavigate: (pageId: string) => void }) {
   return (
-    <div className="bg-white rounded-surface p-8 border border-slate-200 shadow-xs text-center space-y-4">
-      <div className="w-16 h-16 rounded-icon bg-[#EBF7EE] text-[#0F9D58] flex items-center justify-center mx-auto">
+    <div className="bg-white rounded-surface p-8 border border-[#DEE0ED] shadow-xs text-center space-y-4">
+      <div className="w-16 h-16 rounded-icon bg-[#F1F2F8] text-[#252943] flex items-center justify-center mx-auto">
         <Layers className="w-8 h-8" />
       </div>
-      <h2 className="text-xl font-bold text-slate-900">{meta.title}</h2>
-      <p className="text-sm text-slate-600 max-w-md mx-auto">{meta.description}</p>
+      <h2 className="text-xl font-bold text-[#252943]">{meta.title}</h2>
+      <p className="text-sm text-[#252943] max-w-md mx-auto">{meta.description}</p>
       <div className="pt-4 flex justify-center gap-3">
-        <button onClick={() => onNavigate('orders')} className="bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold px-5 py-2.5 rounded-control transition cursor-pointer">
+        <button onClick={() => onNavigate('orders')} className="bg-[#3A4EFB] hover:bg-[#33A4FA] text-white text-xs font-bold px-5 py-2.5 rounded-control transition cursor-pointer">
           الانتقال إلى إدارة الطلبات
         </button>
         <button
           onClick={() => onNavigate('home')}
-          className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-5 py-2.5 rounded-control transition cursor-pointer"
+          className="bg-[#F1F2F8] hover:bg-[#F1F2F8] text-[#252943] text-xs font-bold px-5 py-2.5 rounded-control transition cursor-pointer"
         >
           العودة للرئيسية
         </button>

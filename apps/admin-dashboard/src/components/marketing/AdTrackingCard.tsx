@@ -12,20 +12,20 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', mon
 function Result({ status, error }: { status: string; error?: string }) {
   if (status === 'sent')
     return (
-      <span className="inline-flex items-center gap-1 text-[#15803D]">
+      <span className="inline-flex items-center gap-1 text-[#252943]">
         <CheckCircle2 className="w-3.5 h-3.5" />
         وصل
       </span>
     );
   if (status === 'pending')
     return (
-      <span className="inline-flex items-center gap-1 text-[#555555]">
+      <span className="inline-flex items-center gap-1 text-[#252943]">
         <Clock className="w-3.5 h-3.5" />
         بانتظار الإرسال
       </span>
     );
   return (
-    <span className="inline-flex items-center gap-1 text-rose-700" title={error}>
+    <span className="inline-flex items-center gap-1 text-[#252943]" title={error}>
       <XCircle className="w-3.5 h-3.5" />
       فشل
     </span>
@@ -56,24 +56,24 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
   const count = (n: number) => (log.loaded ? n : '-');
   const t = settings[0]?.tracking;
   const on = (Object.keys(NAMES) as AdPlatform[]).filter((p) => t?.[p]?.enabled && t[p].id);
-  const stat = 'rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3';
+  const stat = 'rounded-container bg-[#FFFFFF] border border-[#DEE0ED] p-3';
 
   return (
-    <section className="motion-enter bg-white border border-[#C8C8C8] rounded-surface p-5 sm:p-6 shadow-xs space-y-4">
+    <section className="motion-enter bg-white border border-[#DEE0ED] rounded-surface p-5 sm:p-6 shadow-xs space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-icon bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center text-[#0F9D58]">
+          <span className="w-10 h-10 rounded-icon bg-[#252943] border border-[#DEE0ED] flex items-center justify-center text-[#C9E825]">
             <Share2 className="w-5 h-5" />
           </span>
           <div>
-            <h3 className="text-base text-[#333333]">تتبع الإعلانات</h3>
-            <p className="text-xs text-[#555555]">{on.length ? `مفعّل على: ${on.map((p) => NAMES[p]).join('، ')}` : 'لا توجد منصة إعلانات مفعّلة بعد.'}</p>
+            <h3 className="text-base text-[#252943]">تتبع الإعلانات</h3>
+            <p className="text-xs text-[#252943]">{on.length ? `مفعّل على: ${on.map((p) => NAMES[p]).join('، ')}` : 'لا توجد منصة إعلانات مفعّلة بعد.'}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => navigate('/settings/tracking')}
-          className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+          className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-white border border-[#33A4FA] text-[#252943] cursor-pointer"
         >
           إعدادات التتبع والسجل الكامل
           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -81,20 +81,20 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className={stat}>
-          <span className="block text-[11px] text-[#555555]">وصلت للمنصات (آخر يوم)</span>
-          <span className="block text-lg text-[#15803D]">{count(log.health.sent)}</span>
+          <span className="block text-[11px] text-[#252943]">وصلت للمنصات (آخر يوم)</span>
+          <span className="block text-lg text-[#252943]">{count(log.health.sent)}</span>
         </div>
         <div className={stat}>
-          <span className="block text-[11px] text-[#555555]">بانتظار الإرسال</span>
-          <span className="block text-lg text-[#333333]">{count(log.health.pending)}</span>
+          <span className="block text-[11px] text-[#252943]">بانتظار الإرسال</span>
+          <span className="block text-lg text-[#252943]">{count(log.health.pending)}</span>
         </div>
         <div className={stat}>
-          <span className="block text-[11px] text-[#555555]">فشل إرسالها</span>
-          <span className={log.health.failed ? 'block text-lg text-rose-700' : 'block text-lg text-[#333333]'}>{count(log.health.failed)}</span>
+          <span className="block text-[11px] text-[#252943]">فشل إرسالها</span>
+          <span className={log.health.failed ? 'block text-lg text-[#252943]' : 'block text-lg text-[#252943]'}>{count(log.health.failed)}</span>
         </div>
       </div>
       {log.events.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center">
+        <p className="text-xs text-[#252943] text-center">
           {!log.loaded
             ? tried
               ? 'تعذّر تحميل السجل.'

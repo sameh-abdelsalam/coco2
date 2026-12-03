@@ -85,7 +85,7 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
           <Step title="الصور" hint="صور المنتج كما تظهر في المتجر، الأولى هي الرئيسية.">
             <div className="flex flex-wrap gap-2">
               {images.map((src) => (
-                <img key={src} src={src} alt={p.name} loading="lazy" className="w-24 h-24 object-cover rounded-container border border-[#C8C8C8]" />
+                <img key={src} src={src} alt={p.name} loading="lazy" className="w-24 h-24 object-cover rounded-container border border-[#DEE0ED]" />
               ))}
             </div>
           </Step>

@@ -15,12 +15,12 @@ export const ORDER_CHANNEL_LABELS: Record<OrderChannel, string> = {
 export type AdSourceId = 'direct' | 'meta' | 'tiktok' | 'google' | 'snapchat' | 'whatsapp';
 
 export const AD_SOURCES: { id: AdSourceId; label: string; color: string }[] = [
-  { id: 'direct', label: 'بدون إعلان', color: 'bg-[#EAF7F0] text-[#0B5E3B] border-[#0F9D58]/30' },
-  { id: 'meta', label: 'Meta Ads', color: 'bg-blue-50 text-blue-700 border-blue-200' },
-  { id: 'tiktok', label: 'TikTok Ads', color: 'bg-stone-100 text-stone-900 border-stone-300' },
-  { id: 'google', label: 'Google Ads', color: 'bg-amber-50 text-amber-800 border-amber-200' },
-  { id: 'snapchat', label: 'Snapchat Ads', color: 'bg-yellow-50 text-yellow-800 border-yellow-200' },
-  { id: 'whatsapp', label: 'واتساب', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { id: 'direct', label: 'بدون إعلان', color: 'bg-[#F1F2F8] text-[#252943] border-[#DEE0ED]' },
+  { id: 'meta', label: 'Meta Ads', color: 'bg-[#F1F2F8] text-[#252943] border-[#DEE0ED]' },
+  { id: 'tiktok', label: 'TikTok Ads', color: 'bg-[#F1F2F8] text-[#252943] border-[#DEE0ED]' },
+  { id: 'google', label: 'Google Ads', color: 'bg-[#F1F2F8] text-[#252943] border-[#3A4EFB]' },
+  { id: 'snapchat', label: 'Snapchat Ads', color: 'bg-[#F1F2F8] text-[#252943] border-[#DEE0ED]' },
+  { id: 'whatsapp', label: 'واتساب', color: 'bg-[#F1F2F8] text-[#252943] border-[#3A4EFB]' },
 ];
 
 export const adSourceOf = (id: string) => AD_SOURCES.find((s) => s.id === id) ?? AD_SOURCES[0];

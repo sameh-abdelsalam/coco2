@@ -48,22 +48,22 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
   const current = filters.find((f) => f.id === open);
 
   return (
-    <div ref={ref} className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#C8C8C8] shadow-xs space-y-2.5">
-      <div className="flex items-center justify-between pb-2 border-b border-[#C8C8C8]">
+    <div ref={ref} className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#DEE0ED] shadow-xs space-y-2.5">
+      <div className="flex items-center justify-between pb-2 border-b border-[#DEE0ED]">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center">
+          <div className="w-7 h-7 rounded-icon bg-[#252943] text-[#C9E825] flex items-center justify-center">
             <Filter className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h3 className="text-xs sm:text-sm font-bold text-[#333333] leading-tight">{title}</h3>
-            <p className="text-[10px] sm:text-[11px] text-[#555555]">{hint}</p>
+            <h3 className="text-xs sm:text-sm font-bold text-[#252943] leading-tight">{title}</h3>
+            <p className="text-[10px] sm:text-[11px] text-[#252943]">{hint}</p>
           </div>
         </div>
         {hasActive && (
           <button
             type="button"
             onClick={onReset}
-            className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-control border border-rose-300 transition flex items-center gap-1 font-bold cursor-pointer"
+            className="text-xs text-[#252943] hover:text-[#252943] hover:bg-[#F1F2F8] px-2.5 py-1 rounded-control border border-[#252943] transition flex items-center gap-1 font-bold cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>إعادة ضبط</span>
@@ -83,28 +83,28 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
               className={cn(
                 'p-2 rounded-control border text-xs font-bold transition flex items-center justify-between gap-1.5 cursor-pointer text-right',
                 f.className,
-                isOpen ? 'bg-[#EAF7F0] border-[#0F9D58] text-[#0B5E3B] shadow-xs' : 'bg-white hover:bg-[#EAF7F0] border-[#C8C8C8] text-[#333333]',
+                isOpen ? 'bg-[#F1F2F8] border-[#C9E825] text-[#252943] shadow-xs' : 'bg-white hover:bg-[#F1F2F8] border-[#DEE0ED] text-[#252943]',
               )}
             >
               <div className="flex items-center gap-1.5 truncate">
-                <Icon className="w-3.5 h-3.5 text-[#0F9D58] shrink-0" />
+                <Icon className="w-3.5 h-3.5 text-[#252943] shrink-0" />
                 <span className="truncate">
-                  {f.label}: <span className="font-normal text-[11px] text-[#555555]">{f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? 'الكل'}</span>
+                  {f.label}: <span className="font-normal text-[11px] text-[#252943]">{f.valueLabel ?? f.options.find((o) => o.id === f.value)?.label ?? 'الكل'}</span>
                 </span>
               </div>
-              <ChevronDown className={cn('w-3.5 h-3.5 transition-transform shrink-0', isOpen && 'rotate-180 text-[#0F9D58]')} />
+              <ChevronDown className={cn('w-3.5 h-3.5 transition-transform shrink-0', isOpen && 'rotate-180 text-[#252943]')} />
             </button>
           );
         })}
       </div>
       <Collapse open={!!current} innerClassName="pt-2.5">
         {current && (
-          <div className="p-2.5 rounded-container bg-[#EAF7F0] border border-[#C8C8C8] flex flex-wrap items-center gap-1.5">
+          <div className="p-2.5 rounded-container bg-[#F1F2F8] border border-[#DEE0ED] flex flex-wrap items-center gap-1.5">
             {current.renderPanel ? (
               current.renderPanel()
             ) : (
               <>
-                <span className="text-[11px] font-bold text-[#555555] ml-1">{current.panelLabel ?? current.label}:</span>
+                <span className="text-[11px] font-bold text-[#252943] ml-1">{current.panelLabel ?? current.label}:</span>
                 {current.options.map((o) => (
                   <button
                     key={o.id}
@@ -112,7 +112,7 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
                     onClick={() => current.onChange(o.id)}
                     className={cn(
                       'px-3 py-1 text-xs font-bold rounded-control transition cursor-pointer',
-                      current.value === o.id ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',
+                      current.value === o.id ? 'bg-[#3A4EFB] text-white border border-[#3A4EFB] shadow-xs' : 'bg-white text-[#252943] hover:bg-white/80 border border-[#DEE0ED]',
                     )}
                   >
                     {o.label}

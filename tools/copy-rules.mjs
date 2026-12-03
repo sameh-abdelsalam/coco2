@@ -20,6 +20,8 @@ const RULES = [
   { name: 'emoji', re: /\p{Emoji_Presentation}/u },
   { name: 'the dropped domain kokoorders.online', re: /kokoorders\.online/i },
   { name: 'the platform name spelled other than CoCo Orders', re: /\b(Coco|COCO|coco) Orders\b|كوكو أوردرز/ },
+  // Text on the lime fill is black, never white (owner, 2026-12-04: white on lime can't be read).
+  { name: 'white text on the lime fill (use text-black)', re: /bg-\[#C9E825\](?!\/)[^'"`]*\btext-white\b|\btext-white\b[^'"`]*bg-\[#C9E825\](?!\/)/i },
 ];
 
 const files = [];

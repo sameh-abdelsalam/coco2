@@ -32,15 +32,15 @@ export function OrderPricingPanel({ order: o }: { order: FullOrder }) {
   const m = moneySummary(o);
   const rows = lines.map((l) => [
     l.label,
-    <span className={l.sign === '-' ? 'text-rose-700' : 'text-[#333333]'} dir="ltr">
+    <span className={l.sign === '-' ? 'text-[#252943]' : 'text-[#252943]'} dir="ltr">
       {l.sign === '-' ? '- ' : ''}
       {formatMoney(l.amount)}
     </span>,
-    <span className="text-[#555555]">{l.note || '-'}</span>,
+    <span className="text-[#252943]">{l.note || '-'}</span>,
   ]);
-  rows.push([<span className="text-[#0B5E3B]">إجمالي الطلب</span>, <span className="text-[#0B5E3B]">{formatMoney(o.total)}</span>, <span className="text-[#555555]">-</span>]);
-  if (m.prepaidRequired) rows.push(['يُدفع مقدمًا بالتحويل', formatMoney(m.prepaidRequired), <span className="text-[#555555]">{o.paymentChannel || '-'}</span>]);
-  rows.push(['يُحصَّل عند الاستلام', formatMoney(Math.max(o.total - m.prepaidRequired, 0)), <span className="text-[#555555]">{o.carrierLabel || '-'}</span>]);
+  rows.push([<span className="text-[#252943]">إجمالي الطلب</span>, <span className="text-[#252943]">{formatMoney(o.total)}</span>, <span className="text-[#252943]">-</span>]);
+  if (m.prepaidRequired) rows.push(['يُدفع مقدمًا بالتحويل', formatMoney(m.prepaidRequired), <span className="text-[#252943]">{o.paymentChannel || '-'}</span>]);
+  rows.push(['يُحصَّل عند الاستلام', formatMoney(Math.max(o.total - m.prepaidRequired, 0)), <span className="text-[#252943]">{o.carrierLabel || '-'}</span>]);
 
   return <DetailsTable headers={['البند', 'المبلغ', 'تفاصيل']} rows={rows} />;
 }

@@ -103,28 +103,28 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
 
   return (
     <div className="space-y-3 pb-8">
-      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4">
         <header className="flex items-start gap-3">
           <AppTile app={app} size="lg" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
+              <h2 className="text-base font-bold text-[#252943]">{app.name}</h2>
               {app.number && (
-                <span dir="ltr" className="font-mono text-[11px] text-[#737373]">
+                <span dir="ltr" className="font-mono text-[11px] text-[#252943]">
                   {app.number}
                 </span>
               )}
-              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#F1F2F8] text-[#252943]' : 'bg-[#F1F2F8] text-[#252943]')}>
                 {enabled ? 'مفعّلة' : 'موقوفة'}
               </span>
             </div>
-            <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.howItWorks}</p>
+            <p className="text-xs text-[#252943] mt-1 leading-relaxed">{app.howItWorks}</p>
           </div>
         </header>
 
         {isOwn && (
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-[#555555] pb-1.5 border-b border-[#0F9D58]/30">المناديب</span>
+            <span className="block text-xs font-bold text-[#252943] pb-1.5 border-b border-[#DEE0ED]">المناديب</span>
             {couriers.map((c, i) => (
               <div key={i} className="motion-enter grid grid-cols-[1fr_1fr_2.5rem] items-start gap-2 max-w-2xl">
                 <div className="flex flex-col gap-1">
@@ -133,7 +133,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
                     onChange={(e) => set({ couriers: couriers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })}
                     placeholder="اسم المندوب"
                     aria-label={`اسم المندوب ${i + 1}`}
-                    className={cn(inputCls, errors['courier-name-' + i] && '!border-rose-400')}
+                    className={cn(inputCls, errors['courier-name-' + i] && '!border-[#252943]')}
                   />
                   <FieldError message={errors['courier-name-' + i]} />
                 </div>
@@ -145,7 +145,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
                     dir="ltr"
                     inputMode="tel"
                     aria-label={`موبايل المندوب ${i + 1}`}
-                    className={cn(inputCls, 'text-right font-mono', errors['courier-phone-' + i] && '!border-rose-400')}
+                    className={cn(inputCls, 'text-right font-mono', errors['courier-phone-' + i] && '!border-[#252943]')}
                   />
                   <FieldError message={errors['courier-phone-' + i]} />
                 </div>
@@ -154,7 +154,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
                   onClick={() => set({ couriers: couriers.filter((_, j) => j !== i) })}
                   disabled={couriers.length === 1}
                   aria-label={`حذف المندوب ${i + 1}`}
-                  className="motion-micro w-10 h-10 rounded-icon border border-rose-300 bg-white text-rose-700 flex items-center justify-center cursor-pointer hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="motion-micro w-10 h-10 rounded-icon border border-[#252943] bg-white text-[#252943] flex items-center justify-center cursor-pointer hover:bg-[#F1F2F8] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -195,7 +195,7 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
               placeholder="2-4"
               className={cn(inputCls, 'pl-12 text-right')}
             />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">أيام</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#252943]">أيام</span>
           </div>
         </Field>
 
@@ -204,14 +204,14 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           onChange={(v) => set({ collectsCash: v })}
           label={isOwn ? 'المندوب يحصّل الدفع عند الاستلام' : 'الشركة تحصّل الدفع عند الاستلام'}
           description="عند إيقافه لا تُشحن بهذه الطريقة إلا الطلبات المدفوعة مقدمًا."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
         />
         <Switch
           checked={enabled}
           onChange={setEnabled}
           label="متاحة لشحن الطلبات الجديدة"
           description="أوقفها إذا كنت لا تريد إسناد طلبات جديدة إلى هذه الطريقة. الطلبات المشحونة بها تبقى كما هي."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          className="p-3 rounded-container bg-[#FFFFFF] border border-[#DEE0ED]"
         />
       </section>
 

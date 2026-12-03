@@ -11,7 +11,7 @@ function ContactCard({ href, icon, title, text, value, external }: { href?: stri
       <div className="space-y-1.5 min-w-0">
         <h3 className="text-xl text-[#333333]">{title}</h3>
         <p className="text-[#555555] leading-relaxed text-sm">{text}</p>
-        <p className="text-brand-dark break-all font-sans" dir="ltr">
+        <p className="text-black break-all font-sans" dir="ltr">
           {value}
         </p>
       </div>
@@ -36,7 +36,7 @@ function ContactCard({ href, icon, title, text, value, external }: { href?: stri
 
 export function Contact() {
   return (
-    <section id="contact" className="py-24 bg-[#F4FBF7] border-t border-[#C8C8C8]">
+    <section id="contact" className="py-24 bg-brand-soft border-t border-[#C8C8C8]">
       <div className="page-wrap">
         <div className="text-center mb-14">
           <h2 className="text-4xl md:text-5xl mb-4 text-[#333333]">تواصل معنا</h2>
@@ -54,7 +54,7 @@ export function Contact() {
           />
           <ContactCard
             href={`mailto:${LINKS.email}`}
-            icon={<Mail size={26} className="text-brand" />}
+            icon={<Mail size={26} className="text-brand-dark" />}
             title="البريد الإلكتروني"
             text="للمراسلات الرسمية والاستفسارات والتعاقدات."
             value={LINKS.email}
@@ -67,8 +67,8 @@ export function Contact() {
             text="تابع آخر أخبار المنصة وتواصل معنا برسالة."
             value="facebook.com/CocoOrders"
           />
-          <ContactCard icon={<MapPin size={26} className="text-brand" />} title="مقر النشاط" text="جمهورية مصر العربية." value="القاهرة، مصر" />
-          <ContactCard icon={<Clock size={26} className="text-brand" />} title="أوقات العمل" text="السبت إلى الخميس: 9:00 ص - 6:00 م." value="دعم فني 24/7" />
+          <ContactCard icon={<MapPin size={26} className="text-brand-dark" />} title="مقر النشاط" text="جمهورية مصر العربية." value="القاهرة، مصر" />
+          <ContactCard icon={<Clock size={26} className="text-brand-dark" />} title="أوقات العمل" text="السبت إلى الخميس: 9:00 ص - 6:00 م." value="دعم فني 24/7" />
         </div>
       </div>
     </section>

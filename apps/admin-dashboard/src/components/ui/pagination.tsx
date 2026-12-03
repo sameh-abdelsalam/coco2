@@ -33,8 +33,8 @@ function PaginationLink({ className, isActive, size = 'icon-sm', ...props }: Pag
           size: size as 'default' | 'sm' | 'lg' | 'icon',
         }),
         isActive
-          ? 'bg-[#0F9D58] text-white hover:bg-[#0B5E3B] border-[#0F9D58] font-bold shadow-xs cursor-default'
-          : 'border-[#A8A8A8] bg-white text-[#333333] hover:bg-[#EAF7F0] hover:text-[#333333] cursor-pointer',
+          ? 'bg-[#3A4EFB] text-white hover:bg-[#33A4FA] border-[#3A4EFB] font-bold shadow-xs cursor-default'
+          : 'border-[#33A4FA] bg-white text-[#252943] hover:bg-[#F1F2F8] hover:text-[#252943] cursor-pointer',
         'rounded-control text-xs select-none',
         className,
       )}
@@ -65,7 +65,7 @@ function PaginationNext({ className, text = 'التالي', ...props }: React.Co
 
 function PaginationEllipsis({ className, ...props }: React.ComponentProps<'span'>) {
   return (
-    <span aria-hidden data-slot="pagination-ellipsis" className={cn('flex size-8 items-center justify-center text-[#555555]', className)} {...props}>
+    <span aria-hidden data-slot="pagination-ellipsis" className={cn('flex size-8 items-center justify-center text-[#252943]', className)} {...props}>
       <MoreHorizontal className="size-3.5" />
       <span className="sr-only">المزيد من الصفحات</span>
     </span>

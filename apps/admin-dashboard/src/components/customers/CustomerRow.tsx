@@ -12,7 +12,7 @@ import { telLink, whatsappLink } from '@/lib/phone';
 import type { CustomerPanel } from './customers-list-config';
 import { leavingProps } from '@/lib/collection';
 
-const chevron = (open: boolean) => <ChevronDown className={cn('w-3.5 h-3.5 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />;
+const chevron = (open: boolean) => <ChevronDown className={cn('w-3.5 h-3.5 text-[#252943] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#252943]')} />;
 
 type Props = {
   c: Customer;
@@ -35,16 +35,16 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
       <tr
         {...leavingProps(c.id)}
         aria-selected={selected}
-        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : open ? 'bg-[#EAF7F0] [&>td:first-child]:shadow-[inset_-3px_0_0_#0F9D58]' : '')}
+        className={cn('transition-colors group cursor-default', selected ? selectedRowClass : open ? 'bg-[#F1F2F8] [&>td:first-child]:shadow-[inset_-3px_0_0_#C9E825]' : '')}
       >
         <td className="py-3 px-1 text-center align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.name}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333]">
+        <td className="py-3 px-1.5 align-middle font-bold text-[#252943]">
           {c.name}
           <RecordNo number={c.number} />
           {isCustomerBlocked(c) && (
-            <span className="block text-[10px] text-rose-700" title={blockedText(c)}>
+            <span className="block text-[10px] text-[#252943]" title={blockedText(c)}>
               عميل محظور
             </span>
           )}
@@ -57,7 +57,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
               href={telLink(c.phone)}
               title={`اتصال: ${c.phone}`}
               aria-label={`اتصال بالعميل ${c.name}`}
-              className="motion-micro w-7 h-7 rounded-icon border border-[#C8C8C8] bg-white text-[#333333] flex items-center justify-center"
+              className="motion-micro w-7 h-7 rounded-icon border border-[#DEE0ED] bg-white text-[#252943] flex items-center justify-center"
             >
               <Phone className="w-3.5 h-3.5" />
             </a>
@@ -68,7 +68,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
                 rel="noreferrer"
                 title="مراسلة عبر واتساب"
                 aria-label={`مراسلة ${c.name} عبر واتساب`}
-                className="motion-micro w-7 h-7 rounded-icon border border-[#0F9D58]/30 bg-[#EAF7F0] text-[#0B5E3B] flex items-center justify-center"
+                className="motion-micro w-7 h-7 rounded-icon border border-[#DEE0ED] bg-[#F1F2F8] text-[#252943] flex items-center justify-center"
               >
                 <SiWhatsapp className="w-3.5 h-3.5 text-[#25D366]" />
               </a>
@@ -94,7 +94,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
             title="عرض العنوان بالتفصيل"
             className="motion-micro inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control cursor-pointer"
           >
-            <span className="font-bold text-[#333333]">{c.governorate || 'غير محدد'}</span>
+            <span className="font-bold text-[#252943]">{c.governorate || 'غير محدد'}</span>
             {chevron(isOpen('address'))}
           </button>
         </td>
@@ -113,9 +113,9 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
           </button>
         </td>
 
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{c.ordersCount ?? 0}</td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{money(c.totalSpent ?? 0)}</td>
-        <td className="py-3 px-1.5 align-middle text-[#555555] whitespace-nowrap">{c.lastOrderDate || 'لا يوجد'}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#252943] whitespace-nowrap">{c.ordersCount ?? 0}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#252943] whitespace-nowrap">{money(c.totalSpent ?? 0)}</td>
+        <td className="py-3 px-1.5 align-middle text-[#252943] whitespace-nowrap">{c.lastOrderDate || 'لا يوجد'}</td>
         <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
           <div className="inline-flex items-center justify-center gap-1">
             <button
@@ -123,7 +123,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
               onClick={onEdit}
               title="تعديل العميل"
               aria-label={`تعديل ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer shrink-0"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -132,7 +132,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
               onClick={onView}
               title="معاينة العميل"
               aria-label={`معاينة ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer shrink-0"
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
@@ -141,7 +141,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
               onClick={onDelete}
               title="حذف العميل"
               aria-label={`حذف ${c.name}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer shrink-0"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -149,7 +149,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
         </td>
       </tr>
 
-      <AccordionRow open={open} colSpan={9} className="bg-[#F4FBF7] [&>td]:shadow-[inset_-3px_0_0_#0F9D58]">
+      <AccordionRow open={open} colSpan={9} className="bg-[#FFFFFF] [&>td]:shadow-[inset_-3px_0_0_#C9E825]">
         {/* w-0 + min-w-full: the details never widen the table columns */}
         <div className="w-0 min-w-full">
           {openPanel === 'contact' && (
@@ -166,7 +166,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
                         href={telLink(c.phone)}
                         title="اتصال"
                         aria-label={`اتصال بالعميل ${c.name}`}
-                        className="motion-micro w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white text-[#333333] flex items-center justify-center"
+                        className="motion-micro w-8 h-8 rounded-icon border border-[#DEE0ED] bg-white text-[#252943] flex items-center justify-center"
                       >
                         <Phone className="w-4 h-4" />
                       </a>
@@ -177,7 +177,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
                           rel="noreferrer"
                           title="واتساب"
                           aria-label={`مراسلة ${c.name} عبر واتساب`}
-                          className="motion-micro w-8 h-8 rounded-icon border border-[#0F9D58]/30 bg-[#EAF7F0] text-[#0B5E3B] flex items-center justify-center"
+                          className="motion-micro w-8 h-8 rounded-icon border border-[#DEE0ED] bg-[#F1F2F8] text-[#252943] flex items-center justify-center"
                         >
                           <SiWhatsapp className="w-4 h-4 text-[#25D366]" />
                         </a>
@@ -187,7 +187,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
                           href={telLink(c.altPhone)}
                           title="اتصال بالرقم الإضافي"
                           aria-label={`اتصال بالرقم الإضافي للعميل ${c.name}`}
-                          className="motion-micro w-8 h-8 rounded-icon border border-[#C8C8C8] bg-white text-[#555555] flex items-center justify-center"
+                          className="motion-micro w-8 h-8 rounded-icon border border-[#DEE0ED] bg-white text-[#252943] flex items-center justify-center"
                         >
                           <PhoneForwarded className="w-4 h-4" />
                         </a>

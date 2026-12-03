@@ -40,7 +40,7 @@ export function WalletsBadge({ className = 'h-6' }: { className?: string }) {
   return (
     <div className={`bg-white border border-[#C8C8C8] px-2.5 py-1 inline-flex items-center justify-center gap-1 ${className}`} title="المحافظ الإلكترونية">
       <span className="text-[11px] text-[#333333]">المحافظ الذكية</span>
-      <span className="text-[10px] text-brand-dark bg-brand-soft px-1">كاش</span>
+      <span className="text-[10px] text-black bg-brand-soft px-1">كاش</span>
     </div>
   );
 }
@@ -58,7 +58,7 @@ export function InstaPayBadge({ className = 'h-6' }: { className?: string }) {
 export function EasyKashBadge({ className = 'h-6' }: { className?: string }) {
   return (
     <div className={`bg-white border border-brand px-2.5 py-1 inline-flex items-center justify-center gap-1.5 ${className}`} title="إيزي كاش - EasyKash">
-      <span className="text-[11px] text-brand-dark" dir="ltr">
+      <span className="text-[11px] text-black" dir="ltr">
         EasyKash
       </span>
       <span className="text-[10px] text-[#555555]">إيزي كاش</span>

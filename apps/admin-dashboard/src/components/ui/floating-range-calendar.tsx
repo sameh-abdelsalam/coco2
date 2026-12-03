@@ -44,8 +44,8 @@ export function FloatingRangeCalendar({ children, value, onApply, title = 'اخ�
     >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent align={align} sideOffset={6} collisionPadding={12} className="w-auto p-0 rounded-container overflow-hidden">
-        <div className="px-3 py-2 border-b border-[#C8C8C8] bg-[#EAF7F0]">
-          <span className="text-xs font-bold text-[#333333]">{title}</span>
+        <div className="px-3 py-2 border-b border-[#DEE0ED] bg-[#F1F2F8]">
+          <span className="text-xs font-bold text-[#252943]">{title}</span>
         </div>
         <Calendar
           mode="range"
@@ -59,13 +59,13 @@ export function FloatingRangeCalendar({ children, value, onApply, title = 'اخ�
           disabled={allowFuture ? undefined : { after: new Date() }}
           className="p-3"
         />
-        <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-[#C8C8C8]">
-          <span className="text-[11px] text-[#555555]">{draft?.from ? formatDateRange(draft, 'd MMM yyyy') : 'لم يتم التحديد'}</span>
+        <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-[#DEE0ED]">
+          <span className="text-[11px] text-[#252943]">{draft?.from ? formatDateRange(draft, 'd MMM yyyy') : 'لم يتم التحديد'}</span>
           <div className="flex gap-1.5">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="px-3 py-1 text-xs font-bold rounded-control border border-[#A8A8A8] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              className="px-3 py-1 text-xs font-bold rounded-control border border-[#33A4FA] bg-white text-[#252943] hover:bg-[#F1F2F8] cursor-pointer"
             >
               إلغاء
             </button>
@@ -77,7 +77,7 @@ export function FloatingRangeCalendar({ children, value, onApply, title = 'اخ�
                 onApply({ from: draft.from, to: draft.to ?? draft.from });
                 setOpen(false);
               }}
-              className="px-3 py-1 text-xs font-bold rounded-control bg-[#0F9D58] text-white border border-[#0F9D58] hover:bg-[#0B5E3B] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="px-3 py-1 text-xs font-bold rounded-control bg-[#3A4EFB] text-white border border-[#3A4EFB] hover:bg-[#33A4FA] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               تطبيق
             </button>

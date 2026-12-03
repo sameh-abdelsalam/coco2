@@ -155,9 +155,9 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
 
       <Step n={2} title="ماذا يستطيع أن يفعل؟" hint="اختر دورًا جاهزًا لتفعيل صلاحياته مرة واحدة، ثم عدّل أي صلاحية كما تريد.">
         {isOwner ? (
-          <p className="text-xs text-[#555555]">مالك المتجر لديه كل الصلاحيات دائمًا.</p>
+          <p className="text-xs text-[#252943]">مالك المتجر لديه كل الصلاحيات دائمًا.</p>
         ) : !catalog && catalogFailed ? (
-          <p className="text-xs text-rose-600">تعذّر تحميل الصلاحيات. أعد فتح الصفحة.</p>
+          <p className="text-xs text-[#252943]">تعذّر تحميل الصلاحيات. أعد فتح الصفحة.</p>
         ) : !catalog ? (
           <div className="flex justify-center py-4">
             <DotsSpinner />
@@ -172,31 +172,31 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
                   onClick={() => setForm((f) => ({ ...f, permissions: r.permissions }))}
                   className={cn(
                     'motion-micro text-right p-3 rounded-container border cursor-pointer',
-                    role?.key === r.key ? 'border-[#0F9D58] bg-[#EAF7F0]' : 'border-[#C8C8C8] bg-white',
+                    role?.key === r.key ? 'border-[#C9E825] bg-[#F1F2F8]' : 'border-[#DEE0ED] bg-white',
                   )}
                 >
-                  <span className="block text-sm font-bold text-[#333333]">{r.label}</span>
-                  <span className="block text-[11px] text-[#555555] mt-0.5">{r.hint}</span>
+                  <span className="block text-sm font-bold text-[#252943]">{r.label}</span>
+                  <span className="block text-[11px] text-[#252943] mt-0.5">{r.hint}</span>
                 </button>
               ))}
             </div>
-            <p className="text-xs text-[#555555]">
+            <p className="text-xs text-[#252943]">
               {role ? `الدور: ${role.label}` : 'صلاحيات مخصصة'} - {form.permissions.length} من {catalog.data.length} صلاحية مفعّلة.
             </p>
             {groups.map(([group, perms]) => (
-              <div key={group} className="rounded-container border border-[#C8C8C8] p-3 space-y-3">
-                <p className="text-xs font-bold text-[#333333]">{group}</p>
+              <div key={group} className="rounded-container border border-[#DEE0ED] p-3 space-y-3">
+                <p className="text-xs font-bold text-[#252943]">{group}</p>
                 {perms.map((p) => (
                   <Switch key={p.key} checked={form.permissions.includes(p.key)} onChange={(on) => toggle(p.key, on)} label={p.label} description={p.hint} />
                 ))}
               </div>
             ))}
             {errors.permissions && (
-              <p data-field-error className="text-[11px] text-rose-600">
+              <p data-field-error className="text-[11px] text-[#252943]">
                 {errors.permissions}
               </p>
             )}
-            <p className="text-[11px] text-[#737373]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
+            <p className="text-[11px] text-[#252943]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
           </div>
         )}
       </Step>

@@ -65,22 +65,22 @@ export const ORDER_STATUS_DEFINITIONS: OrderStatusDef[] = [
 
 /** Solid color of each shown status (selected button; text color in the table). */
 export const STATUS_VIEW_SOLID: Record<OrderStatusViewId, string> = {
-  new: 'bg-sky-600',
-  awaiting_confirmation: 'bg-cyan-600',
-  confirmation_failed: 'bg-amber-600',
-  payment_failed: 'bg-orange-600',
-  confirmed_manual: 'bg-emerald-600',
-  confirmed_auto: 'bg-teal-600',
-  cancelled_manual: 'bg-slate-500',
-  cancelled_auto: 'bg-slate-600',
-  processing: 'bg-indigo-600',
-  shipped: 'bg-blue-600',
-  delivered: 'bg-[#16A34A]',
-  delivery_refused: 'bg-rose-600',
-  full_return: 'bg-red-700',
-  partial_return: 'bg-pink-600',
-  exchanged: 'bg-violet-600',
-  lost: 'bg-stone-600',
+  new: 'bg-[#33A4FA]',
+  awaiting_confirmation: 'bg-[#33A4FA]',
+  confirmation_failed: 'bg-[#3A4EFB]',
+  payment_failed: 'bg-[#33A4FA]',
+  confirmed_manual: 'bg-[#3A4EFB]',
+  confirmed_auto: 'bg-[#33A4FA]',
+  cancelled_manual: 'bg-[#33A4FA]',
+  cancelled_auto: 'bg-[#33A4FA]',
+  processing: 'bg-[#33A4FA]',
+  shipped: 'bg-[#33A4FA]',
+  delivered: 'bg-[#3A4EFB]',
+  delivery_refused: 'bg-[#252943]',
+  full_return: 'bg-[#33A4FA]',
+  partial_return: 'bg-[#33A4FA]',
+  exchanged: 'bg-[#33A4FA]',
+  lost: 'bg-[#33A4FA]',
 };
 
 /** Every shown status label, used to reserve the width of the status cell. */

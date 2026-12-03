@@ -16,7 +16,7 @@ interface Notice {
 }
 
 const ICONS: Record<string, typeof Bell> = { low_stock: PackageMinus, out_of_stock: PackageX, store_order: ShoppingBag };
-const TONES: Record<string, string> = { low_stock: 'text-amber-700 bg-amber-50', out_of_stock: 'text-rose-700 bg-rose-50', store_order: 'text-[#0B5E3B] bg-[#EAF7F0]' };
+const TONES: Record<string, string> = { low_stock: 'text-[#252943] bg-[#F1F2F8]', out_of_stock: 'text-[#252943] bg-[#F1F2F8]', store_order: 'text-[#252943] bg-[#F1F2F8]' };
 const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 /** The notice's time; a missing or broken date shows nothing instead of breaking the list. */
 const noticeTime = (iso: string) => {
@@ -74,30 +74,30 @@ export function NotificationsBell() {
         <button
           type="button"
           aria-label={unread ? `التنبيهات: ${unread} غير مقروءة` : 'التنبيهات'}
-          className="relative p-2 text-[#333333] hover:text-black bg-white hover:bg-[#EAF7F0] rounded-icon transition border border-[#A8A8A8] shadow-2xs cursor-pointer"
+          className="relative p-2 text-[#252943] hover:text-black bg-white hover:bg-[#F1F2F8] rounded-icon transition border border-[#33A4FA] shadow-2xs cursor-pointer"
         >
           <Bell className="w-4 h-4" />
           {unread > 0 && (
-            <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] leading-[18px] text-center">
+            <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#252943] text-white text-[10px] leading-[18px] text-center">
               {unread > 99 ? '99+' : unread}
             </span>
           )}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0 overflow-hidden" dir="rtl">
-        <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[#C8C8C8] bg-[#EAF7F0]">
-          <span className="text-sm text-[#333333]">التنبيهات</span>
+        <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[#DEE0ED] bg-[#F1F2F8]">
+          <span className="text-sm text-[#252943]">التنبيهات</span>
           {unread > 0 && (
-            <button type="button" onClick={() => void markRead([])} className="motion-micro inline-flex items-center gap-1 text-[11px] text-[#0B5E3B] cursor-pointer">
+            <button type="button" onClick={() => void markRead([])} className="motion-micro inline-flex items-center gap-1 text-[11px] text-[#252943] cursor-pointer">
               <CheckCheck className="w-3.5 h-3.5" />
               تعليم الكل كمقروء
             </button>
           )}
         </div>
         {list.length === 0 ? (
-          <p className="px-3 py-8 text-center text-xs text-[#737373]">لا توجد تنبيهات بعد. تظهر هنا طلبات المتجر الجديدة وتنبيهات المخزون.</p>
+          <p className="px-3 py-8 text-center text-xs text-[#252943]">لا توجد تنبيهات بعد. تظهر هنا طلبات المتجر الجديدة وتنبيهات المخزون.</p>
         ) : (
-          <ul className="max-h-96 overflow-y-auto divide-y divide-[#C8C8C8]">
+          <ul className="max-h-96 overflow-y-auto divide-y divide-[#DEE0ED]">
             {list.map((n) => {
               const Icon = ICONS[n.kind] ?? Bell;
               return (
@@ -109,17 +109,17 @@ export function NotificationsBell() {
                       setOpen(false);
                       if (n.link) openPage(n.link);
                     }}
-                    className={cn('motion-micro w-full text-right flex items-start gap-2.5 px-3 py-2.5 cursor-pointer', !n.readAt && 'bg-[#F4FBF7]')}
+                    className={cn('motion-micro w-full text-right flex items-start gap-2.5 px-3 py-2.5 cursor-pointer', !n.readAt && 'bg-[#FFFFFF]')}
                   >
-                    <span className={cn('shrink-0 w-8 h-8 rounded-icon flex items-center justify-center', TONES[n.kind] ?? 'text-[#333333] bg-[#EAF7F0]')}>
+                    <span className={cn('shrink-0 w-8 h-8 rounded-icon flex items-center justify-center', TONES[n.kind] ?? 'text-[#252943] bg-[#F1F2F8]')}>
                       <Icon className="w-4 h-4" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-xs text-[#333333]">{n.title}</span>
-                      {n.body && <span className="block text-[11px] text-[#555555] leading-relaxed">{n.body}</span>}
-                      <span className="block text-[10px] text-[#737373] mt-0.5">{noticeTime(n.createdAt)}</span>
+                      <span className="block text-xs text-[#252943]">{n.title}</span>
+                      {n.body && <span className="block text-[11px] text-[#252943] leading-relaxed">{n.body}</span>}
+                      <span className="block text-[10px] text-[#252943] mt-0.5">{noticeTime(n.createdAt)}</span>
                     </span>
-                    {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[#0F9D58]" aria-label="غير مقروء" />}
+                    {!n.readAt && <span className="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-[#F1F2F8]" aria-label="غير مقروء" />}
                   </button>
                 </li>
               );

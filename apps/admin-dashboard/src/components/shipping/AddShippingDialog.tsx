@@ -21,13 +21,13 @@ export function AddShippingDialog({ open, onClose }: { open: boolean; onClose: (
   if (!presence.mounted) return null;
   return (
     <ModalOverlay>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#333333]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#33A4FA]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden"
+          className="motion-dialog bg-white rounded-surface border border-[#DEE0ED] shadow-2xl max-w-md w-full overflow-hidden"
         >
           <Body closing={presence.state === 'closed'} onClose={onClose} />
         </div>
@@ -73,9 +73,9 @@ function Body({ closing, onClose }: { closing: boolean; onClose: () => void }) {
 
   return (
     <>
-      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0]">
-        <h3 className="text-sm text-[#333333]">إضافة جهة شحن</h3>
-        <p className="text-xs text-[#555555]">كل محافظة تشحنها جهة واحدة مفعّلة، فيعرف المتجر السعر الصحيح.</p>
+      <header className="p-4 border-b border-[#DEE0ED] bg-[#F1F2F8]">
+        <h3 className="text-sm text-[#252943]">إضافة جهة شحن</h3>
+        <p className="text-xs text-[#252943]">كل محافظة تشحنها جهة واحدة مفعّلة، فيعرف المتجر السعر الصحيح.</p>
       </header>
       <div className="p-4 space-y-3 text-xs">
         <div className="grid grid-cols-2 gap-2">
@@ -87,12 +87,12 @@ function Body({ closing, onClose }: { closing: boolean; onClose: () => void }) {
               aria-pressed={kind === k.id}
               className={cn(
                 'motion-micro motion-press p-3 rounded-container border text-right cursor-pointer space-y-1',
-                kind === k.id ? 'border-[#0F9D58] bg-[#EAF7F0]' : 'border-[#A8A8A8] bg-white',
+                kind === k.id ? 'border-[#C9E825] bg-[#F1F2F8]' : 'border-[#33A4FA] bg-white',
               )}
             >
-              <k.icon className="w-4 h-4 text-[#0F9D58]" />
-              <span className="block text-sm text-[#333333]">{k.label}</span>
-              <span className="block text-[11px] text-[#555555] leading-relaxed">{k.text}</span>
+              <k.icon className="w-4 h-4 text-[#252943]" />
+              <span className="block text-sm text-[#252943]">{k.label}</span>
+              <span className="block text-[11px] text-[#252943] leading-relaxed">{k.text}</span>
             </button>
           ))}
         </div>
@@ -102,12 +102,12 @@ function Body({ closing, onClose }: { closing: boolean; onClose: () => void }) {
           </Field>
         )}
       </div>
-      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[#DEE0ED] bg-[#F1F2F8] flex justify-between gap-2">
         <button
           type="button"
           onClick={onClose}
           disabled={closing || saving}
-          className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs bg-white border border-[#33A4FA] text-[#252943] cursor-pointer"
         >
           إلغاء
         </button>
@@ -115,7 +115,7 @@ function Body({ closing, onClose }: { closing: boolean; onClose: () => void }) {
           type="button"
           onClick={save}
           disabled={closing || saving}
-          className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-60"
+          className="motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control text-xs bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer disabled:opacity-60"
         >
           {saving && <DotsSpinner />}
           {kind === 'company' ? 'إضافة الشركة' : 'متابعة إلى المناديب'}

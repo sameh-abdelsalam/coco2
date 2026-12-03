@@ -25,27 +25,17 @@ export const StatusTabs = <Id extends string>({
             'px-2.5 py-1 rounded-control text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs border',
             t.attention
               ? sel
-                ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                : 'bg-amber-50 text-amber-900 border-amber-400 hover:bg-amber-100'
+                ? 'bg-[#B86E00] text-white border-[#B86E00] shadow-xs'
+                : 'bg-[#FFF3DC] text-[#7A4A00] border-[#E7B45C] hover:bg-[#FFEBC4]'
               : sel
-                ? 'bg-[#0F9D58] text-white border-[#0F9D58] shadow-xs'
-                : 'bg-white text-[#333333] hover:bg-[#EAF7F0] border-[#C8C8C8] hover:border-[#A8A8A8]',
+                ? 'bg-[#3A4EFB] text-white border-[#3A4EFB] shadow-xs'
+                : 'bg-white text-[#252943] hover:bg-[#F1F2F8] border-[#DEE0ED] hover:border-[#33A4FA]',
           )}
         >
           {t.attention && <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
           <span>{t.label}</span>
-          <span
-            className={cn(
-              'text-[10px] min-w-[17px] h-[17px] px-1 rounded-badge flex items-center justify-center font-bold',
-              sel
-                ? 'bg-white/25 text-white'
-                : t.attention && t.count > 0
-                  ? 'bg-amber-500 text-white'
-                  : t.count > 0
-                    ? 'bg-[#EAF7F0] text-[#0B5E3B] border border-[#0F9D58]/30'
-                    : 'bg-[#EAF7F0] text-[#555555]',
-            )}
-          >
+          {/* The count sits on the button itself, no badge behind it (owner, 2026-12-04). */}
+          <span className={cn('text-xs font-bold', sel ? 'text-inherit' : t.attention && t.count > 0 ? 'text-[#7A4A00]' : t.count > 0 ? 'text-[#252943]' : 'text-[#252943]')}>
             {t.count}
           </span>
         </button>

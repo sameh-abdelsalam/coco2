@@ -3,7 +3,7 @@ import { FeatureIcon } from './FeatureIcon';
 
 export function Highlights() {
   return (
-    <section className="py-24 bg-[#1F2A24] text-white mt-12">
+    <section className="py-24 bg-[#000000] text-white mt-12">
       <div className="page-wrap">
         <div className="grid md:grid-cols-3 gap-12 text-right">
           {highlights.map((item) => (

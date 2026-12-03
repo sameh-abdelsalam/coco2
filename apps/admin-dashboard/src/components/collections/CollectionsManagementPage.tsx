@@ -161,21 +161,21 @@ export const CollectionsManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
-      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3">
+      <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-3">
         <header className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-icon bg-[#252943] text-[#C9E825] flex items-center justify-center shrink-0">
             <Banknote className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#333333]">أموالك لدى شركات الشحن والمناديب</h2>
-            <p className="text-xs text-[#555555] mt-0.5">هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن أو المندوب.</p>
+            <h2 className="text-sm sm:text-base font-bold text-[#252943]">أموالك لدى شركات الشحن والمناديب</h2>
+            <p className="text-xs text-[#252943] mt-0.5">هذه الصفحة لطلبات الدفع عند الاستلام فقط. يظهر المبلغ هنا حتى تورّده لك شركة الشحن أو المندوب.</p>
           </div>
         </header>
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <Stat label="لدى شركات الشحن" value={money(heldCompanies.amount)} sub={`${heldCompanies.count} طلب`} tone="text-amber-600" />
-          <Stat label="لدى المناديب" value={money(heldCouriers.amount)} sub={`${heldCouriers.count} طلب`} tone="text-amber-600" />
+          <Stat label="لدى شركات الشحن" value={money(heldCompanies.amount)} sub={`${heldCompanies.count} طلب`} tone="text-[#252943]" />
+          <Stat label="لدى المناديب" value={money(heldCouriers.amount)} sub={`${heldCouriers.count} طلب`} tone="text-[#252943]" />
           <Stat label="لم يُحصَّل بعد" value={money(notCollected.amount)} sub={`${notCollected.count} طلب في الطريق`} />
-          <Stat label="وُرِّد هذا الشهر" value={money(remittedThisMonth.amount)} sub={`${remittedThisMonth.count} طلب`} tone="text-[#0B5E3B]" />
+          <Stat label="وُرِّد هذا الشهر" value={money(remittedThisMonth.amount)} sub={`${remittedThisMonth.count} طلب`} tone="text-[#252943]" />
         </div>
       </section>
 
@@ -225,7 +225,7 @@ export const CollectionsManagementPage: React.FC = () => {
       <div className={TABLE_CARD}>
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
+            <tr className="bg-[#F1F2F8] border-b border-[#DEE0ED] text-[#252943] text-xs font-bold">
               <th className="py-3 px-1">
                 <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل المبالغ في هذه الصفحة" />
               </th>
@@ -236,7 +236,7 @@ export const CollectionsManagementPage: React.FC = () => {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+          <tbody className="divide-y divide-[#DEE0ED] text-xs">
             {list.loading || pageRows.length === 0 ? (
               <EmptyTableRow
                 colSpan={8}

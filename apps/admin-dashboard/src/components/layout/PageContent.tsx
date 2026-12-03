@@ -48,7 +48,7 @@ type ActivePage = ReturnType<typeof useActivePage>;
 /** Shown only on the very first open, while that page's file arrives (see `page-files.ts`). */
 export const PageLoading = () => (
   <div className="flex h-[30rem] items-center justify-center">
-    <DotsSpinner className="text-[#0F9D58]" />
+    <DotsSpinner className="text-[#252943]" />
   </div>
 );
 

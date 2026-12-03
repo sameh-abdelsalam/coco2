@@ -8,9 +8,9 @@ import type { OrderItem } from '@/types';
 export type CartStatus = 'abandoned' | 'recovered_self' | 'recovered_whatsapp';
 
 export const CART_STATUSES: { id: CartStatus; label: string; color: string; solid: string }[] = [
-  { id: 'abandoned', label: 'ما زالت متروكة', color: 'text-amber-600', solid: 'bg-amber-500' },
-  { id: 'recovered_whatsapp', label: 'عادت بعد رسالة واتساب', color: 'text-[#15803D]', solid: 'bg-[#16A34A]' },
-  { id: 'recovered_self', label: 'عادت تلقائيًا', color: 'text-sky-600', solid: 'bg-sky-600' },
+  { id: 'abandoned', label: 'ما زالت متروكة', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
+  { id: 'recovered_whatsapp', label: 'عادت بعد رسالة واتساب', color: 'text-[#252943]', solid: 'bg-[#3A4EFB]' },
+  { id: 'recovered_self', label: 'عادت تلقائيًا', color: 'text-[#252943]', solid: 'bg-[#33A4FA]' },
 ];
 
 export interface AbandonedCart {

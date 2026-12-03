@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { GOVERNORATES } from '@/lib/order-catalog';
 
 const inputCls =
-  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
+  'motion-micro h-10 w-full pr-9 pl-3 rounded-control border border-[#DEE0ED] bg-white text-sm text-[#252943] placeholder:text-[#252943] focus:outline-none focus:border-[#C9E825] focus:ring-1 focus:ring-[#C9E825]';
 
 /**
  * Searchable governorate picker (same style as the product search): type to
@@ -34,7 +34,7 @@ export function GovernorateSelect({ value, onChange }: { value: string; onChange
 
   return (
     <div className="relative">
-      <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+      <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#252943]" />
       <input
         value={query}
         onChange={(e) => {
@@ -54,7 +54,7 @@ export function GovernorateSelect({ value, onChange }: { value: string; onChange
         className={inputCls}
       />
       {open && results.length > 0 && (
-        <ul role="listbox" className="motion-enter absolute z-10 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-[#C8C8C8] rounded-container shadow-lg">
+        <ul role="listbox" className="motion-enter absolute z-10 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-[#DEE0ED] rounded-container shadow-lg">
           {results.map((g) => (
             <li key={g.name} role="option" aria-selected={value === g.name}>
               <button
@@ -66,17 +66,17 @@ export function GovernorateSelect({ value, onChange }: { value: string; onChange
                   setOpen(false);
                 }}
                 className={cn(
-                  'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer',
-                  value === g.name && 'bg-[#EAF7F0]',
+                  'motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F1F2F8] cursor-pointer',
+                  value === g.name && 'bg-[#F1F2F8]',
                 )}
               >
-                <span className="font-bold text-[#333333]">{g.name}</span>
+                <span className="font-bold text-[#252943]">{g.name}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {open && query.trim() && results.length === 0 && <p className="mt-1.5 text-xs text-[#737373]">لا توجد محافظة بهذا الاسم.</p>}
+      {open && query.trim() && results.length === 0 && <p className="mt-1.5 text-xs text-[#252943]">لا توجد محافظة بهذا الاسم.</p>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Search, PackageX } from 'lucide-react';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
 import { productsStore } from '@/lib/products-store';
@@ -72,16 +72,21 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
 
   return (
     <div className="space-y-3 pb-8">
-      <section className="motion-enter relative z-20 bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-        <header>
-          <h2 className="text-sm sm:text-base font-bold text-[#333333]">القطعة التالفة</h2>
-          <p className="text-xs text-[#555555] mt-0.5">اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة.</p>
+      <section className="motion-enter relative z-20 bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4">
+        <header className="flex items-start gap-3">
+          <span className="w-9 h-9 shrink-0 rounded-icon bg-[#252943] flex items-center justify-center">
+            <PackageX className="w-4 h-4 text-[#C9E825]" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-sm sm:text-base font-bold text-[#252943]">القطعة التالفة</h2>
+            <p className="text-xs text-[#252943] mt-0.5">اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة.</p>
+          </div>
         </header>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5 relative">
-            <span className="text-xs font-bold text-[#555555]">المنتج</span>
+            <span className="text-xs font-bold text-[#252943]">المنتج</span>
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#252943]" />
               <input
                 value={query || productName}
                 onChange={(e) => {
@@ -90,10 +95,10 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
                   setVariant('');
                 }}
                 placeholder="ابحث باسم المنتج أو كوده"
-                className={cn(inputCls, 'pr-9', errors.product && '!border-rose-400')}
+                className={cn(inputCls, 'pr-9', errors.product && '!border-[#252943]')}
               />
               {results.length > 0 && (
-                <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#C8C8C8] rounded-container shadow-lg overflow-hidden">
+                <ul className="motion-enter absolute z-10 mt-1 w-full bg-white border border-[#DEE0ED] rounded-container shadow-lg overflow-hidden">
                   {results.map((p) => (
                     <li key={p.id}>
                       <button
@@ -103,10 +108,10 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
                           setVariant(p.variants[0]?.name ?? '');
                           setQuery('');
                         }}
-                        className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#EAF7F0] cursor-pointer"
+                        className="motion-micro w-full flex items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F1F2F8] cursor-pointer"
                       >
-                        <span className="font-bold text-[#333333]">{p.name}</span>
-                        <span className="font-mono text-[#555555]">{p.code}</span>
+                        <span className="font-bold text-[#252943]">{p.name}</span>
+                        <span className="font-mono text-[#252943]">{p.code}</span>
                       </button>
                     </li>
                   ))}
@@ -116,12 +121,12 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
             <FieldError message={errors.product} />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#555555]">الكمية</span>
+            <span className="text-xs font-bold text-[#252943]">الكمية</span>
             <input
               value={quantity}
               onChange={(e) => setQuantity(integerDigits(e.target.value))}
               inputMode="numeric"
-              className={cn(inputCls, errors.quantity && '!border-rose-400')}
+              className={cn(inputCls, errors.quantity && '!border-[#252943]')}
             />
             <FieldError message={errors.quantity} />
           </label>
@@ -130,18 +135,18 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
           <Chips label="المتغير" options={product.variants.map((v) => ({ id: v.name, label: v.name }))} value={variant} onChange={setVariant} />
         )}
         <label className="flex flex-col gap-1.5 max-w-xs">
-          <span className="text-xs font-bold text-[#555555]">تكلفة القطعة</span>
+          <span className="text-xs font-bold text-[#252943]">تكلفة القطعة</span>
           <MoneyInput value={unitCost} onChange={setUnitCost} label="تكلفة القطعة" placeholder={suggestedCost !== undefined ? String(suggestedCost) : '0'} />
-          <span className="text-[11px] text-[#737373]">
+          <span className="text-[11px] text-[#252943]">
             {suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'سعر الشراء غير مسجّل لهذا المنتج، فاكتبه هنا.'}
           </span>
         </label>
       </section>
 
-      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
+      <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4">
         <Chips label="المصدر" options={DAMAGE_SOURCES} value={source} onChange={(v) => setSource(v as DamageSource)} />
         <label className="flex flex-col gap-1.5 max-w-2xl">
-          <span className="text-xs font-bold text-[#555555]">السبب (اختياري)</span>
+          <span className="text-xs font-bold text-[#252943]">السبب (اختياري)</span>
           <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: كسر أثناء التخزين" className={inputCls} />
         </label>
         <Chips label="ماذا حدث للقطع؟" options={DAMAGE_STATUSES} value={status} onChange={(v) => setStatus(v as DamageStatus)} />

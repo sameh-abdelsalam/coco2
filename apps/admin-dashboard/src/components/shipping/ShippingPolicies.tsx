@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ScrollText } from 'lucide-react';
 import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
 import { cn } from 'cn';
@@ -7,7 +7,7 @@ import { decimalDigits } from '@/components/common/form';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
 
 const inputCls =
-  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
+  'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#DEE0ED] bg-white text-sm text-[#252943] placeholder:text-[#252943] focus:outline-none focus:border-[#C9E825] focus:ring-1 focus:ring-[#C9E825]';
 
 const RULES: { id: CostRule; label: string }[] = [
   { id: 'store', label: 'يتحملها المتجر' },
@@ -60,7 +60,7 @@ export const MoneyInput: React.FC<{ value?: number; onChange: (v?: number) => vo
         aria-label={label}
         className={inputCls}
       />
-      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ج.م</span>
+      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#252943]">ج.م</span>
     </div>
   );
 };
@@ -73,7 +73,7 @@ const ruleText = (v: CostPolicy) =>
 const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; onChange: (v: CostPolicy) => void }> = ({ title, hint, value, onChange }) => {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7]">
+    <div className="rounded-container border border-[#DEE0ED] bg-[#FFFFFF]">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -81,13 +81,13 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
         className="motion-micro w-full flex items-center justify-between gap-3 p-3 text-right cursor-pointer"
       >
         <span className="min-w-0">
-          <span className="block text-xs font-bold text-[#333333]">{title}</span>
-          <span className="block text-[11px] text-[#0B5E3B] mt-0.5">{ruleText(value)}</span>
+          <span className="block text-xs font-bold text-[#252943]">{title}</span>
+          <span className="block text-[11px] text-[#252943] mt-0.5">{ruleText(value)}</span>
         </span>
-        <ChevronDown className={cn('motion-micro w-4 h-4 shrink-0 text-[#555555]', open && 'rotate-180')} />
+        <ChevronDown className={cn('motion-micro w-4 h-4 shrink-0 text-[#252943]', open && 'rotate-180')} />
       </button>
       <Collapse open={open} innerClassName="px-3 pb-3 space-y-2">
-        <span className="block text-[11px] text-[#737373]">{hint}</span>
+        <span className="block text-[11px] text-[#252943]">{hint}</span>
         <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-1.5">
           {RULES.map((r) => (
             <button
@@ -98,7 +98,7 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
               onClick={() => onChange({ ...value, rule: r.id })}
               className={cn(
                 'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-                value.rule === r.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+                value.rule === r.id ? 'bg-[#3A4EFB] text-white border-transparent' : 'bg-white text-[#252943] border-[#DEE0ED] hover:bg-[#F1F2F8]',
               )}
             >
               {r.label}
@@ -117,15 +117,20 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
 export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: Policies) => void }> = ({ value, onChange }) => {
   const set = (patch: Partial<Policies>) => onChange({ ...value, ...patch });
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-      <header>
-        <h2 className="text-sm sm:text-base font-bold text-[#333333]">السياسات</h2>
-        <p className="text-xs text-[#555555] mt-0.5">الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.</p>
+    <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4">
+      <header className="flex items-start gap-3">
+        <span className="w-9 h-9 shrink-0 rounded-icon bg-[#252943] flex items-center justify-center">
+          <ScrollText className="w-4 h-4 text-[#C9E825]" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-sm sm:text-base font-bold text-[#252943]">السياسات</h2>
+          <p className="text-xs text-[#252943] mt-0.5">الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.</p>
+        </div>
       </header>
 
       {/* On and off switches, the amount under them (owner, 2026-12-01). Off saves nothing. */}
       <div>
-        <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
+        <div className="rounded-container border border-[#DEE0ED] bg-[#FFFFFF] p-3">
           <Switch
             checked={value.freeShippingFrom !== undefined}
             onChange={(on) => set({ freeShippingFrom: on ? 0 : undefined })}

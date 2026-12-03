@@ -7,7 +7,7 @@ import { PERIOD_PRESETS } from './orders-list-config';
 const chipClass = (active: boolean) =>
   cn(
     'px-2.5 py-1 text-xs font-bold rounded-control transition cursor-pointer',
-    active ? 'bg-[#0F9D58] text-white border border-[#0F9D58] shadow-xs' : 'bg-white text-[#333333] hover:bg-white/80 border border-[#C8C8C8]',
+    active ? 'bg-[#3A4EFB] text-white border border-[#3A4EFB] shadow-xs' : 'bg-white text-[#252943] hover:bg-white/80 border border-[#DEE0ED]',
   );
 
 /** Options panel of the orders period filter: preset chips plus a custom range in the floating calendar. */
@@ -24,7 +24,7 @@ export function OrderPeriodPanel({
 }) {
   return (
     <>
-      <span className="text-[11px] font-bold text-[#555555] ml-1">تحديد الفترة:</span>
+      <span className="text-[11px] font-bold text-[#252943] ml-1">تحديد الفترة:</span>
       {PERIOD_PRESETS.map((preset) => (
         <button key={preset.id} type="button" onClick={() => onPreset(preset.id)} className={chipClass(period === preset.id)}>
           {preset.label}

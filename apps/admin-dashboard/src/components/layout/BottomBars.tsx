@@ -47,9 +47,29 @@ export const BottomBar: React.FC<{ spacer: string; children: React.ReactNode }> 
  * (owner, 2026-11-29), and leaves `spacer` in the page so the last content stays above them. When a
  * table bar is shown too, they sit above it (`.form-actions-corner` in `index.css`).
  */
-export const CornerActions: React.FC<{ spacer: string; children: React.ReactNode }> = ({ spacer, children }) => (
-  <>
-    <div aria-hidden="true" className={spacer} />
-    {createPortal(<div className="form-actions-corner fixed bottom-3 left-3 z-40 pointer-events-none">{children}</div>, document.body)}
-  </>
-);
+export const CornerActions: React.FC<{ spacer: string; children: React.ReactNode }> = ({ spacer, children }) => {
+  // The corner stays at the very bottom (owner, 2026-12-04); its width is shared as --corner-w so a
+  // table bar on the same page makes room for it instead of pushing it up.
+  const [corner, setCorner] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!corner) return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty('--corner-w', `${corner.offsetWidth}px`));
+    ro.observe(corner);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--corner-w');
+    };
+  }, [corner]);
+  return (
+    <>
+      <div aria-hidden="true" className={spacer} />
+      {createPortal(
+        <div ref={setCorner} className="form-actions-corner fixed bottom-3 left-1.5 sm:left-2 z-40 pointer-events-none">
+          {children}
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+};

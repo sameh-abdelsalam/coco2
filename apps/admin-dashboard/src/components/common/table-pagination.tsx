@@ -12,7 +12,7 @@ export const TablePagination: React.FC<{
   suffix?: React.ReactNode;
   summaryClassName?: string;
 }> = ({ page, totalPages, onPage, shown, total, noun, suffix, summaryClassName }) => (
-  <div className="p-3.5 border-t border-[#A8A8A8] bg-[#EAF7F0] flex flex-col sm:flex-row items-center justify-between text-xs text-[#555555] gap-3">
+  <div className="p-3.5 border-t border-[#33A4FA] bg-[#F1F2F8] flex flex-col sm:flex-row items-center justify-between text-xs text-[#252943] gap-3">
     <span className={summaryClassName}>
       عرض {shown} من أصل {total} {noun}
       {suffix}

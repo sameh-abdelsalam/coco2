@@ -1,14 +1,14 @@
 @import 'tailwindcss';
 
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
-@source inline("text-[#555555] text-amber-500 text-sky-600 text-[#0F9D58] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
+@source inline("text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943] text-[#252943]");
 
 /* The one font of koko (owner, 2026-12-03): Thmanyah Sans for everything, Arabic, English and digits,
    loaded by its package (@dawod/thmanyah-font-web/sans.css in main.tsx). Weights by importance:
    Light 300 muted text, Regular 400 text, Medium 500 buttons, labels, table heads and sub-headings,
    Bold 700 section titles (h2) and bold classes, Black 900 the page title (h1). */
 :root {
-  --app-font: 'Thmanyah Sans', sans-serif;
+  --app-font: 'Thmanyah Serif Text', serif; /* owner preview 2026-12-04 (was Thmanyah Sans) */
 }
 
 *,
@@ -52,7 +52,7 @@
 .font-thin,
 .font-extralight,
 .font-light,
-[class*='text-[#737373]'] {
+[class*='text-[#252943]'] {
   font-weight: 300;
 }
 .font-normal {
@@ -71,45 +71,53 @@
 }
 
 /* -------------------------------------------------------------------------
-   THEME PALETTE: HIGH-CONTRAST GLOBAL COLOR SYSTEM & DESIGN TOKENS
-   Main background: #FFFFFF | Primary surfaces: #FFFFFF | Secondary surfaces: #EAF7F0
-   Primary borders: #C8C8C8 | Strong borders: #A8A8A8
-   Primary text: #333333 | Secondary text: #555555 | Muted: #737373
-   Brand color: #0F9D58 | Light brand background: #EAF7F0
+   COCO ORDERS PALETTE (owner, 2026-12-04): black and lime, cool green-tinted neutrals,
+   every text readable on its background. Use only these.
+   Page        #FFFFFF  background
+   Ink         #252943  all text, black buttons, icon boxes (lime text and icons on it)
+   Ink soft    #33A4FA  hover of black buttons
+   Lime        #C9E825  brand accent on ink, focus ring
+   Lime deep   #3A4EFB  switch on, success
+   Surface     #F1F2F8  table heads, hover, selected rows, soft panels
+   Line        #DEE0ED  borders of cards, inputs, tables
+   Line strong #DEE0ED  dividers under table heads
+   Text 2      #252943  secondary text (never pale grey)
+   Danger      #C62828  on #FDEDED ; hover #A61F1F
+   Attention   #B86E00  fill, #7A4A00 text, #FFF3DC soft, #E7B45C line
    ------------------------------------------------------------------------- */
 @layer base {
   :root {
     --radius: 7px; /* shadcn base; every rounded corner is 7px (owner, 2026-11-28) */
     --background: #ffffff;
-    --foreground: #333333;
+    --foreground: #252943;
     --card: #ffffff;
-    --card-foreground: #333333;
+    --card-foreground: #252943;
     --popover: #ffffff;
-    --popover-foreground: #333333;
-    --primary: #0f9d58;
+    --popover-foreground: #252943;
+    --primary: #3a4efb;
     --primary-foreground: #ffffff;
-    --secondary: #eaf7f0;
-    --secondary-foreground: #333333;
-    --muted: #eaf7f0;
-    --muted-foreground: #555555;
-    --accent: #eaf7f0;
-    --accent-foreground: #0b5e3b;
-    --destructive: #ef4444;
+    --secondary: #f1f2f8;
+    --secondary-foreground: #252943;
+    --muted: #f1f2f8;
+    --muted-foreground: #252943;
+    --accent: #c9e825;
+    --accent-foreground: #252943;
+    --destructive: #252943;
     --destructive-foreground: #ffffff;
-    --border: #c8c8c8;
-    --border-strong: #a8a8a8;
-    --input: #c8c8c8;
-    --ring: #0f9d58;
+    --border: #dee0ed;
+    --border-strong: #33a4fa;
+    --input: #dee0ed;
+    --ring: #c9e825;
 
     /* Sidebar Theme */
     --sidebar: #ffffff;
-    --sidebar-foreground: #333333;
-    --sidebar-primary: #0f9d58;
+    --sidebar-foreground: #252943;
+    --sidebar-primary: #3a4efb;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #eaf7f0;
-    --sidebar-accent-foreground: #0b5e3b;
-    --sidebar-border: #c8c8c8;
-    --sidebar-ring: #0f9d58;
+    --sidebar-accent: #3a4efb;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #dee0ed;
+    --sidebar-ring: #c9e825;
   }
 }
 
@@ -193,7 +201,7 @@ pre,
 
 body {
   background-color: #ffffff;
-  color: #333333;
+  color: #252943;
   min-height: 100vh;
   margin: 0;
   font-family: var(--app-font) !important;
@@ -206,7 +214,7 @@ h4,
 h5,
 h6 {
   font-family: var(--app-font) !important;
-  color: #333333;
+  color: #252943;
   letter-spacing: -0.01em;
 }
 
@@ -231,14 +239,14 @@ h6 {
   --radius-3xl: var(--radius-surface);
   --color-canvas: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-secondary: #eaf7f0;
-  --color-border-subtle: #c8c8c8;
-  --color-border-strong: #a8a8a8;
-  --color-brand: #0f9d58;
-  --color-brand-light: #eaf7f0;
-  --color-text-primary: #333333;
-  --color-text-secondary: #555555;
-  --color-text-muted: #737373;
+  --color-surface-secondary: #ffffff;
+  --color-border-subtle: #dee0ed;
+  --color-border-strong: #33a4fa;
+  --color-brand: #c9e825;
+  --color-brand-light: #c9e825;
+  --color-text-primary: #252943;
+  --color-text-secondary: #252943;
+  --color-text-muted: #252943;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -576,7 +584,103 @@ tr[data-leaving] {
   pointer-events: none;
 }
 
-/* Form save and cancel sit at the bottom-left of the screen; above the table bar when one shows. */
-body:has(#bottom-bars > *) .form-actions-corner {
-  bottom: 5rem;
+/* Form save and cancel sit at the bottom-left of the screen, always at the bottom (owner,
+   2026-12-04); a table bar on the same page leaves their width free on its left. */
+#bottom-bars {
+  left: calc(var(--corner-w, 0px) + 0.75rem);
+}
+
+/* Side menu selection (owner, 2026-12-04): one black marker slides down or up from the old item
+   to the new one. Only transform and opacity move; the first placement does not animate. */
+.nav-marker {
+  z-index: 0;
+  transition: opacity var(--motion-overlay-in) var(--ease-motion-out);
+}
+.nav-marker[data-moved='true'] {
+  transition:
+    transform var(--motion-sheet-in) var(--ease-motion-out),
+    opacity var(--motion-overlay-in) var(--ease-motion-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-marker[data-moved='true'] {
+    transition: none;
+  }
+}
+
+/* Shared on/off switch (owner, 2026-12-04): a wider pill, a white knob with a soft shadow that
+   stretches while pressed. Off light grey #DEE0ED, on dark lime #3A4EFB. The knob moves and stretches
+   with transform only (the dashboard is right-to-left, so "on" sits on the left). */
+.ui-switch {
+  --sw-w: 48px;
+  --sw-h: 28px;
+  --sw-knob: 20px;
+  --sw-pad: calc((var(--sw-h) - var(--sw-knob)) / 2);
+  --sw-travel: calc(var(--sw-w) - var(--sw-knob) - var(--sw-pad) * 2);
+  position: relative;
+  display: inline-block;
+  width: var(--sw-w);
+  height: var(--sw-h);
+  border-radius: calc(var(--sw-h) / 2);
+  background-color: #dee0ed;
+}
+.ui-switch[data-checked='true'] {
+  background-color: #3a4efb;
+}
+.ui-switch-knob {
+  position: absolute;
+  top: var(--sw-pad);
+  right: var(--sw-pad);
+  width: var(--sw-knob);
+  height: var(--sw-knob);
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12);
+  transform-origin: right center;
+  transform: translate3d(0, 0, 0) scaleX(1);
+  transition: transform var(--motion-overlay-in) var(--ease-motion-out);
+}
+.ui-switch[data-checked='true'] .ui-switch-knob {
+  transform-origin: left center;
+  transform: translate3d(calc(var(--sw-travel) * -1), 0, 0) scaleX(1);
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
+}
+/* Pressed: the knob stretches toward the side it will move to. */
+.ui-switch:active:not(:disabled) .ui-switch-knob {
+  transform: translate3d(0, 0, 0) scaleX(1.4);
+}
+.ui-switch[data-checked='true']:active:not(:disabled) .ui-switch-knob {
+  transform: translate3d(calc(var(--sw-travel) * -1), 0, 0) scaleX(1.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-switch-knob {
+    transition: none;
+  }
+}
+
+/* Anything on a black fill shows its icons in lime (owner, 2026-12-04): a black icon box never
+   hides its black icon, open or closed. Unlayered, so it wins over an icon's own colour class. */
+[class*='bg-[#252943]']:not([class*='bg-[#252943]/']) svg {
+  color: #c9e825;
+}
+
+/* Icons on the blue fill are white (buttons, selected items). */
+[class*='bg-[#3A4EFB]']:not([class*='bg-[#3A4EFB]/']) svg {
+  color: #ffffff;
+}
+
+/* Every card head sits on a light band of the card colour (owner, 2026-12-04). Cards whose head
+   already draws its own band (SettingsCard, Step) are left alone. */
+section.rounded-surface > header:first-child:not([class*='bg-[']) {
+  margin: -1rem -1rem 0;
+  padding: 0.75rem 1rem;
+  background: #f1f2f8;
+  border-bottom: 1px solid #dee0ed;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+@media (min-width: 640px) {
+  section.rounded-surface > header:first-child:not([class*='bg-[']) {
+    margin: -1.25rem -1.25rem 0;
+    padding: 0.75rem 1.25rem;
+  }
 }

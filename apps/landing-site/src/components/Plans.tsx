@@ -71,11 +71,11 @@ const PLAN_TIERS: PlanTier[] = [
 
 export function Plans() {
   return (
-    <section id="plans" className="py-24 bg-[#F4FBF7] border-t border-[#C8C8C8]">
+    <section id="plans" className="py-24 bg-brand-soft border-t border-[#C8C8C8]">
       <div className="page-wrap">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <h2 className="text-3xl md:text-5xl mb-4 text-[#333333]">
-            الخطط <span className="text-brand">والأسعار</span>
+            الخطط <span className="text-brand-dark">والأسعار</span>
           </h2>
           <p className="text-[#555555] text-lg leading-relaxed">
             باقات واضحة ومرنة بدون أي رسوم خفية. اختر الباقة المناسبة لحجم متجرك وابدأ فورًا مع ضمان استرداد المبلغ لمدة 14 يومًا.
@@ -90,7 +90,7 @@ export function Plans() {
                 tier.popular ? 'border-brand shadow-md ring-2 ring-brand/20' : 'border-[#C8C8C8] shadow-sm hover:border-brand/60'
               }`}
             >
-              {tier.popular && <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand text-white text-xs px-4 py-1 tracking-wide">الأكثر طلبًا</div>}
+              {tier.popular && <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand text-black text-xs px-4 py-1 tracking-wide">الأكثر طلبًا</div>}
 
               <div>
                 <h3 className="text-2xl text-[#333333] mb-2">{tier.name}</h3>
@@ -104,7 +104,7 @@ export function Plans() {
                 <ul className="space-y-3.5 mb-8 text-sm text-[#555555]">
                   {tier.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-2.5 leading-relaxed">
-                      <div className="w-5 h-5 rounded-full bg-brand-soft text-brand-dark flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="w-5 h-5 rounded-full bg-brand-soft text-black flex items-center justify-center shrink-0 mt-0.5">
                         <Check className="w-3.5 h-3.5" />
                       </div>
                       <span>{feature}</span>
@@ -119,7 +119,7 @@ export function Plans() {
                   target={tier.contact ? '_blank' : undefined}
                   rel={tier.contact ? 'noreferrer' : undefined}
                   className={`w-full py-3.5 px-4 text-center flex items-center justify-center gap-2 transition-colors ${
-                    tier.popular ? 'bg-brand text-white hover:bg-brand-dark' : 'bg-[#F4FBF7] text-brand-dark border border-brand/40 hover:bg-brand-soft'
+                    tier.popular ? 'bg-brand text-black hover:bg-brand-dark' : 'bg-brand-soft text-black border border-brand/40 hover:bg-brand-soft'
                   }`}
                 >
                   {tier.cta} <ArrowLeft className="w-4 h-4" />
@@ -132,7 +132,7 @@ export function Plans() {
         {/* Guarantee and Payment Methods compliance banner */}
         <div className="max-w-4xl mx-auto bg-white border border-[#C8C8C8] p-6 md:p-8 space-y-6 shadow-sm text-center">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-[#333333]">
-            <div className="w-10 h-10 rounded-full bg-brand-soft text-brand flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-full bg-brand-soft text-brand-dark flex items-center justify-center shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div className="text-center sm:text-right">
@@ -148,7 +148,7 @@ export function Plans() {
           </div>
 
           <div className="pt-2 flex flex-wrap justify-center gap-4">
-            <a href={LINKS.whatsapp} target="_blank" rel="noreferrer" className="text-xs text-[#555555] hover:text-brand-dark flex items-center gap-1.5 transition-colors">
+            <a href={LINKS.whatsapp} target="_blank" rel="noreferrer" className="text-xs text-[#555555] hover:text-black flex items-center gap-1.5 transition-colors">
               <SiWhatsapp className="w-4 h-4 text-[#25D366]" /> هل لديك استفسار عن الخطط والاشتراكات؟ تواصل معنا
             </a>
           </div>

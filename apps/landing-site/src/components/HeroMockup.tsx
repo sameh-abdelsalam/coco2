@@ -6,7 +6,7 @@ import { SiWhatsapp } from 'react-icons/si';
 
 export function HeroMockup() {
   return (
-    <div className="relative w-full min-h-[420px] hidden lg:block bg-[#F4FBF7] border border-[#C8C8C8] overflow-hidden text-right">
+    <div className="relative w-full min-h-[420px] hidden lg:block bg-brand-soft border border-[#C8C8C8] overflow-hidden text-right">
       <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -17,7 +17,7 @@ export function HeroMockup() {
           <div className="text-sm flex items-center gap-2 text-[#333333]">
             <SiWhatsapp size={18} className="text-[#25D366]" /> تأكيد الطلب على واتساب
           </div>
-          <span className="bg-[#DCFCE7] text-[#15803D] px-2 py-0.5 text-[11px]">تم التأكيد</span>
+          <span className="bg-brand-soft text-[#23D200] px-2 py-0.5 text-[11px]">تم التأكيد</span>
         </div>
         <div className="space-y-3">
           <div className="bg-[#F3F4F6] p-3 text-xs text-[#555555] leading-relaxed w-5/6">
@@ -38,7 +38,7 @@ export function HeroMockup() {
         className="absolute bottom-10 left-10 bg-white p-6 shadow-xl w-72 border border-[#C8C8C8]"
       >
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-11 h-11 bg-brand-soft flex items-center justify-center text-brand">
+          <div className="w-11 h-11 bg-brand-soft flex items-center justify-center text-brand-dark">
             <Wallet size={22} />
           </div>
           <div>
@@ -46,10 +46,10 @@ export function HeroMockup() {
             <div className="text-xs text-[#737373]">قرأه تطبيق koko Pay</div>
           </div>
         </div>
-        <div className="bg-[#F4FBF7] p-3 text-xs leading-relaxed text-[#555555] border border-[#C8C8C8] space-y-1">
+        <div className="bg-brand-soft p-3 text-xs leading-relaxed text-[#555555] border border-[#C8C8C8] space-y-1">
           <div>فودافون كاش: 300 ج.م</div>
           <div>الطلب OR-10402</div>
-          <div className="flex items-center gap-1 text-[#15803D]">
+          <div className="flex items-center gap-1 text-[#23D200]">
             <CheckCircle2 size={14} /> مدفوع جزئيًا
           </div>
         </div>

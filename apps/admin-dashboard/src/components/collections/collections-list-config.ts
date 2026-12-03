@@ -10,7 +10,7 @@ export const statusOf = (id: CollectionStatus) => COLLECTION_STATUSES.find((s) =
 export const actionBtn = (primary: boolean) =>
   cn(
     'motion-micro motion-press px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-    primary ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8]',
+    primary ? 'bg-[#3A4EFB] text-white border-transparent' : 'bg-white text-[#252943] border-[#DEE0ED]',
   );
 export const dateLabel = (iso?: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' }) : '');
 

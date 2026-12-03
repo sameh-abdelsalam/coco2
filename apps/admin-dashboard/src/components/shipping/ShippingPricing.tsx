@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Copy, Search, Wand2 } from 'lucide-react';
+import { Copy, Search, Wand2, MapPin } from 'lucide-react';
 import { cn } from 'cn';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { Switch } from '@/components/ui/switch';
@@ -25,14 +25,14 @@ const PriceInputs: React.FC<{ value: ShippingPrices; onChange: (v: ShippingPrice
   <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
     {PRICE_FIELDS.map((f) => (
       <label key={f.key} className="flex flex-col gap-1">
-        {withHints && <span className="text-[11px] font-bold text-[#555555]">{f.label}</span>}
+        {withHints && <span className="text-[11px] font-bold text-[#252943]">{f.label}</span>}
         <MoneyInput
           value={value[f.key]}
           onChange={(v) => onChange({ ...value, [f.key]: v })}
           label={`${labelPrefix}: ${f.label}`}
           placeholder={inherit?.[f.key] !== undefined ? String(inherit[f.key]) : f.key === 'cost' && value.price !== undefined ? String(value.price) : '0'}
         />
-        {withHints && <span className="text-[10px] text-[#737373]">{f.hint}</span>}
+        {withHints && <span className="text-[10px] text-[#252943]">{f.hint}</span>}
       </label>
     ))}
   </div>
@@ -87,23 +87,28 @@ export const ShippingPricingSection: React.FC<{
   const bulkEmpty = PRICE_FIELDS.every(({ key }) => bulk[key] === undefined);
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-      <header>
-        <h2 className="text-sm sm:text-base font-bold text-[#333333]">أسعار الشحن حسب المحافظة</h2>
-        <p className="text-xs text-[#555555] mt-0.5">حدد سعر الشحن وتكلفته وسعر الرجوع والاستبدال لكل محافظة، ويمكنك تخصيص سعر لمناطق معينة.</p>
+    <section className="motion-enter bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4">
+      <header className="flex items-start gap-3">
+        <span className="w-9 h-9 shrink-0 rounded-icon bg-[#252943] flex items-center justify-center">
+          <MapPin className="w-4 h-4 text-[#C9E825]" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-sm sm:text-base font-bold text-[#252943]">أسعار الشحن حسب المحافظة</h2>
+          <p className="text-xs text-[#252943] mt-0.5">حدد سعر الشحن وتكلفته وسعر الرجوع والاستبدال لكل محافظة، ويمكنك تخصيص سعر لمناطق معينة.</p>
+        </div>
       </header>
 
       {copySources.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-bold text-[#555555] ml-1">انسخ الأسعار من:</span>
+          <span className="text-xs font-bold text-[#252943] ml-1">انسخ الأسعار من:</span>
           {copySources.map((src) => (
             <button
               key={src.id}
               type="button"
               onClick={() => onChange(withAllGovernorates(structuredClone(src.rates ?? {})))}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#A8A8A8] bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-bold border border-[#33A4FA] bg-white text-[#252943] hover:bg-[#F1F2F8] cursor-pointer"
             >
-              <Copy className="w-3.5 h-3.5 text-[#0F9D58]" />
+              <Copy className="w-3.5 h-3.5 text-[#252943]" />
               {src.name}
             </button>
           ))}
@@ -111,16 +116,16 @@ export const ShippingPricingSection: React.FC<{
       )}
 
       {/* Bulk fill */}
-      <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-3">
-        <div className="pb-1.5 border-b border-[#0F9D58]/30">
-          <span className="block text-xs font-bold text-[#333333]">سعر واحد لمحافظات كثيرة</span>
-          <span className="block text-[11px] text-[#737373] mt-0.5">
+      <div className="rounded-container border border-[#DEE0ED] bg-[#FFFFFF] p-3 space-y-3">
+        <div className="pb-1.5 border-b border-[#DEE0ED]">
+          <span className="block text-xs font-bold text-[#252943]">سعر واحد لمحافظات كثيرة</span>
+          <span className="block text-[11px] text-[#252943] mt-0.5">
             إذا كانت أسعارك واحدة في أغلب المحافظات، فاكتبها هنا مرة واحدة واضغط «طبّق»، ثم عدّل المحافظات المختلفة فقط من الجدول بالأسفل.
           </span>
         </div>
-        <span className="block text-xs font-bold text-[#555555]">1. اكتب الأسعار</span>
+        <span className="block text-xs font-bold text-[#252943]">1. اكتب الأسعار</span>
         <PriceInputs value={bulk} onChange={setBulk} labelPrefix="الملء الجماعي" withHints />
-        <span className="block text-xs font-bold text-[#555555]">2. اختر المحافظات التي تأخذ هذه الأسعار</span>
+        <span className="block text-xs font-bold text-[#252943]">2. اختر المحافظات التي تأخذ هذه الأسعار</span>
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all' as const, label: 'كل المحافظات' },
@@ -133,15 +138,15 @@ export const ShippingPricingSection: React.FC<{
               aria-pressed={target === t.id}
               className={cn(
                 'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer',
-                target === t.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+                target === t.id ? 'bg-[#3A4EFB] text-white border-transparent' : 'bg-white text-[#252943] border-[#DEE0ED] hover:bg-[#F1F2F8]',
               )}
             >
               {t.label}
             </button>
           ))}
         </div>
-        <span className="block text-xs font-bold text-[#555555]">3. اختيارات إضافية</span>
-        <div className="flex flex-col gap-2.5 rounded-container border border-[#C8C8C8] bg-white p-3">
+        <span className="block text-xs font-bold text-[#252943]">3. اختيارات إضافية</span>
+        <div className="flex flex-col gap-2.5 rounded-container border border-[#DEE0ED] bg-white p-3">
           <Switch
             checked={onlyEmpty}
             onChange={setOnlyEmpty}
@@ -160,24 +165,24 @@ export const ShippingPricingSection: React.FC<{
             type="button"
             onClick={applyBulk}
             disabled={(bulkEmpty && !resetAreas) || (target === 'selected' && selected.size === 0)}
-            className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control text-xs font-bold bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Wand2 className="w-3.5 h-3.5" />
             طبّق
           </button>
-          {appliedNote && <span className="motion-enter text-xs font-bold text-[#0B5E3B]">{appliedNote}</span>}
+          {appliedNote && <span className="motion-enter text-xs font-bold text-[#252943]">{appliedNote}</span>}
         </div>
       </div>
 
       {/* Governorates: a table with a prices accordion and an areas accordion per row */}
       <div className="space-y-2">
         <div className="relative max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#252943]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ابحث في المحافظات والمناطق"
-            className="motion-micro h-10 w-full pr-9 pl-3 rounded-container border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58]"
+            className="motion-micro h-10 w-full pr-9 pl-3 rounded-container border border-[#DEE0ED] bg-white text-sm text-[#252943] placeholder:text-[#252943] focus:outline-none focus:border-[#C9E825]"
           />
         </div>
         <ShippingRatesTable

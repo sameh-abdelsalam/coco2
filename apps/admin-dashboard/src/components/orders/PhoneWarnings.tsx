@@ -46,13 +46,13 @@ export function PhoneWarnings({ phone, excludeId }: { phone: string; excludeId?:
   return (
     <div className="motion-enter space-y-1">
       {blocked && (
-        <p className="flex items-center gap-1.5 text-xs text-rose-700">
+        <p className="flex items-center gap-1.5 text-xs text-[#252943]">
           <Ban className="w-4 h-4 shrink-0" />
           {blocked}. المتجر يرفض طلباته، ويمكنك إنشاء الطلب من هنا إذا أردت.
         </p>
       )}
       {recent.length > 0 && (
-        <p className="flex items-center gap-1.5 text-xs text-amber-700">
+        <p className="flex items-center gap-1.5 text-xs text-[#252943]">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           لهذا الرقم طلب خلال آخر يوم: {recent.map((o) => o.orderNumber).join('، ')}. تأكد أنه ليس طلبًا مكررًا.
         </p>

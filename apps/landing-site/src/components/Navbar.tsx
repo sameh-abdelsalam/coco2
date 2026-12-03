@@ -51,7 +51,7 @@ export function Navbar() {
                 key={tab.id}
                 tab={tab}
                 active={active === tab.id}
-                className={`px-3 py-2 transition-colors ${active === tab.id ? 'bg-brand-soft text-brand-dark' : 'text-[#333333] hover:text-brand-dark hover:bg-[#F4FBF7]'}`}
+                className={`px-3 py-2 transition-colors ${active === tab.id ? 'bg-brand-soft text-black' : 'text-[#333333] hover:text-black hover:bg-brand-soft'}`}
               />
             ))}
           </div>
@@ -59,7 +59,7 @@ export function Navbar() {
             <a href={LINKS.login} className="border border-[#A8A8A8] bg-white text-[#333333] px-5 py-2 text-sm hover:border-brand transition-colors">
               تسجيل الدخول
             </a>
-            <a href={LINKS.signup} className="bg-brand text-white px-5 py-2 text-sm hover:bg-brand-dark transition-colors">
+            <a href={LINKS.signup} className="bg-brand text-black px-5 py-2 text-sm hover:bg-brand-dark transition-colors">
               افتح متجرك الآن
             </a>
           </div>
@@ -85,11 +85,11 @@ export function Navbar() {
                   tab={tab}
                   active={active === tab.id}
                   onClick={() => setOpen(false)}
-                  className={`px-3 py-2.5 ${active === tab.id ? 'bg-brand-soft text-brand-dark' : 'text-[#333333]'}`}
+                  className={`px-3 py-2.5 ${active === tab.id ? 'bg-brand-soft text-black' : 'text-[#333333]'}`}
                 />
               ))}
             </nav>
-            <a href={LINKS.signup} className="bg-brand text-white py-3 text-center text-sm">
+            <a href={LINKS.signup} className="bg-brand text-black py-3 text-center text-sm">
               افتح متجرك الآن
             </a>
             <a href={LINKS.login} className="border border-[#A8A8A8] text-[#333333] py-3 text-center text-sm">

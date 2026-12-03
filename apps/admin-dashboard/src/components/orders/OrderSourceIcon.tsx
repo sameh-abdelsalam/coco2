@@ -10,11 +10,11 @@ interface SourceStyle {
 /** Brand icon color of each order source; unknown sources fall back to the store icon. */
 const SOURCE_STYLES: Record<string, SourceStyle> = {
   meta: { Icon: SiMeta, iconColor: 'text-[#0081FB]' },
-  tiktok: { Icon: SiTiktok, iconColor: 'text-[#000000]' },
+  tiktok: { Icon: SiTiktok, iconColor: 'text-[#252943]' },
   google: { Icon: SiGoogle, iconColor: 'text-[#EA4335]' },
   whatsapp: { Icon: SiWhatsapp, iconColor: 'text-[#25D366]' },
   snapchat: { Icon: SiSnapchat, iconColor: 'text-[#FFFC00]' },
-  direct: { Icon: Store, iconColor: 'text-[#0F9D58]' },
+  direct: { Icon: Store, iconColor: 'text-[#252943]' },
 };
 
 /**
@@ -30,7 +30,7 @@ export function OrderSourceIcon({ source, label }: { source: string; label: stri
       <Icon
         className={`w-5 h-5 ${iconColor}`}
         // The black stroke is drawn under the yellow fill.
-        style={outlined ? { stroke: '#000000', strokeWidth: 1.2, paintOrder: 'stroke' } : undefined}
+        style={outlined ? { stroke: '#252943', strokeWidth: 1.2, paintOrder: 'stroke' } : undefined}
       />
     </span>
   );

@@ -6,7 +6,7 @@ import type { ReturnWizard } from './use-return-wizard';
 const choiceCls = (on: boolean) =>
   cn(
     'motion-micro motion-press w-full text-right p-3 rounded-container border cursor-pointer',
-    on ? 'bg-[#EAF7F0] border-[#0F9D58] text-[#333333]' : 'bg-white border-[#C8C8C8] text-[#333333] hover:bg-[#EAF7F0]',
+    on ? 'bg-[#F1F2F8] border-[#C9E825] text-[#252943]' : 'bg-white border-[#DEE0ED] text-[#252943] hover:bg-[#F1F2F8]',
   );
 
 const FAULT = [
@@ -22,25 +22,25 @@ export function WizardTypeStep({ w }: { w: ReturnWizard }) {
         {RETURN_TYPES.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={w.type === t.id} onClick={() => w.changeType(t.id)} className={choiceCls(w.type === t.id)}>
             <span className="block text-sm font-bold">{t.label}</span>
-            <span className="block text-[11px] text-[#555555] mt-1">{t.hint}</span>
+            <span className="block text-[11px] text-[#252943] mt-1">{t.hint}</span>
           </button>
         ))}
       </div>
       <FieldError message={w.errors.type} />
       {w.lateReturn && (
-        <p className="rounded-container bg-amber-50 text-amber-800 p-3 text-xs">
+        <p className="rounded-container bg-[#F1F2F8] text-[#252943] p-3 text-xs">
           وصل الطلب للعميل منذ {w.lateReturn.days} يومًا، ومدة المرتجع في الإعدادات {w.lateReturn.limit} يومًا. يمكنك التسجيل إذا وافقت على الاستثناء.
         </p>
       )}
 
       {w.type !== 'refusal' && (
         <div className="space-y-2">
-          <span className="block text-xs font-bold text-[#555555]">على من المسؤولية؟</span>
+          <span className="block text-xs font-bold text-[#252943]">على من المسؤولية؟</span>
           <div role="radiogroup" aria-label="المسؤولية" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {FAULT.map((f) => (
               <button key={f.id} type="button" role="radio" aria-checked={w.faultBy === f.id} onClick={() => w.setFaultBy(f.id)} className={choiceCls(w.faultBy === f.id)}>
                 <span className="block text-sm font-bold">{f.label}</span>
-                <span className="block text-[11px] text-[#555555] mt-1">{f.hint}</span>
+                <span className="block text-[11px] text-[#252943] mt-1">{f.hint}</span>
               </button>
             ))}
           </div>

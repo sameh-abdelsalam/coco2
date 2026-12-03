@@ -23,7 +23,7 @@ export const OrderFlowSettings: React.FC<{
             inputMode="numeric"
             className={`${inputCls} pl-12`}
           />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">يوم</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#252943]">يوم</span>
         </div>
       </Field>
     </SettingsCard>
@@ -39,7 +39,7 @@ export const OrderFlowSettings: React.FC<{
             inputMode="numeric"
             className={`${inputCls} pl-12`}
           />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">قطع</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#252943]">قطع</span>
         </div>
       </Field>
     </SettingsCard>

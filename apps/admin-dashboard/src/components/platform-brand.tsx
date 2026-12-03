@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/components/common/brand-logo';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 
 /**
@@ -7,10 +8,8 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 export function PlatformBrand() {
   return (
     <div className="relative flex w-full items-center justify-center">
-      <span dir="ltr" className="text-lg font-extrabold group-data-[collapsible=icon]:hidden">
-        <span className="text-[#0F9D58]">CoCo</span> <span className="text-[#333333]">Orders</span>
-      </span>
-      <SidebarTrigger className="absolute left-0 text-[#333333] hover:text-black hover:bg-[#EAF7F0] rounded-icon group-data-[collapsible=icon]:static" />
+      <BrandLogo size={44} className="group-data-[collapsible=icon]:hidden" />
+      <SidebarTrigger className="absolute left-0 text-[#252943] hover:text-black hover:bg-[#F1F2F8] rounded-icon group-data-[collapsible=icon]:static" />
     </div>
   );
 }

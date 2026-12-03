@@ -43,19 +43,19 @@ export function StockMovementsStep({ productId }: { productId: string }) {
   return (
     <Step title="حركة المخزون" hint="كل قطعة خرجت أو عادت، وسببها، والطلب الذي أخذها.">
       {list === null ? null : list === 'failed' ? (
-        <p className="text-xs text-rose-700 text-center py-4">تعذّر تحميل حركة المخزون. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
+        <p className="text-xs text-[#252943] text-center py-4">تعذّر تحميل حركة المخزون. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
       ) : list.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center py-4">لا توجد حركات بعد. تظهر هنا أول حركة عند أول طلب أو تعديل للمخزون.</p>
+        <p className="text-xs text-[#252943] text-center py-4">لا توجد حركات بعد. تظهر هنا أول حركة عند أول طلب أو تعديل للمخزون.</p>
       ) : (
         <DetailsTable
           headers={['الوقت', 'المتغير', 'الحركة', 'السبب', 'الطلب', 'المتاح بعدها']}
           rows={list.map((m) => [
-            <span className="text-[#555555]">
+            <span className="text-[#252943]">
               {timeFmt.format(new Date(m.at))}
               {m.by ? ` · ${m.by}` : ''}
             </span>,
             m.variantName || 'أساسي',
-            <span className={m.change < 0 ? 'text-rose-700' : 'text-[#15803D]'} dir="ltr">
+            <span className={m.change < 0 ? 'text-[#252943]' : 'text-[#252943]'} dir="ltr">
               {m.change > 0 ? `+${m.change}` : m.change}
             </span>,
             REASONS[m.reason] ?? m.reason,

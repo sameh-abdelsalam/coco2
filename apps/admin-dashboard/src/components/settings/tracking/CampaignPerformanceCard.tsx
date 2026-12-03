@@ -83,10 +83,10 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
           </button>
         ))}
       </div>
-      <div className="rounded-container border border-[#C8C8C8] overflow-hidden">
+      <div className="rounded-container border border-[#DEE0ED] overflow-hidden">
         <table className="even-cols w-full table-auto text-center text-xs border-collapse">
           <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[11px] font-bold text-[#555555]">
+            <tr className="bg-[#F1F2F8] border-b border-[#DEE0ED] text-[11px] font-bold text-[#252943]">
               {head.map((h) => (
                 <th key={h} className="py-2 px-1 leading-tight">
                   {h}
@@ -94,7 +94,7 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#C8C8C8]">
+          <tbody className="divide-y divide-[#DEE0ED]">
             {rows === undefined && (
               <tr>
                 <td colSpan={head.length} className="py-6">
@@ -106,14 +106,14 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
             )}
             {rows === null && (
               <tr>
-                <td colSpan={head.length} className="py-6 text-rose-700">
+                <td colSpan={head.length} className="py-6 text-[#252943]">
                   تعذّر تحميل أداء الحملات.
                 </td>
               </tr>
             )}
             {rows?.length === 0 && (
               <tr>
-                <td colSpan={head.length} className="py-6 text-[#737373]">
+                <td colSpan={head.length} className="py-6 text-[#252943]">
                   لا توجد طلبات في هذه الفترة.
                 </td>
               </tr>
@@ -121,19 +121,19 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
             {rows?.map((r) => (
               <tr key={`${r.platform}|${r.campaign}`}>
                 <td className="py-2 px-1">
-                  <span className="inline-flex items-center gap-1 font-bold text-[#333333]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[#252943]">
                     {platformIcon(r.platform)}
                     {platformName(r.platform)}
                   </span>
-                  {r.campaign && <span className="block text-[10px] text-[#737373]">{r.campaign}</span>}
+                  {r.campaign && <span className="block text-[10px] text-[#252943]">{r.campaign}</span>}
                 </td>
                 <td className="font-bold">{r.orders}</td>
                 <td>{r.confirmed}</td>
-                <td className="font-bold text-[#15803D]">{r.delivered}</td>
-                <td className="text-rose-700">{r.refused}</td>
+                <td className="font-bold text-[#252943]">{r.delivered}</td>
+                <td className="text-[#252943]">{r.refused}</td>
                 <td>{formatMoney(r.deliveredRevenue)}</td>
                 <td>{r.spend ? formatMoney(r.spend) : '-'}</td>
-                <td className="font-bold text-[#0B5E3B]">{r.costPerDelivered ? formatMoney(r.costPerDelivered) : '-'}</td>
+                <td className="font-bold text-[#252943]">{r.costPerDelivered ? formatMoney(r.costPerDelivered) : '-'}</td>
                 <td className="font-bold">{r.returnOnSpend ? `${r.returnOnSpend.toFixed(1)}x` : '-'}</td>
               </tr>
             ))}
@@ -141,9 +141,9 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
         </table>
       </div>
       {
-        <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
-          <h3 className="text-xs font-bold text-[#333333]">إنفاق هذا الشهر</h3>
-          <p className="text-[11px] text-[#737373]">اكتب ما أنفقته على المنصة أو على حملة بعينها (اسم الحملة كما في رابطها). الكتابة على نفس الحملة تستبدل المبلغ، و0 يحذفه.</p>
+        <div className="rounded-container border border-[#DEE0ED] p-3 space-y-2">
+          <h3 className="text-xs font-bold text-[#252943]">إنفاق هذا الشهر</h3>
+          <p className="text-[11px] text-[#252943]">اكتب ما أنفقته على المنصة أو على حملة بعينها (اسم الحملة كما في رابطها). الكتابة على نفس الحملة تستبدل المبلغ، و0 يحذفه.</p>
           <div className="flex flex-wrap gap-1.5">
             {PLATFORMS.map((p) => (
               <button key={p.key} type="button" onClick={() => setSpend((s) => ({ ...s, platform: p.key }))} className={chipCls(spend.platform === p.key)}>
@@ -163,7 +163,7 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
               type="button"
               onClick={addSpend}
               disabled={saving}
-              className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[#3A4EFB] hover:bg-[#33A4FA] text-white text-sm font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               حفظ الإنفاق

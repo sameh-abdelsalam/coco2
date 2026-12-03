@@ -123,7 +123,7 @@ export const AccountChangeCards: React.FC<{ email: string; onEmailChanged: (emai
           type="button"
           onClick={() => (byCode ? setByCode(false) : void sendCode())}
           disabled={sending}
-          className="motion-micro self-start text-xs text-[#0F9D58] hover:text-[#0B5E3B] cursor-pointer disabled:opacity-60"
+          className="motion-micro self-start text-xs text-[#252943] hover:text-[#252943] cursor-pointer disabled:opacity-60"
         >
           {byCode ? 'استخدام كلمة المرور الحالية' : sending ? 'جارٍ إرسال الكود...' : 'نسيت كلمة المرور؟ إرسال كود إلى البريد الإلكتروني'}
         </button>

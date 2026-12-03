@@ -52,12 +52,12 @@ export const TIER_ADVICE: Record<CustomerTier, string> = {
 
 /** Tier text colors, never a background or frame (owner, 2026-12-02). */
 export const TIER_TONES: Record<CustomerTier, string> = {
-  new: 'text-sky-800',
-  trusted: 'text-[#15803D]',
-  good: 'text-[#0B5E3B]',
-  risky: 'text-amber-800',
-  critical: 'text-rose-700',
-  blocked: 'text-rose-800',
+  new: 'text-[#252943]',
+  trusted: 'text-[#252943]',
+  good: 'text-[#252943]',
+  risky: 'text-[#252943]',
+  critical: 'text-[#252943]',
+  blocked: 'text-[#252943]',
 };
 
 /** "استلم 8 من 10 • 80%", or empty for a new customer (who shows only the tier). */

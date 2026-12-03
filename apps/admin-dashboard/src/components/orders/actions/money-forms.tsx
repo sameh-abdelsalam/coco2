@@ -22,7 +22,7 @@ export function ConfirmTransferForm({ order, errors, runRef }: ActionFormProps) 
   };
   return (
     <div className="space-y-3 text-xs">
-      <p className="text-[#555555]">
+      <p className="text-[#252943]">
         راجع محفظتك أو حسابك على {getIntegrationName(order.transfer?.channel)}، ثم اكتب رقم العملية والمبلغ الذي وصل. المطلوب {formatMoney(missing)}.
       </p>
       <Field label="رقم العملية" error={errors.reference}>
@@ -40,7 +40,7 @@ export function RemindTransferForm({ order, errors, runRef }: ActionFormProps) {
   runRef.current = (actor) => engine.remindTransfer(order.id, actor);
   return (
     <div className="space-y-2 text-xs">
-      <p className="text-[#555555]">تُرسل للعميل رسالة واتساب فيها المبلغ ({formatMoney(moneySummary(order).prepaidMissing)}) ورقم المحفظة، وتبدأ مهلة تحويل جديدة.</p>
+      <p className="text-[#252943]">تُرسل للعميل رسالة واتساب فيها المبلغ ({formatMoney(moneySummary(order).prepaidMissing)}) ورقم المحفظة، وتبدأ مهلة تحويل جديدة.</p>
       <FieldError message={errors.form} />
     </div>
   );
@@ -51,7 +51,7 @@ export function SwitchCodForm({ order, errors, runRef }: ActionFormProps) {
   runRef.current = (actor) => engine.switchToCod(order.id, actor);
   return (
     <div className="space-y-2 text-xs">
-      <p className="text-[#555555]">
+      <p className="text-[#252943]">
         يدفع العميل {formatMoney(order.total - m.transferred)} للمندوب عند الاستلام{m.transferred > 0 ? `، والمبلغ الذي حوّله (${formatMoney(m.transferred)}) يُحسب دفعًا جزئيًا` : ''}.
         استخدمه بعد أن تتفق مع العميل.
       </p>
@@ -80,11 +80,11 @@ export function RequestPrepayForm({ order, errors, runRef }: ActionFormProps) {
     );
   };
   if (wallets.length === 0) {
-    return <p className="text-xs text-amber-700">ثبّت طريقة تحويل (فودافون كاش أو انستا باي) من إدارة الدفع أولًا لتسجيل عربون.</p>;
+    return <p className="text-xs text-[#252943]">ثبّت طريقة تحويل (فودافون كاش أو انستا باي) من إدارة الدفع أولًا لتسجيل عربون.</p>;
   }
   return (
     <div className="space-y-3 text-xs">
-      <p className="text-[#555555]">
+      <p className="text-[#252943]">
         يتفق العميل على دفع جزء من المبلغ (عربون) أو الطلب كاملًا مقدمًا بالتحويل قبل الشحن، ويُحصَّل الباقي عند الاستلام. إجمالي الطلب {formatMoney(order.total)}.
       </p>
       <Field label="المبلغ المدفوع مقدمًا" hint="اكتب مبلغ العربون، أو إجمالي الطلب للدفع كاملًا مقدمًا." error={errors.amount}>
@@ -128,7 +128,7 @@ export function RefundForm({ order, errors, runRef }: ActionFormProps) {
   };
   return (
     <div className="space-y-3 text-xs">
-      <div className="rounded-container bg-[#EAF7F0] text-[#0B5E3B] p-3 text-center">
+      <div className="rounded-container bg-[#F1F2F8] text-[#252943] p-3 text-center">
         <span className="block font-bold text-base">{formatMoney(due)}</span>
         <span className="block">يُرد المبلغ كاملًا مرة واحدة</span>
       </div>

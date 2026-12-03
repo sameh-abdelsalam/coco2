@@ -41,7 +41,7 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
   const changed = !saved || saved.mode !== draft.mode || (draft.mode === 'per_shipment' && saved.payTiming !== draft.payTiming);
   if (changed)
     return (
-      <p className="rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3 text-xs text-[#555555] max-w-2xl">
+      <p className="rounded-container bg-[#FFFFFF] border border-[#DEE0ED] p-3 text-xs text-[#252943] max-w-2xl">
         أكمل طريقة الدفع أعلاه، فتُحفظ وحدها ويظهر هنا حساب الشركة وحركاته.
       </p>
     );
@@ -54,22 +54,22 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
   const value = balance ? (saved.balance ?? 0) : (saved.owed ?? 0);
 
   return (
-    <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 sm:p-4 space-y-3">
+    <div className="rounded-container border border-[#DEE0ED] bg-[#FFFFFF] p-3 sm:p-4 space-y-3">
       {(balance || owed) && (
         <div className="flex flex-wrap items-center gap-3">
-          <div className="w-9 h-9 rounded-icon bg-white text-[#0F9D58] flex items-center justify-center shrink-0 border border-[#C8C8C8]">
+          <div className="w-9 h-9 rounded-icon bg-white text-[#252943] flex items-center justify-center shrink-0 border border-[#DEE0ED]">
             <Wallet className="w-4 h-4" />
           </div>
           <div className="flex-1 min-w-[10rem]">
-            <span className="block text-xs text-[#555555]">{balance ? 'الرصيد الحالي لدى الشركة' : 'المبلغ المستحق للشركة'}</span>
-            <span className={cn('block text-lg', balance && value < 0 ? 'text-rose-700' : balance ? 'text-[#0B5E3B]' : 'text-amber-700')}>{formatMoney(value)}</span>
+            <span className="block text-xs text-[#252943]">{balance ? 'الرصيد الحالي لدى الشركة' : 'المبلغ المستحق للشركة'}</span>
+            <span className={cn('block text-lg', balance && value < 0 ? 'text-[#252943]' : balance ? 'text-[#252943]' : 'text-[#252943]')}>{formatMoney(value)}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {balance && (
               <button
                 type="button"
                 onClick={() => setAction('topup')}
-                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 إضافة رصيد
@@ -80,7 +80,7 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
                 type="button"
                 onClick={() => setAction('payment')}
                 disabled={value <= 0}
-                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus className="w-3.5 h-3.5" />
                 تسجيل دفع للشركة
@@ -89,7 +89,7 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
             <button
               type="button"
               onClick={() => setAction('adjust')}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-white border border-[#33A4FA] text-[#252943] cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" />
               تصحيح المبلغ
@@ -97,23 +97,23 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
           </div>
         </div>
       )}
-      {!balance && !owed && <p className="text-xs text-[#555555]">يُسجَّل سعر كل شحنة مدفوعًا ({payMethodLabel(saved.payMethod)}) عند استلامها، ولا يتبقى مبلغ مستحق للشركة.</p>}
+      {!balance && !owed && <p className="text-xs text-[#252943]">يُسجَّل سعر كل شحنة مدفوعًا ({payMethodLabel(saved.payMethod)}) عند استلامها، ولا يتبقى مبلغ مستحق للشركة.</p>}
       {low && (
-        <p className="flex items-center gap-1.5 rounded-container bg-amber-50 text-amber-800 p-2.5 text-xs">
+        <p className="flex items-center gap-1.5 rounded-container bg-[#F1F2F8] text-[#252943] p-2.5 text-xs">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           الرصيد أقل من {formatMoney(saved.lowBalanceAt ?? 0)}. أضف رصيدًا قبل الشحنات القادمة.
         </p>
       )}
       {shortfall > 0 && !low && (
-        <p className="text-xs text-amber-800">
+        <p className="text-xs text-[#252943]">
           ينقص التأمين {formatMoney(shortfall)} عن المبلغ المتفق عليه ({formatMoney(saved.depositAmount ?? 0)}).
         </p>
       )}
 
       <div>
-        <span className="block text-xs text-[#555555] pb-1.5 border-b border-[#0F9D58]/30">آخر الحركات</span>
+        <span className="block text-xs text-[#252943] pb-1.5 border-b border-[#DEE0ED]">آخر الحركات</span>
         {list.length === 0 ? (
-          <p className="text-xs text-[#737373] pt-2">{loadFailed ? 'تعذّر تحميل الحركات. أعد فتح الصفحة.' : 'لا توجد حركات بعد. تظهر هنا كل شحنة وكل دفع أو إضافة رصيد.'}</p>
+          <p className="text-xs text-[#252943] pt-2">{loadFailed ? 'تعذّر تحميل الحركات. أعد فتح الصفحة.' : 'لا توجد حركات بعد. تظهر هنا كل شحنة وكل دفع أو إضافة رصيد.'}</p>
         ) : (
           <DetailsTable
             className="mt-2"
@@ -121,7 +121,7 @@ export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: Sh
             rows={list.map((e) => [
               ENTRY_LABELS[e.kind],
               [payMethodLabel(e.channel), e.reference, e.note].filter(Boolean).join(' · ') || <NotAvailable />,
-              <span className="text-[#555555]">
+              <span className="text-[#252943]">
                 {dateFmt.format(new Date(e.createdAt))}
                 {e.by ? ` · ${e.by}` : ''}
               </span>,

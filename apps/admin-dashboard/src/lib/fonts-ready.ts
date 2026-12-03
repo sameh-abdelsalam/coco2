@@ -6,7 +6,9 @@
  */
 export function fontsReady(weights = [300, 400, 500, 700, 900], maxWait = 2500): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts?.load) return Promise.resolve();
-  const loads = Promise.all(weights.map((w) => document.fonts.load(`${w} 16px "Thmanyah Sans"`, 'كوكو 0123'))).then(
+  const loads = Promise.all(
+    weights.map((w) => document.fonts.load(`${w} 16px ${getComputedStyle(document.documentElement).getPropertyValue('--app-font').trim() || '"Thmanyah Sans"'}`, 'كوكو 0123')),
+  ).then(
     () => undefined,
     () => undefined,
   );

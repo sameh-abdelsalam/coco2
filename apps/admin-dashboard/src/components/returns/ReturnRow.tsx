@@ -41,27 +41,27 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
         <td className="py-3 px-1 align-middle">
           <SelectionCheckbox state={selected} onChange={onSelect} label={`تحديد ${c.orderNumber}`} />
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#333333] whitespace-nowrap">
+        <td className="py-3 px-1.5 align-middle font-bold font-mono text-[11px] text-[#252943] whitespace-nowrap">
           <OrderLink orderNumber={c.orderNumber} />
-          {c.number && <div className="font-normal text-[10px] text-[#737373]">{c.number}</div>}
+          {c.number && <div className="font-normal text-[10px] text-[#252943]">{c.number}</div>}
         </td>
         <td className="py-3 px-1.5 align-middle">
-          <span className="block font-bold text-[#333333]">{c.customerName}</span>
-          <span className="block text-[10px] text-[#555555] mt-0.5">{dateLabel(c.date)}</span>
+          <span className="block font-bold text-[#252943]">{c.customerName}</span>
+          <span className="block text-[10px] text-[#252943] mt-0.5">{dateLabel(c.date)}</span>
         </td>
-        <td className="py-3 px-1.5 align-middle font-bold text-[#333333] whitespace-nowrap">{typeLabel(c.type)}</td>
+        <td className="py-3 px-1.5 align-middle font-bold text-[#252943] whitespace-nowrap">{typeLabel(c.type)}</td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <AccordionCell open={isOpen('items')} onClick={() => onToggle('items')} title="عرض القطع">
-            <span className="font-bold text-[#333333]">{pieces} قطعة</span>
-            {damaged > 0 && <span className="text-[10px] font-bold text-rose-600">({damaged} تالف)</span>}
+            <span className="font-bold text-[#252943]">{pieces} قطعة</span>
+            {damaged > 0 && <span className="text-[10px] font-bold text-[#252943]">({damaged} تالف)</span>}
           </AccordionCell>
         </td>
         <td className="py-3 px-1 align-middle whitespace-nowrap">
           <AccordionCell open={isOpen('shipping')} onClick={() => onToggle('shipping')} title="تفاصيل تكلفة الشحن">
-            <span className="font-bold text-[#333333]">{money(c.shippingCost)}</span>
+            <span className="font-bold text-[#252943]">{money(c.shippingCost)}</span>
           </AccordionCell>
         </td>
-        <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', bal > 0 ? 'text-amber-600' : bal < 0 ? 'text-rose-600' : 'text-[#555555]')}>{balanceLabel(c)}</td>
+        <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', bal > 0 ? 'text-[#252943]' : bal < 0 ? 'text-[#252943]' : 'text-[#252943]')}>{balanceLabel(c)}</td>
         <td className="py-3 px-1 align-middle">
           <AccordionCell open={isOpen('money')} onClick={() => onToggle('money')} title="تسوية المبالغ مع العميل">
             <span className={cn('font-bold leading-tight', ms.color)}>{ms.label}</span>
@@ -79,7 +79,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
               onClick={onEdit}
               title="تعديل"
               aria-label={`تعديل ${c.orderNumber}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -89,7 +89,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 onClick={onOpenOrder}
                 title="فتح الطلب"
                 aria-label={`فتح الطلب ${c.orderNumber}`}
-                className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+                className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
               </button>
@@ -99,7 +99,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
               onClick={onDelete}
               title="حذف"
               aria-label={`حذف ${c.orderNumber}`}
-              className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+              className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -114,15 +114,15 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 headers={['المنتج', 'المتغير', 'الكمية', 'السعر', 'الحالة']}
                 rows={c.items.map((i) => [
                   <span className="font-bold">{i.name}</span>,
-                  <span className="text-[#555555]">{i.variant || '-'}</span>,
+                  <span className="text-[#252943]">{i.variant || '-'}</span>,
                   <span className="font-bold">{i.quantity}</span>,
                   money(i.unitPrice * i.quantity),
-                  <span className={cn('font-bold', isDamaged(i.condition) ? 'text-rose-600' : 'text-[#0B5E3B]')}>{CONDITION_LABELS[i.condition]}</span>,
+                  <span className={cn('font-bold', isDamaged(i.condition) ? 'text-[#252943]' : 'text-[#252943]')}>{CONDITION_LABELS[i.condition]}</span>,
                 ])}
               />
               {c.reason && (
-                <p className="mt-2 text-[#555555]">
-                  السبب: <span className="font-bold text-[#333333]">{c.reason}</span>
+                <p className="mt-2 text-[#252943]">
+                  السبب: <span className="font-bold text-[#252943]">{c.reason}</span>
                 </p>
               )}
             </div>
@@ -141,7 +141,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
           )}
           {openPanel === 'money' && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-right">
-              <span className="shrink-0 font-bold text-[#555555]">
+              <span className="shrink-0 font-bold text-[#252943]">
                 {moneyOf(c.moneyStatus).label}
                 {customerBalance(c) !== 0 && <> ({money(Math.abs(customerBalance(c)))})</>}
               </span>
@@ -149,7 +149,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                 <button
                   type="button"
                   onClick={() => onMoney('refund')}
-                  className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#0F9D58] text-white font-bold cursor-pointer"
+                  className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#3A4EFB] text-white font-bold cursor-pointer"
                 >
                   رد المبلغ للعميل
                 </button>
@@ -159,7 +159,7 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                   <button
                     type="button"
                     onClick={() => onMoney('collect')}
-                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#0F9D58] text-white font-bold cursor-pointer"
+                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#3A4EFB] text-white font-bold cursor-pointer"
                   >
                     سجّل أن العميل دفع
                   </button>
@@ -171,23 +171,23 @@ export const ReturnRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, open
                         notify.info('يُضاف المبلغ على طلب العميل القادم', { description: `${money(Math.abs(customerBalance(c)))} - ${c.customerName}` });
                       });
                     }}
-                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#A8A8A8] text-[#333333] font-bold cursor-pointer"
+                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#33A4FA] text-[#252943] font-bold cursor-pointer"
                   >
                     أضفه على طلبه القادم
                   </button>
                   <button
                     type="button"
                     onClick={onWaive}
-                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-rose-300 text-rose-700 font-bold cursor-pointer"
+                    className="motion-micro motion-press px-3 py-1.5 rounded-control bg-white border border-[#252943] text-[#252943] font-bold cursor-pointer"
                   >
                     تنازل عن المبلغ
                   </button>
                 </>
               )}
               {c.moneyStatus === 'carried_forward' && (
-                <span className="text-[#555555]">{c.carriedToOrder ? `أُضيف على الطلب ${c.carriedToOrder}` : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
+                <span className="text-[#252943]">{c.carriedToOrder ? `أُضيف على الطلب ${c.carriedToOrder}` : 'يظهر تلقائيًا عند إنشاء طلب جديد لنفس الرقم.'}</span>
               )}
-              <span className="basis-full text-[11px] text-[#737373]">
+              <span className="basis-full text-[11px] text-[#252943]">
                 {c.orderId ? 'يُسجَّل المبلغ في حساب الطلب أيضًا، فتبقى الأرقام واحدة في كل الصفحات.' : 'حالة قديمة غير مرتبطة بطلب.'}
               </span>
             </div>

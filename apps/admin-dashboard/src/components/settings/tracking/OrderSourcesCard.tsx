@@ -16,18 +16,18 @@ export function OrderSourcesCard() {
           <DotsSpinner />
         </div>
       ) : rows === null ? (
-        <p className="text-xs text-rose-700 text-center py-2">تعذّر تحميل مصادر الطلبات.</p>
+        <p className="text-xs text-[#252943] text-center py-2">تعذّر تحميل مصادر الطلبات.</p>
       ) : rows.length === 0 ? (
-        <p className="text-xs text-[#737373] text-center py-2">لا توجد طلبات بعد.</p>
+        <p className="text-xs text-[#252943] text-center py-2">لا توجد طلبات بعد.</p>
       ) : (
         <div className="space-y-2">
           {rows.map((r) => (
             <div key={r.source} className="grid grid-cols-[6rem_1fr_6rem] gap-3 items-center text-xs">
-              <span className="font-bold text-[#333333]">{sourceLabel(r.source)}</span>
-              <div className="h-2.5 rounded-full bg-[#EAF7F0] overflow-hidden">
-                <div className="h-full w-full bg-[#0F9D58] origin-right" style={{ transform: `scaleX(${r.orders / maxCount})` }} />
+              <span className="font-bold text-[#252943]">{sourceLabel(r.source)}</span>
+              <div className="h-2.5 rounded-full bg-[#F1F2F8] overflow-hidden">
+                <div className="h-full w-full bg-[#F1F2F8] origin-right" style={{ transform: `scaleX(${r.orders / maxCount})` }} />
               </div>
-              <span className="text-[#555555] text-left" dir="ltr">
+              <span className="text-[#252943] text-left" dir="ltr">
                 {r.orders} · {formatMoney(Math.round(r.revenue))}
               </span>
             </div>

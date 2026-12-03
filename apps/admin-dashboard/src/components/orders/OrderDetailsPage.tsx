@@ -125,7 +125,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
         />
 
         {actionReason && (
-          <div className="flex items-center gap-2 rounded-container bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs font-bold text-rose-700">
+          <div className="flex items-center gap-2 rounded-container bg-[#F1F2F8] border border-[#252943] px-3 py-2.5 text-xs font-bold text-[#252943]">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             يحتاج إجراء: {actionReason}
           </div>
@@ -153,7 +153,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               { label: 'عدد القطع', value: String(order.itemsCount) },
             ]}
           />
-          {order.confirmation?.customerNote && <p className="text-xs text-[#555555]">طلب العميل: {order.confirmation.customerNote}</p>}
+          {order.confirmation?.customerNote && <p className="text-xs text-[#252943]">طلب العميل: {order.confirmation.customerNote}</p>}
         </Step>
 
         <Step title="الدفع" hint="كل مبلغ دخل أو خرج لهذا الطلب، وحالة الدفع محسوبة منه تلقائيًا.">
@@ -197,7 +197,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               <button
                 type="button"
                 onClick={() => openPage(`/customers/${customer.id}`)}
-                className="motion-micro inline-flex items-center gap-1 text-xs font-bold text-[#0B5E3B] underline underline-offset-2 cursor-pointer"
+                className="motion-micro inline-flex items-center gap-1 text-xs font-bold text-[#252943] underline underline-offset-2 cursor-pointer"
               >
                 فتح ملف العميل{' '}
                 <span dir="ltr" className="font-mono">
@@ -219,7 +219,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               { label: 'رفض', value: order.customerRefusedOrders?.toString() },
             ]}
           />
-          <p className={order.customerTier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>{TIER_ADVICE[order.customerTier ?? 'new']}</p>
+          <p className={order.customerTier === 'critical' ? 'text-xs text-[#252943]' : 'text-xs text-[#252943]'}>{TIER_ADVICE[order.customerTier ?? 'new']}</p>
         </Step>
 
         {order.attribution && (

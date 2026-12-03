@@ -8,7 +8,7 @@ import { PaymentBadgesRow } from './PaymentBadges';
 
 export function Footer() {
   return (
-    <footer className="bg-[#1F2A24] text-white pt-20 pb-10 text-right">
+    <footer className="bg-[#000000] text-white pt-20 pb-10 text-right">
       <div className="page-wrap border-b border-white/10 pb-14 mb-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
         <div className="lg:col-span-2">
           <div className="mb-6">
@@ -19,15 +19,15 @@ export function Footer() {
           </p>
           <div className="space-y-2 text-xs text-white/70 mb-6">
             <p className="flex items-center gap-2">
-              <MapPin size={14} className="text-brand shrink-0" />
+              <MapPin size={14} className="text-brand-dark shrink-0" />
               <span>جمهورية مصر العربية، القاهرة</span>
             </p>
             <p className="flex items-center gap-2">
-              <Phone size={14} className="text-brand shrink-0" />
+              <Phone size={14} className="text-brand-dark shrink-0" />
               <span dir="ltr">{LINKS.phone}</span>
             </p>
             <p className="flex items-center gap-2">
-              <Mail size={14} className="text-brand shrink-0" />
+              <Mail size={14} className="text-brand-dark shrink-0" />
               <span dir="ltr">{LINKS.email}</span>
             </p>
           </div>

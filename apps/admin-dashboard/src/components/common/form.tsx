@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { cn } from 'cn';
 import { notify } from '@/lib/notify';
 import { latinDigits } from '@/lib/csv';
-import { Check, X } from 'lucide-react';
+import { Check, X, type LucideIcon } from 'lucide-react';
+import { cardIcon } from '@/components/common/card-icon';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { floatingCancelBtnCls, floatingSaveBtnCls } from '@/components/ui/floating-bar';
 import { CornerActions } from '@/components/layout/BottomBars';
@@ -14,7 +15,7 @@ import { CornerActions } from '@/components/layout/BottomBars';
 
 /** Standard text input (40px high). */
 export const inputCls =
-  'motion-micro h-10 w-full px-3 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
+  'motion-micro h-10 w-full px-3 rounded-control border border-[#DEE0ED] bg-white text-sm text-[#252943] placeholder:text-[#252943] focus:outline-none focus:border-[#C9E825] focus:ring-1 focus:ring-[#C9E825]';
 /** Multi-line input with the same look as `inputCls`. */
 export const textareaCls = cn(inputCls, 'h-auto py-2 resize-y leading-relaxed');
 /** Compact input (36px high, small text) for dense rows such as variant prices. */
@@ -25,11 +26,11 @@ export const smallInputCls = cn(inputCls, 'h-9 text-xs');
 export const chipCls = (active: boolean) =>
   cn(
     'motion-micro px-3 py-1.5 rounded-control text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5',
-    active ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+    active ? 'bg-[#3A4EFB] text-white border-transparent' : 'bg-white text-[#252943] border-[#DEE0ED] hover:bg-[#F1F2F8]',
   );
 
 export const addRowBtnCls =
-  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#0F9D58] text-[#0B5E3B] bg-[#EAF7F0]/50 hover:bg-[#EAF7F0] cursor-pointer';
+  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs font-bold border border-dashed border-[#C9E825] text-[#252943] bg-[#F1F2F8] hover:bg-[#F1F2F8] cursor-pointer';
 
 /**
  * Keeps digits and one decimal point only (Arabic-Indic digits typed are turned into English ones);
@@ -43,19 +44,36 @@ export const decimalDigits = (v: string) => {
 /** Keeps digits only (Arabic-Indic digits typed are turned into English ones). */
 export const integerDigits = (v: string) => latinDigits(v).replace(/\D/g, '');
 
-/** A section card of a create page: optional step number, title and hint, then its fields. */
-export const Step: React.FC<{ n?: number; title: string; hint: string; children: React.ReactNode; className?: string }> = ({ n, title, hint, children, className }) => (
-  <section className={cn('motion-enter relative bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4', className)}>
-    <header className="flex items-start gap-3">
-      {n !== undefined && <span className="w-8 h-8 shrink-0 rounded-icon bg-[#0F9D58] text-white text-sm font-bold flex items-center justify-center">{n}</span>}
-      <div>
-        <h2 className="text-sm sm:text-base font-bold text-[#333333]">{title}</h2>
-        <p className="text-xs text-[#555555] mt-0.5">{hint}</p>
-      </div>
-    </header>
-    {children}
-  </section>
-);
+/** A section card of a create page: an icon (or step number), title and hint on a light band at the
+ *  top (owner, 2026-12-04), then its fields. The icon follows the title (cardIcon) unless given. */
+export const Step: React.FC<{ n?: number; title: string; hint: string; children: React.ReactNode; className?: string; icon?: LucideIcon }> = ({
+  n,
+  title,
+  hint,
+  children,
+  className,
+  icon,
+}) => {
+  const Icon = icon ?? cardIcon(title);
+  return (
+    <section className={cn('motion-enter relative bg-white rounded-surface border border-[#DEE0ED] shadow-xs p-4 sm:p-5 space-y-4 overflow-hidden', className)}>
+      <header className="flex items-start gap-3 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 py-3 bg-[#F1F2F8] border-b border-[#DEE0ED]">
+        {n !== undefined ? (
+          <span className="w-8 h-8 shrink-0 rounded-icon bg-[#252943] text-[#C9E825] text-sm font-bold flex items-center justify-center">{n}</span>
+        ) : (
+          <span className="w-8 h-8 shrink-0 rounded-icon bg-[#252943] flex items-center justify-center">
+            <Icon className="w-4 h-4 text-[#C9E825]" aria-hidden="true" />
+          </span>
+        )}
+        <div>
+          <h2 className="text-sm sm:text-base font-bold text-[#252943]">{title}</h2>
+          <p className="text-xs text-[#252943] mt-0.5">{hint}</p>
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+};
 
 /** Errors of a form keyed by field name; an empty object means the form is valid. */
 export type FieldErrors = Record<string, string>;
@@ -66,7 +84,7 @@ export type FieldErrors = Record<string, string>;
  */
 export const FieldError: React.FC<{ message?: string; className?: string }> = ({ message, className }) =>
   message ? (
-    <span role="alert" data-field-error className={cn('motion-enter flex flex-col text-[11px] font-bold text-rose-600 leading-relaxed', className)}>
+    <span role="alert" data-field-error className={cn('motion-enter flex flex-col text-[11px] font-bold text-[#C62828] leading-relaxed', className)}>
       {message.split('\n').map((line) => (
         <span key={line}>{line}</span>
       ))}
@@ -93,9 +111,9 @@ export const scrollToFirstError = () => {
 
 /** Shown instead of an edit page when the record does not exist (for example it was deleted). */
 export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBack: () => void }> = ({ message, backLabel, onBack }) => (
-  <div className="bg-white rounded-surface border border-[#C8C8C8] p-8 text-center space-y-3">
-    <p className="text-sm font-bold text-[#333333]">{message}</p>
-    <button type="button" onClick={onBack} className="px-4 py-2 bg-[#0F9D58] text-white font-bold rounded-control text-xs cursor-pointer">
+  <div className="bg-white rounded-surface border border-[#DEE0ED] p-8 text-center space-y-3">
+    <p className="text-sm font-bold text-[#252943]">{message}</p>
+    <button type="button" onClick={onBack} className="px-4 py-2 bg-[#3A4EFB] text-white font-bold rounded-control text-xs cursor-pointer">
       {backLabel}
     </button>
   </div>
@@ -120,27 +138,61 @@ export const FormActions: React.FC<{
   saving?: boolean;
   disabled?: boolean;
   note?: string;
-}> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note }) => (
-  <CornerActions spacer="h-14">
-    <div role="toolbar" aria-label="حفظ النموذج" className="motion-enter flex flex-wrap items-center justify-end gap-2">
-      {note && (
-        <span role="status" className="motion-enter px-3 py-1.5 rounded-bar bg-white text-xs font-bold text-[#0B5E3B] shadow-xs">
-          {note}
-        </span>
-      )}
-      {onCancel && (
-        <button type="button" onClick={onCancel} disabled={disabled || saving} className={cn(floatingCancelBtnCls, 'pointer-events-auto')}>
-          <X className="w-4 h-4" />
-          {cancelLabel}
-        </button>
-      )}
-      <button type="button" onClick={onSave} disabled={disabled || saving} className={cn(floatingSaveBtnCls, 'pointer-events-auto')}>
-        {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
-        {saveLabel}
-      </button>
-    </div>
-  </CornerActions>
-);
+}> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note }) => {
+  // The cancel / undo button shows only once something was really changed or typed in this form
+  // (owner, 2026-12-04): a field typed in, a choice changed, or the form's own changed flag.
+  const marker = useRef<HTMLSpanElement>(null);
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    const form = marker.current?.parentElement;
+    if (!form) return;
+    const mark = () => setTouched(true);
+    form.addEventListener('input', mark);
+    form.addEventListener('change', mark);
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest('[role="switch"], [role="radio"], [role="checkbox"], [role="option"]')) mark();
+    };
+    form.addEventListener('click', onClick);
+    return () => {
+      form.removeEventListener('input', mark);
+      form.removeEventListener('change', mark);
+      form.removeEventListener('click', onClick);
+    };
+  }, []);
+  const showCancel = onCancel && !disabled && touched;
+  return (
+    <>
+      <span ref={marker} hidden />
+      <CornerActions spacer="h-14">
+        <div role="toolbar" aria-label="حفظ النموذج" className="motion-enter flex flex-wrap items-center justify-end gap-2">
+          {note && (
+            <span role="status" className="motion-enter px-3 py-1.5 rounded-bar bg-white text-xs font-bold text-[#252943] shadow-xs">
+              {note}
+            </span>
+          )}
+          {showCancel && (
+            <button
+              type="button"
+              onClick={() => {
+                setTouched(false);
+                onCancel();
+              }}
+              disabled={saving}
+              className={cn(floatingCancelBtnCls, 'motion-enter pointer-events-auto')}
+            >
+              <X className="w-4 h-4" />
+              {cancelLabel}
+            </button>
+          )}
+          <button type="button" onClick={onSave} disabled={disabled || saving} className={cn(floatingSaveBtnCls, 'pointer-events-auto')}>
+            {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
+            {saveLabel}
+          </button>
+        </div>
+      </CornerActions>
+    </>
+  );
+};
 
 /** Single choice shown as a row of buttons under a label; the chosen one is solid green. */
 export const Chips: React.FC<{ label: string; options: { id: string; label: string }[]; value: string; onChange: (id: string) => void }> = ({
@@ -150,7 +202,7 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
   onChange,
 }) => (
   <div className="space-y-2">
-    <span className="block text-xs font-bold text-[#555555]">{label}</span>
+    <span className="block text-xs font-bold text-[#252943]">{label}</span>
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
       {options.map((o) => (
         <button
@@ -161,7 +213,7 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
           onClick={() => onChange(o.id)}
           className={cn(
             'motion-micro motion-press px-3 py-2 rounded-control text-xs font-bold border cursor-pointer',
-            value === o.id ? 'bg-[#0F9D58] text-white border-transparent' : 'bg-white text-[#333333] border-[#C8C8C8] hover:bg-[#EAF7F0]',
+            value === o.id ? 'bg-[#3A4EFB] text-white border-transparent' : 'bg-white text-[#252943] border-[#DEE0ED] hover:bg-[#F1F2F8]',
           )}
         >
           {o.label}
@@ -198,11 +250,11 @@ export const Field: React.FC<{ label: string; hint?: string; error?: string; chi
     <label
       onInput={() => error && setEdited(true)}
       onChange={() => error && setEdited(true)}
-      className={cn('flex flex-col gap-1.5', shown && '[&_input]:!border-rose-400 [&_textarea]:!border-rose-400', className)}
+      className={cn('flex flex-col gap-1.5', shown && '[&_input]:!border-[#252943] [&_textarea]:!border-[#252943]', className)}
     >
-      <span className="text-xs font-bold text-[#555555]">{label}</span>
+      <span className="text-xs font-bold text-[#252943]">{label}</span>
       {children}
-      {hint && <span className="text-[11px] text-[#737373]">{hint}</span>}
+      {hint && <span className="text-[11px] text-[#252943]">{hint}</span>}
       <FieldError message={shown} />
     </label>
   );
@@ -230,6 +282,6 @@ export const UnitInput: React.FC<{
       aria-label={label}
       className={compact ? cn(smallInputCls, 'pl-11') : cn(inputCls, 'pl-12')}
     />
-    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#555555]', compact ? 'left-2.5 text-[11px]' : 'left-3 text-xs')}>{unit}</span>
+    <span className={cn('absolute top-1/2 -translate-y-1/2 text-[#252943]', compact ? 'left-2.5 text-[11px]' : 'left-3 text-xs')}>{unit}</span>
   </div>
 );

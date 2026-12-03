@@ -40,9 +40,9 @@ const EVENTS: { id: string; label: string }[] = [
 ];
 const eventLabel = (id: string) => EVENTS.find((e) => e.id === id)?.label ?? (id === 'ping' ? 'تجربة' : id);
 const STATUS: Record<Delivery['status'], { label: string; tone: string }> = {
-  sent: { label: 'وصل', tone: 'text-[#15803D]' },
-  pending: { label: 'إعادة المحاولة لاحقًا', tone: 'text-amber-700' },
-  failed: { label: 'فشل', tone: 'text-rose-700' },
+  sent: { label: 'وصل', tone: 'text-[#252943]' },
+  pending: { label: 'إعادة المحاولة لاحقًا', tone: 'text-[#252943]' },
+  failed: { label: 'فشل', tone: 'text-[#252943]' },
 };
 const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -114,7 +114,7 @@ export function WebhooksCard() {
       ) : (
         <>
           {created?.secret && (
-            <div className="rounded-container border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-900">
+            <div className="rounded-container border border-[#3A4EFB] bg-[#F1F2F8] p-3 space-y-2 text-xs text-[#252943]">
               <p>المفتاح السري لهذا العنوان. انسخه الآن واحفظه في خادمك، فلن يظهر مرة أخرى. يتحقق به خادمك من توقيع كل طلب (X-Koko-Signature).</p>
               <CopyField value={created.secret} label="المفتاح السري" />
             </div>
@@ -136,7 +136,7 @@ export function WebhooksCard() {
                     onClick={() => void test(ep)}
                     title="إرسال تجربة"
                     aria-label={`إرسال تجربة إلى ${ep.url}`}
-                    className="motion-micro p-1.5 rounded-icon bg-white text-[#333333] border border-[#A8A8A8] cursor-pointer"
+                    className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#33A4FA] cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
@@ -145,7 +145,7 @@ export function WebhooksCard() {
                     onClick={() => setDeleting(ep)}
                     title="حذف العنوان"
                     aria-label={`حذف ${ep.url}`}
-                    className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                    className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -153,7 +153,7 @@ export function WebhooksCard() {
               ])}
             />
           )}
-          <div className="space-y-2 rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
+          <div className="space-y-2 rounded-container border border-[#DEE0ED] bg-[#FFFFFF] p-3">
             <Field label="عنوان جديد" hint="عنوان https على خادمك أو خدمتك (لا يُقبل عنوان محلي).">
               <input
                 value={url}
@@ -164,40 +164,40 @@ export function WebhooksCard() {
               />
             </Field>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-[#555555]">الأحداث:</span>
+              <span className="text-xs text-[#252943]">الأحداث:</span>
               {EVENTS.map((e) => (
                 <button key={e.id} type="button" onClick={() => toggle(e.id)} className={chipCls(events.includes(e.id))}>
                   {e.label}
                 </button>
               ))}
-              <span className="text-[11px] text-[#737373]">{events.length ? '' : 'بدون اختيار: كل الأحداث'}</span>
+              <span className="text-[11px] text-[#252943]">{events.length ? '' : 'بدون اختيار: كل الأحداث'}</span>
             </div>
             <FieldError message={error} />
             <button
               type="button"
               onClick={() => void add()}
               disabled={saving || !url.trim()}
-              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50"
+              className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer disabled:opacity-50"
             >
               {saving ? <DotsSpinner /> : <Plus className="w-3.5 h-3.5" />}
               إضافة العنوان
             </button>
           </div>
           <div className="space-y-1.5">
-            <span className="block text-xs text-[#555555]">سجل الإرسال (آخر 100)</span>
+            <span className="block text-xs text-[#252943]">سجل الإرسال (آخر 100)</span>
             {log.length === 0 ? (
-              <p className="text-xs text-[#737373] text-center py-3">لم يُرسل شيء بعد.</p>
+              <p className="text-xs text-[#252943] text-center py-3">لم يُرسل شيء بعد.</p>
             ) : (
               <DetailsTable
                 headers={['الوقت', 'الحدث', 'النتيجة', 'المحاولات', 'رد الخادم']}
                 rows={log.slice(0, 30).map((d) => [
-                  <span className="text-[#555555]">{timeFmt.format(new Date(d.createdAt))}</span>,
+                  <span className="text-[#252943]">{timeFmt.format(new Date(d.createdAt))}</span>,
                   eventLabel(d.event),
                   <span className={STATUS[d.status].tone} title={d.error}>
                     {STATUS[d.status].label}
                   </span>,
                   d.attempts,
-                  d.responseCode ? <span dir="ltr">{d.responseCode}</span> : d.error ? <span className="text-[11px] text-[#555555]">{d.error}</span> : '-',
+                  d.responseCode ? <span dir="ltr">{d.responseCode}</span> : d.error ? <span className="text-[11px] text-[#252943]">{d.error}</span> : '-',
                 ])}
               />
             )}

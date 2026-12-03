@@ -144,7 +144,7 @@ function ToastCard({
       data-closing={t.closing ? 'true' : undefined}
       data-swiping={drag ? 'true' : undefined}
       dir="rtl"
-      className="motion-toast absolute bottom-0 inset-x-0 origin-bottom bg-[#0F9D58] text-white rounded-container shadow-[0_10px_28px_-8px_rgba(23,33,47,0.45),0_2px_6px_rgba(23,33,47,0.12)] touch-pan-y select-none"
+      className="motion-toast absolute bottom-0 inset-x-0 origin-bottom bg-[#3A4EFB] text-white rounded-container shadow-[0_10px_28px_-8px_rgba(23,33,47,0.45),0_2px_6px_rgba(23,33,47,0.12)] touch-pan-y select-none"
       style={{
         transform,
         opacity,
@@ -166,13 +166,13 @@ function ToastCard({
       onPointerCancel={() => setDrag(null)}
     >
       <div className={cn('flex items-center gap-2.5 px-3 py-2', behind && 'opacity-0')}>
-        <span className="shrink-0 w-6 h-6 rounded-icon bg-white/20 text-white flex items-center justify-center">{TYPE_ICON[t.type]}</span>
+        <span className="shrink-0 w-6 h-6 rounded-icon bg-white/10 text-[#C9E825] flex items-center justify-center">{TYPE_ICON[t.type]}</span>
         <div className="min-w-0 flex-1 text-right">
-          <p className="text-sm font-bold text-white leading-snug">
+          <p className="text-sm font-bold text-[#C9E825] leading-snug">
             {t.title}
-            {t.count > 1 && <span className="mr-1.5 px-1.5 py-0.5 rounded-badge bg-white text-[11px] text-[#333333] align-middle">{t.count}</span>}
+            {t.count > 1 && <span className="mr-1.5 px-1.5 py-0.5 rounded-badge bg-white text-[11px] text-[#252943] align-middle">{t.count}</span>}
           </p>
-          {t.description && <p className="mt-0.5 text-xs text-white/90 leading-relaxed">{t.description}</p>}
+          {t.description && <p className="mt-0.5 text-xs text-white leading-relaxed">{t.description}</p>}
           {t.action && (
             <button
               type="button"
@@ -180,7 +180,7 @@ function ToastCard({
                 t.action!.onClick();
                 notify.close(t.id);
               }}
-              className="motion-micro motion-press mt-1.5 px-2.5 py-1 rounded-control text-xs font-bold bg-white text-[#333333] hover:bg-[#EAF7F0] cursor-pointer"
+              className="motion-micro motion-press mt-1.5 px-2.5 py-1 rounded-control text-xs font-bold bg-white text-[#252943] hover:bg-[#F1F2F8] cursor-pointer"
             >
               {t.action.label}
             </button>
@@ -190,7 +190,7 @@ function ToastCard({
           type="button"
           onClick={() => notify.close(t.id)}
           aria-label="إغلاق الإشعار"
-          className="motion-micro shrink-0 w-6 h-6 rounded-icon flex items-center justify-center text-white hover:bg-white/20 cursor-pointer"
+          className="motion-micro shrink-0 w-6 h-6 rounded-icon flex items-center justify-center text-white hover:bg-white/10 cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>

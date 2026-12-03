@@ -51,21 +51,21 @@ export const ShortLinks: React.FC<{ name: string; url: string; platform: string 
         type="button"
         onClick={create}
         disabled={creating}
-        className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer"
+        className="motion-micro motion-press inline-flex items-center gap-1.5 px-4 py-2 rounded-control bg-[#3A4EFB] hover:bg-[#33A4FA] text-white text-sm font-bold cursor-pointer"
       >
         <Plus className="w-4 h-4" />
         إنشاء رابط مختصر لهذا الرابط
       </button>
       <FieldError message={error} />
-      {loadFailed && <p className="text-xs text-rose-700">تعذّر تحميل الروابط المختصرة السابقة.</p>}
+      {loadFailed && <p className="text-xs text-[#252943]">تعذّر تحميل الروابط المختصرة السابقة.</p>}
       {links.length > 0 && (
-        <ul className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8]">
+        <ul className="rounded-container border border-[#DEE0ED] divide-y divide-[#DEE0ED]">
           {links.map((l) => (
             <li key={l.id} className="p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-[#333333]">{l.name}</span>
+                <span className="font-bold text-[#252943]">{l.name}</span>
                 <span className="inline-flex items-center gap-3">
-                  <span className="inline-flex items-center gap-1 font-bold text-[#0B5E3B]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[#252943]">
                     <MousePointerClick className="w-3.5 h-3.5" />
                     {l.clicks} نقرة
                   </span>
@@ -73,7 +73,7 @@ export const ShortLinks: React.FC<{ name: string; url: string; platform: string 
                     type="button"
                     onClick={() => setDeleting(l)}
                     aria-label={`حذف الرابط ${l.name}`}
-                    className="motion-micro p-1.5 rounded-icon bg-white text-rose-700 border border-rose-300 cursor-pointer"
+                    className="motion-micro p-1.5 rounded-icon bg-white text-[#252943] border border-[#252943] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

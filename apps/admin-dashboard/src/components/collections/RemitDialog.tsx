@@ -22,13 +22,13 @@ export function RemitDialog({ items, onClose, onDone }: { items: CollectionItem[
   if (!presence.mounted) return null;
   return (
     <ModalOverlay>
-      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
+      <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-[#33A4FA]/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"
           aria-modal="true"
           dir="rtl"
           data-state={presence.state}
-          className="motion-dialog bg-white rounded-surface border border-[#C8C8C8] shadow-2xl max-w-md w-full overflow-hidden"
+          className="motion-dialog bg-white rounded-surface border border-[#DEE0ED] shadow-2xl max-w-md w-full overflow-hidden"
         >
           <Body items={presence.value} closing={presence.state === 'closed'} onClose={onClose} onDone={onDone} />
         </div>
@@ -74,9 +74,9 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
 
   return (
     <>
-      <header className="p-4 border-b border-[#C8C8C8] bg-[#EAF7F0]">
-        <h3 className="text-sm font-bold text-[#333333]">تسجيل توريد {items.length} طلب</h3>
-        <p className="text-[11px] text-[#555555]">
+      <header className="p-4 border-b border-[#DEE0ED] bg-[#F1F2F8]">
+        <h3 className="text-sm font-bold text-[#252943]">تسجيل توريد {items.length} طلب</h3>
+        <p className="text-[11px] text-[#252943]">
           من {[...new Set(items.map((c) => c.holder))].join('، ')}، والمحصَّل من العملاء {formatMoney(gross)}
         </p>
       </header>
@@ -89,8 +89,8 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
         </Field>
         <FeesBreakdown items={items} />
         {gap > 0 && (
-          <div className="rounded-container bg-amber-50 p-3 space-y-2">
-            <p className="font-bold text-amber-800">ينقص {formatMoney(gap)} عن المتوقع. ما هذا الفرق؟</p>
+          <div className="rounded-container bg-[#F1F2F8] p-3 space-y-2">
+            <p className="font-bold text-[#252943]">ينقص {formatMoney(gap)} عن المتوقع. ما هذا الفرق؟</p>
             <Chips
               label="الفرق"
               options={[
@@ -107,12 +107,12 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
         </Field>
         <FieldError message={errors.form} />
       </div>
-      <footer className="px-4 py-3 border-t border-[#C8C8C8] bg-[#EAF7F0] flex justify-between gap-2">
+      <footer className="px-4 py-3 border-t border-[#DEE0ED] bg-[#F1F2F8] flex justify-between gap-2">
         <button
           type="button"
           onClick={onClose}
           disabled={closing}
-          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-white border border-[#33A4FA] text-[#252943] cursor-pointer"
         >
           إلغاء
         </button>
@@ -120,7 +120,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
           type="button"
           onClick={() => void save()}
           disabled={closing || saving}
-          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
+          className="motion-micro motion-press px-4 py-2 rounded-control text-xs font-bold bg-[#3A4EFB] text-white hover:bg-[#33A4FA] cursor-pointer"
         >
           تأكيد التوريد
         </button>
@@ -162,19 +162,19 @@ function FeesBreakdown({ items }: { items: CollectionItem[] }) {
     { label: 'رسوم الاستلام من المتجر', value: parts.pickup, note: 'عندما تكون الرسوم لكل شحنة' },
     { label: 'رسوم التحصيل', value: parts.collection, note: 'نسبة من المبلغ و/أو مبلغ لكل طلب' },
   ].filter((r) => r.value > 0);
-  if (rows.length === 0) return <p className="text-[11px] text-[#737373]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
+  if (rows.length === 0) return <p className="text-[11px] text-[#252943]">لا توجد رسوم متوقعة حسب إعدادات الجهة. إذا خصمت شيئًا فاكتبه في الخانة.</p>;
   return (
     <div className="space-y-1.5">
-      <span className="block text-[11px] text-[#555555]">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
+      <span className="block text-[11px] text-[#252943]">الرسوم المتوقعة حسب إعدادات الشركة في إدارة الشحن</span>
       <DetailsTable
         headers={['الرسم', 'سببه', 'المبلغ']}
         rows={rows.map((r) => [
           <span className="font-bold">{r.label}</span>,
-          <span className="text-[11px] text-[#555555]">{r.note}</span>,
+          <span className="text-[11px] text-[#252943]">{r.note}</span>,
           <span className="font-bold whitespace-nowrap">{formatMoney(r.value)}</span>,
         ])}
       />
-      {!deducts && <p className="text-[10px] text-[#737373]">مصاريف الشحن لا تُخصم هنا، لأنها تُدفع للشركة بطريقة أخرى (حسب المحاسبة مع الشركة في إدارة الشحن).</p>}
+      {!deducts && <p className="text-[10px] text-[#252943]">مصاريف الشحن لا تُخصم هنا، لأنها تُدفع للشركة بطريقة أخرى (حسب المحاسبة مع الشركة في إدارة الشحن).</p>}
     </div>
   );
 }
