@@ -15,5 +15,42 @@ Owner: "a full test of every piece and part, and strict". Runs by itself in CI o
 - [ ] T09 Gate: CI required check; flaky test = failure (no retries); coverage report per package with a floor that only goes up.
 - [ ] T10 koko Pay: Flutter tests for reading, matching and sending transfers.
 
+## Coverage map (owner 2026-12-03: "literally everything")
+
+Every part of the platform, from the code (cmd/api/main.go routes, dashboard pages, store, intro site,
+worker, koko Pay). A part is ticked when an end-to-end or package test proves its main path, its
+refusals (bad input 4xx, never 500) and, for store data, that another store cannot reach it.
+
+API and dashboard (e2e/tests):
+- [x] Sign-up, wrong code, sign in (account.spec.ts)
+- [x] Store isolation, sign-in required (isolation.spec.ts; products only so far)
+- [x] Orders: lifecycle to delivered, refused steps, cancel, bad input, price from catalog (orders.spec.ts)
+- [ ] Returns and refunds, exchange, refusal (returns.spec.ts: return + refund in progress)
+- [ ] Password reset, email change, password change signs out everywhere
+- [ ] Team members and permissions (a member without a permission is refused)
+- [ ] Catalog: categories, products with variants, stock changes, images upload, import file
+- [ ] Customers: list, tiers, block, search
+- [ ] Discounts: codes, limits, expiry
+- [ ] Shipping: companies, rates per governorate, bulk ship, carrier statement
+- [ ] Collections (remittances): held, remitted, short
+- [ ] Damaged goods
+- [ ] Abandoned carts and recovery
+- [ ] Payments: transfers incoming, matching, pay links, prepay rules, koko Pay devices
+- [ ] Ads tracking and links; webhooks out; store domain; themes
+- [ ] Attention counters, notifications, reports (overview, money) match what happened
+- [ ] WhatsApp settings and message log (no real sending)
+- [ ] Settings: store, order flow, confirmation, personal data
+- [ ] Isolation for every module above (not only products)
+
+Store (storefront, needs the store build in e2e.yml):
+- [ ] Browse, product page, search, categories
+- [ ] Cart, checkout COD and prepaid, order tracking, recovery link
+- [ ] Price and stock always from the server
+
+Intro site: [ ] pages open, sign-up link reaches the dashboard sign-up.
+Worker: [ ] sweep, carts recovery, tier refresh (package tests exist; e2e checks effects).
+koko Pay (Flutter): [ ] reading, matching, sending transfers (T10).
+Screens: [ ] each dashboard page opens with no console error (smoke over every route).
+
 ## Progress log
 - 2026-12-03: worktree D:/koko-wt/tests, branch quality/12-tests. Vitest in dashboard, 8 tests pass.
