@@ -126,7 +126,7 @@ func (s *Store) ChargeCarrier(ctx context.Context, tx pgx.Tx, tid uuid.UUID, car
 func markCarriedCases(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone, orderNumber string) error {
 	_, err := tx.Exec(ctx, `UPDATE return_cases SET carried_to_order = $3 WHERE tenant_id = $1
 		AND money_status = 'carried_forward' AND carried_to_order = ''
-		AND regexp_replace(customer_phone, '[^0-9]', '', 'g') = $2`, tid, phone, orderNumber)
+		AND customer_phone_digits = $2`, tid, phone, orderNumber)
 	return err
 }
 

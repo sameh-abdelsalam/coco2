@@ -32,9 +32,7 @@ func (s *Store) Sweep(ctx context.Context) error {
 			}
 			// A store with nothing waiting costs this one query (audit A22).
 			var open bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM orders WHERE tenant_id = $1 AND (
-				transfer->>'state' IN ('awaiting', 'checking', 'failed')
-				OR (delivery_status = 'new' AND COALESCE(confirmation->>'sentAt', '') <> '')))`, tid).Scan(&open); err != nil || !open {
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM orders WHERE tenant_id = $1 AND sweep_due)`, tid).Scan(&open); err != nil || !open {
 				return err
 			}
 			if err := s.matchTransfers(ctx, tx, tid); err != nil {

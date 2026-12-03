@@ -112,7 +112,7 @@ func markCasesRefunded(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID st
 }
 
 // samePhone matches a customer by phone digits ($2 holds the normalized number).
-const samePhone = `regexp_replace(phone, '[^0-9]', '', 'g') = $2`
+const samePhone = `phone_digits = $2`
 
 // saveOrderCustomer keeps the customers page in step with the orders (owner, 2026-11-26): a new
 // phone number becomes a customer with the order's details, and an existing customer gets one more

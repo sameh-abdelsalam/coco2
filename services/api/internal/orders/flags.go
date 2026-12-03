@@ -21,8 +21,9 @@ type Flags struct {
 	Blocked     string   `json:"blocked,omitempty"`
 }
 
-// digits keeps the digits of a phone column, so stored numbers compare like NormalizePhone.
-func digits(col string) string { return fmt.Sprintf(`regexp_replace(%s, '[^0-9]', '', 'g')`, col) }
+// digits is the stored digits column of a phone column (migration 0054), so stored numbers compare
+// like NormalizePhone and the comparison can use its index under row-level security.
+func digits(col string) string { return col + "_digits" }
 
 // duplicateJoin joins o2 = the other counted orders of the same mobile within a day of o.
 var duplicateJoin = fmt.Sprintf(`o2.tenant_id = o.tenant_id AND o2.id <> o.id

@@ -35,12 +35,22 @@ DBPASS=$(sed -n 's#^DATABASE_URL=postgres://koko:\([^@]*\)@.*#\1#p' "$ENV")
 REDISPASS=$(sed -n 's#^REDIS_URL=redis://:\([^@]*\)@.*#\1#p' "$ENV")
 
 # --- PostgreSQL 18
-cat > /etc/postgresql/18/main/conf.d/10-koko.conf <<'EOF'
-# koko tuning: 6 vCPU, 11 GB RAM shared with Redis and the API, SSD.
+# Sizes follow the machine (quality P02), so a bigger server is used fully by running this again:
+# a fifth of the memory for shared_buffers (Redis and the programs share the rest), half for the
+# cache estimate, every CPU for parallel work, and room for the API and worker pools
+# (internal/db.PoolSize: 4 per CPU each) plus Koko Done and maintenance.
+CPUS=$(nproc)
+MEM_MB=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 ))
+PG_SHARED_MB=$(( MEM_MB / 5 ))
+PG_CACHE_MB=$(( MEM_MB / 2 ))
+PG_CONNS=$(( 8 * CPUS + 100 ))
+PG_GATHER=$(( CPUS / 4 > 2 ? CPUS / 4 : 2 ))
+cat > /etc/postgresql/18/main/conf.d/10-koko.conf <<EOF
+# koko tuning for $CPUS CPUs and $MEM_MB MB of memory (written by deploy/server-setup.sh).
 listen_addresses = 'localhost'
-max_connections = 200
-shared_buffers = 2GB
-effective_cache_size = 6GB
+max_connections = $PG_CONNS
+shared_buffers = ${PG_SHARED_MB}MB
+effective_cache_size = ${PG_CACHE_MB}MB
 work_mem = 16MB
 maintenance_work_mem = 512MB
 wal_compression = on
@@ -49,9 +59,9 @@ min_wal_size = 1GB
 checkpoint_completion_target = 0.9
 random_page_cost = 1.1
 effective_io_concurrency = 200
-max_worker_processes = 6
-max_parallel_workers = 6
-max_parallel_workers_per_gather = 2
+max_worker_processes = $CPUS
+max_parallel_workers = $CPUS
+max_parallel_workers_per_gather = $PG_GATHER
 password_encryption = scram-sha-256
 shared_preload_libraries = 'pg_stat_statements'
 log_min_duration_statement = 500ms
