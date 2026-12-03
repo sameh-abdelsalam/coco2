@@ -175,9 +175,10 @@ func (s *Store) Overview(ctx context.Context, tid uuid.UUID, start, end, now tim
 			FROM collections WHERE tenant_id = $1`, tid).Scan(&out.HeldByCarriers, &out.ToCollect); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FILTER (WHERE created_at >= $2),
-			COUNT(*) FILTER (WHERE needs_action_reason <> '')
-			FROM orders WHERE tenant_id = $1`, tid, dayStart).Scan(&out.TodayOrders, &out.NeedsAction); err != nil {
+		// Today from the date index and needs-action from the kept tab counters (migration 0055), never
+		// a pass over all of the store's orders.
+		if err := tx.QueryRow(ctx, `SELECT (SELECT COUNT(*) FROM orders WHERE tenant_id = $1 AND created_at >= $2),
+			(SELECT COALESCE(SUM(n), 0)::int FROM order_tab_counts WHERE tenant_id = $1 AND needs_action)`, tid, dayStart).Scan(&out.TodayOrders, &out.NeedsAction); err != nil {
 			return err
 		}
 		if err := tx.QueryRow(ctx, `SELECT COUNT(DISTINCT h.order_id) FROM order_history h
