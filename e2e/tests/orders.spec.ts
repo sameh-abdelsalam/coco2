@@ -80,8 +80,8 @@ test('a cancelled order cannot be shipped and wrong input is refused, never a se
   const bad = [
     { ...good, customerPhone: '123' },
     { ...good, items: [] },
-    { ...good, items: [{ name: 'x', quantity: -1, unitPrice: 10 }] },
-    { ...good, items: [{ name: 'x', quantity: 1, unitPrice: -10 }] },
+    { ...good, items: [{ name: 'حقيبة', quantity: -1, unitPrice: 200 }] },
+    { ...good, items: [{ name: 'حقيبة', quantity: 1, unitPrice: -10 }] },
     { ...good, customerName: '' },
   ];
   for (const body of bad) {
