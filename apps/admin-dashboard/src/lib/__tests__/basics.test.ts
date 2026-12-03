@@ -20,8 +20,7 @@ describe('phones', () => {
     expect(normalizePhone('+201012345678')).toBe('01012345678');
     expect(normalizePhone('00201012345678')).toBe('01012345678');
   });
-  it('builds an international WhatsApp link', () =>
-    expect(whatsappLink('01012345678', 'a b')).toBe('https://wa.me/201012345678?text=a%20b'));
+  it('builds an international WhatsApp link', () => expect(whatsappLink('01012345678', 'a b')).toBe('https://wa.me/201012345678?text=a%20b'));
 });
 
 describe('tatweel rule', () => {
