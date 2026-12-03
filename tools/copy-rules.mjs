@@ -2,6 +2,10 @@
 // fails). Run: node tools/copy-rules.mjs
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Paths are from the repository root, wherever the script is started from (CI runs it in each app).
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 
 const ROOTS = ['apps/admin-dashboard/src', 'apps/storefront/src', 'apps/landing-site/src'];
 const EXT = /\.(tsx?|css|html)$/;
