@@ -43,7 +43,7 @@ CPUS=$(nproc)
 MEM_MB=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 ))
 PG_SHARED_MB=$(( MEM_MB / 5 ))
 PG_CACHE_MB=$(( MEM_MB / 2 ))
-PG_CONNS=$(( 8 * CPUS + 100 ))
+PG_CONNS=$(( 8 * CPUS + 100 > 200 ? 8 * CPUS + 100 : 200 ))
 PG_GATHER=$(( CPUS / 4 > 2 ? CPUS / 4 : 2 ))
 cat > /etc/postgresql/18/main/conf.d/10-koko.conf <<EOF
 # koko tuning for $CPUS CPUs and $MEM_MB MB of memory (written by deploy/server-setup.sh).
