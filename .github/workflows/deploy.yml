@@ -2,8 +2,8 @@
 # platform store with the intro page. Same steps as deploy/deploy-api.sh and
 # deploy/deploy-storefront.sh, which stay for deploying by hand.
 #
-# The font files (Thmanyah Serif Text, licence confirmed by the owner on 2026-12-02) are in git, so
-# every build already has them; the live release only adds files an older release had. Koko Done (WhatsApp) is not deployed here; it keeps its own script so
+# The font (Thmanyah Sans) comes from the npm package @dawod/thmanyah-font-web inside each build;
+# the copies of the live release's fonts/ folders below only carry files an older release had. Koko Done (WhatsApp) is not deployed here; it keeps its own script so
 # linked numbers are never restarted by a routine release.
 #
 # Repository secrets (set by the owner, never committed):

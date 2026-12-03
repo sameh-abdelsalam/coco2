@@ -1,6 +1,6 @@
 # 03. Database Schema & Data Integrity Architecture
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0025` in `services/api/migrations`, checked 2026-11-27). The migrations are the final word; change this file with every new migration.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0053` in `services/api/migrations`, tables checked against them 2026-12-03). The migrations are the final word; change this file with every new migration.
 
 ---
 
@@ -118,6 +118,12 @@ erDiagram
 - `0027_carts_complete` (2026-11-28): `storefront_carts.attribution`, `step`, `recovery_token` (unique, the recovery link), `visits`; `abandoned_carts.value`, `step`, `attribution`, `governorate`, `score`, `third_sent_at`, `messages_sent`, `recovered_total`, `recovered_at`, `created_at`. Recovery settings in `store_settings.cart_recovery` (`0026`).
 - `0028_ads` (2026-11-28): `ad_events` (one row per platform and event, unique `(tenant_id, platform, event_id)`, `payload`, `status pending | sent | failed`, `attempts`, `next_at`, `error`, `test`), `ad_signals` (`(tenant_id, order_id, signal)`), `ad_link_codes` (code to store, no row security, like `pay_codes`), `ad_links` (`code`, `name`, `url`, `platform`, `clicks`), `ad_spend` (`month`, `platform`, `campaign`, `amount`); `storefront_carts.client_ip`, `user_agent`. Forced row-level security on all but `ad_link_codes`.
 - `0029_store_theme` (2026-11-28): `store_themes` (`tenant_id PK`, `slug`, `sections JSONB`, `theme_data JSONB`, `style`, `trusted`, `updated_at`), forced row-level security.
+- `0031_carrier_accounts`: **`carrier_account_entries`**: the running account with each shipping company: `integration_id`, `kind` (charge, paid, topup, payment, adjust), `amount` and `amount_after` in piasters, `channel`, `reference`, `note`, `created_by`, `created_at`.
+- `0036_webhooks`: **`webhook_endpoints`** (`url`, `secret`, `events TEXT[]`, `active`) and **`webhook_deliveries`** (one row per event sent to an endpoint: `event`, `payload`, `status` pending, sent, failed, `attempts`, `next_at`, `response_code`, `error`, `sent_at`), sent by `koko-worker`.
+- `0037_ai_tools`: **`ai_tool_tokens`**: keys for the merchant's own AI tool connected through koko's MCP server, opening only the store design tools (`name`, `token_hash` unique, `token_end` the last characters shown, `last_used_at`); only the SHA-256 is kept, looked up before the store is known so no row security.
+- `0039_carriers`: **`merchant_carrier_credentials`** (`(tenant_id, carrier, environment) PK`, environment test or prod, `encrypted_blob` the encrypted company keys, `key_version`, `status` ok or reconnect_required, `last_health_check_at`); **`carrier_shipments`** (`order_id`, `carrier`, `tracking_number` unique per store and company, `status`, `raw`, `cod_piasters`, `cost_piasters`, `label` and `label_format`, `attempts`, `exception_reason`, `events JSONB`); **`cod_receivables`** (one per shipment: `expected_cod_piasters`, `collected_piasters` and `collected_at`, `remitted_piasters`, `remittance_ref`, `fees_piasters`, `status` starting at expected).
+- `0040_import_templates`: **`import_templates`** (`(tenant_id, target, fingerprint) PK`): the column mapping a merchant chose for a file shape, reused the next time the same columns come (`name`, `mapping JSONB`).
+- `0044_orders_updated_at`: **`ad_signal_marks`** (`tenant_id PK`, `checked_at`): the last time each store's ad signals were read, so a run reads only orders changed since (`orders.updated_at`, same migration).
 - Not built: sign-up codes (kept in Redis, below).
 
 ---

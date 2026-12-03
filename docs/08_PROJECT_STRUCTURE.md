@@ -15,6 +15,8 @@ src/
   lib/                     Data stores (filled from the API) and pure helpers (no JSX)
   components/
     layout/                App shell pieces: AppHeader, PageContent (page switch), NotBuiltPage
+    app-sidebar.tsx        The side menu; nav-main.tsx (its sections), nav-user.tsx (account and sign-out),
+                           platform-brand.tsx (platform name and the open/close button)
     ui/                    Low-level primitives (shadcn/Radix based, plus our own)
     data-table/            The smart-table system used by every list page
     common/                Shared building blocks for pages (forms, list-page pieces, small widgets)
@@ -205,7 +207,9 @@ Rules that keep it this way:
 Example: a "suppliers" module.
 
 1. **Data**: create `src/lib/suppliers-store.ts` with the record type, its statuses (id, label, color, solid)
-   and `export const suppliersStore = createCollection<Supplier>(SAMPLE)`. Pages read it with
+   and `export const suppliersStore = createCollection<Supplier>([])` (empty: records come only from
+   the API, never sample data) plus its API entry `remoteSuppliers = { store, path: '/suppliers' }` and
+   a page reader as `damaged-store.ts` does. Pages read it with
    `const [suppliers, setSuppliers] = useCollection(suppliersStore)`; never copy it into `useState`.
 2. **List page**: `src/components/suppliers/SuppliersManagementPage.tsx`, in this order:
    `DataTableToolbar` (search and "إضافة مورد" button to `/suppliers/new`), `FiltersCard`, `StatusTabs`
@@ -220,7 +224,7 @@ Example: a "suppliers" module.
    Dates use `FloatingRangeCalendar`; long lists use a searchable input.
 4. **Route**: in `src/lib/page-metadata.ts` add `suppliers`, `suppliers/new` and `suppliers/edit`
    (the last two with `backTo: 'suppliers'`) and add the three ids to `BUILT_PAGES`. In
-   `src/hooks/use-active-page.ts` add `suppliers` to `EDIT_ROUTE`. In
+   `src/hooks/use-active-page.ts` add `suppliers` to the `EDIT_ROUTE` pattern. In
    `src/components/layout/PageContent.tsx` add the three cases (the edit one with `key={editId} editId={editId}`).
 5. **Menu**: add an entry to the sidebar list in `src/components/app-sidebar.tsx`
    (`{ id: 'suppliers', title: 'إدارة الموردين', url: '/suppliers', icon: ... }`).
@@ -250,10 +254,13 @@ context/       ToastContext (store notifications)
 
 ```
 cmd/api/main.go      Wiring only: builds every store and handler and mounts the routes
-cmd/worker/main.go   Timers, WhatsApp outbox and events, transfer sweep, abandoned carts, ad events
+cmd/worker/main.go   Timers, WhatsApp outbox and events, transfer sweep, abandoned carts, ad events,
+                     webhooks, carrier tracking, custom domain certificates
+cmd/loadtest/        The load test (docs/PERFORMANCE_LOAD_TEST.md)
 migrations/          Numbered SQL (NNNN_name.up.sql / .down.sql), embedded and run at start
 internal/<module>/   One package per module (orders, catalog, returns, ...)
-internal/platform/   Shared pieces: money (piasters), httpx, idempotency, objectstore, testdb
+internal/platform/   Shared pieces: money (piasters), httpx, idempotency, objectstore, ratelimit,
+                     logger, egypt (governorates), ttlcache, testdb
 testdata/orders.json The 38-order parity fixture from the dashboard engine
 ```
 
@@ -275,6 +282,6 @@ PostgreSQL.
 
 - `services/koko-done/`: WhatsApp service (sessions, sending with pacing, polls, events to Redis).
 - `apps/koko-pay/lib/`: `reader/` (SMS and notification reading), `templates/`, `api/`, `auth/`,
-  `screens/`, `onboarding/`, `widgets/`, `theme/`.
+  `screens/`, `onboarding/`, `setup/` (setup saved on the server), `text/` (tatweel), `widgets/`, `theme/`.
 - `deploy/`: `server-setup.sh` (whole server, safe to re-run), `deploy-api.sh`,
   `deploy-storefront.sh`, `deploy-koko-done.sh`, `koko-done.service`.
