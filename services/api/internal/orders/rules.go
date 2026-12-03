@@ -1,6 +1,9 @@
 package orders
 
-import "koko/services/api/internal/platform/money"
+import (
+	"koko/services/api/internal/customers"
+	"koko/services/api/internal/platform/money"
+)
 
 // ConfirmationLabels are the confirmation states, same as CONFIRMATION_LABELS in confirmation.ts.
 var ConfirmationLabels = map[string]string{
@@ -120,6 +123,19 @@ func waitingTransfer(o FullOrder) string {
 	return ""
 }
 
+// depositBeforeProcess is the engine's own check in stepProcess: a critical customer pays a
+// deposit before the order is prepared. The step is shown blocked with the same reason, so the
+// screen never offers a step the engine then refuses (found by the e2e money walk, 2026-12-03).
+func depositBeforeProcess(o FullOrder) string {
+	if why := waitingTransfer(o); why != "" {
+		return why
+	}
+	if o.CustomerTier == customers.TierCritical && MoneySummary(o).Transferred <= 0 {
+		return "يلزم تسجيل عربون أولًا: تقييم العميل «خطر جدًا»"
+	}
+	return ""
+}
+
 func hasWhatsApp(o FullOrder) bool { return o.CustomerHasWhatsApp == nil || *o.CustomerHasWhatsApp }
 
 // lostNotStore matches the dashboard's `o.lost?.bearer !== 'store'` (true when there is no record).
@@ -133,7 +149,7 @@ var ActionRules = []ActionRule{
 			return ctx.WhatsAppReady && hasWhatsApp(o) && MoneySummary(o).PrepaidMissing == 0 &&
 				(o.Confirmation == nil || o.Confirmation.State != "waiting_reply")
 		}},
-	{ID: "process", Label: "بدء التجهيز", Group: "delivery", Tone: "primary", From: []string{"confirmed"}, Blocked: waitingTransfer},
+	{ID: "process", Label: "بدء التجهيز", Group: "delivery", Tone: "primary", From: []string{"confirmed"}, Blocked: depositBeforeProcess},
 	{ID: "ship", Label: "تسليم لشركة الشحن", Group: "delivery", Tone: "primary", From: []string{"processing"}, Blocked: waitingTransfer},
 	{ID: "deliver", Label: "تم التوصيل", Group: "delivery", Tone: "primary", From: []string{"shipped"}},
 	{ID: "cancel", Label: "إلغاء الطلب", Group: "delivery", Tone: "danger", From: []string{"new", "confirmed", "processing"}},
