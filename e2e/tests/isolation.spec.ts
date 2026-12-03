@@ -20,10 +20,12 @@ test("a store can neither see nor change another store's product", async () => {
   expect((await a.call('GET', `/admin/products/${product.id}`)).status).toBe(200);
 
   expect((await b.call('GET', `/admin/products/${product.id}`)).status).toBe(404);
-  const listB = await (await b.call('GET', '/admin/products')).text();
-  expect(listB).not.toContain(product.id);
-  expect((await b.call('PUT', `/admin/products/${product.id}`, { ...product, name: 'مسروق' })).status).toBeGreaterThanOrEqual(400);
-  expect((await b.call('DELETE', `/admin/products/${product.id}`)).status).toBeGreaterThanOrEqual(400);
+  // B itself is signed in and works (so the refusals below are isolation, not a broken session).
+  const listB = await b.call('GET', '/admin/products');
+  expect(listB.status).toBe(200);
+  expect(await listB.text()).not.toContain(product.id);
+  expect((await b.call('PUT', `/admin/products/${product.id}`, { ...product, name: 'مسروق' })).status).toBe(404);
+  expect((await b.call('DELETE', `/admin/products/${product.id}`)).status).toBe(404);
 
   const after = (await (await a.call("GET", `/admin/products/${product.id}`)).json()).data;
   expect(after.name).toBe('قميص الاختبار');
