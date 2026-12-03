@@ -23,8 +23,9 @@ test('every dashboard page opens without an error', async ({ page }) => {
   await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
   for (const id of PAGES) {
     await page.goto(id === 'home' ? '/' : `/${id}`);
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1').first(), id).toBeVisible();
+    // The dashboard keeps a live updates line open, so the network never goes idle: wait for the page.
+    await expect(page.locator('h1').first(), id).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(500);
   }
   expect(errors).toEqual([]);
 });
