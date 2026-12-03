@@ -14,7 +14,7 @@ test("a store can neither see nor change another store's product", async () => {
     variants: [{ name: 'افتراضي', sku: 'E2E-1', price: 150, stock: 5 }],
   });
   expect(created.status, await created.clone().text()).toBeLessThan(300);
-  const product = await created.json();
+  const product = (await created.json()).data;
   expect(product.id).toBeTruthy();
 
   expect((await a.call('GET', `/admin/products/${product.id}`)).status).toBe(200);
@@ -25,7 +25,7 @@ test("a store can neither see nor change another store's product", async () => {
   expect((await b.call('PUT', `/admin/products/${product.id}`, { ...product, name: 'مسروق' })).status).toBeGreaterThanOrEqual(400);
   expect((await b.call('DELETE', `/admin/products/${product.id}`)).status).toBeGreaterThanOrEqual(400);
 
-  const after = await (await a.call('GET', `/admin/products/${product.id}`)).json();
+  const after = (await (await a.call("GET", `/admin/products/${product.id}`)).json()).data;
   expect(after.name).toBe('قميص الاختبار');
 });
 
