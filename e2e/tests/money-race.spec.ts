@@ -71,7 +71,7 @@ test('the same return registered 10 times at once is taken once', async () => {
   const codes = (await Promise.all(Array.from({ length: 10 }, () => s.call('POST', '/admin/returns', body)))).map((r) => r.status);
   expect(codes.filter((c) => c === 201).length, codes.join(',')).toBe(1);
   expect(codes.every((c) => c < 500), codes.join(',')).toBe(true);
-  const list = (await (await s.call('GET', '/admin/returns')).json()).data;
-  const cases = (list.cases ?? list.items ?? list).filter?.((c: { orderId?: string; orderNumber?: string }) => c.orderNumber === (o.number ?? o.orderNumber));
-  expect(cases?.length ?? 1).toBe(1);
+  const cases: { orderNumber: string }[] = (await (await s.call('GET', '/admin/returns')).json()).data;
+  expect(Array.isArray(cases)).toBe(true);
+  expect(cases.filter((c) => c.orderNumber === (o.number ?? o.orderNumber)).length).toBe(1);
 });
