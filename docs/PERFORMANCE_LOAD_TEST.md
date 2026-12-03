@@ -1,4 +1,42 @@
-# Load test results (2026-11-30)
+# Load test results
+
+## 2026-12-03: on GitHub, before and after the fixes of quality P01
+
+Run by `.github/workflows/loadtest.yml` (Actions, Load test, Run workflow) on a GitHub machine with
+4 CPUs and 16 GB, where PostgreSQL, Redis, the API, the worker and the load tool share the CPUs, so
+the numbers are lower than a real server. Data: 1,000 stores, 5 big ones with 200,000 orders,
+40,000 customers and 10,000 products each, 995 small ones with 300 orders and 60 products (about
+1.3 million orders, 260,000 customers, 110,000 products). Runs 47005441887 (before) and 47006840269
+(after); the full files are in each run's "load-test" files for 14 days.
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Customers page of a big store, alone | 7,031 ms | 31 ms |
+| Orders first page of a big store, alone | 225 ms | 149 ms |
+| Dashboard and store together, 100 in flight: requests in 60 s | 659 (16 cart timeouts) | 2,331 (no error) |
+| Same, middle answer time | 9,892 ms | 2,626 ms |
+| Store visitors only, 100 in flight | 717 a second | 942 a second |
+
+Causes found and fixed:
+- Row-level security lets PostgreSQL use an index only for comparisons it knows leak nothing;
+  `regexp_replace()` and `->>` are not such. Every comparison on a phone's digits and the worker's
+  "anything to do" check read the whole store. Migration 0054 keeps `customer_phone_digits`,
+  `customer_alt_phone_digits`, `phone_digits`, `alt_phone_digits` and `sweep_due` as stored
+  columns with indexes; the queries and `customer_rating()` compare them with `=`.
+- The database pool was pgx's default (one connection per CPU, at least 4), so a few slow requests
+  held every connection. Now 4 per CPU, at least 10 (`internal/db.PoolSize`), and
+  `deploy/server-setup.sh` sizes PostgreSQL from the machine's CPUs and memory.
+
+Still slow on a big store under load (next work, not fixed yet):
+- The orders tab counters count all 200,000 orders on every list request (736 ms on average under
+  load, the largest total database time).
+- Orders search (`lower(...) LIKE`) cannot use its trigram indexes under row-level security for the
+  same reason as above (about 800 ms under load).
+- Reports read every matching row: best sellers joins all order lines of the month (850 ms), the
+  collections summary reads all of the store's collections (735 ms). These are the two full scans
+  that still fail the run's check.
+
+## 2026-11-30: the first load test
 
 The first load test of koko. The owner approved it and stopped it part way, then asked for what was
 found to be written down. It ran on a spare server that does not serve koko, against a throwaway
@@ -6,7 +44,7 @@ copy of koko, and was removed afterwards (see "Server"). The tools are in `tools
 `services/api/cmd/loadtest`. The plan this belongs to: `plans/handoffs/PLAN_server_calculations_2026-11-30.md`
 (phase 0).
 
-## Setup
+### Setup
 
 - Machine: 4 CPUs, 8 GB RAM, Ubuntu 24.04. The API, the worker, PostgreSQL 16, Redis and the load
   tool all ran on it, so the load tool took part of the CPU and the numbers are on the low side.
@@ -22,9 +60,9 @@ copy of koko, and was removed afterwards (see "Server"). The tools are in `tools
   traffic went half to the 5 big stores and half to small ones. Store traffic went to the 40
   biggest stores, each request from its own visitor address. The worker ran during the tests.
 
-## Results
+### Results
 
-### Customer store pages: hold up
+#### Customer store pages: hold up
 
 No errors at any level. The tool, not the API, was the ceiling at about 1,500 requests a second.
 
@@ -39,7 +77,7 @@ Reading pages (home, product list, one product, search, categories) stayed under
 1,000 in flight. Creating a cart is the slowest step: about 165 a second, and it waits the longest
 as the load rises. CPU was about 57% user and 34% system with almost none idle.
 
-### Merchant dashboard: breaks with big stores
+#### Merchant dashboard: breaks with big stores
 
 | In flight | Result |
 | --- | --- |
@@ -50,7 +88,7 @@ as the load rises. CPU was about 57% user and 34% system with almost none idle.
 Small stores answered: the attention counters in 34 to 437 ms, products 27 to 271 ms, returns,
 collections and damaged goods under 1.8 s. The reports overview took 1.8 to 4.6 s for one request.
 
-### What took the database time (pg_stat_statements)
+#### What took the database time (pg_stat_statements)
 
 At 50 in flight, in order of total time:
 
@@ -72,7 +110,7 @@ At 50 in flight, in order of total time:
    text (`LIKE` on `order_history`) 5.6 s, best sellers 0.7 s, on a big store.
 7. Deep pages of a tab (page 1,000 and more) use `OFFSET`: 2.8 s for one request.
 
-### What breaks first
+#### What breaks first
 
 1. The dashboard of a big store (about 200,000 orders and 40,000 customers): the orders and
    customers screens stop answering even for one merchant, because of items 1 to 3 above.
@@ -81,7 +119,7 @@ At 50 in flight, in order of total time:
 
 The store pages for visitors are not the first limit.
 
-## Next steps (proposals, nothing changed yet)
+### Next steps (proposals, nothing changed yet)
 
 - Blocked and duplicate flags: compare a stored normalized phone (an indexed column filled on
   write) instead of `regexp_replace` in the join, and read the rating only for the customers on
@@ -94,7 +132,7 @@ The store pages for visitors are not the first limit.
 - Search: trigram indexes already exist for orders; check that the count with a search uses them.
 - Run the test again after each fix on the same data, with the load tool on a separate machine.
 
-## Server
+### Server
 
 The test ran on the spare server of the owner's other project (owner's approval, 2026-11-30;
 that project was not live). koko used its own PostgreSQL cluster on another port, its own Redis,
