@@ -297,11 +297,17 @@ func getProduct(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string) (Produ
 
 // loadVariants returns variants grouped by product id; an empty productID loads the whole store.
 func loadVariants(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID string) (map[string][]ProductVariant, error) {
-	rows, err := tx.Query(ctx,
-		`SELECT product_id, id, name, sku, price_piasters, compare_at_price_piasters, cost_price_piasters, stock, image
-		 FROM product_variants
-		 WHERE tenant_id = $1 AND ($2 = '' OR product_id = koko_uuid($2))
-		 ORDER BY position, id`, tid, productID)
+	// Two queries, not one with "$2 = '' OR ...": a reused plan of that one read every variant of the
+	// store to find one product's (load test 2026-12-03).
+	const cols = `SELECT product_id, id, name, sku, price_piasters, compare_at_price_piasters, cost_price_piasters, stock, image
+		 FROM product_variants WHERE tenant_id = $1`
+	var rows pgx.Rows
+	var err error
+	if productID == "" {
+		rows, err = tx.Query(ctx, cols+` ORDER BY position, id`, tid)
+	} else {
+		rows, err = tx.Query(ctx, cols+` AND product_id = koko_uuid($2) ORDER BY position, id`, tid, productID)
+	}
 	if err != nil {
 		return nil, err
 	}

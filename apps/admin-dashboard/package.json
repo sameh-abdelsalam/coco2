@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "format": "prettier --write --ignore-path ../../.prettierignore src",
-    "format:check": "prettier --check --ignore-path ../../.prettierignore src"
+    "format:check": "prettier --check --ignore-path ../../.prettierignore src",
+    "test": "vitest run"
   },
   "dependencies": {
     "@dawod/thmanyah-font-web": "1.2.0",
@@ -43,6 +44,7 @@
     "prettier": "3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "vitest": "^3.2.7"
   }
 }

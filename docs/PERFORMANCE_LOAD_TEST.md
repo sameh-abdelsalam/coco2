@@ -141,3 +141,25 @@ instance, the transient services and the folder were removed. The server was com
 taken before the test: the same database clusters, listening ports, running services, empty `/opt`
 and `/srv`, and 13 GB used on disk. The only difference was `systemd-udevd`, a system service that
 starts by itself; nothing of koko is left.
+
+## 2026-12-03, strict run (PR #33)
+
+2000 stores, 5 big ones with 300,000 orders and 20,000 products each, 300 requests in flight, on
+one GitHub machine (4 cores). Runs 47019698288 (before) and 47021273978 (after).
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Orders first page, big store, alone | 290 ms | 19 ms |
+| Orders search by phone, alone | 850 ms | 161 ms |
+| Orders this month, alone | 286 ms | 18 ms |
+| Dashboard and store together, requests in 60 s | 1,743 (54 timeouts) | 4,575 (0 errors) |
+| Store visitors only, requests per second | 527 | 1,843 |
+| Store new cart, p50 under store load | 3,612 ms | 1,048 ms |
+
+What changed: tab counters kept by a trigger (`order_tab_counts`, migration 0055) and the list
+total read from them; one stored search column; carts price only their own products; the variants
+of one product use their own query plan; report and collections indexes.
+
+Still to watch: reports overview about 0.6 s on a big store (it sums a month); the daily customer
+tier pass takes about 30 s for a store of 300,000 orders (worker, in the background); a deep page
+of a big tab about 0.25 s (offset); the return cases counters read the whole store's cases.
