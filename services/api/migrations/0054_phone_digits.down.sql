@@ -61,6 +61,8 @@ LANGUAGE sql AS $$
        AND c.tier IS DISTINCT FROM koko_customer_tier(c.tenant_id, c.phone, c.blocked)
 $$;
 
+DROP INDEX IF EXISTS idx_return_cases_carried;
+ALTER TABLE return_cases DROP COLUMN IF EXISTS customer_phone_digits;
 ALTER TABLE customers DROP COLUMN IF EXISTS alt_phone_digits, DROP COLUMN IF EXISTS phone_digits;
 ALTER TABLE orders DROP COLUMN IF EXISTS sweep_due, DROP COLUMN IF EXISTS customer_alt_phone_digits,
     DROP COLUMN IF EXISTS customer_phone_digits;

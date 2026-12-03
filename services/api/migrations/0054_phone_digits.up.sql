@@ -20,6 +20,11 @@ ALTER TABLE customers
     ADD COLUMN IF NOT EXISTS alt_phone_digits TEXT
         GENERATED ALWAYS AS (regexp_replace(alt_phone, '[^0-9]', '', 'g')) STORED;
 
+-- Earlier cases carried to the customer's next order (orders/exchange.go, returns/store.go).
+ALTER TABLE return_cases
+    ADD COLUMN IF NOT EXISTS customer_phone_digits TEXT
+        GENERATED ALWAYS AS (regexp_replace(customer_phone, '[^0-9]', '', 'g')) STORED;
+
 DROP INDEX IF EXISTS idx_orders_phone_digits;
 DROP INDEX IF EXISTS idx_orders_alt_phone_digits;
 DROP INDEX IF EXISTS idx_customers_phone_digits;
@@ -34,6 +39,8 @@ CREATE INDEX IF NOT EXISTS idx_customers_alt_phone_digits ON customers (tenant_i
     WHERE alt_phone_digits <> '';
 CREATE INDEX IF NOT EXISTS idx_orders_rating ON orders (tenant_id, customer_phone_digits, created_at DESC)
     WHERE delivery_status IN ('delivered', 'partial_return', 'full_return', 'exchanged', 'delivery_refused');
+CREATE INDEX IF NOT EXISTS idx_return_cases_carried ON return_cases (tenant_id, customer_phone_digits)
+    WHERE money_status = 'carried_forward' AND carried_to_order = '';
 CREATE INDEX IF NOT EXISTS idx_orders_sweep_due ON orders (tenant_id) WHERE sweep_due;
 
 -- customer_rating (0034) reads the column; the rules are unchanged.
