@@ -139,6 +139,8 @@ jobs:
       - run: npx tsc --noEmit -p tsconfig.app.json
       - name: Unit tests
         run: npm test
+      - name: Copy rules (forbidden words, digits, emoji, name, tatweel copies)
+        run: node ../../tools/copy-rules.mjs
       - run: npm run build
 
   storefront:
@@ -162,6 +164,10 @@ jobs:
       - name: No high vulnerabilities in what ships (npm audit)
         run: npm audit --omit=dev --audit-level=high
       - run: npx tsc --noEmit -p tsconfig.json
+      - name: Unit tests
+        run: npm test
+      - name: Copy rules (forbidden words, digits, emoji, name, tatweel copies)
+        run: node ../../tools/copy-rules.mjs
       - run: npm run build
 
   landing-site:
@@ -185,4 +191,6 @@ jobs:
       - name: No high vulnerabilities in what ships (npm audit)
         run: npm audit --omit=dev --audit-level=high
       - run: npx tsc --noEmit
+      - name: Copy rules (forbidden words, digits, emoji, name, tatweel copies)
+        run: node ../../tools/copy-rules.mjs
       - run: npm run build
