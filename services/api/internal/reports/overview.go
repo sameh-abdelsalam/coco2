@@ -281,7 +281,7 @@ func (s *Store) days(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end t
 func (s *Store) products(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Overview) error {
 	rows, err := tx.Query(ctx, `SELECT i.name, SUM(i.quantity)::int, SUM(i.quantity * i.unit_price_piasters)::bigint
 		FROM order_items i JOIN orders o ON o.id = i.order_id
-		WHERE o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND o.delivery_status IN `+receivedSQL+`
+		WHERE i.tenant_id = $1 AND o.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND o.delivery_status IN `+receivedSQL+`
 		GROUP BY i.name ORDER BY SUM(i.quantity) DESC, i.name LIMIT 10`, tid, start, end)
 	if err != nil {
 		return err

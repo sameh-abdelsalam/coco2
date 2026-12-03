@@ -136,10 +136,8 @@ func (p ListParams) whereClause() (string, []any) {
 		add("("+digits("customer_phone")+" = $%[1]d OR "+digits("customer_alt_phone")+" = $%[1]d)", p.Customer)
 	}
 	if p.Search != "" {
-		args = append(args, "%"+escapeLike(strings.ToLower(p.Search))+"%")
-		n := len(args)
-		conds = append(conds, fmt.Sprintf(`(lower(order_number) LIKE $%[1]d OR lower(customer_name) LIKE $%[1]d
-			OR customer_phone LIKE $%[1]d OR lower(customer_city) LIKE $%[1]d OR lower(tracking_number) LIKE $%[1]d)`, n))
+		// One stored lower-case text of number, name, phone, city and tracking (migration 0055).
+		add("search_text LIKE $%d", "%"+escapeLike(strings.ToLower(p.Search))+"%")
 	}
 	if !p.From.IsZero() {
 		add("created_at >= $%d", p.From)
@@ -148,13 +146,17 @@ func (p ListParams) whereClause() (string, []any) {
 	return strings.Join(conds, " AND "), args
 }
 
-// TabCounts are the counters on the status tabs, over all of the store's orders.
+// TabCounts are the counters on the status tabs, over all of the store's orders: one pass over
+// idx_orders_tab_counts (migration 0055), never the table.
 type TabCounts map[string]int
 
-const tabCountsQuery = `SELECT 'all', COUNT(*) FROM orders WHERE tenant_id = $1
-	UNION ALL SELECT 'needs_action', COUNT(*) FROM orders WHERE tenant_id = $1 AND needs_action_reason <> ''
-	UNION ALL SELECT 'waiting_payment', COUNT(*) FROM orders WHERE tenant_id = $1 AND waits_for_transfer
-	UNION ALL SELECT status_view, COUNT(*) FROM orders WHERE tenant_id = $1 AND NOT waits_for_transfer GROUP BY status_view`
+const tabCountsQuery = `WITH g AS (
+		SELECT status_view, waits_for_transfer AS w, needs_action_reason <> '' AS na, COUNT(*) AS n
+		FROM orders WHERE tenant_id = $1 GROUP BY 1, 2, 3)
+	SELECT 'all', COALESCE(SUM(n), 0)::int FROM g
+	UNION ALL SELECT 'needs_action', COALESCE(SUM(n) FILTER (WHERE na), 0)::int FROM g
+	UNION ALL SELECT 'waiting_payment', COALESCE(SUM(n) FILTER (WHERE w), 0)::int FROM g
+	UNION ALL SELECT status_view, SUM(n)::int FROM g WHERE NOT w GROUP BY status_view`
 
 func orAll(s string) string {
 	if s == "" {
