@@ -1,0 +1,140 @@
+# Scale proof (plan unit P01): started by hand only, from the Actions tab (Run workflow). It never
+# touches the live platform: everything runs on the GitHub machine with fake data.
+#
+# 1. PostgreSQL 18 (with pg_stat_statements and auto_explain) and Redis 8 in containers.
+# 2. The API and the worker built from this commit, connected as an ordinary role (row security on,
+#    as in production); the API applies the migrations.
+# 3. tools/loadtest/seed.sql fills the database with target-size fake stores.
+# 4. Each dashboard endpoint is timed alone (probe), then dashboard and store traffic together.
+# 5. Every query slower than the limit is logged with its plan; a sequential scan of a big table in
+#    any of them fails the run. The slowest queries and the plans are in the run's summary and files.
+name: Load test
+
+on:
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: Stores
+        default: "1000"
+      big:
+        description: Big stores (the first ones)
+        default: "5"
+      big_orders:
+        description: Orders of each big store
+        default: "200000"
+      small_orders:
+        description: Orders of each small store
+        default: "300"
+      big_products:
+        description: Products of each big store
+        default: "10000"
+      small_products:
+        description: Products of each small store
+        default: "60"
+      concurrency:
+        description: Requests in flight at once
+        default: "100"
+      slow_ms:
+        description: A query slower than this (ms) is logged with its plan
+        default: "300"
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      APP_SECRET: load-test-secret-0123456789abcdef0123456789
+      APP_ENV: production
+      APP_ADDR: 127.0.0.1:8095
+      BASE_DOMAIN: koko-load.test
+      DATABASE_URL: postgres://koko_app:koko_app@127.0.0.1:5432/koko_load?sslmode=disable
+      REDIS_URL: redis://127.0.0.1:6379/0
+      SUPER_URL: postgres://postgres@127.0.0.1:5432/koko_load?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+
+      - name: Start PostgreSQL and Redis
+        run: |
+          docker run -d --name pg -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust --shm-size=1g postgres:18 \
+            -c shared_preload_libraries=pg_stat_statements,auto_explain -c max_connections=300 \
+            -c shared_buffers=2GB -c work_mem=16MB -c maintenance_work_mem=512MB \
+            -c auto_explain.log_analyze=on -c auto_explain.log_buffers=on -c auto_explain.log_timing=off \
+            -c auto_explain.log_nested_statements=on
+          docker run -d --name redis -p 6379:6379 redis:8
+          for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+          docker exec pg psql -U postgres -q -c "CREATE ROLE koko_app LOGIN PASSWORD 'koko_app'" -c "CREATE DATABASE koko_load OWNER koko_app"
+          docker exec pg psql -U postgres -d koko_load -q -c "CREATE EXTENSION pg_stat_statements; CREATE EXTENSION pg_trgm; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext"
+
+      - name: Build
+        working-directory: services/api
+        run: |
+          go build -o "$RUNNER_TEMP/koko-api" ./cmd/api
+          go build -o "$RUNNER_TEMP/koko-worker" ./cmd/worker
+          go build -o "$RUNNER_TEMP/koko-loadtest" ./cmd/loadtest
+
+      - name: Start the API (applies the migrations)
+        run: |
+          nohup "$RUNNER_TEMP/koko-api" >"$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 1 60); do curl -fs http://127.0.0.1:8095/healthz >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:8095/healthz || { tail -50 "$RUNNER_TEMP/api.log"; exit 1; }
+
+      - name: Seed fake stores
+        run: |
+          docker exec -i pg psql -U postgres -d koko_load -v stores=${{ inputs.stores }} -v big=${{ inputs.big }} \
+            -v big_orders=${{ inputs.big_orders }} -v small_orders=${{ inputs.small_orders }} \
+            -v big_products=${{ inputs.big_products }} -v small_products=${{ inputs.small_products }} < tools/loadtest/seed.sql
+          docker exec pg psql -U postgres -d koko_load -q -c "VACUUM ANALYZE"
+
+      - name: Start the worker and log slow queries from here on
+        run: |
+          nohup "$RUNNER_TEMP/koko-worker" >"$RUNNER_TEMP/worker.log" 2>&1 &
+          docker exec pg psql -U postgres -d koko_load -q \
+            -c "ALTER SYSTEM SET auto_explain.log_min_duration = '${{ inputs.slow_ms }}ms'" -c "SELECT pg_reload_conf()" \
+            -c "SELECT pg_stat_statements_reset()"
+          date -u +%Y-%m-%dT%H:%M:%SZ > "$RUNNER_TEMP/since"
+
+      - name: Each dashboard endpoint alone
+        run: '"$RUNNER_TEMP/koko-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -probe | tee "$RUNNER_TEMP/probe.txt"'
+
+      - name: Dashboard and store traffic together
+        run: '"$RUNNER_TEMP/koko-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s | tee "$RUNNER_TEMP/load.txt"'
+
+      - name: Store visitors only
+        run: '"$RUNNER_TEMP/koko-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s -mix store | tee "$RUNNER_TEMP/store.txt"'
+
+      - name: Slowest queries and their plans
+        if: always()
+        run: |
+          docker exec -i pg psql -U postgres -d koko_load < tools/loadtest/top.sql > "$RUNNER_TEMP/top.txt" || true
+          docker logs --since "$(cat "$RUNNER_TEMP/since" 2>/dev/null || echo 1h)" pg > "$RUNNER_TEMP/plans.log" 2>&1 || true
+          {
+            echo "## Load test"
+            echo "Stores ${{ inputs.stores }} (big ${{ inputs.big }} x ${{ inputs.big_orders }} orders), concurrency ${{ inputs.concurrency }}"
+            for f in probe load store; do echo "### $f"; echo '```'; cat "$RUNNER_TEMP/$f.txt" 2>/dev/null; echo '```'; done
+            echo "### Slowest queries"; echo '```'; cat "$RUNNER_TEMP/top.txt"; echo '```'
+            echo "### Sequential scans of big tables in slow queries"; echo '```'
+            grep -oE "Seq Scan on (orders|order_items|order_money_ledger|order_history|customers|products|product_variants|return_cases|carrier_shipments|whatsapp_outbox)\b" "$RUNNER_TEMP/plans.log" | sort | uniq -c || echo none
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-test
+          path: |
+            ${{ runner.temp }}/*.txt
+            ${{ runner.temp }}/*.log
+          retention-days: 14
+
+      - name: No sequential scan of a big table
+        run: |
+          if grep -qE "Seq Scan on (orders|order_items|order_money_ledger|order_history|customers|products|product_variants|return_cases|carrier_shipments|whatsapp_outbox)\b" "$RUNNER_TEMP/plans.log"; then
+            echo "A slow query reads a whole big table; see plans.log in the load-test files"; exit 1
+          fi
