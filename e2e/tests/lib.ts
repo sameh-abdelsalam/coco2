@@ -48,3 +48,31 @@ export async function signUp(page: Page) {
   await page.getByRole('button', { name: ar('تأكيد وإنشاء المتجر') }).click();
   return owner;
 }
+
+const API = process.env.API_URL || 'http://127.0.0.1:8080/api/v1';
+
+/** A signed-up store through the API alone (no screens), with a call helper using its token. */
+export async function apiStore() {
+  const slug = unique('api-');
+  const email = `${slug}@e2e.test`;
+  const start = await fetch(`${API}/auth/signup/start`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ storeName: `متجر ${slug}`, storeSlug: slug, name: 'تاجر', email, password: 'Strong-pass-123' }),
+  });
+  expect(start.status, await start.clone().text()).toBeLessThan(300);
+  const verify = await fetch(`${API}/auth/signup/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, code: await mailedCode(email) }),
+  });
+  expect(verify.status).toBeLessThan(300);
+  const { token } = await verify.json();
+  const call = (method: string, path: string, body?: unknown) =>
+    fetch(`${API}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  return { slug, email, call };
+}
