@@ -45,6 +45,9 @@ jobs:
   load:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
     env:
       APP_SECRET: load-test-secret-0123456789abcdef0123456789
       APP_ENV: production
@@ -120,7 +123,8 @@ jobs:
             for f in probe load store; do echo "### $f"; echo '```'; cat "$RUNNER_TEMP/$f.txt" 2>/dev/null; echo '```'; done
             echo "### Slowest queries"; echo '```'; cat "$RUNNER_TEMP/top.txt"; echo '```'
             echo "### Sequential scans of big tables in slow queries"; echo '```'
-            grep -oE "Seq Scan on (orders|order_items|order_money_ledger|order_history|customers|products|product_variants|return_cases|carrier_shipments|whatsapp_outbox)\b" "$RUNNER_TEMP/plans.log" | sort | uniq -c || echo none
+            scans=$(grep -oE "Seq Scan on (orders|order_items|order_money_ledger|order_history|customers|products|product_variants|return_cases|carrier_shipments|whatsapp_outbox)\b" "$RUNNER_TEMP/plans.log" | sort | uniq -c || true)
+            echo "${scans:-none}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
