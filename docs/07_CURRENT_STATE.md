@@ -529,7 +529,8 @@ number. Settings > قوالب الرسائل edits (marks again) or deletes. Eac
 message center of its sample; an SMS through another center is sent as `suspect` and never confirms
 an order by itself (migration `0058`, `matchTransfers`); the same receipt from the wallet app's
 notification clears it. The phone checks in every 15 minutes (each receipt and the internet coming
-back still send at once); the dashboard counts a phone connected for 20 minutes.
+back still send at once); the dashboard counts a phone connected for 20 minutes. Templates saved
+before this show "قالب قديم" and must be marked again; not yet tried on a real phone.
 The build plan is finished and deleted (in git history); left: a trial on a real phone (section 9).
 
 ## 7. Run, check and deploy
