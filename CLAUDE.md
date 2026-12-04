@@ -50,7 +50,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 
 ## 3. Visual system (details: `docs/16` section 3)
 
-- Thmanyah Sans is the only font, everywhere. Dashboard (owner, 2026-12-04): the owner's official files in `src/assets/fonts/thmanyah-sans/` (`src/fonts.css`), two weights only, Regular 400 (text) and Medium 500 (everything heavier); titles `h1`-`h6` use `ss01` (الحروف المرسلة). Store, intro site and the rest: the `@dawod/thmanyah-font-web` package (`sans.css`).
+- Thmanyah Sans is the only font, everywhere (owner, 2026-12-04): the owner's official files, two weights only, Regular 400 (text) and Medium 500 (everything heavier), titles `h1`-`h6` with `ss01` (الحروف المرسلة). Dashboard, store and intro site: `src/assets/fonts/thmanyah-sans/` + `src/fonts.css`; pay page: served by the API (`internal/paypage/fonts`); koko Pay: `assets/fonts/*.otf`. No font package, CDN or other font.
 - Tailwind's own text sizes; secondary text `#555555`, muted `#737373`.
 - Colors: page and surfaces white with `shadow-xs`, borders `#C8C8C8` / strong `#A8A8A8`, text `#333333`, brand green `#0F9D58` (hover `#0B5E3B`), light greens `#EAF7F0` / `#F4FBF7` / `#D9F2E4`, success `#16A34A`/`#15803D`/`#DCFCE7`, attention amber.
 - Every corner 7px through the radius tokens; only the floating bottom bar of a table uses `rounded-bar` (15px). Never `rounded-[Npx]` or raw `border-radius`.

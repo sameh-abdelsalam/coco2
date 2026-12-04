@@ -12,8 +12,8 @@ func TestCodeEmailFontAndTone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(m.HTML, "Thmanyah Sans") || !strings.Contains(m.HTML, "@dawod/thmanyah-font-web@1.2.0/sans.css") {
-		t.Fatal("the email must load the platform font from its package stylesheet")
+	if !strings.Contains(m.HTML, "Thmanyah Sans") {
+		t.Fatal("the email must name the platform font")
 	}
 	if strings.Contains(m.HTML, "Vodafone") || strings.Contains(m.HTML, "Serif Text") {
 		t.Fatal("the email still names the old font")
