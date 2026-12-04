@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatEGP } from '../koko/money';
 import { latinDigits } from '../utils/latin-digits';
-import { stretchText, stretchWord } from '../utils/tatweel';
 import { validateEgyptianPhone } from '../utils/validation';
 
 describe('store money', () => {
@@ -21,17 +20,5 @@ describe('what the customer types', () => {
   it('accepts only Egyptian mobiles, the same rule as the server', () => {
     for (const ok of ['01012345678', '011 1234 5678', '012-1234-5678', '٠١٥١٢٣٤٥٦٧٨']) expect(validateEgyptianPhone(ok).isValid).toBe(true);
     for (const bad of ['', '01312345678', '0101234567', '010123456789', '+201012345678']) expect(validateEgyptianPhone(bad).isValid).toBe(false);
-  });
-});
-
-describe('tatweel rule', () => {
-  it('stretches each word once near its end', () => {
-    expect(stretchText('تسجيل الدخول')).toBe('تسجيـل الدخـول');
-    expect(stretchWord('كوكو')).toBe('كوكـو');
-  });
-  it('never touches short words, diacritics or words already stretched', () => {
-    expect(stretchWord('في')).toBe('في');
-    expect(stretchWord('مُحمد')).toBe('مُحمد');
-    expect(stretchWord('كوكـو')).toBe('كوكـو');
   });
 });

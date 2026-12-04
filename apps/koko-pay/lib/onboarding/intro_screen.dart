@@ -5,7 +5,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import '../widgets/appear.dart';
 
@@ -118,7 +117,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                     ),
                     onPressed: last ? widget.onDone : () => _go(_index + 1),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      KText(last ? 'يلا نبدأ' : 'التالي'),
+                      Text(last ? 'يلا نبدأ' : 'التالي'),
                       const SizedBox(width: 8),
                       Icon(last ? LucideIcons.check : LucideIcons.arrowLeft, size: 20),
                     ]),
@@ -172,9 +171,9 @@ class _IntroPage extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(height: 200, child: SvgPicture.asset(page.image, fit: BoxFit.contain)),
               const SizedBox(height: 26),
-              KText(page.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w400, height: 1.3)),
+              Text(page.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w400, height: 1.3)),
               const SizedBox(height: 8),
-              KText(page.text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: KokoColors.text2, height: 1.7)),
+              Text(page.text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: KokoColors.text2, height: 1.7)),
             ]),
           ),
         ),
@@ -212,6 +211,6 @@ class _TopButton extends StatelessWidget {
           foregroundColor: muted ? KokoColors.muted : KokoColors.text,
           textStyle: const TextStyle(fontFamily: kokoFont, fontFamilyFallback: kokoFontFallback, fontSize: 15, fontWeight: FontWeight.w400),
         ),
-        child: KText(label),
+        child: Text(label),
       );
 }

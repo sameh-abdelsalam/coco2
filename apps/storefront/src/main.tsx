@@ -6,10 +6,6 @@ import { StoreLoader } from './components/StoreLoader.tsx';
 // Thmanyah Sans, the one font of koko (owner, 2026-12-04), from the owner's official files: 400 and 500, ss01 on titles.
 import './fonts.css';
 import './index.css';
-import { startTatweel } from './utils/tatweel.ts';
-
-// The fixed tatweel rule for headings and buttons (owner, 2026-12-02).
-startTatweel();
 
 // A photo that fails to load falls back to the empty-photo look in index.css.
 document.addEventListener(

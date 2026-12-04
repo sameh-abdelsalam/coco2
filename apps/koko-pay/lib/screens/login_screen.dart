@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../api/api_client.dart';
 import '../auth/session.dart';
 import '../theme/koko_theme.dart';
-import '../text/tatweel.dart';
 import '../widgets/app_header.dart';
 import '../widgets/appear.dart';
 import '../widgets/contact_links.dart';
@@ -95,13 +94,13 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 18),
           const BrandName(size: 26),
           const SizedBox(height: 6),
-          const KText('تطبيق تأكيد التحويلات التابع لمنصة CoCo Orders', textAlign: TextAlign.center, style: TextStyle(color: KokoColors.text2, fontSize: 15)),
+          const Text('تطبيق تأكيد التحويلات التابع لمنصة CoCo Orders', textAlign: TextAlign.center, style: TextStyle(color: KokoColors.text2, fontSize: 15)),
           const SizedBox(height: 32),
           // Straight on the page background, without a card around it (owner, 2026-11-26).
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const KText('تسجيل الدخول', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w400)),
+              const Text('تسجيل الدخول', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w400)),
               const SizedBox(height: 4),
-              const KText('استخدم بيانات حسابك نفسها في لوحة تحكم المنصة.', style: TextStyle(color: KokoColors.text2, fontSize: 13)),
+              const Text('استخدم بيانات حسابك نفسها في لوحة تحكم المنصة.', style: TextStyle(color: KokoColors.text2, fontSize: 13)),
               const SizedBox(height: 20),
               const _Label('البريد الإلكتروني'),
               TextField(
@@ -145,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: _busy ? null : _submit,
-                child: _busy ? const DotsSpinner() : const KText('تسجيل الدخول'),
+                child: _busy ? const DotsSpinner() : const Text('تسجيل الدخول'),
               ),
           ]),
           const SizedBox(height: 36),
@@ -161,5 +160,5 @@ class _Label extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.only(bottom: 8), child: KText(text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)));
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)));
 }

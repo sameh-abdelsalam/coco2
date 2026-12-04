@@ -6,11 +6,7 @@ import './fonts.css';
 import './index.css';
 import App from './App.tsx';
 import { AuthGate } from './components/auth/AuthGate';
-import { startTatweel } from './lib/tatweel';
 import { fontsReady } from './lib/fonts-ready';
-
-// The fixed tatweel rule (tatweel.ts).
-startTatweel();
 
 // The app draws once its font is in, so no line moves when the font arrives.
 void fontsReady().then(() =>

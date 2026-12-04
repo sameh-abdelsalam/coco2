@@ -46,11 +46,11 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Digits are always English (0-9) everywhere; format with `ar-EG-u-nu-latn` or `en-US`, calendars `numerals="latn"`. Arabic digits a customer types are only converted.
 - The platform name and logo are always English, `CoCo Orders` (owner, 2026-12-02): logo "CoCo" in brand green and "Orders" in dark text, never the Arabic spelling, in the dashboard, store, intro site, emails, pay page, API messages and the koko Pay app. The favicon letter is C.
 - Currency is Egyptian pound shown as `ج.م`.
-- Tatweel (ـ) only through the fixed rule in `tatweel.ts` of each web app and `lib/text/tatweel.dart` in koko Pay (owner, 2026-12-03: every static text, everywhere): one tatweel per word, near its end, after the last letter that joins the next one (كوكـو، تسجيـل الدخـول), never inside lam-alef, words of 3 letters or more. Never typed by hand; what the user types is never changed.
+- No tatweel anywhere (owner, 2026-12-04): never in copy, code or by any helper; `tools/copy-rules.mjs` refuses it. Arabic display only through the font (`ss01` on titles and the side menu).
 
 ## 3. Visual system (details: `docs/16` section 3)
 
-- Thmanyah Sans is the only font, everywhere (owner, 2026-12-04): the owner's official files, two weights only, Regular 400 (text) and Medium 500 (everything heavier), titles `h1`-`h6` with `ss01` (الحروف المرسلة). Dashboard, store and intro site: `src/assets/fonts/thmanyah-sans/` + `src/fonts.css`; pay page: served by the API (`internal/paypage/fonts`); koko Pay: `assets/fonts/*.otf`. No font package, CDN or other font.
+- Thmanyah Sans is the only font, everywhere (owner, 2026-12-04): the owner's official files, two weights only, Regular 400 (text) and Medium 500 (everything heavier), titles `h1`-`h6` and the side menu with `ss01` (الحروف المرسلة), side menu text Medium 500. Dashboard, store and intro site: `src/assets/fonts/thmanyah-sans/` + `src/fonts.css`; pay page: served by the API (`internal/paypage/fonts`); koko Pay: `assets/fonts/*.otf`. No font package, CDN or other font.
 - Tailwind's own text sizes; secondary text `#555555`, muted `#737373`.
 - Colors: page and surfaces white with `shadow-xs`, borders `#C8C8C8` / strong `#A8A8A8`, text `#333333`, brand green `#0F9D58` (hover `#0B5E3B`), light greens `#EAF7F0` / `#F4FBF7` / `#D9F2E4`, success `#16A34A`/`#15803D`/`#DCFCE7`, attention amber.
 - Every corner 7px through the radius tokens; only the floating bottom bar of a table uses `rounded-bar` (15px). Never `rounded-[Npx]` or raw `border-radius`.

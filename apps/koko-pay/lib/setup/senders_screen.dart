@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import '../widgets/appear.dart';
 import '../widgets/dots_spinner.dart';
@@ -82,7 +81,7 @@ class _SendersScreenState extends State<SendersScreen> {
           decoration: const BoxDecoration(color: KokoColors.surface, border: Border(bottom: BorderSide(color: KokoColors.border))),
           child: Row(children: [
             IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.arrowRight, color: KokoColors.text)),
-            const KText('اختيار جهة الرسائل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
+            const Text('اختيار جهة الرسائل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
           ]),
         ),
         Expanded(
@@ -109,7 +108,7 @@ class _SendersScreenState extends State<SendersScreen> {
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: FilledButton(
           onPressed: _chosen.isEmpty ? null : _save,
-          child: KText(_chosen.isEmpty ? 'اختر جهة واحدة على الأقل' : 'حفظ (${_chosen.length})'),
+          child: Text(_chosen.isEmpty ? 'اختر جهة واحدة على الأقل' : 'حفظ (${_chosen.length})'),
         ),
       ),
     );
@@ -148,13 +147,13 @@ class _SenderTile extends StatelessWidget {
                       margin: const EdgeInsetsDirectional.only(start: 8),
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: KokoColors.brand, borderRadius: BorderRadius.circular(KokoRadius.badge)),
-                      child: const KText('محفظة غالبًا', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: Colors.white)),
+                      child: const Text('محفظة غالبًا', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: Colors.white)),
                     ),
                 ]),
                 const SizedBox(height: 8),
                 Text(sender.lastBody, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.5)),
                 const SizedBox(height: 6),
-                Text('${tatweel('عدد الرسائل')}: ${sender.count}', style: const TextStyle(fontSize: 12, color: KokoColors.muted)),
+                Text('عدد الرسائل: ${sender.count}', style: const TextStyle(fontSize: 12, color: KokoColors.muted)),
               ]),
             ),
           ),

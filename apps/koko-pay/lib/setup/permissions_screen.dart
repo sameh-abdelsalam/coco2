@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import '../widgets/appear.dart';
 import '../widgets/koko_route.dart';
@@ -51,7 +50,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
           decoration: const BoxDecoration(color: KokoColors.surface, border: Border(bottom: BorderSide(color: KokoColors.border))),
           child: Row(children: [
             IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.arrowRight, color: KokoColors.text)),
-            const KText('الصلاحيات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
+            const Text('الصلاحيات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
           ]),
         ),
         Expanded(
@@ -73,7 +72,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
       ]),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: FilledButton(onPressed: () => Navigator.of(context).pop(), child: const KText('متابعة')),
+        child: FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('متابعة')),
       ),
     );
   }
@@ -105,12 +104,12 @@ class _PermCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Flexible(child: KText(info.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400))),
+                Flexible(child: Text(info.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400))),
                 const SizedBox(width: 6),
                 Icon(granted ? LucideIcons.circleCheck : LucideIcons.circleAlert, size: 18, color: granted ? KokoColors.brand : const Color(0xFFD97706)),
               ]),
               const SizedBox(height: 2),
-              KText(info.why, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.5)),
+              Text(info.why, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.5)),
             ]),
           ),
           const SizedBox(width: 8),
@@ -118,13 +117,13 @@ class _PermCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: KokoColors.brandLight, borderRadius: BorderRadius.circular(KokoRadius.badge)),
-              child: KText('مفعّلة', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: KokoColors.brandLightText)),
+              child: Text('مفعّلة', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: KokoColors.brandLightText)),
             )
           else
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(72, 38), padding: const EdgeInsets.symmetric(horizontal: 14)),
               onPressed: onGrant,
-              child: const KText('منح'),
+              child: const Text('منح'),
             ),
         ]),
       );

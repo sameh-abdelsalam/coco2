@@ -113,9 +113,8 @@ export function AppSidebar({ activeId = 'home', onNavigateTab, ...props }: AppSi
   };
 
   return (
-    // Every text of the side menu is bold (owner, 2026-12-03); the children set their own weight, so
-    // the class reaches each of them.
-    <Sidebar collapsible="icon" side="right" className="border-l border-[#C8C8C8] font-bold [&_*]:font-bold" {...props}>
+    // The side menu (owner, 2026-12-04): light bold (Medium 500) on every text, and the font's ss01 (الحروف المرسلة).
+    <Sidebar collapsible="icon" side="right" className="border-l border-[#C8C8C8] font-medium [&_*]:font-medium [font-feature-settings:'ss01']" {...props}>
       <SidebarHeader className="h-16 border-b border-[#C8C8C8] px-3 flex justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
         <PlatformBrand />
       </SidebarHeader>

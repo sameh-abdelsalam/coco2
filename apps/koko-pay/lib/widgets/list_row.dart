@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 
 /// One tappable row inside a card: an icon box, a title, a short line and a trailing tag or chevron.
-/// Title, line and tag are static UI copy (tatweel); pass user data as [value] instead.
+/// Title, line and tag are static UI copy; pass user data as [value] instead.
 class ListRow extends StatelessWidget {
   const ListRow({super.key, required this.icon, required this.title, this.subtitle, this.value, this.tag, this.onTap, this.danger = false});
   final IconData icon;
@@ -36,8 +35,8 @@ class ListRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              KText(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: danger ? KokoColors.danger : KokoColors.text)),
-              if (subtitle != null) KText(subtitle!, style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
+              Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: danger ? KokoColors.danger : KokoColors.text)),
+              if (subtitle != null) Text(subtitle!, style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
               if (value != null) Text(value!, style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
             ]),
           ),
@@ -45,7 +44,7 @@ class ListRow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: KokoColors.brandLight, borderRadius: BorderRadius.circular(KokoRadius.badge)),
-              child: KText(tag!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: KokoColors.brandLightText)),
+              child: Text(tag!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: KokoColors.brandLightText)),
             )
           else if (onTap != null && !danger)
             const Icon(LucideIcons.chevronLeft, size: 18, color: KokoColors.muted),
@@ -56,7 +55,7 @@ class ListRow extends StatelessWidget {
 }
 
 /// A screen heading: the title and a short description, like the dashboard's page header.
-/// [name] is user data shown after the title without tatweel.
+/// [name] is user data shown after the title.
 class ScreenHeading extends StatelessWidget {
   const ScreenHeading({super.key, required this.title, this.name, this.description});
   final String title;
@@ -69,13 +68,13 @@ class ScreenHeading extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text.rich(
             TextSpan(style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w400, color: KokoColors.text), children: [
-              TextSpan(text: tatweel(title)),
+              TextSpan(text: title),
               if (name != null && name!.isNotEmpty) TextSpan(text: ' $name'),
             ]),
           ),
           if (description != null) ...[
             const SizedBox(height: 4),
-            KText(description!, style: const TextStyle(fontSize: 14, color: KokoColors.text2)),
+            Text(description!, style: const TextStyle(fontSize: 14, color: KokoColors.text2)),
           ],
         ]),
       );
@@ -99,9 +98,9 @@ class EmptyCard extends StatelessWidget {
         child: Column(children: [
           Icon(icon, size: 32, color: KokoColors.muted),
           const SizedBox(height: 10),
-          KText(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
+          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
           const SizedBox(height: 4),
-          KText(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.6)),
+          Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.6)),
         ]),
       );
 }
