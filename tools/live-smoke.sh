@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Read-only checks of the live platform (owner, 2026-12-04): every public page answers, the API is
+# up, protected routes refuse without sign-in, and the deployed build is the new one. It never signs
+# in and never writes. Usage: bash tools/live-smoke.sh <BASE_DOMAIN>
+D="${1:?usage: bash tools/live-smoke.sh <base domain>}"
+fail=0
+check() { # name url expected-status [text that must be in the body]
+  local code
+  code=$(curl -s -m 20 -o /tmp/live-smoke.body -w '%{http_code}' "$2")
+  if [ "$code" != "$3" ] || { [ -n "$4" ] && ! grep -aq -- "$4" /tmp/live-smoke.body; }; then
+    echo "FAIL $1 ($2): status $code"
+    fail=1
+  else
+    echo "ok   $1"
+  fi
+}
+check "API health" "https://$D/healthz" 200 '"ok"'
+check "intro page" "https://$D/" 200
+check "privacy page" "https://$D/privacy" 200
+check "dashboard" "https://dashboard.$D/" 200 '<div id="root"'
+check "dashboard API health" "https://dashboard.$D/healthz" 200
+check "store" "https://$D/store/" 200
+check "pay page font Regular" "https://$D/pay/fonts/thmanyahsans-Regular.woff2" 200 wOF2
+check "pay page font Medium" "https://$D/pay/fonts/thmanyahsans-Medium.woff2" 200 wOF2
+check "pay page" "https://$D/pay/not-a-real-token" 200
+# Protected routes must refuse without a session.
+for p in reports/overview reports/money reports/profit reports/insights orders settings customers products; do
+  check "no sign-in: $p" "https://dashboard.$D/api/v1/admin/$p" 401
+done
+# The deployed dashboard is the new build: no old font package, and the profit report is in one of
+# its chunks (pages are split into chunks the main script names).
+js=$(curl -s -m 20 "https://dashboard.$D/" | grep -o 'assets/index-[^"]*\.js' | head -1)
+if [ -z "$js" ]; then
+  echo "FAIL dashboard script not found"
+  fail=1
+else
+  curl -s -m 30 "https://dashboard.$D/$js" -o /tmp/live-smoke.js
+  if grep -q "thmanyah-font-web" /tmp/live-smoke.js; then echo "FAIL old font package in the dashboard build"; fail=1; else echo "ok   no old font package"; fi
+  found=0
+  for c in $(grep -o 'assets/[A-Za-z0-9_.-]*\.js' /tmp/live-smoke.js | sort -u); do
+    if curl -s -m 20 "https://dashboard.$D/$c" | grep -q "reports/profit"; then found=1; break; fi
+  done
+  if [ $found = 1 ]; then echo "ok   build has the profit report"; else echo "FAIL build has no profit report (old deploy?)"; fail=1; fi
+fi
+echo "DONE live smoke fail=$fail"
+exit $fail
