@@ -533,9 +533,12 @@ The build plan is finished and deleted (in git history); left: a trial on a real
 - Deploy (owner's yes each time): `bash deploy/deploy-api.sh` (API, worker and dashboard from one
   commit), `bash deploy/deploy-storefront.sh` (store and intro page), `bash deploy/deploy-koko-done.sh`.
   Details in `10_SERVER_ACCESS.md`.
-- GitHub Actions (2026-11-30): every job is refused because the GitHub account's payment failed, so
-  CI and the automatic deploy do not run. Until the owner fixes billing, checks run locally
-  (`tools/test-quiet.sh`) and every merge is deployed by hand with `deploy/deploy-api.sh`.
+- GitHub Actions (repo public since 2026-12-02, minutes free): `ci.yml` on every PR and on demand
+  (Actions, CI, Run workflow runs every job); `e2e.yml` (20 Playwright tests, `e2e/`) on every PR;
+  `loadtest.yml` on demand (1,000 stores, 1.3M orders, fails on a full scan of a big table, results in
+  `docs/PERFORMANCE_LOAD_TEST.md`); merge to `main` runs CI then `deploy.yml`, whose `live-check` job
+  runs `tools/live-smoke.sh "$BASE_DOMAIN"` (repo variable `BASE_DOMAIN`). E2E runs clear the
+  sign-up limit counter on the test Redis only (`E2E_REDIS_CONTAINER`).
 
 ## 8. Known gaps (checked 2026-11-28)
 
@@ -622,6 +625,16 @@ tatweel rule everywhere; smooth dashboard (no jumps, fades, instant navigation) 
 rule; the personal data settings tab; purpose-clear code emails; a password change signs out
 everywhere; security checks in CI; server hardening; backups on Cloudflare R2 with a proved
 restore; mail delivery fixed (reverse DNS).
+
+Done 2026-12-04 (coco2 #41 to #45): one font, no tatweel; profit and full store reports (#43);
+CI Run workflow and the live check after every deploy (#44); E2E tests that reports equal real orders
+to the piaster, 12 orders delivered in parallel keep stock and amounts exact, full store isolation
+(orders, customers, returns, reports), wrong input and double submit never a server error (#45). Full
+run 2026-12-04 on main: CI, E2E (20/20) and Load test all green.
+
+Known open from testing (2026-12-04): no E2E for a network drop while saving from a dashboard screen;
+koko Pay Flutter changes untested (no Flutter on the work machine); on very big stores under load the
+orders tab counters and orders search are still slow (`docs/PERFORMANCE_LOAD_TEST.md`).
 
 Left from the quality pass (plan units): an external uptime check (the owner creates the
 account), I01/I02 documents checked against the code, P01/P02 load test and server sizing, a release
