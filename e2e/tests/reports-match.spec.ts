@@ -45,7 +45,7 @@ test('reports equal what really happened: counts, received, goods cost, net', as
   };
   const ov = await read('/admin/reports/overview');
   expect({ orders: ov.orders, new: ov.new, delivered: ov.delivered, cancelled: ov.cancelled, returned: ov.returned })
-    .toEqual({ orders: 5, new: 1, delivered: 3, cancelled: 1, returned: 0 });
+    .toEqual({ orders: 5, new: 1, delivered: 3, cancelled: 1, returned: 1 }); // D, partly returned, counts as received and as returned
   expect(ov.sales).toBe(1150);
   expect(ov.received).toBe(968);
   expect(ov.toCollect).toBe(0);

@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 // Helpers shared by the end-to-end tests.
 import { expect, type Page } from '@playwright/test';
 
@@ -35,6 +36,7 @@ export async function mailedCode(email: string): Promise<string> {
 
 /** Signs up a new store through the real screens and returns its owner's details. */
 export async function signUp(page: Page) {
+  resetSignupLimit();
   const slug = unique('e2e-');
   const owner = { store: `متجر ${slug}`, slug, name: 'تاجر الاختبار', email: `${slug}@e2e.test`, password: 'Strong-pass-123' };
   await page.goto('/?signup=1');
@@ -49,10 +51,18 @@ export async function signUp(page: Page) {
   return owner;
 }
 
+/** Clears the sign-up limit (10 a device an hour) on the test machine's Redis only, so a run can
+ *  open more stores than that. The platform keeps its limit; only this run's counter is cleared. */
+export function resetSignupLimit() {
+  const c = process.env.E2E_REDIS_CONTAINER;
+  if (c) execSync(`docker exec ${c} sh -c "redis-cli --scan --pattern '*signup*' | xargs -r redis-cli del"`, { stdio: 'ignore' });
+}
+
 const API = process.env.API_URL || 'http://127.0.0.1:8080/api/v1';
 
 /** A signed-up store through the API alone (no screens), with a call helper using its token. */
 export async function apiStore() {
+  resetSignupLimit();
   const slug = unique('api-');
   const email = `${slug}@e2e.test`;
   const start = await fetch(`${API}/auth/signup/start`, {
