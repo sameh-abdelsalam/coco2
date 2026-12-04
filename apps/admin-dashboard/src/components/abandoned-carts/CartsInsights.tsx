@@ -1,4 +1,5 @@
 import React from 'react';
+import { Card } from '@/components/ui/card';
 import { Lightbulb } from 'lucide-react';
 import { CART_STEPS, type CartCount, type CartStats } from '@/lib/abandoned-carts-store';
 import { formatMoney as money } from '@/lib/money';
@@ -47,25 +48,18 @@ export const CartsInsights: React.FC<{ stats: CartStats | null }> = ({ stats }) 
   const byWhatsApp = stats?.recoveredWhatsapp ?? 0;
   const stopAtShipping = stats?.stopAtShipping ?? 0;
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-      <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center shrink-0">
-          <Lightbulb className="w-4 h-4" />
-        </div>
-        <div>
-          <h2 className="text-sm sm:text-base font-bold text-[#333333]">لماذا يترك العملاء السلة</h2>
-          <p className="text-xs text-[#555555] mt-0.5">
-            رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[#0B5E3B]">{money(recoveredByMessages)}</span> من {byWhatsApp} طلب.
-            {stopAtShipping > 0 && ` توقف ${stopAtShipping} عميل عند خطوة الشحن: راجع أسعار الشحن للمحافظات الأكثر تركًا.`}
-          </p>
-        </div>
-      </header>
+    <Card icon={Lightbulb} title="لماذا يترك العملاء السلة" description="أين يتوقف العملاء قبل إتمام الطلب، وما أكثر المنتجات والمحافظات والمصادر تركًا.">
+      {/* The period's own numbers: they change with the data, so they sit in the body, not in the head. */}
+      <p className="text-xs text-[#555555] leading-relaxed">
+        رسائل الاسترجاع أعادت لك في هذه الفترة <span className="font-bold text-[#0B5E3B]">{money(recoveredByMessages)}</span> من {byWhatsApp} طلب.
+        {stopAtShipping > 0 && ` توقف ${stopAtShipping} عميل عند خطوة الشحن: راجع أسعار الشحن للمحافظات الأكثر تركًا.`}
+      </p>
       <div className="motion-stagger grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
         <Breakdown title="أين توقف العميل" hint="الخطوة الأخيرة قبل الخروج." rows={top(stats?.bySteps, (k) => CART_STEPS[k as keyof typeof CART_STEPS] ?? 'غير معروف')} />
         <Breakdown title="أكثر المنتجات تركًا" hint="قد يكون السعر أو الصور أو الوصف." rows={top(stats?.byProducts)} />
         <Breakdown title="حسب مصدر الزيارة" hint="إعلانات تجلب زوارًا لا يكملون الشراء." rows={top(stats?.bySources, (k) => SOURCE_LABELS[k] ?? k)} />
         <Breakdown title="حسب المحافظة" hint="محافظات يرى عملاؤها الشحن ثم يخرجون." rows={top(stats?.byGovernorates)} />
       </div>
-    </section>
+    </Card>
   );
 };

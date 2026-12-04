@@ -1,3 +1,4 @@
+import type { Section } from '@/lib/section-save';
 import React from 'react';
 import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
 import { type AdPlatform, type PixelSetting, type PurchaseMoment, type StoreSettings } from '@/lib/settings-store';
@@ -7,6 +8,8 @@ export type Tracking = StoreSettings['tracking'];
 export interface TrackingCardProps {
   t: Tracking;
   set: (p: Partial<Tracking>) => void;
+  /** The save row of this container; it saves this card's own settings only (owner, 2026-12-04). */
+  section?: Section;
 }
 
 /** How an order source reads in the ads center (an unknown source shows as it is). */

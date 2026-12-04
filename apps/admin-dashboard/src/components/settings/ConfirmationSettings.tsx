@@ -13,11 +13,18 @@ import { ConfirmationMessagesCard } from './confirmation/ConfirmationMessagesCar
 import { MessageLogCard } from './confirmation/MessageLogCard';
 import { HowItWorksCard, LimitsCard } from './confirmation/HowItWorksCards';
 import { ConfirmationRulesCards } from './confirmation/ConfirmationRulesCards';
+import type { SectionOf } from '@/lib/section-save';
 
 type Confirmation = StoreSettings['confirmation'];
 
 /** Order confirmation over WhatsApp: link the number, sending rules, how it works, and limits. */
-export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; storeName: string }> = ({ c, set, storeName }) => {
+export const ConfirmationSettings: React.FC<{
+  c: Confirmation;
+  set: (p: Partial<Confirmation>) => void;
+  storeName: string;
+  /** Asks the settings page for the save row of one container here. */
+  section: SectionOf<Confirmation>;
+}> = ({ c, set, storeName, section }) => {
   // New orders, read from the server (the dashboard holds only the orders it has read).
   const newOrders = useOrdersMatching('deliveryStatus=new');
   const [qrOpen, setQrOpen] = useState(false);
@@ -45,11 +52,18 @@ export const ConfirmationSettings: React.FC<{ c: Confirmation; set: (p: Partial<
         waiting={waiting}
         onOpenQr={() => setQrOpen(true)}
         onUnlink={() => setConfirmUnlink(true)}
+        section={section('number', ['numberAge'])}
       />
-      <ConfirmationMessagesCard c={c} set={set} storeName={storeName} connected={connected} />
+      <ConfirmationMessagesCard
+        c={c}
+        set={set}
+        storeName={storeName}
+        connected={connected}
+        section={section('messages', ['whatsappEnabled', 'autoSend', 'message', 'replyConfirmed', 'replyChange', 'replyCancelled'])}
+      />
       <MessageLogCard />
       <HowItWorksCard />
-      <ConfirmationRulesCards c={c} set={set} />
+      <ConfirmationRulesCards c={c} set={set} section={section} />
       <LimitsCard />
 
       <WhatsAppQrDialog open={qrOpen} onClose={closeQr}>

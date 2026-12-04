@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Send, Trash2 } from 'lucide-react';
+import { Plus, Send, Trash2, Webhook } from 'lucide-react';
 import { cn } from 'cn';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Card } from '@/components/ui/card';
 import { Field, FieldError, chipCls, inputCls } from '@/components/common/form';
 import { ConfirmDialog, DetailsTable } from '@/components/data-table';
 import { CopyField } from '@/components/common/CopyField';
@@ -103,9 +103,10 @@ export function WebhooksCard() {
   const toggle = (id: string) => setEvents((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   return (
-    <SettingsCard
+    <Card
+      icon={Webhook}
       title="إشعارات لأنظمتك (Webhooks)"
-      hint="يرسل CoCo Orders طلب POST موقّعًا إلى عنوانك عند كل حدث تختاره، فيعرف متجرك أو نظامك بالطلبات والمخزون فورًا. يُعاد الإرسال تلقائيًا إذا لم يرد خادمك."
+      description="يرسل CoCo Orders طلب POST موقّعًا إلى عنوانك عند كل حدث تختاره، فيعرف متجرك أو نظامك بالطلبات والمخزون فورًا. يُعاد الإرسال تلقائيًا إذا لم يرد خادمك."
     >
       {list === null ? (
         <div className="flex justify-center py-4">
@@ -225,6 +226,6 @@ export function WebhooksCard() {
         }}
         onCancel={() => setDeleting(null)}
       />
-    </SettingsCard>
+    </Card>
   );
 }

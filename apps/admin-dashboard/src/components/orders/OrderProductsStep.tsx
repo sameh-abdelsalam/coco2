@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Minus, Package, Plus, Search, Trash2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Minus, Package, Plus, Search, ShoppingCart, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import type { OrderItem } from '@/types';
-import { Field, FieldError, Step, inputCls, type FieldErrors } from '@/components/common/form';
+import { Field, FieldError, inputCls, type FieldErrors } from '@/components/common/form';
 import { VariantTag } from '@/components/data-table';
 import type { toCatalog } from '@/lib/order-catalog';
 import { formatMoney } from '@/lib/money';
@@ -61,7 +62,7 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
   const updateLine = (index: number, patch: Partial<CartLine>) => setLines((prev) => prev.map((l, i) => (i === index ? { ...l, ...patch } : l)));
 
   return (
-    <Step n={2} className="z-20" title="منتجات الطلب" hint="اختر المنتجات وحدد الكمية لكل منتج.">
+    <Card icon={ShoppingCart} className="z-20" title="منتجات الطلب" description="اختر المنتجات وحدد الكمية لكل منتج.">
       <div className="relative">
         <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
         <input
@@ -174,6 +175,6 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
           className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')}
         />
       </Field>
-    </Step>
+    </Card>
   );
 };

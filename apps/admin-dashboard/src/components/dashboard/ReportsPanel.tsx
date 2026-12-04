@@ -1,4 +1,5 @@
-import { Download } from 'lucide-react';
+import { CalendarDays, ChartColumn, Download, TrendingUp, Truck } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { Stat } from '@/components/common/ModulePage';
 import { DetailsTable, exportToCsv } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -8,8 +9,6 @@ import { CarriersReport } from './CarriersReport';
 import { useReportPeriod } from './report-period';
 
 const dayFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short' });
-
-const card = 'motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3';
 
 /**
  * Reports (owner, 2026-11-29), counted on the server for any period: the orders by result, the
@@ -23,17 +22,18 @@ export function ReportsPanel() {
 
   return (
     <div className="space-y-3">
-      <section className={card}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm text-[#333333]">التقارير</h2>
-            <p className="text-xs text-[#555555]">الطلبات التي أُنشئت في الفترة ونتيجة كل منها حتى الآن.</p>
-          </div>
+      <Card
+        icon={ChartColumn}
+        title="التقارير"
+        description="الطلبات التي أُنشئت في الفترة ونتيجة كل منها حتى الآن."
+        bodyClassName="p-4 sm:p-5 space-y-3"
+        aside={
           <div className="flex items-center gap-2">
             {loading && !o && <DotsSpinner />}
             {period.picker}
           </div>
-        </div>
+        }
+      >
         {error && !o && <p className="text-xs text-rose-700">{error}</p>}
         {o && (
           <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2">
@@ -51,18 +51,20 @@ export function ReportsPanel() {
             <Stat label="تأكيد تلقائي" value={o.autoConfirmed} sub="عملاء موثوقون" />
           </div>
         )}
-      </section>
+      </Card>
 
       {o && (
         <>
-          <section className={card}>
-            <h3 className="text-sm text-[#333333]">جهات الشحن</h3>
+          <Card icon={Truck} title="جهات الشحن" description="شحنات الفترة لكل جهة ونتيجتها." bodyClassName="p-4 sm:p-5 space-y-3">
             <CarriersReport carriers={o.carriers} />
-          </section>
+          </Card>
 
-          <section className={card}>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm text-[#333333]">الأيام</h3>
+          <Card
+            icon={CalendarDays}
+            title="الأيام"
+            description="طلبات كل يوم في الفترة ومبيعاته المستلمة، الأحدث أولًا."
+            bodyClassName="p-4 sm:p-5 space-y-3"
+            aside={
               <button
                 type="button"
                 onClick={() =>
@@ -82,21 +84,21 @@ export function ReportsPanel() {
                 <Download className="w-3.5 h-3.5" />
                 تصدير أيام الفترة
               </button>
-            </div>
+            }
+          >
             <DetailsTable
               headers={['اليوم', 'الطلبات', 'استلمها العملاء', 'المبيعات المستلمة']}
               rows={[...o.days].reverse().map((d) => [dayFmt.format(new Date(d.date + 'T12:00:00')), d.orders, d.delivered, formatMoney(d.sales)])}
             />
-          </section>
+          </Card>
 
-          <section className={card}>
-            <h3 className="text-sm text-[#333333]">الأكثر مبيعًا</h3>
+          <Card icon={TrendingUp} title="الأكثر مبيعًا" description="المنتجات التي استلمها العملاء فعلًا في الفترة، الأكثر أولًا." bodyClassName="p-4 sm:p-5 space-y-3">
             {o.products.length === 0 ? (
               <p className="text-xs text-[#737373] text-center py-6">لا توجد طلبات مستلمة في هذه الفترة بعد.</p>
             ) : (
               <DetailsTable headers={['المنتج', 'القطع المستلمة', 'المبيعات']} rows={o.products.map((p) => [p.name, p.quantity, formatMoney(p.sales)])} />
             )}
-          </section>
+          </Card>
         </>
       )}
     </div>

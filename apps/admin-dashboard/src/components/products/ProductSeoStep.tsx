@@ -1,4 +1,6 @@
-import { Field, Step, inputCls, textareaCls } from '@/components/common/form';
+import { Field, inputCls, textareaCls } from '@/components/common/form';
+import { Search } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { useCollection } from '@/lib/collection';
 import { settingsStore } from '@/lib/settings-store';
 import type { ProductForm } from './use-product-form';
@@ -20,7 +22,7 @@ export function ProductSeoStep({ form }: { form: ProductForm }) {
   const title = form.seoTitle.trim() || form.name.trim() || 'اسم المنتج';
   const description = form.seoDescription.trim() || form.shortDescription.trim() || form.description.trim().slice(0, DESCRIPTION_MAX) || 'وصف المنتج يظهر هنا.';
   return (
-    <Step title="الظهور في جوجل" hint="اختياري. عنوان ووصف يظهران في نتائج البحث، وإذا تُركا فارغين يُستخدم اسم المنتج ووصفه المختصر.">
+    <Card icon={Search} title="الظهور في جوجل" description="اختياري. عنوان ووصف يظهران في نتائج البحث، وإذا تُركا فارغين يُستخدم اسم المنتج ووصفه المختصر.">
       <Field label="عنوان المنتج في جوجل" hint={counter(form.seoTitle.length, TITLE_MAX)}>
         <input
           value={form.seoTitle}
@@ -47,6 +49,6 @@ export function ProductSeoStep({ form }: { form: ProductForm }) {
         </span>
         <span className="block text-xs text-[#4d5156] line-clamp-2">{description}</span>
       </div>
-    </Step>
+    </Card>
   );
 }

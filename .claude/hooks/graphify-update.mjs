@@ -22,7 +22,9 @@ const changedSince = (dir) =>
 
 if (!changedSince(src)) process.exit(0);
 
-execFile('python', [graphify, 'update', '.'], { cwd: root, timeout: 120000 }, () => {
+execFile('python', [graphify, 'update', '.'], { cwd: root, timeout: 300000 }, (err) => {
+  // Stamp only a successful refresh, so a failed one is retried next turn instead of hidden.
+  if (err) process.exit(0);
   try {
     writeFileSync(stamp, new Date().toISOString());
   } catch {

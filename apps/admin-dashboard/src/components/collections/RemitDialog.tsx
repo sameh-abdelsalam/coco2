@@ -94,7 +94,7 @@ function Body({ items, closing, onClose, onDone }: { items: CollectionItem[]; cl
             <Chips
               label="الفرق"
               options={[
-                { id: 'claim', label: 'مبلغ ناقص، سأطالب الشركة' },
+                { id: 'claim', label: 'المبلغ ناقص، وتُطالَب به الشركة' },
                 { id: 'fees', label: 'رسوم إضافية' },
               ]}
               value={gapIs}

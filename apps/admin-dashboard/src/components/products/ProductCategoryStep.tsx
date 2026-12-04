@@ -1,6 +1,8 @@
 import { cn } from 'cn';
+import { FolderTree } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { useCategories } from '@/lib/categories-store';
-import { Field, FieldError, Step, inputCls } from '@/components/common/form';
+import { Field, FieldError, inputCls } from '@/components/common/form';
 import type { ProductForm } from './use-product-form';
 
 /** Step 4 of the product form: pick a category from the categories store, or type a new one (typing clears the pick). */
@@ -8,7 +10,7 @@ export function ProductCategoryStep({ form, error }: { form: ProductForm; error?
   const categories = useCategories();
   const { category, setCategory, customCategory, setCustomCategory } = form;
   return (
-    <Step n={4} title="التصنيف" hint="يساعد عملاءك على إيجاد المنتج في متجرك.">
+    <Card icon={FolderTree} title="التصنيف" description="يساعد عملاءك على إيجاد المنتج في متجرك.">
       <div role="radiogroup" aria-label="التصنيف" className="flex flex-wrap gap-1.5">
         {categories.map(({ id, name: c }) => {
           const active = !customCategory.trim() && category === c;
@@ -36,6 +38,6 @@ export function ProductCategoryStep({ form, error }: { form: ProductForm; error?
         <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="مثل: ملابس رياضية" className={inputCls} />
       </Field>
       <FieldError message={error} />
-    </Step>
+    </Card>
   );
 }

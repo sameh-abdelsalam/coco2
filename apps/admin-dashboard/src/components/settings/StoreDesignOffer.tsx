@@ -2,29 +2,13 @@ import React, { useRef, useState } from 'react';
 import { Gift, ImagePlus, Info, Link2, Palette, Upload, X } from 'lucide-react';
 import { cn } from 'cn';
 import { inputCls } from '@/components/common/form';
+import { Card } from '@/components/ui/card';
 import { IMAGE_ACCEPT, isAcceptedImage } from '@/lib/images';
 
 const MAX_SHOTS = 5;
 
 /** Until subscriptions exist, the merchant is on the free plan, which cannot request a design. */
 const IS_FREE_PLAN = true;
-
-const StepCard: React.FC<{ n: number; icon: React.ElementType; title: string; hint: string; children?: React.ReactNode }> = ({ n, icon: Icon, title, hint, children }) => (
-  <section className="bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3">
-    <header className="flex items-start gap-3">
-      <span className="w-9 h-9 shrink-0 rounded-icon bg-[#EAF7F0] text-[#0B5E3B] flex items-center justify-center">
-        <Icon className="w-4 h-4" />
-      </span>
-      <div className="min-w-0">
-        <h3 className="text-sm sm:text-base font-bold text-[#333333]">
-          الخطوة {n}: {title}
-        </h3>
-        <p className="text-xs text-[#555555] mt-0.5 leading-relaxed">{hint}</p>
-      </div>
-    </header>
-    {children}
-  </section>
-);
 
 /** "Store style" tab: a special offer to design the merchant's store like a store they like. */
 export const StoreDesignOffer: React.FC = () => {
@@ -42,14 +26,12 @@ export const StoreDesignOffer: React.FC = () => {
 
   return (
     <div className="motion-stagger space-y-3">
-      <section className="bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5">
+      <Card icon={Palette} title="تصميم متجرك مثل متجر يعجبك" description="ضع رابط متجر يعجبك وصورًا منه، ويصمم فريق المنصة متجرك بالأسلوب نفسه دون أي تكلفة إضافية.">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-badge bg-[#EAF7F0] text-[#0B5E3B] text-xs font-bold">
           <Gift className="w-3.5 h-3.5" />
           مجانًا مع أي باقة
         </span>
-        <h2 className="text-lg sm:text-xl font-bold text-[#333333] mt-3">تصميم متجرك مثل متجر يعجبك</h2>
-        <p className="text-sm text-[#555555] mt-1">التصميم مجاني عند اشتراكك في أي باقة.</p>
-      </section>
+      </Card>
 
       {IS_FREE_PLAN && (
         <div role="status" className="flex items-start gap-2 p-3 rounded-container border border-amber-200 bg-amber-50 text-amber-900 text-sm font-bold">
@@ -58,7 +40,7 @@ export const StoreDesignOffer: React.FC = () => {
         </div>
       )}
 
-      <StepCard n={1} icon={Link2} title="ضع رابط متجر يعجبك" hint="أي متجر يعجبك تصميمه، انسخ رابطه وضعه هنا.">
+      <Card icon={Link2} title="ضع رابط متجر يعجبك" description="أي متجر يعجبك تصميمه، انسخ رابطه وضعه هنا.">
         <input
           value={link}
           onChange={(e) => setLink(e.target.value)}
@@ -68,9 +50,9 @@ export const StoreDesignOffer: React.FC = () => {
           aria-label="رابط المتجر"
           className={cn(inputCls, 'max-w-xl text-right font-mono disabled:opacity-60 disabled:cursor-not-allowed')}
         />
-      </StepCard>
+      </Card>
 
-      <StepCard n={2} icon={ImagePlus} title="ارفع صورًا منه" hint={`لقطات شاشة للصفحة الرئيسية وصفحة المنتج، حتى ${MAX_SHOTS} صور.`}>
+      <Card icon={ImagePlus} title="ارفع صورًا منه" description={`لقطات شاشة للصفحة الرئيسية وصفحة المنتج، حتى ${MAX_SHOTS} صور.`}>
         <div className="flex flex-wrap gap-2">
           {shots.map((src, i) => (
             <div key={src} className="relative w-24 h-24">
@@ -108,9 +90,7 @@ export const StoreDesignOffer: React.FC = () => {
             }}
           />
         </div>
-      </StepCard>
-
-      <StepCard n={3} icon={Palette} title="فريق المنصة يصمم متجرك" hint="يصمم فريق المنصة متجرك بالأسلوب نفسه، دون أي تكلفة إضافية." />
+      </Card>
 
       <div className="flex justify-end">
         <button

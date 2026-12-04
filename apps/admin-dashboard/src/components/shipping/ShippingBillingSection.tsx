@@ -1,8 +1,11 @@
 import { cn } from 'cn';
+import { Receipt } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
 import { formatMoney } from '@/lib/money';
-import { Chips, Field, FieldError, decimalDigits, inputCls, integerDigits, type FieldErrors } from '@/components/common/form';
+import { Chips, Field, FieldError, SectionActions, decimalDigits, inputCls, integerDigits, type FieldErrors } from '@/components/common/form';
+import type { Section } from '@/lib/section-save';
 import { MoneyInput, useNumberText } from '@/components/shipping/ShippingPolicies';
 import { CarrierAccountPanel } from '@/components/shipping/CarrierAccountPanel';
 import { BILLING_MODES, PAY_METHODS, PAY_TIMINGS, SETTLEMENTS } from '@/lib/carrier-billing';
@@ -26,6 +29,7 @@ export function ShippingBillingSection({
   errors,
   onBilling,
   onFees,
+  section,
 }: {
   appId: string;
   billing: ShippingBilling;
@@ -33,6 +37,8 @@ export function ShippingBillingSection({
   errors: FieldErrors;
   onBilling: (v: ShippingBilling) => void;
   onFees: (v: CarrierFees) => void;
+  /** The save row of this container; it saves the way the store pays the company and its fees only. */
+  section?: Section;
 }) {
   const set = (patch: Partial<ShippingBilling>) => onBilling({ ...billing, ...patch });
   const pickup = PICKUP.find((p) => p.id === fees.pickupMode);
@@ -42,12 +48,12 @@ export function ShippingBillingSection({
   const [percentText, setPercentText] = useNumberText(fees.collectionPercent || undefined);
   const exampleFee = Math.round(((1000 * (fees.collectionPercent ?? 0)) / 100 + (fees.collectionFixed ?? 0)) * 100) / 100;
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-5">
-      <header>
-        <h2 className="text-sm sm:text-base text-[#333333]">المحاسبة مع الشركة</h2>
-        <p className="text-xs text-[#555555] mt-0.5">طريقة الدفع لشركة الشحن ورسومها. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار.</p>
-      </header>
-
+    <Card
+      icon={Receipt}
+      title="المحاسبة مع الشركة"
+      description="طريقة الدفع لشركة الشحن ورسومها. أسعار الشحن والإرجاع والاستبدال في قسم الأسعار."
+      bodyClassName="p-4 sm:p-5 space-y-5"
+    >
       <div className="space-y-2">
         <span className="block text-xs text-[#333333]">كيف تدفع للشركة سعر الشحن؟</span>
         <div role="radiogroup" aria-label="طريقة الدفع لشركة الشحن" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
@@ -129,7 +135,9 @@ export function ShippingBillingSection({
           </p>
         </Collapse>
       </div>
-    </section>
+
+      {section && <SectionActions saveLabel="حفظ المحاسبة" section={section} />}
+    </Card>
   );
 }
 

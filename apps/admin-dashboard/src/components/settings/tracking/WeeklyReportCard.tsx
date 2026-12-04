@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, FileDown } from 'lucide-react';
 import { exportToCsv } from '@/components/data-table/export-csv';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { loadSources } from '@/lib/api/ads-api';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import { sourceLabel } from './tracking-config';
 import { apiDay } from './use-ad-sources';
 
@@ -37,7 +37,7 @@ export function WeeklyReportCard() {
   };
 
   return (
-    <SettingsCard title="التقرير الأسبوعي" hint="نزّل ملخص آخر 7 أيام حسب المصدر في أي وقت.">
+    <Card icon={FileDown} title="التقرير الأسبوعي" description="نزّل ملخص آخر 7 أيام حسب المصدر في أي وقت.">
       <button
         type="button"
         onClick={() => void download()}
@@ -47,6 +47,6 @@ export function WeeklyReportCard() {
         {loading ? <DotsSpinner className="text-white" /> : <Download className="w-4 h-4" />}
         تنزيل تقرير الأسبوع
       </button>
-    </SettingsCard>
+    </Card>
   );
 }

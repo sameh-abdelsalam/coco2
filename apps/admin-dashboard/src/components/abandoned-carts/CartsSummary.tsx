@@ -1,4 +1,5 @@
 import React from 'react';
+import { Card } from '@/components/ui/card';
 import { CalendarDays, ShoppingCart } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { Stat } from '@/components/common/ModulePage';
@@ -26,17 +27,11 @@ export const CartsSummary: React.FC<Props> = ({ stats, period, customRange, onPe
   const recoveryRate = total ? Math.round((recovered / total) * 100) : 0;
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center shrink-0">
-            <ShoppingCart className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#333333]">الملخص</h2>
-            <p className="text-xs text-[#555555] mt-0.5">تُحسب الأرقام من كل السلات التي سُجّلت في الفترة المحددة.</p>
-          </div>
-        </div>
+    <Card
+      icon={ShoppingCart}
+      title="الملخص"
+      description="تُحسب الأرقام من كل السلات التي سُجّلت في الفترة المحددة."
+      aside={
         <div className="flex flex-wrap items-center gap-1.5">
           {PERIODS.map((p) => (
             <button key={p.id} type="button" onClick={() => onPeriod(p.id)} className={chipCls(period === p.id)}>
@@ -56,7 +51,8 @@ export const CartsSummary: React.FC<Props> = ({ stats, period, customRange, onPe
             </button>
           </FloatingRangeCalendar>
         </div>
-      </header>
+      }
+    >
       <div className="motion-stagger grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
         <Stat label="سلات سُجّلت" value={total} />
         <Stat label="ما زالت متروكة" value={total - recovered} sub={money(stats?.stillAbandonedValue ?? 0)} tone="text-amber-600" />
@@ -65,6 +61,6 @@ export const CartsSummary: React.FC<Props> = ({ stats, period, customRange, onPe
         <Stat label="عادت بعد رسالة واتساب" value={byWhatsApp} sub={money(stats?.recoveredWhatsappValue ?? 0)} />
         <Stat label="عادت تلقائيًا" value={bySelf} sub={money(stats?.recoveredSelfValue ?? 0)} />
       </div>
-    </section>
+    </Card>
   );
 };

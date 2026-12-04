@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { Field, inputCls } from '@/components/common/form';
 import { CopyField } from '@/components/common/CopyField';
 import { ConfirmDialog, DetailsTable } from '@/components/data-table';
@@ -63,9 +63,10 @@ export function AiToolsCard() {
   };
 
   return (
-    <SettingsCard
+    <Card
+      icon={Sparkles}
       title="عدّل متجرك بأداة الذكاء الاصطناعي التي تستخدمها"
-      hint="اربط ChatGPT أو Claude أو Gemini بمتجرك، ثم اطلب منه بكلامك العادي: «خلّي المتجر أسود في دهبي وحط بانر العيد فوق». الأداة تغيّر شكل المتجر فقط، ولا تستطيع تغيير الأسعار أو المخزون أو الطلبات أو العملاء."
+      description="اربط ChatGPT أو Claude أو Gemini بمتجرك، ثم اطلب منه بكلامك العادي: «خلّي المتجر أسود في دهبي وحط بانر العيد فوق». الأداة تغيّر شكل المتجر فقط، ولا تستطيع تغيير الأسعار أو المخزون أو الطلبات أو العملاء."
     >
       <ol className="list-decimal pr-5 space-y-1 text-xs text-[#333333]">
         <li>اكتب اسم الأداة واضغط «إنشاء رمز ربط»، وانسخ الرمز.</li>
@@ -136,6 +137,6 @@ export function AiToolsCard() {
         }}
         onCancel={() => setRemoving(null)}
       />
-    </SettingsCard>
+    </Card>
   );
 }

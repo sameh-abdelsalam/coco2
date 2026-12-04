@@ -39,6 +39,24 @@
         "dev"
       ],
       "port": 3001
+    },
+    {
+      "name": "dashboard-brand-preview",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "cd /d/koko-wt/tests/apps/admin-dashboard && MSYS_NO_PATHCONV=1 VITE_API_URL=/api/v1 npm run dev -- --port 5191 --strictPort --host 0.0.0.0"
+      ],
+      "port": 5191
+    },
+    {
+      "name": "koko-api-localmail",
+      "runtimeExecutable": "C:/Program Files/Git/bin/bash.exe",
+      "runtimeArgs": [
+        "-c",
+        "SMTP_HOST=127.0.0.1 SMTP_PORT=2525 bash tools/dev-api.sh"
+      ],
+      "port": 8080
     }
   ]
 }

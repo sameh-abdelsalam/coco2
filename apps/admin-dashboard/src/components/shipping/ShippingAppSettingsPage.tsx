@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Card } from '@/components/ui/card';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
@@ -10,35 +11,43 @@ import { useCollection } from '@/lib/collection';
 import { ShippingPoliciesSection } from '@/components/shipping/ShippingPolicies';
 import { ShippingBillingSection } from '@/components/shipping/ShippingBillingSection';
 import { ShippingPricingSection, withAllGovernorates } from '@/components/shipping/ShippingPricing';
-import { Field, FieldError, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, addRowBtnCls, inputCls } from '@/components/common/form';
+import { Field, FieldError, SectionActions, scrollToFirstError, type FieldErrors, RecordNotFound, addRowBtnCls, inputCls } from '@/components/common/form';
+import { useSectionSaves } from '@/lib/section-save';
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
 import { latinDigits } from '@/lib/csv';
 import { saveAppSettings } from '@/lib/api/integrations-api';
-import { BILLING_FIELDS, validateBilling } from '@/lib/carrier-billing';
-import { useBillingAutosave } from '@/components/shipping/use-billing-autosave';
+import { validateBilling } from '@/lib/carrier-billing';
 const isMobile = isEgyptMobile;
+
+/** What the page edits: the method's settings and whether it is available for new orders. */
+type Draft = { enabled: boolean; s: IntegrationSettings };
 
 /** Settings of one installed shipping method, opened from its card in the shipping store. */
 export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const app = integrationsStore.get(appId);
-  const [enabled, setEnabled] = useState(app?.enabled ?? true);
   const [apps] = useCollection(integrationsStore);
-  const [s, setS] = useState<IntegrationSettings>(() => {
+  /**
+   * `blank` fills in what the page always needs (all governorates, the default policies) and an
+   * empty courier list, so the draft and the saved copy start the same shape: a container is "not
+   * saved yet" only when the merchant really changed something, never because of a missing field.
+   */
+  const start = (blank: boolean): Draft => {
     const base = structuredClone(app?.settings ?? {});
     // "إضافة جهة شحن" > مندوب opens the couriers with a new empty row.
-    if (appId === 'own_couriers' && params.get('add')) base.couriers = [...(base.couriers ?? []), { name: '', phone: '' }];
-    return { ...base, policies: base.policies ?? defaultPolicies(), rates: withAllGovernorates(base.rates) };
-  });
+    if (!blank && appId === 'own_couriers' && params.get('add')) base.couriers = [...(base.couriers ?? []), { name: '', phone: '' }];
+    return { enabled: app?.enabled ?? true, s: { ...base, couriers: base.couriers ?? [], policies: base.policies ?? defaultPolicies(), rates: withAllGovernorates(base.rates) } };
+  };
+  const [draft, setDraft] = useState<Draft>(() => start(false));
+  const [saved, setSaved] = useState<Draft>(() => start(true));
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [saving, setSaving] = useState(false);
-  // Billing errors are replaced on every change; other field errors stay until the next save.
-  useBillingAutosave(appId, s.billing ?? { mode: 'deduct' }, !!app?.installed && appId !== 'own_couriers', (e) =>
-    setErrors((prev) => ({ ...Object.fromEntries(Object.entries(prev).filter(([k]) => !BILLING_FIELDS.includes(k))), ...e })),
-  );
+  const { enabled, s } = draft;
+  // Nothing here saves by itself (owner, 2026-12-04). Every container on this page saves itself,
+  // and sends the saved settings with only its own fields from the draft, so an edit left open in
+  // another container is neither written by mistake nor lost from the screen.
 
   if (!app || !app.installed || app.kind !== 'shipping') {
     return (
@@ -53,75 +62,115 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
   const isOwn = app.id === 'own_couriers';
   const isPrivate = isCompany(app.id);
   const takenBy = servedElsewhere(apps, app.id);
-  const set = (patch: Partial<IntegrationSettings>) => setS((prev) => ({ ...prev, ...patch }));
+  const set = (patch: Partial<IntegrationSettings>) => setDraft((prev) => ({ ...prev, s: { ...prev.s, ...patch } }));
+  const setEnabled = (on: boolean) => setDraft((prev) => ({ ...prev, enabled: on }));
   const couriers = s.couriers ?? [];
 
-  const handleSave = async () => {
-    const list: FieldErrors = {};
-    if (isOwn && enabled) {
-      const filled = couriers.filter((c) => c.name.trim() || c.phone.trim());
-      if (filled.length === 0) list.couriers ??= 'أضف مندوبًا واحدًا على الأقل قبل تفعيل الطريقة.';
-      couriers.forEach((c, i) => {
-        if (!c.name.trim() && !c.phone.trim()) return;
-        if (!c.name.trim()) list['courier-name-' + i] ??= 'اكتب اسم المندوب.';
-        if (!isMobile(c.phone)) list['courier-phone-' + i] ??= PHONE_ERROR;
-      });
-    }
-    if (isPrivate && enabled) {
-      if (!s.companyName?.trim()) list.companyName ??= 'اكتب اسم شركة الشحن.';
-      if (s.contactPhone?.trim() && !isMobile(s.contactPhone)) list.contactPhone ??= PHONE_ERROR;
-    }
-    if (!isOwn) Object.assign(list, validateBilling(s.billing ?? { mode: 'deduct' }));
-    if (enabled) {
-      for (const [gov, r] of Object.entries(s.rates ?? {})) {
-        // Same rule as servesGovernorate and the server: a price is set (a cleared one may come back as null).
-        if (r.ships && r.price != null && takenBy[gov]) list['rate:' + gov] = `تشحنها ${takenBy[gov]}. أوقفها هناك أولًا.`;
-      }
-    }
+  /** Empty courier rows are dropped on the way to the server; what is on the screen stays. */
+  const cleanCouriers = (list: typeof couriers = []) => list.filter((c) => c.name.trim() || c.phone.trim()).map((c) => ({ name: c.name.trim(), phone: c.phone.trim() }));
+
+  /** Shows the errors and answers whether the save may go on. */
+  const show = (list: FieldErrors) => {
     setErrors(list);
-    if (Object.keys(list).length) {
-      scrollToFirstError();
-      return;
-    }
-    const { isDefault: _old, ...rest } = s as IntegrationSettings & { isDefault?: boolean };
-    // One save at a time: a second tap while the first is on its way sends nothing.
-    if (saving) return;
-    setSaving(true);
-    const error = await saveAppSettings(app, enabled, {
-      ...rest,
-      couriers: isOwn ? couriers.filter((c) => c.name.trim() || c.phone.trim()).map((c) => ({ name: c.name.trim(), phone: c.phone.trim() })) : s.couriers,
-    });
-    setSaving(false);
-    if (error) {
-      setErrors(error.fields);
-      if (Object.keys(error.fields).length) scrollToFirstError();
-      return void notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
-    }
-    notify.success(`تم حفظ إعدادات ${app.name}`);
-    navigate('/shipping');
+    if (!Object.keys(list).length) return true;
+    scrollToFirstError();
+    return false;
   };
+
+  const section = useSectionSaves<Draft>({
+    saved,
+    draft,
+    setDraft,
+    send: async (p) => {
+      const { isDefault: _old, ...rest } = p.s as IntegrationSettings & { isDefault?: boolean };
+      const error = await saveAppSettings(app, p.enabled, rest);
+      if (error) {
+        setErrors(error.fields);
+        if (Object.keys(error.fields).length) scrollToFirstError();
+        notify.error(`تعذّر حفظ إعدادات ${app.name}`, { description: error.error });
+        return error.error || 'تعذّر الحفظ';
+      }
+      setSaved(p);
+      setErrors({});
+      notify.success(`تم حفظ إعدادات ${app.name}`);
+      return undefined;
+    },
+  });
+
+  /** The method itself: its couriers or company, delivery days, cash on delivery and whether it is on. */
+  const mainSection = section(
+    'main',
+    (from, onto) => ({
+      enabled: from.enabled,
+      s: {
+        ...onto.s,
+        couriers: cleanCouriers(from.s.couriers),
+        companyName: from.s.companyName,
+        contactPhone: from.s.contactPhone,
+        deliveryDays: from.s.deliveryDays,
+        collectsCash: from.s.collectsCash,
+      },
+    }),
+    () => {
+      const list: FieldErrors = {};
+      if (isOwn && enabled) {
+        if (cleanCouriers(couriers).length === 0) list.couriers ??= 'أضف مندوبًا واحدًا على الأقل قبل تفعيل الطريقة.';
+        couriers.forEach((c, i) => {
+          if (!c.name.trim() && !c.phone.trim()) return;
+          if (!c.name.trim()) list['courier-name-' + i] ??= 'اكتب اسم المندوب.';
+          if (!isMobile(c.phone)) list['courier-phone-' + i] ??= PHONE_ERROR;
+        });
+      }
+      if (isPrivate && enabled) {
+        if (!s.companyName?.trim()) list.companyName ??= 'اكتب اسم شركة الشحن.';
+        if (s.contactPhone?.trim() && !isMobile(s.contactPhone)) list.contactPhone ??= PHONE_ERROR;
+      }
+      return show(list);
+    },
+  );
+
+  const billingSection = section(
+    'billing',
+    (from, onto) => ({ ...onto, s: { ...onto.s, billing: from.s.billing, fees: from.s.fees } }),
+    () => show(validateBilling(s.billing ?? { mode: 'deduct' })),
+  );
+
+  const policiesSection = section('policies', (from, onto) => ({ ...onto, s: { ...onto.s, policies: from.s.policies } }));
+
+  const pricingSection = section(
+    'pricing',
+    (from, onto) => ({ ...onto, s: { ...onto.s, rates: from.s.rates } }),
+    () => {
+      const list: FieldErrors = {};
+      if (saved.enabled) {
+        for (const [gov, r] of Object.entries(s.rates ?? {})) {
+          // Same rule as servesGovernorate and the server: a price is set (a cleared one may come back as null).
+          if (r.ships && r.price != null && takenBy[gov]) list['rate:' + gov] = `تشحنها ${takenBy[gov]}. أوقفها هناك أولًا.`;
+        }
+      }
+      return show(list);
+    },
+  );
 
   return (
     <div className="space-y-3 pb-8">
-      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-        <header className="flex items-start gap-3">
-          <AppTile app={app} size="lg" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
-              {app.number && (
-                <span dir="ltr" className="font-mono text-[11px] text-[#737373]">
-                  {app.number}
-                </span>
-              )}
-              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
-                {enabled ? 'مفعّلة' : 'موقوفة'}
+      <Card
+        iconNode={<AppTile app={app} size="lg" />}
+        title={app.name}
+        description={app.howItWorks}
+        aside={
+          <div className="flex flex-wrap items-center gap-2">
+            {app.number && (
+              <span dir="ltr" className="font-mono text-[11px] text-[#737373]">
+                {app.number}
               </span>
-            </div>
-            <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.howItWorks}</p>
+            )}
+            <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+              {enabled ? 'مفعّلة' : 'موقوفة'}
+            </span>
           </div>
-        </header>
-
+        }
+      >
         {isOwn && (
           <div className="space-y-2">
             <span className="block text-xs font-bold text-[#555555] pb-1.5 border-b border-[#0F9D58]/30">المناديب</span>
@@ -213,7 +262,9 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           description="أوقفها إذا كنت لا تريد إسناد طلبات جديدة إلى هذه الطريقة. الطلبات المشحونة بها تبقى كما هي."
           className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
-      </section>
+
+        <SectionActions saveLabel="حفظ بيانات الطريقة" section={mainSection} />
+      </Card>
 
       {!isOwn && (
         <ShippingBillingSection
@@ -223,10 +274,11 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
           errors={errors}
           onBilling={(billing) => set({ billing })}
           onFees={(fees) => set({ fees })}
+          section={billingSection}
         />
       )}
 
-      <ShippingPoliciesSection value={s.policies!} onChange={(policies) => set({ policies })} />
+      <ShippingPoliciesSection value={s.policies!} onChange={(policies) => set({ policies })} section={policiesSection} />
 
       <ShippingPricingSection
         rates={s.rates!}
@@ -236,9 +288,8 @@ export const ShippingAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) 
         copySources={apps
           .filter((x) => x.kind === 'shipping' && x.installed && x.id !== app.id && x.settings.rates)
           .map((x) => ({ id: x.id, name: x.name, rates: x.settings.rates }))}
+        section={pricingSection}
       />
-
-      <FormActions saveLabel="حفظ الإعدادات" onSave={handleSave} saving={saving} onCancel={() => navigate('/shipping')} />
     </div>
   );
 };

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
+import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
-import { ImagePlus, X } from 'lucide-react';
+import { Eye, Image, ImagePlus, Tag, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { addCategory, categoriesStore, renameCategory, slugify } from '@/lib/categories-store';
-import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, inputCls } from '@/components/common/form';
+import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, inputCls } from '@/components/common/form';
 import { IMAGE_ACCEPT, MAX_IMAGE_MB } from '@/lib/images';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useImageUpload } from '@/hooks/use-image-upload';
@@ -56,7 +57,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
 
   return (
     <div className="space-y-3 pb-8">
-      <Step n={1} title="بيانات الفئة" hint="الاسم الذي يراه عملاؤك، والرابط في المتجر، ووصف اختياري.">
+      <Card icon={Tag} title="بيانات الفئة" description="الاسم الذي يراه عملاؤك، والرابط في المتجر، ووصف اختياري.">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field error={errors.name} label="اسم الفئة">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: ملابس رياضية" className={inputCls} />
@@ -74,9 +75,9 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
         <Field label="الوصف (اختياري)">
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')} />
         </Field>
-      </Step>
+      </Card>
 
-      <Step n={2} title="صورة الفئة" hint={`صيغة JPG أو PNG أو WebP، بحد أقصى ${MAX_IMAGE_MB} ميجابايت. تظهر في المتجر بجانب اسم الفئة.`}>
+      <Card icon={Image} title="صورة الفئة" description={`صيغة JPG أو PNG أو WebP، بحد أقصى ${MAX_IMAGE_MB} ميجابايت. تظهر في المتجر بجانب اسم الفئة.`}>
         <div className="flex items-center gap-3">
           {uploading > 0 ? (
             <div className="w-24 h-24 rounded-container border border-[#C8C8C8] bg-white flex items-center justify-center" aria-label="جارٍ رفع الصورة">
@@ -116,9 +117,9 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
             }}
           />
         </div>
-      </Step>
+      </Card>
 
-      <Step n={3} title="حالة الظهور" hint="الفئة المخفية لا تظهر في متجرك، وتبقى منتجاتها كما هي.">
+      <Card icon={Eye} title="حالة الظهور" description="الفئة المخفية لا تظهر في متجرك، وتبقى منتجاتها كما هي.">
         <Switch
           checked={published}
           onChange={setPublished}
@@ -126,7 +127,7 @@ export const CreateCategoryPage: React.FC<{ editId?: string }> = ({ editId }) =>
           description={published ? 'سيرى عملاؤك هذه الفئة في متجرك.' : 'لن تظهر هذه الفئة لعملائك حتى تجعلها ظاهرة.'}
           className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
-      </Step>
+      </Card>
 
       <FormActions
         saveLabel={editId ? 'حفظ التعديلات' : 'حفظ الفئة'}

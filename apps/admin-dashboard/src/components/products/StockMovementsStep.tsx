@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Step } from '@/components/common/form';
+import { PackageSearch } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { DetailsTable } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
 import { api } from '@/lib/api/client';
@@ -41,7 +42,7 @@ export function StockMovementsStep({ productId }: { productId: string }) {
     };
   }, [productId]);
   return (
-    <Step title="حركة المخزون" hint="كل قطعة خرجت أو عادت، وسببها، والطلب الذي أخذها.">
+    <Card icon={PackageSearch} title="حركة المخزون" description="كل قطعة خرجت أو عادت، وسببها، والطلب الذي أخذها.">
       {list === null ? null : list === 'failed' ? (
         <p className="text-xs text-rose-700 text-center py-4">تعذّر تحميل حركة المخزون. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
       ) : list.length === 0 ? (
@@ -64,6 +65,6 @@ export function StockMovementsStep({ productId }: { productId: string }) {
           ])}
         />
       )}
-    </Step>
+    </Card>
   );
 }

@@ -340,8 +340,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   saving an overlap is refused with the message under the governorate row, the price table shows
   governorates served elsewhere, and an amber note lists overlaps from before the rule (the older SH
   number serves them). The default-method switch is gone: the store, new orders, imports and return
-  suggestions use the method that serves the governorate. The company account no longer asks to save
-  first: the billing choice saves itself (`useBillingAutosave`, `PUT /admin/integrations/{id}/billing`).
+  suggestions use the method that serves the governorate. The billing choice saves with its own
+  container's save button (`PUT /admin/integrations/{id}/settings`); the old autosave and its route are deleted (2026-12-04).
   The orders carrier list shows only enabled companies and the couriers the merchant added.
 - Shipping work on the orders (2026-11-28): assigning a company or courier before shipping is saved
   on the API with a history line (`assign_carrier`); "طباعة البوالص" prints real A6 waybills (store,

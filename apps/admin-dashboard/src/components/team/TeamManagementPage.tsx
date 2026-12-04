@@ -1,10 +1,10 @@
 import { isoDay } from '@/lib/order-dates';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Pencil, Trash2, UserPlus, Users } from 'lucide-react';
 import { cn } from 'cn';
 import { ConfirmDialog, DataTableToolbar, EmptyTableRow, RecordNo, TABLE_CARD } from '@/components/data-table';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Card } from '@/components/ui/card';
 import { Chips } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
@@ -225,7 +225,7 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
   };
 
   return (
-    <SettingsCard title="أداء الفريق" hint="ما أنجزه كل عضو في الفترة المختارة. تُحسب العمليات منذ تفعيل إدارة الفريق.">
+    <Card icon={Users} title="أداء الفريق" description="ما أنجزه كل عضو في الفترة المختارة. تُحسب العمليات منذ تفعيل إدارة الفريق.">
       <Chips label="الفترة" options={PERIODS} value={days} onChange={choose} />
       {
         <div className={cn('motion-micro bg-white border border-[#C8C8C8] overflow-hidden rounded-icon', loading && 'opacity-60')}>
@@ -260,6 +260,6 @@ function PerformanceCard({ initial }: { initial: MemberPerformance[] }) {
           </table>
         </div>
       }
-    </SettingsCard>
+    </Card>
   );
 }

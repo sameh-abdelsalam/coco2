@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { ChevronDown, Scale } from 'lucide-react';
 import { Collapse } from '@/components/ui/collapse';
 import { Switch } from '@/components/ui/switch';
 import { cn } from 'cn';
-import { decimalDigits } from '@/components/common/form';
+import { decimalDigits, SectionActions } from '@/components/common/form';
+import type { Section } from '@/lib/section-save';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
 
 const inputCls =
@@ -114,15 +116,10 @@ const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; o
 };
 
 /** Shipping cost policies: free shipping threshold, COD fee, and who pays refusals, returns and exchanges. */
-export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: Policies) => void }> = ({ value, onChange }) => {
+export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: Policies) => void; section?: Section }> = ({ value, onChange, section }) => {
   const set = (patch: Partial<Policies>) => onChange({ ...value, ...patch });
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-      <header>
-        <h2 className="text-sm sm:text-base font-bold text-[#333333]">السياسات</h2>
-        <p className="text-xs text-[#555555] mt-0.5">الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.</p>
-      </header>
-
+    <Card icon={Scale} title="السياسات" description="الأرقام التي تُحسب منها تلقائيًا مصاريف رفض الاستلام والمرتجع والاستبدال، ويمكنك تعديلها في كل مرة.">
       {/* On and off switches, the amount under them (owner, 2026-12-01). Off saves nothing. */}
       <div>
         <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3">
@@ -154,6 +151,8 @@ export const ShippingPoliciesSection: React.FC<{ value: Policies; onChange: (v: 
           onChange={(v) => set({ storeFault: v })}
         />
       </div>
-    </section>
+
+      {section && <SectionActions saveLabel="حفظ السياسات" section={section} />}
+    </Card>
   );
 };

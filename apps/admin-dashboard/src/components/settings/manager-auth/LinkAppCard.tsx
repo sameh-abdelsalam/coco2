@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Link2Off, Smartphone } from 'lucide-react';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Link2Off, ShieldCheck, Smartphone } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { StatusPill } from '@/components/common/StatusPill';
 import { CopyField } from '@/components/common/CopyField';
 import { Field, inputCls } from '@/components/common/form';
@@ -87,10 +87,10 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
   const managers = status.managers ?? [];
 
   return (
-    <SettingsCard
-      n={1}
+    <Card
+      icon={ShieldCheck}
       title="ربط تطبيق المصادقة"
-      hint="بعد الربط، لا ينفذ الموظف حذفًا أو ردًا للمبلغ أو إعادة فتح طلب إلا بكود من تطبيق المدير، ويُسجَّل كل طلب موافقة."
+      description="بعد الربط، لا ينفذ الموظف حذفًا أو ردًا للمبلغ أو إعادة فتح طلب إلا بكود من تطبيق المدير، ويُسجَّل كل طلب موافقة."
       aside={<StatusPill ok={active} okText="مربوط" badText="غير مربوط" />}
     >
       {!active && !link && (
@@ -207,6 +207,6 @@ export function LinkAppCard({ status, onChanged }: { status: ManagerAuthStatus; 
         }}
         onCancel={() => setUnlinking(null)}
       />
-    </SettingsCard>
+    </Card>
   );
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FileUp, Link2, Unlink } from 'lucide-react';
+import { FileUp, Link2, Truck, Unlink } from 'lucide-react';
 import { ImportDialog } from '@/components/common/ImportDialog';
 import { statementImportSpec } from './statement-import';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Card } from '@/components/ui/card';
 import { Field, inputCls, type FieldErrors } from '@/components/common/form';
 import { Chips } from '@/components/common/form';
 import { ConfirmDialog } from '@/components/data-table';
@@ -75,7 +75,7 @@ export function CarrierConnectionsCard() {
   };
 
   return (
-    <SettingsCard title="شركات الشحن المربوطة بحسابك" hint="اربط حسابك لدى شركة الشحن، فتُنشأ الشحنات وتُطبع البوالص وتتحدث الحالات تلقائيًا.">
+    <Card icon={Truck} title="شركات الشحن المربوطة بحسابك" description="اربط حسابك لدى شركة الشحن، فتُنشأ الشحنات وتُطبع البوالص وتتحدث الحالات تلقائيًا.">
       <div className="space-y-2">
         {list.map((c) => {
           const conn = c.connections.find((x) => x.environment === 'prod') ?? c.connections[0];
@@ -167,6 +167,6 @@ export function CarrierConnectionsCard() {
       {statementFor && (
         <ImportDialog spec={statementImportSpec(statementFor.id, statementFor.name)} open={statementFor.open} onClose={() => setStatementFor({ ...statementFor, open: false })} />
       )}
-    </SettingsCard>
+    </Card>
   );
 }

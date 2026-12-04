@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, Copy } from 'lucide-react';
 import { cn } from 'cn';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { Card } from '@/components/ui/card';
 
 /** Header buttons of a record's own page: clear on white (owner, 2026-11-28). Edit is the main one; delete is red. */
 const actionBtn = 'motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3.5 rounded-control border text-xs cursor-pointer';
@@ -35,33 +36,30 @@ export function DetailsHeader({
 }) {
   const { copy, isCopied } = useCopyToClipboard();
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          {media}
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h2 className={cn('text-base sm:text-lg font-bold text-[#333333]', titleMono && 'font-mono')} dir={titleMono ? 'ltr' : undefined}>
-                {title}
-              </h2>
-              {copyLabel && (
-                <button
-                  type="button"
-                  onClick={() => copy(title, 'details-title')}
-                  title={copyLabel}
-                  aria-label={copyLabel}
-                  className="motion-micro p-1.5 rounded-icon text-[#555555] cursor-pointer"
-                >
-                  {isCopied('details-title') ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-              )}
-            </div>
-            {subtitle && <p className="text-xs text-[#555555]">{subtitle}</p>}
-          </div>
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-      </div>
+    <Card
+      iconNode={media}
+      title={
+        <span className="flex items-center gap-1.5">
+          <span className={cn('text-base sm:text-lg', titleMono && 'font-mono')} dir={titleMono ? 'ltr' : undefined}>
+            {title}
+          </span>
+          {copyLabel && (
+            <button
+              type="button"
+              onClick={() => copy(title, 'details-title')}
+              title={copyLabel}
+              aria-label={copyLabel}
+              className="motion-micro p-1.5 rounded-icon text-[#555555] cursor-pointer"
+            >
+              {isCopied('details-title') ? <Check className="w-3.5 h-3.5 text-[#0F9D58]" /> : <Copy className="w-3.5 h-3.5" />}
+            </button>
+          )}
+        </span>
+      }
+      description={subtitle}
+      aside={actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    >
       {children}
-    </section>
+    </Card>
   );
 }

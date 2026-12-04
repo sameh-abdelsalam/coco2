@@ -455,31 +455,6 @@ func (s *PGStore) Charge(ctx context.Context, tx pgx.Tx, tid uuid.UUID, carrier 
 	return text, nil
 }
 
-// UpdateBilling saves only how the store pays a shipping company, so the account shows for the
-// chosen mode at once (owner, 2026-11-28); the balance and the amount owed stay as the account
-// movements left them, and the rest of the settings page keeps its normal save.
-func (s *PGStore) UpdateBilling(ctx context.Context, tid uuid.UUID, id string, b ShippingBilling) (Integration, error) {
-	var it Integration
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
-			return err
-		}
-		if it.Kind != "shipping" || !it.Installed {
-			return ErrNotFound
-		}
-		if !modeChangeAllowed(it.Settings.Billing, &b) {
-			return ErrAccountOpen
-		}
-		keepAccount(&b, it.Settings.Billing)
-		it.Settings.Billing = &b
-		if err := saveSettings(ctx, tx, tid, &it); err != nil {
-			return err
-		}
-		return getTx(ctx, tx, tid, id, &it)
-	})
-	return it, err
-}
-
 // ListInTx is every app of the store, read inside the caller's transaction (an order is priced
 // and saved in one transaction).
 func ListInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID) ([]Integration, error) {

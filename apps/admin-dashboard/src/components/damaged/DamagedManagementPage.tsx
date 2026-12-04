@@ -1,4 +1,5 @@
 import { todayISO } from '@/lib/order-dates';
+import { Card } from '@/components/ui/card';
 import { RecordNo, OrderLink } from '@/components/data-table/record-no';
 import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
@@ -6,7 +7,7 @@ import { ATTENTION_LABEL, ATTENTION_TAB, openedOnAttention } from '@/lib/attenti
 import { urlSearch } from '@/lib/record-numbers';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Layers, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Download, Layers, PackageX, Pencil, Plus, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
 import {
   AccordionFields,
@@ -170,14 +171,14 @@ export const DamagedManagementPage: React.FC = () => {
         primaryAction={{ label: 'تسجيل تالف', icon: Plus, onClick: () => navigate('/damaged/new') }}
       />
 
-      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-3 sm:p-4">
+      <Card icon={PackageX} title="ملخص التوالف" description="قيمة ما تلف من المخزون، وعدد القطع، وما ينتظر قرارًا منك." bodyClassName="p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
           <Stat label="إجمالي الخسارة" value={money(totalLoss)} tone="text-rose-600" />
           <Stat label="القطع التالفة" value={pieces} />
           <Stat label="بانتظار القرار" value={sums?.pending ?? 0} tone="text-amber-600" />
           <Stat label="أُصلحت أو عُوّضت" value={sums?.recovered ?? 0} tone="text-[#0B5E3B]" />
         </div>
-      </section>
+      </Card>
 
       <FiltersCard
         title="فلاتر التوالف"

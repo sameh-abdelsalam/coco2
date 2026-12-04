@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListChecks, Megaphone, MessageSquareCheck, Palette, PlugZap, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
+import { ListChecks, Megaphone, MessageSquareCheck, Palette, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
 import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
@@ -15,7 +15,8 @@ import { ProfileSettings } from '@/components/settings/ProfileSettings';
 import { AiToolsCard } from '@/components/settings/AiToolsCard';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
-import { FormActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { useSectionSaves, type SectionOf } from '@/lib/section-save';
 
 const TRACKING_NAMES = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' } as const;
 
@@ -30,7 +31,7 @@ const TrackingPlatformIcons = () => (
 
 export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; icon: LucideIcon }[] = [
   { id: 'store', label: 'إعدادات المتجر', hint: 'التشغيل والرابط والبيانات والتواصل', icon: Store },
-  { id: 'style', label: 'ستايل المتجر', hint: 'تصميم متجرك مجانًا مع أي باقة', icon: Palette },
+  { id: 'style', label: 'تصميم المتجر', hint: 'تصميم متجرك مجانًا مع أي باقة', icon: Palette },
   { id: 'tracking', label: 'تتبع الإعلانات', hint: <TrackingPlatformIcons />, icon: Megaphone },
   { id: 'confirmation', label: 'تأكيد الطلبات', hint: 'ربط واتساب ورسائل التأكيد وقواعده', icon: MessageSquareCheck },
   { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي وحظر العملاء', icon: ListChecks },
@@ -42,7 +43,7 @@ export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
 import { currentUser } from '@/lib/api/session';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Card } from '@/components/ui/card';
 const isMobile = (v: string) => !v.trim() || isEgyptMobile(v);
 
 /* ------------------------------ Tabs ------------------------------ */
@@ -62,59 +63,57 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
     setBase(saved);
     if (JSON.stringify(draft) === JSON.stringify(base)) setDraft(structuredClone(saved));
   }
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
-  const noteTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(noteTimer.current), []);
   // The authenticator tab opens with its content at once (no second entrance after loading).
   useEffect(() => {
     void prefetchApprovalStatus();
   }, []);
   const [errors, setErrors] = useState<FieldErrors>({});
   const active = SETTINGS_TABS.find((t) => t.id === tab) ?? SETTINGS_TABS[0];
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const isOwner = currentUser()?.role === 'owner';
 
-  const save = async () => {
-    const e: FieldErrors = {};
-    if (!draft.store.name.trim()) e.storeName ??= 'اكتب اسم المتجر.';
-    if (!isMobile(draft.store.phone)) e.phone ??= PHONE_ERROR;
-    if (!isMobile(draft.store.whatsapp)) e.whatsapp ??= PHONE_ERROR;
-    if (draft.store.email && !/^\S+@\S+\.\S+$/.test(draft.store.email)) e.email ??= 'البريد الإلكتروني غير صحيح.';
-    (['meta', 'tiktok', 'google', 'snapchat'] as const).forEach((k) => {
-      if (draft.tracking[k].enabled && !draft.tracking[k].id) e['tracking-' + k] ??= `اكتب معرّف البكسل لمنصة ${TRACKING_NAMES[k]} أو أوقف تتبعها.`;
-    });
+  /** Shows the errors of one container and answers whether its save may go on. */
+  const show = (e: FieldErrors) => {
     setErrors(e);
-    const keys = Object.keys(e);
-    if (keys.length) {
-      // The error may sit on another tab: open that tab so it shows under its field.
-      const errorTab = keys[0].startsWith('tracking-') ? 'tracking' : 'store';
-      if (errorTab !== active.id) navigate(`/settings/${errorTab}`);
-      scrollToFirstError();
-      return;
-    }
-    if (saving) return;
-    setSaving(true);
-    const sent = draft;
-    const failed = await saveSettings(sent);
-    setSaving(false);
-    if (failed) return void notify.error('تعذّر حفظ الإعدادات', { description: failed });
-    // The draft takes the server's answer (it masks tracking tokens), so the page is not left
-    // "changed" after a save; edits made while saving are kept.
-    setDraft((d) => (d === sent ? structuredClone(settingsStore.get('default')!) : d));
-    notify.success('تم حفظ الإعدادات');
-    setNote('تم حفظ الإعدادات.');
-    window.clearTimeout(noteTimer.current);
-    noteTimer.current = window.setTimeout(() => setNote(''), 2500);
+    if (!Object.keys(e).length) return true;
+    scrollToFirstError();
+    return false;
   };
+
+  /**
+   * One save per container (owner, 2026-12-04): the merchant presses the button next to what they
+   * changed, and it sends the saved settings with only that container's own fields from the draft.
+   */
+  const sectionSave = useSectionSaves<Settings>({
+    saved,
+    draft,
+    setDraft,
+    send: async (payload, scope) => {
+      const failed = await saveSettings(payload);
+      if (failed) {
+        notify.error('تعذّر حفظ الإعدادات', { description: failed });
+        return failed;
+      }
+      // The draft takes the server's answer (it masks tracking tokens) for this container's fields
+      // only, so an edit left open in another container stays on the screen.
+      setDraft((d) => scope(structuredClone(settingsStore.get('default')!), d));
+      notify.success('تم حفظ الإعدادات');
+      return undefined;
+    },
+  });
+
+  /** A container inside one group of the settings (`store`, `tracking`, `orderFlow`, `confirmation`). */
+  const partOf =
+    <G extends keyof Settings>(group: G): SectionOf<Settings[G]> =>
+    (id, keys, validate) =>
+      sectionSave(`${group}:${id}`, (from, onto) => ({ ...onto, [group]: { ...(onto[group] as object), ...Object.fromEntries(keys.map((k) => [k, from[group][k]])) } }), validate);
 
   // The API lets only the owner save settings; a team member sees only their own account data.
   if (!isOwner && tab === 'profile') return <ProfileSettings />;
   if (!isOwner)
     return (
-      <SettingsCard title="الإعدادات">
+      <Card icon={SettingsIcon} title="الإعدادات" description="إعدادات المتجر والدفع والشحن والحساب.">
         <p className="text-xs text-[#555555]">الإعدادات متاحة لمالك المتجر فقط.</p>
-      </SettingsCard>
+      </Card>
     );
 
   return (
@@ -146,7 +145,22 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
       </nav>
 
       <div key={active.id} className="space-y-3 min-w-0">
-        {active.id === 'store' && <StoreSettings errors={errors} s={draft.store} set={(p) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }))} />}
+        {active.id === 'store' && (
+          <StoreSettings
+            errors={errors}
+            s={draft.store}
+            set={(p) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }))}
+            section={partOf('store')}
+            validateInfo={() => show(draft.store.name.trim() ? {} : { storeName: 'اكتب اسم المتجر.' })}
+            validateContact={() => {
+              const e: FieldErrors = {};
+              if (!isMobile(draft.store.phone)) e.phone = PHONE_ERROR;
+              if (!isMobile(draft.store.whatsapp)) e.whatsapp = PHONE_ERROR;
+              if (draft.store.email && !/^\S+@\S+\.\S+$/.test(draft.store.email)) e.email = 'البريد الإلكتروني غير صحيح.';
+              return show(e);
+            }}
+          />
+        )}
         {active.id === 'style' && (
           <>
             <AiToolsCard />
@@ -154,32 +168,37 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
           </>
         )}
         {active.id === 'tracking' && (
-          <TrackingSettings errors={errors} t={draft.tracking} set={(p) => setDraft((d) => ({ ...d, tracking: { ...d.tracking, ...p } }))} storeLink={draft.store.link} />
+          <TrackingSettings
+            errors={errors}
+            t={draft.tracking}
+            set={(p) => setDraft((d) => ({ ...d, tracking: { ...d.tracking, ...p } }))}
+            storeLink={draft.store.link}
+            section={partOf('tracking')}
+            validatePlatforms={() => {
+              const e: FieldErrors = {};
+              (['meta', 'tiktok', 'google', 'snapchat'] as const).forEach((k) => {
+                if (draft.tracking[k].enabled && !draft.tracking[k].id) e['tracking-' + k] = `اكتب معرّف البكسل لمنصة ${TRACKING_NAMES[k]} أو أوقف تتبعها.`;
+              });
+              return show(e);
+            }}
+          />
         )}
-        {active.id === 'order-flow' && <OrderFlowSettings errors={errors} f={draft.orderFlow} setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))} />}
+        {active.id === 'order-flow' && (
+          <OrderFlowSettings errors={errors} f={draft.orderFlow} setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))} section={partOf('orderFlow')} />
+        )}
         {active.id === 'confirmation' && (
-          <ConfirmationSettings c={draft.confirmation} set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))} storeName={draft.store.name} />
+          <ConfirmationSettings
+            c={draft.confirmation}
+            set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))}
+            storeName={draft.store.name}
+            section={partOf('confirmation')}
+          />
         )}
 
         {/* Saves itself through its own routes; the page's save button does not apply. */}
         {active.id === 'manager-approval' && <ManagerApprovalSettings />}
         {active.id === 'store-connection' && <StoreConnectionSettings />}
         {active.id === 'profile' && <ProfileSettings />}
-
-        {!['style', 'manager-approval', 'store-connection', 'profile'].includes(active.id) && (
-          <FormActions
-            saveLabel="حفظ الإعدادات"
-            onSave={() => void save()}
-            cancelLabel="تراجع عن التغييرات"
-            onCancel={() => {
-              setDraft(structuredClone(saved));
-              setErrors({});
-            }}
-            disabled={!dirty}
-            saving={saving}
-            note={note}
-          />
-        )}
       </div>
     </div>
   );

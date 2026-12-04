@@ -4,8 +4,7 @@ import { notify } from '@/lib/notify';
 import { latinDigits } from '@/lib/csv';
 import { Check, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { floatingCancelBtnCls, floatingSaveBtnCls } from '@/components/ui/floating-bar';
-import { CornerActions } from '@/components/layout/BottomBars';
+import type { Section } from '@/lib/section-save';
 
 /**
  * Building blocks of the full-width create and edit pages (and settings forms):
@@ -42,20 +41,6 @@ export const decimalDigits = (v: string) => {
 };
 /** Keeps digits only (Arabic-Indic digits typed are turned into English ones). */
 export const integerDigits = (v: string) => latinDigits(v).replace(/\D/g, '');
-
-/** A section card of a create page: optional step number, title and hint, then its fields. */
-export const Step: React.FC<{ n?: number; title: string; hint: string; children: React.ReactNode; className?: string }> = ({ n, title, hint, children, className }) => (
-  <section className={cn('motion-enter relative bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4', className)}>
-    <header className="flex items-start gap-3">
-      {n !== undefined && <span className="w-8 h-8 shrink-0 rounded-icon bg-[#0F9D58] text-white text-sm font-bold flex items-center justify-center">{n}</span>}
-      <div>
-        <h2 className="text-sm sm:text-base font-bold text-[#333333]">{title}</h2>
-        <p className="text-xs text-[#555555] mt-0.5">{hint}</p>
-      </div>
-    </header>
-    {children}
-  </section>
-);
 
 /** Errors of a form keyed by field name; an empty object means the form is valid. */
 export type FieldErrors = Record<string, string>;
@@ -112,6 +97,15 @@ export const RecordNotFound: React.FC<{ message: string; backLabel: string; onBa
  * Next to a table `FloatingActionBar` the two stack, never overlap.
  * `disabled` (nothing changed) disables both buttons; `saving` shows `DotsSpinner` while the save runs.
  */
+const actionBtnBase =
+  'motion-micro motion-press inline-flex items-center justify-center gap-1.5 h-10 rounded-control text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+
+/** Save: solid brand green with white text, at the end (the left) of the card it belongs to. */
+const saveBtnCls = `${actionBtnBase} px-5 bg-[#0F9D58] text-white hover:bg-[#0B5E3B]`;
+
+/** Cancel, next to save: white with the strong border and dark text. */
+const cancelBtnCls = `${actionBtnBase} px-4 bg-white text-[#333333] border border-[#A8A8A8] hover:bg-[#EAF7F0]`;
+
 export const FormActions: React.FC<{
   saveLabel: string;
   onSave: () => void;
@@ -120,26 +114,51 @@ export const FormActions: React.FC<{
   saving?: boolean;
   disabled?: boolean;
   note?: string;
-}> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note }) => (
-  <CornerActions spacer="h-14">
-    <div role="toolbar" aria-label="حفظ النموذج" className="motion-enter flex flex-wrap items-center justify-end gap-2">
-      {note && (
-        <span role="status" className="motion-enter px-3 py-1.5 rounded-bar bg-white text-xs font-bold text-[#0B5E3B] shadow-xs">
-          {note}
+  /** There are edits that were not saved yet: says so next to the button (owner, 2026-12-04). */
+  dirty?: boolean;
+}> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note, dirty }) => (
+  <div role="toolbar" aria-label="حفظ النموذج" className="flex flex-wrap items-center justify-end gap-2 pt-1">
+    {note ? (
+      <span role="status" className="motion-enter text-xs font-bold text-[#0B5E3B]">
+        {note}
+      </span>
+    ) : (
+      dirty &&
+      !saving && (
+        <span role="status" className="motion-enter text-xs font-bold text-amber-700">
+          تعديلات لم تُحفظ بعد
         </span>
-      )}
-      {onCancel && (
-        <button type="button" onClick={onCancel} disabled={disabled || saving} className={cn(floatingCancelBtnCls, 'pointer-events-auto')}>
-          <X className="w-4 h-4" />
-          {cancelLabel}
-        </button>
-      )}
-      <button type="button" onClick={onSave} disabled={disabled || saving} className={cn(floatingSaveBtnCls, 'pointer-events-auto')}>
-        {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
-        {saveLabel}
+      )
+    )}
+    {onCancel && (
+      <button type="button" onClick={onCancel} disabled={disabled || saving} className={cancelBtnCls}>
+        <X className="w-4 h-4" />
+        {cancelLabel}
       </button>
-    </div>
-  </CornerActions>
+    )}
+    <button type="button" onClick={onSave} disabled={disabled || saving} className={saveBtnCls}>
+      {saving ? <DotsSpinner /> : <Check className="w-4 h-4" />}
+      {saveLabel}
+    </button>
+  </div>
+);
+
+/**
+ * The save row of one container (owner, 2026-12-04): it sits at the end of the container it belongs
+ * to, on the left, saves that container's fields only, and says when edits were not saved yet.
+ * "تراجع" puts the container back to what the server holds without touching the rest of the page.
+ */
+export const SectionActions: React.FC<{ saveLabel?: string; section: Section }> = ({ saveLabel = 'حفظ', section }) => (
+  <FormActions
+    saveLabel={saveLabel}
+    onSave={section.onSave}
+    onCancel={section.onCancel}
+    cancelLabel="تراجع"
+    disabled={!section.dirty}
+    saving={section.saving}
+    note={section.note}
+    dirty={section.dirty}
+  />
 );
 
 /** Single choice shown as a row of buttons under a label; the chosen one is solid green. */

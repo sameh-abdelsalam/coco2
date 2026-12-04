@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
+import { Ban, Contact, MapPin, StickyNote } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { GovernorateSelect } from '@/components/common/GovernorateSelect';
 import { customersStore, findCustomerByPhone, saveCustomer } from '@/lib/customers-store';
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
-import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, inputCls } from '@/components/common/form';
+import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, inputCls } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
 /** Add a customer, or edit one when `editId` is given. */
@@ -62,7 +64,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
 
   return (
     <div className="space-y-3 pb-8">
-      <Step n={1} title="بيانات التواصل" hint="الاسم وأرقام الموبايل التي تتواصل بها مع العميل.">
+      <Card icon={Contact} title="بيانات التواصل" description="الاسم وأرقام الموبايل التي تتواصل بها مع العميل.">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field error={errors.name} label="اسم العميل">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: محمد أحمد" className={inputCls} />
@@ -88,9 +90,9 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
           description="يظهر زر المراسلة عبر واتساب في جدول العملاء."
           className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
-      </Step>
+      </Card>
 
-      <Step n={2} className="z-20" title="العنوان" hint="المحافظة والعنوان بالتفصيل لتوصيل الطلبات.">
+      <Card icon={MapPin} className="z-20" title="العنوان" description="المحافظة والعنوان بالتفصيل لتوصيل الطلبات.">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field error={errors.governorate} label="المحافظة">
             <GovernorateSelect value={governorate} onChange={setGovernorate} />
@@ -99,9 +101,9 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
             <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="المنطقة، الشارع، رقم العمارة، الدور، الشقة" className={inputCls} />
           </Field>
         </div>
-      </Step>
+      </Card>
 
-      <Step n={3} title="ملاحظات" hint="اختياري. تظهر لك وحدك في بيانات تواصل العميل.">
+      <Card icon={StickyNote} title="ملاحظات" description="اختياري. تظهر لك وحدك في بيانات تواصل العميل.">
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -109,9 +111,9 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
           placeholder="مثل: يفضّل الاتصال بعد الخامسة مساءً"
           className={cn(inputCls, 'h-auto py-2 resize-y leading-relaxed')}
         />
-      </Step>
+      </Card>
 
-      <Step n={4} title="حظر العميل" hint="العميل المحظور لا يستطيع الطلب من المتجر برقمه الأساسي أو الإضافي، وتظهر علامة عليه في الطلبات.">
+      <Card icon={Ban} title="حظر العميل" description="العميل المحظور لا يستطيع الطلب من المتجر برقمه الأساسي أو الإضافي، وتظهر علامة عليه في الطلبات.">
         <Switch
           checked={blocked}
           onChange={setBlocked}
@@ -124,7 +126,7 @@ export const CreateCustomerPage: React.FC<{ editId?: string }> = ({ editId }) =>
             <input value={blockedReason} onChange={(e) => setBlockedReason(e.target.value)} placeholder="مثل: رفض الاستلام أكثر من مرة" className={inputCls} />
           </Field>
         )}
-      </Step>
+      </Card>
 
       <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ العميل'} onSave={handleSave} onCancel={() => navigate('/customers')} />
     </div>

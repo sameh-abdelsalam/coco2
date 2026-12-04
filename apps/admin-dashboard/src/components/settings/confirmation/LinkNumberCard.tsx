@@ -1,5 +1,7 @@
+import { SectionActions } from '@/components/common/form';
+import type { Section } from '@/lib/section-save';
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Lightbulb, ShieldCheck, Unlink, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lightbulb, MessageCircle, ShieldCheck, Unlink, XCircle } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
 import { formatMoney } from '@/lib/money';
@@ -7,7 +9,7 @@ import { whatsappLink } from '@/lib/phone';
 import type { useWhatsApp } from '@/lib/api/whatsapp-api';
 import type { StoreSettings } from '@/lib/settings-store';
 import type { FullOrder } from '@/types';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import { Box, Bullets } from './confirmation-parts';
 
 type Confirmation = StoreSettings['confirmation'];
@@ -25,8 +27,8 @@ type Props = {
 };
 
 /** Step 1: number age, linking by QR, the number's health, what to do if sending stops, and orders to confirm by hand. */
-export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connected, waiting, onOpenQr, onUnlink }) => (
-  <SettingsCard n={1} title="ربط رقم واتساب" hint="تُرسل الرسائل من رقمك أنت، ويرى العميل اسمك ورقمك.">
+export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set, storeName, wa, connected, waiting, onOpenQr, onUnlink, section }) => (
+  <Card icon={MessageCircle} title="ربط رقم واتساب" description="تُرسل الرسائل من رقمك أنت، ويرى العميل اسمك ورقمك.">
     <div className="space-y-2">
       <span className="block text-sm font-bold text-[#333333]">هل هذا الرقم قديم أم جديد؟</span>
       <span className="block text-xs text-[#555555] leading-relaxed">
@@ -78,7 +80,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
 
     <Box
       title="صحة الرقم"
-      hint="نراقب رقمك ونوقف الإرسال إذا حدث أي خلل."
+      hint="يُتابَع الرقم ويتوقف الإرسال إذا حدث أي خلل."
       icon={<ShieldCheck className="w-4 h-4 text-[#0F9D58] shrink-0 mt-0.5" />}
       aside={
         <span
@@ -121,7 +123,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
         items={[
           'أوقف أي رسائل جماعية أو إعلانية من هذا الرقم، ولا ترسل منه شيئًا لمدة 24 ساعة.',
           'أكّد طلبات العملاء يدويًا من القائمة التالية (لكل طلب زر يفتح واتساب برسالة جاهزة).',
-          'اربط رقمًا آخر بمسح كود جديد من الخطوة 1، وأجب عن سؤال هل الرقم قديم أم جديد.',
+          'اربط رقمًا آخر بمسح كود جديد من «ربط رقم واتساب»، وأجب عن سؤال هل الرقم قديم أم جديد.',
           'الرقم الجديد يبدأ تدريجيًا: 20 رسالة في اليوم، ثم يزيد تلقائيًا على مدى أسبوع.',
         ]}
       />
@@ -151,5 +153,7 @@ export const LinkNumberCard: React.FC<Props> = ({ c, set, storeName, wa, connect
         </div>
       )}
     </Box>
-  </SettingsCard>
+
+    <SectionActions saveLabel="حفظ عمر الرقم" section={section} />
+  </Card>
 );

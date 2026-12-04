@@ -1,16 +1,17 @@
 import React, { useRef, useState } from 'react';
 import { Collapse } from '@/components/ui/collapse';
-import { Check, ChevronDown, Copy, ExternalLink, Globe, ImagePlus, Info, Megaphone, Phone, ScrollText, Store, X, type LucideIcon } from 'lucide-react';
+import { Check, Copy, ExternalLink, Globe, ImagePlus, Info, Megaphone, Phone, Power, ScrollText, Store, X, type LucideIcon } from 'lucide-react';
 import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import type { StoreSettings as Settings } from '@/lib/settings-store';
-import { Field, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
+import { Field, SectionActions, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
+import type { SectionOf } from '@/lib/section-save';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useImageUpload } from '@/hooks/use-image-upload';
 import { IMAGE_ACCEPT } from '@/lib/images';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { SettingsCard } from './SettingsCard';
+import { Card } from '@/components/ui/card';
 import { CustomDomainPanel } from './CustomDomainPanel';
 import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
 
@@ -32,27 +33,17 @@ const Section: React.FC<{
 }> = ({ id, open, setOpen, icon: Icon, title, hint, status, children }) => {
   const isOpen = open === id;
   return (
-    <section className={cn('motion-enter bg-white rounded-surface border shadow-xs overflow-hidden', isOpen ? 'border-[#0F9D58]/40' : 'border-[#C8C8C8]')}>
-      <button
-        type="button"
-        onClick={() => setOpen(isOpen ? null : id)}
-        aria-expanded={isOpen}
-        className="w-full flex items-center gap-3 p-4 text-right cursor-pointer hover:bg-[#F4FBF7]"
-      >
-        <span className={cn('w-9 h-9 rounded-icon flex items-center justify-center shrink-0', isOpen ? 'bg-[#0F9D58] text-white' : 'bg-[#EAF7F0] text-[#0F9D58]')}>
-          <Icon className="w-4 h-4" />
-        </span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-sm font-bold text-[#333333]">{title}</span>
-          <span className="block text-xs text-[#555555] mt-0.5">{hint}</span>
-        </span>
-        {status}
-        <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', isOpen && 'rotate-180 text-[#0F9D58]')} />
-      </button>
-      <Collapse open={isOpen}>
-        <div className="px-4 pb-4 pt-3 space-y-4 border-t border-[#0F9D58]/30">{children}</div>
-      </Collapse>
-    </section>
+    <Card
+      icon={Icon}
+      title={title}
+      description={hint}
+      aside={status}
+      open={isOpen}
+      onToggle={() => setOpen(isOpen ? null : id)}
+      className={isOpen ? 'border-[#0F9D58]/40' : undefined}
+    >
+      {children}
+    </Card>
   );
 };
 
@@ -63,7 +54,15 @@ const Status: React.FC<{ ok: boolean; okText: string; badText: string }> = ({ ok
 );
 
 /** Store settings tab: storefront on/off and its fixed link, then collapsible sections. */
-export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>) => void; errors?: FieldErrors }> = ({ s, set, errors = NO_ERRORS }) => {
+export const StoreSettings: React.FC<{
+  s: StoreData;
+  set: (p: Partial<StoreData>) => void;
+  errors?: FieldErrors;
+  /** Asks the settings page for the save row of one container here. */
+  section: SectionOf<StoreData>;
+  validateInfo: () => boolean;
+  validateContact: () => boolean;
+}> = ({ s, set, errors = NO_ERRORS, section, validateInfo, validateContact }) => {
   // A save error opens the section that holds its field, so the error shows under it.
   const errorSection = errors.storeName ? 'info' : errors.phone || errors.whatsapp || errors.email ? 'contact' : null;
   const [open, setOpen] = useState<string | null>(errorSection);
@@ -82,12 +81,20 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
   const onOwnDomain = domain?.status === 'active';
   const socialCount = [s.phone, s.whatsapp, s.email, s.social.facebook, s.social.instagram, s.social.tiktok].filter((x) => x.trim()).length;
 
+  // One save per container (owner, 2026-12-04): each sits at the end of its own container.
+  const runSection = section('run', ['active']);
+  const infoSection = section('info', ['name', 'bio', 'announcementEnabled', 'announcement'], validateInfo);
+  const policiesSection = section('policies', ['shippingPolicy', 'returnPolicy']);
+  const logoSection = section('logo', ['logo']);
+  const contactSection = section('contact', ['phone', 'whatsapp', 'email', 'social', 'address'], validateContact);
+
   return (
     <div className="space-y-3">
       {/* Storefront on/off and link */}
-      <SettingsCard
+      <Card
+        icon={Power}
         title="تشغيل المتجر"
-        hint="رابط متجرك ونطاقك الخاص، وتشغيل المتجر أو إيقافه."
+        description="رابط متجرك ونطاقك الخاص، وتشغيل المتجر أو إيقافه."
         aside={
           <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', s.active ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-rose-50 text-rose-700')}>
             {s.active ? 'يعمل' : 'متوقف'}
@@ -145,7 +152,9 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
           </div>
           <CustomDomainPanel domain={domain} setDomain={setDomain} />
         </div>
-      </SettingsCard>
+
+        <SectionActions saveLabel="حفظ تشغيل المتجر" section={runSection} />
+      </Card>
 
       <Section id="info" open={open} setOpen={setOpen} icon={Store} title="بيانات المتجر" hint="الاسم والنبذة وشريط الإعلان التي تظهر لعملائك.">
         <Field label="اسم المتجر" error={errors.storeName}>
@@ -169,6 +178,8 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
             </div>
           </Field>
         </Collapse>
+
+        <SectionActions saveLabel="حفظ بيانات المتجر" section={infoSection} />
       </Section>
 
       <Section
@@ -200,6 +211,8 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
             />
           </Field>
         </div>
+
+        <SectionActions saveLabel="حفظ السياسات" section={policiesSection} />
       </Section>
 
       <Section
@@ -251,6 +264,8 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
             }}
           />
         </div>
+
+        <SectionActions saveLabel="حفظ الشعار" section={logoSection} />
       </Section>
 
       <Section
@@ -295,6 +310,8 @@ export const StoreSettings: React.FC<{ s: StoreData; set: (p: Partial<StoreData>
         <Field label="عنوان المتجر (اختياري)">
           <input value={s.address} onChange={(e) => set({ address: e.target.value })} className={inputCls} />
         </Field>
+
+        <SectionActions saveLabel="حفظ بيانات التواصل" section={contactSection} />
       </Section>
     </div>
   );

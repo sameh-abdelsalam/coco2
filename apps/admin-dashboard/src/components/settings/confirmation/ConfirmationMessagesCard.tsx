@@ -1,21 +1,24 @@
+import { SectionActions } from '@/components/common/form';
+import type { Section } from '@/lib/section-save';
 import React from 'react';
-import { Info } from 'lucide-react';
+import { Info, MessageSquare } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import type { StoreSettings } from '@/lib/settings-store';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import { MessageTemplates } from '../whatsapp/MessageTemplates';
 import { Box, Bullets } from './confirmation-parts';
 
 type Confirmation = StoreSettings['confirmation'];
 
 /** Step 2: turn confirmation on, automatic sending, the number's sending limits and the message templates. */
-export const ConfirmationMessagesCard: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; storeName: string; connected: boolean }> = ({
-  c,
-  set,
-  storeName,
-  connected,
-}) => (
-  <SettingsCard n={2} title="رسائل التأكيد" hint={connected ? 'شغّل التأكيد وحدد طريقة الإرسال.' : 'اربط الرقم أولًا لتستطيع تشغيل التأكيد.'}>
+export const ConfirmationMessagesCard: React.FC<{
+  c: Confirmation;
+  set: (p: Partial<Confirmation>) => void;
+  storeName: string;
+  connected: boolean;
+  section: Section;
+}> = ({ c, set, storeName, connected, section }) => (
+  <Card icon={MessageSquare} title="رسائل التأكيد" description={connected ? 'شغّل التأكيد وحدد طريقة الإرسال.' : 'اربط الرقم أولًا لتستطيع تشغيل التأكيد.'}>
     <Switch
       checked={c.whatsappEnabled}
       onChange={(v) => set({ whatsappEnabled: v })}
@@ -44,16 +47,18 @@ export const ConfirmationMessagesCard: React.FC<{ c: Confirmation; set: (p: Part
       ) : c.numberAge === 'old' ? (
         <Bullets
           items={[
-            'رقمك قديم وعليه محادثات حقيقية، فنسمح لك بعدد رسائل أكبر دون فترة تسخين.',
+            'رقمك قديم وعليه محادثات حقيقية، فيُسمح له بعدد رسائل أكبر دون فترة تسخين.',
             'حتى 30 رسالة في الساعة، وحتى 200 رسالة في اليوم.',
             'العميل الذي يضغط زر صفحة الشكر ويراسلك أولًا يصله الرد فورًا، ولا يُحتسب ذلك من الحد.',
             'الرسائل التي تزيد على الحد تنتظر وتُرسل لاحقًا، ويظهر الطلب باللون الأحمر عندك إذا تأخر أكثر من 15 دقيقة.',
           ]}
         />
       ) : (
-        <p className="text-xs text-[#555555]">اختر في الخطوة 1 هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
+        <p className="text-xs text-[#555555]">اختر في «ربط رقم واتساب» هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
       )}
     </Box>
     <MessageTemplates c={c} set={set} storeName={storeName} />
-  </SettingsCard>
+
+    <SectionActions saveLabel="حفظ رسائل التأكيد" section={section} />
+  </Card>
 );

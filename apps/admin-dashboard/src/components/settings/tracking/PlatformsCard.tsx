@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, Send } from 'lucide-react';
+import { ChevronDown, Megaphone, Send } from 'lucide-react';
 import { SiGoogle } from 'react-icons/si';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
-import { Field, inputCls, type FieldErrors } from '@/components/common/form';
+import { Field, SectionActions, inputCls, type FieldErrors } from '@/components/common/form';
 import { StatusPill } from '@/components/common/StatusPill';
 import type { AdPlatform, PixelSetting } from '@/lib/settings-store';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type TrackingCardProps } from './tracking-config';
 import { testPlatform } from '@/lib/api/ads-api';
 
@@ -44,7 +44,7 @@ function PlatformRow({
           <span className="block text-sm font-bold text-[#333333]">{name}</span>
           <span className="block text-[11px] text-[#737373] mt-0.5 leading-relaxed">{hint}</span>
         </span>
-        <StatusPill ok={connected} okText={browserOnly ? 'مربوط من المتصفح فقط، بلا إرسال من الخادم' : 'مربوط'} badText="غير مربوط" />
+        <StatusPill ok={connected} okText={browserOnly ? 'مربوط من المتصفح فقط، بلا إرسال من المنصة' : 'مربوط'} badText="غير مربوط" />
         {withChevron && <ChevronDown className={cn('w-4 h-4 text-[#555555] shrink-0 transition-transform duration-200', open && 'rotate-180 text-[#0F9D58]')} />}
       </button>
       {open && <div className="motion-enter px-3 pb-3 space-y-3">{children}</div>}
@@ -102,7 +102,7 @@ function SecretField({
 }
 
 /** Card 1: connects ad platforms and can open a platform directly from an event-error action. */
-export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors = {} }: PlatformsCardProps) {
+export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors = {}, section }: PlatformsCardProps) {
   const [openRow, setOpenRow] = useState<AdPlatform | 'googleOffline' | null>(null);
   const firstError = PLATFORMS.find((p) => errors['tracking-' + p.key])?.key;
   useEffect(() => {
@@ -119,7 +119,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
   }, [openPlatform, onPlatformOpened]);
 
   return (
-    <SettingsCard title="ربط منصات الإعلانات" hint="اربط كل منصة تعلن عليها لتصلها أحداث الزيارة والإضافة إلى السلة والشراء.">
+    <Card icon={Megaphone} title="ربط منصات الإعلانات" description="اربط كل منصة تعلن عليها لتصلها أحداث الزيارة والإضافة إلى السلة والشراء.">
       <div className="space-y-2">
         {PLATFORMS.map((p) => {
           const v = t[p.key];
@@ -151,7 +151,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                   hint={
                     isGoogle
                       ? 'من Analytics: المسؤول > مصادر البيانات > أسرار واجهة Measurement Protocol.'
-                      : `يُستخدم لإرسال الأحداث من ${PLATFORM_NAME}. يُحفظ على الخادم ولا يظهر بعد الحفظ.`
+                      : `يُستخدم لإرسال الأحداث من ${PLATFORM_NAME}. يُحفظ بأمان ولا يظهر بعد الحفظ.`
                   }
                   value={v.token ?? ''}
                   saved={!!v.tokenSaved}
@@ -184,7 +184,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                 checked={v.serverEvents}
                 onChange={(on) => setPixel(p.key, { serverEvents: on })}
                 label={`إرسال الأحداث من ${PLATFORM_NAME} أيضًا`}
-                description="يصل كل حدث من المتصفح ومن الخادم برقم واحد، فتحسبه المنصة مرة واحدة ولا يضيع مع مانعات الإعلانات."
+                description="يصل كل حدث من المتصفح ومن المنصة برقم واحد، فتحسبه المنصة مرة واحدة ولا يضيع مع مانعات الإعلانات."
                 className={switchBox}
               />
               <div className="flex flex-wrap items-center gap-2">
@@ -229,6 +229,8 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
           </div>
         </PlatformRow>
       </div>
-    </SettingsCard>
+
+      {section && <SectionActions saveLabel="حفظ منصات الإعلانات" section={section} />}
+    </Card>
   );
 }

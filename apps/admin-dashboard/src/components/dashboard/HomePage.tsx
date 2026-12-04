@@ -1,4 +1,5 @@
 import { can } from '@/lib/api/session';
+import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, Package, Share2, Truck, Wallet } from 'lucide-react';
 import { cn } from 'cn';
@@ -28,7 +29,8 @@ const TABS: { id: HomeSubTab; label: string; icon: typeof Package }[] = [
   { id: 'shipping', label: 'الشحن', icon: Truck },
 ];
 
-const card = 'motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3';
+/** The box that fills the place of a card while its figures load or fail. */
+const loadingBox = 'motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5';
 
 /** Overview: the cards and figures of a period, counted on the server, and the newest orders. */
 function OverviewTab() {
@@ -46,7 +48,7 @@ function OverviewTab() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">{period.picker}</div>
       {!data ? (
-        <div className={cn(card, 'flex items-center justify-center py-10 text-xs text-[#555555]')}>{error || <DotsSpinner />}</div>
+        <div className={cn(loadingBox, 'flex items-center justify-center py-10 text-xs text-[#555555]')}>{error || <DotsSpinner />}</div>
       ) : (
         <>
           <HomeHero o={data} />
@@ -68,12 +70,12 @@ function ShippingTab() {
   const { error } = overview;
   const data = error ? null : overview.data;
   return (
-    <section className={card}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm text-[#333333]">جهات الشحن</h3>
-          <p className="text-xs text-[#555555]">شحنات الفترة ونتيجتها، والمبالغ التي مع كل جهة للمتجر الآن.</p>
-        </div>
+    <Card
+      icon={Truck}
+      title="جهات الشحن"
+      description="شحنات الفترة ونتيجتها، والمبالغ التي مع كل جهة للمتجر الآن."
+      bodyClassName="p-4 sm:p-5 space-y-3"
+      aside={
         <div className="flex flex-wrap items-center gap-2">
           {period.picker}
           <button
@@ -85,9 +87,10 @@ function ShippingTab() {
             إدارة جهات الشحن
           </button>
         </div>
-      </div>
+      }
+    >
       {data ? <CarriersReport carriers={data.carriers} /> : <div className="flex justify-center py-6 text-xs text-[#555555]">{error || <DotsSpinner />}</div>}
-    </section>
+    </Card>
   );
 }
 

@@ -1,0 +1,41 @@
+/*
+ * Thmanyah Serif Text, the one font of the dashboard (owner, 2026-12-04): the owner's own files, so
+ * they are declared here and nowhere else. Three real weights came with them: Light 300, Regular 400
+ * and Medium 500. There is no Bold or Black file, so 700 and 900 point at Medium too and bold text
+ * reads as Medium instead of being faked by the browser (`font-synthesis: none` in index.css).
+ */
+@font-face {
+  font-family: 'Thmanyah Serif Text';
+  src: url('./assets/fonts/thmanyah-serif/thmanyahseriftext-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Thmanyah Serif Text';
+  src: url('./assets/fonts/thmanyah-serif/thmanyahseriftext-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Thmanyah Serif Text';
+  src: url('./assets/fonts/thmanyah-serif/thmanyahseriftext-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Thmanyah Serif Text';
+  src: url('./assets/fonts/thmanyah-serif/thmanyahseriftext-Medium.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Thmanyah Serif Text';
+  src: url('./assets/fonts/thmanyah-serif/thmanyahseriftext-Medium.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}

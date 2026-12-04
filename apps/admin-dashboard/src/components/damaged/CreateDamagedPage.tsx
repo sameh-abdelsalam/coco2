@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { ClipboardList, PackageX, Search } from 'lucide-react';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
 import { productsStore } from '@/lib/products-store';
@@ -72,11 +73,8 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
 
   return (
     <div className="space-y-3 pb-8">
-      <section className="motion-enter relative z-20 bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-        <header>
-          <h2 className="text-sm sm:text-base font-bold text-[#333333]">القطعة التالفة</h2>
-          <p className="text-xs text-[#555555] mt-0.5">اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة.</p>
-        </header>
+      {/* overflow-visible: the product suggestions list opens below the field, over the next card. */}
+      <Card icon={PackageX} title="القطعة التالفة" description="اختر المنتج من المنتجات أو اكتب اسمه، ثم الكمية وتكلفة القطعة." className="relative z-20 overflow-visible">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5 relative">
             <span className="text-xs font-bold text-[#555555]">المنتج</span>
@@ -136,16 +134,16 @@ export const CreateDamagedPage: React.FC<{ editId?: string }> = ({ editId }) => 
             {suggestedCost !== undefined ? 'من سعر الشراء المسجّل للمنتج، ويمكنك تغييره.' : 'سعر الشراء غير مسجّل لهذا المنتج، فاكتبه هنا.'}
           </span>
         </label>
-      </section>
+      </Card>
 
-      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
+      <Card icon={ClipboardList} title="سبب التلف وما حدث للقطع" description="اختر من أين جاء التالف، واكتب السبب إن أردت، وحدد ما حدث للقطع." bodyClassName="p-4 sm:p-5 space-y-4">
         <Chips label="المصدر" options={DAMAGE_SOURCES} value={source} onChange={(v) => setSource(v as DamageSource)} />
         <label className="flex flex-col gap-1.5 max-w-2xl">
           <span className="text-xs font-bold text-[#555555]">السبب (اختياري)</span>
           <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثل: كسر أثناء التخزين" className={inputCls} />
         </label>
         <Chips label="ماذا حدث للقطع؟" options={DAMAGE_STATUSES} value={status} onChange={(v) => setStatus(v as DamageStatus)} />
-      </section>
+      </Card>
 
       <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'تسجيل التالف'} saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/damaged')} />
     </div>

@@ -1,4 +1,5 @@
 import { todayISO } from '@/lib/order-dates';
+import { Card } from '@/components/ui/card';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
@@ -156,14 +157,14 @@ export const ReturnsManagementPage: React.FC = () => {
         primaryAction={{ label: 'تسجيل مرتجع', icon: Plus, onClick: () => setWizard({}) }}
       />
 
-      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-3 sm:p-4">
+      <Card icon={Undo2} title="ملخص المرتجعات" description="تكلفة شحن المرتجعات في الفترة، ومن يتحملها، والمبالغ المستحقة لك وعليك." bodyClassName="p-3 sm:p-4">
         <div className="motion-stagger grid grid-cols-2 lg:grid-cols-4 gap-2">
           <Stat label="تكلفة شحن المرتجعات" value={money(shippingTotal)} />
           <Stat label="يتحملها العملاء" value={money(customerShareTotal)} sub={`ويتحمل المتجر ${money(shippingTotal - customerShareTotal)}`} />
           <Stat label="مستحق للعملاء" value={money(owedToCustomers)} tone="text-amber-600" />
           <Stat label="مستحق على العملاء" value={money(owedByCustomers)} tone="text-rose-600" />
         </div>
-      </section>
+      </Card>
 
       <FiltersCard
         title="فلاتر المرتجعات"

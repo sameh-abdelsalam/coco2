@@ -1,5 +1,5 @@
-import { CheckCircle2, CircleAlert, Server, Workflow } from 'lucide-react';
-import { SettingsCard } from '../SettingsCard';
+import { CheckCircle2, CircleAlert, LayoutDashboard, Server, Workflow } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { PLATFORMS, isConnected, type TrackingCardProps } from './tracking-config';
 
 const STORE_EVENTS = ['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Purchase'];
@@ -10,7 +10,7 @@ export function TrackingOverviewCard({ t }: TrackingCardProps) {
   const ready = connected.length > 0 && t.serverSide;
 
   return (
-    <SettingsCard title="مركز الإعلانات" hint="كل ما تحتاجه لربط إعلاناتك وقياس جودة الطلبات من مكان واحد.">
+    <Card icon={LayoutDashboard} title="مركز الإعلانات" description="كل ما تحتاجه لربط إعلاناتك وقياس جودة الطلبات من مكان واحد.">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 text-center">
           <span className="block text-xl font-bold text-[#333333]">
@@ -48,10 +48,10 @@ export function TrackingOverviewCard({ t }: TrackingCardProps) {
       >
         {ready ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <CircleAlert className="w-4 h-4 shrink-0" />}
         <span>
-          {ready ? 'إعدادات الواجهة مكتملة. سيبدأ الإرسال الحقيقي عند تشغيل المتجر والخلفية.' : 'اربط منصة واحدة على الأقل وفعّل الإرسال من المنصة لتكون جاهزًا عند تشغيل المتجر.'}
+          {ready ? 'التتبع جاهز: تُرسل أحداث المتجر إلى المنصات المربوطة من متصفح العميل ومن المنصة.' : 'اربط منصة واحدة على الأقل وفعّل الإرسال من المنصة، حتى لا تضيع الأحداث مع مانعات الإعلانات.'}
         </span>
         <Server className="w-4 h-4 shrink-0 ms-auto" />
       </div>
-    </SettingsCard>
+    </Card>
   );
 }

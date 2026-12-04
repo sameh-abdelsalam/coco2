@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
+import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { Eye, Package, RefreshCw, Ruler } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { generateProductCode } from '@/lib/products-data';
-import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, UnitInput, inputCls, textareaCls } from '@/components/common/form';
+import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, UnitInput, inputCls, textareaCls } from '@/components/common/form';
 import { useProductForm } from './use-product-form';
 import { ProductImagesStep } from './ProductImagesStep';
 import { ProductVariantsStep } from './ProductVariantsStep';
@@ -44,7 +45,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
 
   return (
     <div className="space-y-3 pb-8">
-      <Step n={1} title="بيانات المنتج" hint="الاسم والكود والوصف.">
+      <Card icon={Package} title="بيانات المنتج" description="الاسم والكود والوصف.">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field error={errors.name} label="اسم المنتج">
             <input value={form.name} onChange={(e) => form.setName(e.target.value)} placeholder="مثال: قميص قطن أكسفورد" className={inputCls} />
@@ -66,7 +67,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
         <Field label="الوصف (اختياري)">
           <textarea value={form.description} onChange={(e) => form.setDescription(e.target.value)} rows={3} className={textareaCls} />
         </Field>
-      </Step>
+      </Card>
 
       <ProductImagesStep images={form.images} setImages={form.setImages} />
 
@@ -76,7 +77,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
       <ProductSeoStep form={form} />
       {editId && <StockMovementsStep productId={editId} />}
 
-      <Step title="الوزن والمقاسات" hint="اختياري. يساعد شركات الشحن على حساب التكلفة بدقة.">
+      <Card icon={Ruler} title="الوزن والمقاسات" description="اختياري. يساعد شركات الشحن على حساب التكلفة بدقة.">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Field label="الوزن">
             <UnitInput compact value={dims.weight} onChange={(v) => setDims((d) => ({ ...d, weight: v }))} unit="جرام" label="الوزن" integer />
@@ -91,11 +92,11 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
             <UnitInput compact value={dims.height} onChange={(v) => setDims((d) => ({ ...d, height: v }))} unit="سم" label="الارتفاع" />
           </Field>
         </div>
-      </Step>
+      </Card>
 
       <ProductCategoryStep form={form} error={errors.category} />
 
-      <Step n={5} title="حالة النشر" hint="المسودة لا تظهر في متجرك حتى تنشرها.">
+      <Card icon={Eye} title="حالة النشر" description="المسودة لا تظهر في متجرك حتى تنشرها.">
         <Switch
           checked={published}
           onChange={form.setPublished}
@@ -103,7 +104,7 @@ export const CreateProductPage: React.FC<{ editId?: string }> = ({ editId }) => 
           description={published ? 'سيظهر المنتج في متجرك بعد الحفظ مباشرة.' : 'سيُحفظ المنتج ولن يظهر في متجرك حتى تنشره.'}
           className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
-      </Step>
+      </Card>
 
       <FormActions saveLabel={editId ? 'حفظ التعديلات' : published ? 'حفظ ونشر المنتج' : 'حفظ كمسودة'} onSave={handleSave} saving={saving} onCancel={() => navigate('/products')} />
     </div>

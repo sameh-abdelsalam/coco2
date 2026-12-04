@@ -61,7 +61,7 @@ export function OrderDetailsRow({
               ]}
             />
           ) : (
-            <p className="py-2 text-center text-sm text-[#737373]">هذا طلب قديم. ستظهر تفاصيل الحملة والزيارة تلقائيًا للطلبات الجديدة بعد تشغيل المتجر.</p>
+            <p className="py-2 text-center text-sm text-[#737373]">لا توجد تفاصيل حملة لهذا الطلب، لأنه لم يأتِ من رابط إعلان متتبَّع.</p>
           )
         ) : panel === 'delivery' ? (
           <AccordionFields

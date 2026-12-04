@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, HeartPulse } from 'lucide-react';
 import { StatusPill } from '@/components/common/StatusPill';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import { useAdLog } from '@/lib/api/ads-api';
 import { RECENT_EVENTS_FAILURE_ISSUE, trackingIssues, type Tracking } from './tracking-config';
 
@@ -10,7 +10,7 @@ export function TrackingHealthCard({ t, onOpenRecentEvents }: { t: Tracking; onO
   const { health } = useAdLog();
   const issues = useMemo(() => trackingIssues(t, health.failed), [t, health.failed]);
   return (
-    <SettingsCard title="صحة التتبع" aside={<StatusPill ok={issues.length === 0} okText="التتبع سليم" badText={`${issues.length} مشكلة`} />}>
+    <Card icon={HeartPulse} title="صحة التتبع" description="يفحص ربط المنصات والأحداث المرسلة، ويعرض ما يحتاج إلى إصلاح." aside={<StatusPill ok={issues.length === 0} okText="التتبع سليم" badText={`${issues.length} مشكلة`} />}>
       {issues.length === 0 ? (
         <p className="text-xs text-[#0B5E3B] font-bold">كل شيء يعمل كما ينبغي.</p>
       ) : (
@@ -39,6 +39,6 @@ export function TrackingHealthCard({ t, onOpenRecentEvents }: { t: Tracking; onO
           </ul>
         </>
       )}
-    </SettingsCard>
+    </Card>
   );
 }

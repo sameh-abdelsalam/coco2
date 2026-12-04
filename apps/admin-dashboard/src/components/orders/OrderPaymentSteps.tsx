@@ -1,7 +1,8 @@
 import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { Card } from '@/components/ui/card';
 import { Collapse } from '@/components/ui/collapse';
 import { cn } from 'cn';
-import { Chips, Field, FieldError, Step, decimalDigits, inputCls, type FieldErrors } from '@/components/common/form';
+import { Chips, Field, FieldError, decimalDigits, inputCls, type FieldErrors } from '@/components/common/form';
 import { latinDigits } from '@/lib/csv';
 import { CURRENCY, formatMoney } from '@/lib/money';
 import { OrderMoneyPanel } from './OrderMoneyPanel';
@@ -9,7 +10,7 @@ import type { FullOrder } from '@/types';
 import type { OrderPayment } from './use-order-payment';
 import { discountValueLabel } from '@/lib/discounts-store';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
-import { Smartphone } from 'lucide-react';
+import { Calculator, CheckCheck, CreditCard, Smartphone, Truck } from 'lucide-react';
 
 const money = (n: number) => formatMoney(Math.round(n));
 
@@ -18,7 +19,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
   const gateway = usePayGateway();
   return (
     <>
-      <Step n={3} title="الدفع" hint={existing ? 'مبالغ الطلب تُسجَّل وتتغير من صفحة الطلب فقط.' : 'طرق الدفع التي ثبّتها في إدارة الدفع.'}>
+      <Card icon={CreditCard} title="الدفع" description={existing ? 'مبالغ الطلب تُسجَّل وتتغير من صفحة الطلب فقط.' : 'طرق الدفع التي ثبّتها في إدارة الدفع.'}>
         {existing ? (
           <OrderMoneyPanel order={existing} compact />
         ) : (
@@ -58,7 +59,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
                     label={`هل وصل تحويل ${money(p.prepaidRequired)}؟`}
                     options={[
                       { id: 'no', label: gateway.connected ? 'لم يصل بعد، وسيُطابق تلقائيًا عند وصوله' : 'لم يصل بعد' },
-                      { id: 'yes', label: 'وصل، وسأكتب رقم العملية بنفسي' },
+                      { id: 'yes', label: 'وصل، ويُكتب رقم العملية يدويًا' },
                     ]}
                     value={p.arrived ? 'yes' : 'no'}
                     onChange={(v) => p.setArrived(v === 'yes')}
@@ -81,9 +82,9 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
             </Collapse>
           </>
         )}
-      </Step>
+      </Card>
 
-      <Step n={4} title="الشحن" hint="شركات الشحن والمناديب التي ثبّتها في إدارة الشحن، بأسعارها لكل محافظة.">
+      <Card icon={Truck} title="الشحن" description="شركات الشحن والمناديب التي ثبّتها في إدارة الشحن، بأسعارها لكل محافظة.">
         {!existing && <Chips label="مع من يُشحن الطلب؟" options={p.shipApps.map((a) => ({ id: a.id, label: a.name }))} value={p.carrier} onChange={p.setCarrier} />}
         {existing && <p className="text-xs text-[#555555]">يُغيَّر المسؤول عن الشحنة من صفحة الطلب. الحالي: {existing.carrierLabel}</p>}
         <FieldError message={errors.carrier} />
@@ -107,24 +108,24 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
             )}
           </span>
         </Field>
-      </Step>
+      </Card>
 
       {!existing && (
-        <Step n={5} title="تأكيد الطلب" hint="هل أكد العميل الطلب بالفعل؟">
+        <Card icon={CheckCheck} title="تأكيد الطلب" description="هل أكد العميل الطلب بالفعل؟">
           <Chips
             label="حالة الطلب عند الحفظ"
             options={[
               { id: 'new', label: 'جديد، يمر بالتأكيد (واتساب أو اتصال)' },
-              { id: 'confirmed', label: 'أكد العميل معي الآن' },
+              { id: 'confirmed', label: 'أكد العميل الطلب الآن' },
             ]}
             value={p.startConfirmed ? 'confirmed' : 'new'}
             onChange={(v) => p.setStartConfirmed(v === 'confirmed')}
           />
           {p.startConfirmed && p.isWallet && !p.arrived && <p className="text-[11px] text-amber-700">الطلب ينتظر التحويل أولًا، ثم يبدأ تأكيده.</p>}
-        </Step>
+        </Card>
       )}
 
-      <Step n={existing ? 5 : 6} title="حساب الطلب" hint="راجع الحساب قبل الحفظ.">
+      <Card icon={Calculator} title="حساب الطلب" description="راجع الحساب قبل الحفظ.">
         {existing ? (
           existing.discountCode && <p className="text-xs text-[#555555]">استُخدم الكوبون {existing.discountCode} في هذا الطلب.</p>
         ) : (
@@ -171,8 +172,8 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
             <dd className="font-bold text-lg text-[#0B5E3B]">{money(p.dueOnDelivery)}</dd>
           </div>
         </dl>
-        {!existing && p.quoteFailed && <p className="text-[11px] text-amber-700">تعذّر تحديث الحساب من الخادم الآن. يُحسب الطلب من جديد عند الحفظ.</p>}
-      </Step>
+        {!existing && p.quoteFailed && <p className="text-[11px] text-amber-700">تعذّر تحديث حساب الطلب الآن. يُحسب الطلب من جديد عند الحفظ.</p>}
+      </Card>
     </>
   );
 }

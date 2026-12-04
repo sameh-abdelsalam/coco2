@@ -1,12 +1,12 @@
 import { todayISO } from '@/lib/order-dates';
 import { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, Users } from 'lucide-react';
 import { exportToCsv } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 import { fetchCustomersOfTab, fetchCustomersPage, type Customer } from '@/lib/customers-store';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 
 /** Downloads customers in the column names Meta expects for a custom audience (phone in international form). */
 const downloadAudience = (list: Customer[], name: string) =>
@@ -63,7 +63,11 @@ export function AudiencesCard() {
   };
 
   return (
-    <SettingsCard title="جماهير جاهزة للإعلانات" hint="نزّل القائمة وارفعها في ميتا كجمهور مخصص (Custom Audience). أقوى استخدام: استبعاد من يرفضون، وجمهور مشابه لمن يستلمون.">
+    <Card
+      icon={Users}
+      title="جماهير جاهزة للإعلانات"
+      description="نزّل القائمة وارفعها في ميتا كجمهور مخصص (Custom Audience). أقوى استخدام: استبعاد من يرفضون، وجمهور مشابه لمن يستلمون."
+    >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         {AUDIENCES.map((a) => {
           const count = counts == null ? counts : a.tabs.reduce((s, tab) => s + (counts[tab] ?? 0), 0);
@@ -84,6 +88,6 @@ export function AudiencesCard() {
           );
         })}
       </div>
-    </SettingsCard>
+    </Card>
   );
 }

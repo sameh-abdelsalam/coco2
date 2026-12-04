@@ -1,6 +1,7 @@
+import { Compass } from 'lucide-react';
 import { formatMoney } from '@/lib/money';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import { sourceLabel } from './tracking-config';
 import { useAdSources } from './use-ad-sources';
 
@@ -10,7 +11,7 @@ export function OrderSourcesCard() {
   const maxCount = Math.max(1, ...(rows ?? []).map((r) => r.orders));
 
   return (
-    <SettingsCard title="من أين جاءت الطلبات؟" hint="طلبات المتجر حسب مصدر العميل (UTM أو الموقع الذي جاء منه، أو مباشر).">
+    <Card icon={Compass} title="من أين جاءت الطلبات؟" description="طلبات المتجر حسب مصدر العميل (UTM أو الموقع الذي جاء منه، أو مباشر).">
       {rows === undefined ? (
         <div className="flex justify-center py-3">
           <DotsSpinner />
@@ -34,6 +35,6 @@ export function OrderSourcesCard() {
           ))}
         </div>
       )}
-    </SettingsCard>
+    </Card>
   );
 }

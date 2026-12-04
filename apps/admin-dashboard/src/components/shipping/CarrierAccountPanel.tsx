@@ -15,8 +15,8 @@ const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', mon
 /**
  * The store's account with a shipping company, from the saved company (not the page's draft): the
  * balance or the amount owed, the actions that fit the mode, and the latest movements. A chosen
- * mode saves itself (`useBillingAutosave`); until it is complete the panel waits, so an action never
- * hits the wrong account.
+ * mode is saved by the «حفظ المحاسبة» button of its container (owner, 2026-12-04: nothing saves by
+ * itself); until the chosen mode is saved the panel waits, so an action never hits the wrong account.
  */
 export function CarrierAccountPanel({ appId, draft }: { appId: string; draft: ShippingBilling }) {
   const [apps] = useCollection(integrationsStore);
