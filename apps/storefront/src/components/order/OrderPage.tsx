@@ -3,12 +3,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Check, CheckCircle2, Copy, Loader2, PackageSearch, ShoppingBag, Smartphone, Truck } from 'lucide-react';
 import { KokoError } from '../../koko/client';
 import { formatEGP } from '../../koko/money';
-import { storeConfig } from '../../koko/store-data';
 import type { TrackedOrder } from '../../koko/types';
 import { lastOrder, trackByPhone, trackOrder } from '../../services/orderService';
 import { validateEgyptianPhone } from '../../utils/validation';
 import { latinDigits } from '../../utils/latin-digits';
-import { TransferBox } from './TransferBox';
 
 interface OrderPageProps {
   /** Empty on /track: the customer types the order number too. */
@@ -106,15 +104,11 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
     }
   };
 
-  // Accounts of the wallet: from the checkout answer, else from the store's payment apps.
-  const wallet = storeConfig()?.payments.find((p) => p.name === order?.payment);
-  const accounts = placed?.result.accounts || wallet?.accounts || [];
-
   // A transfer order is not "done" until the payment is confirmed (owner, 2026-12-02).
   const transferState = order?.transferState;
   const pendingTransfer = order ? transferState !== undefined && transferState !== 'paid' : placed?.result.next === 'transfer';
   const transferAmount = order?.payNow || placed?.result.payNow || 0;
-  const transferDeadline = order?.transferBy || placed?.result.transferBy;
+  const payUrl = order?.payUrl || placed?.result.payUrl;
 
   return (
     <div dir="rtl" className="w-full min-h-screen pt-32 sm:pt-36 pb-20 px-4 sm:px-6 lg:px-8 max-w-[800px] mx-auto text-white">
@@ -219,16 +213,17 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
         ) : order ? (
           <div className="space-y-6 text-right">
             {(transferState === 'awaiting' || transferState === 'failed') && (
-              <TransferBox
-                orderNumber={order.orderNumber}
-                phone={phone}
-                amount={transferAmount}
-                accounts={accounts}
-                paymentName={order.payment}
-                transferBy={transferDeadline}
-                failed={transferState === 'failed'}
-                onSent={() => load(order.orderNumber, phone, true)}
-              />
+              <div className="p-5 rounded-2xl bg-[#131314] border border-[#d8f946]/30 space-y-3 text-right">
+                <h3 className="text-sm font-bold text-white">{transferState === 'failed' ? 'انتهت مهلة التحويل' : 'الطلب في انتظار التحويل'}</h3>
+                <p className="text-xs text-neutral-400">المبلغ المطلوب: {formatEGP(transferAmount)}. صفحة الدفع تعرض الأرقام وتتأكد من التحويل تلقائيًا.</p>
+                {payUrl ? (
+                  <a href={payUrl} className="block w-full text-center py-3 rounded-xl bg-[#d8f946] text-black text-sm font-extrabold">
+                    ادفع الآن
+                  </a>
+                ) : (
+                  <p className="text-xs text-neutral-400">اكتب رقم هاتفك مع رقم الطلب لتظهر صفحة الدفع.</p>
+                )}
+              </div>
             )}
 
             {transferState === 'checking' && (

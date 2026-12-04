@@ -234,6 +234,8 @@ export interface OrderResult {
   payment: string;
   accounts?: string[];
   transferBy?: string;
+  /** The order's pay page, for a transfer. */
+  payUrl?: string;
   next: 'confirmation' | 'transfer';
 }
 
@@ -254,4 +256,6 @@ export interface TrackedOrder {
   transferState?: 'awaiting' | 'checking' | 'failed' | 'paid';
   /** ISO deadline for the transfer. */
   transferBy?: string;
+  /** The order's pay page, only when the customer gave the order's phone. */
+  payUrl?: string;
 }

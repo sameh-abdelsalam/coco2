@@ -82,6 +82,11 @@ func (s *Store) tenantOfToken(ctx context.Context, token string) (uuid.UUID, boo
 }
 
 // payLink returns the order's payment page address, making its token the first time.
+// PayLinkInTx is payLink for other packages (the store sends a transfer order to its pay page).
+func PayLinkInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (string, error) {
+	return payLink(ctx, tx, tid, orderID)
+}
+
 func payLink(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (string, error) {
 	if payBaseURL == "" {
 		return "", nil

@@ -58,6 +58,8 @@ type TrackedOrder struct {
 	// numbers), checking (numbers written, the receipt is being matched), failed (time passed), paid.
 	TransferState string `json:"transferState,omitempty"`
 	TransferBy    string `json:"transferBy,omitempty"`
+	// PayURL is the order's pay page, only to a customer who gave the order's phone.
+	PayURL string `json:"payUrl,omitempty"`
 }
 
 // maskPhone keeps the first three and last three digits: 010****657.
@@ -125,7 +127,10 @@ func (s *Service) TrackOrder(ctx context.Context, tid uuid.UUID, number, phone s
 			return err
 		}
 		t = trackedOf(v, customers.NormalizePhone(phone) != "")
-		return nil
+		if t.AwaitingTransfer && customers.NormalizePhone(phone) != "" {
+			t.PayURL, err = orders.PayLinkInTx(ctx, tx, tid, v.ID)
+		}
+		return err
 	})
 	return t, err
 }
