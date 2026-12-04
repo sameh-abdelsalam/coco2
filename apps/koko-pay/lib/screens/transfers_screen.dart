@@ -67,7 +67,6 @@ class _TransfersScreenState extends State<TransfersScreen> {
         await _load();
       },
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 120), children: [
-        const ScreenHeading(title: 'التحويلات', description: 'كل تحويل قرأه الهاتف ونتيجة مطابقته'),
         if (log != null && log.unread.isNotEmpty) ...[
           _Section(title: 'مطلوب تحديد النصوص', count: log.unread.length, amber: true),
           for (final u in log.unread.reversed) _UnreadCard(unread: u, onMark: () => _mark(u)),
