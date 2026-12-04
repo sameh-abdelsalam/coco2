@@ -8,6 +8,9 @@ import type { FieldErrors } from '@/components/common/form';
  * sentence that tells the merchant what the store's customer sees now.
  */
 
+/** The platform's cap on the transfer waiting time, same as MaxTransferMinutes in the API. */
+export const MAX_TRANSFER_MINUTES = 60;
+
 /** A method's saved rules with the defaults filled in, for the settings page. */
 export const prepayFromSettings = (p?: PrepaySettings): PrepaySettings => ({ ...defaultPrepay(), ...(p ?? {}) });
 
@@ -19,8 +22,9 @@ export const validatePrepay = (p: PrepaySettings): FieldErrors => {
     if (p.depositRule === 'percent' && !(Number(p.depositPercent) > 0 && Number(p.depositPercent) < 100)) errs.depositValue = 'نسبة العربون تكون أكبر من صفر وأقل من 100.';
   }
   if ((p.depositMinOrder ?? 0) < 0) errs.depositMinOrder = 'المبلغ لا يكون أقل من صفر.';
-  if (!(p.timeoutMinutes >= 1 && p.timeoutMinutes <= 7 * 24 * 60)) errs.timeoutMinutes = 'مهلة التحويل من دقيقة إلى أسبوع.';
-  if (p.reminderAuto && !(p.reminderMinutes >= 1 && p.reminderMinutes < p.timeoutMinutes)) errs.reminderMinutes = 'التذكير يكون بعد دقيقة على الأقل وقبل انتهاء مهلة التحويل.';
+  if (!(p.timeoutMinutes >= 1 && p.timeoutMinutes <= MAX_TRANSFER_MINUTES)) errs.timeoutMinutes = 'مهلة التحويل من دقيقة إلى 60 دقيقة.';
+  // The reminder may come after the waiting time ends: it then starts a new one (owner, 2026-12-04).
+  if (p.reminderAuto && !(p.reminderMinutes >= 1)) errs.reminderMinutes = 'التذكير يكون بعد دقيقة على الأقل.';
   return errs;
 };
 

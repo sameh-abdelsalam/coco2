@@ -57,7 +57,7 @@ class _KokoPayAppState extends State<KokoPayApp> {
   Widget build(BuildContext context) {
     final session = widget.session;
     return MaterialApp(
-      title: 'koko Pay',
+      title: 'CoCo Pay',
       debugShowCheckedModeBanner: false,
       theme: kokoTheme(),
       locale: const Locale('ar', 'EG'),
@@ -93,8 +93,11 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   int _tab = 0;
+  // Tabs stay alive (no reload, no spinner on return) and the chosen one fades in once, quickly
+  // (owner, 2026-12-04: switching blinked two or three times: out, in, then its data loading).
+  late final _fade = kokoController(this, KokoMotion.fast)..value = 1;
 
   @override
   void initState() {
@@ -114,6 +117,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _fade.dispose();
     super.dispose();
   }
 
@@ -143,9 +147,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             ),
           ),
           const OfflineBanner(),
-          Expanded(child: SmoothSwitcher(switchKey: _tab, child: pages[_tab])),
+          Expanded(child: FadeTransition(opacity: CurvedAnimation(parent: _fade, curve: KokoMotion.curve), child: IndexedStack(index: _tab, children: pages))),
       ]),
-      bottomNavigationBar: FloatingNav(items: _items, index: _tab, onTap: (i) => setState(() => _tab = i)),
+      bottomNavigationBar: FloatingNav(items: _items, index: _tab, onTap: (i) {
+        if (i == _tab) return;
+        setState(() => _tab = i);
+        _fade.forward(from: 0);
+      }),
     );
   }
 }

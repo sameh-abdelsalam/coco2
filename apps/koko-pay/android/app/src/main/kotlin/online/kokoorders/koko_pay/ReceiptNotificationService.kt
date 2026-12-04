@@ -2,17 +2,21 @@ package online.kokoorders.koko_pay
 
 import android.app.Notification
 import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
-import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 
 /**
  * Reads receipts that arrive as app notifications (InstaPay, bank apps), with the merchant's
  * "notification access". Only the apps the merchant chose are read: their title and text go to the
- * same queue as SMS (Inbox), and the reader treats them like a message from that app. For every other
- * app only its name is remembered (never the text), so the merchant can pick it in the app list.
+ * same queue as SMS (Inbox), and the reader treats them like a message from that app. Nothing is
+ * kept from any other app.
  * The SMS app is skipped: its messages are already read by SmsReceiver.
  */
 class ReceiptNotificationService : NotificationListenerService() {
@@ -22,7 +26,6 @@ class ReceiptNotificationService : NotificationListenerService() {
         if (pkg == packageName || n.isOngoing) return
         if (pkg == Telephony.Sms.getDefaultSmsPackage(this)) return
         val label = appLabel(this, pkg)
-        NotificationApps.seen(this, pkg, label)
         if (!NotificationApps.isChosen(this, pkg)) return
         val extras = n.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
@@ -40,27 +43,41 @@ class ReceiptNotificationService : NotificationListenerService() {
     }
 }
 
-/** The apps seen posting notifications (names only) and the ones the merchant chose to read. */
+/** The apps on the phone and the ones the merchant chose to read. */
 object NotificationApps {
     private const val PREFS = "koko_notification_apps"
 
-    @Synchronized
-    fun seen(context: Context, pkg: String, label: String) {
-        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val arr = JSONArray(p.getString("seen", "[]"))
-        val keep = JSONArray().put(JSONObject().put("package", pkg).put("label", label).put("at", System.currentTimeMillis()))
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            if (o.optString("package") != pkg && keep.length() < 60) keep.put(o)
-        }
-        p.edit().putString("seen", keep.toString()).apply()
+    /**
+     * Every app the merchant can open on this phone (owner, 2026-12-04), with its icon, the chosen
+     * ones first. This app and the SMS app are left out (SMS is read by SmsReceiver).
+     */
+    fun installedList(context: Context): List<Map<String, Any?>> {
+        val pm = context.packageManager
+        val sms = Telephony.Sms.getDefaultSmsPackage(context)
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(launcher, 0)
+            .map { it.activityInfo.applicationInfo }
+            .distinctBy { it.packageName }
+            .filter { it.packageName != context.packageName && it.packageName != sms }
+            .map { info -> Triple(info.packageName, pm.getApplicationLabel(info).toString(), info) }
+            .sortedWith(compareBy({ !isChosen(context, it.first) }, { it.second }))
+            .map { (pkg, label, info) -> mapOf("package" to pkg, "label" to label, "chosen" to isChosen(context, pkg), "icon" to iconPng(pm.getApplicationIcon(info))) }
     }
 
-    fun seenList(context: Context): List<Map<String, Any?>> {
-        val arr = JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("seen", "[]"))
-        return (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            mapOf("package" to o.optString("package"), "label" to o.optString("label"), "chosen" to isChosen(context, o.optString("package")))
+    /** An app icon as a small PNG (96 px) for the list. */
+    private fun iconPng(d: Drawable): ByteArray {
+        val size = 96
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, size, size)
+        d.draw(Canvas(bmp))
+        return ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    /** The names of the chosen apps (the names their notifications are read under), no icons. */
+    fun chosenLabels(context: Context): List<String> {
+        val pm = context.packageManager
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet("chosen", emptySet())!!.mapNotNull { pkg ->
+            try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: Exception) { null }
         }
     }
 

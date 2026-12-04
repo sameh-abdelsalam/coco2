@@ -110,21 +110,31 @@ Future<List<SmsMessage>> smsFrom(List<String> senders, {int limit = 30}) async {
 /// An app seen posting notifications on this phone (its name only), and whether its notifications
 /// are read (ReceiptNotificationService.kt).
 class NotificationApp {
-  const NotificationApp({required this.package, required this.label, required this.chosen});
+  const NotificationApp({required this.package, required this.label, required this.chosen, this.icon});
   final String package;
   final String label;
   final bool chosen;
+  final Uint8List? icon;
 }
 
 Future<List<NotificationApp>> notificationApps() async {
   try {
     final list = await const MethodChannel('koko/device').invokeListMethod<Map>('notificationApps') ?? const [];
     return list
-        .map((m) => NotificationApp(package: '${m['package']}', label: '${m['label']}', chosen: m['chosen'] == true))
+        .map((m) => NotificationApp(package: '${m['package']}', label: '${m['label']}', chosen: m['chosen'] == true, icon: m['icon'] as Uint8List?))
         .where((a) => a.package.isNotEmpty)
         .toList();
   } on MissingPluginException {
     return const [];
+  }
+}
+
+/// The names of the chosen notification apps: these senders are apps, not SMS senders.
+Future<Set<String>> chosenAppLabels() async {
+  try {
+    return {...?await const MethodChannel('koko/device').invokeListMethod<String>('chosenAppLabels')};
+  } on MissingPluginException {
+    return const {};
   }
 }
 

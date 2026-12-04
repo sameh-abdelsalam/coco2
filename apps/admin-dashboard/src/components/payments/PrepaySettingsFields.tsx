@@ -70,7 +70,7 @@ export const PrepaySettingsFields: React.FC<{
       </Field>
     </Collapse>
 
-    <Field error={errors.timeoutMinutes} label="مهلة التحويل" hint="بعدها يظهر الطلب كتحويل لم يصل. مثال: 10 دقائق." className="max-w-sm">
+    <Field error={errors.timeoutMinutes} label="مهلة التحويل" hint="بعدها يظهر الطلب كتحويل لم يصل. من دقيقة إلى 60 دقيقة." className="max-w-sm">
       <UnitInput value={numStr(p.timeoutMinutes)} onChange={(v) => onChange({ timeoutMinutes: Number(v) || 0 })} unit="دقيقة" integer />
     </Field>
 
@@ -82,7 +82,7 @@ export const PrepaySettingsFields: React.FC<{
         description="رسالة واتساب واحدة تُذكّر العميل بإتمام التحويل إذا تأخر."
       />
       <Collapse open={p.reminderAuto} innerClassName="pt-3">
-        <Field error={errors.reminderMinutes} label="يُرسل التذكير بعد" hint="يجب أن يكون قبل انتهاء مهلة التحويل. مثال: 5 دقائق." className="max-w-sm">
+        <Field error={errors.reminderMinutes} label="يُرسل التذكير بعد" hint="من بداية مهلة التحويل. إذا جاء بعد انتهائها يُرسل الرابط نفسه بمهلة جديدة." className="max-w-sm">
           <UnitInput value={numStr(p.reminderMinutes)} onChange={(v) => onChange({ reminderMinutes: Number(v) || 0 })} unit="دقيقة" integer />
         </Field>
       </Collapse>

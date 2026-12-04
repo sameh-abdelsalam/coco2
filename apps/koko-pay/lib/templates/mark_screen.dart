@@ -56,6 +56,11 @@ class _MarkScreenState extends State<MarkScreen> {
   List<Unread> _waiting = const [];
   String? _sender;
   List<SmsMessage>? _messages;
+  bool _readFailed = false;
+
+  /// The chosen notification apps among the senders: they have no SMS, only caught notifications.
+  Set<String> _apps = const {};
+  bool _isApp(String s) => _apps.contains(s);
   SmsMessage? _chosen;
   int? _amountAt;
   int? _phoneAt;
@@ -65,6 +70,9 @@ class _MarkScreenState extends State<MarkScreen> {
   void initState() {
     super.initState();
     _senders = widget.setup.senders;
+    chosenAppLabels().then((a) {
+      if (mounted) setState(() => _apps = a);
+    });
     ReceiptLog.load().then((log) {
       if (!mounted) return;
       setState(() {
@@ -92,13 +100,39 @@ class _MarkScreenState extends State<MarkScreen> {
     _load(sender);
   }
 
-  void _load(String sender) {
-    smsFrom([sender], limit: 40).then((sms) async {
+  Future<void> _load(String sender) async {
+    // A failed phone read still shows the messages the app already caught, and says it failed
+    // with a retry, never an endless spinner or a silent empty list.
+    var sms = <SmsMessage>[];
+    var failed = false;
+    // An app has no SMS: only its caught notifications are listed.
+    final app = (await chosenAppLabels()).contains(sender);
+    if (!app) {
+      try {
+        sms = await smsFrom([sender], limit: 40);
+      } catch (_) {
+        failed = true;
+      }
+    }
+    var waiting = <SmsMessage>[];
+    try {
       final log = await ReceiptLog.load();
-      final waiting = log.unread.where((u) => u.sender == sender).map((u) => SmsMessage(address: u.sender, body: u.body, date: u.receivedAt, center: u.center));
-      final all = [...sms, ...waiting.where((w) => !sms.any((m) => m.body == w.body))]..sort((a, b) => b.date.compareTo(a.date));
-      if (mounted && _sender == sender) setState(() => _messages = all);
-    });
+      waiting = log.unread.where((u) => u.sender == sender).map((u) => SmsMessage(address: u.sender, body: u.body, date: u.receivedAt, center: u.center)).toList();
+    } catch (_) {
+      failed = true;
+    }
+    final all = [...sms, ...waiting.where((w) => !sms.any((m) => m.body == w.body))]..sort((a, b) => b.date.compareTo(a.date));
+    if (mounted && _sender == sender) {
+      setState(() {
+        _messages = all;
+        _readFailed = failed;
+      });
+    }
+  }
+
+  void _retry() {
+    setState(() => _messages = null);
+    _load(_sender!);
   }
 
   void _pick(SmsMessage m) => setState(() {
@@ -200,17 +234,26 @@ class _MarkScreenState extends State<MarkScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: ListRow(
-              icon: LucideIcons.inbox,
+              icon: _isApp(s) ? LucideIcons.bellRing : LucideIcons.inbox,
               title: s,
-              value: _waiting.any((u) => u.sender == s) ? 'رسائل تحتاج تحديد: ${_waiting.where((u) => u.sender == s).length}' : null,
+              subtitle: _isApp(s) ? 'إشعارات تطبيق' : 'رسائل SMS',
+              value: _waiting.any((u) => u.sender == s) ? '${_isApp(s) ? 'إشعارات' : 'رسائل'} تحتاج تحديد: ${_waiting.where((u) => u.sender == s).length}' : null,
               onTap: () => _openSender(s),
             ),
           ),
       ]);
 
   Widget _list(List<SmsMessage> messages) => ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 40), children: [
-        ScreenHeading(title: 'اختر رسالة التحويل', name: _sender, description: 'رسالة حقيقية وصلت عند تحويل عميل.'),
-        if (messages.isEmpty)
+        ScreenHeading(title: _isApp(_sender ?? '') ? 'اختر إشعار التحويل' : 'اختر رسالة التحويل', name: _sender, description: _isApp(_sender ?? '') ? 'إشعار حقيقي وصل عند تحويل عميل.' : 'رسالة حقيقية وصلت عند تحويل عميل.'),
+        if (_readFailed) ...[
+          const EmptyCard(icon: LucideIcons.triangleAlert, title: 'تعذّرت قراءة رسائل الهاتف', message: 'تأكد من السماح للتطبيق بقراءة الرسائل ثم حاول مرة أخرى.'),
+          const SizedBox(height: 10),
+          OutlinedButton(onPressed: _retry, child: const Text('حاول مرة أخرى')),
+          const SizedBox(height: 14),
+        ],
+        if (messages.isEmpty && !_readFailed && _isApp(_sender ?? ''))
+          const EmptyCard(icon: LucideIcons.bellRing, title: 'لا توجد إشعارات تحويل بعد', message: 'تظهر هنا إشعارات التحويل التي تصل من هذا التطبيق، فانتظر وصول تحويل ثم عُد هنا.')
+        else if (messages.isEmpty && !_readFailed)
           const EmptyCard(icon: LucideIcons.inbox, title: 'لا توجد رسائل من هذه الجهة', message: 'انتظر وصول رسالة تحويل ثم عُد هنا.')
         else
           for (final m in messages)

@@ -36,9 +36,13 @@ type PrepaySettings struct {
 	ReminderMinutes int  `json:"reminderMinutes"`
 }
 
-// DefaultPrepay is what a transfer method starts with (the earlier store defaults).
+// MaxTransferMinutes is the platform's cap on a transfer's waiting time (owner, 2026-12-04): a
+// merchant chooses up to one hour, so no order waits, holds stock or is followed longer.
+const MaxTransferMinutes = 60
+
+// DefaultPrepay is what a transfer method starts with.
 func DefaultPrepay() PrepaySettings {
-	return PrepaySettings{Mode: "choice", DepositRule: "shipping", DefaultChoice: "full", TimeoutMinutes: 10, ReminderAuto: true, ReminderMinutes: 5}
+	return PrepaySettings{Mode: "choice", DepositRule: "shipping", DefaultChoice: "full", TimeoutMinutes: 30, ReminderAuto: true, ReminderMinutes: 5}
 }
 
 // PrepayOf is a method's saved rules, or the defaults when it has none.
@@ -59,6 +63,10 @@ func PrepayOf(p *PrepaySettings) PrepaySettings {
 	}
 	if out.TimeoutMinutes <= 0 {
 		out.TimeoutMinutes = d.TimeoutMinutes
+	}
+	// Settings saved before the one-hour cap (owner, 2026-12-04) are read capped, never longer.
+	if out.TimeoutMinutes > MaxTransferMinutes {
+		out.TimeoutMinutes = MaxTransferMinutes
 	}
 	if out.ReminderMinutes <= 0 {
 		out.ReminderMinutes = d.ReminderMinutes
@@ -124,11 +132,12 @@ func (p PrepaySettings) Validate() map[string]string {
 	if p.DepositMinOrder < 0 {
 		errs["depositMinOrder"] = "المبلغ لا يكون أقل من صفر."
 	}
-	if p.TimeoutMinutes < 1 || p.TimeoutMinutes > 7*24*60 {
-		errs["timeoutMinutes"] = "مهلة التحويل من دقيقة إلى أسبوع."
+	if p.TimeoutMinutes < 1 || p.TimeoutMinutes > MaxTransferMinutes {
+		errs["timeoutMinutes"] = "مهلة التحويل من دقيقة إلى 60 دقيقة."
 	}
-	if p.ReminderAuto && (p.ReminderMinutes < 1 || p.ReminderMinutes >= p.TimeoutMinutes) {
-		errs["reminderMinutes"] = "التذكير يكون بعد دقيقة على الأقل وقبل انتهاء مهلة التحويل."
+	// The reminder may come after the waiting time ends: it then starts a new one (owner, 2026-12-04).
+	if p.ReminderAuto && p.ReminderMinutes < 1 {
+		errs["reminderMinutes"] = "التذكير يكون بعد دقيقة على الأقل."
 	}
 	return errs
 }
