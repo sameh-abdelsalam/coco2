@@ -169,3 +169,18 @@ jobs:
           systemctl is-active --quiet koko-worker || { echo 'koko-worker did not start'; sudo -n journalctl -u koko-worker -n 40 --no-pager; exit 1; }
           echo "Release $SHA is live"
           REMOTE
+
+  # After every release: read-only checks of the live platform (tools/live-smoke.sh), so a broken
+  # page, a route open without sign-in or an old build shows as a failed run (owner, 2026-12-04).
+  live-check:
+    name: Check the live platform
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Live smoke (no sign-in, no writes)
+        run: |
+          sleep 20
+          bash tools/live-smoke.sh cocoorders.com
