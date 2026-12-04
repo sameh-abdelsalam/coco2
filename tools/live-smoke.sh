@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Read-only checks of the live platform (owner, 2026-12-04): every public page answers, the API is
 # up, protected routes refuse without sign-in, and the deployed build is the new one. It never signs
-# in and never writes. Usage: bash tools/live-smoke.sh [domain]
-D="${1:-cocoorders.com}"
+# in and never writes. Usage: bash tools/live-smoke.sh <BASE_DOMAIN>
+D="${1:?usage: bash tools/live-smoke.sh <base domain>}"
 fail=0
 check() { # name url expected-status [text that must be in the body]
   local code
