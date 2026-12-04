@@ -4,7 +4,7 @@ Owner: "a full test of every piece and part, and strict". Runs by itself in CI o
 (public repo: minutes are free); a red result blocks the merge. Never touches the live platform.
 
 ## Units (tick when merged)
-- [x] T01 Unit tests, dashboard: every pure `src/lib/*` helper (money, phone, csv, dates, names, payment-status, record-numbers, carrier billing, shipping coverage, prepay, order-flow rules and messages, customer rate). Stores and API callers are covered by E2E. 47 tests.
+- [x] T01 Unit tests, dashboard: every pure `src/lib/*` helper (money, phone, csv, dates, names, payment-status, record-numbers, carrier billing, shipping coverage, prepay, order-flow rules and messages, customer rate). Stores and API callers are left to the E2E units (T05-T07). 47 tests.
 - [x] T02 Unit tests, store: money, digits, phone, ad source (attribution). Intro site has no helpers (copy rules only).
 - [x] T03 Component tests: shared `ui`, `data-table`, `common/form` (render, errors, FormActions, Collapse), Testing Library + jsdom.
 - [x] T04 E2E harness: workflow job that starts PostgreSQL, Redis, API, worker, dashboard and store builds; Playwright (Chromium); fake email/WhatsApp catchers; seed per test.

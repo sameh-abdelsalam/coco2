@@ -56,6 +56,7 @@ describe('delete confirms first', () => {
     fireEvent.click(screen.getByRole('button', { name: 'حذف المنتج' }));
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(success).toHaveBeenCalledWith('تم حذف المنتج');
+    success.mockRestore();
   });
   it('renders nothing when closed', () => {
     const { container } = render(<ConfirmDialog open={false} title="t" description="d" confirmLabel="تأكيد" onConfirm={() => {}} onCancel={() => {}} />);
