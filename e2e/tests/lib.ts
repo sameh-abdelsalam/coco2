@@ -79,7 +79,7 @@ export async function apiStore() {
 
 /** A store ready to take orders, as a merchant sets it up: one shipping company that serves Cairo
  *  (50 EGP to Dokki) and the product the order names. */
-export async function readyStore() {
+export async function readyStore(costPrice?: number) {
   const s = await apiStore();
   const company = await s.call('POST', '/admin/integrations/shipping', { name: 'شركة الاختبار' });
   expect(company.status, await company.clone().text()).toBe(201);
@@ -91,7 +91,7 @@ export async function readyStore() {
   expect(settings.status, await settings.clone().text()).toBe(200);
   const product = await s.call('POST', '/admin/products', {
     name: 'حقيبة', code: 'BAG-1', category: '', status: 'published',
-    variants: [{ name: 'افتراضي', sku: 'BAG-1', price: 200, stock: 50 }],
+    variants: [{ name: 'افتراضي', sku: 'BAG-1', price: 200, stock: 50, ...(costPrice === undefined ? {} : { costPrice }) }],
   });
   expect(product.status, await product.clone().text()).toBe(201);
   return { ...s, carrierId: carrier.id as string };
