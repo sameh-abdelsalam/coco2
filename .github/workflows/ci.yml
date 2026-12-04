@@ -1,4 +1,4 @@
-# Checks every pull request and every push to main.
+# Checks every pull request and every push to main; Run workflow (Actions tab) checks every part.
 # Go runs against real PostgreSQL and Redis; the dashboard must typecheck and build.
 name: CI
 
@@ -6,6 +6,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -15,6 +16,7 @@ jobs:
   # Which parts changed: each check runs only for its own part, to save Actions minutes (owner,
   # 2026-11-30). A change to the workflows runs every check.
   changes:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -52,7 +54,7 @@ jobs:
   api:
     name: Go API (PostgreSQL + Redis)
     needs: changes
-    if: needs.changes.outputs.api == 'true'
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.api == 'true') }}
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -95,7 +97,7 @@ jobs:
   koko-done:
     name: Go Koko Done
     needs: changes
-    if: needs.changes.outputs.done == 'true'
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.done == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -117,7 +119,7 @@ jobs:
   dashboard:
     name: Dashboard typecheck and build
     needs: changes
-    if: needs.changes.outputs.dashboard == 'true'
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.dashboard == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -146,7 +148,7 @@ jobs:
   storefront:
     name: Store typecheck and build
     needs: changes
-    if: needs.changes.outputs.storefront == 'true'
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.storefront == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -173,7 +175,7 @@ jobs:
   landing-site:
     name: Intro site typecheck and build
     needs: changes
-    if: needs.changes.outputs.landing == 'true'
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.landing == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:
