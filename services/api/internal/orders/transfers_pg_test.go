@@ -329,3 +329,29 @@ func TestLateAutoReminderStartsNewWaitingTime(t *testing.T) {
 		t.Fatalf("second pass: %s, reminders %d", v.Transfer.State, outboxCount(t, s, tid, "transfer_reminder"))
 	}
 }
+
+// A reminder due exactly when the waiting time ends must not tell of an ended time: the pass reminds
+// before it expires, so it restarts the waiting time instead of being failed right after it.
+func TestReminderAtDeadlineRestartsInSamePass(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	linkWhatsApp(t, s, tid, `{"whatsappEnabled": true, "autoSend": true, "replyHours": 6, "autoCancelHours": 0, "callAbove": 100000}`)
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO integrations (id, tenant_id, kind, name, installed, enabled, settings) VALUES
+			('instapay', $1, 'payment', 'انستا باي', true, true, '{"accounts":["01023160657"],"prepay":{"mode":"full","timeoutMinutes":10,"reminderAuto":true,"reminderMinutes":10}}')`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	o := newWalletOrder(t, s, tid, 50000)
+	s.now = func() time.Time { return time.Now().Add(11 * time.Minute) }
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	v, _ := s.Get(ctx, tid, o.ID)
+	if v.Transfer.State != "awaiting" || outboxCount(t, s, tid, "transfer_reminder") != 1 {
+		t.Fatalf("reminder at the deadline: %s, reminders %d", v.Transfer.State, outboxCount(t, s, tid, "transfer_reminder"))
+	}
+}

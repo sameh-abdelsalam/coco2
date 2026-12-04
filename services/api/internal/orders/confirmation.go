@@ -365,7 +365,10 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if st.order.DeliveryStatus == "cancelled_before_ship" {
 			continue // a cancelled order is never reminded
 		}
-		restarted := t.State == "failed"
+		// The reminder runs before expireTransfers in the same pass: a deadline already passed counts as
+		// ended, so the customer never gets a reminder for a time that is over.
+		deadline, _ := time.Parse(time.RFC3339, t.Deadline)
+		restarted := t.State == "failed" || (t.Deadline != "" && !deadline.After(now))
 		minutes := t.TimeoutMinutes
 		if restarted {
 			if minutes <= 0 {

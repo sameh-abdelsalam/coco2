@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -169,14 +171,25 @@ class _ReportCard extends StatefulWidget {
 
 class _ReportCardState extends State<_ReportCard> {
   ReceiptLog? _log;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    ReceiptLog.load().then((l) {
-      if (mounted) setState(() => _log = l);
-    });
+    _load();
+    // Read again like the transfers page, so a match made while the page is open shows.
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _load());
   }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _load() => ReceiptLog.load().then((l) {
+        if (mounted) setState(() => _log = l);
+      });
 
   @override
   Widget build(BuildContext context) {
