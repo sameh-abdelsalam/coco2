@@ -1,5 +1,5 @@
-import fontRegular from '../../assets/fonts/thmanyah-serif/thmanyahseriftext-Regular.woff2?url';
-import fontMedium from '../../assets/fonts/thmanyah-serif/thmanyahseriftext-Medium.woff2?url';
+import fontRegular from '../../assets/fonts/thmanyah-sans/thmanyahsans-Regular.woff2?url';
+import fontMedium from '../../assets/fonts/thmanyah-sans/thmanyahsans-Medium.woff2?url';
 
 /**
  * Prints a document through a hidden frame on the same page (never blocked like a popup) with the
@@ -9,15 +9,15 @@ import fontMedium from '../../assets/fonts/thmanyah-serif/thmanyahseriftext-Medi
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 export { esc };
 
-/** Base styles: the dashboard font, Thmanyah Serif Text from the owner's own files (the same ones the
+/** Base styles: the dashboard font, Thmanyah Sans from the owner's own files (the same ones the
  * app uses, bundled by Vite), Regular, Medium for emphasis, black only (thermal printers), exact colors. */
 const base = (page: string) => `
-  @font-face { font-family: 'Thmanyah Serif Text'; src: url('${fontRegular}') format('woff2'); font-weight: 400; font-display: block; }
-  @font-face { font-family: 'Thmanyah Serif Text'; src: url('${fontMedium}') format('woff2'); font-weight: 500; font-display: block; }
+  @font-face { font-family: 'Thmanyah Sans'; src: url('${fontRegular}') format('woff2'); font-weight: 400; font-display: block; }
+  @font-face { font-family: 'Thmanyah Sans'; src: url('${fontMedium}') format('woff2'); font-weight: 500; font-display: block; }
   @page { size: ${page}; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
-  body { font-family: 'Thmanyah Serif Text', Tahoma, Arial, sans-serif; font-weight: 400; font-synthesis: none; color: #000; direction: rtl;
+  body { font-family: 'Thmanyah Sans', Tahoma, Arial, sans-serif; font-weight: 400; font-synthesis: none; color: #000; direction: rtl;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   b, strong, th, h1, h2 { font-weight: 500; }
   .num { direction: ltr; unicode-bidi: embed; }

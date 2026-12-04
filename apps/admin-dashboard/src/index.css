@@ -3,12 +3,11 @@
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
 @source inline("text-[#555555] text-amber-500 text-sky-600 text-[#0F9D58] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
 
-/* The one font of the dashboard (owner, 2026-12-04): Thmanyah Serif Text for everything, Arabic,
-   English and digits, declared in src/fonts.css (imported by main.tsx). Weights by importance:
-   Light 300 muted text, Regular 400 text, Medium 500 buttons, labels, table heads and sub-headings,
-   Bold 700 section titles (h2) and bold classes, Black 900 the page title (h1). */
+/* The one font of the dashboard (owner, 2026-12-04): Thmanyah Sans (خط ثمانية الرقمي) for everything,
+   Arabic, English and digits, declared in src/fonts.css (imported by main.tsx). Two weights only:
+   Regular 400 for text, Medium 500 for everything heavier (labels, buttons, titles). */
 :root {
-  --app-font: 'Thmanyah Serif Text', serif;
+  --app-font: 'Thmanyah Sans', sans-serif;
 }
 
 *,
@@ -208,6 +207,8 @@ h6 {
   font-family: var(--app-font) !important;
   color: #333333;
   letter-spacing: -0.01em;
+  /* الحروف المرسلة (owner, 2026-12-04): the font's stylistic set 1, on titles only. */
+  font-feature-settings: 'ss01';
 }
 
 @theme inline {
