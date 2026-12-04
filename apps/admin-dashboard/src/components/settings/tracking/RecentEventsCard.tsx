@@ -5,6 +5,7 @@ import { cn } from 'cn';
 import type { AdPlatform } from '@/lib/settings-store';
 import { loadAdLog, retryFailed, useAdLog } from '@/lib/api/ads-api';
 import { Card } from '@/components/ui/card';
+import { Stat } from '@/components/common/ModulePage';
 import { PLATFORMS, PLATFORM_NAME } from './tracking-config';
 
 /** Latest server events; failed events link directly to the affected platform settings. */
@@ -30,11 +31,12 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
       title={`آخر الأحداث المرسلة من المنصة (${PLATFORM_NAME})`}
       description="كل حدث أرسلته المنصة إلى منصات الإعلانات ورد المنصة عليه. الحدث الفاشل يُعاد تلقائيًا حتى 6 مرات، والخطأ الدائم يظهر سببه هنا."
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-[#555555]">
-          آخر 24 ساعة: <span className="font-bold text-[#15803D]">{health.sent} نجح</span>، <span className="font-bold text-amber-700">{health.pending} في الانتظار</span>،{' '}
-          <span className="font-bold text-rose-700">{health.failed} فشل</span>
-        </span>
+      <div className="motion-stagger grid grid-cols-3 gap-2">
+        <Stat label="نجح خلال 24 ساعة" value={health.sent} tone="text-[#0B5E3B]" />
+        <Stat label="في الانتظار" value={health.pending} tone="text-amber-600" />
+        <Stat label="فشل خلال 24 ساعة" value={health.failed} tone="text-rose-700" />
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
         <span className="flex items-center gap-1.5">
           <button type="button" onClick={() => loadAdLog()} className={btn}>
             <RefreshCw className="w-3.5 h-3.5 text-[#0F9D58]" />
