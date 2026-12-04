@@ -13,7 +13,7 @@ import { notify } from '@/lib/notify';
 import { lastSeen, remember } from '@/lib/last-seen';
 
 /**
- * أجهزة Koko Pay (in إدارة الدفع, owner 2026-11-26): the phones running the Koko Pay app, which
+ * أجهزة CoCo Pay (in إدارة الدفع, owner 2026-11-26): the phones running the Koko Pay app, which
  * read the wallet's receipts and confirm transfers, with their numbers (DV-), last contact and
  * state. The owner stops a device at once (lost phone, staff change). Works on the API only.
  */
@@ -40,7 +40,7 @@ export function KokoPayDevicesCard() {
       setList(remember('pay-devices', devices));
     } catch (e) {
       if (ticket !== latest.current) return;
-      if (!reported.current) notify.error('تعذّر تحميل أجهزة Koko Pay', { description: errorMessage(e) });
+      if (!reported.current) notify.error('تعذّر تحميل أجهزة CoCo Pay', { description: errorMessage(e) });
       reported.current = true;
       // The devices already on screen stay; with none read yet, the failure is said.
       if (!loaded.current) setFailed(true);
@@ -60,7 +60,7 @@ export function KokoPayDevicesCard() {
   const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
 
   return (
-    <Card icon={Smartphone} title="أجهزة Koko Pay" description="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">
+    <Card icon={Smartphone} title="أجهزة CoCo Pay" description="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">
       {list === null && failed ? (
         <p className="text-xs text-rose-700">تعذّر تحميل الأجهزة. تُعاد المحاولة تلقائيًا.</p>
       ) : list === null ? (
@@ -68,7 +68,7 @@ export function KokoPayDevicesCard() {
           <DotsSpinner />
         </div>
       ) : list.length === 0 ? (
-        <p className="text-xs text-[#555555]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق Koko Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
+        <p className="text-xs text-[#555555]">لا توجد أجهزة مربوطة بعد. ثبّت تطبيق CoCo Pay على هاتف المحفظة وسجّل الدخول بحسابك.</p>
       ) : (
         <div className="rounded-container border border-[#C8C8C8] divide-y divide-[#C8C8C8] text-xs">
           {list.map((d) => (

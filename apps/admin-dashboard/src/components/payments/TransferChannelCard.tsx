@@ -25,7 +25,8 @@ const NO_PHONE = 'لا يمكن تشغيل الطريقة قبل ربط هاتف
  */
 export const TransferChannelCard: React.FC<{ app: Integration; canTurnOn: boolean }> = ({ app, canTurnOn }) => {
   const isWallet = app.id === 'vodafone_cash';
-  const [enabled, setEnabled] = useState(app.enabled);
+  // A channel the server installed turned on stays off here until a phone is ready.
+  const [enabled, setEnabled] = useState(app.enabled && canTurnOn);
   const [accounts, setAccounts] = useState<string[]>(app.settings.accounts?.length ? app.settings.accounts : ['']);
   const [prepaidDiscount, setPrepaidDiscount] = useState(toStr(app.settings.prepaidDiscount));
   const [extraFee, setExtraFee] = useState(toStr(app.settings.extraFee));

@@ -5,6 +5,7 @@ import { useCollection } from '@/lib/collection';
 import { integrationsStore } from '@/lib/integrations-store';
 import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { TRANSFER_IDS, isTransferId, phoneReady, phoneWarnings } from '@/lib/coco-pay';
+import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { RecordNotFound } from '@/components/common/form';
 import { KokoPayDevicesCard } from '@/components/payments/KokoPayDevicesCard';
 import { TransferChannelCard } from '@/components/payments/TransferChannelCard';
@@ -40,9 +41,14 @@ export const CocoPaySettingsPage: React.FC = () => {
   return (
     <div className="space-y-3 pb-8">
       <CocoPayWarnings />
-      {channels.map((app) => (
-        <TransferChannelCard key={app.id} app={app} canTurnOn={!loaded || phoneReady(devices)} />
-      ))}
+      {/* The phones are read first: a channel may be on only with a phone ready (no read, no guess). */}
+      {loaded ? (
+        channels.map((app) => <TransferChannelCard key={app.id} app={app} canTurnOn={phoneReady(devices)} />)
+      ) : (
+        <div className="flex justify-center py-6">
+          <DotsSpinner />
+        </div>
+      )}
       <KokoPayDevicesCard />
     </div>
   );
