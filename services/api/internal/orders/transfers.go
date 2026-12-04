@@ -33,6 +33,9 @@ type IncomingTransfer struct {
 	// SenderPhone is the number the receipt says the money came from (01...), when the template reads it.
 	SenderPhone string  `json:"senderPhone,omitempty"`
 	OrderID     *string `json:"orderId,omitempty"` // a message is used once only
+	// Suspect: the phone could not trust its source (an SMS through another message center than the
+	// template's sample). It is kept for the merchant's review and never confirms an order by itself.
+	Suspect bool `json:"suspect,omitempty"`
 }
 
 // AddIncomingTransfer saves a message from the phone and matches waiting orders at once. The same
@@ -56,10 +59,12 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 		if err != nil {
 			return err
 		}
-		err = tx.QueryRow(ctx, `INSERT INTO incoming_transfers (tenant_id, channel, amount_piasters, reference, sender, received_at, sender_phone, number)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (tenant_id, channel, reference) DO UPDATE
-			SET sender_phone = CASE WHEN incoming_transfers.sender_phone = '' THEN EXCLUDED.sender_phone ELSE incoming_transfers.sender_phone END
-			RETURNING id::text`, tid, in.Channel, in.Amount, in.Reference, in.From, in.ReceivedAt, in.SenderPhone, in.Number).Scan(&in.ID)
+		err = tx.QueryRow(ctx, `INSERT INTO incoming_transfers (tenant_id, channel, amount_piasters, reference, sender, received_at, sender_phone, number, suspect)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (tenant_id, channel, reference) DO UPDATE
+			SET sender_phone = CASE WHEN incoming_transfers.sender_phone = '' THEN EXCLUDED.sender_phone ELSE incoming_transfers.sender_phone END,
+				-- the same receipt from a trusted source (the wallet app's notification) clears it
+				suspect = incoming_transfers.suspect AND EXCLUDED.suspect
+			RETURNING id::text`, tid, in.Channel, in.Amount, in.Reference, in.From, in.ReceivedAt, in.SenderPhone, in.Number, in.Suspect).Scan(&in.ID)
 		if err != nil {
 			return err
 		}
@@ -76,7 +81,7 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 func (s *Store) ListIncomingTransfers(ctx context.Context, tid uuid.UUID) ([]IncomingTransfer, error) {
 	out := []IncomingTransfer{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, sender, received_at, order_id::text, number
+		rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, sender, received_at, order_id::text, number, suspect
 			FROM incoming_transfers WHERE tenant_id = $1 ORDER BY received_at DESC LIMIT 500`, tid)
 		if err != nil {
 			return err
@@ -84,7 +89,7 @@ func (s *Store) ListIncomingTransfers(ctx context.Context, tid uuid.UUID) ([]Inc
 		defer rows.Close()
 		for rows.Next() {
 			var t IncomingTransfer
-			if err := rows.Scan(&t.ID, &t.Channel, &t.Amount, &t.Reference, &t.From, &t.ReceivedAt, &t.OrderID, &t.Number); err != nil {
+			if err := rows.Scan(&t.ID, &t.Channel, &t.Amount, &t.Reference, &t.From, &t.ReceivedAt, &t.OrderID, &t.Number, &t.Suspect); err != nil {
 				return err
 			}
 			out = append(out, t)
@@ -149,7 +154,7 @@ func (s *Store) SubmitTransferReference(ctx context.Context, tid uuid.UUID, orde
 // may hold an order this one needs, so waiting could deadlock; the next pass (the sweep) retries it.
 func (s *Store) matchTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
 	rows, err := tx.Query(ctx, `SELECT id::text, channel, amount_piasters, reference, COALESCE(sender_phone, '')
-		FROM incoming_transfers WHERE tenant_id = $1 AND order_id IS NULL ORDER BY received_at FOR UPDATE SKIP LOCKED`, tid)
+		FROM incoming_transfers WHERE tenant_id = $1 AND order_id IS NULL AND NOT suspect ORDER BY received_at FOR UPDATE SKIP LOCKED`, tid)
 	if err != nil {
 		return err
 	}

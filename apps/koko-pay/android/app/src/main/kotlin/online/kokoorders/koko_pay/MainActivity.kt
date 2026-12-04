@@ -70,7 +70,7 @@ class MainActivity : FlutterActivity() {
         val senders = LinkedHashMap<String, MutableMap<String, Any?>>()
         contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
-            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SERVICE_CENTER),
             null, null, "${Telephony.Sms.DATE} DESC LIMIT 3000",
         )?.use { c ->
             while (c.moveToNext()) {
@@ -94,7 +94,7 @@ class MainActivity : FlutterActivity() {
             arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
             "${Telephony.Sms.ADDRESS} IN ($marks)", senders.toTypedArray(), "${Telephony.Sms.DATE} DESC LIMIT $limit",
         )?.use { c ->
-            while (c.moveToNext()) out.add(mapOf("address" to c.getString(0), "body" to (c.getString(1) ?: ""), "date" to c.getLong(2)))
+            while (c.moveToNext()) out.add(mapOf("address" to c.getString(0), "body" to (c.getString(1) ?: ""), "date" to c.getLong(2), "center" to (c.getString(3) ?: "")))
         }
         return out
     }

@@ -14,11 +14,13 @@ import '../widgets/koko_sheet.dart';
 import '../widgets/list_row.dart';
 import 'receipt_template.dart';
 
-/// Marking the amount and the transaction number on a real receipt (owner, 2026-11-26): the merchant
-/// picks a recent message from the chosen senders, taps the amount, then the number, sees what the
-/// template reads from the sender's other messages, and saves it.
-/// [preset] opens straight on a message that waits for marking («مطلوب تحديد النصوص»).
-Future<void> openMarkScreen(BuildContext context, SetupStore setup, {Unread? preset}) async {
+/// Marking a real receipt (owner, 2026-12-04): the merchant picks the sender, then one of its
+/// messages (SMS, and notifications waiting for marking), then taps the amount, the sender's mobile
+/// (only when the message carries one: wallets; InstaPay and banks do not) and the transaction
+/// number. A message that is not a transfer (an offer, a balance enquiry) is marked as such and its
+/// wording is skipped from then on. [preset] opens on a message waiting for marking; [replace] is a
+/// template being edited, removed when the new one is saved.
+Future<void> openMarkScreen(BuildContext context, SetupStore setup, {Unread? preset, ReceiptTemplate? replace}) async {
   if (!setup.sendersDone) {
     final go = await showKokoSheet<bool>(
       context,
@@ -36,102 +38,180 @@ Future<void> openMarkScreen(BuildContext context, SetupStore setup, {Unread? pre
   }
   final nav = Navigator.of(context);
   if (!await Permission.sms.request().isGranted) return;
-  await nav.push(KokoRoute<void>(MarkScreen(setup: setup, preset: preset)));
+  await nav.push(KokoRoute<void>(MarkScreen(setup: setup, preset: preset, replace: replace)));
 }
 
 class MarkScreen extends StatefulWidget {
-  const MarkScreen({super.key, required this.setup, this.preset});
+  const MarkScreen({super.key, required this.setup, this.preset, this.replace});
   final SetupStore setup;
   final Unread? preset;
+  final ReceiptTemplate? replace;
 
   @override
   State<MarkScreen> createState() => _MarkScreenState();
 }
 
 class _MarkScreenState extends State<MarkScreen> {
+  List<String> _senders = const [];
+  List<Unread> _waiting = const [];
+  String? _sender;
   List<SmsMessage>? _messages;
   SmsMessage? _chosen;
   int? _amountAt;
+  int? _phoneAt;
   int? _refAt;
-  int? _phoneAt; // optional: the number the money came from
 
   @override
   void initState() {
     super.initState();
+    _senders = widget.setup.senders;
+    ReceiptLog.load().then((log) {
+      if (!mounted) return;
+      setState(() {
+        _waiting = log.unread;
+        // Notification apps have no SMS list: they show once a message of theirs waits for marking.
+        _senders = {...widget.setup.senders, ...log.unread.map((u) => u.sender)}.toList();
+      });
+    });
     final p = widget.preset;
-    if (p != null) _chosen = SmsMessage(address: p.sender, body: p.body, date: p.receivedAt);
-    smsFrom(widget.setup.senders, limit: 40).then((m) {
-      if (mounted) setState(() => _messages = m);
+    if (p != null) {
+      _sender = p.sender;
+      _load(p.sender);
+      _chosen = SmsMessage(address: p.sender, body: p.body, date: p.receivedAt, center: p.center);
+    } else if (widget.replace != null) {
+      _sender = widget.replace!.sender;
+      _load(_sender!);
+    }
+  }
+
+  void _openSender(String sender) {
+    setState(() {
+      _sender = sender;
+      _messages = null;
+    });
+    _load(sender);
+  }
+
+  void _load(String sender) {
+    smsFrom([sender], limit: 40).then((sms) async {
+      final log = await ReceiptLog.load();
+      final waiting = log.unread.where((u) => u.sender == sender).map((u) => SmsMessage(address: u.sender, body: u.body, date: u.receivedAt, center: u.center));
+      final all = [...sms, ...waiting.where((w) => !sms.any((m) => m.body == w.body))]..sort((a, b) => b.date.compareTo(a.date));
+      if (mounted && _sender == sender) setState(() => _messages = all);
     });
   }
 
   void _pick(SmsMessage m) => setState(() {
         _chosen = m;
-        _amountAt = null;
-        _refAt = null;
-        _phoneAt = null;
+        _reset();
       });
 
+  void _reset() {
+    _amountAt = null;
+    _phoneAt = null;
+    _refAt = null;
+  }
+
+  bool get _needsPhone => _chosen != null && hasPhone(_chosen!.body);
+
+  /// Taps go in order: the amount, the mobile (when the message has one), the transaction number.
   void _tap(int i, String token) {
     if (_amountAt == null) {
       if (amountOf(token) != null) setState(() => _amountAt = i);
-    } else if (_refAt == null && i != _amountAt) {
+    } else if (_needsPhone && _phoneAt == null) {
+      if (i != _amountAt && phoneOf(token) != null) setState(() => _phoneAt = i);
+    } else if (_refAt == null && i != _amountAt && i != _phoneAt) {
       if (refOf(token) != null) setState(() => _refAt = i);
-    } else if (_refAt != null && _phoneAt == null && i != _amountAt && i != _refAt) {
-      if (phoneOf(token) != null) setState(() => _phoneAt = i);
     }
   }
 
-  ReceiptTemplate? get _template =>
-      _chosen == null || _amountAt == null || _refAt == null ? null : ReceiptTemplate.fromTaps(_chosen!.address, _chosen!.body, _amountAt!, _refAt!, _phoneAt);
+  ReceiptTemplate? get _template => _chosen == null || _amountAt == null || _refAt == null
+      ? null
+      : ReceiptTemplate.fromTaps(_chosen!.address, _chosen!.body, _amountAt!, _refAt!, _phoneAt, _chosen!.center);
 
-  Future<void> _save() async {
-    final t = _template;
-    if (t == null) return;
+  Future<void> _store(ReceiptTemplate t, String title, String message) async {
     final nav = Navigator.of(context);
+    final old = widget.replace;
+    if (old != null) await widget.setup.removeTemplate(old);
     await widget.setup.addTemplate(t);
     if (!mounted) return;
-    showKokoSheet<void>(context, const KokoSheet(tone: SheetTone.success, title: 'تم حفظ القالب', message: 'تُقرأ رسائل هذه الجهة بنفس الصياغة تلقائيًا.'));
+    showKokoSheet<void>(context, KokoSheet(tone: SheetTone.success, title: title, message: message));
     await Future<void>.delayed(const Duration(milliseconds: 1100));
     if (nav.canPop()) nav.pop();
     if (nav.canPop()) nav.pop();
   }
 
+  Future<void> _save() async {
+    final t = _template;
+    if (t != null) await _store(t, 'تم حفظ القالب', 'تُقرأ رسائل هذه الجهة بنفس الصياغة تلقائيًا.');
+  }
+
+  Future<void> _notTransfer() async {
+    final m = _chosen;
+    if (m != null) await _store(ReceiptTemplate.skip(m.address, m.body), 'تم الحفظ', 'لن تظهر الرسائل بهذه الصياغة مرة أخرى.');
+  }
+
+  void _back() {
+    if (_chosen != null && widget.preset == null) return setState(() => _chosen = null);
+    if (_sender != null && _chosen == null && widget.replace == null) return setState(() => _sender = null);
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final messages = _messages;
+    final view = _sender == null ? 'senders' : (_chosen == null ? 'list' : 'mark');
     return Scaffold(
       body: Column(children: [
         Container(
           padding: EdgeInsets.fromLTRB(8, MediaQuery.viewPaddingOf(context).top + 8, 16, 10),
           decoration: const BoxDecoration(color: KokoColors.surface, border: Border(bottom: BorderSide(color: KokoColors.border))),
           child: Row(children: [
-            IconButton(
-              onPressed: () => _chosen == null ? Navigator.of(context).pop() : setState(() => _chosen = null),
-              icon: const Icon(LucideIcons.arrowRight, color: KokoColors.text),
-            ),
+            IconButton(onPressed: _back, icon: const Icon(LucideIcons.arrowRight, color: KokoColors.text)),
             const Text('تحديد المبلغ ورقم العملية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
           ]),
         ),
         Expanded(
-          child: messages == null
-              ? const Center(child: DotsSpinner(size: 34, color: KokoColors.brand))
-              : SmoothSwitcher(switchKey: _chosen == null ? 'list' : 'mark', child: _chosen == null ? _list(messages) : _marking()),
+          child: SmoothSwitcher(
+            switchKey: view,
+            child: switch (view) {
+              'senders' => _senderList(),
+              'list' => _messages == null ? const Center(child: DotsSpinner(size: 34, color: KokoColors.brand)) : _list(_messages!),
+              _ => _marking(),
+            },
+          ),
         ),
       ]),
       bottomNavigationBar: _chosen == null
           ? null
           : SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: FilledButton(onPressed: _template == null ? null : _save, child: const Text('حفظ القالب')),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                FilledButton(onPressed: _template == null ? null : _save, child: const Text('حفظ القالب')),
+                const SizedBox(height: 6),
+                TextButton(onPressed: _notTransfer, child: const Text('هذه ليست رسالة تحويل')),
+              ]),
             ),
     );
   }
 
+  Widget _senderList() => ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 40), children: [
+        const ScreenHeading(title: 'اختر الجهة', description: 'الجهة التي تصل منها رسائل أو إشعارات التحويل.'),
+        for (final s in _senders)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: ListRow(
+              icon: LucideIcons.inbox,
+              title: s,
+              value: _waiting.any((u) => u.sender == s) ? 'رسائل تحتاج تحديد: ${_waiting.where((u) => u.sender == s).length}' : null,
+              onTap: () => _openSender(s),
+            ),
+          ),
+      ]);
+
   Widget _list(List<SmsMessage> messages) => ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 40), children: [
-        const ScreenHeading(title: 'اختر رسالة استلام', description: 'رسالة حقيقية وصلت عند تحويل عميل، من الجهات التي اخترتها.'),
+        ScreenHeading(title: 'اختر رسالة التحويل', name: _sender, description: 'رسالة حقيقية وصلت عند تحويل عميل.'),
         if (messages.isEmpty)
-          const EmptyCard(icon: LucideIcons.inbox, title: 'لا توجد رسائل من هذه الجهات', message: 'جرّب اختيار جهة أخرى، أو انتظر وصول رسالة تحويل ثم عُد هنا.')
+          const EmptyCard(icon: LucideIcons.inbox, title: 'لا توجد رسائل من هذه الجهة', message: 'انتظر وصول رسالة تحويل ثم عُد هنا.')
         else
           for (final m in messages)
             Padding(
@@ -144,11 +224,7 @@ class _MarkScreenState extends State<MarkScreen> {
                   customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(KokoRadius.surface - 6)),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(m.address, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)),
-                      const SizedBox(height: 6),
-                      Text(m.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.6)),
-                    ]),
+                    child: Text(m.body, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.6)),
                   ),
                 ),
               ),
@@ -158,10 +234,13 @@ class _MarkScreenState extends State<MarkScreen> {
   Widget _marking() {
     final m = _chosen!;
     final tokens = tokenize(m.body);
-    final step = _amountAt == null ? 'اضغط على المبلغ في الرسالة' : (_refAt == null ? 'اضغط على رقم العملية' : (_phoneAt == null ? 'اضغط على رقم المحوِّل إن وُجد، أو احفظ القالب' : 'راجع ما قُرئ ثم احفظ القالب'));
+    final step = _amountAt == null
+        ? 'اضغط على المبلغ في الرسالة'
+        : (_needsPhone && _phoneAt == null ? 'اضغط على رقم موبايل المحوِّل' : (_refAt == null ? 'اضغط على رقم العملية' : 'راجع ما قُرئ ثم احفظ القالب'));
     final t = _template;
+    final read = t?.read(m.body);
     final others = (_messages ?? const <SmsMessage>[]).where((x) => x.address == m.address).toList();
-    final read = t == null ? 0 : others.where((x) => t.read(x.body) != null).length;
+    final count = t == null ? 0 : others.where((x) => t.read(x.body) != null).length;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 40), children: [
       Container(
         padding: const EdgeInsets.all(14),
@@ -170,15 +249,7 @@ class _MarkScreenState extends State<MarkScreen> {
           Icon(_refAt != null ? LucideIcons.circleCheck : LucideIcons.pointer, color: KokoColors.brandLightText, size: 22),
           const SizedBox(width: 10),
           Expanded(child: Text(step, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: KokoColors.brandLightText))),
-          if (_amountAt != null)
-            TextButton(
-              onPressed: () => setState(() {
-                _amountAt = null;
-                _refAt = null;
-                _phoneAt = null;
-              }),
-              child: const Text('إعادة'),
-            ),
+          if (_amountAt != null) TextButton(onPressed: () => setState(_reset), child: const Text('إعادة')),
         ]),
       ),
       const SizedBox(height: 14),
@@ -186,22 +257,23 @@ class _MarkScreenState extends State<MarkScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: KokoColors.surface, borderRadius: BorderRadius.circular(KokoRadius.surface - 6), border: Border.all(color: KokoColors.border)),
         child: Wrap(spacing: 6, runSpacing: 8, children: [
-          for (var i = 0; i < tokens.length; i++) _Word(token: tokens[i], kind: i == _amountAt ? _Kind.amount : (i == _refAt ? _Kind.ref : (i == _phoneAt ? _Kind.phone : _Kind.none)), onTap: () => _tap(i, tokens[i])),
+          for (var i = 0; i < tokens.length; i++)
+            _Word(token: tokens[i], kind: i == _amountAt ? _Kind.amount : (i == _refAt ? _Kind.ref : (i == _phoneAt ? _Kind.phone : _Kind.none)), onTap: () => _tap(i, tokens[i])),
         ]),
       ),
       if (t != null) ...[
         const SizedBox(height: 14),
         KokoCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _Read(label: 'المبلغ', value: '${t.read(m.body)?.amount.toStringAsFixed(2) ?? ''} ج.م'),
-            const Divider(height: 20, color: KokoColors.border),
-            _Read(label: 'رقم العملية', value: t.read(m.body)?.reference ?? ''),
+            _Read(label: 'المبلغ', value: '${read?.amount.toStringAsFixed(2) ?? ''} ج.م'),
             if (t.phone != null) ...[
               const Divider(height: 20, color: KokoColors.border),
-              _Read(label: 'رقم المحوِّل', value: t.read(m.body)?.phone ?? ''),
+              _Read(label: 'رقم المحوِّل', value: read?.phone ?? ''),
             ],
             const Divider(height: 20, color: KokoColors.border),
-            Text('قرأ القالب $read من ${others.length} رسائل من هذه الجهة.', style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
+            _Read(label: 'رقم العملية', value: read?.reference ?? ''),
+            const Divider(height: 20, color: KokoColors.border),
+            Text('قرأ القالب $count من ${others.length} رسائل من هذه الجهة.', style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
           ]),
         ),
       ],

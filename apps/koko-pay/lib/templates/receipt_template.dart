@@ -87,30 +87,88 @@ String? phoneOf(String token) {
   return '0${d.substring(d.length - 10)}';
 }
 
+/// The fixed words of a message (words without a digit): what a template compares as a whole.
+List<String> wordsOf(String message) => tokenize(message).where((t) => !_digit.hasMatch(t)).toList();
+
+/// How alike two wordings are, 0 to 1: the longest common run of words over the longer wording.
+/// A changed name moves it a little; a balance enquiry or an offer from the same sender stays far.
+double likeness(List<String> a, List<String> b) {
+  if (a.isEmpty || b.isEmpty) return a.isEmpty && b.isEmpty ? 1 : 0;
+  var prev = List<int>.filled(b.length + 1, 0);
+  for (final x in a) {
+    final cur = List<int>.filled(b.length + 1, 0);
+    for (var j = 0; j < b.length; j++) {
+      cur[j + 1] = x == b[j] ? prev[j] + 1 : (cur[j] > prev[j + 1] ? cur[j] : prev[j + 1]);
+    }
+    prev = cur;
+  }
+  return prev[b.length] / (a.length > b.length ? a.length : b.length);
+}
+
+/// The least likeness for a message to count as the marked wording (owner, 2026-12-04).
+const sameWording = 0.75;
+
 class ReceiptTemplate {
-  const ReceiptTemplate({required this.sender, required this.amount, required this.reference, required this.sample, this.phone});
+  const ReceiptTemplate({
+    required this.sender,
+    required this.amount,
+    required this.reference,
+    required this.sample,
+    this.phone,
+    this.words = const [],
+    this.ignore = false,
+    this.center = '',
+  });
   final String sender;
   final Anchor amount;
   final Anchor reference;
 
-  /// Where the sender's mobile is (optional): lets the API match by the customer's own number.
+  /// Where the sender's mobile is: required when the receipt carries one (wallets), absent for
+  /// InstaPay and bank messages, which carry none.
   final Anchor? phone;
 
   /// The receipt it was made from, shown in Settings > message templates.
   final String sample;
 
-  /// Builds a template from the tapped words; null when a tapped word holds no amount or number.
-  static ReceiptTemplate? fromTaps(String sender, String message, int amountAt, int refAt, [int? phoneAt]) {
+  /// The sample's fixed words; a message is read only when its wording is the same as a whole.
+  /// Empty on templates saved before 2026-12-04 (anchors alone).
+  final List<String> words;
+
+  /// Marked "not a transfer message" (an offer, a balance enquiry): the same wording is skipped.
+  final bool ignore;
+
+  /// The network message center the sample SMS came through ('' for notifications). An SMS of this
+  /// wording through another center may be forged: it is sent for the merchant's review.
+  final String center;
+
+  /// Builds a template from the tapped words; null when a tapped word holds no amount or number, or
+  /// when the message carries a mobile number and none was tapped.
+  static ReceiptTemplate? fromTaps(String sender, String message, int amountAt, int refAt, [int? phoneAt, String center = '']) {
     final t = tokenize(message);
     if (amountAt == refAt || amountAt >= t.length || refAt >= t.length) return null;
     if (amountOf(t[amountAt]) == null || refOf(t[refAt]) == null) return null;
     final p = phoneAt != null && phoneAt < t.length && phoneOf(t[phoneAt]) != null ? Anchor(before: Anchor.at(t, phoneAt).before, after: const []) // a name usually follows it
         : null;
-    return ReceiptTemplate(sender: sender, amount: Anchor.at(t, amountAt), reference: Anchor.at(t, refAt), sample: message, phone: p);
+    if (p == null && hasPhone(message)) return null;
+    return ReceiptTemplate(sender: sender, amount: Anchor.at(t, amountAt), reference: Anchor.at(t, refAt), sample: message, phone: p, words: wordsOf(message), center: center);
   }
+
+  /// A wording to skip from now on ("not a transfer message").
+  factory ReceiptTemplate.skip(String sender, String message) => ReceiptTemplate(
+        sender: sender,
+        amount: const Anchor(before: [], after: []),
+        reference: const Anchor(before: [], after: []),
+        sample: message,
+        words: wordsOf(message),
+        ignore: true,
+      );
+
+  /// Whether a message has this template's wording as a whole.
+  bool fits(String message) => words.isEmpty || likeness(words, wordsOf(message)) >= sameWording;
 
   /// Reads a message, or null when its wording does not fit this template.
   ReadReceipt? read(String message) {
+    if (ignore || !fits(message)) return null;
     final t = tokenize(message);
     double? value;
     String? ref;
@@ -129,6 +187,9 @@ class ReceiptTemplate {
         'reference': reference.toJson(),
         'sample': sample,
         if (phone != null) 'phone': phone!.toJson(),
+        if (words.isNotEmpty) 'words': words,
+        if (ignore) 'ignore': true,
+        if (center.isNotEmpty) 'center': center,
       };
   factory ReceiptTemplate.fromJson(Map m) => ReceiptTemplate(
         sender: '${m['sender']}',
@@ -136,15 +197,28 @@ class ReceiptTemplate {
         reference: Anchor.fromJson(m['reference'] as Map),
         sample: '${m['sample'] ?? ''}',
         phone: m['phone'] == null ? null : Anchor.fromJson(m['phone'] as Map),
+        words: List<String>.from(m['words'] as List? ?? const []),
+        ignore: m['ignore'] == true,
+        center: '${m['center'] ?? ''}',
       );
 }
 
-/// Reads a message with the sender's templates (newest first); null means it needs marking.
-ReadReceipt? readWith(List<ReceiptTemplate> templates, String sender, String message) {
+/// Whether a message carries a mobile number (wallet receipts do; InstaPay and banks do not).
+bool hasPhone(String message) => tokenize(message).any((t) => phoneOf(t) != null);
+
+/// What the sender's templates make of a message (newest first): a receipt read with its template,
+/// a skipped wording (read == null), or null when it needs marking.
+({ReceiptTemplate template, ReadReceipt? read})? matchWith(List<ReceiptTemplate> templates, String sender, String message) {
   for (final tpl in templates.reversed) {
-    if (tpl.sender != sender) continue;
+    if (tpl.sender != sender || tpl.ignore) continue;
     final r = tpl.read(message);
-    if (r != null) return r;
+    if (r != null) return (template: tpl, read: r);
+  }
+  for (final tpl in templates.reversed) {
+    if (tpl.sender == sender && tpl.ignore && tpl.fits(message)) return (template: tpl, read: null);
   }
   return null;
 }
+
+/// The receipt the sender's templates read from a message, or null.
+ReadReceipt? readWith(List<ReceiptTemplate> templates, String sender, String message) => matchWith(templates, sender, message)?.read;

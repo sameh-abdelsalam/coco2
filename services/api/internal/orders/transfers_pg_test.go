@@ -72,6 +72,39 @@ func TestTransferMatchesOnlyExactNumberAndAmount(t *testing.T) {
 	}
 }
 
+// A receipt the phone could not trust (another SMS message center) never pays an order by itself;
+// the same receipt arriving from a trusted source (the wallet app's notification) clears it and matches.
+func TestSuspectTransferNeverMatches(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	ctx := context.Background()
+	o := newWalletOrder(t, s, tid, 38000)
+	if _, err := s.SubmitTransferReference(ctx, tid, o.ID, "IP-70001", ""); err != nil {
+		t.Fatal(err)
+	}
+	in, err := s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 38000, Reference: "IP-70001", Suspect: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.OrderID != nil {
+		t.Fatal("a suspect receipt confirmed an order")
+	}
+	if err := s.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Get(ctx, tid, o.ID); got.Transfer.State != "checking" {
+		t.Fatalf("suspect receipt must leave the order checking, got %s", got.Transfer.State)
+	}
+	in, err = s.AddIncomingTransfer(ctx, tid, IncomingTransfer{Channel: "instapay", Amount: 38000, Reference: "IP-70001"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.OrderID == nil {
+		t.Fatal("the trusted copy of the receipt should match")
+	}
+}
+
 func TestTransferFailsAfterWaitingTime(t *testing.T) {
 	pool := testdb.Open(t)
 	s := NewStore(pool)

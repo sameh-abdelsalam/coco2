@@ -8,8 +8,13 @@ them to the API (`POST /admin/transfers/incoming`), which matches them with wait
 - Sign-in: the dashboard account once, then the phone gets its own device key (`internal/paydevices`).
 - Its setup (wallet SIMs, senders, templates) is saved on the server and restored on a reinstall or a
   second phone (`/admin/pay-devices/me/setup`); a sent transfer is followed until it is matched
-  (`/me/receipts`); the phone reports its health every minute (`/me/health`), shown on the dashboard's
+  (`/me/receipts`); the phone reports its health every 15 minutes and on every receipt (`/me/health`), shown on the dashboard's
   koko Pay devices card.
+- A template reads only messages with the same whole wording; offers and balance messages can be
+  marked "not a transfer" and are skipped. Wallet templates need the sender's mobile, InstaPay and
+  bank ones only the amount and number. Templates are edited or deleted in Settings.
+- Each SMS template keeps its network message center; an SMS through another one is sent as
+  `suspect` and the API never confirms an order with it (the merchant confirms by hand).
 - The reader runs in an always-on service (`android/.../KokoService.kt`) even when the app is closed;
   messages wait in a queue and a read receipt is saved before it is sent, so nothing is lost offline.
 - Font: Thmanyah Sans (OTF files in `assets/fonts`); static text uses the tatweel rule in

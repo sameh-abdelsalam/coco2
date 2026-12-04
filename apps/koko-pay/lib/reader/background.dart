@@ -15,7 +15,7 @@ import 'receipts.dart';
 /// chosen senders (anything else is dropped unread), reads each with the templates, and sends what
 /// it read to the API (POST /admin/transfers/incoming, which matches it with the waiting order by
 /// transaction number and exact amount). Without internet a receipt waits and is sent when the
-/// connection returns or on the next minute. A message no template reads goes to «مطلوب تحديد النصوص».
+/// connection returns or on the next check-in. A message no template reads goes to «مطلوب تحديد النصوص».
 
 const _bg = MethodChannel('koko/bg');
 
@@ -27,7 +27,9 @@ void runBackgroundReader() {
     if (call.method == 'drain') await reader.run();
   });
   reader.run();
-  Timer.periodic(const Duration(minutes: 1), (_) => reader.run());
+  // Every receipt, and the internet coming back, wake the reader at once; this is only the check-in
+  // (owner, 2026-12-04: 15 minutes keeps battery and data low; the dashboard allows 20).
+  Timer.periodic(const Duration(minutes: 15), (_) => reader.run());
 }
 
 class Reader {
@@ -67,43 +69,20 @@ class Reader {
       final subId = (m['subId'] as num?)?.toInt() ?? -1;
       final viaSim = setup.sims.where((s) => s.subId == subId).firstOrNull;
       if (m['source'] == 'sms' && subId >= 0 && setup.sims.isNotEmpty && viaSim == null) continue;
-      final body = '${m['body'] ?? ''}';
-      final at = DateTime.fromMillisecondsSinceEpoch((m['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch);
-      final read = readWith(setup.templates, sender, body);
-      if (read == null) {
-        log.unread.add(Unread(sender: sender, body: body, receivedAt: at));
-        continue;
-      }
-      final r = Receipt(
+      final u = Unread(
         sender: sender,
-        channel: channelOf(sender, fallback: (viaSim ?? setup.sim)?.appId ?? 'vodafone_cash'),
-        amount: read.amount,
-        reference: read.reference,
-        receivedAt: at,
-        state: ReceiptState.waiting,
-        phone: read.phone,
+        body: '${m['body'] ?? ''}',
+        receivedAt: DateTime.fromMillisecondsSinceEpoch((m['date'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch),
+        center: '${m['center'] ?? ''}',
+        source: '${m['source'] ?? 'sms'}',
       );
-      if (known.add(r.key)) log.receipts.add(r); // the same receipt twice (SMS and notification) counts once
+      if (!_take(setup, log, known, u, (viaSim ?? setup.sim)?.appId)) log.unread.add(u);
     }
 
-    // Messages waiting for marking that a new template now reads.
+    // Messages waiting for marking that a new template now reads or skips.
     final still = <Unread>[];
     for (final u in log.unread) {
-      final read = readWith(setup.templates, u.sender, u.body);
-      if (read == null) {
-        still.add(u);
-        continue;
-      }
-      final r = Receipt(
-        sender: u.sender,
-        channel: channelOf(u.sender, fallback: setup.sim?.appId ?? 'vodafone_cash'),
-        amount: read.amount,
-        reference: read.reference,
-        receivedAt: u.receivedAt,
-        state: ReceiptState.waiting,
-        phone: read.phone,
-      );
-      if (known.add(r.key)) log.receipts.add(r);
+      if (!_take(setup, log, known, u, setup.sim?.appId)) still.add(u);
     }
     log.unread = still;
     // Saved before sending: the queue was already emptied, so a pass cut short while sending (no
@@ -113,6 +92,36 @@ class Reader {
     await _send(log);
     await log.save();
     await _status(log);
+  }
+
+  /// Reads one message with the templates into the log; false when it needs marking. A skipped
+  /// wording ("not a transfer message") is dropped. An SMS through another message center than the
+  /// template's sample is kept as suspect (the API sends it for review, never confirms with it).
+  bool _take(SetupStore setup, ReceiptLog log, Set<String> known, Unread u, String? appId) {
+    final hit = matchWith(setup.templates, u.sender, u.body);
+    if (hit == null) return false;
+    final read = hit.read;
+    if (read == null) return true;
+    final center = hit.template.center;
+    final r = Receipt(
+      sender: u.sender,
+      channel: channelOf(u.sender, fallback: appId ?? 'vodafone_cash'),
+      amount: read.amount,
+      reference: read.reference,
+      receivedAt: u.receivedAt,
+      state: ReceiptState.waiting,
+      phone: read.phone,
+      suspect: u.source == 'sms' && center.isNotEmpty && u.center != center,
+    );
+    if (known.add(r.key)) {
+      log.receipts.add(r);
+    } else if (!r.suspect) {
+      // The same receipt twice (SMS and notification) counts once, but a trusted copy of a suspect
+      // one is sent again: the API then clears it and may confirm the order.
+      final i = log.receipts.indexWhere((x) => x.key == r.key && x.suspect && x.state != ReceiptState.matched);
+      if (i >= 0) log.receipts[i] = r;
+    }
+    return true;
   }
 
   Future<void> _send(ReceiptLog log) async {
@@ -130,6 +139,7 @@ class Reader {
           'reference': r.reference,
           'from': r.sender,
           'senderPhone': r.phone,
+          'suspect': r.suspect,
           'receivedAt': r.receivedAt.toUtc().toIso8601String(),
         });
         final data = res['data'] as Map?;
@@ -166,11 +176,11 @@ class Reader {
         if (i >= 0) log.receipts[i] = log.receipts[i].copyWith(state: ReceiptState.matched, orderId: orderId, orderNumber: '${m['orderNumber'] ?? ''}');
       }
     } on ApiError {
-      // asked again next minute
+      // asked again on the next pass
     }
   }
 
-  /// Tells the dashboard how this phone is doing, once a minute (it also marks the phone as seen).
+  /// Tells the dashboard how this phone is doing, on every pass (it also marks the phone as seen).
   Future<void> _report(ApiClient api, ReceiptLog log) async {
     final perms = <String, bool>{};
     try {
@@ -196,7 +206,7 @@ class Reader {
         'appVersion': appVersion,
       });
     } on ApiError {
-      // offline: reported next minute
+      // offline: reported on the next pass
     }
   }
 

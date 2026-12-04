@@ -29,7 +29,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(const Duration(seconds: 4), (_) => _load());
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _load());
   }
 
   @override
@@ -154,6 +154,7 @@ class _ReceiptCard extends StatelessWidget {
     final r = receipt;
     final (label, color, icon) = switch (r.state) {
       ReceiptState.matched => (r.orderNumber.isEmpty ? 'تم التأكيد للطلب' : 'تم التأكيد للطلب ${r.orderNumber}', KokoColors.brand, LucideIcons.circleCheck),
+      ReceiptState.sent when r.suspect => ('مصدر الرسالة غير مؤكد، يُراجع الطلب يدويًا', const Color(0xFFB45309), LucideIcons.shieldAlert),
       ReceiptState.sent => ('أُرسل، ينتظر طلبًا مطابقًا', const Color(0xFF2563EB), LucideIcons.clock),
       ReceiptState.waiting => ('في انتظار الاتصال', const Color(0xFFB45309), LucideIcons.wifiOff),
       ReceiptState.failed => ('رفضه الخادم', KokoColors.danger, LucideIcons.circleX),
