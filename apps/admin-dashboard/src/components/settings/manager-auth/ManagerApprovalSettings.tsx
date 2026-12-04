@@ -1,5 +1,6 @@
+import { ShieldAlert, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Card } from '@/components/ui/card';
 import { StatusPill } from '@/components/common/StatusPill';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
@@ -24,14 +25,14 @@ export async function prefetchApprovalStatus() {
 /** The steps that need a manager's authenticator code when a team member does them. */
 function ProtectedActionsCard() {
   return (
-    <SettingsCard title="العمليات التي تحتاج موافقة" hint="يتمها مالك المتجر مباشرة، ويحتاج عضو الفريق إلى كود من تطبيق المصادقة لدى المدير.">
+    <Card icon={ShieldAlert} title="العمليات التي تحتاج موافقة" description="يتمها مالك المتجر مباشرة، ويحتاج عضو الفريق إلى كود من تطبيق المصادقة لدى المدير.">
       <ul className="text-xs text-[#333333] space-y-1.5 list-disc pr-5">
         <li>رد المبالغ للعملاء.</li>
         <li>إعادة فتح طلب مغلق.</li>
         <li>حذف الطلبات والعملاء والمنتجات والسجلات.</li>
       </ul>
       <p className="text-xs text-[#555555] leading-relaxed">إذا لم يُربط تطبيق المصادقة، تبقى هذه العمليات لمالك المتجر وحده.</p>
-    </SettingsCard>
+    </Card>
   );
 }
 
@@ -61,21 +62,26 @@ export function ManagerApprovalSettings() {
 
   if (!status) {
     return (
-      <SettingsCard title="تطبيق المصادقة">
+      <Card icon={Smartphone} title="تطبيق المصادقة" description="التطبيق الذي يعطي المدير كود الموافقة على العمليات الحساسة.">
         <div className="flex justify-center py-6">
           <DotsSpinner />
         </div>
-      </SettingsCard>
+      </Card>
     );
   }
   if (!isOwner) {
     return (
       <>
-        <SettingsCard title="تطبيق المصادقة" aside={<StatusPill ok={status.enabled} okText="مربوط" badText="غير مربوط" />}>
+        <Card
+          icon={Smartphone}
+          title="تطبيق المصادقة"
+          description="التطبيق الذي يعطي المدير كود الموافقة على العمليات الحساسة."
+          aside={<StatusPill ok={status.enabled} okText="مربوط" badText="غير مربوط" />}
+        >
           <p className="text-xs text-[#555555] leading-relaxed">
             {status.enabled ? 'العمليات المحمية تحتاج كودًا من تطبيق المصادقة لدى المدير.' : 'لم يُربط تطبيق المصادقة بعد، فالعمليات المحمية متاحة لمالك المتجر فقط.'}
           </p>
-        </SettingsCard>
+        </Card>
         <ProtectedActionsCard />
       </>
     );

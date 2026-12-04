@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle2, Clock, Share2, XCircle } from 'lucide-react';
 import { DetailsTable } from '@/components/data-table';
@@ -59,17 +60,12 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
   const stat = 'rounded-container bg-[#F4FBF7] border border-[#C8C8C8] p-3';
 
   return (
-    <section className="motion-enter bg-white border border-[#C8C8C8] rounded-surface p-5 sm:p-6 shadow-xs space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-icon bg-[#EAF7F0] border border-[#C8C8C8] flex items-center justify-center text-[#0F9D58]">
-            <Share2 className="w-5 h-5" />
-          </span>
-          <div>
-            <h3 className="text-base text-[#333333]">تتبع الإعلانات</h3>
-            <p className="text-xs text-[#555555]">{on.length ? `مفعّل على: ${on.map((p) => NAMES[p]).join('، ')}` : 'لا توجد منصة إعلانات مفعّلة بعد.'}</p>
-          </div>
-        </div>
+    <Card
+      icon={Share2}
+      title="تتبع الإعلانات"
+      description={on.length ? `مفعّل على: ${on.map((p) => NAMES[p]).join('، ')}` : 'لا توجد منصة إعلانات مفعّلة بعد.'}
+      bodyClassName="p-5 sm:p-6 space-y-4"
+      aside={
         <button
           type="button"
           onClick={() => navigate('/settings/tracking')}
@@ -78,7 +74,8 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
           إعدادات التتبع والسجل الكامل
           <ArrowUpRight className="w-3.5 h-3.5" />
         </button>
-      </div>
+      }
+    >
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className={stat}>
           <span className="block text-[11px] text-[#555555]">وصلت للمنصات (آخر يوم)</span>
@@ -100,7 +97,7 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
               ? 'تعذّر تحميل السجل.'
               : 'جارٍ تحميل السجل...'
             : !t?.serverSide
-              ? 'الإرسال من المنصة متوقف، فلا تُرسل الأحداث من الخادم. فعّله من الإعدادات > التتبع لتصل الأحداث.'
+              ? 'الإرسال من المنصة متوقف، فتُرسل الأحداث من متصفح العميل فقط. فعّله من الإعدادات > التتبع حتى لا تضيع الأحداث مع مانعات الإعلانات.'
               : 'لم تُرسل أحداث بعد. تظهر هنا بعد أول زيارة أو طلب من المتجر.'}
         </p>
       ) : (
@@ -111,6 +108,6 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
             .map((e) => [e.event, NAMES[e.platform] ?? e.platform, e.orderNumber || '-', timeFmt.format(new Date(e.at)), <Result status={e.status} error={e.error} />])}
         />
       )}
-    </section>
+    </Card>
   );
 }

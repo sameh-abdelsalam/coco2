@@ -26,7 +26,6 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/integrations/{id}/install", h.Install)
 	r.Post("/integrations/{id}/uninstall", h.Uninstall)
 	r.Put("/integrations/{id}/settings", h.UpdateSettings)
-	r.Put("/integrations/{id}/billing", h.UpdateBilling)
 	r.Post("/integrations/shipping", h.AddCompany)
 	r.Delete("/integrations/{id}", h.DeleteCompany)
 	r.Get("/integrations/{id}/account", h.Account)
@@ -217,33 +216,6 @@ func (h *Handler) DeleteCompany(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusNoContent)
 	}
-}
-
-// UpdateBilling saves a shipping company's billing mode and its settings on their own.
-func (h *Handler) UpdateBilling(w http.ResponseWriter, r *http.Request) {
-	var req ShippingBilling
-	if err := httpx.DecodeJSON(r, &req, 8<<10); err != nil {
-		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات المحاسبة غير صالحة.", nil)
-		return
-	}
-	if errs := req.Validate(); len(errs) > 0 {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع طريقة الدفع لشركة الشحن.", errs)
-		return
-	}
-	it, err := h.store.UpdateBilling(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req)
-	if errors.Is(err, ErrAccountOpen) {
-		writeAccountOpen(w)
-		return
-	}
-	if errors.Is(err, ErrNotFound) {
-		httpx.Error(w, http.StatusNotFound, "not_found", "شركة الشحن غير موجودة.", nil)
-		return
-	}
-	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": it})
 }
 
 // writeAccountOpen refuses a payment mode change while the company account still holds money or a debt.

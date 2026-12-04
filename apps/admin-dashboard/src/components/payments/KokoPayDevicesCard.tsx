@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Smartphone } from 'lucide-react';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Card } from '@/components/ui/card';
 import { StatusPill } from '@/components/common/StatusPill';
 import { ConfirmDialog, RecordNo } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -60,7 +60,7 @@ export function KokoPayDevicesCard() {
   const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
 
   return (
-    <SettingsCard title="أجهزة Koko Pay" hint="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">
+    <Card icon={Smartphone} title="أجهزة Koko Pay" description="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">
       {list === null && failed ? (
         <p className="text-xs text-rose-700">تعذّر تحميل الأجهزة. تُعاد المحاولة تلقائيًا.</p>
       ) : list === null ? (
@@ -131,6 +131,6 @@ export function KokoPayDevicesCard() {
         }}
         onCancel={() => setStopping(null)}
       />
-    </SettingsCard>
+    </Card>
   );
 }

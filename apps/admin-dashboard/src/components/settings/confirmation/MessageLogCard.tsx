@@ -1,8 +1,9 @@
+import { History } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { SiWhatsapp } from 'react-icons/si';
-import { SettingsCard } from '../SettingsCard';
+import { Card, CardTable } from '@/components/ui/card';
 import { AccordionCell, DETAILS_ROW, StatusTabs, TablePagination } from '@/components/common/ModulePage';
-import { AccordionRow, DetailsTable, EmptyTableRow, NotAvailable, OrderLink, StatusNote, TABLE_CARD, TABLE_PAGE_SIZE, useRowAccordion } from '@/components/data-table';
+import { AccordionRow, DetailsTable, EmptyTableRow, NotAvailable, OrderLink, StatusNote, TABLE_PAGE_SIZE, useRowAccordion } from '@/components/data-table';
 import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/client';
 import { fetchWaLog, formatWaTime, localPhone, WA_KIND_LABEL, WA_STATUS, type WaLogPage, type WaLogTab } from '@/lib/api/whatsapp-log-api';
@@ -39,7 +40,7 @@ export const MessageLogCard: React.FC = () => {
   };
 
   return (
-    <SettingsCard title="سجل الرسائل" hint="كل رسالة واتساب أرسلها المتجر للعملاء: وقتها، ولمن، وهل وصلت. اضغط على الرسالة لقراءة نصها.">
+    <Card icon={History} title="سجل الرسائل" description="كل رسالة واتساب أرسلها المتجر للعملاء: وقتها، ولمن، وهل وصلت. اضغط على الرسالة لقراءة نصها.">
       <StatusTabs
         value={tab}
         onChange={choose}
@@ -50,7 +51,7 @@ export const MessageLogCard: React.FC = () => {
           { id: 'failed', label: 'لم تُرسل', count: counts.failed, attention: true },
         ]}
       />
-      <div className={TABLE_CARD}>
+      <CardTable>
         <table className="table-auto w-full even-cols text-xs text-center">
           <thead className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333]">
             <tr>
@@ -111,7 +112,7 @@ export const MessageLogCard: React.FC = () => {
           </tbody>
         </table>
         {(res?.total ?? 0) > 0 && <TablePagination page={page} totalPages={totalPages} onPage={setPage} shown={rows.length} total={res?.total ?? 0} noun="رسالة" />}
-      </div>
-    </SettingsCard>
+      </CardTable>
+    </Card>
   );
 };

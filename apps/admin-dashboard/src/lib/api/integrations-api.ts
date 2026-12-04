@@ -99,11 +99,3 @@ export async function addShippingCompany(name: string): Promise<{ id?: string; e
 export function deleteShippingCompany(app: Integration): Promise<Result> {
   return attempt(() => api('DELETE', `/admin/integrations/${app.id}`));
 }
-
-/**
- * Saves only how the store pays a shipping company (owner, 2026-11-28), so the account shows for
- * the chosen mode at once; the rest of the settings page keeps its normal save.
- */
-export function saveCarrierBilling(app: Integration, billing: NonNullable<IntegrationSettings['billing']>): Promise<SaveResult | undefined> {
-  return attemptWithFields(() => api('PUT', `/admin/integrations/${app.id}/billing`, billing));
-}

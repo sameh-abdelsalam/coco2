@@ -1,17 +1,19 @@
+import type { SectionOf } from '@/lib/section-save';
+import { ListChecks } from 'lucide-react';
 import React from 'react';
 import { cn } from 'cn';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import type { StoreSettings } from '@/lib/settings-store';
-import { inputCls } from '@/components/common/form';
+import { SectionActions, inputCls } from '@/components/common/form';
 import { latinDigits } from '@/lib/csv';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 
 type Confirmation = StoreSettings['confirmation'];
 
 /** Confirmation rules: reply time, auto cancel, phone call, trusted customers. */
-export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void }> = ({ c, set }) => (
+export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; section: SectionOf<Confirmation> }> = ({ c, set, section }) => (
   <>
-    <SettingsCard title="قواعد التأكيد" hint="تحدد ما يحدث للطلب إذا لم يرد العميل.">
+    <Card icon={ListChecks} title="قواعد التأكيد" description="تحدد ما يحدث للطلب إذا لم يرد العميل.">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
         {(
           [
@@ -57,6 +59,8 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
           <span className="text-[11px] text-[#737373]">العميل الذي يستلم طلباته بهذه النسبة فأكثر يكون موثوقًا ويُؤكَّد طلبه تلقائيًا. إذا تُرك فارغًا تكون 90%.</span>
         </label>
       </div>
-    </SettingsCard>
+
+      <SectionActions saveLabel="حفظ قواعد التأكيد" section={section('rules', ['replyHours', 'autoCancelHours', 'sendResultHours', 'callAbove', 'trustedRate'])} />
+    </Card>
   </>
 );

@@ -1,11 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Copy, Search, Wand2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Copy, MapPin, Search, Wand2 } from 'lucide-react';
 import { cn } from 'cn';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { Switch } from '@/components/ui/switch';
 import { GOVERNORATES } from '@/lib/order-catalog';
 import type { GovernorateRate, ShippingPrices } from '@/lib/integrations-store';
 import { PRICE_FIELDS, ShippingRatesTable } from './ShippingRatesTable';
+import { SectionActions } from '@/components/common/form';
+import type { Section } from '@/lib/section-save';
 
 export type Rates = Record<string, GovernorateRate>;
 
@@ -46,7 +49,9 @@ export const ShippingPricingSection: React.FC<{
   /** Governorates another enabled method serves, and save errors keyed `rate:<governorate>`. */
   takenBy?: Record<string, string>;
   errors?: Record<string, string>;
-}> = ({ rates, onChange, copySources, takenBy, errors }) => {
+  /** The save row of this container; it saves the prices only. */
+  section?: Section;
+}> = ({ rates, onChange, copySources, takenBy, errors, section }) => {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -87,12 +92,7 @@ export const ShippingPricingSection: React.FC<{
   const bulkEmpty = PRICE_FIELDS.every(({ key }) => bulk[key] === undefined);
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-      <header>
-        <h2 className="text-sm sm:text-base font-bold text-[#333333]">أسعار الشحن حسب المحافظة</h2>
-        <p className="text-xs text-[#555555] mt-0.5">حدد سعر الشحن وتكلفته وسعر الرجوع والاستبدال لكل محافظة، ويمكنك تخصيص سعر لمناطق معينة.</p>
-      </header>
-
+    <Card icon={MapPin} title="أسعار الشحن حسب المحافظة" description="حدد سعر الشحن وتكلفته وسعر الرجوع والاستبدال لكل محافظة، ويمكنك تخصيص سعر لمناطق معينة.">
       {copySources.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-bold text-[#555555] ml-1">انسخ الأسعار من:</span>
@@ -198,6 +198,8 @@ export const ShippingPricingSection: React.FC<{
           errors={errors}
         />
       </div>
-    </section>
+
+      {section && <SectionActions saveLabel="حفظ الأسعار" section={section} />}
+    </Card>
   );
 };

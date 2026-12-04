@@ -4,7 +4,6 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../api/api_client.dart';
 import '../auth/session.dart';
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import '../widgets/koko_sheet.dart';
 import 'device.dart';
@@ -128,7 +127,7 @@ void _error(BuildContext context, String title, String message, {SheetTone tone 
     showKokoSheet<void>(context, KokoSheet(tone: tone, title: title, message: message, action: 'حسنًا'));
 
 /// One choice in a sheet: an icon box, a title and a short line, with a check when it is the
-/// current choice. [titleIsData] keeps user data (a phone number) without tatweel.
+/// current choice. [titleIsData] keeps user data (a phone number) as typed.
 class ChoiceTile extends StatelessWidget {
   const ChoiceTile({super.key, required this.icon, required this.title, this.detail = '', this.selected = false, this.titleIsData = false, required this.onTap});
   final IconData icon;
@@ -164,7 +163,7 @@ class ChoiceTile extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     titleIsData
                         ? Text(title, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400))
-                        : KText(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
+                        : Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
                     if (detail.isNotEmpty) Text(detail, style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
                   ]),
                 ),

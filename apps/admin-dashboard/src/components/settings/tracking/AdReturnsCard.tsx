@@ -1,8 +1,10 @@
+import { SectionActions } from '@/components/common/form';
+import { TrendingUp } from 'lucide-react';
 import { cn } from 'cn';
 import { MoneyInput } from '@/components/shipping/ShippingPolicies';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { formatMoney } from '@/lib/money';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import { PLATFORMS, type TrackingCardProps } from './tracking-config';
 import { apiDay, monthStart, useAdSources } from './use-ad-sources';
 
@@ -15,12 +17,13 @@ const money = (n: number) => formatMoney(Math.round(n));
  * orders (`/admin/ads/sources`): only orders that reached the customer, valued at what the store
  * kept after returns and refunds (a full return counts as nothing).
  */
-export function AdReturnsCard({ t, set }: TrackingCardProps) {
+export function AdReturnsCard({ t, set, section }: TrackingCardProps) {
   const rows = useAdSources(monthStart(), apiDay(new Date()));
   return (
-    <SettingsCard
+    <Card
+      icon={TrendingUp}
       title="كم تجلب إعلاناتك؟"
-      hint="يُحسب على طلبات هذا الشهر المسلّمة فعلًا بعد خصم المرتجعات، لا على الطلبات المطلوبة. سجّل ما أنفقته على كل منصة هذا الشهر لترى تكلفة الطلب المسلّم والعائد على الإعلان."
+      description="يُحسب على طلبات هذا الشهر المسلّمة فعلًا بعد خصم المرتجعات، لا على الطلبات المطلوبة. سجّل ما أنفقته على كل منصة هذا الشهر لترى تكلفة الطلب المسلّم والعائد على الإعلان."
     >
       <div className="rounded-container border border-[#C8C8C8] overflow-hidden">
         <div className={`${GRID} bg-[#EAF7F0] text-[11px] font-bold text-[#555555] text-center border-b border-[#A8A8A8]`}>
@@ -61,6 +64,8 @@ export function AdReturnsCard({ t, set }: TrackingCardProps) {
           );
         })}
       </div>
-    </SettingsCard>
+
+      {section && <SectionActions saveLabel="حفظ المصروفات" section={section} />}
+    </Card>
   );
 }

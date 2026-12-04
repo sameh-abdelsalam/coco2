@@ -96,7 +96,7 @@ export function RequestPrepayForm({ order, errors, runRef }: ActionFormProps) {
         label="هل وصل التحويل؟"
         options={[
           { id: 'no', label: 'لم يصل بعد، يُرسل للعميل رابط الدفع' },
-          { id: 'yes', label: 'وصل، وسأكتب رقم العملية' },
+          { id: 'yes', label: 'وصل، ويُكتب رقم العملية الآن' },
         ]}
         value={arrived ? 'yes' : 'no'}
         onChange={(v) => setArrived(v === 'yes')}

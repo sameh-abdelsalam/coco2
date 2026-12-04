@@ -2,7 +2,6 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import 'appear.dart';
 
@@ -100,7 +99,7 @@ class _FloatingNavState extends State<FloatingNav> with SingleTickerProviderStat
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(widget.items[i].icon, size: 19, color: color),
           const SizedBox(height: 2),
-          KText(widget.items[i].label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: color)),
+          Text(widget.items[i].label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: color)),
         ]),
       ),
     );

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, ChevronDown, Copy, Pencil, Trash2 } from 'lucide-react';
 import { cn } from 'cn';
-import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
+import { AccordionFields, ConfirmDialog, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
 import { Switch } from '@/components/ui/switch';
 import { discountValueLabel, setDiscountsActive, type Discount } from '@/lib/discounts-store';
@@ -26,6 +26,7 @@ type Props = {
 /** One discount code row, its on/off switch and, when open, its usage details. */
 export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, onToggle, copied, onCopy, onEdit, onDelete }) => {
   const st = stateOf(d);
+  const [asking, setAsking] = React.useState(false);
   return (
     <React.Fragment>
       <tr
@@ -72,18 +73,26 @@ export const DiscountRow: React.FC<Props> = ({ d, selected, onSelect, expanded, 
         <td className={cn('py-3 px-1.5 align-middle font-bold whitespace-nowrap', st.color)}>{st.label}</td>
         <td className="py-3 px-1.5 align-middle">
           <div className="inline-flex">
-            <Switch
-              checked={d.active}
-              onChange={(on) => {
-                void setDiscountsActive([d.id], on).then((error) => {
-                  if (error) return reportFailure(error);
-                  notify.success(on ? `تم تفعيل الكود ${d.code}` : `تم إيقاف الكود ${d.code}`);
-                });
-              }}
-              label={d.active ? `إيقاف ${d.code}` : `تشغيل ${d.code}`}
-              className="[&>span:first-child]:sr-only"
-            />
+            <Switch checked={d.active} onChange={() => setAsking(true)} label={d.active ? `إيقاف ${d.code}` : `تشغيل ${d.code}`} className="[&>span:first-child]:sr-only" />
           </div>
+          {/* Nothing saves on a switch (owner, 2026-12-04): the change is written only after confirming. */}
+          <ConfirmDialog
+            open={asking}
+            destructive={d.active}
+            title={d.active ? `إيقاف الكود ${d.code}` : `تشغيل الكود ${d.code}`}
+            description={d.active ? 'لن يقبل المتجر هذا الكود في الطلبات الجديدة.' : 'يقبل المتجر هذا الكود في الطلبات الجديدة حسب شروطه.'}
+            confirmLabel={d.active ? 'إيقاف الكود' : 'تشغيل الكود'}
+            doneMessage={false}
+            onCancel={() => setAsking(false)}
+            onConfirm={() => {
+              const on = !d.active;
+              setAsking(false);
+              void setDiscountsActive([d.id], on).then((error) => {
+                if (error) return reportFailure(error);
+                notify.success(on ? `تم تفعيل الكود ${d.code}` : `تم إيقاف الكود ${d.code}`);
+              });
+            }}
+          />
         </td>
         <td className="py-3 px-2 text-center align-middle whitespace-nowrap">
           <div className="inline-flex items-center justify-center gap-1">

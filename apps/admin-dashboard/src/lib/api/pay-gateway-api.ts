@@ -53,7 +53,7 @@ export function deviceProblems(d: PayDevice): string[] {
   for (const [key, label] of Object.entries(PERMISSION_LABELS)) if (h.permissions?.[key] === false) out.push(`صلاحية ${label} مغلقة على الهاتف.`);
   if ((h.unread ?? 0) > 0) out.push(`${h.unread} رسالة تحتاج تحديد المبلغ ورقم العملية في التطبيق.`);
   if ((h.waiting ?? 0) > 0) out.push(`${h.waiting} تحويل لم يُرسل بعد لانقطاع الإنترنت عن الهاتف.`);
-  if ((h.failed ?? 0) > 0) out.push(`${h.failed} تحويل رفضه الخادم لنقص بياناته.`);
+  if ((h.failed ?? 0) > 0) out.push(`${h.failed} تحويل لم يُقبل لنقص بياناته.`);
   return out;
 }
 

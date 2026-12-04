@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../auth/session.dart';
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import '../widgets/koko_sheet.dart';
 import '../setup/permissions_screen.dart';
@@ -30,7 +29,7 @@ class HomeScreen extends StatelessWidget {
       KokoCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const KText('خطوات التفعيل', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
+          const Text('خطوات التفعيل', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
           const SizedBox(height: 4),
           const ListRow(icon: LucideIcons.circleCheck, title: 'تسجيل الدخول', subtitle: 'الهاتف مرتبط بحساب المتجر', tag: 'تم'),
           ListRow(icon: LucideIcons.smartphone, title: 'اختيار شريحة المحفظة', subtitle: setup.simDone ? null : 'الرقم المضاف في إعدادات الدفع', value: setup.simDone ? setup.sims.map(simLabel).join('  |  ') : null, tag: setup.simDone ? 'تم' : null, onTap: () => manageWalletSims(context, session, setup)),
@@ -77,9 +76,9 @@ class _StatusCard extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              KText(ready ? 'التأكيد التلقائي جاهز' : 'التأكيد التلقائي غير مفعّل', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
+              Text(ready ? 'التأكيد التلقائي جاهز' : 'التأكيد التلقائي غير مفعّل', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
               const SizedBox(height: 2),
-              KText(ready ? 'تُقرأ رسائل الاستلام وتُطابق مع الطلبات.' : 'أكمل الخطوات ليبدأ الهاتف في قراءة رسائل المحفظة.',
+              Text(ready ? 'تُقرأ رسائل الاستلام وتُطابق مع الطلبات.' : 'أكمل الخطوات ليبدأ الهاتف في قراءة رسائل المحفظة.',
                   style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.5)),
             ]),
           ),
@@ -100,7 +99,7 @@ class _StatusCard extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () => openPermissionsScreen(context, perms),
             icon: const Icon(LucideIcons.shieldAlert, size: 18, color: amber),
-            label: KText('عرض الصلاحيات الناقصة (${perms.missing})'),
+            label: Text('عرض الصلاحيات الناقصة (${perms.missing})'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
               foregroundColor: KokoColors.text,

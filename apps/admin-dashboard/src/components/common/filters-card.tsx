@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Card } from '@/components/ui/card';
 import { ChevronDown, Filter, RotateCcw, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { Collapse } from '@/components/ui/collapse';
@@ -48,18 +49,14 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
   const current = filters.find((f) => f.id === open);
 
   return (
-    <div ref={ref} className="bg-white rounded-surface p-3 sm:p-3.5 border border-[#C8C8C8] shadow-xs space-y-2.5">
-      <div className="flex items-center justify-between pb-2 border-b border-[#C8C8C8]">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center">
-            <Filter className="w-3.5 h-3.5" />
-          </div>
-          <div>
-            <h3 className="text-xs sm:text-sm font-bold text-[#333333] leading-tight">{title}</h3>
-            <p className="text-[10px] sm:text-[11px] text-[#555555]">{hint}</p>
-          </div>
-        </div>
-        {hasActive && (
+    <Card
+      containerRef={ref}
+      icon={Filter}
+      title={title}
+      description={hint}
+      bodyClassName="p-3 sm:p-3.5 space-y-2.5"
+      aside={
+        hasActive && (
           <button
             type="button"
             onClick={onReset}
@@ -68,8 +65,9 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
             <RotateCcw className="w-3 h-3" />
             <span>إعادة ضبط</span>
           </button>
-        )}
-      </div>
+        )
+      }
+    >
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
         {filters.map((f) => {
           const Icon = f.icon;
@@ -123,6 +121,6 @@ export const FiltersCard: React.FC<{ title: string; hint: string; filters: Filte
           </div>
         )}
       </Collapse>
-    </div>
+    </Card>
   );
 };

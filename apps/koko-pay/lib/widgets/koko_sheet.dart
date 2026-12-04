@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import 'appear.dart';
 import 'dots_spinner.dart';
@@ -40,10 +39,10 @@ class KokoSheet extends StatelessWidget {
         const SizedBox(height: 28),
         Center(child: _Badge(tone: tone, icon: icon)),
         const SizedBox(height: 22),
-        KText(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400, color: KokoColors.text)),
+        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400, color: KokoColors.text)),
         if (message != null) ...[
           const SizedBox(height: 8),
-          KText(message!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: KokoColors.text2, height: 1.7)),
+          Text(message!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: KokoColors.text2, height: 1.7)),
         ],
         if (body != null) ...[const SizedBox(height: 18), body!],
         if (action != null) ...[
@@ -51,7 +50,7 @@ class KokoSheet extends StatelessWidget {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: danger ? KokoColors.danger : KokoColors.brand, minimumSize: const Size.fromHeight(54)),
             onPressed: onAction ?? () => Navigator.of(context).pop(true),
-            child: KText(action!),
+            child: Text(action!),
           ),
         ],
         if (secondary != null) ...[
@@ -65,7 +64,7 @@ class KokoSheet extends StatelessWidget {
               textStyle: const TextStyle(fontFamily: kokoFont, fontFamilyFallback: kokoFontFallback, fontSize: 16, fontWeight: FontWeight.w400),
             ),
             onPressed: onSecondary ?? () => Navigator.of(context).pop(false),
-            child: KText(secondary!),
+            child: Text(secondary!),
           ),
         ],
         if (tone == SheetTone.progress) const SizedBox(height: 18),

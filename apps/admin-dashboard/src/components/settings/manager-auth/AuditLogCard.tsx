@@ -1,8 +1,8 @@
-import { TABLE_CARD, TABLE_PAGE_SIZE } from '@/components/data-table';
+import { TABLE_PAGE_SIZE } from '@/components/data-table';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
-import { RefreshCw } from 'lucide-react';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { RefreshCw, ScrollText } from 'lucide-react';
+import { Card, CardTable } from '@/components/ui/card';
 import { TablePagination } from '@/components/common/ModulePage';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { errorMessage } from '@/lib/api/client';
@@ -51,10 +51,10 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <SettingsCard
-      n={2}
+    <Card
+      icon={ScrollText}
       title="سجل الموافقات"
-      hint="سطر لكل طلب موافقة: الموظف والإجراء والنتيجة والمدير الذي وافق. لا يُحفظ الكود نفسه."
+      description="سطر لكل طلب موافقة: الموظف والإجراء والنتيجة والمدير الذي وافق. لا يُحفظ الكود نفسه."
       aside={
         <button
           type="button"
@@ -67,7 +67,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
         </button>
       }
     >
-      <div className={TABLE_CARD}>
+      <CardTable>
         <table className="table-auto w-full text-xs text-center">
           <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
             <tr>
@@ -107,7 +107,7 @@ export function AuditLogCard({ refreshKey }: { refreshKey: number }) {
           </tbody>
         </table>
         <TablePagination page={page} totalPages={totalPages} onPage={setPage} shown={rows.length} total={total} noun="طلب موافقة" />
-      </div>
-    </SettingsCard>
+      </CardTable>
+    </Card>
   );
 }

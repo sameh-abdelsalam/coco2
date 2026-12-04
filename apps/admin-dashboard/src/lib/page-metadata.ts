@@ -28,7 +28,7 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   settings: {
     title: 'الإعدادات',
-    description: 'إعدادات المتجر وستايله وتتبع الإعلانات وتأكيد الطلبات والبيانات الشخصية.',
+    description: 'إعدادات المتجر وتصميمه وتتبع الإعلانات وتأكيد الطلبات والبيانات الشخصية.',
   },
   collections: {
     title: 'إدارة التحصيلات',

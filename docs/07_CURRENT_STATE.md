@@ -69,7 +69,7 @@ the step and shows the server's answer (`lib/order-flow/steps.ts`).
 
 ### 3.0 Look (owner, 2026-11-27 and 2026-11-28; rules in `CLAUDE.md` sections 2 to 5)
 
-- One font, Thmanyah Sans from the `@dawod/thmanyah-font-web` package (Light 300, Regular 400, Medium 500, Bold 700, Black 900), for Arabic, English and digits; a fixed tatweel, one per word near its end, in every static text (`tatweel.ts`, koko Pay `tatweel.dart`); digits are always English
+- One font, Thmanyah Sans from the owner's official files (Regular 400 and Medium 500 only, `ss01` on titles), for Arabic, English and digits; no tatweel anywhere (owner, 2026-12-04); digits are always English
   (`ar-EG-u-nu-latn` or `en-US` for every date and number). Other fonts (Thmanyah, Bricolage) are deleted.
 - Colors after several trials: white page and white sidebar, brand green `#0F9D58`, light green
   highlights, borders `#C8C8C8`, text `#333333`; success statuses their own green; needs-attention amber.
@@ -340,8 +340,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   saving an overlap is refused with the message under the governorate row, the price table shows
   governorates served elsewhere, and an amber note lists overlaps from before the rule (the older SH
   number serves them). The default-method switch is gone: the store, new orders, imports and return
-  suggestions use the method that serves the governorate. The company account no longer asks to save
-  first: the billing choice saves itself (`useBillingAutosave`, `PUT /admin/integrations/{id}/billing`).
+  suggestions use the method that serves the governorate. The billing choice saves with its own
+  container's save button (`PUT /admin/integrations/{id}/settings`); the old autosave and its route are deleted (2026-12-04).
   The orders carrier list shows only enabled companies and the couriers the merchant added.
 - Shipping work on the orders (2026-11-28): assigning a company or courier before shipping is saved
   on the API with a history line (`assign_carrier`); "طباعة البوالص" prints real A6 waybills (store,
@@ -511,7 +511,7 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is
   koko's own fixed template in Liquid, made from this home, rendered by the themes core.
 - `apps/landing-site`: koko's intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only koko's content: features koko has today, three plans priced in ج.م (290, 590, 990 a month) with a 14-day refund guarantee and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp 01035036657, info@cocoorders.com, facebook.com/CocoOrders; all in `LINKS` of `src/content.ts`). The name is written «CoCo Orders» (owner, 2026-12-02) and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Thmanyah Sans only, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`, applied on the live server 2026-11-30). Run locally with the `landing-site` launch entry (port 3001).
-- Fonts (owner, 2026-12-03): Thmanyah Sans everywhere on the web (dashboard, store, intro page, print frame, payment page, code email), loaded only from the `@dawod/thmanyah-font-web` package (its `sans.css`, files served by jsDelivr); no font file is kept in git. Five weights 300 to 900 by importance. koko Pay uses the same font from its OTF files (`assets/fonts`).
+- Fonts (owner, 2026-12-04): Thmanyah Sans everywhere (dashboard, store, intro page, print frame, payment page, koko Pay) from the owner's official files, 400 and 500 only, `ss01` on titles; the `@dawod/thmanyah-font-web` package and every other font removed. The code email names the font only.
 
 ## 6. koko Pay (`apps/koko-pay`)
 

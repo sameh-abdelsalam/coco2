@@ -94,9 +94,9 @@ export const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
         // Hidden, its buttons must not take keyboard focus either (aria-hidden alone leaves them in the tab order).
         inert={!visible}
         className={cn(
-          // One style in every state: solid green bar, no glow, white buttons with dark text side by side at the start (right), one close button at the end (left).
+          // Full page width (owner, 2026-12-04): solid green bar, white buttons with dark text at the start (right), one close button at the end (left).
           floatingBarCls,
-          'self-center w-full max-w-4xl overflow-x-auto flex items-center justify-start gap-2 h-12 px-4 transition-[opacity,transform] duration-200 ease-out',
+          'w-full overflow-x-auto flex items-center justify-start gap-2 h-12 px-4 transition-[opacity,transform] duration-200 ease-out',
           '[&_button]:!rounded-bar [&_.bar-chip]:!rounded-bar [&_button]:!bg-white [&_button]:!text-[#333333] [&_button_svg]:!text-[#333333] [&_button:hover]:!bg-[#EAF7F0] [&_.bar-chip]:!bg-white [&_.bar-chip]:!text-[#333333] [&_.bar-chip_*]:!text-[#333333] [&_.bar-sep]:!bg-white/40',
           visible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none',
         )}

@@ -1,6 +1,6 @@
 import { useRef, type Dispatch, type SetStateAction } from 'react';
-import { ImagePlus, X } from 'lucide-react';
-import { Step } from '@/components/common/form';
+import { Card } from '@/components/ui/card';
+import { ImagePlus, Images, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useImageUpload } from '@/hooks/use-image-upload';
 import { IMAGE_ACCEPT, MAX_IMAGE_MB } from '@/lib/images';
@@ -16,7 +16,7 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
   };
 
   return (
-    <Step n={2} title="صور المنتج" hint={`صيغ JPG أو PNG أو WebP، بحد أقصى ${MAX_IMAGE_MB} ميجابايت للصورة. تُرفع الصورة فور اختيارها.`}>
+    <Card icon={Images} title="صور المنتج" description={`صيغ JPG أو PNG أو WebP، بحد أقصى ${MAX_IMAGE_MB} ميجابايت للصورة. تُرفع الصورة فور اختيارها.`}>
       <div className="flex flex-wrap gap-2">
         {images.map((src, i) => (
           <div key={src} className="relative w-24 h-24">
@@ -68,6 +68,6 @@ export function ProductImagesStep({ images, setImages }: { images: string[]; set
         />
       </div>
       <p className="text-[11px] text-[#737373]">الصورة الأولى هي التي تظهر في المتجر وفي قائمة المنتجات.</p>
-    </Step>
+    </Card>
   );
 }

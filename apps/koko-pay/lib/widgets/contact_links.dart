@@ -3,7 +3,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 
 /// The platform's contact links (owner, 2026-11-26): WhatsApp with its official icon and brand
@@ -31,7 +30,7 @@ class ContactLinks extends StatelessWidget {
       if (c.website.isNotEmpty) (LucideIcons.globe, KokoColors.text, 'الموقع', c.website),
     ];
     return Column(children: [
-      const KText('تواصل مع CoCo Orders', style: TextStyle(fontSize: 13, color: KokoColors.muted)),
+      const Text('تواصل مع CoCo Orders', style: TextStyle(fontSize: 13, color: KokoColors.muted)),
       const SizedBox(height: 12),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (final (icon, color, label, url) in links)

@@ -34,7 +34,7 @@ var (
 // codeEmailHTML: a white card that dark mode never changes, the wordmark, the code in a dashed
 // box, how long it lasts, and a note to ignore the email when it was not asked for. The layout
 // follows the owner's chosen design (taken from Yalla Orders with the owner's approval,
-// 2026-11-26), in koko's green. The font is the platform's (Thmanyah Sans, owner 2026-12-03, from its package stylesheet)
+// 2026-11-26), in koko's green. The font is the platform's (Thmanyah Sans, owner 2026-12-04; no outside stylesheet, used where installed)
 // and the words are the dashboard's: simple formal Arabic, never first person. Mail apps that
 // ignore web fonts (Gmail, Outlook) fall back to the system serif.
 var codeEmailHTML = template.Must(template.New("code").Parse(`<!doctype html>
@@ -45,7 +45,6 @@ var codeEmailHTML = template.Must(template.New("code").Parse(`<!doctype html>
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light only">
 <title>{{.Subject}}</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web@1.2.0/sans.css">
 <style>
 :root { color-scheme: light only; supported-color-schemes: light only; }
 @media (prefers-color-scheme: dark) {

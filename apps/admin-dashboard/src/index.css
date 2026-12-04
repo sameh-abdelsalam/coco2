@@ -3,10 +3,9 @@
 /* Status text colors built at runtime from the solid status colors (bg-X -> text-X) */
 @source inline("text-[#555555] text-amber-500 text-sky-600 text-[#0F9D58] text-emerald-600 text-rose-600 text-violet-600 text-indigo-600 text-blue-600 text-orange-500 text-slate-500 text-pink-600 text-red-700");
 
-/* The one font of koko (owner, 2026-12-03): Thmanyah Sans for everything, Arabic, English and digits,
-   loaded by its package (@dawod/thmanyah-font-web/sans.css in main.tsx). Weights by importance:
-   Light 300 muted text, Regular 400 text, Medium 500 buttons, labels, table heads and sub-headings,
-   Bold 700 section titles (h2) and bold classes, Black 900 the page title (h1). */
+/* The one font of the dashboard (owner, 2026-12-04): Thmanyah Sans (خط ثمانية الرقمي) for everything,
+   Arabic, English and digits, declared in src/fonts.css (imported by main.tsx). Two weights only:
+   Regular 400 for text, Medium 500 for everything heavier (labels, buttons, titles). */
 :root {
   --app-font: 'Thmanyah Sans', sans-serif;
 }
@@ -208,6 +207,8 @@ h6 {
   font-family: var(--app-font) !important;
   color: #333333;
   letter-spacing: -0.01em;
+  /* الحروف المرسلة (owner, 2026-12-04): the font's stylistic set 1, on titles only. */
+  font-feature-settings: 'ss01';
 }
 
 @theme inline {
@@ -220,7 +221,7 @@ h6 {
   --radius-control: 7px; /* buttons, filter chips, compact controls */
   --radius-icon: 7px; /* small icon containers, icon buttons */
   --radius-badge: 7px; /* badges, counters */
-  --radius-bar: 15px; /* the floating bars at the bottom of the screen and their buttons (owner, 2026-11-29) */
+  --radius-bar: 24px; /* the floating bars at the bottom of the screen and their buttons (owner, 2026-12-04: rounder) */
   /* Default scale aliased onto the tokens so stray utilities stay on-system */
   --radius-xs: 7px;
   --radius-sm: var(--radius-badge);
@@ -574,9 +575,4 @@ tr[data-leaving] {
 }
 .motion-backdrop[data-state='closed'] {
   pointer-events: none;
-}
-
-/* Form save and cancel sit at the bottom-left of the screen; above the table bar when one shows. */
-body:has(#bottom-bars > *) .form-actions-corner {
-  bottom: 5rem;
 }

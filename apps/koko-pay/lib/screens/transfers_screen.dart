@@ -7,7 +7,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../reader/receipts.dart';
 import '../setup/setup_store.dart';
 import '../templates/mark_screen.dart';
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import '../widgets/list_row.dart';
 
@@ -101,7 +100,7 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
         child: Row(children: [
-          KText(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: amber ? const Color(0xFFB45309) : KokoColors.text)),
+          Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: amber ? const Color(0xFFB45309) : KokoColors.text)),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -140,7 +139,7 @@ class _UnreadCard extends StatelessWidget {
             onPressed: onMark,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
             icon: const Icon(LucideIcons.pointer, size: 18),
-            label: const KText('تحديد المبلغ ورقم العملية'),
+            label: const Text('تحديد المبلغ ورقم العملية'),
           ),
         ]),
       );
@@ -180,7 +179,7 @@ class _ReceiptCard extends StatelessWidget {
                 Text(r.number, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: KokoColors.muted)),
               ],
             ]),
-            Text('${tatweel('رقم العملية')} ${r.reference}', style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
+            Text('رقم العملية ${r.reference}', style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
             Text('${r.sender}  ${_time(r.receivedAt)}', style: const TextStyle(fontSize: 12, color: KokoColors.muted)),
           ]),
         ),
@@ -189,7 +188,7 @@ class _ReceiptCard extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 110),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(KokoRadius.badge)),
-          child: KText(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: color)),
+          child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: color)),
         ),
       ]),
     );

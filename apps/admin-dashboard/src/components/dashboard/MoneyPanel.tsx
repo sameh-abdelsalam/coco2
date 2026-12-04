@@ -1,4 +1,5 @@
-import { Download } from 'lucide-react';
+import { Banknote, Download, Layers, Truck } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { Stat } from '@/components/common/ModulePage';
 import { DetailsTable, exportToCsv } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
@@ -18,7 +19,6 @@ export const MONEY_KINDS: Record<MoneyLine['kind'], string> = {
   charge: 'مبلغ على العميل من حالة مرتجع',
 };
 
-const card = 'motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3';
 const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /**
@@ -33,17 +33,18 @@ export function MoneyPanel() {
   const m = error ? null : data;
   return (
     <div className="space-y-3">
-      <section className={card}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm text-[#333333]">المبالغ</h2>
-            <p className="text-xs text-[#555555]">كل مبلغ دخل أو خرج في الفترة من سجل حساب الطلبات، بتاريخ حركته.</p>
-          </div>
+      <Card
+        icon={Banknote}
+        title="المبالغ"
+        description="كل مبلغ دخل أو خرج في الفترة من سجل حساب الطلبات، بتاريخ حركته."
+        bodyClassName="p-4 sm:p-5 space-y-3"
+        aside={
           <div className="flex items-center gap-2">
             {loading && !m && <DotsSpinner />}
             {period.picker}
           </div>
-        </div>
+        }
+      >
         {error && !m && <p className="text-xs text-rose-700">{error}</p>}
         {m && (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
@@ -54,12 +55,11 @@ export function MoneyPanel() {
             <Stat label="ورّدته جهات الشحن" value={formatMoney(m.remitted)} />
           </div>
         )}
-      </section>
+      </Card>
 
       {m && (
         <>
-          <section className={card}>
-            <h3 className="text-sm text-[#333333]">حسب النوع والقناة</h3>
+          <Card icon={Layers} title="حسب النوع والقناة" description="إجمالي كل نوع حركة وكل قناة دفع في الفترة." bodyClassName="p-4 sm:p-5 space-y-3">
             {m.lines.length === 0 ? (
               <p className="text-xs text-[#737373] text-center py-6">لا توجد حركات مبالغ في هذه الفترة.</p>
             ) : (
@@ -68,10 +68,9 @@ export function MoneyPanel() {
                 rows={m.lines.map((l) => [MONEY_KINDS[l.kind] ?? l.kind, l.channel || '-', l.count, formatMoney(l.amount), l.fees ? formatMoney(l.fees) : '-'])}
               />
             )}
-          </section>
+          </Card>
 
-          <section className={card}>
-            <h3 className="text-sm text-[#333333]">الأرصدة مع جهات الشحن الآن</h3>
+          <Card icon={Truck} title="الأرصدة مع جهات الشحن الآن" description="ما مع كل جهة شحن للمتجر الآن، وما هو مستحق لها." bodyClassName="p-4 sm:p-5 space-y-3">
             {m.carriers.length === 0 ? (
               <p className="text-xs text-[#737373] text-center py-6">لا توجد مبالغ مع جهات الشحن الآن.</p>
             ) : (
@@ -80,11 +79,14 @@ export function MoneyPanel() {
                 rows={m.carriers.map((c) => [c.name, formatMoney(c.held), c.owed ? formatMoney(c.owed) : '-', c.balance ? formatMoney(c.balance) : '-'])}
               />
             )}
-          </section>
+          </Card>
 
-          <section className={card}>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm text-[#333333]">الحركات ({m.entries.length})</h3>
+          <Card
+            icon={Download}
+            title={`الحركات (${m.entries.length})`}
+            description="كل حركة مبلغ في الفترة على حدة. يظهر هنا أحدث 30 حركة، وملف التصدير يحتوي عليها كلها."
+            bodyClassName="p-4 sm:p-5 space-y-3"
+            aside={
               <button
                 type="button"
                 disabled={m.entries.length === 0}
@@ -109,7 +111,8 @@ export function MoneyPanel() {
                 <Download className="w-3.5 h-3.5" />
                 تصدير كل الحركات
               </button>
-            </div>
+            }
+          >
             {m.entries.length > 0 && (
               <DetailsTable
                 headers={['الوقت', 'الطلب', 'الحركة', 'القناة', 'المبلغ']}
@@ -124,8 +127,7 @@ export function MoneyPanel() {
                   ])}
               />
             )}
-            {m.entries.length > 30 && <p className="text-[11px] text-[#737373] text-center">يظهر هنا أحدث 30 حركة، والملف يحتوي على كل حركات الفترة.</p>}
-          </section>
+          </Card>
         </>
       )}
     </div>

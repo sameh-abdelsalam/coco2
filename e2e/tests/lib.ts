@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 
 const MAIL_API = process.env.MAIL_API || 'http://127.0.0.1:8025/api/v1';
 
-/** Matches Arabic screen text whatever tatweel the page added (tatweel.ts stretches every word). */
+/** Matches Arabic screen text (tolerates a stray tatweel). */
 export const ar = (text: string) =>
   new RegExp(
     [...text]

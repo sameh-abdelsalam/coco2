@@ -1,3 +1,6 @@
+import fontRegular from '../../assets/fonts/thmanyah-sans/thmanyahsans-Regular.woff2?url';
+import fontMedium from '../../assets/fonts/thmanyah-sans/thmanyahsans-Medium.woff2?url';
+
 /**
  * Prints a document through a hidden frame on the same page (never blocked like a popup) with the
  * browser's own print, which reaches every installed printer, thermal or office, and "Save as PDF".
@@ -6,10 +9,11 @@
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 export { esc };
 
-/** Base styles: the store font, Thmanyah Sans from its package's stylesheet (imported at the top),
- * Regular, Medium for emphasis, black only (thermal printers), exact colors. */
+/** Base styles: the dashboard font, Thmanyah Sans from the owner's own files (the same ones the
+ * app uses, bundled by Vite), Regular, Medium for emphasis, black only (thermal printers), exact colors. */
 const base = (page: string) => `
-  @import url('https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web@1.2.0/sans.css');
+  @font-face { font-family: 'Thmanyah Sans'; src: url('${fontRegular}') format('woff2'); font-weight: 400; font-display: block; }
+  @font-face { font-family: 'Thmanyah Sans'; src: url('${fontMedium}') format('woff2'); font-weight: 500; font-display: block; }
   @page { size: ${page}; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }

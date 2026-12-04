@@ -1,4 +1,5 @@
 import { KokoPayDevicesCard } from '@/components/payments/KokoPayDevicesCard';
+import { Card } from '@/components/ui/card';
 import { CarrierConnectionsCard } from '@/components/shipping/CarrierConnectionsCard';
 import React, { useState } from 'react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -57,27 +58,27 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
   };
 
   return (
-    <article className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 flex flex-col gap-3">
-      <div className="flex items-start gap-3">
-        <AppTile app={app} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#333333]">{app.name}</h3>
-            {app.number && (
-              <span dir="ltr" className="font-mono text-[10px] text-[#737373]">
-                {app.number}
-              </span>
-            )}
-            {app.installed && !installing && (
-              <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', app.enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
-                {app.enabled ? copy.activeLabel : copy.stoppedLabel}
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.summary}</p>
+    <Card
+      iconNode={<AppTile app={app} />}
+      title={app.name}
+      description={app.summary}
+      className="flex flex-col"
+      bodyClassName="p-4 flex flex-col grow"
+      aside={
+        <div className="flex items-center gap-2">
+          {app.number && (
+            <span dir="ltr" className="font-mono text-[10px] text-[#737373]">
+              {app.number}
+            </span>
+          )}
+          {app.installed && !installing && (
+            <span className={cn('shrink-0 px-2 py-0.5 rounded-badge text-[11px] font-bold', app.enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+              {app.enabled ? copy.activeLabel : copy.stoppedLabel}
+            </span>
+          )}
         </div>
-      </div>
-
+      }
+    >
       <div className="mt-auto">
         {installing ? (
           <div className="h-9 flex items-center justify-center gap-2 text-[11px] text-[#0B5E3B]" role="status" aria-live="polite">
@@ -115,7 +116,7 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
           </button>
         )}
       </div>
-    </article>
+    </Card>
   );
 };
 

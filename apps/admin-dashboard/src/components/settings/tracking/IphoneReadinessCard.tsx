@@ -1,7 +1,8 @@
+import { SectionActions } from '@/components/common/form';
 import { Smartphone } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { StatusPill } from '@/components/common/StatusPill';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import type { TrackingCardProps } from './tracking-config';
 
 const switchBox = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
@@ -10,11 +11,12 @@ const switchBox = 'p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]';
  * Card 8: iPhone readiness reminders (domain verification and event priority in Meta).
  * Both steps happen in the merchant's Meta account; the switches only track them.
  */
-export function IphoneReadinessCard({ t, set, storeLink }: TrackingCardProps & { storeLink: string }) {
+export function IphoneReadinessCard({ t, set, storeLink, section }: TrackingCardProps & { storeLink: string }) {
   return (
-    <SettingsCard
+    <Card
+      icon={Smartphone}
       title="جاهزية الآيفون"
-      hint="بدون هاتين الخطوتين تُفلتر أحداث من يدخلون من الآيفون أو تنقص، فتتعلم الإعلانات على بيانات ناقصة."
+      description="بدون هاتين الخطوتين تُفلتر أحداث من يدخلون من الآيفون أو تنقص، فتتعلم الإعلانات على بيانات ناقصة."
       aside={<StatusPill ok={t.domainVerified && t.eventsPrioritized} okText="جاهز" badText="غير جاهز" />}
     >
       <div className="space-y-2">
@@ -37,6 +39,8 @@ export function IphoneReadinessCard({ t, set, storeLink }: TrackingCardProps & {
         <Smartphone className="w-3.5 h-3.5" />
         الخطوتان تتمّان في حسابك على ميتا، وهذه المفاتيح للتذكير ومتابعة الجاهزية فقط.
       </p>
-    </SettingsCard>
+
+      {section && <SectionActions saveLabel="حفظ جاهزية الآيفون" section={section} />}
+    </Card>
   );
 }

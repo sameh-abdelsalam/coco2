@@ -1,8 +1,9 @@
 import React from 'react';
-import { UserCheck } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { UserCheck, UserRound } from 'lucide-react';
 import { cn } from 'cn';
 import { GovernorateSelect } from '@/components/common/GovernorateSelect';
-import { Chips, Field, Step, inputCls, type FieldErrors } from '@/components/common/form';
+import { Chips, Field, inputCls, type FieldErrors } from '@/components/common/form';
 import type { FullOrder } from '@/types';
 import { formatMoney } from '@/lib/money';
 import { AD_SOURCES, type AdSourceId } from '@/lib/order-sources';
@@ -25,7 +26,7 @@ type Props = {
 
 /** Step 1: the customer's mobile (a known one fills the rest), name, WhatsApp, address, area, an amount owed from a return, and the source. */
 export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, owedOrders, addOwed, setAddOwed, errors }) => (
-  <Step n={1} className="z-30" title="بيانات العميل" hint="إذا كان الرقم لعميل سابق، تظهر بياناته تلقائيًا.">
+  <Card icon={UserRound} className="z-30" title="بيانات العميل" description="إذا كان الرقم لعميل سابق، تظهر بياناته تلقائيًا.">
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Field label="رقم الموبايل" error={errors.phone}>
         <input value={c.phone} onChange={(e) => c.changePhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="مثال: 01012345678" className={cn(inputCls, 'text-right')} />
@@ -78,5 +79,5 @@ export const OrderCustomerStep: React.FC<Props> = ({ c, existing, areas, owed, o
     ) : (
       <Chips label="من أين جاء العميل؟" options={AD_SOURCES.map((a) => ({ id: a.id, label: a.label }))} value={c.adSource} onChange={(v) => c.setAdSource(v as AdSourceId)} />
     )}
-  </Step>
+  </Card>
 );

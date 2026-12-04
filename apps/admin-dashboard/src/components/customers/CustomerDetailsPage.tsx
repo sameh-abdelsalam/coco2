@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Pencil, Phone, Trash2, UserRound } from 'lucide-react';
+import { AlertTriangle, Contact, Pencil, Phone, ShoppingBag, Star, Trash2, UserRound } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import { AccordionFields, ConfirmDialog, DetailsTable } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
-import { RecordNotFound, Step } from '@/components/common/form';
+import { RecordNotFound } from '@/components/common/form';
 import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn, detailsSecondaryBtn } from '@/components/common/details-header';
 import { TierBadge } from '@/components/common/tier-badge';
 import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
@@ -90,7 +91,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
       </DetailsHeader>
 
       <div className="space-y-3">
-        <Step title="بيانات التواصل والتوصيل" hint="الأرقام والعنوان المحفوظة للعميل.">
+        <Card icon={Contact} title="بيانات التواصل والتوصيل" description="الأرقام والعنوان المحفوظة للعميل.">
           <AccordionFields
             fields={[
               { label: 'الاسم', value: c.name },
@@ -102,9 +103,9 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
             ]}
           />
           {c.notes && <p className="text-xs text-[#555555] leading-relaxed">ملاحظات: {c.notes}</p>}
-        </Step>
+        </Card>
 
-        <Step title="تقييم العميل" hint="كيف استلم العميل طلباته، وما يلزم قبل شحن طلبه القادم.">
+        <Card icon={Star} title="تقييم العميل" description="كيف استلم العميل طلباته، وما يلزم قبل شحن طلبه القادم.">
           <AccordionFields
             fields={[
               { label: 'استلم', value: String(c.rating?.delivered ?? c.deliveredOrders ?? 0) },
@@ -118,9 +119,9 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
           <p className={tier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>
             {TIER_ADVICE[tier]} تُحسب النسبة من آخر 10 طلبات منتهية خلال 12 شهرًا، ويُحسب الطلب المرتجع كطلب مستلم.
           </p>
-        </Step>
+        </Card>
 
-        <Step title="طلبات العميل" hint="أحدث طلبات العميل، الأحدث أولًا. رقم الطلب يفتحه.">
+        <Card icon={ShoppingBag} title="طلبات العميل" description="أحدث طلبات العميل، الأحدث أولًا. رقم الطلب يفتحه.">
           {orders === null ? null : orders === 'failed' ? (
             <p className="text-xs text-rose-700 text-center py-4">تعذّر تحميل طلبات العميل. أعد فتح الصفحة للمحاولة مرة أخرى.</p>
           ) : orders.length === 0 ? (
@@ -136,7 +137,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
               ])}
             />
           )}
-        </Step>
+        </Card>
       </div>
 
       <ConfirmDialog

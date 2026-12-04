@@ -1,4 +1,5 @@
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
+import { Card } from '@/components/ui/card';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Trash2, TriangleAlert } from 'lucide-react';
@@ -88,20 +89,16 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
 
   return (
     <div className="space-y-3 pb-8">
-      <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-        <header className="flex items-start gap-3">
-          <AppTile app={app} size="lg" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-[#333333]">{app.name}</h2>
-              <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
-                {enabled ? 'مفعّلة' : 'موقوفة'}
-              </span>
-            </div>
-            <p className="text-xs text-[#555555] mt-1 leading-relaxed">{app.howItWorks}</p>
-          </div>
-        </header>
-
+      <Card
+        iconNode={<AppTile app={app} size="lg" />}
+        title={app.name}
+        description={app.howItWorks}
+        aside={
+          <span className={cn('px-2 py-0.5 rounded-badge text-[11px] font-bold', enabled ? 'bg-[#EAF7F0] text-[#0B5E3B]' : 'bg-[#EAF7F0] text-[#555555]')}>
+            {enabled ? 'مفعّلة' : 'موقوفة'}
+          </span>
+        }
+      >
         {isTransfer && <PrepaySummaryCard prepay={prepay} discount={toNum(prepaidDiscount)} extraFee={toNum(extraFee)} maxOrderValue={toNum(maxOrderValue)} />}
 
         {isTransfer && app.enabled && !app.settings.accounts?.some((a) => a.trim()) && (
@@ -180,9 +177,10 @@ export const PaymentAppSettingsPage: React.FC<{ appId: string }> = ({ appId }) =
           description="أوقفها إذا كنت لا تريد أن يختارها العميل في صفحة الدفع."
           className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
         />
-      </section>
 
-      <FormActions saveLabel="حفظ الإعدادات" saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/payments')} />
+        {/* The save sits inside the container it saves (owner, 2026-12-04), at its end, on the left. */}
+        <FormActions saveLabel="حفظ الإعدادات" saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/payments')} cancelLabel="رجوع" />
+      </Card>
     </div>
   );
 };

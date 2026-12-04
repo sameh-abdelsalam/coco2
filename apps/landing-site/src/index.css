@@ -17,7 +17,7 @@
   section[id] {
     scroll-margin-top: 6rem;
   }
-  /* One font (Thmanyah Sans, its package in main.tsx), English digits, and every corner 7px. */
+  /* One font (Thmanyah Sans, src/fonts.css, Regular 400 and Medium 500), English digits, and every corner 7px. */
   * {
     font-family: 'Thmanyah Sans', sans-serif !important;
     font-synthesis: none;
@@ -80,4 +80,14 @@
   @media (width >= 48rem) {
     padding-inline: 2rem;
   }
+}
+
+/* الحروف المرسلة (owner, 2026-12-04): the font's stylistic set 1, on titles only. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-feature-settings: 'ss01';
 }

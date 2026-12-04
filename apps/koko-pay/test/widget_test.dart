@@ -1,23 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koko_pay/text/tatweel.dart';
 import 'package:koko_pay/widgets/floating_nav.dart';
 import 'package:koko_pay/widgets/koko_sheet.dart';
 
 void main() {
-  test('one tatweel per word, near its end', () {
-    expect(tatweel('الإعدادات'), 'الإعـدادات');
-    expect(tatweel('تم'), 'تم');
-    expect(tatweel('تسجيل الدخول'), 'تسجيـل الدخـول');
-    expect(tatweel('كوكو'), 'كوكـو');
-  });
-
   testWidgets('the sheet shows its title, message and button', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(body: KokoSheet(tone: SheetTone.success, title: 'تم تسجيل الدخول', message: 'مرحبًا', action: 'متابعة')),
     ));
-    expect(find.text(tatweel('تم تسجيل الدخول')), findsOneWidget);
-    expect(find.text(tatweel('متابعة')), findsOneWidget);
+    expect(find.text('تم تسجيل الدخول'), findsOneWidget);
+    expect(find.text('متابعة'), findsOneWidget);
   });
 
   testWidgets('the floating bar reports the tapped tab', (tester) async {
@@ -31,7 +23,7 @@ void main() {
         ),
       ),
     ));
-    await tester.tap(find.text(tatweel('الإعدادات')));
+    await tester.tap(find.text('الإعدادات'));
     expect(tapped, 1);
   });
 }

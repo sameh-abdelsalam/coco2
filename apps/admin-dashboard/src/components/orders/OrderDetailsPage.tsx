@@ -1,12 +1,13 @@
 import { openPage } from '@/lib/notify';
+import { Card } from '@/components/ui/card';
 import { useCustomerOfPhone } from '@/components/customers/use-customer-of-phone';
 import { BlockCustomerButton } from '@/components/customers/BlockCustomerButton';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Pencil, Printer, Trash2 } from 'lucide-react';
+import { AlertTriangle, Calculator, Compass, CreditCard, FileText, History, Package, Pencil, Printer, Star, Trash2, Truck, UserRound } from 'lucide-react';
 import { formatMoney } from '@/lib/money';
 import { AccordionFields, ActionResultDialog, ConfirmDialog, textColorOf, type ActionResult } from '@/components/data-table';
-import { RecordNotFound, Step } from '@/components/common/form';
+import { RecordNotFound } from '@/components/common/form';
 import { TierBadge } from '@/components/common/tier-badge';
 import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
@@ -134,15 +135,15 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
 
       {/* Every section full width, one under the other (owner, 2026-11-30). */}
       <div className="space-y-3">
-        <Step title="المنتجات" hint="ما طلبه العميل، وملاحظات الطلب.">
+        <Card icon={Package} title="المنتجات" description="ما طلبه العميل، وملاحظات الطلب.">
           <OrderProductsPanel order={order} />
-        </Step>
+        </Card>
 
-        <Step title="حساب الطلب" hint="كيف حُسب إجمالي الطلب بندًا بندًا، وما يُدفع مقدمًا وما يُحصَّل عند الاستلام.">
+        <Card icon={Calculator} title="حساب الطلب" description="كيف حُسب إجمالي الطلب بندًا بندًا، وما يُدفع مقدمًا وما يُحصَّل عند الاستلام.">
           <OrderPricingPanel order={order} />
-        </Step>
+        </Card>
 
-        <Step title="بيانات الطلب" hint="من أين جاء الطلب، وكيف تأكد، وحالة القطع في المخزون.">
+        <Card icon={FileText} title="بيانات الطلب" description="من أين جاء الطلب، وكيف تأكد، وحالة القطع في المخزون.">
           <AccordionFields
             fields={[
               { label: 'تاريخ الطلب', value: order.date },
@@ -154,13 +155,13 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             ]}
           />
           {order.confirmation?.customerNote && <p className="text-xs text-[#555555]">طلب العميل: {order.confirmation.customerNote}</p>}
-        </Step>
+        </Card>
 
-        <Step title="الدفع" hint="كل مبلغ دخل أو خرج لهذا الطلب، وحالة الدفع محسوبة منه تلقائيًا.">
+        <Card icon={CreditCard} title="الدفع" description="كل مبلغ دخل أو خرج لهذا الطلب، وحالة الدفع محسوبة منه تلقائيًا.">
           <OrderMoneyPanel order={order} />
-        </Step>
+        </Card>
 
-        <Step title="الشحن والتوصيل" hint="الخطوات المتاحة لهذا الطلب الآن. كل خطوة تفتح نافذة تسألك ما يلزم.">
+        <Card icon={Truck} title="الشحن والتوصيل" description="الخطوات المتاحة لهذا الطلب الآن. كل خطوة تفتح نافذة تسألك ما يلزم.">
           <OrderShipmentsPanel orderId={order.id} />
           <AccordionFields
             fields={[
@@ -179,9 +180,9 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             />
           )}
           <OrderActionsBar inline order={order} group="delivery" title="الخطوة التالية" />
-        </Step>
+        </Card>
 
-        <Step title="العميل" hint="بيانات التواصل والتوصيل.">
+        <Card icon={UserRound} title="العميل" description="بيانات التواصل والتوصيل.">
           <AccordionFields
             fields={[
               { label: 'الاسم', value: order.customerName },
@@ -207,9 +208,9 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
               <BlockCustomerButton customer={customer} />
             </div>
           )}
-        </Step>
+        </Card>
 
-        <Step title="تقييم العميل" hint="كيف استلم العميل طلباته السابقة، وما يلزم قبل شحن هذا الطلب.">
+        <Card icon={Star} title="تقييم العميل" description="كيف استلم العميل طلباته السابقة، وما يلزم قبل شحن هذا الطلب.">
           <AccordionFields
             fields={[
               { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
@@ -220,22 +221,22 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             ]}
           />
           <p className={order.customerTier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>{TIER_ADVICE[order.customerTier ?? 'new']}</p>
-        </Step>
+        </Card>
 
         {order.attribution && (
-          <Step title="مصدر الطلب" hint="الحملة والإعلان الذي جاء منه العميل.">
+          <Card icon={Compass} title="مصدر الطلب" description="الحملة والإعلان الذي جاء منه العميل.">
             <AccordionFields
               fields={[
                 { label: 'المصدر', value: order.attribution.source ?? order.sourceLabel },
                 { label: 'الحملة', value: order.attribution.campaign ?? 'غير مسجل' },
               ]}
             />
-          </Step>
+          </Card>
         )}
 
-        <Step title="سجل الحركات" hint="كل ما حدث على الطلب، الأحدث أولًا.">
+        <Card icon={History} title="سجل الحركات" description="كل ما حدث على الطلب، الأحدث أولًا.">
           <OrderHistoryCard order={order} />
-        </Step>
+        </Card>
       </div>
 
       <ActionResultDialog result={labelResult} onClose={() => setLabelResult(null)} />

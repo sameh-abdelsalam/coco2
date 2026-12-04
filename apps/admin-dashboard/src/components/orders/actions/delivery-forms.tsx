@@ -63,7 +63,7 @@ export function ConfirmForm({ order, errors, runRef }: ActionFormProps) {
       <Chips
         label="كيف أكد العميل؟"
         options={[
-          { id: 'phone', label: 'اتصلت به وأكد' },
+          { id: 'phone', label: 'أكد في مكالمة هاتفية' },
           { id: 'manual', label: 'أكد برسالة أو بطريقة أخرى' },
         ]}
         value={how}
@@ -76,7 +76,7 @@ export function ConfirmForm({ order, errors, runRef }: ActionFormProps) {
           {short.map((s) => (
             <p key={s}>{s}</p>
           ))}
-          <Switch checked={allow} onChange={setAllow} label="أؤكد الطلب بدون حجز" description="سأوفر القطع قبل التجهيز." />
+          <Switch checked={allow} onChange={setAllow} label="تأكيد الطلب بدون حجز" description="تُوفَّر القطع قبل التجهيز." />
         </div>
       )}
       <FieldError message={errors.form} />

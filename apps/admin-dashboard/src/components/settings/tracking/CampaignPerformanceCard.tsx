@@ -1,13 +1,13 @@
 import { isoDay, todayISO } from '@/lib/order-dates';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ChartColumn, Plus, Wallet } from 'lucide-react';
+import { Card, CardTable } from '@/components/ui/card';
 import { Field, UnitInput, chipCls, inputCls } from '@/components/common/form';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { loadPerformance, saveSpend, type CampaignRow } from '@/lib/api/ads-api';
 import { errorMessage } from '@/lib/api/client';
 import { formatMoney } from '@/lib/money';
 import { notify } from '@/lib/notify';
-import { SettingsCard } from '../SettingsCard';
 import { PLATFORMS, type TrackingCardProps } from './tracking-config';
 import { lastSeen, remember } from '@/lib/last-seen';
 
@@ -26,12 +26,10 @@ const platformIcon = (id: string) => PLATFORMS.find((p) => p.key === id)?.icon;
  * revenue, spend, cost per delivered order and return on spend. For cash on delivery the delivered
  * order is the real result, so the cost is counted on it.
  */
-export function CampaignPerformanceCard(_: TrackingCardProps) {
+export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & { reloadKey?: number }) {
   const [days, setDays] = useState(30);
   // undefined while loading, null when the read failed (never shown as a period without orders).
   const [rows, setRows] = useState<CampaignRow[] | null | undefined>(() => lastSeen<CampaignRow[]>('campaigns|30'));
-  const [spend, setSpend] = useState({ platform: 'meta', campaign: '', amount: '' });
-  const [saving, setSaving] = useState(false);
   // Only the latest request may answer: a slower answer for an older range is dropped.
   const ticket = useRef(0);
 
@@ -51,31 +49,17 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
       },
     );
   }, [days]);
+  // `reloadKey` changes when the spend card saves, so the figures here follow it at once.
   useEffect(() => {
     reload();
     return () => {
       ticket.current++;
     };
-  }, [reload]);
-
-  const addSpend = async () => {
-    // "0" is a real amount: it removes the saved spend; only an empty field is ignored.
-    if (saving || spend.amount === '' || spend.amount === '.') return;
-    const amount = Number(spend.amount);
-    setSaving(true);
-    try {
-      if (await saveSpend(todayISO().slice(0, 7), spend.platform, spend.campaign.trim(), amount)) {
-        setSpend((s) => ({ ...s, campaign: '', amount: '' }));
-        reload();
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
+  }, [reload, reloadKey]);
 
   const head = ['المنصة والحملة', 'الطلبات', 'المؤكد', 'المُسلَّم', 'المرفوض', 'إيراد المُسلَّم', 'الإنفاق', 'تكلفة المُسلَّم', 'العائد'];
   return (
-    <SettingsCard title="أداء الحملات" hint="الطلب المُسلَّم هو النتيجة الحقيقية للدفع عند الاستلام، لذلك تُحسب التكلفة والعائد عليه وليس على كل طلب جديد.">
+    <Card icon={ChartColumn} title="أداء الحملات" description="الطلب المُسلَّم هو النتيجة الحقيقية للدفع عند الاستلام، لذلك تُحسب التكلفة والعائد عليه وليس على كل طلب جديد.">
       <div className="flex flex-wrap gap-1.5">
         {RANGES.map((r) => (
           <button key={r.days} type="button" onClick={() => setDays(r.days)} className={chipCls(days === r.days)}>
@@ -83,7 +67,7 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
           </button>
         ))}
       </div>
-      <div className="rounded-container border border-[#C8C8C8] overflow-hidden">
+      <CardTable>
         <table className="even-cols w-full table-auto text-center text-xs border-collapse">
           <thead>
             <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[11px] font-bold text-[#555555]">
@@ -139,38 +123,68 @@ export function CampaignPerformanceCard(_: TrackingCardProps) {
             ))}
           </tbody>
         </table>
-      </div>
-      {
-        <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2">
-          <h3 className="text-xs font-bold text-[#333333]">إنفاق هذا الشهر</h3>
-          <p className="text-[11px] text-[#737373]">اكتب ما أنفقته على المنصة أو على حملة بعينها (اسم الحملة كما في رابطها). الكتابة على نفس الحملة تستبدل المبلغ، و0 يحذفه.</p>
-          <div className="flex flex-wrap gap-1.5">
-            {PLATFORMS.map((p) => (
-              <button key={p.key} type="button" onClick={() => setSpend((s) => ({ ...s, platform: p.key }))} className={chipCls(spend.platform === p.key)}>
-                {p.icon}
-                {p.name.split(' ')[0]}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_12rem_auto] gap-2 items-end">
-            <Field label="الحملة (اختياري)">
-              <input value={spend.campaign} onChange={(e) => setSpend((s) => ({ ...s, campaign: e.target.value }))} placeholder="مثل: عروض العيد" className={inputCls} />
-            </Field>
-            <Field label="المبلغ">
-              <UnitInput value={spend.amount} onChange={(v) => setSpend((s) => ({ ...s, amount: v }))} unit="ج.م" />
-            </Field>
-            <button
-              type="button"
-              onClick={addSpend}
-              disabled={saving}
-              className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              حفظ الإنفاق
-            </button>
-          </div>
-        </div>
+      </CardTable>
+    </Card>
+  );
+}
+
+/**
+ * Its own card (owner, 2026-12-04: one job per card): writing in what was spent this month is a
+ * different job from reading the campaign figures above it. Saving calls `onSaved`, so the
+ * performance card reads its figures again and the new spend shows in them at once.
+ */
+export function CampaignSpendCard({ onSaved }: { onSaved: () => void }) {
+  const [spend, setSpend] = useState({ platform: 'meta', campaign: '', amount: '' });
+  const [saving, setSaving] = useState(false);
+
+  const addSpend = async () => {
+    // "0" is a real amount: it removes the saved spend; only an empty field is ignored.
+    if (saving || spend.amount === '' || spend.amount === '.') return;
+    const amount = Number(spend.amount);
+    setSaving(true);
+    try {
+      if (await saveSpend(todayISO().slice(0, 7), spend.platform, spend.campaign.trim(), amount)) {
+        setSpend((s) => ({ ...s, campaign: '', amount: '' }));
+        onSaved();
       }
-    </SettingsCard>
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card
+      icon={Wallet}
+      title="إنفاق هذا الشهر"
+      description="اكتب ما أنفقته على المنصة أو على حملة بعينها (اسم الحملة كما في رابطها)، ليُحسب العائد في جدول أداء الحملات. الكتابة على نفس الحملة تستبدل المبلغ، و0 يحذفه."
+    >
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-1.5">
+          {PLATFORMS.map((p) => (
+            <button key={p.key} type="button" onClick={() => setSpend((s) => ({ ...s, platform: p.key }))} className={chipCls(spend.platform === p.key)}>
+              {p.icon}
+              {p.name.split(' ')[0]}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_12rem_auto] gap-2 items-end">
+          <Field label="الحملة (اختياري)">
+            <input value={spend.campaign} onChange={(e) => setSpend((s) => ({ ...s, campaign: e.target.value }))} placeholder="مثل: عروض العيد" className={inputCls} />
+          </Field>
+          <Field label="المبلغ">
+            <UnitInput value={spend.amount} onChange={(v) => setSpend((s) => ({ ...s, amount: v }))} unit="ج.م" />
+          </Field>
+          <button
+            type="button"
+            onClick={addSpend}
+            disabled={saving}
+            className="motion-micro motion-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-sm font-bold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            حفظ الإنفاق
+          </button>
+        </div>
+      </div>
+    </Card>
   );
 }

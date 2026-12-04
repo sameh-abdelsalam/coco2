@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { PlugZap, RefreshCw } from 'lucide-react';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Globe, Key, Link2, PlugZap, RefreshCw } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { CopyField } from '@/components/common/CopyField';
 import { Field, FieldError, FormActions, addRowBtnCls, inputCls } from '@/components/common/form';
 import { ConfirmDialog } from '@/components/data-table';
@@ -41,9 +41,9 @@ export function StoreConnectionSettings() {
 
   if (!isOwner) {
     return (
-      <SettingsCard title="ربط المتجر">
+      <Card icon={Link2} title="ربط المتجر" description="ربط متجرك الخارجي أو تطبيقك بالمنصة لاستقبال الطلبات.">
         <p className="text-xs text-[#555555]">ربط المتجر متاح لمالك المتجر فقط.</p>
-      </SettingsCard>
+      </Card>
     );
   }
   if (!conn) {
@@ -68,7 +68,7 @@ export function StoreConnectionSettings() {
 
   return (
     <div className="space-y-3">
-      <SettingsCard title="المفتاح العام" hint="يضعه المتجر في صفحاته ليعرض المنتجات ويستقبل الطلبات. آمن في المتصفح، ويعمل فقط من عناوين المتجر المسموح بها بالأسفل.">
+      <Card icon={Key} title="المفتاح العام" description="يضعه المتجر في صفحاته ليعرض المنتجات ويستقبل الطلبات. آمن في المتصفح، ويعمل فقط من عناوين المتجر المسموح بها بالأسفل.">
         <CopyField value={conn.publicKey.display} label="المفتاح العام" />
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => void test()} disabled={testing} className={btnCls}>
@@ -80,7 +80,7 @@ export function StoreConnectionSettings() {
             تغيير المفتاح
           </button>
         </div>
-      </SettingsCard>
+      </Card>
 
       <SecretKeysCard keys={conn.secretKeys} onChange={reload} />
 
@@ -135,9 +135,10 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
   };
 
   return (
-    <SettingsCard
+    <Card
+      icon={Globe}
       title="عناوين المتجر المسموح بها"
-      hint="عنوان كل موقع يستخدم المفتاح العام، مثل mystore.com. يُقبل العنوان مع www وبدونها. للتجربة على جهازك أضف localhost مع رقم المنفذ، مثل localhost:3000."
+      description="عنوان كل موقع يستخدم المفتاح العام، مثل mystore.com. يُقبل العنوان مع www وبدونها. للتجربة على جهازك أضف localhost مع رقم المنفذ، مثل localhost:3000."
     >
       <div className="space-y-2">
         {rows.map((value, i) => (
@@ -162,6 +163,6 @@ function OriginsCard({ saved, onSaved }: { saved: string[]; onSaved: (origins: s
         أضف عنوانًا
       </button>
       <FormActions saveLabel="حفظ العناوين" onSave={() => void save()} disabled={!dirty} saving={saving} />
-    </SettingsCard>
+    </Card>
   );
 }

@@ -6,7 +6,6 @@ import '../reader/receipts.dart';
 import '../setup/device.dart';
 import '../setup/senders_screen.dart';
 import '../setup/setup_store.dart';
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import '../widgets/appear.dart';
 import '../widgets/dots_spinner.dart';
@@ -111,7 +110,7 @@ class _MarkScreenState extends State<MarkScreen> {
               onPressed: () => _chosen == null ? Navigator.of(context).pop() : setState(() => _chosen = null),
               icon: const Icon(LucideIcons.arrowRight, color: KokoColors.text),
             ),
-            const KText('تحديد المبلغ ورقم العملية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
+            const Text('تحديد المبلغ ورقم العملية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
           ]),
         ),
         Expanded(
@@ -124,7 +123,7 @@ class _MarkScreenState extends State<MarkScreen> {
           ? null
           : SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: FilledButton(onPressed: _template == null ? null : _save, child: const KText('حفظ القالب')),
+              child: FilledButton(onPressed: _template == null ? null : _save, child: const Text('حفظ القالب')),
             ),
     );
   }
@@ -170,7 +169,7 @@ class _MarkScreenState extends State<MarkScreen> {
         child: Row(children: [
           Icon(_refAt != null ? LucideIcons.circleCheck : LucideIcons.pointer, color: KokoColors.brandLightText, size: 22),
           const SizedBox(width: 10),
-          Expanded(child: KText(step, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: KokoColors.brandLightText))),
+          Expanded(child: Text(step, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: KokoColors.brandLightText))),
           if (_amountAt != null)
             TextButton(
               onPressed: () => setState(() {
@@ -178,7 +177,7 @@ class _MarkScreenState extends State<MarkScreen> {
                 _refAt = null;
                 _phoneAt = null;
               }),
-              child: const KText('إعادة'),
+              child: const Text('إعادة'),
             ),
         ]),
       ),
@@ -202,7 +201,7 @@ class _MarkScreenState extends State<MarkScreen> {
               _Read(label: 'رقم المحوِّل', value: t.read(m.body)?.phone ?? ''),
             ],
             const Divider(height: 20, color: KokoColors.border),
-            KText('قرأ القالب $read من ${others.length} رسائل من هذه الجهة.', style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
+            Text('قرأ القالب $read من ${others.length} رسائل من هذه الجهة.', style: const TextStyle(fontSize: 13, color: KokoColors.text2)),
           ]),
         ),
       ],
@@ -212,7 +211,7 @@ class _MarkScreenState extends State<MarkScreen> {
 
 enum _Kind { none, amount, ref, phone }
 
-/// One word of the receipt; words with a number can be tapped. User data, so no tatweel.
+/// One word of the receipt; words with a number can be tapped. User data.
 class _Word extends StatelessWidget {
   const _Word({required this.token, required this.kind, required this.onTap});
   final String token;
@@ -247,7 +246,7 @@ class _Read extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        KText(label, style: const TextStyle(fontSize: 14, color: KokoColors.text2)),
+        Text(label, style: const TextStyle(fontSize: 14, color: KokoColors.text2)),
         const Spacer(),
         Text(value, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
       ]);

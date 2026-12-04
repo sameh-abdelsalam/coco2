@@ -1,5 +1,7 @@
-import { Field, inputCls, integerDigits } from '@/components/common/form';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Star } from 'lucide-react';
+import { Field, SectionActions, inputCls, integerDigits } from '@/components/common/form';
+import type { Section } from '@/lib/section-save';
+import { Card } from '@/components/ui/card';
 import { TierBadge } from '@/components/common/tier-badge';
 import { TIER_ACTIONS, TIER_RULES } from '@/lib/customer-tier';
 import type { OrderFlowSettings as Flow } from '@/lib/settings-store';
@@ -21,9 +23,13 @@ function NumberSetting({ label, hint, unit, value, onChange }: { label: string; 
  * their past orders and what each tier needs before shipping. The server applies these numbers
  * (customer_rating); the trust rate and the call amount are in Settings > تأكيد الطلبات.
  */
-export function CustomerTiersCard({ n, f, setF }: { n: number; f: Flow; setF: (p: Partial<Flow>) => void }) {
+export function CustomerTiersCard({ f, setF, section }: { f: Flow; setF: (p: Partial<Flow>) => void; section?: Section }) {
   return (
-    <SettingsCard n={n} title="تقييم العملاء" hint="يُقيَّم كل عميل من طلباته المنتهية السابقة، ويحدد التقييم ما يلزم قبل شحن طلبه. الطلب المرتجع يُحسب طلبًا مستلمًا لأن العميل استلمه.">
+    <Card
+      icon={Star}
+      title="تقييم العملاء"
+      description="يُقيَّم كل عميل من طلباته المنتهية السابقة، ويحدد التقييم ما يلزم قبل شحن طلبه. الطلب المرتجع يُحسب طلبًا مستلمًا لأن العميل استلمه."
+    >
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         <NumberSetting
           label="عدد الرفض للحظر التلقائي"
@@ -70,6 +76,8 @@ export function CustomerTiersCard({ n, f, setF }: { n: number; f: Flow; setF: (p
           </div>
         ))}
       </div>
-    </SettingsCard>
+
+      {section && <SectionActions saveLabel="حفظ تقييم العملاء" section={section} />}
+    </Card>
   );
 }

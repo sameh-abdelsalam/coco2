@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { Card } from '@/components/ui/card';
 import { AlertTriangle, Wallet } from 'lucide-react';
 import { cn } from 'cn';
 import { useCollection } from '@/lib/collection';
@@ -17,16 +18,12 @@ export function CarrierAccountsCard() {
   const accounts = apps.filter((a) => a.kind === 'shipping' && a.installed && (usesBalance(a.settings.billing) || usesOwed(a.settings.billing)));
   if (accounts.length === 0) return null;
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-3">
-      <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#0F9D58] flex items-center justify-center shrink-0">
-          <Wallet className="w-4 h-4" />
-        </div>
-        <div>
-          <h2 className="text-sm sm:text-base text-[#333333]">حساباتك لدى شركات الشحن</h2>
-          <p className="text-xs text-[#555555] mt-0.5">الرصيد المتبقي أو المبلغ المستحق لكل شركة. اضغط على الشركة لإضافة رصيد أو تسجيل دفع.</p>
-        </div>
-      </header>
+    <Card
+      icon={Wallet}
+      title="حساباتك لدى شركات الشحن"
+      description="الرصيد المتبقي أو المبلغ المستحق لكل شركة. اضغط على الشركة لإضافة رصيد أو تسجيل دفع."
+      bodyClassName="p-4 sm:p-5 space-y-3"
+    >
       <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         {accounts.map((a) => {
           const b = a.settings.billing!;
@@ -62,6 +59,6 @@ export function CarrierAccountsCard() {
           );
         })}
       </div>
-    </section>
+    </Card>
   );
 }

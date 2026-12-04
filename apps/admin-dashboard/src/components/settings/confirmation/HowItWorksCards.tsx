@@ -1,10 +1,11 @@
+import { CircleHelp, TriangleAlert } from 'lucide-react';
 import React from 'react';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import { Bubble, Bullets } from './confirmation-parts';
 
 /** Step 3: the three steps the customer sees, as chat bubbles. */
 export const HowItWorksCard: React.FC = () => (
-  <SettingsCard n={3} title="كيف يعمل؟" hint="ثلاث خطوات، ومع كل خطوة الرسالة التي تظهر للعميل.">
+  <Card icon={CircleHelp} title="كيف يعمل؟" description="ثلاث خطوات، ومع كل خطوة الرسالة التي تظهر للعميل.">
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
       {[
         { title: 'يضغط العميل «أكّد طلبك» بعد الطلب', chat: [{ from: 'customer' as const, text: 'أريد تأكيد الطلب OR-1001' }] },
@@ -31,12 +32,12 @@ export const HowItWorksCard: React.FC = () => (
       ))}
     </div>
     <Bullets items={['إذا لم يرد العميل يبقى الطلب «بانتظار التأكيد»، ويمكنك مراسلته من صفحة الطلب.', 'كل رسالة تُسجَّل، ولا تُرسل أي رسالة لعميل لم يطلب من متجرك.']} />
-  </SettingsCard>
+  </Card>
 );
 
 /** What the system protects and what it cannot control. */
 export const LimitsCard: React.FC = () => (
-  <SettingsCard title="حدود الحل الحالي" hint="ما يحميه النظام، وما لا يمكن التحكم فيه." className="space-y-3">
+  <Card icon={TriangleAlert} title="حدود الحل الحالي" description="ما يحميه النظام، وما لا يمكن التحكم فيه." bodyClassName="p-4 sm:p-5 space-y-3">
     <Bullets
       items={[
         'يُربط رقمك بمسح كود مثل واتساب ويب. هذا ليس الحل الرسمي من واتساب، لذلك تُرسل الرسائل بهدوء وبحد يومي مناسب لعمر الرقم.',
@@ -44,5 +45,5 @@ export const LimitsCard: React.FC = () => (
         'إذا كان حجم طلباتك كبيرًا (مئات في اليوم)، فالأنسب الانتقال إلى واجهة واتساب الرسمية (Cloud API): يُسجّل الرقم لدى ميتا وتُرسل الرسائل بقوالب معتمدة. هذا الربط غير متاح بعد في المنصة.',
       ]}
     />
-  </SettingsCard>
+  </Card>
 );

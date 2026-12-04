@@ -1,8 +1,7 @@
 @import 'tailwindcss';
 
-/* Thmanyah Sans, the one font of koko (owner, 2026-12-03), loaded by its package in main.tsx.
-   Weights: Light 300 muted text, Regular 400 text, Medium 500 buttons and labels, Bold 700 section
-   titles and bold classes, Black 900 the page title (h1). */
+/* Thmanyah Sans, the one font of koko (owner, 2026-12-04), from the owner's files in src/fonts.css.
+   Two weights only: Regular 400 for text, Medium 500 for anything heavier (no faked bold). */
 
 @layer base {
   html {
@@ -221,4 +220,14 @@ img[src=''] {
   background: #1c1c1f
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8 12 3 3 8v8l9 5 9-5z'/%3E%3Cpath d='m3 8 9 5 9-5M12 13v8'/%3E%3C/svg%3E")
     center / 30% no-repeat;
+}
+
+/* الحروف المرسلة (owner, 2026-12-04): the font's stylistic set 1, on titles only. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-feature-settings: 'ss01';
 }

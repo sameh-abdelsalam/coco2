@@ -1,13 +1,14 @@
 import { isoDay } from '@/lib/order-dates';
+import { Card } from '@/components/ui/card';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, RefreshCw, X } from 'lucide-react';
+import { CalendarClock, CalendarDays, RefreshCw, Ticket, X } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
 import { FloatingRangeCalendar, formatDateRange } from '@/components/ui/floating-range-calendar';
 import { discountsStore, generateDiscountCode, saveDiscount, type DiscountType } from '@/lib/discounts-store';
-import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, Step, UnitInput, inputCls } from '@/components/common/form';
+import { Field, FormActions, scrollToFirstError, type FieldErrors, RecordNotFound, UnitInput, inputCls } from '@/components/common/form';
 import { notify } from '@/lib/notify';
 
 const toIso = (d?: Date) => (d ? isoDay(d) : undefined);
@@ -69,7 +70,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
 
   return (
     <div className="space-y-3 pb-8">
-      <Step n={1} title="الكود وقيمة الخصم" hint="يكتب العميل الكود في صفحة إتمام الطلب، ويُخصم من سعر المنتجات.">
+      <Card icon={Ticket} title="الكود وقيمة الخصم" description="يكتب العميل الكود في صفحة إتمام الطلب، ويُخصم من سعر المنتجات.">
         <Field error={errors.code} label="الكود" hint="حروف إنجليزية وأرقام بدون مسافات.">
           <div className="flex gap-2 max-w-md">
             <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s+/g, ''))} dir="ltr" className={cn(inputCls, 'text-right font-mono')} />
@@ -119,9 +120,9 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
             <UnitInput value={maxUses} onChange={setMaxUses} unit="مرة" integer />
           </Field>
         </div>
-      </Step>
+      </Card>
 
-      <Step n={2} title="التفعيل والمدة" hint="أوقف الكود في أي وقت، أو حدد فترة يعمل فيها فقط.">
+      <Card icon={CalendarClock} title="التفعيل والمدة" description="أوقف الكود في أي وقت، أو حدد فترة يعمل فيها فقط.">
         <Switch
           checked={active}
           onChange={setActive}
@@ -152,7 +153,7 @@ export const CreateDiscountPage: React.FC<{ editId?: string }> = ({ editId }) =>
             )}
           </div>
         </Field>
-      </Step>
+      </Card>
 
       <FormActions saveLabel={existing ? 'حفظ التعديلات' : 'حفظ الكود'} saving={saving} onSave={() => void handleSave()} onCancel={() => navigate('/discounts')} />
     </div>

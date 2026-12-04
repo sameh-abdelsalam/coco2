@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Images, Layers, Pencil, Store, Trash2, Truck } from 'lucide-react';
 import { cn } from 'cn';
 import { AccordionFields, ConfirmDialog, DetailsTable, VariantTag } from '@/components/data-table';
-import { RecordNotFound, Step } from '@/components/common/form';
+import { RecordNotFound } from '@/components/common/form';
 import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn } from '@/components/common/details-header';
 import { useCollection } from '@/lib/collection';
 import { deleteProducts, productsStore } from '@/lib/products-store';
@@ -82,16 +83,16 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
 
       <div className="space-y-3">
         {images.length > 0 && (
-          <Step title="الصور" hint="صور المنتج كما تظهر في المتجر، الأولى هي الرئيسية.">
+          <Card icon={Images} title="الصور" description="صور المنتج كما تظهر في المتجر، الأولى هي الرئيسية.">
             <div className="flex flex-wrap gap-2">
               {images.map((src) => (
                 <img key={src} src={src} alt={p.name} loading="lazy" className="w-24 h-24 object-cover rounded-container border border-[#C8C8C8]" />
               ))}
             </div>
-          </Step>
+          </Card>
         )}
 
-        <Step title={p.hasVariants === false ? 'السعر والمخزون' : 'المتغيرات'} hint="سعر البيع والسعر قبل الخصم وسعر الشراء والمخزون لكل متغير.">
+        <Card icon={Layers} title={p.hasVariants === false ? 'السعر والمخزون' : 'المتغيرات'} description="سعر البيع والسعر قبل الخصم وسعر الشراء والمخزون لكل متغير.">
           <DetailsTable
             headers={['المتغير', 'الكود (SKU)', 'سعر البيع', 'قبل الخصم', 'سعر الشراء', 'المخزون']}
             rows={p.variants.map((v) => [
@@ -105,10 +106,10 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
               <span className={cn(STOCK_TEXT_COLOR[stockStatusOf(v.stock)])}>{v.stock}</span>,
             ])}
           />
-        </Step>
+        </Card>
 
         {(p.description || page?.subtitle || page?.shortDescription || page?.seoTitle || page?.seoDescription) && (
-          <Step title="صفحة المنتج في المتجر" hint="الوصف وما يظهر في جوجل.">
+          <Card icon={Store} title="صفحة المنتج في المتجر" description="الوصف وما يظهر في جوجل.">
             <AccordionFields
               fields={[
                 ...(page?.subtitle ? [{ label: 'العنوان الفرعي', value: page.subtitle }] : []),
@@ -118,11 +119,11 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
                 { label: 'الوصف في جوجل', value: page?.seoDescription || page?.shortDescription || '-' },
               ]}
             />
-          </Step>
+          </Card>
         )}
 
         {dims && (dims.weight || dims.length || dims.width || dims.height) && (
-          <Step title="الشحن" hint="الوزن والمقاس لحساب تكلفة الشحن.">
+          <Card icon={Truck} title="الشحن" description="الوزن والمقاس لحساب تكلفة الشحن.">
             <AccordionFields
               fields={[
                 { label: 'الوزن', value: dims.weight ? `${dims.weight} جرام` : '-' },
@@ -131,7 +132,7 @@ export function ProductDetailsPage({ productId }: { productId?: string }) {
                 { label: 'الارتفاع', value: dims.height ? `${dims.height} سم` : '-' },
               ]}
             />
-          </Step>
+          </Card>
         )}
 
         <StockMovementsStep productId={p.id} />

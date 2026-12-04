@@ -226,13 +226,13 @@ func TestOpenAccountIsKept(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.UpdateBilling(ctx, tid, co.ID, ShippingBilling{Mode: ModePrepaid}); err != nil {
+	if _, err := s.UpdateSettings(ctx, tid, co.ID, true, IntegrationSettings{Billing: &ShippingBilling{Mode: ModePrepaid}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.RecordAccount(ctx, tid, co.ID, AccountAction{Kind: EntryTopUp, Amount: 50000}, "المالك"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.UpdateBilling(ctx, tid, co.ID, ShippingBilling{Mode: ModeInvoice}); !errors.Is(err, ErrAccountOpen) {
+	if _, err := s.UpdateSettings(ctx, tid, co.ID, true, IntegrationSettings{Billing: &ShippingBilling{Mode: ModeInvoice}}); !errors.Is(err, ErrAccountOpen) {
 		t.Fatalf("mode change with a balance: %v", err)
 	}
 	if _, err := s.DeleteCompany(ctx, tid, co.ID); !errors.Is(err, ErrAccountOpen) {

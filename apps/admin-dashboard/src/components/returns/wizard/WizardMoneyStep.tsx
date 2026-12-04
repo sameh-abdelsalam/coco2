@@ -138,7 +138,7 @@ export function WizardMoneyStep({ w }: { w: ReturnWizard }) {
           <span className="block text-[11px] text-[#737373] mt-0.5">تُحسب من المبالغ أعلاه. الرد والتحصيل والتنازل يُسجَّلون من صفحة المرتجعات بعد الحفظ.</span>
         </p>
       )}
-      {w.moneyFailed && <p className="text-[11px] text-amber-700">تعذّر تحديث المبالغ من الخادم الآن. تُحسب من جديد عند الحفظ.</p>}
+      {w.moneyFailed && <p className="text-[11px] text-amber-700">تعذّر تحديث المبالغ الآن. تُحسب من جديد عند الحفظ.</p>}
     </div>
   );
 }

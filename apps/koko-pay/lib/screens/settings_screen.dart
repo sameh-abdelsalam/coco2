@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../auth/session.dart';
-import '../text/tatweel.dart';
 import '../theme/koko_theme.dart';
 import '../widgets/koko_sheet.dart';
 import '../setup/permissions_screen.dart';
@@ -61,7 +60,7 @@ class SettingsScreen extends StatelessWidget {
 
 /// The signed-in account: picture and name with the role under it, then a divider and the email
 /// on its own line (kept right-aligned although it reads left to right). Name and email are user
-/// data, so they get no tatweel.
+/// data.
 class _AccountCard extends StatelessWidget {
   const _AccountCard({required this.merchant});
   final Merchant merchant;
@@ -89,7 +88,7 @@ class _AccountCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(color: KokoColors.brandLight, borderRadius: BorderRadius.circular(KokoRadius.badge)),
-                child: KText(m.roleLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: KokoColors.brandLightText)),
+                child: Text(m.roleLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: KokoColors.brandLightText)),
               ),
             ]),
           ),
@@ -98,7 +97,7 @@ class _AccountCard extends StatelessWidget {
         Row(children: [
           const Icon(LucideIcons.mail, size: 17, color: KokoColors.muted),
           const SizedBox(width: 8),
-          const KText('البريد الإلكتروني', style: TextStyle(fontSize: 13, color: KokoColors.text2)),
+          const Text('البريد الإلكتروني', style: TextStyle(fontSize: 13, color: KokoColors.text2)),
           const SizedBox(width: 12),
           Expanded(
             child: Align(

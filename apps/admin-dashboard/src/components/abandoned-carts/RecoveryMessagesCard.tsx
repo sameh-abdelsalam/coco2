@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { AlertTriangle, MessageSquareText } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
-import { FieldError, FormActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { FieldError, SectionActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { useSectionSaves } from '@/lib/section-save';
 import { Switch } from '@/components/ui/switch';
 import { useCollection } from '@/lib/collection';
 import { recoverySettingsStore, type RecoveryMessage, type RecoverySettings } from '@/lib/abandoned-carts-store';
@@ -26,7 +28,6 @@ export const RecoveryMessagesCard: React.FC = () => {
   const saved = settingsList[0];
 
   const [draft, setDraft] = useState<RecoverySettings>(saved);
-  const [savedNote, setSavedNote] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   // The saved setting comes from the server when the page opens.
@@ -40,64 +41,65 @@ export const RecoveryMessagesCard: React.FC = () => {
       alive = false;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const activeCoupons = discounts.filter((d) => discountStateOf(d) === 'active');
 
   const set = (patch: Partial<RecoverySettings>) => setDraft((d) => ({ ...d, ...patch }));
   const setMessage = (index: number, patch: Partial<RecoveryMessage>) => setDraft((d) => ({ ...d, messages: d.messages.map((m, i) => (i === index ? { ...m, ...patch } : m)) }));
 
-  const saveSettings = async () => {
-    const failed = await saveRecoverySettings(draft);
-    setErrors(failed?.fields ?? {});
-    if (failed) {
-      notify.error('تعذّر حفظ إعدادات السلات المتروكة', { description: failed.message });
-      scrollToFirstError();
-      return;
-    }
-    notify.success('تم حفظ إعدادات السلات المتروكة');
-    setSavedNote(true);
-    setTimeout(() => setSavedNote(false), 2000);
-  };
+  // Two cards, one job each (owner, 2026-12-04): the sending rules, and the messages. Each saves only its own fields.
+  const section = useSectionSaves<RecoverySettings>({
+    saved,
+    draft,
+    setDraft,
+    send: async (payload, scope) => {
+      const failed = await saveRecoverySettings(payload);
+      setErrors(failed?.fields ?? {});
+      if (failed) {
+        notify.error('تعذّر حفظ إعدادات السلات المتروكة', { description: failed.message });
+        scrollToFirstError();
+        return failed.message;
+      }
+      notify.success('تم حفظ إعدادات السلات المتروكة');
+      setDraft((d) => scope(recoverySettingsStore.get('default') ?? payload, d));
+      return undefined;
+    },
+  });
+  const rules = section('rules', (from, onto) => {
+    const { messages: _m, ...own } = from;
+    return { ...onto, ...own, messages: onto.messages };
+  });
+  const texts = section('messages', (from, onto) => ({ ...onto, messages: from.messages }));
 
   return (
-    <section className="motion-enter bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-4 sm:p-5 space-y-4">
-      <header className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-icon bg-[#EAF7F0] text-[#25D366] flex items-center justify-center shrink-0">
-          <SiWhatsapp className="w-4 h-4" />
-        </div>
-        <div>
-          <h2 className="text-sm sm:text-base font-bold text-[#333333]">إعدادات السلات المتروكة ورسائل الاسترجاع</h2>
-          <p className="text-xs text-[#555555] mt-0.5 leading-relaxed">
-            تُرسل من رقم واتساب المتجر المربوط، وتتوقف فور إكمال العميل طلبه. كل رسالة وكل خيار يمكنك تشغيله أو إيقافه وتعديله.
-          </p>
-        </div>
-      </header>
+    <>
+      <Card icon={SiWhatsapp} title="قواعد إرسال رسائل الاسترجاع" description="تُرسل من رقم واتساب المتجر المربوط، وتتوقف فور إكمال العميل طلبه. هنا متى تُرسل ولمن.">
+        {!whatsappConnected && (
+          <div role="note" className="flex items-start gap-2 p-3 rounded-container bg-amber-50 border border-amber-300 text-xs text-amber-900">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>واتساب غير مربوط بعد، لذلك المفاتيح متوقفة. اربط رقم واتساب المتجر ثم عد إلى هنا لتشغيل الرسائل.</span>
+          </div>
+        )}
 
-      {!whatsappConnected && (
-        <div role="note" className="flex items-start gap-2 p-3 rounded-container bg-amber-50 border border-amber-300 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>واتساب غير مربوط بعد، لذلك المفاتيح متوقفة. اربط رقم واتساب المتجر ثم عد إلى هنا لتشغيل الرسائل.</span>
-        </div>
-      )}
+        <Switch
+          checked={draft.enabled}
+          onChange={(v) => setDraft((d) => ({ ...d, enabled: v }))}
+          disabled={!whatsappConnected}
+          label="تشغيل الرسائل"
+          description="تُرسل الرسائل المفعّلة تلقائيًا لكل سلة متروكة بحسب توقيت كل رسالة. السلات تُسجل في الجدول سواء كانت الرسائل مفعّلة أم لا."
+          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+        />
 
-      <Switch
-        checked={draft.enabled}
-        onChange={(v) => setDraft((d) => ({ ...d, enabled: v }))}
-        disabled={!whatsappConnected}
-        label="تشغيل الرسائل"
-        description="تُرسل الرسائل المفعّلة تلقائيًا لكل سلة متروكة بحسب توقيت كل رسالة. السلات تُسجل في الجدول سواء كانت الرسائل مفعّلة أم لا."
-        className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
-      />
+        <RecoveryOptions draft={draft} set={set} errors={errors} />
+        <SectionActions section={rules} />
+      </Card>
 
-      <RecoveryOptions draft={draft} set={set} errors={errors} />
-
-      {draft.messages.map((m, i) => (
-        <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} coupons={activeCoupons} errors={errors} disabled={!whatsappConnected} />
-      ))}
-      <FieldError message={errors.messages} />
-
-      {/* Stacks above the page table bar at the bottom of the screen. */}
-      <FormActions saveLabel="حفظ الإعدادات" onSave={() => void saveSettings()} disabled={!dirty} note={savedNote ? 'تم حفظ الإعدادات.' : undefined} />
-    </section>
+      <Card icon={MessageSquareText} title="رسائل الاسترجاع" description="حتى ثلاث رسائل، كل واحدة بعد السابقة، ولكل رسالة توقيتها ونصها وكود الخصم الخاص بها.">
+        {draft.messages.map((m, i) => (
+          <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} coupons={activeCoupons} errors={errors} disabled={!whatsappConnected} />
+        ))}
+        <FieldError message={errors.messages} />
+        <SectionActions section={texts} />
+      </Card>
+    </>
   );
 };

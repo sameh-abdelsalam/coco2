@@ -1,7 +1,8 @@
 import React from 'react';
-import { Award, Clock, Leaf, Plus, ShieldCheck, Sparkles, Star, Truck, type LucideIcon } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Award, Clock, Leaf, Plus, ShieldCheck, Sparkles, Star, Store, Truck, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
-import { Field, Step, addRowBtnCls, inputCls, smallInputCls, textareaCls } from '@/components/common/form';
+import { Field, addRowBtnCls, inputCls, smallInputCls, textareaCls } from '@/components/common/form';
 import { RemoveRowButton } from './RemoveRowButton';
 import type { ProductForm } from './use-product-form';
 
@@ -37,7 +38,7 @@ function ListSection({ title, hint, addLabel, onAdd, children }: { title: string
 export function ProductStorePageStep({ form }: { form: ProductForm }) {
   const { features, reasons, faq } = form;
   return (
-    <Step title="صفحة المنتج في المتجر" hint="اختياري. ما تكتبه هنا يظهر لعميلك تحت السعر، وما تتركه فارغًا لا يظهر.">
+    <Card icon={Store} title="صفحة المنتج في المتجر" description="اختياري. ما تكتبه هنا يظهر لعميلك تحت السعر، وما تتركه فارغًا لا يظهر.">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="سطر تحت الاسم">
           <input value={form.subtitle} onChange={(e) => form.setSubtitle(e.target.value)} className={inputCls} />
@@ -135,6 +136,6 @@ export function ProductStorePageStep({ form }: { form: ProductForm }) {
           <textarea value={form.returnPolicy} onChange={(e) => form.setReturnPolicy(e.target.value)} rows={3} className={textareaCls} />
         </Field>
       </div>
-    </Step>
+    </Card>
   );
 }

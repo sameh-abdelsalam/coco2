@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link2 } from 'lucide-react';
+import { Link, Link2 } from 'lucide-react';
 import { cn } from 'cn';
 import { Field, inputCls } from '@/components/common/form';
 import { CopyField } from '@/components/common/CopyField';
 import { latinDigits } from '@/lib/csv';
 import { ShortLinks } from './ShortLinks';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 
 const UTM_SOURCES = [
   ['facebook', 'فيسبوك'],
@@ -55,7 +55,11 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
   const link = `https://${storeLink || 'store.com'}/?${params.toString()}`;
 
   return (
-    <SettingsCard title="مولّد روابط الحملات" hint="اختر المصدر ونوع الإعلان واسم الحملة، وانسخ الرابط لتضعه في الإعلان. تظهر الطلبات القادمة منه في تقرير المصادر باسم الحملة.">
+    <Card
+      icon={Link}
+      title="مولّد روابط الحملات"
+      description="اختر المصدر ونوع الإعلان واسم الحملة، وانسخ الرابط لتضعه في الإعلان. تظهر الطلبات القادمة منه في تقرير المصادر باسم الحملة."
+    >
       <div className="flex flex-wrap gap-2">
         {PLATFORM_TEMPLATES.map(([source, medium, label]) => (
           <button
@@ -106,6 +110,6 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
       </div>
       <CopyField value={link} label="رابط الحملة" />
       <ShortLinks name={campaign} url={link} platform={{ facebook: 'meta', instagram: 'meta', tiktok: 'tiktok', google: 'google', snapchat: 'snapchat' }[utmSource] ?? ''} />
-    </SettingsCard>
+    </Card>
   );
 }

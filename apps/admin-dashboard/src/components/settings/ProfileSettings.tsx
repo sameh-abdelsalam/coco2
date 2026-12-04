@@ -1,5 +1,6 @@
+import { User } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { fetchProfile, type Profile } from '@/lib/api/profile-api';
 import { errorMessage } from '@/lib/api/client';
@@ -43,7 +44,7 @@ export const ProfileSettings: React.FC = () => {
 
   return (
     <>
-      <SettingsCard title="البيانات الشخصية" hint="بيانات الحساب المسجل به الدخول الآن.">
+      <Card icon={User} title="البيانات الشخصية" description="بيانات الحساب المسجل به الدخول الآن.">
         {failed ? (
           <p className="text-xs text-[#555555]">{failed}</p>
         ) : !p ? (
@@ -62,7 +63,7 @@ export const ProfileSettings: React.FC = () => {
             ))}
           </dl>
         )}
-      </SettingsCard>
+      </Card>
       {p && <AccountChangeCards email={p.email} onEmailChanged={(email) => setP({ ...p, email })} />}
     </>
   );

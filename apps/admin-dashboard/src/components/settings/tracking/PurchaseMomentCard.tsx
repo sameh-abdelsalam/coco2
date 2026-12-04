@@ -1,12 +1,14 @@
+import { SectionActions } from '@/components/common/form';
+import { Clock } from 'lucide-react';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
-import { SettingsCard } from '../SettingsCard';
+import { Card } from '@/components/ui/card';
 import { PLATFORM_NAME, PURCHASE_MOMENTS, type TrackingCardProps } from './tracking-config';
 
 /** Card 2: when a purchase counts (order, confirmation, delivery) and server-side sending. */
-export function PurchaseMomentCard({ t, set }: TrackingCardProps) {
+export function PurchaseMomentCard({ t, set, section }: TrackingCardProps) {
   return (
-    <SettingsCard title="متى يُحتسب الشراء؟" hint="في الدفع عند الاستلام تُرفض بعض الطلبات. إذا احتُسب الشراء لحظة الطلب فستتعلم الإعلانات جلب أشخاص يطلبون ثم يرفضون.">
+    <Card icon={Clock} title="متى يُحتسب الشراء؟" description="في الدفع عند الاستلام تُرفض بعض الطلبات. إذا احتُسب الشراء لحظة الطلب فستتعلم الإعلانات جلب أشخاص يطلبون ثم يرفضون.">
       <div role="radiogroup" aria-label="متى يُحتسب الشراء" className="grid grid-cols-1 md:grid-cols-3 gap-2">
         {PURCHASE_MOMENTS.map(([id, label, hint]) => {
           const active = t.purchaseAt === id;
@@ -32,9 +34,11 @@ export function PurchaseMomentCard({ t, set }: TrackingCardProps) {
         checked={t.serverSide}
         onChange={(on) => set({ serverSide: on })}
         label={`الإرسال من المنصة (${PLATFORM_NAME})`}
-        description={t.serverSide ? 'مفعّل: يُرسل الشراء من الخادم أيضًا، فلا يضيع مع مانعات الإعلانات.' : 'متوقف: يُرسل الشراء من متصفح العميل فقط.'}
+        description={t.serverSide ? 'مفعّل: يُرسل الشراء من المنصة أيضًا، فلا يضيع مع مانعات الإعلانات.' : 'متوقف: يُرسل الشراء من متصفح العميل فقط.'}
         className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
       />
-    </SettingsCard>
+
+      {section && <SectionActions saveLabel="حفظ لحظة الشراء" section={section} />}
+    </Card>
   );
 }

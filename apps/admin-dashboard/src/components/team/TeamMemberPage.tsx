@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { KeyRound, Power, ShieldCheck } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { cn } from 'cn';
-import { Field, FormActions, RecordNotFound, Step, inputCls, scrollToFirstError, type FieldErrors } from '@/components/common/form';
+import { Field, FormActions, RecordNotFound, inputCls, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { Switch } from '@/components/ui/switch';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { RecordNo } from '@/components/data-table';
@@ -131,7 +133,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
 
   return (
     <div className="space-y-3">
-      <Step n={1} title="بيانات الدخول" hint="يدخل بها عضو الفريق إلى لوحة التحكم وإلى تطبيق Koko Pay.">
+      <Card icon={KeyRound} title="بيانات الدخول" description="يدخل بها عضو الفريق إلى لوحة التحكم وإلى تطبيق Koko Pay.">
         {member?.number && <RecordNo number={member.number} />}
         <div className="grid sm:grid-cols-3 gap-3">
           <Field label="الاسم" error={errors.name}>
@@ -151,9 +153,9 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
             />
           </Field>
         </div>
-      </Step>
+      </Card>
 
-      <Step n={2} title="ماذا يستطيع أن يفعل؟" hint="اختر دورًا جاهزًا لتفعيل صلاحياته مرة واحدة، ثم عدّل أي صلاحية كما تريد.">
+      <Card icon={ShieldCheck} title="ماذا يستطيع أن يفعل؟" description="اختر دورًا جاهزًا لتفعيل صلاحياته مرة واحدة، ثم عدّل أي صلاحية كما تريد.">
         {isOwner ? (
           <p className="text-xs text-[#555555]">مالك المتجر لديه كل الصلاحيات دائمًا.</p>
         ) : !catalog && catalogFailed ? (
@@ -199,17 +201,17 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
             <p className="text-[11px] text-[#737373]">رد المبالغ وإعادة فتح طلب مغلق والحذف تحتاج دائمًا كود تطبيق المصادقة من المدير.</p>
           </div>
         )}
-      </Step>
+      </Card>
 
       {editId && !isOwner && (
-        <Step n={3} title="الحالة" hint="العضو الموقوف لا يستطيع الدخول، ولا يعمل تطبيق Koko Pay المسجل باسمه.">
+        <Card icon={Power} title="الحالة" description="العضو الموقوف لا يستطيع الدخول، ولا يعمل تطبيق Koko Pay المسجل باسمه.">
           <Switch
             checked={form.active}
             onChange={(on) => setForm((f) => ({ ...f, active: on }))}
             label="نشط"
             description={form.active ? 'يستطيع الدخول والعمل حسب صلاحياته.' : 'موقوف حتى تعيد تفعيله.'}
           />
-        </Step>
+        </Card>
       )}
 
       <FormActions saveLabel={editId ? 'حفظ التعديلات' : 'إضافة العضو'} saving={saving} onSave={() => void save()} onCancel={() => navigate('/team')} />

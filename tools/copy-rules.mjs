@@ -19,6 +19,7 @@ const RULES = [
   // Pictures shown as emoji; plain text marks such as a star are not emoji.
   { name: 'emoji', re: /\p{Emoji_Presentation}/u },
   { name: 'the dropped domain kokoorders.online', re: /kokoorders\.online/i },
+  { name: 'tatweel (owner, 2026-12-04: no tatweel anywhere)', re: /ـ/ },
   { name: 'the platform name spelled other than CoCo Orders', re: /\b(Coco|COCO|coco) Orders\b|كوكو أوردرز/ },
 ];
 
@@ -44,15 +45,6 @@ for (const file of files) {
         }
       }
     });
-}
-// The tatweel rule lives in three copies that must stay the same (CLAUDE.md section 2).
-const TATWEEL = ['apps/admin-dashboard/src/lib/tatweel.ts', 'apps/storefront/src/utils/tatweel.ts', 'apps/landing-site/src/tatweel.ts'];
-const first = readFileSync(TATWEEL[0], 'utf8');
-for (const other of TATWEEL.slice(1)) {
-  if (readFileSync(other, 'utf8') !== first) {
-    hits++;
-    console.log(`${other}: differs from ${TATWEEL[0]} (change all three together)`);
-  }
 }
 
 console.log(hits ? `copy rules: ${hits} problem(s)` : `copy rules: ${files.length} files clean`);

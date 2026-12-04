@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { Card } from '@/components/ui/card';
 import { ArrowUpRight, ClipboardCheck, PackageCheck, Truck } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 import type { Overview } from '@/lib/api/reports-api';
@@ -17,17 +18,16 @@ export function HomeHero({ o }: { o: Overview }) {
   const top = o.carriers.slice(0, 3);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-      <section className="motion-enter lg:col-span-2 bg-white rounded-surface p-5 sm:p-6 border border-[#C8C8C8] shadow-xs flex flex-col justify-between gap-4">
+      <Card
+        icon={ClipboardCheck}
+        title="التأكيد والشحن"
+        description="يُرسَل طلب التأكيد عبر واتساب تلقائيًا لكل طلب جديد، ويرد العميل برقم."
+        className="lg:col-span-2"
+        bodyClassName="p-5 sm:p-6 space-y-4"
+      >
         <div>
-          <span className="inline-flex items-center gap-1.5 bg-[#EAF7F0] text-[#0B5E3B] border border-[#C8C8C8] px-3 py-1 rounded-badge text-xs">
-            <ClipboardCheck className="w-3.5 h-3.5" />
-            التأكيد والشحن
-          </span>
-          <h2 className="text-xl text-[#333333] mt-3">طلبات اليوم: {o.todayOrders}</h2>
-          <p className="text-xs text-[#555555] mt-1 leading-relaxed">
-            {o.autoConfirmed > 0 ? `${o.autoConfirmed} طلبًا تأكد تلقائيًا لعملاء موثوقين في هذه الفترة. ` : ''}
-            يُرسَل طلب التأكيد عبر واتساب تلقائيًا لكل طلب جديد، ويرد العميل برقم.
-          </p>
+          <h3 className="text-xl text-[#333333]">طلبات اليوم: {o.todayOrders}</h3>
+          {o.autoConfirmed > 0 && <p className="text-xs text-[#555555] mt-1 leading-relaxed">{o.autoConfirmed} طلبًا تأكد تلقائيًا لعملاء موثوقين في هذه الفترة.</p>}
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div className={pill}>
@@ -61,15 +61,9 @@ export function HomeHero({ o }: { o: Overview }) {
             تجهيز الطلبات وطباعة البوالص
           </button>
         </div>
-      </section>
+      </Card>
 
-      <section className="motion-enter bg-white rounded-surface p-5 sm:p-6 border border-[#C8C8C8] shadow-xs flex flex-col justify-between gap-3">
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-[#333333]">جهات الشحن</span>
-          <span className="w-8 h-8 rounded-icon bg-[#EAF7F0] flex items-center justify-center text-[#0F9D58]">
-            <Truck className="w-4 h-4" />
-          </span>
-        </div>
+      <Card icon={Truck} title="جهات الشحن" description="أكثر ثلاث جهات شحنت لك في الفترة، وما معها من مبالغ." bodyClassName="p-5 sm:p-6 space-y-3">
         {top.length === 0 ? (
           <p className="text-xs text-[#737373]">لم تُشحن طلبات في هذه الفترة بعد.</p>
         ) : (
@@ -98,7 +92,7 @@ export function HomeHero({ o }: { o: Overview }) {
           إدارة جهات الشحن
           <ArrowUpRight className="w-4 h-4" />
         </button>
-      </section>
+      </Card>
     </div>
   );
 }

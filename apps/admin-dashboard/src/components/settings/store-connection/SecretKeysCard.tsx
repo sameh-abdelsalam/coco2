@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyRound, TriangleAlert } from 'lucide-react';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { Card } from '@/components/ui/card';
 import { CopyField } from '@/components/common/CopyField';
 import { Field, inputCls } from '@/components/common/form';
 import { ConfirmDialog } from '@/components/data-table';
@@ -37,9 +37,10 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
   };
 
   return (
-    <SettingsCard
+    <Card
+      icon={KeyRound}
       title="المفاتيح السرية"
-      hint="لخادم المتجر فقط، عندما يكون للمتجر خادم خاص به (مثل متجر مبني بلغة PHP أو Next.js). لا تضعه أبدًا في صفحات المتجر؛ يرفضه koko إذا جاء من المتصفح."
+      description="لخادم المتجر فقط، عندما يكون للمتجر خادم خاص به (مثل متجر مبني بلغة PHP أو Next.js). لا تضعه أبدًا في صفحات المتجر؛ يرفضه CoCo Orders إذا جاء من المتصفح."
     >
       {fresh && (
         <div className="motion-enter space-y-2 rounded-container border border-amber-300 bg-amber-50 p-3">
@@ -112,6 +113,6 @@ export function SecretKeysCard({ keys, onChange }: { keys: StoreKey[]; onChange:
         }}
         onCancel={() => setStopping(null)}
       />
-    </SettingsCard>
+    </Card>
   );
 }

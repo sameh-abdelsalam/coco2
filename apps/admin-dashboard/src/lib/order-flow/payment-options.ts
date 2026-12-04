@@ -71,4 +71,4 @@ export function shippingQuote(appId: string | undefined, governorate: string, pr
 }
 
 /** Ways to pay a customer back: the store's installed wallets, or cash by hand. */
-export const refundChannels = () => [...activeWallets().map((w) => w.name), 'كاش باليد'];
+export const refundChannels = () => [...activeWallets().map((w) => w.name), 'نقدًا باليد'];

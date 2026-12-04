@@ -1,7 +1,8 @@
-import { Plus } from 'lucide-react';
+import { Layers, Plus } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { cn } from 'cn';
 import { Switch } from '@/components/ui/switch';
-import { Field, FieldError, Step, addRowBtnCls, smallInputCls, type FieldErrors } from '@/components/common/form';
+import { Field, FieldError, addRowBtnCls, smallInputCls, type FieldErrors } from '@/components/common/form';
 import { ImagePicker } from './ImagePicker';
 import { PriceFields } from './PriceFields';
 import { RemoveRowButton } from './RemoveRowButton';
@@ -12,10 +13,10 @@ import type { ProductForm } from './use-product-form';
 export function ProductVariantsStep({ form, errors }: { form: ProductForm; errors: FieldErrors }) {
   const { hasVariants, setHasVariants, mains, setMains, single, setSingle } = form;
   return (
-    <Step
-      n={3}
+    <Card
+      icon={Layers}
       title="المتغيرات"
-      hint="كل متغير، مثل اللون، له صورته وسعره ومخزونه. أضف تحته متغيرات فرعية، مثل المقاسات، فقط إذا كان له أكثر من نوع. الأكواد تُنشأ تلقائيًا ويمكنك تغييرها."
+      description="كل متغير، مثل اللون، له صورته وسعره ومخزونه. أضف تحته متغيرات فرعية، مثل المقاسات، فقط إذا كان له أكثر من نوع. الأكواد تُنشأ تلقائيًا ويمكنك تغييرها."
     >
       <Switch
         checked={hasVariants}
@@ -51,7 +52,7 @@ export function ProductVariantsStep({ form, errors }: { form: ProductForm; error
           </button>
         </div>
       )}
-    </Step>
+    </Card>
   );
 }
 

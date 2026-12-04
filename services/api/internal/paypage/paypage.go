@@ -5,9 +5,10 @@
 package paypage
 
 import (
-	_ "embed"
+	"embed"
 	"errors"
 	"net/http"
+	"path"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -20,6 +21,11 @@ import (
 //go:embed page.html
 var page []byte
 
+// The platform font (Thmanyah Sans, owner 2026-12-04): the owner's files, Regular and Medium only.
+//
+//go:embed fonts/*.woff2
+var fonts embed.FS
+
 type Handler struct {
 	orders  *orders.Store
 	limiter ratelimit.Limiter
@@ -30,7 +36,21 @@ func NewHandler(o *orders.Store, l ratelimit.Limiter) *Handler {
 }
 
 // PageRoute serves the page at /pay/{token} (outside /api/v1).
-func (h *Handler) PageRoute(r chi.Router) { r.Get("/pay/{token}", h.page) }
+func (h *Handler) PageRoute(r chi.Router) {
+	r.Get("/pay/{token}", h.page)
+	r.Get("/pay/fonts/{file}", serveFont)
+}
+
+func serveFont(w http.ResponseWriter, r *http.Request) {
+	b, err := fonts.ReadFile("fonts/" + path.Base(chi.URLParam(r, "file")))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "font/woff2")
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	_, _ = w.Write(b)
+}
 
 // Routes serves the page's data under /api/v1.
 func (h *Handler) Routes(r chi.Router) {
