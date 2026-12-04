@@ -75,3 +75,34 @@ test('the same return registered 10 times at once is taken once', async () => {
   expect(Array.isArray(cases)).toBe(true);
   expect(cases.filter((c) => c.orderNumber === (o.number ?? o.orderNumber)).length).toBe(1);
 });
+
+// Many different orders moved at the same moment: no update may be lost. 12 orders of one bag
+// each, all processed, shipped and delivered in parallel: stock drops by exactly 12 and the
+// received amount is exactly 12 x 250.
+test('12 orders delivered in parallel: stock and received amount are exact', async () => {
+  const s = await readyStore();
+  const ids: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const res = await s.call('POST', '/admin/orders', { ...order, carrier: s.carrierId, items: [{ name: 'حقيبة', quantity: 1, unitPrice: 200 }] });
+    expect(res.status, await res.clone().text()).toBe(201);
+    ids.push((await res.json()).data.id);
+  }
+  const all = async (action: string, body: object = {}) => {
+    const res = await Promise.all(ids.map((id) => s.call('POST', `/admin/orders/${id}/actions/${action}`, body)));
+    for (const r of res) expect(r.status, `${action}: ${await r.clone().text()}`).toBe(200);
+  };
+  await all('confirm', { channel: 'manual' });
+  await all('process');
+  await Promise.all(ids.map(async (id, i) => {
+    const r = await s.call('POST', `/admin/orders/${id}/actions/ship`, { carrier: s.carrierId, trackingNumber: `TRK-PAR-${i}` });
+    expect(r.status, await r.clone().text()).toBe(200);
+  }));
+  await all('deliver');
+
+  const products = (await (await s.call('GET', '/admin/products')).json()).data;
+  const bag = (Array.isArray(products) ? products : products.items).find((p: { name: string }) => p.name === 'حقيبة');
+  expect(bag.variants[0].stock).toBe(50 - 12);
+  const ov = (await (await s.call('GET', '/admin/reports/overview')).json()).data;
+  expect(ov.delivered).toBe(12);
+  expect(ov.received).toBe(12 * 250);
+});
