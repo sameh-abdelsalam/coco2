@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useRowSelection } from '@/components/data-table/use-row-selection';
+import { ConfirmDialog } from '@/components/data-table/dialogs';
+import { notify } from '@/lib/notify';
+
+afterEach(cleanup);
+
+describe('row selection for bulk actions', () => {
+  const rows = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  const getId = (r: { id: string }) => r.id;
+  const setup = () =>
+    renderHook((p: { page: typeof rows; all: typeof rows }) => useRowSelection({ pageRows: p.page, availableRows: p.all, getId }), {
+      initialProps: { page: rows.slice(0, 2), all: rows },
+    });
+
+  it('select all covers the current page only, and toggles back', () => {
+    const { result } = setup();
+    act(() => result.current.togglePage());
+    expect([...result.current.selectedIds]).toEqual(['a', 'b']);
+    expect(result.current.headerState).toBe('checked');
+    act(() => result.current.toggle('a'));
+    expect(result.current.headerState).toBe('indeterminate');
+    act(() => result.current.togglePage());
+    act(() => result.current.togglePage());
+    expect(result.current.count).toBe(0);
+  });
+
+  it('a row hidden by a filter can never be acted on', () => {
+    const { result, rerender } = setup();
+    act(() => result.current.togglePage());
+    rerender({ page: [rows[1]], all: [rows[1], rows[2]] });
+    expect([...result.current.selectedIds]).toEqual(['b']);
+    expect(result.current.selectedRows).toEqual([rows[1]]);
+  });
+
+  it('changing page adds nothing', () => {
+    const { result, rerender } = setup();
+    act(() => result.current.toggle('a'));
+    rerender({ page: rows.slice(2), all: rows });
+    expect(result.current.count).toBe(1);
+    expect(result.current.headerState).toBe('unchecked');
+  });
+});
+
+describe('delete confirms first', () => {
+  it('runs only on confirm and says it was deleted', () => {
+    const success = vi.spyOn(notify, 'success').mockImplementation(() => undefined as never);
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(<ConfirmDialog open title="حذف المنتج" description="لا يمكن التراجع" confirmLabel="حذف المنتج" destructive onConfirm={onConfirm} onCancel={onCancel} />);
+    fireEvent.click(screen.getByText('إلغاء'));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'حذف المنتج' }));
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(success).toHaveBeenCalledWith('تم حذف المنتج');
+    success.mockRestore();
+  });
+  it('renders nothing when closed', () => {
+    const { container } = render(<ConfirmDialog open={false} title="t" description="d" confirmLabel="تأكيد" onConfirm={() => {}} onCancel={() => {}} />);
+    expect(container.innerHTML).toBe('');
+  });
+});

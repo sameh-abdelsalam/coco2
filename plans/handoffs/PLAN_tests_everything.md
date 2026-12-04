@@ -4,9 +4,9 @@ Owner: "a full test of every piece and part, and strict". Runs by itself in CI o
 (public repo: minutes are free); a red result blocks the merge. Never touches the live platform.
 
 ## Units (tick when merged)
-- [ ] T01 Unit tests, dashboard: every `src/lib/*` helper (money, phone, tatweel, csv, order-flow, payment-status, record-numbers, dates, print). Vitest. (started: 8 tests)
-- [ ] T02 Unit tests, store and intro site: their helpers and tatweel copy; Vitest in both.
-- [ ] T03 Component tests: shared `ui`, `data-table`, `common/form` (render, errors, FormActions, Collapse), Testing Library + jsdom.
+- [x] T01 Unit tests, dashboard: every pure `src/lib/*` helper (money, phone, csv, dates, names, payment-status, record-numbers, carrier billing, shipping coverage, prepay, order-flow rules and messages, customer rate). Stores and API callers are left to the E2E units (T05-T07). 47 tests.
+- [x] T02 Unit tests, store: money, digits, phone, ad source (attribution). Intro site has no helpers (copy rules only).
+- [x] T03 Component tests: shared `ui`, `data-table`, `common/form` (render, errors, FormActions, Collapse), Testing Library + jsdom.
 - [x] T04 E2E harness: workflow job that starts PostgreSQL, Redis, API, worker, dashboard and store builds; Playwright (Chromium); fake email/WhatsApp catchers; seed per test.
 - [ ] T05 E2E flows: sign-up with code, login, password change signs out everywhere; catalog (category, product with variants, stock); shipping and payment settings.
 - [ ] T06 E2E flows: store order (cart, checkout COD and prepaid, tracking); dashboard lifecycle (confirm, ship, deliver, cancel), amounts from the ledger checked against expected numbers.
@@ -53,5 +53,7 @@ koko Pay (Flutter): [ ] reading, matching, sending transfers (T10).
 Screens: [x] each dashboard page opens with no console error (smoke over every route).
 
 ## Progress log
+- 2026-12-04: T03 done: jsdom + @testing-library/react (dev), form.test.tsx (Field, FieldError, FormActions, useSectionSaves), table.test.tsx (useRowSelection, ConfirmDialog). copy-rules skips .test.tsx too. Dashboard 59 tests green, uncommitted.
+- 2026-12-04: T01, T02 done in D:/koko-wt/tests (tests/next, at cc469a5): helpers.test.ts, order-flow.test.ts (dashboard), attribution.test.ts (store). tsc and tests green, not committed.
 - 2026-12-04 (#45, merged): reports-match, parallel stock and money (money-race), isolation of every order record, input.spec (wrong input on 12 writes, broken report periods, double submit). T08 left: network drop mid-action in the UI, API fuzz beyond these. Money-walk and money-race were already in (#38, #39). 20/20 green.
 - 2026-12-03: worktree D:/koko-wt/tests, branch quality/12-tests. Vitest in dashboard, 8 tests pass.
