@@ -48,7 +48,9 @@ export function TrackingOverviewCard({ t }: TrackingCardProps) {
       >
         {ready ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <CircleAlert className="w-4 h-4 shrink-0" />}
         <span>
-          {ready ? 'التتبع جاهز: تُرسل أحداث المتجر إلى المنصات المربوطة من متصفح العميل ومن المنصة.' : 'اربط منصة واحدة على الأقل وفعّل الإرسال من المنصة، حتى لا تضيع الأحداث مع مانعات الإعلانات.'}
+          {ready
+            ? 'التتبع جاهز: تُرسل أحداث المتجر إلى المنصات المربوطة من متصفح العميل ومن المنصة.'
+            : 'اربط منصة واحدة على الأقل وفعّل الإرسال من المنصة، حتى لا تضيع الأحداث مع مانعات الإعلانات.'}
         </span>
         <Server className="w-4 h-4 shrink-0 ms-auto" />
       </div>

@@ -72,7 +72,12 @@ export function ManagerApprovalSettings() {
   if (!isOwner) {
     return (
       <>
-        <Card icon={Smartphone} title="تطبيق المصادقة" description="التطبيق الذي يعطي المدير كود الموافقة على العمليات الحساسة." aside={<StatusPill ok={status.enabled} okText="مربوط" badText="غير مربوط" />}>
+        <Card
+          icon={Smartphone}
+          title="تطبيق المصادقة"
+          description="التطبيق الذي يعطي المدير كود الموافقة على العمليات الحساسة."
+          aside={<StatusPill ok={status.enabled} okText="مربوط" badText="غير مربوط" />}
+        >
           <p className="text-xs text-[#555555] leading-relaxed">
             {status.enabled ? 'العمليات المحمية تحتاج كودًا من تطبيق المصادقة لدى المدير.' : 'لم يُربط تطبيق المصادقة بعد، فالعمليات المحمية متاحة لمالك المتجر فقط.'}
           </p>
