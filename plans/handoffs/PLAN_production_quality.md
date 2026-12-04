@@ -192,7 +192,7 @@ read each file once, deeply, and keep what was learned:
       backend, database ERD of the main tables, auth flow, deploy flow) in the docs they belong to.
 
 ### Batch 11: Scale proof (branch quality/11-scale; target in `docs/PRODUCTION_TRANSFORMATION_PLAN.md` 2b)
-- [ ] P01 A manual CI workflow (`workflow_dispatch`, public repo so free) that seeds PostgreSQL with
+- [ ] P01 (workflow done: `loadtest.yml`, green 2026-12-04; left: orders counters and search on big stores) A manual CI workflow (`workflow_dispatch`, public repo so free) that seeds PostgreSQL with
       target-size data (at least 300k orders, 100k products, 200k customers, 1k stores, skewed so a few
       stores are huge), runs `EXPLAIN (ANALYZE, BUFFERS)` on every list, search and report query of the
       API and fails on any sequential scan of a big table, then runs `cmd/loadtest`. Every slow query

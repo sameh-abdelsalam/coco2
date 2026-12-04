@@ -1,5 +1,10 @@
 # Load test results
 
+## 2026-12-04: run on main after the reports work
+
+Load test run 47251774150 (same data and machine as below): green, the full-scan check passed. Still
+slow, not fixed: the orders tab counters and orders search on a big store under load.
+
 ## 2026-12-03: on GitHub, before and after the fixes of quality P01
 
 Run by `.github/workflows/loadtest.yml` (Actions, Load test, Run workflow) on a GitHub machine with

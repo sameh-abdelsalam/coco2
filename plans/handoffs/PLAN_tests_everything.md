@@ -7,7 +7,7 @@ Owner: "a full test of every piece and part, and strict". Runs by itself in CI o
 - [ ] T01 Unit tests, dashboard: every `src/lib/*` helper (money, phone, tatweel, csv, order-flow, payment-status, record-numbers, dates, print). Vitest. (started: 8 tests)
 - [ ] T02 Unit tests, store and intro site: their helpers and tatweel copy; Vitest in both.
 - [ ] T03 Component tests: shared `ui`, `data-table`, `common/form` (render, errors, FormActions, Collapse), Testing Library + jsdom.
-- [ ] T04 E2E harness: workflow job that starts PostgreSQL, Redis, API, worker, dashboard and store builds; Playwright (Chromium); fake email/WhatsApp catchers; seed per test.
+- [x] T04 E2E harness: workflow job that starts PostgreSQL, Redis, API, worker, dashboard and store builds; Playwright (Chromium); fake email/WhatsApp catchers; seed per test.
 - [ ] T05 E2E flows: sign-up with code, login, password change signs out everywhere; catalog (category, product with variants, stock); shipping and payment settings.
 - [ ] T06 E2E flows: store order (cart, checkout COD and prepaid, tracking); dashboard lifecycle (confirm, ship, deliver, cancel), amounts from the ledger checked against expected numbers.
 - [ ] T07 E2E flows: returns and exchange wizard, customer tier, reports and counters match what happened; bulk actions; print pages open.
@@ -23,9 +23,9 @@ refusals (bad input 4xx, never 500) and, for store data, that another store cann
 
 API and dashboard (e2e/tests):
 - [x] Sign-up, wrong code, sign in (account.spec.ts)
-- [x] Store isolation, sign-in required (isolation.spec.ts; products only so far)
+- [x] Store isolation, sign-in required (isolation.spec.ts: products, orders, customers, returns, actions, reports)
 - [x] Orders: lifecycle to delivered, refused steps, cancel, bad input, price from catalog (orders.spec.ts)
-- [ ] Returns and refunds, exchange, refusal (returns.spec.ts: return + refund in progress)
+- [ ] Returns and refunds, exchange, refusal (returns.spec.ts: return + refund + over-return done; exchange left)
 - [ ] Password reset, email change, password change signs out everywhere
 - [ ] Team members and permissions (a member without a permission is refused)
 - [ ] Catalog: categories, products with variants, stock changes, images upload, import file
@@ -37,7 +37,7 @@ API and dashboard (e2e/tests):
 - [ ] Abandoned carts and recovery
 - [ ] Payments: transfers incoming, matching, pay links, prepay rules, koko Pay devices
 - [ ] Ads tracking and links; webhooks out; store domain; themes
-- [ ] Attention counters, notifications, reports (overview, money) match what happened
+- [ ] Attention counters, notifications, reports (reports-match.spec.ts: overview, profit, insights match real orders; counters and notifications left)
 - [ ] WhatsApp settings and message log (no real sending)
 - [ ] Settings: store, order flow, confirmation, personal data
 - [ ] Isolation for every module above (not only products)
@@ -50,7 +50,8 @@ Store (storefront, needs the store build in e2e.yml):
 Intro site: [ ] pages open, sign-up link reaches the dashboard sign-up.
 Worker: [ ] sweep, carts recovery, tier refresh (package tests exist; e2e checks effects).
 koko Pay (Flutter): [ ] reading, matching, sending transfers (T10).
-Screens: [ ] each dashboard page opens with no console error (smoke over every route).
+Screens: [x] each dashboard page opens with no console error (smoke over every route).
 
 ## Progress log
+- 2026-12-04 (#45, merged): reports-match, parallel stock and money (money-race), isolation of every order record, input.spec (wrong input on 12 writes, broken report periods, double submit). T08 left: network drop mid-action in the UI, API fuzz beyond these. Money-walk and money-race were already in (#38, #39). 20/20 green.
 - 2026-12-03: worktree D:/koko-wt/tests, branch quality/12-tests. Vitest in dashboard, 8 tests pass.

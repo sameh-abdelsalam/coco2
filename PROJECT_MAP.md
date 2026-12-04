@@ -17,7 +17,8 @@ migration range), the same pull request updates this file. Live work and the nex
 | `apps/koko-pay` | Flutter | Android app that reads wallet SMS and confirms transfers; saves its setup on the server, follows each transfer until matched, reports its health | built by hand (`flutter build apk --release`, install with adb) |
 | `apps/koko-js` | plain JS | `koko.js`: connects any website to a koko store with one line | with the store |
 | `deploy/` | bash, systemd, nginx | Server setup, one deploy script per part, `ops/` backup, Friday restore test, 5-minute monitor | |
-| `tools/` | bash, python | `testdb.sh` (local PostgreSQL 5433 and Redis 6380), `dev-api.sh`, `test-quiet.sh`, `loadtest/`, `graphify.py` | |
+| `tools/` | bash, python | `testdb.sh` (local PostgreSQL 5433 and Redis 6380), `dev-api.sh`, `test-quiet.sh`, `loadtest/`, `live-smoke.sh` (read-only check of the live site, run after every deploy), `graphify.py` | |
+| `e2e/` | Playwright | End-to-end tests on the real API, worker, PostgreSQL, Redis and dashboard (`.github/workflows/e2e.yml`, every PR): accounts, orders, returns, reports match real orders, money races, random money walks, store isolation, wrong input, every page opens | CI only |
 | `docs/` | Markdown | Rules details, state, architecture, schema, API, lifecycle, server | |
 | `plans/handoffs/` | Markdown | Long plans with a progress log (one per big piece of work) | |
 | `themes-bundle/` | Liquid | Bought themes; dropped by the owner on 2026-11-28, kept as source only | |
