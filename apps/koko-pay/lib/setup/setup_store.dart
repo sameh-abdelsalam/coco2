@@ -199,4 +199,5 @@ class ChosenSim {
 }
 
 /// How a chosen SIM is shown: "شريحة 1  01012345678  فودافون كاش".
-String simLabel(ChosenSim s) => ['شريحة ${s.slot}', s.number, s.app].where((x) => x.isNotEmpty).join('  ');
+/// The SIM's number only (owner, 2026-12-04); its slot when the phone does not tell the number.
+String simLabel(ChosenSim s) => s.number.isNotEmpty ? s.number : 'شريحة ${s.slot}';

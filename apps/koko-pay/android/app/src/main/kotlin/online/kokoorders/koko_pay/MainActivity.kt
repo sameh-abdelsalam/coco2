@@ -27,7 +27,8 @@ class MainActivity : FlutterActivity() {
                     "notificationAccess" -> result.success(notificationAccess())
                     "startService" -> { KokoService.start(this); result.success(null) }
                     "kick" -> { KokoService.drain(this); result.success(null) }
-                    "notificationApps" -> result.success(NotificationApps.seenList(this))
+                    "notificationApps" -> result.success(NotificationApps.installedList(this))
+                    "chosenAppLabels" -> result.success(NotificationApps.chosenLabels(this))
                     "chooseNotificationApps" -> { NotificationApps.choose(this, call.argument<List<String>>("packages") ?: emptyList()); result.success(null) }
                     "stopService" -> { KokoService.stop(this); result.success(null) }
                     "deviceName" -> result.success("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
@@ -91,7 +92,7 @@ class MainActivity : FlutterActivity() {
         val out = mutableListOf<Map<String, Any?>>()
         contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
-            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SERVICE_CENTER),
             "${Telephony.Sms.ADDRESS} IN ($marks)", senders.toTypedArray(), "${Telephony.Sms.DATE} DESC LIMIT $limit",
         )?.use { c ->
             while (c.moveToNext()) out.add(mapOf("address" to c.getString(0), "body" to (c.getString(1) ?: ""), "date" to c.getLong(2), "center" to (c.getString(3) ?: "")))

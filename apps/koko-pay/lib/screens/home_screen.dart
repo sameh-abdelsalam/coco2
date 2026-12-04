@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../auth/session.dart';
 import '../theme/koko_theme.dart';
 import '../widgets/koko_sheet.dart';
+import '../setup/permissions.dart';
 import '../setup/permissions_screen.dart';
 import '../setup/senders_screen.dart';
 import '../setup/setup_store.dart';
@@ -33,8 +34,9 @@ class HomeScreen extends StatelessWidget {
           const Text('خطوات التفعيل', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
           const SizedBox(height: 4),
           const ListRow(icon: LucideIcons.circleCheck, title: 'تسجيل الدخول', subtitle: 'الهاتف مرتبط بحساب المتجر', tag: 'تم'),
-          ListRow(icon: LucideIcons.smartphone, title: 'اختيار شريحة المحفظة', subtitle: setup.simDone ? null : 'الرقم المضاف في إعدادات الدفع', value: setup.simDone ? setup.sims.map(simLabel).join('  |  ') : null, tag: setup.simDone ? 'تم' : null, onTap: () => manageWalletSims(context, session, setup)),
+          ListRow(icon: LucideIcons.smartphone, title: 'اختيار شريحة الاستلام', subtitle: setup.simDone ? null : 'الرقم المضاف في إعدادات الدفع', value: setup.simDone ? setup.sims.map(simLabel).join('  |  ') : null, tag: setup.simDone ? 'تم' : null, onTap: () => manageWalletSims(context, session, setup)),
           ListRow(icon: LucideIcons.inbox, title: 'اختيار جهة الرسائل', subtitle: setup.sendersDone ? null : 'مثل فودافون كاش أو انستا باي', value: setup.sendersDone ? setup.senders.join('، ') : null, tag: setup.sendersDone ? 'تم' : null, onTap: () => openSendersScreen(context, setup)),
+          ListRow(icon: LucideIcons.bellRing, title: 'تطبيقات الإشعارات', subtitle: 'مثل انستا باي وتطبيقات البنوك', tag: session.perms.granted[PermId.notificationAccess] == true ? 'مفعّلة' : null, onTap: () => openNotificationAppsScreen(context, setup, session.perms)),
           ListRow(icon: LucideIcons.textSelect, title: 'تحديد المبلغ ورقم العملية', subtitle: setup.templatesDone ? null : 'من رسالة استلام حقيقية', value: setup.templatesDone ? 'قوالب محفوظة: ${setup.receiptTemplates}' : null, tag: setup.templatesDone ? 'تم' : null, onTap: () => setup.templatesDone ? openTemplatesScreen(context, setup) : openMarkScreen(context, setup)),
         ]),
       ),

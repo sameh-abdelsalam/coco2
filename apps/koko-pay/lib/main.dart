@@ -57,7 +57,7 @@ class _KokoPayAppState extends State<KokoPayApp> {
   Widget build(BuildContext context) {
     final session = widget.session;
     return MaterialApp(
-      title: 'koko Pay',
+      title: 'CoCo Pay',
       debugShowCheckedModeBanner: false,
       theme: kokoTheme(),
       locale: const Locale('ar', 'EG'),

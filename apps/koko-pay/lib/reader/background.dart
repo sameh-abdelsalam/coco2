@@ -161,9 +161,10 @@ class Reader {
   }
 
   /// Receipts sent without a matching order may be matched later (the customer enters the number,
-  /// or the merchant matches it on the dashboard): their state is asked again, the last 7 days only.
+  /// or the merchant matches it on the dashboard): their state is asked again for the platform's
+  /// longest transfer wait only (one hour, MaxTransferMinutes in the API; owner, 2026-12-04).
   Future<void> _follow(ApiClient api, ReceiptLog log) async {
-    final since = DateTime.now().subtract(const Duration(days: 7));
+    final since = DateTime.now().subtract(const Duration(hours: 1));
     final open = log.receipts.where((r) => r.state == ReceiptState.sent && r.transferId.isNotEmpty && r.receivedAt.isAfter(since)).map((r) => r.transferId).take(200).toList();
     if (open.isEmpty) return;
     try {

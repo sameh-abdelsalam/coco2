@@ -36,7 +36,7 @@ class KokoService : Service() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "تشغيل koko Pay", NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(CHANNEL, "تشغيل CoCo Pay", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "إشعار ثابت يوضح أن التطبيق يعمل وحالة الاتصال"
                 setShowBadge(false)
             },
@@ -115,7 +115,7 @@ class KokoService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(if (online) "koko Pay يعمل" else "koko Pay: لا يوجد اتصال بالإنترنت")
+            .setContentTitle(if (online) "CoCo Pay يعمل" else "CoCo Pay: لا يوجد اتصال بالإنترنت")
             .setContentText(
                 if (online) line.ifEmpty { "يتابع رسائل المحفظة ويؤكد التحويلات تلقائيًا." }
                 else "تُحفظ رسائل التحويلات على الهاتف وتُرسل عند عودة الاتصال.",

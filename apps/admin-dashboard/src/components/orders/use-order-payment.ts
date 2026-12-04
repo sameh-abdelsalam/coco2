@@ -91,7 +91,7 @@ export function useOrderPayment(existing: FullOrder | undefined, draft: OrderDra
   const methodApp = payApps.find((a) => a.id === method);
   const appAccounts = (methodApp?.settings.accounts ?? []).filter(Boolean);
   // The transfer waiting time of the chosen method (its own prepay rule), for the note on the page.
-  const transferTimeoutMinutes = methodApp?.settings.prepay?.timeoutMinutes ?? 10;
+  const transferTimeoutMinutes = methodApp?.settings.prepay?.timeoutMinutes ?? 30;
 
   /** The server's problems for the payment and shipping fields (a new order only). */
   const validate = (e: FieldErrors) => {

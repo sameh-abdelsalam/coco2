@@ -114,7 +114,7 @@ export const defaultPrepay = (): PrepaySettings => ({
   mode: 'choice',
   depositRule: 'shipping',
   defaultChoice: 'full',
-  timeoutMinutes: 10,
+  timeoutMinutes: 30,
   reminderAuto: true,
   reminderMinutes: 5,
 });

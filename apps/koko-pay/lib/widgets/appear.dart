@@ -56,8 +56,10 @@ class _SmoothSwitcherState extends State<SmoothSwitcher> with SingleTickerProvid
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed && _old != null) setState(() => _old = null);
     });
-  late final _in = CurvedAnimation(parent: _c, curve: KokoMotion.curve);
-  late final _out = CurvedAnimation(parent: ReverseAnimation(_c), curve: Curves.easeIn);
+  // One after the other, never both at once (owner, 2026-12-04: texts crossing mid-fade): the old
+  // view is gone in the first third, the new one comes in over the rest.
+  late final _in = CurvedAnimation(parent: _c, curve: const Interval(0.35, 1, curve: KokoMotion.curve));
+  late final _out = CurvedAnimation(parent: ReverseAnimation(_c), curve: const Interval(0.65, 1, curve: Curves.easeIn));
   Widget? _old;
 
   @override

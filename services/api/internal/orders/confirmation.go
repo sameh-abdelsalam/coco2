@@ -335,8 +335,11 @@ func (s *Store) expireConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 // autoRemindTransfers sends the automatic WhatsApp reminder once per order, the minutes after the
 // transfer started that its payment method set (RemindAfter, kept on the transfer; 2026-12-02), for
 // transfers that have not arrived. Only transfers whose reminder time has come are loaded (audit A20).
+// The reminder may come after the waiting time ended (owner, 2026-12-04: the merchant sets it freely,
+// one or two hours later): then it sends the same link with a new waiting time, as the merchant's
+// reminder button does, so the customer never opens an ended page from it.
 func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {
-	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' = 'awaiting'
+	ids, err := orderIDs(ctx, tx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND transfer->>'state' IN ('awaiting', 'failed')
 		AND COALESCE(transfer->>'remindedAt', '') = '' AND COALESCE((transfer->>'remindAfter')::int, 0) > 0
 		AND COALESCE(transfer->>'startedAt', '') ~ '^[0-9]{4}-'
 		AND (transfer->>'startedAt')::timestamptz + make_interval(mins => (transfer->>'remindAfter')::int) <= $2`, tid, now)
@@ -356,8 +359,26 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 			continue // the order stopped waiting (switched to cash, confirmed) between the search and the lock
 		}
 		t := *st.order.Transfer
-		if t.State != "awaiting" {
+		if t.State != "awaiting" && t.State != "failed" {
 			continue // the customer wrote the number or it matched between the search and the lock
+		}
+		if st.order.DeliveryStatus == "cancelled_before_ship" {
+			continue // a cancelled order is never reminded
+		}
+		restarted := t.State == "failed"
+		minutes := t.TimeoutMinutes
+		if restarted {
+			if minutes <= 0 {
+				p, err := LoadPrepay(ctx, tx, tid, t.Channel)
+				if err != nil {
+					return err
+				}
+				minutes = p.TimeoutMinutes
+			}
+			minutes = min(minutes, MaxTransferMinutes)
+			t.State, t.FailReason = "awaiting", ""
+			t.Deadline = now.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339)
+			st.order.Transfer = &t // the message says the new deadline
 		}
 		if t.RemindedAt != "" || t.RemindAfter <= 0 {
 			continue // the reminder went out or the method never asks for one (re-checked under the lock)
@@ -371,7 +392,11 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		}
 		t.RemindedAt = now.UTC().Format(time.RFC3339)
 		st.order.Transfer = &t
-		st.note("message", fmt.Sprintf("أُرسل تذكير تلقائي بالتحويل للعميل عبر واتساب (%s)", missing.Format()))
+		if restarted {
+			st.note("message", fmt.Sprintf("أُرسل تذكير تلقائي بالتحويل للعميل عبر واتساب (%s)، ومهلة جديدة %d دقيقة", missing.Format(), minutes))
+		} else {
+			st.note("message", fmt.Sprintf("أُرسل تذكير تلقائي بالتحويل للعميل عبر واتساب (%s)", missing.Format()))
+		}
 		if _, err := s.finishStep(st); err != nil {
 			return err
 		}

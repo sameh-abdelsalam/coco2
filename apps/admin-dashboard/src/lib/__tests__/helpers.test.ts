@@ -86,7 +86,10 @@ describe('prepay rules', () => {
     expect(validatePrepay({ ...base, depositRule: 'fixed', depositValue: 0 }).depositValue).toBeTruthy();
     expect(validatePrepay({ ...base, mode: 'full', depositRule: 'fixed', depositValue: 0 })).toEqual({});
     expect(validatePrepay({ ...base, timeoutMinutes: 0 }).timeoutMinutes).toBeTruthy();
-    expect(validatePrepay({ ...base, reminderMinutes: 10 }).reminderMinutes).toBeTruthy();
+    expect(validatePrepay({ ...base, timeoutMinutes: 61 }).timeoutMinutes).toBeTruthy();
+    expect(validatePrepay({ ...base, timeoutMinutes: 60 })).toEqual({});
+    expect(validatePrepay({ ...base, reminderMinutes: 0 }).reminderMinutes).toBeTruthy();
+    expect(validatePrepay({ ...base, reminderMinutes: 120 })).toEqual({});
     expect(validatePrepay({ ...base, depositMinOrder: -1 }).depositMinOrder).toBeTruthy();
   });
   it('summary says the rule and the extras', () => {
