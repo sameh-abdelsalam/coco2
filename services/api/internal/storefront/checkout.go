@@ -40,7 +40,8 @@ type OrderResult struct {
 	Payment       string         `json:"payment"`
 	Accounts      []string       `json:"accounts,omitempty"`
 	TransferBy    string         `json:"transferBy,omitempty"`
-	Next          string         `json:"next"` // confirmation | transfer
+	PayURL        string         `json:"payUrl,omitempty"` // the order's pay page, for a transfer
+	Next          string         `json:"next"`             // confirmation | transfer
 }
 
 // CheckoutError carries the field messages that stop an order.
@@ -172,7 +173,8 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			return err
 		}
 		result = resultFrom(view.FullOrder, cfg.Payments)
-		return nil
+		result.PayURL, err = payURLOf(ctx, tx, tid, view.ID, result)
+		return err
 	})
 	return result, err
 }
@@ -193,7 +195,17 @@ func (s *Service) resultOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number
 	if err != nil {
 		return OrderResult{}, err
 	}
-	return resultFrom(view.FullOrder, cfg.Payments), nil
+	r := resultFrom(view.FullOrder, cfg.Payments)
+	r.PayURL, err = payURLOf(ctx, tx, tid, id, r)
+	return r, err
+}
+
+// payURLOf is the pay page of an order still waiting for its transfer, empty otherwise.
+func payURLOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, r OrderResult) (string, error) {
+	if r.Next != "transfer" {
+		return "", nil
+	}
+	return orders.PayLinkInTx(ctx, tx, tid, orderID)
 }
 
 func resultFrom(o orders.FullOrder, methods []PaymentMethod) OrderResult {

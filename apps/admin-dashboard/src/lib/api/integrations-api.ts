@@ -1,4 +1,5 @@
 import { ApiError, api, errorMessage } from '@/lib/api/client';
+import { COCO_PAY_ID, TRANSFER_IDS } from '@/lib/coco-pay';
 import { companyApp, defaultSettingsOf, integrationsStore, isCompany, type Integration, type IntegrationSettings } from '@/lib/integrations-store';
 
 /**
@@ -67,12 +68,19 @@ async function attemptWithFields(run: () => Promise<unknown>): Promise<SaveResul
 
 const attempt = (run: () => Promise<unknown>): Promise<Result> => attemptWithFields(run).then((r) => r?.error);
 
+/** CoCo Pay is installed and removed as its two channels (Vodafone Cash, InstaPay) together. */
+const partsOf = (app: Integration) => (app.id === COCO_PAY_ID ? TRANSFER_IDS.map((id) => integrationsStore.get(id)!) : [app]);
+
 export function installApp(app: Integration): Promise<Result> {
-  return attempt(() => api('POST', `/admin/integrations/${app.id}/install`, { kind: app.kind, name: app.name, settings: app.settings }));
+  return attempt(async () => {
+    for (const a of partsOf(app).filter((x) => !x.installed)) await api('POST', `/admin/integrations/${a.id}/install`, { kind: a.kind, name: a.name, settings: a.settings });
+  });
 }
 
 export function uninstallApp(app: Integration): Promise<Result> {
-  return attempt(() => api('POST', `/admin/integrations/${app.id}/uninstall`, {}));
+  return attempt(async () => {
+    for (const a of partsOf(app).filter((x) => x.installed)) await api('POST', `/admin/integrations/${a.id}/uninstall`, {});
+  });
 }
 
 /**

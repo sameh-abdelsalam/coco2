@@ -59,11 +59,13 @@ export function deviceProblems(d: PayDevice): string[] {
 
 export interface PayGateway {
   connected: boolean;
+  /** The devices were read at least once (before that, "no phone" is not known). */
+  loaded: boolean;
   devices: PayDevice[];
 }
 
 const ONLINE_MS = 20 * 60 * 1000;
-let state: PayGateway = { connected: false, devices: [] };
+let state: PayGateway = { connected: false, loaded: false, devices: [] };
 const listeners = new Set<() => void>();
 /** Each screen using the hook reads on its own timer: only the latest read may set the state. */
 let lastAsked = 0;
@@ -76,7 +78,7 @@ async function refresh() {
     const devices = res.data ?? [];
     const now = Date.now();
     const connected = devices.some((d) => !d.revoked && d.lastSeenAt && now - new Date(d.lastSeenAt).getTime() < ONLINE_MS);
-    state = { connected, devices };
+    state = { connected, loaded: true, devices };
     listeners.forEach((l) => l());
   } catch {
     // keep the last known state

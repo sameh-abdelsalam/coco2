@@ -370,8 +370,14 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   top-ups, payments and corrections (with a reason) go through `CarrierAccountDialog` and
   `/admin/integrations/{id}/account`. A settings save never changes the balance or the amount owed.
   The collections page lists every account that holds money or a debt (`CarrierAccountsCard`).
-- Under the payment apps, "أجهزة Koko Pay" (`KokoPayDevicesCard`) lists the phones (DV- numbers,
-  last contact) and stops one after a confirmation.
+- CoCo Pay, the one optional gateway (owner, 2026-12-04): إدارة الدفع shows two methods, الدفع عند
+  الاستلام and CoCo Pay (`lib/coco-pay.ts`; install/uninstall both channels together). Its settings
+  (`/payments/coco_pay`, `CocoPaySettingsPage`) hold one `TransferChannelCard` per channel
+  (Vodafone Cash, InstaPay: numbers, prepay rules, discount, limit, fee, own save) and the phones
+  (`KokoPayDevicesCard`: DV- numbers, last contact, stop). A channel cannot be turned on until a
+  linked phone finished its setup (`phoneReady`, dashboard only); while on, an amber note shows
+  when no phone was seen for 60 min, a permission is closed or reading stopped (`phoneWarnings`).
+  The server still keeps each channel as its own app.
 - Team (`src/components/team/`): members with EM- numbers, ready roles, one switch per permission,
   stop or restart, new password, and the team's performance in a period.
 
@@ -499,11 +505,10 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   the order through the same engine (`channel: store`). The deposit / full choice at checkout follows
   the chosen method's own rule (`payments[].prepay`, 2026-12-02): shown only when the method lets the
   customer choose and the order reaches its minimum; a method set to full or to deposit fixes the plan.
-  After a transfer order the page does not say "done": it shows "باقي خطوة واحدة لتأكيد طلبك" with the
-  amount, the number to transfer to (copy), the deadline, the number the customer transferred from,
-  the transaction number and "تأكيد التحويل" (`TransferBox`), then a waiting screen "جاري مراجعة
-  التحويل", then "تم تأكيد الدفع" or "لم يصل التحويل" (`OrderPage`, polling `transferState`). The
-  customer payment page (`/pay/<code>`) has the same steps and the sender-number field. Order page and
+  After a transfer order (CoCo Pay, 2026-12-04) the checkout answer carries `payUrl` and the store
+  opens the order's pay page (`/pay/<code>`: amount, numbers, sender number, live state). The order
+  page shows the amount and "ادفع الآن" to the same page (`payUrl` only when the order's phone was
+  given), then "جاري مراجعة التحويل", "تم تأكيد الدفع" or "لم يصل التحويل" (polling `transferState`). Order page and
   `/track` by order number OR phone (by phone a list of that phone's orders to pick from; no name or
   address; the phone shown masked unless searched by it). A build with `VITE_KOKO_STORE_KEY` opens one
   fixed store (local work).
@@ -532,6 +537,8 @@ notification clears it. The phone checks in every 15 minutes (each receipt and t
 back still send at once); the dashboard counts a phone connected for 20 minutes. Templates saved
 before this show "قالب قديم" and must be marked again; not yet tried on a real phone.
 The build plan is finished and deleted (in git history); left: a trial on a real phone (section 9).
+#49 (2026-12-04): transfer wait 1-60 min (default 30); reminder from 1 min, no top limit, a late
+reminder resends the same pay link with a new deadline; the app's screens reworked.
 
 ## 7. Run, check and deploy
 

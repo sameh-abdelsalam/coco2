@@ -212,6 +212,8 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
       );
       rememberOrder({ result, phone: phone.trim(), customerName: fullName.trim(), paymentName: paymentMethod?.name || '' });
       forgetCart();
+      // A transfer is paid on the order's pay page (amount, numbers, live state).
+      if (result.payUrl) return window.location.assign(result.payUrl);
       onOrderCompleted?.(result.orderNumber);
     } catch (err) {
       if (err instanceof KokoError && Object.keys(err.fields).length > 0) {

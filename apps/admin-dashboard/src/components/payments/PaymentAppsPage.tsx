@@ -1,4 +1,5 @@
-import { KokoPayDevicesCard } from '@/components/payments/KokoPayDevicesCard';
+import { CocoPayWarnings } from '@/components/payments/CocoPaySettingsPage';
+import { cocoPayApp, isTransferId } from '@/lib/coco-pay';
 import { Card } from '@/components/ui/card';
 import { CarrierConnectionsCard } from '@/components/shipping/CarrierConnectionsCard';
 import React, { useState } from 'react';
@@ -123,7 +124,8 @@ const AppCard: React.FC<{ app: Integration; copy: AppStoreCopy; onUninstall: (ap
 /** Apps of one kind shown like an app store: install, then open settings. */
 export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy }> = ({ kind, copy }) => {
   const [apps] = useCollection(integrationsStore);
-  const ofKind = apps.filter((a) => a.kind === kind);
+  // Payments show two methods: cash on delivery and CoCo Pay, which holds the transfer channels.
+  const ofKind = kind === 'payment' ? [...apps.filter((a) => a.kind === kind && !isTransferId(a.id)), cocoPayApp(apps)] : apps.filter((a) => a.kind === kind);
   const installed = ofKind.filter((a) => a.installed);
   // Shipping companies are added with "إضافة جهة شحن", not installed from a card.
   const available = ofKind.filter((a) => !a.installed && !isCompany(a.id));
@@ -217,21 +219,24 @@ export const AppStorePage: React.FC<{ kind: IntegrationKind; copy: AppStoreCopy 
   );
 };
 
-/** Payment methods store, with the Koko Pay devices that confirm transfers under it. */
+/** Payment methods store: cash on delivery and CoCo Pay (its phones live in its own settings). */
 export const PaymentAppsPage: React.FC = () => (
   <div className="space-y-3">
+    <CocoPayWarnings />
     <AppStorePage
       kind="payment"
       copy={{
         basePath: '/payments',
         installedTitle: 'طرق الدفع المثبتة',
         emptyText: 'لم تثبّت أي طريقة دفع بعد. ثبّت طريقة من القائمة التالية لتظهر لعملائك.',
-        uninstallText: (name) => `لن تظهر ${name} لعملائك في صفحة الدفع، وستُحذف إعداداتها. يمكنك تثبيتها مرة أخرى لاحقًا.`,
+        uninstallText: (name) =>
+          name === 'CoCo Pay'
+            ? 'لن يظهر الدفع بفودافون كاش وانستا باي لعملائك، وستُحذف أرقامهما وإعداداتهما. يمكنك تثبيت CoCo Pay مرة أخرى لاحقًا.'
+            : `لن تظهر ${name} لعملائك في صفحة الدفع، وستُحذف إعداداتها. يمكنك تثبيتها مرة أخرى لاحقًا.`,
         activeLabel: 'مفعّلة',
         stoppedLabel: 'موقوفة',
       }}
     />
-    <KokoPayDevicesCard />
   </div>
 );
 
