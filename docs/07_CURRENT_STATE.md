@@ -520,6 +520,17 @@ revocable device key (`internal/paydevices`, migration `0015`); an always-on ser
 from chosen senders and SIMs and chosen apps' notifications, reads amount, transaction number and
 optionally the sender's mobile with templates marked on a real receipt, and sends them to
 `POST /admin/transfers/incoming`. Intro screens are in Egyptian colloquial (owner's exception).
+
+Trusted receipts (owner, 2026-12-04): a template reads a message only when its whole wording matches
+the sample (non-digit words, likeness >= 0.75), so balance enquiries and offers are not read; "هذه
+ليست رسالة تحويل" saves a skipped wording. Marking: sender, then its messages, then amount, the
+sender's mobile (required when the message has one; InstaPay and bank messages have none) and the
+number. Settings > قوالب الرسائل edits (marks again) or deletes. Each SMS template keeps the network
+message center of its sample; an SMS through another center is sent as `suspect` and never confirms
+an order by itself (migration `0058`, `matchTransfers`); the same receipt from the wallet app's
+notification clears it. The phone checks in every 15 minutes (each receipt and the internet coming
+back still send at once); the dashboard counts a phone connected for 20 minutes. Templates saved
+before this show "قالب قديم" and must be marked again; not yet tried on a real phone.
 The build plan is finished and deleted (in git history); left: a trial on a real phone (section 9).
 
 ## 7. Run, check and deploy

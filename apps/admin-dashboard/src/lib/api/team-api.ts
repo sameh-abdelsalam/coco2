@@ -67,8 +67,8 @@ export const loadPerformance = async (from: string, to: string) => (await api<{ 
 export const loadPayDevices = async () => (await api<{ data: PayDevice[] }>('GET', '/admin/pay-devices')).data ?? [];
 export const stopPayDevice = (id: string) => api<void>('DELETE', `/admin/pay-devices/${id}`);
 
-/** A device counts as connected when the API saw it in the last 3 minutes (it checks in every minute). */
-export const isDeviceOnline = (d: PayDevice) => !d.revoked && !!d.lastSeenAt && Date.now() - new Date(d.lastSeenAt).getTime() < 3 * 60 * 1000;
+/** A device counts as connected when the API saw it in the last 20 minutes (it checks in every 15 minutes). */
+export const isDeviceOnline = (d: PayDevice) => !d.revoked && !!d.lastSeenAt && Date.now() - new Date(d.lastSeenAt).getTime() < 20 * 60 * 1000;
 
 /** The actions the performance page counts, in the order shown. */
 export const PERFORMANCE_ACTIONS: { key: string; label: string }[] = [

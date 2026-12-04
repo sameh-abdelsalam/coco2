@@ -34,7 +34,12 @@ class Receipt {
     this.number = '',
     this.transferId = '',
     this.orderNumber = '',
+    this.suspect = false,
   });
+
+  /// Came through another network message center than the template's sample: possibly forged, so
+  /// the API keeps it for the merchant's review instead of confirming an order with it.
+  final bool suspect;
 
   /// The transfer's id on the API, kept to ask later what became of it (matched on the dashboard).
   final String transferId;
@@ -69,6 +74,7 @@ class Receipt {
         number: number ?? this.number,
         transferId: transferId ?? this.transferId,
         orderNumber: orderNumber ?? this.orderNumber,
+        suspect: suspect,
       );
 
   Map<String, Object?> toJson() => {
@@ -83,6 +89,7 @@ class Receipt {
         'number': number,
         'transferId': transferId,
         'orderNumber': orderNumber,
+        if (suspect) 'suspect': true,
       };
 
   factory Receipt.fromJson(Map m) => Receipt(
@@ -97,18 +104,29 @@ class Receipt {
         number: '${m['number'] ?? ''}',
         transferId: '${m['transferId'] ?? ''}',
         orderNumber: '${m['orderNumber'] ?? ''}',
+        suspect: m['suspect'] == true,
       );
 }
 
 /// A message from a chosen sender that no template reads (the wording is new or changed).
 class Unread {
-  const Unread({required this.sender, required this.body, required this.receivedAt});
+  const Unread({required this.sender, required this.body, required this.receivedAt, this.center = '', this.source = 'sms'});
   final String sender;
   final String body;
   final DateTime receivedAt;
 
-  Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String()};
-  factory Unread.fromJson(Map m) => Unread(sender: '${m['sender']}', body: '${m['body']}', receivedAt: DateTime.parse('${m['receivedAt']}'));
+  /// The network message center of an SMS ('' for a notification).
+  final String center;
+  final String source;
+
+  Map<String, Object> toJson() => {'sender': sender, 'body': body, 'receivedAt': receivedAt.toIso8601String(), 'center': center, 'source': source};
+  factory Unread.fromJson(Map m) => Unread(
+        sender: '${m['sender']}',
+        body: '${m['body']}',
+        receivedAt: DateTime.parse('${m['receivedAt']}'),
+        center: '${m['center'] ?? ''}',
+        source: '${m['source'] ?? 'sms'}',
+      );
 }
 
 class ReceiptLog {

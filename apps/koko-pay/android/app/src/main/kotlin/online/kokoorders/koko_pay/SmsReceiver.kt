@@ -20,7 +20,7 @@ class SmsReceiver : BroadcastReceiver() {
         // A long message arrives in parts: join them per sender.
         parts.groupBy { it.originatingAddress ?: "" }.forEach { (address, list) ->
             if (address.isNotEmpty()) {
-                Inbox.add(context, address, list.joinToString("") { it.messageBody ?: "" }, list.first().timestampMillis, subId, "sms")
+                Inbox.add(context, address, list.joinToString("") { it.messageBody ?: "" }, list.first().timestampMillis, subId, "sms", list.first().serviceCenterAddress ?: "")
             }
         }
         KokoService.drain(context)
@@ -33,10 +33,10 @@ object Inbox {
     private const val KEY = "items"
 
     @Synchronized
-    fun add(context: Context, address: String, body: String, date: Long, subId: Int, source: String) {
+    fun add(context: Context, address: String, body: String, date: Long, subId: Int, source: String, center: String = "") {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val arr = JSONArray(p.getString(KEY, "[]"))
-        arr.put(JSONObject().put("address", address).put("body", body).put("date", date).put("subId", subId).put("source", source))
+        arr.put(JSONObject().put("address", address).put("body", body).put("date", date).put("subId", subId).put("source", source).put("center", center))
         // Keep at most 500 waiting messages.
         val keep = JSONArray()
         for (i in maxOf(0, arr.length() - 500) until arr.length()) keep.put(arr.get(i))
@@ -52,7 +52,7 @@ object Inbox {
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
             mapOf("address" to o.optString("address"), "body" to o.optString("body"), "date" to o.optLong("date"),
-                "subId" to o.optInt("subId", -1), "source" to o.optString("source", "sms"))
+                "subId" to o.optInt("subId", -1), "source" to o.optString("source", "sms"), "center" to o.optString("center"))
         }
     }
 }

@@ -81,10 +81,13 @@ class Device {
 
 /// One SMS from a chosen sender.
 class SmsMessage {
-  const SmsMessage({required this.address, required this.body, required this.date});
+  const SmsMessage({required this.address, required this.body, required this.date, this.center = ''});
   final String address;
   final String body;
   final DateTime date;
+
+  /// The network's message center that delivered it ('' for app notifications).
+  final String center;
 }
 
 /// The newest messages from the chosen senders only (MainActivity.smsFrom).
@@ -96,6 +99,7 @@ Future<List<SmsMessage>> smsFrom(List<String> senders, {int limit = 30}) async {
               address: '${m['address'] ?? ''}',
               body: '${m['body'] ?? ''}',
               date: DateTime.fromMillisecondsSinceEpoch((m['date'] as num?)?.toInt() ?? 0),
+              center: '${m['center'] ?? ''}',
             ))
         .toList();
   } on MissingPluginException {

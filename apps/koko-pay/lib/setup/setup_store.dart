@@ -101,7 +101,10 @@ class SetupStore extends ChangeNotifier {
 
   bool get simDone => sims.isNotEmpty;
   bool get sendersDone => senders.isNotEmpty;
-  bool get templatesDone => templates.isNotEmpty;
+  bool get templatesDone => receiptTemplates > 0;
+
+  /// Templates that read receipts (skipped "not a transfer" wordings left out).
+  int get receiptTemplates => templates.where((t) => !t.ignore).length;
 
   /// Receipt templates marked on this phone, oldest first.
   List<ReceiptTemplate> templates = const [];
@@ -115,7 +118,8 @@ class SetupStore extends ChangeNotifier {
   }
 
   Future<void> removeTemplate(ReceiptTemplate t) async {
-    templates = List.unmodifiable(templates.where((x) => !identical(x, t)));
+    // By value: the list may have been read again (new objects) since the screen took [t].
+    templates = List.unmodifiable(templates.where((x) => !(x.sender == t.sender && x.sample == t.sample && x.ignore == t.ignore)));
     await (await SharedPreferences.getInstance()).setString(_templatesKey, jsonEncode(templates.map((x) => x.toJson()).toList()));
     notifyListeners();
     await push();

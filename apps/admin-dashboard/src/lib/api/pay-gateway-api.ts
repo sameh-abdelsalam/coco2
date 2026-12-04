@@ -3,8 +3,8 @@ import { api } from '@/lib/api/client';
 
 /**
  * Whether the koko Pay app (the payment confirmation app on the merchant's phone) is connected:
- * a phone registered to the store, not revoked, and seen by the API in the last 3 minutes (the
- * app checks in every minute). While connected, a wallet transfer is matched automatically by the
+ * a phone registered to the store, not revoked, and seen by the API in the last 20 minutes (the
+ * app checks in every 15 minutes and on every transfer). While connected, a wallet transfer is matched automatically by the
  * transaction number or by the customer's own number and the exact amount.
  */
 
@@ -62,7 +62,7 @@ export interface PayGateway {
   devices: PayDevice[];
 }
 
-const ONLINE_MS = 3 * 60 * 1000;
+const ONLINE_MS = 20 * 60 * 1000;
 let state: PayGateway = { connected: false, devices: [] };
 const listeners = new Set<() => void>();
 /** Each screen using the hook reads on its own timer: only the latest read may set the state. */
