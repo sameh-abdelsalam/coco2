@@ -14,7 +14,7 @@ const RULES = [
   {
     name: 'Arabic-Indic digits in copy (digits are always 0-9)', // Comments, tests and the digit converters themselves may show Arabic-Indic digits.
     re: /[٠-٩]/,
-    skipLine: /latinDigits|ARABIC_DIGITS|٠١٢٣٤٥٦٧٨٩|\[٠-٩\]|^\s*(\/\/|\/\*|\*)|\.(test|check)\.ts$/,
+    skipLine: /latinDigits|ARABIC_DIGITS|٠١٢٣٤٥٦٧٨٩|\[٠-٩\]|^\s*(\/\/|\/\*|\*)|\.(test|check)\.tsx?$/,
   },
   // Pictures shown as emoji; plain text marks such as a star are not emoji.
   { name: 'emoji', re: /\p{Emoji_Presentation}/u },
