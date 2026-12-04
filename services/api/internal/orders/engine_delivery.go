@@ -114,6 +114,15 @@ func stepShip(s *step, in ActionInput) error {
 	if err != nil {
 		return err
 	}
+	// Kept for the profit report (migration 0057); an address without a price stays unknown, not zero.
+	var keptCost *money.Piasters
+	if !fee.Unpriced {
+		keptCost = &shipmentCost
+	}
+	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET shipping_cost_piasters = $3, shipping_billing = $4 WHERE tenant_id = $1 AND id = koko_uuid($2)`,
+		s.tid, o.ID, keptCost, fee.Billing); err != nil {
+		return err
+	}
 	o.DeliveryStatus, o.Carrier, o.CarrierLabel = "shipped", in.Carrier, in.CarrierLabel
 	if t := strings.TrimSpace(in.TrackingNumber); t != "" {
 		o.TrackingNumber = t

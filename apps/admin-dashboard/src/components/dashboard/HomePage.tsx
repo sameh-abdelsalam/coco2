@@ -10,7 +10,10 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { useCollection } from '@/lib/collection';
 import { useOrdersPage } from '@/components/orders/use-orders-page';
 import { settingsStore } from '@/lib/settings-store';
-import { useOverview } from '@/lib/api/reports-api';
+import { useOverview, useProfit } from '@/lib/api/reports-api';
+import { ProfitCard } from './ProfitCard';
+import { ProductProfitCard } from './ProductProfitCard';
+import { CampaignProfitCard, CarrierProfitCard, DailyProfitCard } from './ProfitBreakdownCards';
 import { toLiveOrder } from '@/components/orders/orders-list-config';
 import { homeMetrics } from './home-metrics';
 import { HomeHero } from './HomeHero';
@@ -37,6 +40,8 @@ function OverviewTab() {
   const navigate = useNavigate();
   const period = useReportPeriod('last_30_days');
   const overview = useOverview(period.from, period.to);
+  const profit = useProfit(period.from, period.to);
+  const profitData = profit.error ? null : profit.data;
   // A failed period shows its reason, never the figures of the period asked before it.
   const { error } = overview;
   const data = error ? null : overview.data;
@@ -52,7 +57,16 @@ function OverviewTab() {
       ) : (
         <>
           <HomeHero o={data} />
+          {profitData && <ProfitCard p={profitData} periodLabel={period.label} />}
           <OverviewMetrics metrics={homeMetrics(data, period.label)} />
+          {profitData && (
+            <>
+              <DailyProfitCard days={profitData.days} />
+              <ProductProfitCard products={profitData.products} />
+              <CampaignProfitCard campaigns={profitData.campaigns} />
+              <CarrierProfitCard carriers={profitData.carriers} />
+            </>
+          )}
         </>
       )}
       <LiveOrdersFeed orders={orders} onConfirmWhatsApp={(order) => navigate(`/orders/${order.id}`)} />

@@ -117,3 +117,108 @@ export function useMoneyReport(from: string, to: string): SeenState<MoneyReport>
   // A period read before shows at once (owner, 2026-12-03: no loading on navigation) and is read again.
   return useLastSeen(`/admin/reports/money?${q}`, (signal) => api<{ data: MoneyReport }>('GET', `/admin/reports/money?${q}`, undefined, { signal }).then((r) => r.data));
 }
+
+/** One product's margin before shipping, fees and ads (pieces the customers kept). */
+export interface ProductProfit {
+  name: string;
+  quantity: number;
+  sales: number;
+  cost: number;
+  margin: number;
+  missingCost: boolean;
+}
+
+/** One day of orders: what came in, what they cost (goods, shipping, return trips, fees), the difference. */
+export interface DayProfit {
+  date: string;
+  orders: number;
+  income: number;
+  costs: number;
+  net: number;
+}
+
+/** One ad campaign (empty platform and campaign: orders without a campaign). */
+export interface CampaignProfit {
+  platform: string;
+  campaign: string;
+  orders: number;
+  income: number;
+  costs: number;
+  spend: number;
+  net: number;
+}
+
+/** One shipping company or courier of the period. */
+export interface CarrierProfit {
+  label: string;
+  shipments: number;
+  refused: number;
+  shipping: number;
+  returnShipping: number;
+  income: number;
+}
+
+/** Profit and loss of the orders created in a period (GET /admin/reports/profit, owner 2026-12-04). */
+export interface Profit {
+  from: string;
+  to: string;
+  received: number;
+  returnCharges: number;
+  income: number;
+  goods: number;
+  shipping: number;
+  returnShipping: number;
+  fees: number;
+  damaged: number;
+  ads: number;
+  costs: number;
+  net: number;
+  linesWithoutCost: number;
+  goodsEstimated: number;
+  shipmentsWithoutCost: number;
+  damagedPending: number;
+  adsPartial: boolean;
+  products: ProductProfit[];
+  days: DayProfit[];
+  campaigns: CampaignProfit[];
+  carriers: CarrierProfit[];
+}
+
+/** The period's profit; the last answer shows at once while the next loads. */
+export function useProfit(from: string, to: string): SeenState<Profit> {
+  const q = periodQuery(from, to);
+  return useLastSeen(`/admin/reports/profit?${q}`, (signal) => api<{ data: Profit }>('GET', `/admin/reports/profit?${q}`, undefined, { signal }).then((r) => r.data));
+}
+
+export interface CountRow {
+  name: string;
+  count: number;
+}
+
+/** Every side of the store for a period (GET /admin/reports/insights, owner 2026-12-04). */
+export interface Insights {
+  from: string;
+  to: string;
+  payments: { plan: string; orders: number; delivered: number; refused: number; total: number; received: number }[];
+  governorates: { name: string; orders: number; delivered: number; refused: number; returned: number; rate: number | null }[];
+  returns: {
+    cases: number;
+    refusals: number;
+    returns: number;
+    exchanges: number;
+    storeFault: number;
+    customerFault: number;
+    reasons: CountRow[];
+    products: CountRow[];
+    damaged: number;
+  };
+  customers: { buyers: number; new: number; returning: number; top: { name: string; phone: string; orders: number; received: number }[] };
+  discounts: { code: string; orders: number; discount: number; sales: number }[];
+  stock: { variants: number; pieces: number; costValue: number; priceValue: number; out: number; low: number; lowAt: number; withoutCost: number };
+}
+
+/** The period's insights; the last answer shows at once while the next loads. */
+export function useInsights(from: string, to: string): SeenState<Insights> {
+  const q = periodQuery(from, to);
+  return useLastSeen(`/admin/reports/insights?${q}`, (signal) => api<{ data: Insights }>('GET', `/admin/reports/insights?${q}`, undefined, { signal }).then((r) => r.data));
+}
