@@ -111,7 +111,7 @@ class Reader {
       receivedAt: u.receivedAt,
       state: ReceiptState.waiting,
       phone: read.phone,
-      suspect: u.source == 'sms' && center.isNotEmpty && u.center != center,
+      suspect: u.source == 'sms' && !sameCenter(center, u.center),
     );
     if (known.add(r.key)) {
       log.receipts.add(r);

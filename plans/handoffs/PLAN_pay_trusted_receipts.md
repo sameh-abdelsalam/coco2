@@ -31,3 +31,4 @@ Worktree `D:/koko-wt/pay`, branch `pay/trusted-receipts`. Lane in `D:/koko/NOW.m
 - 2026-12-04: U09 template_test.dart rewritten (8 cases); flutter analyze clean, flutter test 16 pass.
 - 2026-12-04: U10 docs (07 section 6, app README); copy rules clean. Left: ponytail-review, owner trial on a real phone, commit/PR when the owner asks.
 - 2026-12-04: review fix: a trusted copy of a suspect receipt is sent again (background.dart _take). analyze + 16 tests pass.
+- 2026-12-04: /code-review on PR 47, 6 findings fixed: sameCenter (last 9 digits, empty = unchecked), empty skip fits nothing, likeness allows up to 3 name words per side, removeTemplate by value, receiptTemplates count, outdated label. 19 tests pass.

@@ -70,5 +70,28 @@ void main() {
   test('a template saved before the whole-wording rule still reads by its anchors', () {
     final json = wallet().toJson()..remove('words');
     expect(ReceiptTemplate.fromJson(json).read(b)!.reference, '998877665544');
+    expect(ReceiptTemplate.fromJson(json).outdated, isTrue);
+    expect(wallet().outdated, isFalse);
+  });
+
+  test('a short notification is read when the payer name is longer', () {
+    const n1 = 'تم استلام 300.00 جنيه من Ahmed Ali. رقم العملية 5566778899';
+    const n2 = 'تم استلام 75.00 جنيه من Mohamed Hassan Saad. رقم العملية 1122334455';
+    final t = tokenize(n1);
+    final tpl = ReceiptTemplate.fromTaps('InstaPay', n1, t.indexOf('300.00'), t.indexOf('5566778899'))!;
+    expect(tpl.read(n2)!.reference, '1122334455');
+  });
+
+  test('a skipped wording made of numbers only skips nothing else', () {
+    final list = [ReceiptTemplate.skip('VF-Cash', '123456 01/12 50.00')];
+    expect(matchWith(list, 'VF-Cash', 'صياغة جديدة لرسالة تحويل 100'), isNull);
+  });
+
+  test('message centers match whatever way they are written', () {
+    expect(sameCenter('+201000000123', '00201000000123'), isTrue);
+    expect(sameCenter('+201000000123', '201000000123'), isTrue);
+    expect(sameCenter('+201000000123', '+447700900123'), isFalse);
+    expect(sameCenter('', '+447700900123'), isTrue); // no center saved: cannot check
+    expect(sameCenter('+201000000123', ''), isTrue); // the phone reports none
   });
 }

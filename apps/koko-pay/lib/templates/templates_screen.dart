@@ -82,6 +82,14 @@ class _TemplateCard extends StatelessWidget {
             Text(t.ignore ? 'ليست رسالة تحويل' : (t.phone != null ? 'المبلغ، الموبايل، رقم العملية' : 'المبلغ، رقم العملية'),
                 style: const TextStyle(fontSize: 12, color: KokoColors.muted)),
           ]),
+          if (t.outdated) ...[
+            const SizedBox(height: 6),
+            const Row(children: [
+              Icon(LucideIcons.triangleAlert, size: 16, color: Color(0xFFB45309)),
+              SizedBox(width: 6),
+              Expanded(child: Text('قالب قديم: اضغط تعديل وحدد الرسالة من جديد لتفعيل الحماية.', style: TextStyle(fontSize: 12, color: Color(0xFFB45309)))),
+            ]),
+          ],
           const SizedBox(height: 8),
           Text(t.sample, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: KokoColors.text2, height: 1.6)),
           const SizedBox(height: 6),

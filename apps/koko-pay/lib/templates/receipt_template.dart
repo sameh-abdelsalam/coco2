@@ -90,8 +90,10 @@ String? phoneOf(String token) {
 /// The fixed words of a message (words without a digit): what a template compares as a whole.
 List<String> wordsOf(String message) => tokenize(message).where((t) => !_digit.hasMatch(t)).toList();
 
-/// How alike two wordings are, 0 to 1: the longest common run of words over the longer wording.
-/// A changed name moves it a little; a balance enquiry or an offer from the same sender stays far.
+/// How alike two wordings are, 0 to 1: the longest common run of words, measured on each wording
+/// after leaving out up to 3 words (a third of it at most) for the payer's name, so a longer or
+/// shorter name does not matter even in a short notification. Both sides must be alike, so a
+/// balance enquiry or an offer from the same sender stays far.
 double likeness(List<String> a, List<String> b) {
   if (a.isEmpty || b.isEmpty) return a.isEmpty && b.isEmpty ? 1 : 0;
   var prev = List<int>.filled(b.length + 1, 0);
@@ -102,7 +104,10 @@ double likeness(List<String> a, List<String> b) {
     }
     prev = cur;
   }
-  return prev[b.length] / (a.length > b.length ? a.length : b.length);
+  final common = prev[b.length];
+  double side(int n) => (common / (n - (n ~/ 3).clamp(0, 3))).clamp(0.0, 1.0);
+  final x = side(a.length), y = side(b.length);
+  return x < y ? x : y;
 }
 
 /// The least likeness for a message to count as the marked wording (owner, 2026-12-04).
@@ -164,7 +169,12 @@ class ReceiptTemplate {
       );
 
   /// Whether a message has this template's wording as a whole.
-  bool fits(String message) => words.isEmpty || likeness(words, wordsOf(message)) >= sameWording;
+  /// A skipped wording with no words (a message of numbers and codes only) fits nothing, so it never
+  /// swallows a sender's other messages.
+  bool fits(String message) => words.isEmpty ? !ignore : likeness(words, wordsOf(message)) >= sameWording;
+
+  /// Saved before the whole-wording rule (2026-12-04): reads by anchors only, to be marked again.
+  bool get outdated => !ignore && words.isEmpty;
 
   /// Reads a message, or null when its wording does not fit this template.
   ReadReceipt? read(String message) {
@@ -222,3 +232,16 @@ bool hasPhone(String message) => tokenize(message).any((t) => phoneOf(t) != null
 
 /// The receipt the sender's templates read from a message, or null.
 ReadReceipt? readWith(List<ReceiptTemplate> templates, String sender, String message) => matchWith(templates, sender, message)?.read;
+
+/// Whether an SMS came through the template's network message center. The inbox and a live message
+/// write the same center differently (+20..., 0020..., 20...), so the last 9 digits are compared.
+/// A phone that reports no center for a live message cannot be checked: it is not marked suspect.
+bool sameCenter(String template, String message) {
+  String tail(String s) {
+    final d = latinDigits(s).replaceAll(RegExp(r'\D'), '');
+    return d.length > 9 ? d.substring(d.length - 9) : d;
+  }
+
+  final t = tail(template), m = tail(message);
+  return t.isEmpty || m.isEmpty || t == m;
+}
