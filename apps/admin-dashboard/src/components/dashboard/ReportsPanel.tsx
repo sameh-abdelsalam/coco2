@@ -3,7 +3,8 @@ import { Card } from '@/components/ui/card';
 import { Stat } from '@/components/common/ModulePage';
 import { DetailsTable, exportToCsv } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { useOverview, type DayReport } from '@/lib/api/reports-api';
+import { useInsights, useOverview, type DayReport } from '@/lib/api/reports-api';
+import { InsightsCards } from './InsightsCards';
 import { formatMoney } from '@/lib/money';
 import { CarriersReport } from './CarriersReport';
 import { useReportPeriod } from './report-period';
@@ -19,6 +20,8 @@ export function ReportsPanel() {
   const { data, error, loading } = useOverview(period.from, period.to);
   // A failed period shows its reason, never the figures of the period asked before it.
   const o = error ? null : data;
+  const insights = useInsights(period.from, period.to);
+  const ins = insights.error ? null : insights.data;
 
   return (
     <div className="space-y-3">
@@ -99,6 +102,7 @@ export function ReportsPanel() {
               <DetailsTable headers={['المنتج', 'القطع المستلمة', 'المبيعات']} rows={o.products.map((p) => [p.name, p.quantity, formatMoney(p.sales)])} />
             )}
           </Card>
+          {ins && <InsightsCards i={ins} />}
         </>
       )}
     </div>

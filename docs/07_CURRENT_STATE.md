@@ -560,6 +560,7 @@ The build plan is finished and deleted (in git history); left: a trial on a real
   product has "الظهور في جوجل" (`ProductSeoStep`: title, description, a preview of the result). Every
   store page sets its description, canonical address, link preview tags and structured data (Product
   with its offer and stock, BreadcrumbList, OnlineStore) in `apps/storefront/src/koko/seo.ts`.
+- Profit report (owner, 2026-12-04): the home overview opens with "صافي المكسب" (`ProfitCard`: net green or red, every amount, a Recharts bar of where the money went, warnings for missing costs) and "مكسب كل منتج" (`ProductProfitCard`), "مكسب كل يوم", "مكسب كل حملة إعلانية" and "تكلفة كل جهة شحن" (`ProfitBreakdownCards.tsx`); the Reports tab adds payment plans, governorates, returns and reasons, customers, discount codes and stock now (`InsightsCards.tsx`, `GET /admin/reports/insights`, `internal/reports/insights.go`), from `GET /admin/reports/profit` (`internal/reports/profit.go`). Orders keep the product cost at sale (`order_items.unit_cost_piasters`) and the shipment cost on ship (`orders.shipping_cost_piasters`, `shipping_billing`), migration 0057.
 - Home page and reports (2026-11-29, `PLAN_dashboard_cleanup_2026-11-28.md` step 10): every figure is counted on the
   server (`GET /admin/reports/overview`, `internal/reports`, permission `reports.view`) for a period chosen with
   presets or the floating calendar: orders by result, delivery rate, sales of received orders, money

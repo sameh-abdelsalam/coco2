@@ -183,19 +183,23 @@ func updateOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 
 func replaceItems(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, items []OrderItem) error {
 	// Each line keeps the variant it was made for: the one it had (an edit sends lines without it),
-	// else the variant its name matches now (audit A40).
+	// else the variant its name matches now (audit A40). It also keeps its cost at the time of sale
+	// (migration 0057); a new line takes the variant's cost now.
 	kept := map[string]string{}
-	rows, err := tx.Query(ctx, `SELECT name, variant, COALESCE(variant_id::text, '') FROM order_items WHERE tenant_id = $1 AND order_id = $2::uuid`, tid, orderID)
+	keptCost := map[string]*int64{}
+	rows, err := tx.Query(ctx, `SELECT name, variant, COALESCE(variant_id::text, ''), unit_cost_piasters FROM order_items WHERE tenant_id = $1 AND order_id = $2::uuid`, tid, orderID)
 	if err != nil {
 		return err
 	}
 	for rows.Next() {
 		var n, v, id string
-		if err := rows.Scan(&n, &v, &id); err != nil {
+		var cost *int64
+		if err := rows.Scan(&n, &v, &id, &cost); err != nil {
 			rows.Close()
 			return err
 		}
 		kept[n+"|"+v] = id
+		keptCost[n+"|"+v] = cost
 	}
 	rows.Close()
 	for i := range items {
@@ -214,8 +218,10 @@ func replaceItems(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string,
 		return err
 	}
 	for i, it := range items {
-		if _, err := tx.Exec(ctx, `INSERT INTO order_items (tenant_id, order_id, name, variant, quantity, unit_price_piasters, image, position, variant_id)
-			VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, NULLIF($9, '')::uuid)`, tid, orderID, it.Name, it.Variant, it.Quantity, it.UnitPrice, it.Image, i, it.VariantID); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO order_items (tenant_id, order_id, name, variant, quantity, unit_price_piasters, image, position, variant_id, unit_cost_piasters)
+			VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, NULLIF($9, '')::uuid,
+				COALESCE($10::bigint, (SELECT cost_price_piasters FROM product_variants WHERE tenant_id = $1 AND id = NULLIF($9, '')::uuid)))`,
+			tid, orderID, it.Name, it.Variant, it.Quantity, it.UnitPrice, it.Image, i, it.VariantID, keptCost[it.Name+"|"+it.Variant]); err != nil {
 			return err
 		}
 	}
