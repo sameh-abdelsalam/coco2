@@ -35,12 +35,12 @@ server env META_APP_SECRET + META_VERIFY_TOKEN set with `tools/set-meta-secret.p
 ## Connect flow (built)
 1. `GET /admin/meta/connect-url?kind=pages|whatsapp` (owner) answers the Facebook dialog address with `config_id` and a state signed with APP_SECRET (store + kind + time, 15 minutes).
 2. Facebook returns to the dashboard `/messages/channels?code&state`; the signed-in dashboard sends them to `POST /admin/meta/connect` (owner). The state must name the signed-in store, so a link started by another store cannot take this merchant's pages. Pages: the code becomes a long-lived user token (failure stops the connect); WhatsApp: the business token as it comes.
-3. pages: `/me/accounts` -> each page (Messenger) and its `instagram_business_account`; each page subscribed to `messages,message_echoes`. whatsapp: `/debug_token` granular scopes -> WABA ids -> `/phone_numbers`, WABA subscribed, each number registered.
+3. pages: `/me/accounts` -> each page (Messenger) and its `instagram_business_account`; each page subscribed to `messages,message_echoes`. whatsapp: `/debug_token` granular scopes -> WABA ids -> `/phone_numbers`, CoCo's system user added to the WABA (`assigned_users`, MANAGE), WABA subscribed and each number registered with CoCo's permanent system token (`META_SYSTEM_TOKEN`, `META_SYSTEM_USER_ID`; set by `tools/set-meta-system-token.ps1`); without them WhatsApp connect answers `not_ready`. A new Messenger/Instagram chat gets the contact name from Graph (`/{id}?fields=name`) once.
 4. Channels saved with sealed tokens; a channel owned by another store is refused. The answer (or its Arabic error) shows in the tab.
 5. `DELETE /admin/meta/channels/{id}` removes the channel, its chats and its route.
 
 ## Sending (built)
-Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: WhatsApp `POST /{phone_id}/messages`, Messenger/Instagram `POST /me/messages` with the page token; claimed in one short transaction (5-minute lease, no lock held while Meta answers), each send recorded on its own; retries 30 s, 1, 2, 4 min, then `failed` with a reason; Meta code 190 marks the channel `needs_reconnect`.
+Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: WhatsApp `POST /{phone_id}/messages`, Messenger/Instagram `POST /me/messages` with the page token (WhatsApp with the system token; its failure never asks the merchant to reconnect); claimed in one short transaction (5-minute lease, no lock held while Meta answers), each send recorded on its own; retries 30 s, 1, 2, 4 min, then `failed` with a reason; Meta code 190 marks the channel `needs_reconnect`.
 
 ## Tables (tenant_id + RLS on all, migration 0059+)
 - `meta_channels`: id, tenant_id, kind (whatsapp | messenger | instagram), external_id (page id /

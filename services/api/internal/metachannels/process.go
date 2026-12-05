@@ -133,16 +133,17 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 }
 
 // contactName asks Graph for the name of a Messenger or Instagram contact the store has no name
-// for yet. Any failure leaves the name empty: the chat still shows, and the next message tries again.
+// for yet, once, on the chat's first message. Any failure leaves the name empty; the chat still shows.
 func (s *Sender) contactName(ctx context.Context, tid uuid.UUID, channelExt, contactID string) string {
-	var kind, known string
+	var kind string
+	var known bool
 	var sealed []byte
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT ch.kind, ch.sealed_token, COALESCE(c.contact_name, '')
+		return tx.QueryRow(ctx, `SELECT ch.kind, ch.sealed_token, c.id IS NOT NULL
 			FROM meta_channels ch LEFT JOIN conversations c ON c.channel_id = ch.id AND c.contact_external_id = $2
 			WHERE ch.external_id = $1`, channelExt, contactID).Scan(&kind, &sealed, &known)
 	})
-	if err != nil || kind == "whatsapp" || known != "" {
+	if err != nil || kind == "whatsapp" || known {
 		return ""
 	}
 	token, err := s.seal.open(tid, channelExt, sealed)

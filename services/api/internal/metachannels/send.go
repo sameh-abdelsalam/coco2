@@ -193,7 +193,7 @@ func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 func (s *Sender) fail(ctx context.Context, tid, msgID uuid.UUID, cause error) {
 	reason := "تعذّر إرسال الرسالة."
 	if tokenRevoked(cause) {
-		reason = "انتهى ربط القناة، أعد ربطها من الإعدادات."
+		reason = "انتهى ربط القناة، أعد ربطها من صفحة الرسائل، تبويب القنوات."
 	}
 	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var convID uuid.UUID
