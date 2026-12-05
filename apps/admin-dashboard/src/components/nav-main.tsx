@@ -27,7 +27,8 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
           <SidebarGroupLabel className="text-[10px] font-bold text-[#555555] uppercase tracking-wider px-2">{section.label}</SidebarGroupLabel>
           <SidebarMenu className="space-y-0.5">
             {section.items.map((item) => {
-              const isActive = item.id === activeId;
+              // A sub-page (orders/new, confirmation/quick) lights its menu item; ads pages are menu items themselves.
+              const isActive = item.id === activeId || activeId.startsWith(item.id + '/');
               const counter = pendingCounts[item.id];
               const pending = counter?.count ?? 0;
               return (

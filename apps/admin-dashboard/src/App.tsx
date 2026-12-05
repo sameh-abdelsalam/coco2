@@ -45,7 +45,7 @@ export function App() {
     <SidebarProvider defaultOpen={true}>
       {/* Every route navigation starts at the top of the page. */}
       <ScrollToTop />
-      <AppSidebar activeId={activePage.split('/')[0]} onNavigateTab={handleNavigate} />
+      <AppSidebar activeId={activePage} onNavigateTab={handleNavigate} />
 
       <SidebarInset className="bg-[#FFFFFF] flex flex-col flex-1 min-w-0">
         <AppHeader meta={currentMeta} onBack={handleNavigate} />
