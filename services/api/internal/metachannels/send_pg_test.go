@@ -49,7 +49,7 @@ func fakeGraph(t *testing.T, status int, body string, seen *string) {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// The token must come in the header; seen shows it as access_token=... for the checks.
-		if strings.Contains(r.URL.RawQuery, "access_token") {
+		if r.URL.Query().Has("access_token") {
 			t.Errorf("token in the URL: %s", r.URL.RawQuery)
 		}
 		*seen = r.URL.Path + "?" + r.URL.RawQuery + "&access_token=" + strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
