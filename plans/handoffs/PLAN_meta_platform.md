@@ -83,17 +83,21 @@ Rule (owner 2026-12-05): every feature works in two ways that run together:
 Phase 1, submit: only what each requested permission needs a working, filmable screen for. Copy the exact
 permission list from Meta (App Review > Permissions) into the table below first, then fill the gaps.
 
-| Permission group | Screen that shows it | State |
+| Requested in App Review (20, copied from Meta 2026-12-05) | Screen that shows it | State |
 |---|---|---|
 | whatsapp_business_management, whatsapp_business_messaging | «الرسائل» > القنوات connect, chat, send, وصلت/قُرئت | built (#59-#68) |
-| pages_show_list, pages_manage_metadata, pages_messaging, pages_read_engagement | Messenger connect, chats, reply | built (#59, #61) |
-| instagram_* messages | Instagram connect, chats, reply | built (#59, #61) |
-| pages_read_user_content, pages_manage_engagement, instagram_manage_comments | comments in «الرسائل», reply | M1 to build |
+| whatsapp_business_manage_events | send order events (Purchase) for chats that came from WhatsApp ads | to build (P4b) |
+| pages_show_list, pages_manage_metadata, pages_messaging, pages_read_engagement, public_profile | Messenger connect, chats, reply | built (#59, #61) |
+| Business Asset User Profile Access | customer name and picture in chats | built (#61) |
+| Human Agent | reply up to 7 days after the customer's last message (C3 tag) | to build (P2b) |
+| instagram_basic, instagram_manage_messages | Instagram connect, chats, reply | built (#59, #61) |
+| pages_read_user_content, pages_manage_engagement, instagram_manage_comments | comments in «الرسائل», reply (M1) | to build (P2) |
 | ads_read, business_management | ads connect, spend in campaign report | built (#69, #70) |
-| ads_management | audiences pushed to Meta (A6) | A6 to build |
-| catalog_management | catalog sync (K1) | K1 to build |
+| ads_management | audiences pushed to Meta (A6) | to build (P3) |
+| Marketing API Access Tier | standard access: needs real ads API calls from A3a/A6 over time | follows P3 |
+| catalog_management | catalog sync (K1) | to build (P4) |
 
-Phase 1 steps: P1 copy permission list and fill table; P2 M1 comments; P3 A6 audiences; P4 K1 catalog;
+Phase 1 steps: P1 table filled (done 2026-12-05); P2 M1 comments; P2b Human Agent tag; P3 A6 audiences; P4 K1 catalog; P4b WhatsApp order events;
 P5 test user + test store with real data; P6 one screencast per permission, reviewer notes (English, steps);
 P7 Data Use Checkup, privacy/deletion URLs checked; P8 submit; P9 answer Meta, then Live.
 

@@ -107,7 +107,7 @@ func (s *Store) Performance(ctx context.Context, tid uuid.UUID, from, to time.Ti
 			spends = append(spends, x)
 		}
 		spend.Close()
-		official, err := metaSpend(ctx, tx, from, to)
+		official, err := metaSpend(ctx, tx, tid, from, to)
 		if err != nil {
 			return err
 		}
@@ -310,9 +310,9 @@ type metaCampaignSpend struct {
 
 // metaSpend sums the spend read from Meta over [from, to] per campaign, in piasters: an EGP account
 // as it is, another currency through the merchant's rate (none set: NeedsRate, spend left out).
-func metaSpend(ctx context.Context, tx pgx.Tx, from, to time.Time) ([]metaCampaignSpend, error) {
+func metaSpend(ctx context.Context, tx pgx.Tx, tid uuid.UUID, from, to time.Time) ([]metaCampaignSpend, error) {
 	var rate float64
-	err := tx.QueryRow(ctx, `SELECT fx_rate::float8 FROM meta_ad_links`).Scan(&rate)
+	err := tx.QueryRow(ctx, `SELECT fx_rate::float8 FROM meta_ad_links WHERE tenant_id = $1`, tid).Scan(&rate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -321,7 +321,7 @@ func metaSpend(ctx context.Context, tx pgx.Tx, from, to time.Time) ([]metaCampai
 	}
 	rows, err := tx.Query(ctx, `SELECT campaign_id, MAX(campaign_name), SUM(spend_minor)::bigint, MAX(currency),
 			SUM(impressions)::bigint, SUM(clicks)::bigint
-		FROM ad_spend_daily WHERE day >= $1::date AND day <= $2::date GROUP BY campaign_id`, from.Format("2006-01-02"), to.Format("2006-01-02"))
+		FROM ad_spend_daily WHERE tenant_id = $3 AND day >= $1::date AND day <= $2::date GROUP BY campaign_id`, from.Format("2006-01-02"), to.Format("2006-01-02"), tid)
 	if err != nil {
 		return nil, err
 	}
