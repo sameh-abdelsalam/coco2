@@ -42,6 +42,16 @@ type webhookBody struct {
 						Body string `json:"body"`
 					} `json:"text"`
 				} `json:"messages"`
+				// smb_message_echoes: what the merchant sent from the WhatsApp Business app (coexistence).
+				Echoes []struct {
+					ID        string `json:"id"`
+					To        string `json:"to"`
+					Timestamp string `json:"timestamp"`
+					Type      string `json:"type"`
+					Text      struct {
+						Body string `json:"body"`
+					} `json:"text"`
+				} `json:"message_echoes"`
 			} `json:"value"`
 		} `json:"changes"`
 		Messaging []struct {
@@ -78,6 +88,12 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 				out = append(out, incoming{
 					channelExternalID: v.Metadata.PhoneNumberID, contactID: m.From, contactName: names[m.From],
 					contactPhone: m.From, messageID: m.ID, kind: m.Type, text: m.Text.Body, at: unixString(m.Timestamp),
+				})
+			}
+			for _, m := range v.Echoes {
+				out = append(out, incoming{
+					channelExternalID: v.Metadata.PhoneNumberID, contactID: m.To, contactPhone: m.To,
+					messageID: m.ID, kind: m.Type, text: m.Text.Body, at: unixString(m.Timestamp), fromBusiness: true,
 				})
 			}
 		}
