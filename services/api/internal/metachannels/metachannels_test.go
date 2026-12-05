@@ -104,3 +104,17 @@ func TestSealBoundToStoreAndChannel(t *testing.T) {
 		t.Fatal("another channel opened the token")
 	}
 }
+
+// What the merchant sends from the WhatsApp Business app (coexistence) is stored as a sent message.
+func TestParseWhatsAppAppEcho(t *testing.T) {
+	body := `{"object":"whatsapp_business_account","entry":[{"id":"waba","changes":[{"field":"smb_message_echoes","value":{
+		"metadata":{"phone_number_id":"PN1"},
+		"message_echoes":[{"id":"wamid.2","from":"201110000000","to":"201001234567","timestamp":"1764900100","type":"text","text":{"body":"تمام"}}]}}]}]}`
+	got, err := parseWebhook([]byte(body))
+	if err != nil || len(got) != 1 {
+		t.Fatalf("%v %d", err, len(got))
+	}
+	if g := got[0]; !g.fromBusiness || g.contactID != "201001234567" || g.text != "تمام" || g.channelExternalID != "PN1" {
+		t.Fatalf("%+v", g)
+	}
+}

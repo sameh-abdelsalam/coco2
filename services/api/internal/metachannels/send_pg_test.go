@@ -59,7 +59,7 @@ func fakeGraph(t *testing.T, status int, body string, seen *string) {
 
 func TestSendDueSendsWithTheChannelToken(t *testing.T) {
 	pool := testdb.Open(t)
-	s, _ := NewSender(pool, "app-secret")
+	s, _ := NewSender(pool, "app-secret", "")
 	var seen string
 	fakeGraph(t, 200, `{"message_id":"mid.sent"}`, &seen)
 	_, msgID, _ := queueReply(t, pool, s)
@@ -83,7 +83,7 @@ func TestSendDueSendsWithTheChannelToken(t *testing.T) {
 
 func TestSendDueRevokedTokenAsksToReconnect(t *testing.T) {
 	pool := testdb.Open(t)
-	s, _ := NewSender(pool, "app-secret")
+	s, _ := NewSender(pool, "app-secret", "")
 	var seen string
 	fakeGraph(t, 400, `{"error":{"code":190,"message":"expired"}}`, &seen)
 	_, msgID, channelID := queueReply(t, pool, s)
@@ -137,5 +137,44 @@ func TestConnectPagesSavesAndRefusesAnotherStoresPage(t *testing.T) {
 	}
 	if err := h.connectPages(ctx, stores[1], "UT"); !errors.Is(err, errTakenByOther) {
 		t.Fatalf("another store's page: %v", err)
+	}
+}
+
+// WhatsApp replies go out with CoCo's permanent system token, never the merchant's 60-day one.
+func TestSendDueWhatsAppUsesSystemToken(t *testing.T) {
+	pool := testdb.Open(t)
+	s, _ := NewSender(pool, "app-secret", "SYS-TOKEN")
+	var seen string
+	fakeGraph(t, 200, `{"messages":[{"id":"wamid.1"}]}`, &seen)
+	_, msgID, channelID := queueReply(t, pool, s)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `UPDATE meta_channels SET kind = 'whatsapp' WHERE id = $1`, channelID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SendDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM messages WHERE id = $1`, msgID).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != "sent" || !strings.Contains(seen, "/messages?") || !strings.Contains(seen, "access_token=SYS-TOKEN") {
+		t.Fatalf("status %s called %q", status, seen)
+	}
+}
+
+// A Messenger contact without a name gets it from Graph with the page token.
+func TestContactNameFromGraph(t *testing.T) {
+	pool := testdb.Open(t)
+	s, _ := NewSender(pool, "app-secret", "")
+	var seen string
+	fakeGraph(t, 200, `{"name":"Mona Ali"}`, &seen)
+	tid, _, channelID := queueReply(t, pool, s)
+	var ext string
+	if err := pool.QueryRow(context.Background(), `SELECT external_id FROM meta_channels WHERE id = $1`, channelID).Scan(&ext); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.contactName(context.Background(), tid, ext, "NEW-PSID"); got != "Mona Ali" || !strings.Contains(seen, "access_token=PAGE-TOKEN") {
+		t.Fatalf("name %q called %q", got, seen)
 	}
 }

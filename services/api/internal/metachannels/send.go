@@ -3,6 +3,7 @@ package metachannels
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"time"
@@ -21,18 +22,20 @@ const SendBatch = 50
 // maxAttempts: after this many failures a reply is marked failed and shown so in the thread.
 const maxAttempts = 5
 
-// Sender sends queued replies through the Graph API with each channel's own token.
+// Sender sends queued replies through the Graph API: Messenger and Instagram with the page's own
+// token, WhatsApp with CoCo's permanent system-user token (see Config.SystemToken).
 type Sender struct {
-	pool *pgxpool.Pool
-	seal *sealer
+	pool        *pgxpool.Pool
+	seal        *sealer
+	systemToken string
 }
 
-func NewSender(pool *pgxpool.Pool, appSecret string) (*Sender, error) {
+func NewSender(pool *pgxpool.Pool, appSecret, systemToken string) (*Sender, error) {
 	s, err := newSealer(appSecret)
 	if err != nil {
 		return nil, err
 	}
-	return &Sender{pool: pool, seal: s}, nil
+	return &Sender{pool: pool, seal: s, systemToken: systemToken}, nil
 }
 
 // sendLease: a claimed reply is not picked again for this long, so a worker that stops mid-send
@@ -109,6 +112,17 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	if o.kind == "whatsapp" {
+		if s.systemToken == "" {
+			return errors.New("metachannels: META_SYSTEM_TOKEN is not set")
+		}
+		externalID, err := deliver(ctx, o, s.systemToken)
+		if err != nil {
+			// CoCo's own token failing is the platform's to fix, never the merchant's reconnect.
+			return fmt.Errorf("whatsapp system token: %v", err)
+		}
+		return s.markSent(ctx, tid, msgID, o, externalID)
+	}
 	token, err := s.seal.open(tid, o.channelExt, o.tokenEnc)
 	if err != nil {
 		return err
@@ -123,6 +137,11 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	return s.markSent(ctx, tid, msgID, o, externalID)
+}
+
+// markSent records Meta's id for a sent reply.
+func (s *Sender) markSent(ctx context.Context, tid, msgID uuid.UUID, o outgoing, externalID string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `UPDATE messages SET external_id = $2, status = 'sent', error = '' WHERE id = $1
 			AND NOT EXISTS (SELECT 1 FROM messages WHERE channel_id = $3 AND external_id = $2)`, msgID, externalID, o.channelID)
@@ -174,7 +193,7 @@ func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 func (s *Sender) fail(ctx context.Context, tid, msgID uuid.UUID, cause error) {
 	reason := "تعذّر إرسال الرسالة."
 	if tokenRevoked(cause) {
-		reason = "انتهى ربط القناة، أعد ربطها من الإعدادات."
+		reason = "انتهى ربط القناة، أعد ربطها من صفحة الرسائل، تبويب القنوات."
 	}
 	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var convID uuid.UUID

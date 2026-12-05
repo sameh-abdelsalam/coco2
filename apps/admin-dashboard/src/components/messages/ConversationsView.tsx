@@ -128,7 +128,9 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
     if (c.unread > 0) void markRead(c.id);
   }, [c.id, c.unread]);
   // The newest message stays in view inside the chat box only, never moving the page.
-  useEffect(() => box.current?.scrollTo({ top: box.current.scrollHeight }), [thread.data]);
+  useEffect(() => {
+    box.current?.scrollTo({ top: box.current.scrollHeight });
+  }, [thread.data]);
 
   const send = async () => {
     if (sending) return;

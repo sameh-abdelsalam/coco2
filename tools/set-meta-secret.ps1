@@ -15,7 +15,7 @@ if ($secret -notmatch '^[0-9a-f]{32}$') { Write-Host "That does not look like an
 $remote = @'
 set -e
 read -r S
-S=$(printf %s "$S" | tr -d '\r')
+S=$(printf %s "$S" | tr -cd 'A-Za-z0-9') # drops the BOM and CR Windows PowerShell sends
 F=/etc/koko/koko.env
 sudo cp $F $F.bak-before-meta
 sudo sed -i '/^META_APP_SECRET=/d;/^META_VERIFY_TOKEN=/d' $F
@@ -26,4 +26,4 @@ echo "VERIFY TOKEN: $T"
 '@
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remote.Replace("`r", "")))
 # bash -c keeps ssh's stdin (the secret) for read; piping the script into bash would swallow it.
-$secret | ssh @ssh "bash -c `"`$(echo $b64 | base64 -d)`""
+$secret | ssh @ssh "bash <(echo $b64 | base64 -d)"

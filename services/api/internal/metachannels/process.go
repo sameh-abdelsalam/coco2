@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,8 +20,9 @@ const ProcessBatch = 100
 
 // Process moves waiting webhook bodies into each store's conversations. Several workers can run
 // it at once (SKIP LOCKED); a retried webhook never doubles a message (unique message id).
-// It returns how many bodies it handled.
-func Process(ctx context.Context, pool *pgxpool.Pool) (int, error) {
+// It returns how many bodies it handled. names, when set, fills a new Messenger or Instagram
+// contact's name (their webhooks carry only an id).
+func Process(ctx context.Context, pool *pgxpool.Pool, names *Sender) (int, error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return 0, err
@@ -50,7 +52,7 @@ func Process(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	}
 	for _, it := range items {
 		msg := ""
-		if err := handleBody(ctx, pool, it.body); err != nil {
+		if err := handleBody(ctx, pool, names, it.body); err != nil {
 			msg = err.Error()
 		}
 		if _, err := tx.Exec(ctx, `UPDATE meta_inbound SET processed_at = NOW(), error = $2 WHERE id = $1`, it.id, msg); err != nil {
@@ -60,14 +62,14 @@ func Process(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	return len(items), tx.Commit(ctx)
 }
 
-func handleBody(ctx context.Context, pool *pgxpool.Pool, body []byte) error {
+func handleBody(ctx context.Context, pool *pgxpool.Pool, names *Sender, body []byte) error {
 	msgs, err := parseWebhook(body)
 	if err != nil {
 		return fmt.Errorf("parse: %w", err)
 	}
 	var errs []error
 	for _, m := range msgs {
-		if err := saveIncoming(ctx, pool, m); err != nil {
+		if err := saveIncoming(ctx, pool, names, m); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -76,7 +78,7 @@ func handleBody(ctx context.Context, pool *pgxpool.Pool, body []byte) error {
 
 // saveIncoming stores one message in its store's conversation. A message for a channel no store
 // has connected is dropped: there is nobody to show it to.
-func saveIncoming(ctx context.Context, pool *pgxpool.Pool, m incoming) error {
+func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m incoming) error {
 	if m.channelExternalID == "" || m.contactID == "" || m.messageID == "" {
 		return nil
 	}
@@ -87,6 +89,9 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, m incoming) error {
 	}
 	if err != nil {
 		return err
+	}
+	if m.contactName == "" && !m.fromBusiness && names != nil {
+		m.contactName = names.contactName(ctx, tid, m.channelExternalID, m.contactID)
 	}
 	return db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		var channelID uuid.UUID
@@ -137,4 +142,36 @@ const InboundKeep = 7 * 24 * time.Hour
 func Cleanup(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
 	tag, err := pool.Exec(ctx, `DELETE FROM meta_inbound WHERE processed_at < NOW() - $1::interval`, InboundKeep.String())
 	return tag.RowsAffected(), err
+}
+
+// contactName asks Graph for the name of a Messenger or Instagram contact the store has no name
+// for yet, once, on the chat's first message. Any failure leaves the name empty; the chat still shows.
+func (s *Sender) contactName(ctx context.Context, tid uuid.UUID, channelExt, contactID string) string {
+	var kind string
+	var known bool
+	var sealed []byte
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT ch.kind, ch.sealed_token, c.id IS NOT NULL
+			FROM meta_channels ch LEFT JOIN conversations c ON c.channel_id = ch.id AND c.contact_external_id = $2
+			WHERE ch.external_id = $1`, channelExt, contactID).Scan(&kind, &sealed, &known)
+	})
+	if err != nil || kind == "whatsapp" || known {
+		return ""
+	}
+	token, err := s.seal.open(tid, channelExt, sealed)
+	if err != nil {
+		return ""
+	}
+	fields := "name"
+	if kind == "instagram" {
+		fields = "name,username"
+	}
+	var out struct{ Name, Username string }
+	if graph(ctx, "GET", "/"+contactID, url.Values{"fields": {fields}, "access_token": {token}}, nil, &out) != nil {
+		return ""
+	}
+	if out.Name != "" {
+		return out.Name
+	}
+	return out.Username
 }

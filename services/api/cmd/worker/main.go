@@ -94,7 +94,7 @@ func main() {
 		log.Error("carriers setup failed", "error", err)
 		os.Exit(1)
 	}
-	metaSender, err := metachannels.NewSender(pool, cfg.AppSecret)
+	metaSender, err := metachannels.NewSender(pool, cfg.AppSecret, cfg.MetaSystemToken)
 	if err != nil {
 		log.Error("meta sender", "err", err)
 		os.Exit(1)
@@ -125,7 +125,7 @@ func main() {
 				return
 			case <-t.C:
 				for {
-					n, err := metachannels.Process(ctx, pool)
+					n, err := metachannels.Process(ctx, pool, metaSender)
 					if err != nil && ctx.Err() == nil {
 						log.Error("meta inbound", "err", err)
 					}
