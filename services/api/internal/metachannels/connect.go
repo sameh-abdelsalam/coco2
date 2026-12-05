@@ -238,6 +238,7 @@ func (h *Handler) exchange(ctx context.Context, code, kind string) (string, erro
 
 type channel struct {
 	kind, externalID, name, token string
+	waba                          string // WhatsApp only: the business account of the number
 }
 
 // connectPages stores every page the merchant chose (Messenger) and its Instagram account.
@@ -265,9 +266,9 @@ func (h *Handler) connectPages(ctx context.Context, tid uuid.UUID, userToken str
 		}, nil, nil); err != nil {
 			return err
 		}
-		chans = append(chans, channel{"messenger", p.ID, p.Name, p.AccessToken})
+		chans = append(chans, channel{"messenger", p.ID, p.Name, p.AccessToken, ""})
 		if p.IG != nil && p.IG.ID != "" {
-			chans = append(chans, channel{"instagram", p.IG.ID, "@" + p.IG.Username, p.AccessToken})
+			chans = append(chans, channel{"instagram", p.IG.ID, "@" + p.IG.Username, p.AccessToken, ""})
 		}
 	}
 	return h.save(ctx, tid, chans)
@@ -326,7 +327,7 @@ func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token stri
 						return err
 					}
 				}
-				chans = append(chans, channel{"whatsapp", n.ID, strings.TrimSpace(n.Display + " " + n.Number), token})
+				chans = append(chans, channel{"whatsapp", n.ID, strings.TrimSpace(n.Display + " " + n.Number), token, waba})
 			}
 		}
 	}
@@ -379,10 +380,11 @@ func (h *Handler) save(ctx context.Context, tid uuid.UUID, chans []channel) erro
 			if err != nil {
 				return err
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token)
-				VALUES ($1, $2, $3, $4, $5)
-				ON CONFLICT (external_id) DO UPDATE SET name = EXCLUDED.name, sealed_token = EXCLUDED.sealed_token,
-					status = 'connected', connected_at = NOW()`, tid, c.kind, c.externalID, c.name, sealed); err != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, waba_id)
+				VALUES ($1, $2, $3, $4, $5, $6)
+				ON CONFLICT (external_id) DO UPDATE SET name = EXCLUDED.name, sealed_token = EXCLUDED.sealed_token, waba_id = EXCLUDED.waba_id,
+					dataset_id = CASE WHEN meta_channels.waba_id = EXCLUDED.waba_id THEN meta_channels.dataset_id ELSE '' END,
+					status = 'connected', connected_at = NOW()`, tid, c.kind, c.externalID, c.name, sealed, c.waba); err != nil {
 				return err
 			}
 		}

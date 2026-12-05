@@ -15,7 +15,8 @@ type incoming struct {
 	kind              string // text, image, audio, ...
 	text              string
 	at                time.Time
-	fromBusiness      bool // an echo of a reply sent from the page or account itself
+	fromBusiness      bool   // an echo of a reply sent from the page or account itself
+	ctwaClid          string // WhatsApp: the click id of the click-to-WhatsApp ad that opened the chat
 }
 
 type webhookBody struct {
@@ -41,6 +42,9 @@ type webhookBody struct {
 					Text      struct {
 						Body string `json:"body"`
 					} `json:"text"`
+					Referral struct {
+						CtwaClid string `json:"ctwa_clid"`
+					} `json:"referral"`
 				} `json:"messages"`
 				// smb_message_echoes: what the merchant sent from the WhatsApp Business app (coexistence).
 				Echoes []struct {
@@ -100,6 +104,7 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 				out = append(out, incoming{
 					channelExternalID: v.Metadata.PhoneNumberID, contactID: m.From, contactName: names[m.From],
 					contactPhone: m.From, messageID: m.ID, kind: m.Type, text: m.Text.Body, at: unixString(m.Timestamp),
+					ctwaClid: m.Referral.CtwaClid,
 				})
 			}
 			for _, m := range v.Echoes {

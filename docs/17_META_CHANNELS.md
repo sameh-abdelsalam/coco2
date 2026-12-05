@@ -93,6 +93,11 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - CoCo adds a scheduled feed «CoCo Orders» to it (HOURLY, url `<PUBLIC_URL>/api/v1/feeds/<slug>.xml`) and asks one read at once; choosing another catalog deletes the old feed. «إيقاف التحديث» deletes the feed; the catalog stays in Meta.
 - Routes GET/PUT/DELETE `/admin/meta/catalog` (`catalog.go`); columns catalog_id, catalog_name, feed_id on meta_ad_links (migration 0066). Needs catalog_management (in META_CONFIG_ADS).
 - Not built: per-product status, update on each product change (hourly only), estimated_margin.
+## WhatsApp order events (plan P4b, built)
+
+- A WhatsApp message from a click-to-WhatsApp ad carries `referral.ctwa_clid`; it is kept on the conversation (`ctwa_clid`, `ctwa_at`, migration 0067).
+- Worker every 5 min (`SyncWhatsAppOrders`, `waevents.go`): an order whose phone (last 10 digits) matches that chat within 7 days of the click goes to Meta once as Purchase (`action_source` business_messaging, value in EGP) on the WhatsApp account dataset (`/{waba}/dataset`, kept in `meta_channels.dataset_id`), with CoCo's system token; `meta_wa_order_events` keeps each order sent. Numbers connected before this need reconnecting to store `waba_id`.
+- Permission: whatsapp_business_manage_events (App Review). Not built: retry of a failed send, events after Purchase.
 
 ## Keys and settings (where each lives, how to get it again)
 Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:

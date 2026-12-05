@@ -118,3 +118,4 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-05: state review: PLAN_inbox_meta.md folded in and deleted (its leftovers are W1-W6, C1, C2, R2 here). Next: P3 A6 audiences.
 - 2026-12-05: P3 A6 audiences built (feat/meta-audiences). Next: P4 K1 catalog.
 - 2026-12-05: K1 catalog built (feat/meta-catalog). Next: P4b WhatsApp order events.
+- 2026-12-05: P4b WhatsApp order events built (feat/meta-wa-events). Next: P5 test store.
