@@ -23,7 +23,7 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
-(WhatsApp sessions), PostgreSQL 18 (migrations up to `0060_meta_outbox`), Redis 8, Postfix with DKIM
+(WhatsApp sessions), PostgreSQL 18 (migrations up to `0061_conversation_last_text`), Redis 8, Postfix with DKIM
 for the sign-up code email. Product images are stored in Cloudflare R2. The koko Pay Android app
 (`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
 
@@ -660,8 +660,7 @@ data deletion page (#54, #55); Meta business verified; signed webhook and inboun
 page «الرسائل» with tabs المحادثات and القنوات, connect, chats and text replies (#59); WhatsApp sends
 with CoCo's permanent system token, contact names for Messenger and Instagram, a fix for the blank page
 when opening a chat (#61); secret scripts work on Windows PowerShell 5.1 (#63); keys documented (#64);
-WhatsApp coexistence, a number that stays on the WhatsApp Business app (#65). Open: #60 (inbox lighter
-on the server). Not tested yet with a real number. Message templates postponed by the owner.
+WhatsApp coexistence, a number that stays on the WhatsApp Business app (#65). #60 (inbox lighter on the server). Not tested yet with a real number. Message templates postponed by the owner.
 
 Known open from testing (2026-12-04): no E2E for a network drop while saving from a dashboard screen;
 koko Pay Flutter changes untested (no Flutter on the work machine); on very big stores under load the

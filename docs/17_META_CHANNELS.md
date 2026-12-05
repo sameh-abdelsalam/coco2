@@ -1,6 +1,6 @@
 # 17. Meta channels: unified inbox
 
-State 2026-12-05: live on the server. Built: migrations 0059-0060, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Not built: images and other media, delivered/read status from status webhooks, «إنشاء طلب» (AI).
+State 2026-12-05: live on the server. Built: migrations 0059-0061, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Not built: images and other media, delivered/read status from status webhooks, «إنشاء طلب» (AI).
 
 Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`, progress there). Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 994923433300288, business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
@@ -60,7 +60,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Per-tenant isolation by RLS like every table; the webhook maps tenants only from `meta_channels`.
 - A token Meta revokes marks the channel `status = needs_reconnect` and the tab «القنوات» asks to
   reconnect.
-- `meta_inbound` rows are deleted 7 days after processing (worker, daily); the chat list reads `conversations.last_text`; live events name their chat, so only the open chat reloads (migration 0061, PR #60, not merged yet).
+- `meta_inbound` rows are deleted 7 days after processing (worker, daily); the chat list reads `conversations.last_text`; live events name their chat, so only the open chat reloads (migration 0061, #60).
 
 ## Keys and settings (where each lives, how to get it again)
 Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:
