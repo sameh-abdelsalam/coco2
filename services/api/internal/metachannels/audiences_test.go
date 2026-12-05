@@ -102,6 +102,20 @@ func TestSyncAudiencesPushesHashedBuyers(t *testing.T) {
 	if _, err := s.syncStoreAudiences(ctx, tid); err != nil {
 		t.Fatal(err)
 	}
+	// A day later with the same people: due again, but nothing is sent (same fingerprint).
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE meta_audiences SET synced_at = NOW() - INTERVAL '2 days' WHERE tenant_id = $1`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var due bool
+	if err := pool.QueryRow(ctx, `SELECT audiences_due_at <= NOW() FROM ads_linked_tenants WHERE tenant_id = $1`, tid).Scan(&due); err != nil || !due {
+		t.Fatalf("due %v %v", due, err)
+	}
+	if _, err := s.syncStoreAudiences(ctx, tid); err != nil {
+		t.Fatal(err)
+	}
 	want := map[string]bool{hashPhone("201011111111"): true, hashPhone("201022222222"): true}
 	if created != 1 || len(sent) != 2 || !want[sent[0]] || !want[sent[1]] {
 		t.Fatalf("created %d, sent %v", created, sent)

@@ -10,6 +10,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -145,46 +146,20 @@ func (h *Handler) setAudience(w http.ResponseWriter, r *http.Request) {
 // SyncAudiences pushes every switched-on list that is due, store by store. One store's failure is
 // kept on its row and returned for the log; it never stops the others.
 func (s *Sender) SyncAudiences(ctx context.Context) (int, []error) {
-	rows, err := s.pool.Query(ctx, `SELECT tenant_id FROM ads_linked_tenants`)
-	if err != nil {
-		return 0, []error{err}
-	}
-	var tenants []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return 0, []error{err}
-		}
-		tenants = append(tenants, id)
-	}
-	rows.Close()
-	n := 0
-	var errs []error
-	for _, tid := range tenants {
-		if ctx.Err() != nil {
-			break
-		}
-		done, err := s.syncStoreAudiences(ctx, tid)
-		n += done
-		if err != nil {
-			errs = append(errs, fmt.Errorf("store %s: %w", tid, err))
-		}
-	}
-	return n, errs
+	return s.forTenants(ctx, `SELECT tenant_id FROM ads_linked_tenants WHERE audiences_due_at <= NOW()`, s.syncStoreAudiences)
 }
 
 func (s *Sender) syncStoreAudiences(ctx context.Context, tid uuid.UUID) (int, error) {
 	var sealed []byte
 	var account, status string
-	type due struct{ kind, audienceID, lookalikeID string }
+	type due struct{ kind, audienceID, lookalikeID, fingerprint string }
 	var list []due
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `SELECT sealed_token, ad_account_id, status FROM meta_ad_links WHERE tenant_id = $1`, tid).
 			Scan(&sealed, &account, &status); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT kind, audience_id, lookalike_id FROM meta_audiences
+		rows, err := tx.Query(ctx, `SELECT kind, audience_id, lookalike_id, fingerprint FROM meta_audiences
 			WHERE tenant_id = $1 AND enabled AND (synced_at IS NULL OR synced_at < $2)`, tid, time.Now().Add(-audienceEvery))
 		if err != nil {
 			return err
@@ -192,7 +167,7 @@ func (s *Sender) syncStoreAudiences(ctx context.Context, tid uuid.UUID) (int, er
 		defer rows.Close()
 		for rows.Next() {
 			var d due
-			if err := rows.Scan(&d.kind, &d.audienceID, &d.lookalikeID); err != nil {
+			if err := rows.Scan(&d.kind, &d.audienceID, &d.lookalikeID, &d.fingerprint); err != nil {
 				return err
 			}
 			list = append(list, d)
@@ -212,7 +187,7 @@ func (s *Sender) syncStoreAudiences(ctx context.Context, tid uuid.UUID) (int, er
 	n := 0
 	var errs []error
 	for _, d := range list {
-		people, audID, lookID, syncErr := s.pushAudience(ctx, tid, token, account, d.kind, d.audienceID, d.lookalikeID)
+		people, audID, lookID, fp, syncErr := s.pushAudience(ctx, tid, token, account, d.kind, d.audienceID, d.lookalikeID, d.fingerprint)
 		if tokenRevoked(syncErr) {
 			_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 				_, err := tx.Exec(ctx, `UPDATE meta_ad_links SET status = 'needs_reconnect' WHERE tenant_id = $1`, tid)
@@ -229,7 +204,8 @@ func (s *Sender) syncStoreAudiences(ctx context.Context, tid uuid.UUID) (int, er
 		// The time is set even on failure, so a broken list is tried again tomorrow, not every minute.
 		if err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, `UPDATE meta_audiences SET audience_id = $3, lookalike_id = $4, people = CASE WHEN $6 = '' THEN $5 ELSE people END,
-				synced_at = NOW(), error = $6 WHERE tenant_id = $1 AND kind = $2`, tid, d.kind, audID, lookID, people, msg)
+				fingerprint = CASE WHEN $6 = '' THEN $7 ELSE fingerprint END,
+				synced_at = NOW(), error = $6 WHERE tenant_id = $1 AND kind = $2`, tid, d.kind, audID, lookID, people, msg, fp)
 			return err
 		}); err != nil {
 			errs = append(errs, err)
@@ -240,7 +216,7 @@ func (s *Sender) syncStoreAudiences(ctx context.Context, tid uuid.UUID) (int, er
 
 // pushAudience creates the audience once, replaces its people with the current list and, for the
 // buyers, makes the lookalike once Meta accepts it (it needs at least 100 matched people).
-func (s *Sender) pushAudience(ctx context.Context, tid uuid.UUID, token, account, kind, audienceID, lookalikeID string) (int, string, string, error) {
+func (s *Sender) pushAudience(ctx context.Context, tid uuid.UUID, token, account, kind, audienceID, lookalikeID, oldFP string) (int, string, string, string, error) {
 	var spec = audienceKinds[0]
 	for _, k := range audienceKinds {
 		if k.kind == kind {
@@ -268,21 +244,26 @@ func (s *Sender) pushAudience(ctx context.Context, tid uuid.UUID, token, account
 		return rows.Err()
 	})
 	if err != nil {
-		return 0, audienceID, lookalikeID, err
+		return 0, audienceID, lookalikeID, oldFP, err
 	}
+	// The same people as the last push: nothing to send (most stores, most days).
+	sorted := slices.Sorted(slices.Values(hashes))
+	sum := sha256.Sum256([]byte(strings.Join(sorted, "")))
+	fp := hex.EncodeToString(sum[:])
 	q := url.Values{"access_token": {token}}
-	if audienceID == "" {
+	fresh := audienceID == ""
+	if fresh {
 		var res struct {
 			ID string `json:"id"`
 		}
 		if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(account)+"/customaudiences", q, map[string]any{
 			"name": spec.name, "description": spec.desc, "subtype": "CUSTOM", "customer_file_source": "USER_PROVIDED_ONLY",
 		}, &res); err != nil {
-			return 0, "", lookalikeID, err
+			return 0, "", lookalikeID, oldFP, err
 		}
 		audienceID = res.ID
 	}
-	if len(hashes) > 0 {
+	if len(hashes) > 0 && (fp != oldFP || fresh) {
 		session := rand.Int64N(1 << 50)
 		for i := 0; i < len(hashes); i += audienceBatch {
 			end := min(i+audienceBatch, len(hashes))
@@ -295,7 +276,7 @@ func (s *Sender) pushAudience(ctx context.Context, tid uuid.UUID, token, account
 					"last_batch_flag": end == len(hashes), "estimated_num_total": len(hashes)},
 				"payload": map[string]any{"schema": []string{"PHONE"}, "data": data},
 			}, nil); err != nil {
-				return 0, audienceID, lookalikeID, err
+				return 0, audienceID, lookalikeID, oldFP, err
 			}
 		}
 	}
@@ -311,7 +292,7 @@ func (s *Sender) pushAudience(ctx context.Context, tid uuid.UUID, token, account
 			lookalikeID = res.ID
 		}
 	}
-	return len(hashes), audienceID, lookalikeID, nil
+	return len(hashes), audienceID, lookalikeID, fp, nil
 }
 
 // audienceErrorText says in the merchant's words what Meta refused.

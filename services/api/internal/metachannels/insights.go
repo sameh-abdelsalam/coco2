@@ -50,33 +50,12 @@ func minorUnits(s string) (int64, error) {
 // SyncSpend reads the spend of every store with a chosen ad account. It returns how many stores it
 // read; one store's failure is logged by the caller and never stops the others.
 func (s *Sender) SyncSpend(ctx context.Context, now time.Time) (int, []error) {
-	rows, err := s.pool.Query(ctx, `SELECT tenant_id FROM ads_linked_tenants`)
-	if err != nil {
-		return 0, []error{err}
-	}
-	var tenants []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return 0, []error{err}
-		}
-		tenants = append(tenants, id)
-	}
-	rows.Close()
-	var errs []error
-	n := 0
-	for _, tid := range tenants {
-		if ctx.Err() != nil {
-			break
-		}
+	return s.forTenants(ctx, `SELECT tenant_id FROM ads_linked_tenants`, func(ctx context.Context, tid uuid.UUID) (int, error) {
 		if err := s.syncStoreSpend(ctx, tid, now); err != nil {
-			errs = append(errs, fmt.Errorf("store %s: %w", tid, err))
-			continue
+			return 0, err
 		}
-		n++
-	}
-	return n, errs
+		return 1, nil
+	})
 }
 
 func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Time) error {

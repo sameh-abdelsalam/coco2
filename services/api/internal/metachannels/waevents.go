@@ -36,33 +36,11 @@ func (s *Sender) SyncWhatsAppOrders(ctx context.Context) (int, []error) {
 	if s.systemToken == "" {
 		return 0, nil
 	}
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT tenant_id FROM meta_channel_routes`)
-	if err != nil {
+	// Windows that ended leave the list first, so it stays as small as the live ad chats.
+	if _, err := s.pool.Exec(ctx, `DELETE FROM wa_click_tenants WHERE until < NOW()`); err != nil {
 		return 0, []error{err}
 	}
-	var tenants []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return 0, []error{err}
-		}
-		tenants = append(tenants, id)
-	}
-	rows.Close()
-	n := 0
-	var errs []error
-	for _, tid := range tenants {
-		if ctx.Err() != nil {
-			break
-		}
-		done, err := s.syncStoreWAOrders(ctx, tid)
-		n += done
-		if err != nil {
-			errs = append(errs, fmt.Errorf("store %s: %w", tid, err))
-		}
-	}
-	return n, errs
+	return s.forTenants(ctx, `SELECT tenant_id FROM wa_click_tenants`, s.syncStoreWAOrders)
 }
 
 func (s *Sender) syncStoreWAOrders(ctx context.Context, tid uuid.UUID) (int, error) {

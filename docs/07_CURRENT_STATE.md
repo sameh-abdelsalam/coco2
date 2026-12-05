@@ -23,7 +23,7 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
-(WhatsApp sessions), PostgreSQL 18 (migrations up to `0064_meta_comment_reply`), Redis 8, Postfix with DKIM
+(WhatsApp sessions), PostgreSQL 18 (migrations up to `0068_meta_worker_due`), Redis 8, Postfix with DKIM
 for the sign-up code email. Product images are stored in Cloudflare R2. The koko Pay Android app
 (`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
 
@@ -672,6 +672,13 @@ and Instagram up to 7 days with the HUMAN_AGENT tag (#72). Meta app: pages confi
 webhooks Page `feed` and Instagram `comments` on. Owner decisions: CoCo never creates, pauses or edits
 ads or budgets (reports, connect, advice only); App Review first (plan Phase 1), the rest after.
 Not tested yet with a real number or a real comment. Message templates postponed by the owner.
+
+Done 2026-12-05 (coco2 #74 to #76): customer lists pushed to the Meta ad account as audiences
+(received, refusers, carts 30 days; SHA-256 phones; buyers lookalike 1% Egypt), card in Settings >
+tracking (#74); store products into a chosen or new Meta catalog through an hourly scheduled feed (#75);
+orders of chats opened by click-to-WhatsApp ads sent once to Meta as Purchase on the WhatsApp dataset
+(#76). Meta loops at scale (scale/meta-workers): only stores with work due are opened (audiences due
+time kept by a trigger, live ad-chat list), 8 stores at a time, an unchanged list is not sent again.
 
 Known open from testing (2026-12-04): no E2E for a network drop while saving from a dashboard screen;
 koko Pay Flutter changes untested (no Flutter on the work machine); on very big stores under load the
