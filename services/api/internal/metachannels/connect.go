@@ -129,7 +129,9 @@ func (h *Handler) connectURL(w http.ResponseWriter, r *http.Request) {
 	} else {
 		q.Set("config_id", h.cfg.ConfigWhatsApp)
 		q.Set("override_default_response_type", "true")
-		q.Set("extras", `{"setup":{},"featureType":"","sessionInfoVersion":"3"}`)
+		// The merchant may bring the number already on the WhatsApp Business app; it keeps working there
+		// (coexistence) and its chats reach the inbox too.
+		q.Set("extras", `{"setup":{},"featureType":"whatsapp_business_app_onboarding","sessionInfoVersion":"3"}`)
 	}
 	httpx.JSON(w, http.StatusOK, map[string]string{"url": "https://www.facebook.com/v24.0/dialog/oauth?" + q.Encode()})
 }
@@ -277,10 +279,11 @@ func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token stri
 					ID      string `json:"id"`
 					Number  string `json:"display_phone_number"`
 					Display string `json:"verified_name"`
+					OnApp   bool   `json:"is_on_biz_app"`
 				} `json:"data"`
 			}
 			if err := graph(ctx, http.MethodGet, "/"+waba+"/phone_numbers", url.Values{
-				"access_token": {token}, "fields": {"id,display_phone_number,verified_name"},
+				"access_token": {token}, "fields": {"id,display_phone_number,verified_name,is_on_biz_app"},
 			}, nil, &nums); err != nil {
 				return err
 			}
@@ -294,8 +297,12 @@ func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token stri
 				return err
 			}
 			for _, n := range nums.Data {
-				if err := register(ctx, n.ID, h.cfg.SystemToken); err != nil {
-					return err
+				// A number that stays on the WhatsApp Business app is already live; registering it again
+				// would take it off the app.
+				if !n.OnApp {
+					if err := register(ctx, n.ID, h.cfg.SystemToken); err != nil {
+						return err
+					}
 				}
 				chans = append(chans, channel{"whatsapp", n.ID, strings.TrimSpace(n.Display + " " + n.Number), token})
 			}
