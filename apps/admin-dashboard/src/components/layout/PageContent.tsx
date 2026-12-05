@@ -170,7 +170,9 @@ export function PageContent({
     case 'ads/events':
       return <AdsPage page={page.split('/')[1] as AdsPageId} />;
     case 'confirmation':
-      return <ConfirmationPage />;
+    case 'confirmation/quick':
+    case 'confirmation/official':
+      return <ConfirmationPage way={page === 'confirmation' ? undefined : (page.split('/')[1] as 'quick' | 'official')} />;
     case 'messages':
     case 'messages/channels':
       return <MessagesPage page={page} />;

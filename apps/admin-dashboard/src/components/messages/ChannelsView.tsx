@@ -58,7 +58,7 @@ export const ChannelsView: React.FC = () => {
       .then(() => {
         if (kind === 'confirm') {
           notify.success('تم ربط رقم واتساب. اختره لتشغيل التأكيد.');
-          navigate('/confirmation', { replace: true });
+          navigate('/confirmation/official', { replace: true });
           return;
         }
         if (ads) {

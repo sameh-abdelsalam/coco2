@@ -21,9 +21,8 @@ export const primaryBtn =
  */
 /**
  * Meta's automatic connect, inside Meta's row of the manual pixel card (owner 2026-12-06).
- * manualMeta: a Meta pixel typed by hand is saved; it is removed before the automatic connect.
  */
-export function MetaAutoConnect({ manualMeta = false }: { manualMeta?: boolean }) {
+export function MetaAutoConnect() {
   const [reload, setReload] = useState(0);
   const { data, error } = useLastSeen(`meta-ads:${reload}`, fetchAdsLink);
   const [opening, setOpening] = useState(false);
@@ -93,17 +92,11 @@ export function MetaAutoConnect({ manualMeta = false }: { manualMeta?: boolean }
               ]}
             />
           </div>
-          {manualMeta && <StatusNote tone="waiting" text="معرّف بكسل Meta مكتوب يدويًا بالأسفل. امسحه واحفظ، ثم استخدم الربط التلقائي." />}
-          <button type="button" onClick={() => void connect()} disabled={opening || !data.ready || manualMeta} className={primaryBtn}>
+          <button type="button" onClick={() => void connect()} disabled={opening || !data.ready} className={primaryBtn}>
             {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
             الربط التلقائي
           </button>
-          <StatusNote
-            tone="info"
-            text={
-              data.ready ? 'ستنتقل إلى فيسبوك لاختيار حسابك الإعلاني والموافقة، ثم تعود إلى هذه الصفحة.' : 'الربط التلقائي غير متاح حاليًا، ويمكن كتابة بكسل Meta يدويًا بالأسفل.'
-            }
-          />
+          <StatusNote tone="info" text={data.ready ? 'ستنتقل إلى فيسبوك لاختيار حسابك الإعلاني والموافقة، ثم تعود إلى هذه الصفحة.' : 'الربط التلقائي غير متاح حاليًا.'} />
         </div>
       ) : (
         <div className="space-y-4">

@@ -7,8 +7,9 @@ import { Field, SectionActions, inputCls, type FieldErrors } from '@/components/
 import { StatusPill } from '@/components/common/StatusPill';
 import type { AdPlatform, PixelSetting } from '@/lib/settings-store';
 import { Card } from '@/components/ui/card';
+import type { SectionOf } from '@/lib/section-save';
 import { MetaAutoConnect } from './MetaAutoConnect';
-import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type TrackingCardProps } from './tracking-config';
+import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type Tracking, type TrackingCardProps } from './tracking-config';
 import { testPlatform } from '@/lib/api/ads-api';
 
 const ltr = cn(inputCls, 'text-right font-mono');
@@ -53,13 +54,15 @@ function PlatformRow({
   );
 }
 
-interface PlatformsCardProps extends TrackingCardProps {
+interface PlatformsCardProps extends Omit<TrackingCardProps, 'section'> {
+  /** One save per platform row (owner 2026-12-06): each row saves only its own platform. */
+  sectionOf: SectionOf<Tracking>;
+  /** Checks one platform before its save. */
+  validate: (platform: AdPlatform) => boolean;
   openPlatform?: AdPlatform | null;
   onPlatformOpened?: () => void;
   /** Save errors keyed tracking-<platform>; the first platform with an error opens so its field shows. */
   errors?: FieldErrors;
-  /** A Meta pixel typed by hand is saved: the automatic connect waits until it is removed. */
-  manualMeta?: boolean;
 }
 
 /** A key field: the saved key never comes back from the server; typing replaces it, and it can be removed. */
@@ -105,7 +108,7 @@ function SecretField({
 }
 
 /** Card 1: connects ad platforms and can open a platform directly from an event-error action. */
-export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors = {}, section, manualMeta = false }: PlatformsCardProps) {
+export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors = {}, sectionOf, validate }: PlatformsCardProps) {
   const [openRow, setOpenRow] = useState<AdPlatform | 'googleOffline' | null>(null);
   const firstError = PLATFORMS.find((p) => errors['tracking-' + p.key])?.key;
   useEffect(() => {
@@ -122,15 +125,23 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
   }, [openPlatform, onPlatformOpened]);
 
   return (
-    <Card icon={Megaphone} title="الربط اليدوي بالبكسل" description="يُكتب معرّف البكسل ومفتاح الأحداث من حساب كل منصة. ولميتا أيضًا الربط التلقائي داخل صفها.">
+    <Card icon={Megaphone} title="ربط منصات الإعلانات" description="ميتا بالربط التلقائي. تيك توك وسناب شات وجوجل يُكتب لها معرّف البكسل ومفتاح الأحداث من حساب كل منصة.">
       <div className="space-y-2">
         {PLATFORMS.map((p) => {
           const v = t[p.key];
           const isGoogle = p.key === 'google';
-          // One way per platform (owner, 2026-12-06): Meta connected officially is not edited here.
-          if (p.key === 'meta' && v.source === 'meta')
+          // Meta connects only automatically (owner, 2026-12-06): no pixel typed by hand.
+          if (p.key === 'meta')
             return (
-              <PlatformRow key={p.key} icon={p.icon} name={p.name} hint="مربوطة بالربط التلقائي من Meta." connected open={openRow === p.key} onToggle={() => toggle(p.key)}>
+              <PlatformRow
+                key={p.key}
+                icon={p.icon}
+                name={p.name}
+                hint={v.source === 'meta' ? 'مربوطة بالربط التلقائي من Meta.' : 'تسجيل دخول واحد بحساب فيسبوك يضبط البكسل ومفتاح الأحداث تلقائيًا.'}
+                connected={v.source === 'meta'}
+                open={openRow === p.key}
+                onToggle={() => toggle(p.key)}
+              >
                 <MetaAutoConnect />
               </PlatformRow>
             );
@@ -145,7 +156,6 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
               open={openRow === p.key}
               onToggle={() => toggle(p.key)}
             >
-              {p.key === 'meta' && <MetaAutoConnect manualMeta={manualMeta} />}
               <Switch checked={v.enabled} onChange={(on) => setPixel(p.key, { enabled: on })} label="تفعيل التتبع لهذه المنصة" className={switchBox} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Field label={isGoogle ? 'معرّف القياس في Analytics 4' : 'معرّف البكسل (Pixel ID)'} error={errors['tracking-' + p.key]}>
@@ -185,7 +195,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                     </Field>
                   </>
                 )}
-                {(p.key === 'meta' || p.key === 'tiktok') && (
+                {p.key === 'tiktok' && (
                   <Field label="كود الأحداث التجريبية (اختياري)" hint="من مدير الأحداث في المنصة. أثناء وجوده تذهب الأحداث إلى عرض التجربة فقط، فاحذفه بعد التأكد.">
                     <input value={v.testCode ?? ''} onChange={(e) => setPixel(p.key, { testCode: e.target.value.trim() })} dir="ltr" placeholder="TEST12345" className={ltr} />
                   </Field>
@@ -209,6 +219,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                 </button>
                 <span className="text-[11px] text-[#737373]">احفظ الإعدادات أولًا، ثم تظهر نتيجة التجربة في سجل الأحداث.</span>
               </div>
+              <SectionActions saveLabel={`حفظ ${p.name}`} section={sectionOf(p.key, [p.key], () => validate(p.key))} />
             </PlatformRow>
           );
         })}
@@ -238,10 +249,9 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
               </Field>
             ))}
           </div>
+          <SectionActions saveLabel="حفظ التحويلات غير المتصلة" section={sectionOf('googleOffline', ['googleOffline'])} />
         </PlatformRow>
       </div>
-
-      {section && <SectionActions saveLabel="حفظ الربط اليدوي" section={section} />}
     </Card>
   );
 }

@@ -37,7 +37,7 @@ const PLATFORM_NAMES: Record<AdPlatform, string> = { meta: 'ميتا', tiktok: '
 export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { saved, draft, setDraft, errors, show, partOf } = useSettingsDraft();
+  const { draft, setDraft, errors, show, partOf } = useSettingsDraft();
   const { domain } = useStoreDomain();
   const address = storeAddress(draft.store.link, domain);
   // Changes when the spend card saves, so the performance card reads its figures again.
@@ -54,11 +54,10 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
       </Card>
     );
 
-  const validatePlatforms = () => {
+  // Meta is connected automatically; a typed platform needs its pixel id while it is on.
+  const validatePlatform = (k: AdPlatform) => {
     const e: FieldErrors = {};
-    (['meta', 'tiktok', 'google', 'snapchat'] as const).forEach((k) => {
-      if (t[k].enabled && !t[k].id) e['tracking-' + k] = `اكتب معرّف البكسل لمنصة ${PLATFORM_NAMES[k]} أو أوقف تتبعها.`;
-    });
+    if (k !== 'meta' && t[k].enabled && !t[k].id) e['tracking-' + k] = `اكتب معرّف البكسل لمنصة ${PLATFORM_NAMES[k]} أو أوقف تتبعها.`;
     return show(e);
   };
   const openRecentEvents = () => requestAnimationFrame(() => document.getElementById('recent-tracking-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -82,13 +81,13 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
       {page === 'platforms' && (
         <>
           <PlatformsCard
-            manualMeta={!!saved.tracking.meta.id && saved.tracking.meta.source !== 'meta'}
             errors={errors}
             t={t}
             set={set}
             openPlatform={openPlatform}
             onPlatformOpened={() => setParams({}, { replace: true })}
-            section={section('platforms', ['meta', 'tiktok', 'google', 'snapchat', 'googleOffline'], validatePlatforms)}
+            sectionOf={section}
+            validate={validatePlatform}
           />
         </>
       )}

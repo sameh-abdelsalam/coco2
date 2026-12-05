@@ -159,6 +159,16 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     title: 'تأكيد الطلبات التلقائي',
     description: 'ربط واتساب لتأكيد الطلبات، ورسائل التأكيد وقواعده وسجل الإرسال.',
   },
+  'confirmation/quick': {
+    title: 'الربط السريع لواتساب',
+    description: 'ربط رقمك بمسح كود من الهاتف، ورسائل التأكيد وقواعده.',
+    backTo: 'confirmation',
+  },
+  'confirmation/official': {
+    title: 'الربط المعتمد من Meta',
+    description: 'رقم واتساب رسمي عبر Meta، ورسائل التأكيد وقواعده.',
+    backTo: 'confirmation',
+  },
   messages: {
     title: 'الرسائل',
     description: 'رسائل العملاء من واتساب وماسنجر وإنستجرام في مكان واحد، والرد عليها.',
@@ -218,6 +228,8 @@ export const BUILT_PAGES = [
   'payments/app',
   'abandoned-carts',
   'confirmation',
+  'confirmation/quick',
+  'confirmation/official',
   'messages',
   'messages/channels',
   'shipping',

@@ -1,7 +1,8 @@
+import { useNavigate } from 'react-router-dom';
 import React, { useCallback, useEffect, useState } from 'react';
 import { CONFIRMATION_NEEDS_MERCHANT } from '@/lib/order-flow/confirmation';
 import { useOrdersMatching } from '@/components/orders/use-orders-matching';
-import { ConfirmDialog } from '@/components/data-table';
+import { ConfirmDialog, StatusNote } from '@/components/data-table';
 import { fetchOfficialConfirm, setOfficialConfirm, refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
 import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
@@ -28,7 +29,10 @@ export const ConfirmationSettings: React.FC<{
   storeName: string;
   /** Asks the settings page for the save row of one container here. */
   section: SectionOf<Confirmation>;
-}> = ({ c, set, storeName, section }) => {
+  /** The way's own page; none is the page that chooses. */
+  way?: ConfirmWay;
+}> = ({ c, set, storeName, section, way }) => {
+  const navigate = useNavigate();
   // New orders, read from the server (the dashboard holds only the orders it has read).
   const newOrders = useOrdersMatching('deliveryStatus=new');
   const [qrOpen, setQrOpen] = useState(false);
@@ -40,10 +44,9 @@ export const ConfirmationSettings: React.FC<{
   const [again, setAgain] = useState(0);
   const official = useLastSeen('wa-official', () => fetchOfficialConfirm(), again + (wa.linked ? 1000 : 0)).data;
   const officialOn = !!official?.channelId;
-  // A way already working comes from the server; before that, the merchant's pick on this page.
-  const [choice, setChoice] = useState<ConfirmWay | ''>('');
+  // The connected way (from the server) locks the other until it is removed (owner 2026-12-06).
   const live: ConfirmWay | '' = officialOn ? 'official' : wa.linked ? 'quick' : '';
-  const way = live || choice;
+  const wayName = (w: ConfirmWay) => CONFIRM_WAYS.find((x) => x.id === w)!.title;
   const [confirmChange, setConfirmChange] = useState(false);
 
   // The number's status is read when the page opens and again after the QR window closes.
@@ -60,22 +63,23 @@ export const ConfirmationSettings: React.FC<{
   return (
     <div className="space-y-3">
       {!way && (
-        <ChooseWayCard title="اختر طريقة التأكيد" description="يعمل التأكيد بطريقة واحدة، ويمكن تغييرها لاحقًا بعد فصل الطريقة الحالية." ways={CONFIRM_WAYS} onPick={setChoice} />
+        <ChooseWayCard
+          title="اختر طريقة التأكيد"
+          description="يعمل التأكيد بطريقة واحدة. بعد ربط طريقة تُقفل الأخرى حتى تُفصل الحالية."
+          ways={CONFIRM_WAYS}
+          active={live || undefined}
+          onPick={(w) => navigate(`/confirmation/${w}`)}
+        />
       )}
-      {way && (
+      {way && live && live !== way && <StatusNote tone="waiting" text={`التأكيد يعمل الآن بطريقة «${wayName(live)}». افصلها من صفحتها أولًا لاستخدام هذه الطريقة.`} />}
+      {way && live === way && (
         <div className="flex justify-end">
-          {live ? (
-            <button type="button" className={changeBtn} onClick={() => setConfirmChange(true)}>
-              فصل وتغيير الطريقة
-            </button>
-          ) : (
-            <button type="button" className={changeBtn} onClick={() => setChoice('')}>
-              رجوع لاختيار الطريقة
-            </button>
-          )}
+          <button type="button" className={changeBtn} onClick={() => setConfirmChange(true)}>
+            فصل وتغيير الطريقة
+          </button>
         </div>
       )}
-      {way === 'quick' && (
+      {way === 'quick' && live !== 'official' && (
         <LinkNumberCard
           c={c}
           set={set}
@@ -88,8 +92,8 @@ export const ConfirmationSettings: React.FC<{
           section={section('number', ['numberAge'])}
         />
       )}
-      {way === 'official' && <OfficialConfirmCard data={official ?? undefined} onChange={() => setAgain((n) => n + 1)} />}
-      {live && (
+      {way === 'official' && live !== 'quick' && <OfficialConfirmCard data={official ?? undefined} onChange={() => setAgain((n) => n + 1)} />}
+      {live && live === way && (
         <>
           <ConfirmationMessagesCard
             c={c}
@@ -131,12 +135,12 @@ export const ConfirmationSettings: React.FC<{
         doneMessage={false}
         onConfirm={() => {
           setConfirmChange(false);
-          setChoice('');
           const stop = live === 'official' ? setOfficialConfirm(null) : unlinkWhatsApp();
           void stop.then((error) => {
             if (error) return reportFailure(error);
             notify.success('تم فصل طريقة التأكيد');
             setAgain((n) => n + 1);
+            navigate('/confirmation');
           });
         }}
         onCancel={() => setConfirmChange(false)}
