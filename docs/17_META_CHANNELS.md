@@ -66,6 +66,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Settings > tracking > الإعدادات, card «الربط المعتمد من Meta» (`MetaAdsConnectCard`): `GET/PUT/DELETE /admin/meta/ads` (owner), connect through `connect-url?kind=ads`; Facebook returns to `/messages/channels`, which finishes it and opens `/settings/tracking`.
 - `meta_ad_links` (migration 0062, one per store): sealed token (seal id `ads`), ad account, pixel, status. One account with one pixel is chosen at once; otherwise the merchant picks from Meta lists (checked on the server).
 - The chosen pixel and token are written into `store_settings.tracking.meta` with `source: "meta"`, so the existing server events use them; removing the link takes back only a `source: "meta"` pixel, a typed one stays.
+- Spend (plan A3a): the worker reads `/{act}/insights` per campaign and day every 6 h into `ad_spend_daily` (migration 0063; first read 90 days, then the last 7 again); `ads_linked_tenants` lists stores to read. The campaign report uses it in place of typed Meta spend, marked «من Meta». A non-EGP account needs `fx_rate` (PUT `/admin/meta/ads/rate`), else the row shows «يلزم سعر التحويل».
 
 ## Keys and settings (where each lives, how to get it again)
 Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:

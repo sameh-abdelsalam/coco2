@@ -661,6 +661,7 @@ page «الرسائل» with tabs المحادثات and القنوات, connect
 with CoCo's permanent system token, contact names for Messenger and Instagram, a fix for the blank page
 when opening a chat (#61); secret scripts work on Windows PowerShell 5.1 (#63); keys documented (#64);
 WhatsApp coexistence, a number that stays on the WhatsApp Business app (#65). Open: #60 (inbox lighter
+Done 2026-12-05 (Meta platform plan `plans/handoffs/PLAN_meta_platform.md`, owner-approved list): tokens sentin headers, never in URLs, and messages marked وصلت / قُرئت / لم تصل (#68); «الربط المعتمد من Meta» for ads inSettings > tracking, ad account and pixel from Meta lists, pixel and server key filled by themselves (#69, server`META_CONFIG_ADS` set); spend, impressions and clicks read from Meta every 6 h into the campaign report, fx ratefor non-EGP accounts (#70, A3a). CoCo never creates or edits ads or budgets (owner): reports, connect, advice only.Next in order: A2 pixel health, A6 audiences, K1 catalog, C1 chat to customer, M1 comments, C3 7-day reply, then R2App Review submit and Live.
 on the server). Not tested yet with a real number. Message templates postponed by the owner.
 
 Known open from testing (2026-12-04): no E2E for a network drop while saving from a dashboard screen;

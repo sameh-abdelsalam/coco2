@@ -114,6 +114,23 @@ func main() {
 			}
 		}
 	}()
+	// Ad spend from Meta for stores with the official ads connect, every 6 hours (plan A3).
+	go func() {
+		t := time.NewTicker(6 * time.Hour)
+		defer t.Stop()
+		for {
+			if _, errs := metaSender.SyncSpend(ctx, time.Now()); ctx.Err() == nil {
+				for _, err := range errs {
+					log.Error("meta ad spend", "err", err)
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
 	// Meta webhooks (WhatsApp Cloud API, Messenger, Instagram) into each store's conversations, on
 	// their own loop so a burst of messages never holds up order timers (docs/17).
 	go func() {

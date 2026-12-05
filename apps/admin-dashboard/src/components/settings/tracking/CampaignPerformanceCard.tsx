@@ -116,7 +116,10 @@ export function CampaignPerformanceCard({ reloadKey = 0 }: TrackingCardProps & {
                 <td className="font-bold text-[#15803D]">{r.delivered}</td>
                 <td className="text-rose-700">{r.refused}</td>
                 <td>{formatMoney(r.deliveredRevenue)}</td>
-                <td>{r.spend ? formatMoney(r.spend) : '-'}</td>
+                <td>
+                  {r.needsRate ? <span className="text-[#737373]">يلزم سعر التحويل</span> : r.spend ? formatMoney(r.spend) : '-'}
+                  {r.spendFromMeta && <span className="block text-[10px] text-[#737373]">من Meta{r.clicks ? ` - ${r.clicks.toLocaleString('en-US')} نقرة` : ''}</span>}
+                </td>
                 <td className="font-bold text-[#0B5E3B]">{r.costPerDelivered ? formatMoney(r.costPerDelivered) : '-'}</td>
                 <td className="font-bold">{r.returnOnSpend ? `${r.returnOnSpend.toFixed(1)}x` : '-'}</td>
               </tr>
