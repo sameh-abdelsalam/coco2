@@ -45,8 +45,15 @@ export interface ChatMessage {
   createdAt: string;
 }
 
-/** A message arrived, was sent or failed: open chat screens read again (live event inbox.message). */
+/** A message arrived, was sent, failed or was read: open chat screens read again (live events inbox.*). */
 export const inboxChanged = createSignal();
+/** The chat the last change was about; empty means any chat may have changed (after a reconnect). */
+export const lastInboxChange = { conversationId: '' };
+/** Tells the chat screens what changed. */
+export const announceInboxChange = (conversationId = '') => {
+  lastInboxChange.conversationId = conversationId;
+  inboxChanged.emit();
+};
 
 export const fetchChannels = () => api<{ data: MetaChannel[] }>('GET', '/admin/meta/channels').then((r) => r.data);
 export const removeChannel = (id: string) => api<void>('DELETE', `/admin/meta/channels/${id}`);

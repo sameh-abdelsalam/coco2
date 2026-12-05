@@ -8,7 +8,7 @@ import { StatusNote } from '@/components/data-table/status-note';
 import { TablePagination } from '@/components/common/table-pagination';
 import { textareaCls } from '@/components/common/form';
 import { ChannelIcon, CHANNEL_LABEL } from '@/components/messages/ChannelIcon';
-import { fetchConversations, fetchThread, inboxChanged, markRead, sendReply, type ChatMessage, type Conversation } from '@/lib/api/inbox-api';
+import { fetchConversations, fetchThread, inboxChanged, lastInboxChange, markRead, sendReply, type ChatMessage, type Conversation } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
@@ -16,10 +16,17 @@ import { notify } from '@/lib/notify';
 const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const MAX_REPLY = 1000;
 
-/** Reads again whenever a live inbox event arrives. */
-function useInboxTick() {
+/** Counts the live inbox events about one chat (or any chat when no id is given). */
+function useInboxTick(conversationId?: string) {
   const [tick, setTick] = useState(0);
-  useEffect(() => inboxChanged.subscribe(() => setTick((n) => n + 1)), []);
+  useEffect(
+    () =>
+      inboxChanged.subscribe(() => {
+        const changed = lastInboxChange.conversationId;
+        if (!conversationId || !changed || changed === conversationId) setTick((n) => n + 1);
+      }),
+    [conversationId],
+  );
   return tick;
 }
 
@@ -97,7 +104,7 @@ export const ConversationsView: React.FC = () => {
       </Card>
 
       {open ? (
-        <Thread key={open.id} conversation={open} tick={tick} />
+        <Thread key={open.id} conversation={open} />
       ) : (
         <Card icon={MessagesSquare} title="المحادثة" description="اختر محادثة من القائمة لعرض رسائلها والرد عليها.">
           <p className="text-xs text-[#555555]">لم يتم اختيار محادثة.</p>
@@ -107,7 +114,9 @@ export const ConversationsView: React.FC = () => {
   );
 };
 
-const Thread: React.FC<{ conversation: Conversation; tick: number }> = ({ conversation: c, tick }) => {
+const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) => {
+  // Only this chat's own events read the thread again; the server announces every change.
+  const tick = useInboxTick(c.id);
   const thread = useLastSeen(`thread:${c.id}`, () => fetchThread(c.id), tick);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -116,7 +125,7 @@ const Thread: React.FC<{ conversation: Conversation; tick: number }> = ({ conver
 
   // Opening a chat clears its unread count; the list follows through the live event.
   useEffect(() => {
-    if (c.unread > 0) void markRead(c.id).then(() => inboxChanged.emit());
+    if (c.unread > 0) void markRead(c.id);
   }, [c.id, c.unread]);
   // The newest message stays in view inside the chat box only, never moving the page.
   useEffect(() => {
@@ -131,7 +140,6 @@ const Thread: React.FC<{ conversation: Conversation; tick: number }> = ({ conver
     try {
       await sendReply(c.id, body);
       setText('');
-      inboxChanged.emit();
     } catch (e) {
       notify.error('تعذّر إرسال الرسالة', { description: errorMessage(e) });
     } finally {
