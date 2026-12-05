@@ -25,7 +25,12 @@ export function PostRepliesCard() {
   const [channelId, setChannelId] = useState('');
   const current = channelId || social[0]?.id || '';
   const [reload, setReload] = useState(0);
-  const { data: posts, error } = useLastSeen(current ? `meta-posts:${current}:${reload}` : '', () => (current ? fetchChannelPosts(current) : Promise.resolve([])));
+  const { data: loaded, error } = useLastSeen(current ? `meta-posts:${current}:${reload}` : '', async () => ({
+    channel: current,
+    list: current ? await fetchChannelPosts(current) : [],
+  }));
+  // The hook keeps the last list while another channel loads; only this channel's list is shown.
+  const posts = loaded?.channel === current ? loaded.list : null;
   const [open, setOpen] = useState('');
 
   if (channels && social.length === 0) return null;
