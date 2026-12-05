@@ -9,7 +9,7 @@ if ($token -notmatch '^EA[A-Za-z0-9]{100,}$') { Write-Host "That does not look l
 $remote = @'
 set -e
 read -r S
-S=$(printf %s "$S" | tr -d '\r')
+S=$(printf %s "$S" | tr -cd 'A-Za-z0-9') # drops the BOM and CR Windows PowerShell sends
 F=/etc/koko/koko.env
 sudo cp $F $F.bak-before-system-token
 sudo sed -i '/^META_SYSTEM_TOKEN=/d' $F
@@ -18,4 +18,4 @@ sudo systemctl restart koko-api koko-worker
 echo "Saved. Services restarted."
 '@
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remote.Replace("`r", "")))
-$token | ssh @ssh "bash -c `"`$(echo $b64 | base64 -d)`""
+$token | ssh @ssh "bash <(echo $b64 | base64 -d)"
