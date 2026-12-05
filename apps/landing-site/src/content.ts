@@ -1,7 +1,23 @@
 // Every text and link on the koko intro site. Copy is Modern Standard Arabic, English digits only,
 // and describes only what koko does today.
 import type { ComponentType } from 'react';
-import { AlertTriangle, Banknote, DatabaseBackup, Megaphone, Package, Printer, RotateCcw, ShieldCheck, ShoppingCart, Store, Truck, Wallet } from 'lucide-react';
+import {
+  Banknote,
+  BarChart3,
+  CreditCard,
+  Globe,
+  Megaphone,
+  Package,
+  Printer,
+  RotateCcw,
+  ShieldCheck,
+  ShoppingCart,
+  Smartphone,
+  Store,
+  Truck,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
 
 export const LINKS = {
@@ -40,72 +56,57 @@ export const highlights: Feature[] = [
   },
 ];
 
-export const features: Feature[] = [
+// The features section in groups (owner, 2026-12-04: from the marketing message, short and general).
+export type FeatureGroup = { title: string; features: Feature[] };
+
+export const featureGroups: FeatureGroup[] = [
   {
-    icon: Store,
-    title: 'متجر جاهز باسمك',
-    description: 'متجر كامل على رابط cocoorders.com/store/اسم-متجرك بمنتجاتك وأقسامك وأسعارك وأكواد الخصم.',
+    title: 'متجرك',
+    features: [
+      { icon: Store, title: 'متجر جاهز باسمك', description: 'متجر كامل باحترافية، دون مبرمج أو مصمم، ومع أي باقة سنوية يجهز فريقنا تصميمه لك.' },
+      { icon: Globe, title: 'دومينك أو موقعك الحالي', description: 'اربط متجرك بدومين خاص بك، أو اربط موقعك الحالي لتصل طلباته إلى اللوحة نفسها.' },
+      { icon: Package, title: 'المنتجات والمخزون', description: 'منتجات بمتغيرات وأقسام، ومخزون مضبوط دائمًا مع كل طلب وكل مرتجع.' },
+    ],
   },
   {
-    icon: SiWhatsapp,
-    whatsapp: true,
-    title: 'تأكيد الطلبات على واتساب',
-    description: 'تُرسل رسالة تأكيد للعميل من رقم متجرك، ويرد برقم واحد لتأكيد الطلب أو إلغائه، فتتغير حالة الطلب تلقائيًا.',
+    title: 'التأكيد والدفع',
+    features: [
+      { icon: SiWhatsapp, whatsapp: true, title: 'واتساب بحلين', description: 'ربط سريع لرقم متجرك، أو ربط رسمي موثق للمتاجر الكبيرة، وتُؤكد الطلبات تلقائيًا دون مكالمات.' },
+      {
+        icon: CreditCard,
+        title: 'الدفع بحلين',
+        description: 'تحويل مباشر عبر فودافون كاش وانستا باي دون عمولة وسيط، أو بوابات دفع رسمية بالبطاقات والمحافظ، مع الدفع عند الاستلام والعربون.',
+      },
+      { icon: Smartphone, title: 'CoCo Pay', description: 'تطبيق يتحقق من كل تحويل تلقائيًا، فلا يمر تحويل مزيف أو صورة شاشة معدلة.' },
+    ],
   },
   {
-    icon: Wallet,
-    title: 'مطابقة تحويلات المحافظ',
-    description: 'تطبيق koko Pay يقرأ رسائل التحويل على هاتفك ويطابق كل تحويل مع طلبه برقم العملية والمبلغ نفسه، ولا تكفي صورة الشاشة وحدها.',
+    title: 'الشحن والتشغيل',
+    features: [
+      {
+        icon: Truck,
+        title: 'الشحن بالطريقة التي تناسبك',
+        description: 'مندوبوك، أو أي شركة شحن تتعامل معها، أو ربط مباشر مع بوسطة وأرامكس ومايلرز وشيب بلو وتوربو، أو أي شركة تحتاجها.',
+      },
+      { icon: Printer, title: 'البوالص بضغطة', description: 'بوالص وكشوف مندوبين جاهزة للطباعة على أي مقاس ورق.' },
+      { icon: RotateCcw, title: 'المرتجعات دون عناء', description: 'رفض واسترجاع واستبدال منظم، وكل مبلغ متابع حتى يصل إليك.' },
+    ],
   },
   {
-    icon: Banknote,
-    title: 'طرق الدفع',
-    description: 'الدفع عند الاستلام، أو تحويل كامل، أو الدفع الجزئي والباقي عند الاستلام، عبر فودافون كاش وانستا باي.',
+    title: 'النمو',
+    features: [
+      { icon: UserCheck, title: 'اعرف عميلك قبل الشحن', description: 'تقييم لكل عميل من تاريخه معك، لتقليل الرفض والمرتجعات.' },
+      { icon: ShoppingCart, title: 'استرجاع السلات المتروكة', description: 'رسائل تذكير تلقائية تعيد إليك مبيعات كانت ستضيع.' },
+      { icon: Megaphone, title: 'اعرف نتيجة إعلانك', description: 'ربط مع Meta وTikTok وSnapchat وGoogle، وقياس دقيق لنتيجة كل حملة.' },
+    ],
   },
   {
-    icon: Truck,
-    title: 'شركات الشحن والتحصيلات',
-    description: 'شركات الشحن والمندوبون، وأسعار الشحن لكل محافظة، ومتابعة المبالغ التي تحصلها شركة الشحن حتى تصل إليك.',
-  },
-  {
-    icon: Printer,
-    title: 'طباعة البوالص',
-    description: 'بوالص الشحن وكشف المندوب على الورق الحراري أو A4 أو A5 أو A6، مع الباركود ورمز QR لكل طلب.',
-  },
-  {
-    icon: RotateCcw,
-    title: 'الرفض والاسترجاع والاستبدال',
-    description: 'تسجيل كل حالة خطوة بخطوة، وتعود القطع إلى المخزون عند استلامها، وتُنقل القطع التالفة إلى قسم مستقل.',
-  },
-  {
-    icon: Package,
-    title: 'المنتجات والمخزون',
-    description: 'منتجات بمتغيرات وأقسام، ويُخصم المخزون ويعود تلقائيًا مع كل طلب وكل مرتجع.',
-  },
-  {
-    icon: ShoppingCart,
-    title: 'استرجاع السلات المتروكة',
-    description: 'رسائل تذكير للعملاء الذين تركوا السلة، مع رابط يعيد السلة كما كانت ليكمل العميل الطلب.',
-  },
-  {
-    icon: Megaphone,
-    title: 'تتبع الإعلانات',
-    description: 'إرسال أحداث الشراء من الخادم إلى Meta وTikTok وSnapchat وGoogle Analytics لقياس نتائج الإعلانات بدقة.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'فريق العمل وموافقة المدير',
-    description: 'حسابات للموظفين، والعمليات الحساسة مثل رد المبلغ والحذف تحتاج رمز موافقة من تطبيق المصادقة لدى المدير.',
-  },
-  {
-    icon: AlertTriangle,
-    title: 'ما يحتاج تدخلك',
-    description: 'كل طلب أو مرتجع أو تحصيل ينتظر قرارًا يظهر في قائمة واحدة مع سبب واضح.',
-  },
-  {
-    icon: DatabaseBackup,
-    title: 'بياناتك محفوظة',
-    description: 'اتصال مشفر، ونسخة احتياطية يومية مشفرة لقاعدة البيانات، ولا تُباع أي بيانات.',
+    title: 'الإدارة والأمان',
+    features: [
+      { icon: Users, title: 'فريقك يعمل وأنت مطمئن', description: 'صلاحيات لكل موظف، وكل عملية حساسة تحتاج موافقتك.' },
+      { icon: BarChart3, title: 'تقارير واضحة', description: 'المبيعات والأرباح والتحصيلات في مكان واحد، وكل ما ينتظر قرارك في قائمة واحدة.' },
+      { icon: ShieldCheck, title: 'بياناتك في أمان', description: 'حماية كاملة ونسخ احتياطي يومي، ولا تُباع أي بيانات.' },
+    ],
   },
 ];
 
