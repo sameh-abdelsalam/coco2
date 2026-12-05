@@ -135,7 +135,7 @@ export function Footer() {
 
       <div className="page-wrap flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/60">
         <p>
-          © {new Date().getFullYear()} <BrandName light />. جميع الحقوق محفوظة.
+          © {new Date().getFullYear()} <BrandName light />. جميع الحقوق محفوظة. منصة تابعة لشركة العرفه للتوريدات العمومية ش م م.
         </p>
         <p dir="ltr">{LINKS.site}</p>
       </div>
