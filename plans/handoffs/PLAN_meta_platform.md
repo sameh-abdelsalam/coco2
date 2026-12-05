@@ -1,4 +1,4 @@
-# PLAN_meta_platform: WhatsApp, Messenger, Instagram, ads, catalog (draft, waits owner OK)
+# PLAN_meta_platform: WhatsApp, Messenger, Instagram, ads, catalog (owner OK 2026-12-05)
 
 Goal (owner 2026-12-05): the best Meta integration in Egypt; every feature useful to the merchant.
 Rule (owner 2026-12-05): every feature works in two ways that run together:
@@ -79,11 +79,32 @@ Rule (owner 2026-12-05): every feature works in two ways that run together:
 - [x] R1 Security: tokens in header (done 2026-12-05; expiry watch moved to W6), token expiry watch, reconnect alerts.
 - [ ] R2 App Review: one screencast per permission, reviewer notes, test user; submit; then Live.
 
-## Order (proposal)
-R1, W3, C1, A1, A2, A3, K1, A6, M1 (ads_management is filmed with audiences pushed to Meta) -> R2 submit -> W1, W2, W4, A4-A6, A9, W5, W6, C3-C5, K2, C2.
+## Order (owner 2026-12-05): App Review first, everything else after
+Phase 1, submit: only what each requested permission needs a working, filmable screen for. Copy the exact
+permission list from Meta (App Review > Permissions) into the table below first, then fill the gaps.
+
+| Permission group | Screen that shows it | State |
+|---|---|---|
+| whatsapp_business_management, whatsapp_business_messaging | «الرسائل» > القنوات connect, chat, send, وصلت/قُرئت | built (#59-#68) |
+| pages_show_list, pages_manage_metadata, pages_messaging, pages_read_engagement | Messenger connect, chats, reply | built (#59, #61) |
+| instagram_* messages | Instagram connect, chats, reply | built (#59, #61) |
+| pages_read_user_content, pages_manage_engagement, instagram_manage_comments | comments in «الرسائل», reply | M1 to build |
+| ads_read, business_management | ads connect, spend in campaign report | built (#69, #70) |
+| ads_management | audiences pushed to Meta (A6) | A6 to build |
+| catalog_management | catalog sync (K1) | K1 to build |
+
+Phase 1 steps: P1 copy permission list and fill table; P2 M1 comments; P3 A6 audiences; P4 K1 catalog;
+P5 test user + test store with real data; P6 one screencast per permission, reviewer notes (English, steps);
+P7 Data Use Checkup, privacy/deletion URLs checked; P8 submit; P9 answer Meta, then Live.
+
+Phase 2, after submit (in this order): A2 pixel health, C1 chat to customer, C3 7-day reply and
+product/pay link, A3b truth report rest, W1/W2 templates and engine choice, W4 one thread per customer,
+A4 profit value, A5 campaign check, A7 loss alert, A9 advice, W5 media, W6 number health, M2/M3,
+C4/C5, K2, C2 AI order (needs AI key on server).
 
 ## Progress log
 - 2026-12-05: plan drafted from code (metachannels, whatsapp, ads, orders/messages); waits owner OK.
 - 2026-12-05: R1 + W3 in worktree D:/koko-wt/meta, branch feat/meta-r1-w3: Graph/CAPI tokens in Authorization header, transport errors without URL (ads/send.go, metachannels/graph.go); status webhooks + page fields message_deliveries,message_reads; dashboard shows وصلت/قُرئت.
 - 2026-12-05: #68 (R1, W3) merged. A1 in worktree D:/koko-wt/meta-ads, branch feat/meta-ads-connect: migration 0062 meta_ad_links, metachannels/ads.go, MetaAdsConnectCard; Meta config "CoCo Ads and Catalog" 2236307540635846 created. Server needs META_CONFIG_ADS (owner OK).
 - 2026-12-05: A3a built (branch feat/meta-ads-report): spend read from Meta into the campaign report, fx rate field. A3b left.
+- 2026-12-05: owner: App Review first. Order rewritten into Phase 1 (submit: P1-P9) and Phase 2.
