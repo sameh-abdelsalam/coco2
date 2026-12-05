@@ -96,7 +96,8 @@ Record numbers come from the database trigger `assign_number`.
 | --- | --- | --- |
 | `App.tsx`, `main.tsx` | | Shell, routes, content wrapper; pages render through `components/layout/PageContent.tsx` |
 | `components/orders` | 37 | Orders list, create and edit page, order details page, action windows, money panel |
-| `components/settings` | 41 | Every settings tab (store, order flow, confirmation, WhatsApp, tracking, team approval, domains) |
+| `components/settings` | 41 | Settings tabs (store, order flow, WhatsApp, team approval, domains); also the cards of the ads pages (`tracking/`, Meta automatic connect in Meta's pixel row: `MetaAutoConnect`) and of the confirmation page (`confirmation/`: choose a way, quick link, official Meta number, fixed message previews, Meta USD prices) |
+| `components/ads`, `components/confirmation` | 2 | Side-menu sections (owner 2026-12-06): «الإعلانات» (`/ads/platforms|events|audiences|links|performance`, `AdsPage`) and «تأكيد الطلبات التلقائي» (`/confirmation`); both save through `lib/settings-draft.ts` |
 | `components/returns` | 14 | Returns list and `wizard/` (`ReturnWizardModal`), case money window |
 | `components/products` | 18 | Products list, create and edit page steps, import |
 | `components/shipping` | 11 | Shipping methods (app-store cards), carrier billing windows |
@@ -136,7 +137,7 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
 | A form's look | `components/common/form.tsx` |
 | A new page | `PAGE_METADATA` in `lib/page-metadata.ts`, route in `PageContent.tsx`, copy an existing module |
 | A new table in the database | next migration in `services/api/migrations`, row security like the others |
-| WhatsApp messages | `services/api/internal/whatsapp`, `orders/confirmation.go`, `services/koko-done` |
+| WhatsApp messages | `services/api/internal/whatsapp`, `orders/confirmation.go`, `services/koko-done`; official confirmations `metachannels/confirm.go` (template, one way at a time) |
 | Store pages | `apps/storefront/src`, data through `koko/` and `services/` |
 | Server, deploy, backups | `deploy/`, `docs/10_SERVER_ACCESS.md` |
 

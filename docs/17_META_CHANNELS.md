@@ -100,6 +100,15 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Worker every 5 min (`SyncWhatsAppOrders`, `waevents.go`): an order whose phone (last 10 digits) matches that chat within 7 days of the click goes to Meta once as Purchase (`action_source` business_messaging, value in EGP) on the WhatsApp account dataset (`/{waba}/dataset`, kept in `meta_channels.dataset_id`), with CoCo's system token; `meta_wa_order_events` keeps each order sent. Numbers connected before this need reconnecting to store `waba_id`.
 - Permission: whatsapp_business_manage_events (App Review). Not built: retry of a failed send, events after Purchase.
 
+## Order confirmation by the official number (plan W1/W2, built, owner 2026-12-06)
+- Page «تأكيد الطلبات التلقائي» (): the merchant chooses one way first (): quick link (QR, Koko Done) or the official Meta number. The other is hidden until «فصل وتغيير الطريقة»; the server refuses either way while the other is on (PUT confirmations 409 while QR linked,  409 while official is on).
+- Connect in place:  (same WhatsApp signup); Meta returns to , which sends the merchant to . A number already connected can be reused without connecting again.
+- Each feature where it is used: a number connected for confirmations has  (migration 0069) and stays out of the inbox and channel list until connected from the inbox too (then inbox becomes true).
+- : GET/PUT/DELETE ; template  (UTILITY, ar, {{1}} name {{2}} order {{3}} store {{4}} total, buttons confirm/change/cancel) created on first use, status APPROVED/PENDING/REJECTED shown. The worker sends queued confirmations of that store as the template (, 50 a pass) and replies as text; the button payload goes to .
+- Messages are fixed (owner): shown only as WhatsApp previews; merchants do not edit them.
+- Meta prices in US dollars, one place  with its date (service 0.0036, marketing 0.0644, replies first 1000 a month free; Egypt, from third-party copies of Meta's rate card, check Meta's CSV on update).
+- Limit: the official way sends confirmations and replies only; other kinds fail outside Meta's 24h window; no marketing templates yet.
+
 ## Keys and settings (where each lives, how to get it again)
 Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:
 
