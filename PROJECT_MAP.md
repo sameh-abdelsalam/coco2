@@ -9,7 +9,7 @@ migration range), the same pull request updates this file. Live work and the nex
 
 | Part | Stack | What it is | Deployed by |
 | --- | --- | --- | --- |
-| `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 38 packages in `internal/`, 48 migrations | `deploy/deploy-api.sh` (with the dashboard) |
+| `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 38 packages in `internal/`, 64 migrations | `deploy/deploy-api.sh` (with the dashboard) |
 | `services/koko-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only | `deploy/deploy-koko-done.sh` (never automatic: a restart drops linked numbers) |
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
 | `apps/storefront` | React, Vite | One store build for every merchant at `cocoorders.com/store/<slug>/` (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
@@ -64,7 +64,7 @@ Done's events all the time.
 | `pricing` | 800 | One price calculation for the store checkout and the dashboard |
 | `collections` | 666 | Remittances from carriers and money owed on delivery, paged list |
 | `whatsapp` | 665 | Linking a number, message outbox and delivery worker, message log |
-| `metachannels` | 400 | Meta app channels (docs/17): signed webhook `/api/v1/webhooks/meta` writes `meta_inbound`, worker `Process` (every 2 s, SKIP LOCKED) files messages into `conversations`/`messages` per store; tokens sealed per store + channel. connect flow (`connect.go`: Facebook Login for Business redirect, signed state, page/IG/WhatsApp tokens sealed, apps subscribed), inbox API (`inbox.go`: `/admin/conversations`, 24-hour reply window), sender (`send.go`: `meta_outbox`, retries, token revoked -> `needs_reconnect`); WhatsApp through CoCo's system user token, coexistence with the WhatsApp Business app; keys: docs/17 "Keys and settings". Dashboard: `components/messages/` (page «الرسائل», tabs المحادثات / القنوات) |
+| `metachannels` | 3,100 | Meta app channels (docs/17): signed webhook `/api/v1/webhooks/meta` writes `meta_inbound`, worker `Process` (every 2 s, SKIP LOCKED) files messages into `conversations`/`messages` per store; tokens sealed per store + channel. connect flow (`connect.go`: Facebook Login for Business redirect, signed state, page/IG/WhatsApp tokens sealed, apps subscribed), inbox API (`inbox.go`: `/admin/conversations`, reply window 24 h WhatsApp, 7 days Messenger/Instagram with HUMAN_AGENT), sender (`send.go`: `meta_outbox`, retries, token revoked -> `needs_reconnect`); WhatsApp through CoCo's system user token, coexistence with the WhatsApp Business app; ads connect (`ads.go`, `/admin/meta/ads`) and daily spend (`insights.go` -> `ad_spend_daily`), comment auto-answer (`comments.go`, general and per-post rules), delivered/read marks (`parse.go`); keys: docs/17 "Keys and settings". Dashboard: `components/messages/` (page «الرسائل», tabs المحادثات / القنوات) |
 | `webhooks` | 632 | Signed webhooks to the store's own systems |
 | `discounts` | 587 | Discount codes and their use |
 | `reports` | 577 | Home page and report figures |
@@ -87,7 +87,7 @@ Done's events all the time.
 | `importtemplates` | 75 | Saved column mappings for imports |
 | `platform/*` | | `egypt` (governorates), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |
 
-Migrations: `services/api/migrations/0001` to `0048` (embedded, one server migrates at a time).
+Migrations: `services/api/migrations/0001` to `0064` (embedded, one server migrates at a time).
 Record numbers come from the database trigger `assign_number`.
 
 ## 4. Dashboard (`apps/admin-dashboard/src`)

@@ -1,8 +1,8 @@
 # 17. Meta channels: unified inbox
 
-State 2026-12-05: live on the server. Built: migrations 0059-0060, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Not built: images and other media, «إنشاء طلب» (AI).
+State 2026-12-05 (main #72): live on the server. Built: migrations 0059-0064, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Also built: delivered / read marks, ads connect and spend, comment auto-answer, 7-day reply. Not built: images and other media, «إنشاء طلب» (AI). What is next: `plans/handoffs/PLAN_meta_platform.md`.
 
-Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`, progress there). Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
+Owner agreed the feature 2026-12-05 (plan and progress: `plans/handoffs/PLAN_meta_platform.md`). Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 994923433300288, business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
 
 ## What the merchant gets
@@ -60,7 +60,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Per-tenant isolation by RLS like every table; the webhook maps tenants only from `meta_channels`.
 - A token Meta revokes marks the channel `status = needs_reconnect` and the tab «القنوات» asks to
   reconnect.
-- `meta_inbound` rows are deleted 7 days after processing (worker, daily); the chat list reads `conversations.last_text`; live events name their chat, so only the open chat reloads (migration 0061, PR #60, not merged yet).
+- `meta_inbound` rows are deleted 7 days after processing (worker, daily); the chat list reads `conversations.last_text`; live events name their chat, so only the open chat reloads (migration 0061, #60).
 
 ## Reply window (plan C3, built)
 
@@ -99,8 +99,9 @@ Secrets are typed only by the owner into the scripts (input hidden), never in ch
 
 ## Left before going live
 - A real WhatsApp connect test (`assigned_users` with `META_SYSTEM_USER_ID`; if Meta refuses that id, try the app-scoped id `/me` gives for the token).
-- Images and media, delivered / read, a link that opens one chat.
+- A real comment answered on a reconnected page (pages connected before 2026-12-05 must reconnect for the new permissions).
+- Images and media, a link that opens one chat.
 - Message templates (messages the store starts outside the 24-hour window): postponed, owner still deciding (2026-12-05).
 - Each merchant: number on the WhatsApp Business Platform, and a payment method in Meta for messages the store starts.
 - «إنشاء طلب»: AI provider and its key (owner picks).
-- App Review (M08): a screencast per permission; Meta reviews the whole app each time.
+- App Review: 20 permissions, each mapped to its screen in `PLAN_meta_platform.md` (Phase 1); a screencast per permission; Meta reviews the whole app each time. App still unpublished, review not submitted (checked 2026-12-05).

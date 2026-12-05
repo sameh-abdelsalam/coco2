@@ -1,6 +1,6 @@
 # 07. Current state
 
-Last checked against the code and the live server: 2026-11-30 (end of day, #143: API `4138c59`, store and intro `9dd7ade`).
+Last checked against the code, GitHub, Meta and the live server: 2026-12-05 (main `187da98`, #72, live).
 Rules for working and for the UI are in `CLAUDE.md`. Where every file lives: `08_PROJECT_STRUCTURE.md`.
 Work in progress and the next step: `D:/koko/NOW.md` (the baton between accounts, outside git). The
 whole project in one page: `PROJECT_MAP.md`. There are no project skills since 2026-11-30.
@@ -23,7 +23,7 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
-(WhatsApp sessions), PostgreSQL 18 (migrations up to `0060_meta_outbox`), Redis 8, Postfix with DKIM
+(WhatsApp sessions), PostgreSQL 18 (migrations up to `0064_meta_comment_reply`), Redis 8, Postfix with DKIM
 for the sign-up code email. Product images are stored in Cloudflare R2. The koko Pay Android app
 (`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
 
@@ -653,16 +653,25 @@ whole-wording templates, a suspect SMS never confirms by itself); dashboard unit
 T01-T03 (#48); CoCo Pay app fixes, one-hour transfer wait and late reminder (#49); one optional
 payment gateway, CoCo Pay, beside cash on delivery (#50).
 
-Done 2026-12-05 (coco2 #51 to #65), Meta Tech Provider and the unified inbox (details and every key:
-`docs/17_META_CHANNELS.md`, plan `plans/handoffs/PLAN_inbox_meta.md`): company name as in the
-commercial register on the intro site, terms and privacy (#51, #53, #56); Meta domain tag (#52);
-data deletion page (#54, #55); Meta business verified; signed webhook and inbound worker (#57, #58);
-page «الرسائل» with tabs المحادثات and القنوات, connect, chats and text replies (#59); WhatsApp sends
-with CoCo's permanent system token, contact names for Messenger and Instagram, a fix for the blank page
-when opening a chat (#61); secret scripts work on Windows PowerShell 5.1 (#63); keys documented (#64);
-WhatsApp coexistence, a number that stays on the WhatsApp Business app (#65). Open: #60 (inbox lighter
-Done 2026-12-05 (Meta platform plan `plans/handoffs/PLAN_meta_platform.md`, owner-approved list): tokens sentin headers, never in URLs, and messages marked وصلت / قُرئت / لم تصل (#68); «الربط المعتمد من Meta» for ads inSettings > tracking, ad account and pixel from Meta lists, pixel and server key filled by themselves (#69, server`META_CONFIG_ADS` set); spend, impressions and clicks read from Meta every 6 h into the campaign report, fx ratefor non-EGP accounts (#70, A3a). CoCo never creates or edits ads or budgets (owner): reports, connect, advice only.Next in order: A2 pixel health, A6 audiences, K1 catalog, C1 chat to customer, M1 comments, C3 7-day reply, then R2App Review submit and Live.
-on the server). Not tested yet with a real number. Message templates postponed by the owner.
+Done 2026-12-05 (coco2 #51 to #66), Meta Tech Provider and the unified inbox (details and every key:
+`docs/17_META_CHANNELS.md`): company name as in the commercial register on the intro site, terms and
+privacy (#51, #53, #56); Meta domain tag (#52); data deletion page (#54, #55); Meta business verified;
+signed webhook and inbound worker (#57, #58); page «الرسائل» with tabs المحادثات and القنوات, connect,
+chats and text replies (#59); inbox lighter on the server (#60); WhatsApp sends with CoCo's permanent
+system token, contact names for Messenger and Instagram (#61); secret scripts on Windows PowerShell 5.1
+(#63); keys documented (#64); WhatsApp coexistence, a number that stays on the WhatsApp Business app
+(#65); docs (#66).
+
+Done 2026-12-05 (coco2 #68 to #72, plan `plans/handoffs/PLAN_meta_platform.md`): tokens sent in
+headers, never in URLs, and messages marked وصلت / قُرئت / لم تصل (#68); «الربط المعتمد من Meta» for
+ads in Settings > tracking, ad account and pixel from Meta lists, pixel and server key filled by
+themselves (#69, server `META_CONFIG_ADS`); spend, impressions and clicks read from Meta every 6 h into
+the campaign report, fx rate for non-EGP accounts (#70); automatic answers to Facebook and Instagram
+comments, a general rule and a rule per post, no comment display (#71); a person's reply on Messenger
+and Instagram up to 7 days with the HUMAN_AGENT tag (#72). Meta app: pages config has 10 permissions,
+webhooks Page `feed` and Instagram `comments` on. Owner decisions: CoCo never creates, pauses or edits
+ads or budgets (reports, connect, advice only); App Review first (plan Phase 1), the rest after.
+Not tested yet with a real number or a real comment. Message templates postponed by the owner.
 
 Known open from testing (2026-12-04): no E2E for a network drop while saving from a dashboard screen;
 koko Pay Flutter changes untested (no Flutter on the work machine); on very big stores under load the
@@ -699,10 +708,8 @@ Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details 
    `online.kokoorders.koko_pay`.
 2. Merchant domain `masrypay.online`: its `www` record at Hostinger is a CNAME to `kokoorders.online`
    and is down; change it to `cocoorders.com` (the bare domain is an A record and works).
-3. Zoho Mail (the owner does it): domain added in Zoho (organization "Coco Orders"); still to do: the
-   TXT `zoho-verification=zb78184620.zmverify.zoho.com` on `@`, verify, then MX `mx.zoho.com` 10,
-   `mx2.zoho.com` 20, `mx3.zoho.com` 50 in place of the LCN MX, Zoho's DKIM record, and the mailbox
-   `info@cocoorders.com`. SPF already includes Zoho.
+3. Zoho Mail: done (checked 2026-12-05: verification TXT and the three Zoho MX records are live, SPF
+   includes Zoho).
 4. Dropping the old domain for good needs the owner's yes (cannot be undone): delete the
    `kokoorders.online` zone in Cloudflare and stop its registration, then on the server
    `certbot delete` for `kokoorders.online` and `dashboard.kokoorders.online` and remove
@@ -718,7 +725,7 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
 
 ### Planned work (not started)
 
-- Inbox left (docs/17 "Left before going live"): real WhatsApp test, images, delivered/read, «إنشاء طلب» by AI (owner picks the provider), App Review screencasts.
+- Meta platform: `plans/handoffs/PLAN_meta_platform.md` (Phase 1 App Review: audiences, catalog, WhatsApp order events, test store, screencasts, submit; Phase 2 after).
 
 - Feature ideas proposed to the owner (2026-11-28, not decided): cross-store customer rating (with a
   legal privacy review), real profit report, courier app, automatic voice-call confirmation, customer
