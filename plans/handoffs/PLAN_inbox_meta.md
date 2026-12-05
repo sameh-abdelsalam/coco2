@@ -13,8 +13,8 @@ Owner agreed the design 2026-12-05. Lane: NOW.md "Intro site edits + Meta busine
 - [ ] M03 Business verification submitted 2026-12-05 (legal name «العرفه للتوريدات العمومية ش م م», private company, domain connection, CR uploaded for name and address); waiting for Meta (3-14 working days). Check Security center.
 - [x] M04 Developer account + app CoCo Orders (id 1806502307135730, Business, WhatsApp use case, portfolio linked), registered as Tech Provider (irreversible) 2026-12-05. Messenger + Instagram use cases still to add.
 - [x] M05 Backend design: `docs/17_META_CHANNELS.md` (2026-12-05), waits owner OK on AI provider + server env.
-- [ ] M06 Inbox page + connect settings.
-- [ ] M07 «إنشاء طلب» with AI extraction into the order form.
+- [ ] M06 Inbox. Step 1 done (#57: migration 0059, `internal/metachannels` webhook + worker + seal, live, secret set). Step 2 left: Meta webhook config (URL + verify token, subscribe messages / messaging_echoes / WhatsApp messages), connect flow (Facebook login / Embedded Signup -> meta_channels + routes), send (meta_outbox + Graph API), settings tab «القنوات», page «الرسائل».
+- [ ] M07 «إنشاء طلب» with AI extraction into the order form. Needs owner: AI provider + key.
 - [ ] M08 App review for all features at once (owner 2026-12-05): whatsapp_business_management, whatsapp_business_messaging, business_management, pages_show_list, pages_messaging, pages_manage_metadata, instagram_basic, instagram_manage_messages, catalog_management, ads_read; each needs a screencast of it working, so a minimal working flow per permission first. Features after approval, one by one: cart reminder, confirm buttons, shipment updates, campaigns, catalog sync, click-to-WhatsApp ads tracking, AI auto-reply, review message.
 
 ## Progress log
@@ -30,3 +30,5 @@ Owner agreed the design 2026-12-05. Lane: NOW.md "Intro site edits + Meta busine
 - 2026-12-05: M03 refused: legal name not found on website. PR #56 adds it to served HTML. Then resubmit.
 - 2026-12-05: #56 merged; M03 resubmitted (domain method, CR), about 1 working day.
 - 2026-12-05: permissions set Ready for testing: Messenger (pages_messaging, pages_manage_metadata, pages_show_list, Human Agent, Business Asset User Profile Access), Instagram (instagram_basic, instagram_manage_messages), WhatsApp (management, messaging, manage_events), catalog_management, ads_management, business_management. Left on Meta: webhook URL (needs code live), App Review submit (screencasts). Code: branch feat/meta-channels-backend, migration 0059 written (uncommitted).
+- 2026-12-05: #57 merged + deployed; webhook live (wrong token 403, unsigned POST 401). META_APP_SECRET + META_VERIFY_TOKEN set on server by owner via `tools/set-meta-secret.ps1` (first run left , fixed with sed, services restarted). Show token: `powershell -ExecutionPolicy Bypass -File D:koko	oolsset-meta-secret.ps1 -ShowToken`.
+- 2026-12-05: Next exact step: Meta app > Use cases > Messenger > Webhooks: Callback URL https://cocoorders.com/api/v1/webhooks/meta, owner pastes verify token (Claude never types it), Verify and save, subscribe messages + messaging_echoes; same in WhatsApp > Configuration (field messages). Then M06 step 2 code. `/code-review` not run on #57.

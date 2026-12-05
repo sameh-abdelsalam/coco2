@@ -2,8 +2,8 @@
 
 Built (migration 0059, `internal/metachannels`): signed webhook `GET/POST /api/v1/webhooks/meta`, the worker filing messages per store, token sealing. Not built: connect flow, sending, inbox page, AI order.
 
-Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`). Nothing here is
-implemented yet. Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
+Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`, progress there). Live on the server;
+server env META_APP_SECRET + META_VERIFY_TOKEN set with `tools/set-meta-secret.ps1`. Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 994923433300288.
 
 ## What the merchant gets
