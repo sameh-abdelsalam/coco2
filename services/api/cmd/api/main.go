@@ -197,6 +197,7 @@ func main() {
 		AppID: cfg.MetaAppID, AppSecret: cfg.MetaAppSecret,
 		ConfigPages: cfg.MetaConfigPages, ConfigWhatsApp: cfg.MetaConfigWhatsApp,
 		DashboardURL: cfg.PublicURL, ServerSecret: cfg.AppSecret,
+		SystemToken: cfg.MetaSystemToken, SystemUserID: cfg.MetaSystemUserID,
 	})
 	if err != nil {
 		log.Error("meta channels", "err", err)

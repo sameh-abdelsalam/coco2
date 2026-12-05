@@ -35,6 +35,10 @@ type Config struct {
 	DashboardURL string
 	// ServerSecret (APP_SECRET) signs the state and seals the channel tokens.
 	ServerSecret string
+	// SystemToken is CoCo's own system-user token (never expires) and SystemUserID that user. The
+	// merchant's Embedded Signup token ends in 60 days, so CoCo's system user is added to every
+	// connected WhatsApp account and all WhatsApp calls use this token.
+	SystemToken, SystemUserID string
 }
 
 // Handler connects and lists a store's channels and serves its inbox.
@@ -96,6 +100,8 @@ func (h *Handler) readState(state string, now time.Time) (uuid.UUID, string, err
 	return tid, parts[1], nil
 }
 
+func (h *Handler) whatsappReady() bool { return h.cfg.SystemToken != "" && h.cfg.SystemUserID != "" }
+
 func (h *Handler) ready() bool {
 	return h.cfg.AppID != "" && h.cfg.AppSecret != "" && h.cfg.ConfigPages != "" && h.cfg.ConfigWhatsApp != ""
 }
@@ -108,7 +114,7 @@ func (h *Handler) connectURL(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_kind", "نوع القناة غير معروف.", nil)
 		return
 	}
-	if !h.ready() {
+	if !h.ready() || (kind == "whatsapp" && !h.whatsappReady()) {
 		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "ربط القنوات غير متاح حاليًا.", nil)
 		return
 	}
@@ -244,6 +250,8 @@ func (h *Handler) connectPages(ctx context.Context, tid uuid.UUID, userToken str
 }
 
 // connectWhatsApp stores the numbers of the WhatsApp account the merchant shared in Embedded Signup.
+// The merchant's token only finds the account; CoCo's system user is then added to it, and the
+// webhook subscription, number registration and every later send use CoCo's permanent token.
 func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token string) error {
 	var dbg struct {
 		Data struct {
@@ -276,11 +284,17 @@ func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token stri
 			}, nil, &nums); err != nil {
 				return err
 			}
-			if err := graph(ctx, http.MethodPost, "/"+waba+"/subscribed_apps", url.Values{"access_token": {token}}, nil, nil); err != nil {
+			sys := url.Values{"access_token": {h.cfg.SystemToken}}
+			if err := graph(ctx, http.MethodPost, "/"+waba+"/assigned_users", url.Values{
+				"access_token": {h.cfg.SystemToken}, "user": {h.cfg.SystemUserID}, "tasks": {`["MANAGE"]`},
+			}, nil, nil); err != nil {
+				return err
+			}
+			if err := graph(ctx, http.MethodPost, "/"+waba+"/subscribed_apps", sys, nil, nil); err != nil {
 				return err
 			}
 			for _, n := range nums.Data {
-				if err := register(ctx, n.ID, token); err != nil {
+				if err := register(ctx, n.ID, h.cfg.SystemToken); err != nil {
 					return err
 				}
 				chans = append(chans, channel{"whatsapp", n.ID, strings.TrimSpace(n.Display + " " + n.Number), token})
