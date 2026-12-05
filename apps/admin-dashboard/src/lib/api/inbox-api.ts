@@ -77,10 +77,16 @@ export interface AdsLink {
   pixelId?: string;
   accounts: { id: string; name: string; currency: string; account_status: number }[];
   pixels: { id: string; name: string }[];
+  /** The chosen account's currency; spend in another currency needs `fxRate` (EGP per unit). */
+  currency?: string;
+  fxRate?: number;
+  /** When spend was last read from Meta. */
+  spendSyncedAt?: string;
   /** The platform can connect ads (its server keys are set). */
   ready: boolean;
 }
 
 export const fetchAdsLink = () => api<AdsLink>('GET', '/admin/meta/ads');
 export const chooseAds = (adAccountId: string, pixelId: string) => api<void>('PUT', '/admin/meta/ads', { adAccountId, pixelId });
+export const setAdsRate = (fxRate: number) => api<void>('PUT', '/admin/meta/ads/rate', { fxRate });
 export const removeAdsLink = () => api<void>('DELETE', '/admin/meta/ads');

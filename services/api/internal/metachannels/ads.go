@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -67,19 +68,22 @@ func (h *Handler) connectAds(ctx context.Context, tid uuid.UUID, token string) e
 	if err != nil {
 		return err
 	}
-	var accountID, accountName, pixelID string
+	var accountID, accountName, currency, pixelID string
 	if len(accounts) == 1 {
-		accountID, accountName = accounts[0].ID, accounts[0].Name
+		accountID, accountName, currency = accounts[0].ID, accounts[0].Name, accounts[0].Currency
 		if px, err := adPixels(ctx, token, accountID); err == nil && len(px) == 1 {
 			pixelID = px[0].ID
 		}
 	}
 	return db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO meta_ad_links (tenant_id, sealed_token, ad_account_id, ad_account_name, pixel_id)
-			VALUES ($1, $2, $3, $4, $5) ON CONFLICT (tenant_id) DO UPDATE SET sealed_token = EXCLUDED.sealed_token,
-				ad_account_id = EXCLUDED.ad_account_id, ad_account_name = EXCLUDED.ad_account_name,
+		if _, err := tx.Exec(ctx, `INSERT INTO meta_ad_links (tenant_id, sealed_token, ad_account_id, ad_account_name, currency, pixel_id)
+			VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (tenant_id) DO UPDATE SET sealed_token = EXCLUDED.sealed_token,
+				ad_account_id = EXCLUDED.ad_account_id, ad_account_name = EXCLUDED.ad_account_name, currency = EXCLUDED.currency,
 				pixel_id = EXCLUDED.pixel_id, status = 'connected', connected_at = NOW()`,
-			tid, sealed, accountID, accountName, pixelID); err != nil {
+			tid, sealed, accountID, accountName, currency, pixelID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO ads_linked_tenants (tenant_id) VALUES ($1) ON CONFLICT DO NOTHING`, tid); err != nil {
 			return err
 		}
 		return applyPixel(ctx, tx, tid, pixelID, token)
@@ -106,15 +110,17 @@ func applyPixel(ctx context.Context, tx pgx.Tx, tid uuid.UUID, pixelID, token st
 }
 
 type adLink struct {
-	token, accountID, accountName, pixelID, status string
+	token, accountID, accountName, pixelID, status, currency string
+	fxRate                                                   float64
+	syncedAt                                                 *time.Time
 }
 
 // loadAdLink answers the store's link; found is false when it never connected.
 func (h *Handler) loadAdLink(ctx context.Context, tid uuid.UUID) (l adLink, found bool, err error) {
 	var sealed []byte
 	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT sealed_token, ad_account_id, ad_account_name, pixel_id, status FROM meta_ad_links`).
-			Scan(&sealed, &l.accountID, &l.accountName, &l.pixelID, &l.status)
+		return tx.QueryRow(ctx, `SELECT sealed_token, ad_account_id, ad_account_name, pixel_id, status, currency, fx_rate::float8, spend_synced_at
+			FROM meta_ad_links`).Scan(&sealed, &l.accountID, &l.accountName, &l.pixelID, &l.status, &l.currency, &l.fxRate, &l.syncedAt)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return l, false, nil
@@ -143,6 +149,9 @@ type adsView struct {
 	Accounts      []adAccount `json:"accounts"`
 	Pixels        []adPixel   `json:"pixels"`
 	Ready         bool        `json:"ready"` // the platform can connect ads (server keys set)
+	Currency      string      `json:"currency,omitempty"`
+	FxRate        float64     `json:"fxRate,omitempty"` // EGP per one unit of Currency, for a non-EGP account
+	SpendSyncedAt *time.Time  `json:"spendSyncedAt,omitempty"`
 }
 
 // adsState answers the link with the accounts and the chosen account's pixels, read live from Meta.
@@ -159,6 +168,7 @@ func (h *Handler) adsState(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view.Connected, view.Status, view.AdAccountID, view.AdAccountName, view.PixelID = true, l.status, l.accountID, l.accountName, l.pixelID
+	view.Currency, view.FxRate, view.SpendSyncedAt = l.currency, l.fxRate, l.syncedAt
 	if l.status == "connected" {
 		accounts, err := adAccounts(ctx, l.token)
 		if tokenRevoked(err) {
@@ -200,10 +210,10 @@ func (h *Handler) chooseAds(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadGateway, "meta_failed", "تعذّر الوصول إلى ميتا. حاول مرة أخرى.", nil)
 		return
 	}
-	name := ""
+	name, currency := "", ""
 	for _, a := range accounts {
 		if a.ID == in.AdAccountID {
-			name = a.Name
+			name, currency = a.Name, a.Currency
 		}
 	}
 	if name == "" {
@@ -222,8 +232,13 @@ func (h *Handler) chooseAds(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE meta_ad_links SET ad_account_id = $1, ad_account_name = $2, pixel_id = $3`,
-			in.AdAccountID, name, in.PixelID); err != nil {
+		// Another account starts its spend again; the old account's days would mix with it.
+		if _, err := tx.Exec(ctx, `DELETE FROM ad_spend_daily WHERE (SELECT ad_account_id FROM meta_ad_links) IS DISTINCT FROM $1`, in.AdAccountID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE meta_ad_links SET ad_account_id = $1, ad_account_name = $2, currency = $3, pixel_id = $4,
+				fx_rate = CASE WHEN ad_account_id = $1 THEN fx_rate ELSE 0 END, spend_synced_at = CASE WHEN ad_account_id = $1 THEN spend_synced_at END`,
+			in.AdAccountID, name, currency, in.PixelID); err != nil {
 			return err
 		}
 		return applyPixel(ctx, tx, tid, in.PixelID, l.token)
@@ -239,13 +254,41 @@ func (h *Handler) chooseAds(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) disconnectAds(w http.ResponseWriter, r *http.Request) {
 	ctx, tid := r.Context(), auth.TenantID(r)
 	err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `DELETE FROM meta_ad_links`); err != nil {
+		for _, q := range []string{`DELETE FROM meta_ad_links`, `DELETE FROM ad_spend_daily`} {
+			if _, err := tx.Exec(ctx, q); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM ads_linked_tenants WHERE tenant_id = $1`, tid); err != nil {
 			return err
 		}
 		return applyPixel(ctx, tx, tid, "", "")
 	})
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "internal", "تعذّر إلغاء الربط.", nil)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// setRate saves the merchant's EGP rate for an ad account in another currency (0 clears it).
+func (h *Handler) setRate(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		FxRate float64 `json:"fxRate"`
+	}
+	if err := httpx.DecodeJSON(r, &in, 1<<10); err != nil || in.FxRate < 0 || in.FxRate > 100000 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "اكتب سعر التحويل.", map[string]string{"fxRate": "اكتب سعر التحويل بالجنيه، رقمًا موجبًا."})
+		return
+	}
+	ctx, tid := r.Context(), auth.TenantID(r)
+	var n int64
+	err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE meta_ad_links SET fx_rate = $1`, in.FxRate)
+		n = tag.RowsAffected()
+		return err
+	})
+	if err != nil || n == 0 {
+		httpx.Error(w, http.StatusConflict, "not_connected", "اربط حساب الإعلانات أولًا.", nil)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

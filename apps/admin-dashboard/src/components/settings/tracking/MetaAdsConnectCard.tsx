@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { StatusNote } from '@/components/data-table/status-note';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
-import { chooseAds, fetchAdsLink, fetchConnectUrl, removeAdsLink } from '@/lib/api/inbox-api';
+import { chooseAds, fetchAdsLink, fetchConnectUrl, removeAdsLink, setAdsRate } from '@/lib/api/inbox-api';
 import { loadSettings } from '@/lib/api/settings-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
@@ -123,6 +123,17 @@ export function MetaAdsConnectCard() {
                 />
               )}
               {chosenAccount !== data.adAccountId && <StatusNote tone="info" text="احفظ الحساب الإعلاني أولًا، ثم اختر البكسل." />}
+              {chosenAccount === data.adAccountId && data.currency && data.currency !== 'EGP' && (
+                <RateField currency={data.currency} rate={data.fxRate ?? 0} onSaved={() => setReload((n) => n + 1)} />
+              )}
+              <StatusNote
+                tone="info"
+                text={
+                  data.spendSyncedAt
+                    ? `يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات. آخر قراءة: ${new Date(data.spendSyncedAt).toLocaleString('ar-EG-u-nu-latn')}.`
+                    : 'يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات، وتظهر أول قراءة خلال ساعات.'
+                }
+              />
             </>
           )}
           <div className="flex items-center justify-between gap-2 flex-row-reverse">
@@ -162,6 +173,45 @@ export function MetaAdsConnectCard() {
         onCancel={() => setRemoving(false)}
       />
     </Card>
+  );
+}
+
+/** A non-EGP ad account: spend counts in the report only once the merchant sets the EGP rate. */
+function RateField({ currency, rate, onSaved }: { currency: string; rate: number; onSaved: () => void }) {
+  const [value, setValue] = useState(rate ? String(rate) : '');
+  const [saving, setSaving] = useState(false);
+  const n = Number(value);
+  const save = async () => {
+    setSaving(true);
+    try {
+      await setAdsRate(n);
+      notify.success('تم حفظ سعر التحويل.');
+      onSaved();
+    } catch (e) {
+      notify.error('تعذّر حفظ سعر التحويل', { description: errorMessage(e) });
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-[#333333]">سعر التحويل</p>
+      <StatusNote tone={rate ? 'info' : 'waiting'} text={`عملة الحساب الإعلاني ${currency}. اكتب قيمة 1 ${currency} بالجنيه ليُحسب الإنفاق في التقارير.`} />
+      <div className="flex items-center gap-2">
+        <input
+          inputMode="decimal"
+          dir="ltr"
+          value={value}
+          onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ''))}
+          className="w-full max-w-sm rounded-control border border-[#C8C8C8] px-3 py-2.5 text-sm focus:border-[#0F9D58] outline-none"
+          aria-label="سعر التحويل بالجنيه"
+        />
+        <button type="button" onClick={() => void save()} disabled={saving || !(n > 0) || n === rate} className={primaryBtn}>
+          {saving ? <DotsSpinner className="text-white" /> : <Check className="w-4 h-4" />}
+          حفظ
+        </button>
+      </div>
+    </div>
   );
 }
 

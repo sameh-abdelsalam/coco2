@@ -91,6 +91,12 @@ export interface CampaignRow {
   costPerDelivered: number;
   returnOnSpend: number;
   abandonedCarts: number;
+  /** Spend, impressions and clicks read from Meta (official ads connect). */
+  spendFromMeta?: boolean;
+  impressions?: number;
+  clicks?: number;
+  /** The ad account is not in EGP and no exchange rate is set. */
+  needsRate?: boolean;
 }
 
 export async function loadPerformance(from: string, to: string): Promise<CampaignRow[]> {

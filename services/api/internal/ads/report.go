@@ -2,6 +2,8 @@ package ads
 
 import (
 	"context"
+	"errors"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,6 +37,13 @@ type Campaign struct {
 	CostPerDelivered money.Piasters `json:"costPerDelivered"`
 	ReturnOnSpend    float64        `json:"returnOnSpend"` // delivered revenue / spend
 	AbandonedCarts   int            `json:"abandonedCarts"`
+	// Meta campaigns of a store with the official ads connect: spend, impressions and clicks read
+	// from Meta (ad_spend_daily) in place of the spend typed by hand.
+	SpendFromMeta bool  `json:"spendFromMeta,omitempty"`
+	Impressions   int64 `json:"impressions,omitempty"`
+	Clicks        int64 `json:"clicks,omitempty"`
+	// NeedsRate: the ad account is not in EGP and no exchange rate is set, so spend is not counted.
+	NeedsRate bool `json:"needsRate,omitempty"`
 }
 
 // Performance groups the store's orders of a period by platform and campaign, with the spend of
@@ -98,8 +107,30 @@ func (s *Store) Performance(ctx context.Context, tid uuid.UUID, from, to time.Ti
 			spends = append(spends, x)
 		}
 		spend.Close()
+		official, err := metaSpend(ctx, tx, from, to)
+		if err != nil {
+			return err
+		}
 		for _, x := range spends {
+			if x.platform == "meta" && len(official) > 0 {
+				continue // Meta's own figures replace the typed Meta spend
+			}
 			row(x.platform, x.campaign).Spend += x.amount
+		}
+		for _, m := range official {
+			// The order's utm_campaign may hold the campaign name or its id ({{campaign.name}} / {{campaign.id}}).
+			key := m.name
+			if _, ok := index["meta\x00"+m.name]; !ok {
+				if _, ok := index["meta\x00"+m.id]; ok {
+					key = m.id
+				}
+			}
+			c := row("meta", key)
+			c.SpendFromMeta = true
+			c.Spend += m.piasters
+			c.Impressions += m.impressions
+			c.Clicks += m.clicks
+			c.NeedsRate = c.NeedsRate || m.needsRate
 		}
 		carts, err := tx.Query(ctx, `SELECT COALESCE(NULLIF(source, ''), 'direct'), COALESCE(attribution->>'campaign', ''), COUNT(*)
 			FROM abandoned_carts WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND status = 'abandoned' GROUP BY 1, 2`, tid, from, end)
@@ -268,4 +299,50 @@ func (s *Store) QueueTest(ctx context.Context, tid uuid.UUID, platform string) e
 		_, err = tx.Exec(ctx, `UPDATE ad_events SET test = true WHERE tenant_id = $1 AND event_id = $2`, tid, ev.EventID)
 		return err
 	})
+}
+
+type metaCampaignSpend struct {
+	id, name            string
+	piasters            money.Piasters
+	impressions, clicks int64
+	needsRate           bool
+}
+
+// metaSpend sums the spend read from Meta over [from, to] per campaign, in piasters: an EGP account
+// as it is, another currency through the merchant's rate (none set: NeedsRate, spend left out).
+func metaSpend(ctx context.Context, tx pgx.Tx, from, to time.Time) ([]metaCampaignSpend, error) {
+	var rate float64
+	err := tx.QueryRow(ctx, `SELECT fx_rate::float8 FROM meta_ad_links`).Scan(&rate)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT campaign_id, MAX(campaign_name), SUM(spend_minor)::bigint, MAX(currency),
+			SUM(impressions)::bigint, SUM(clicks)::bigint
+		FROM ad_spend_daily WHERE day >= $1::date AND day <= $2::date GROUP BY campaign_id`, from.Format("2006-01-02"), to.Format("2006-01-02"))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []metaCampaignSpend
+	for rows.Next() {
+		var m metaCampaignSpend
+		var minor int64
+		var currency string
+		if err := rows.Scan(&m.id, &m.name, &minor, &currency, &m.impressions, &m.clicks); err != nil {
+			return nil, err
+		}
+		switch {
+		case currency == "EGP":
+			m.piasters = money.Piasters(minor)
+		case rate > 0:
+			m.piasters = money.Piasters(math.Round(float64(minor) * rate))
+		default:
+			m.needsRate = true
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
 }
