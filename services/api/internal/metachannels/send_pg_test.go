@@ -108,7 +108,7 @@ func TestSendDueRevokedTokenAsksToReconnect(t *testing.T) {
 func TestConnectPagesSavesAndRefusesAnotherStoresPage(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
-	h, err := NewHandler(pool, Config{StateSecret: "app-secret"})
+	h, err := NewHandler(pool, Config{ServerSecret: "app-secret"})
 	if err != nil {
 		t.Fatal(err)
 	}

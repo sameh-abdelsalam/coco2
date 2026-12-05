@@ -30,9 +30,11 @@ type Config struct {
 	AppID, AppSecret string
 	// Facebook Login for Business configurations: pages + Instagram, and WhatsApp Embedded Signup.
 	ConfigPages, ConfigWhatsApp string
-	APIBase                     string // https://<BASE_DOMAIN>/api/v1: Meta sends the merchant back here
-	DashboardURL                string // where the merchant lands after connecting
-	StateSecret                 string // APP_SECRET: signs the state so a callback cannot be forged for another store
+	// DashboardURL: Facebook sends the merchant back to <DashboardURL>/messages/channels, where the
+	// signed-in dashboard finishes the connect (POST /admin/meta/connect).
+	DashboardURL string
+	// ServerSecret (APP_SECRET) signs the state and seals the channel tokens.
+	ServerSecret string
 }
 
 // Handler connects and lists a store's channels and serves its inbox.
@@ -43,30 +45,27 @@ type Handler struct {
 }
 
 func NewHandler(pool *pgxpool.Pool, cfg Config) (*Handler, error) {
-	s, err := newSealer(cfg.StateSecret)
+	s, err := newSealer(cfg.ServerSecret)
 	if err != nil {
 		return nil, err
 	}
 	return &Handler{pool: pool, seal: s, cfg: cfg}, nil
 }
 
-// PublicRoutes: Meta's redirect back after the merchant agreed (no login; the signed state says
-// which store asked).
-func (h *Handler) PublicRoutes(r chi.Router) { r.Get("/meta/oauth/callback", h.callback) }
-
 // OwnerRoutes: connecting and removing channels is the owner's, like linking WhatsApp.
 func (h *Handler) OwnerRoutes(r chi.Router) {
 	r.Get("/meta/connect-url", h.connectURL)
+	r.Post("/meta/connect", h.finishConnect)
 	r.Get("/meta/channels", h.listChannels)
 	r.Delete("/meta/channels/{id}", h.disconnect)
 }
 
-func (h *Handler) redirectURI() string { return h.cfg.APIBase + "/meta/oauth/callback" }
+func (h *Handler) redirectURI() string { return h.cfg.DashboardURL + "/messages/channels" }
 
 const stateTTL = 15 * time.Minute
 
 func (h *Handler) sign(payload string) string {
-	m := hmac.New(sha256.New, []byte("koko/metachannels/state/v1|"+h.cfg.StateSecret))
+	m := hmac.New(sha256.New, []byte("koko/metachannels/state/v1|"+h.cfg.ServerSecret))
 	m.Write([]byte(payload))
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
@@ -129,19 +128,29 @@ func (h *Handler) connectURL(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]string{"url": "https://www.facebook.com/v24.0/dialog/oauth?" + q.Encode()})
 }
 
-// callback finishes the connect and sends the merchant back to the channels tab of «الرسائل» with the result.
-func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
-	back := func(result string) {
-		http.Redirect(w, r, h.cfg.DashboardURL+"/messages/channels?meta="+result, http.StatusFound)
+// finishConnect takes the code Facebook handed back to the dashboard. The state must belong to the
+// store of the signed-in owner, so a link started by another store can never attach this
+// merchant's pages to it.
+func (h *Handler) finishConnect(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Code  string `json:"code"`
+		State string `json:"state"`
 	}
-	tid, kind, err := h.readState(r.URL.Query().Get("state"), time.Now())
-	code := r.URL.Query().Get("code")
-	if err != nil || code == "" || !h.ready() {
-		back("cancelled")
+	if err := httpx.DecodeJSON(r, &in, 8<<10); err != nil || in.Code == "" {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "تعذّر قراءة نتيجة الربط.", nil)
+		return
+	}
+	if !h.ready() {
+		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "ربط القنوات غير متاح حاليًا.", nil)
+		return
+	}
+	tid, kind, err := h.readState(in.State, time.Now())
+	if err != nil || tid != auth.TenantID(r) {
+		httpx.Error(w, http.StatusForbidden, "bad_state", "انتهت صلاحية طلب الربط أو بدأ من متجر آخر. ابدأ الربط من جديد.", nil)
 		return
 	}
 	ctx := r.Context()
-	token, err := h.exchange(ctx, code)
+	token, err := h.exchange(ctx, in.Code, kind)
 	if err == nil {
 		if kind == "pages" {
 			err = h.connectPages(ctx, tid, token)
@@ -149,19 +158,16 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 			err = h.connectWhatsApp(ctx, tid, token)
 		}
 	}
-	if errors.Is(err, errNothingFound) {
-		back("empty")
-		return
+	switch {
+	case errors.Is(err, errNothingFound):
+		httpx.Error(w, http.StatusUnprocessableEntity, "empty", "لم يتم اختيار أي صفحة أو رقم. أعد المحاولة واختر القناة المطلوبة.", nil)
+	case errors.Is(err, errTakenByOther):
+		httpx.Error(w, http.StatusConflict, "taken", "هذه القناة مربوطة بمتجر آخر على المنصة.", nil)
+	case err != nil:
+		httpx.Error(w, http.StatusBadGateway, "meta_failed", "تعذّر إكمال الربط مع ميتا. حاول مرة أخرى.", nil)
+	default:
+		w.WriteHeader(http.StatusNoContent)
 	}
-	if errors.Is(err, errTakenByOther) {
-		back("taken")
-		return
-	}
-	if err != nil {
-		back("failed")
-		return
-	}
-	back("connected")
 }
 
 var (
@@ -169,8 +175,10 @@ var (
 	errTakenByOther = errors.New("metachannels: connected to another store")
 )
 
-// exchange turns the code into a long-lived token (page tokens read with it never expire).
-func (h *Handler) exchange(ctx context.Context, code string) (string, error) {
+// exchange turns the code into a token. Pages need the long-lived user token: page tokens read
+// with it never expire, while a short one gives page tokens that end within hours. The WhatsApp
+// business token from Embedded Signup does not expire and is used as it comes.
+func (h *Handler) exchange(ctx context.Context, code, kind string) (string, error) {
 	var short struct {
 		AccessToken string `json:"access_token"`
 	}
@@ -180,15 +188,20 @@ func (h *Handler) exchange(ctx context.Context, code string) (string, error) {
 	}, nil, &short); err != nil {
 		return "", err
 	}
+	if kind == "whatsapp" {
+		return short.AccessToken, nil
+	}
 	var long struct {
 		AccessToken string `json:"access_token"`
 	}
 	if err := graph(ctx, http.MethodGet, "/oauth/access_token", url.Values{
 		"grant_type": {"fb_exchange_token"}, "client_id": {h.cfg.AppID},
 		"client_secret": {h.cfg.AppSecret}, "fb_exchange_token": {short.AccessToken},
-	}, nil, &long); err != nil || long.AccessToken == "" {
-		// A business token from Embedded Signup does not expire and cannot be exchanged.
-		return short.AccessToken, nil
+	}, nil, &long); err != nil {
+		return "", err
+	}
+	if long.AccessToken == "" {
+		return "", errors.New("metachannels: no long-lived token")
 	}
 	return long.AccessToken, nil
 }

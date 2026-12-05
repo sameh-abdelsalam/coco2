@@ -155,12 +155,17 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 	}
 	tid := auth.TenantID(r)
 	var msg Message
-	errClosed := errors.New("closed")
+	errClosed, errReconnect := errors.New("closed"), errors.New("reconnect")
 	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		var channelID uuid.UUID
 		var lastCustomer *time.Time
-		if err := tx.QueryRow(r.Context(), `SELECT channel_id, last_customer_message_at FROM conversations WHERE id = $1 FOR UPDATE`, id).Scan(&channelID, &lastCustomer); err != nil {
+		var channelStatus string
+		if err := tx.QueryRow(r.Context(), `SELECT c.channel_id, c.last_customer_message_at, ch.status
+			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id WHERE c.id = $1 FOR UPDATE OF c`, id).Scan(&channelID, &lastCustomer, &channelStatus); err != nil {
 			return err
+		}
+		if channelStatus != "connected" {
+			return errReconnect
 		}
 		if !canReply(lastCustomer, time.Now()) {
 			return errClosed
@@ -182,6 +187,8 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "not_found", "المحادثة غير موجودة.", nil)
+	case errors.Is(err, errReconnect):
+		httpx.Error(w, http.StatusConflict, "needs_reconnect", "انتهى ربط هذه القناة. أعد ربطها من تبويب القنوات ثم أرسل الرد.", nil)
 	case errors.Is(err, errClosed):
 		httpx.Error(w, http.StatusConflict, "window_closed", "مرّ أكثر من 24 ساعة على آخر رسالة من العميل، ولا يمكن الرد حتى يرسل رسالة جديدة.", nil)
 	case err != nil:

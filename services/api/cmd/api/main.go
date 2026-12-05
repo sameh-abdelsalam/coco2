@@ -196,7 +196,7 @@ func main() {
 	metaHandler, err := metachannels.NewHandler(pool, metachannels.Config{
 		AppID: cfg.MetaAppID, AppSecret: cfg.MetaAppSecret,
 		ConfigPages: cfg.MetaConfigPages, ConfigWhatsApp: cfg.MetaConfigWhatsApp,
-		APIBase: "https://" + cfg.BaseDomain + apiPrefix, DashboardURL: cfg.PublicURL, StateSecret: cfg.AppSecret,
+		DashboardURL: cfg.PublicURL, ServerSecret: cfg.AppSecret,
 	})
 	if err != nil {
 		log.Error("meta channels", "err", err)
@@ -251,7 +251,6 @@ func main() {
 		carriersHandler.PublicRoutes(r) // status pushes from shipping companies (secret per store)
 		// Meta's messages for every connected store (signed with the app secret; docs/17).
 		metachannels.NewWebhook(pool, cfg.MetaAppSecret, cfg.MetaVerifyToken).PublicRoutes(r)
-		metaHandler.PublicRoutes(r) // Meta sends the merchant back here after «ربط»
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
 		// The platform store opens a store from its link name (<StoreHost>/store/<slug>).

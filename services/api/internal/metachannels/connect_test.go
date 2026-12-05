@@ -8,7 +8,7 @@ import (
 )
 
 func TestStateRoundTripAndTamper(t *testing.T) {
-	h := &Handler{cfg: Config{StateSecret: "s3cret"}}
+	h := &Handler{cfg: Config{ServerSecret: "s3cret"}}
 	tid := uuid.New()
 	now := time.Now()
 	st := h.makeState(tid, "pages", now)
@@ -23,7 +23,7 @@ func TestStateRoundTripAndTamper(t *testing.T) {
 	if _, _, err := h.readState(st, now.Add(stateTTL+time.Second)); err == nil {
 		t.Fatal("an old state must fail")
 	}
-	if _, _, err := (&Handler{cfg: Config{StateSecret: "other"}}).readState(st, now); err == nil {
+	if _, _, err := (&Handler{cfg: Config{ServerSecret: "other"}}).readState(st, now); err == nil {
 		t.Fatal("a state signed with another secret must fail")
 	}
 }

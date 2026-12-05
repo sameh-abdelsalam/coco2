@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/data-table/dialogs';
 import { DetailsTable } from '@/components/data-table/details-table';
 import { StatusNote } from '@/components/data-table/status-note';
 import { ChannelIcon, CHANNEL_LABEL } from '@/components/messages/ChannelIcon';
-import { CONNECT_RESULT, fetchChannels, fetchConnectUrl, removeChannel, type MetaChannel } from '@/lib/api/inbox-api';
+import { fetchChannels, fetchConnectUrl, finishConnect, removeChannel, type MetaChannel } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
@@ -39,15 +39,26 @@ export const ChannelsView: React.FC = () => {
   const [opening, setOpening] = useState<string>('');
   const [removing, setRemoving] = useState<MetaChannel | null>(null);
 
-  // Facebook sends the merchant back with the result once; show it and clean the address.
-  const result = params.get('meta');
+  // Facebook sends the merchant back here with a code (or an error when they cancelled); the
+  // signed-in dashboard finishes the connect for its own store, then cleans the address.
+  const code = params.get('code');
+  const state = params.get('state') ?? '';
+  const cancelled = params.has('error');
+  const [finishing, setFinishing] = useState(!!code);
   useEffect(() => {
-    const r = result && CONNECT_RESULT[result];
-    if (!r) return;
-    if (r.ok) notify.success(r.text);
-    else notify.error(r.text);
+    if (!code && !cancelled) return;
     navigate('/messages/channels', { replace: true });
-  }, [result, navigate]);
+    if (!code) return void notify.error('تم إلغاء الربط قبل اكتماله.');
+    finishConnect(code, state)
+      .then(() => {
+        notify.success('تم ربط القنوات بنجاح.');
+        setReload((n) => n + 1);
+      })
+      .catch((e) => notify.error('تعذّر إكمال الربط', { description: errorMessage(e) }))
+      .finally(() => setFinishing(false));
+    // Runs once for the address Facebook returned to.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const connect = async (kind: 'pages' | 'whatsapp') => {
     setOpening(kind);
@@ -85,7 +96,7 @@ export const ChannelsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void connect(o.kind)}
-                disabled={!!opening}
+                disabled={!!opening || finishing}
                 className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50"
               >
                 {opening === o.kind ? <DotsSpinner /> : <Link2 className="w-3.5 h-3.5" />}

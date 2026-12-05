@@ -34,13 +34,13 @@ server env META_APP_SECRET + META_VERIFY_TOKEN set with `tools/set-meta-secret.p
 
 ## Connect flow (built)
 1. `GET /admin/meta/connect-url?kind=pages|whatsapp` (owner) answers the Facebook dialog address with `config_id` and a state signed with APP_SECRET (store + kind + time, 15 minutes).
-2. Facebook returns to `GET /api/v1/meta/oauth/callback`; the code becomes a long-lived token.
+2. Facebook returns to the dashboard `/messages/channels?code&state`; the signed-in dashboard sends them to `POST /admin/meta/connect` (owner). The state must name the signed-in store, so a link started by another store cannot take this merchant's pages. Pages: the code becomes a long-lived user token (failure stops the connect); WhatsApp: the business token as it comes.
 3. pages: `/me/accounts` -> each page (Messenger) and its `instagram_business_account`; each page subscribed to `messages,message_echoes`. whatsapp: `/debug_token` granular scopes -> WABA ids -> `/phone_numbers`, WABA subscribed, each number registered.
-4. Channels saved with sealed tokens; a channel owned by another store is refused. Back to `/messages/channels?meta=connected|empty|taken|cancelled|failed`.
+4. Channels saved with sealed tokens; a channel owned by another store is refused. The answer (or its Arabic error) shows in the tab.
 5. `DELETE /admin/meta/channels/{id}` removes the channel, its chats and its route.
 
 ## Sending (built)
-Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: WhatsApp `POST /{phone_id}/messages`, Messenger/Instagram `POST /me/messages` with the page token; retries 30 s, 1, 2, 4 min, then `failed` with a reason; Meta code 190 marks the channel `needs_reconnect`.
+Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: WhatsApp `POST /{phone_id}/messages`, Messenger/Instagram `POST /me/messages` with the page token; claimed in one short transaction (5-minute lease, no lock held while Meta answers), each send recorded on its own; retries 30 s, 1, 2, 4 min, then `failed` with a reason; Meta code 190 marks the channel `needs_reconnect`.
 
 ## Tables (tenant_id + RLS on all, migration 0059+)
 - `meta_channels`: id, tenant_id, kind (whatsapp | messenger | instagram), external_id (page id /
@@ -70,6 +70,6 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 
 ## Needs from the owner before going live
 - Server env: `META_APP_SECRET`, `META_VERIFY_TOKEN` (set 2026-12-05); `META_APP_ID`, `META_CONFIG_PAGES`, `META_CONFIG_WHATSAPP` (still to set, never in git).
-- Meta app: two Facebook Login for Business configurations (pages + Instagram permissions; WhatsApp Embedded Signup), and the redirect `https://<BASE_DOMAIN>/api/v1/meta/oauth/callback` in Valid OAuth Redirect URIs.
+- Meta app: two Facebook Login for Business configurations (pages + Instagram permissions; WhatsApp Embedded Signup), and the redirect `<PUBLIC_URL>/messages/channels` (`https://dashboard.<BASE_DOMAIN>/messages/channels`) in Valid OAuth Redirect URIs.
 - Webhook URL in the Meta app: `https://<BASE_DOMAIN>/api/v1/webhooks/meta`.
 - AI provider and its key for «إنشاء طلب».

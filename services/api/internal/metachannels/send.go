@@ -35,16 +35,18 @@ func NewSender(pool *pgxpool.Pool, appSecret string) (*Sender, error) {
 	return &Sender{pool: pool, seal: s}, nil
 }
 
-// SendDue sends the replies that are due; several workers can run it at once (SKIP LOCKED).
+// sendLease: a claimed reply is not picked again for this long, so a worker that stops mid-send
+// leaves it for another worker later (far longer than one Graph call).
+const sendLease = 5 * time.Minute
+
+// SendDue sends the replies that are due. Claiming is one short transaction (SKIP LOCKED), and each
+// send is recorded on its own right after it, so no lock or open transaction waits on Meta.
 // It returns how many it took.
 func (s *Sender) SendDue(ctx context.Context) (int, error) {
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return 0, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	rows, err := tx.Query(ctx, `SELECT message_id, tenant_id, attempts FROM meta_outbox WHERE next_try_at <= NOW()
-		ORDER BY next_try_at LIMIT $1 FOR UPDATE SKIP LOCKED`, SendBatch)
+	rows, err := s.pool.Query(ctx, `UPDATE meta_outbox SET attempts = attempts + 1, next_try_at = NOW() + $2::interval
+		WHERE message_id IN (SELECT message_id FROM meta_outbox WHERE next_try_at <= NOW()
+			ORDER BY next_try_at LIMIT $1 FOR UPDATE SKIP LOCKED)
+		RETURNING message_id, tenant_id, attempts`, SendBatch, sendLease.String())
 	if err != nil {
 		return 0, err
 	}
@@ -67,8 +69,8 @@ func (s *Sender) SendDue(ctx context.Context) (int, error) {
 	}
 	for _, j := range jobs {
 		sendErr := s.sendOne(ctx, j.tid, j.id)
-		if sendErr == nil || j.attempts+1 >= maxAttempts || tokenRevoked(sendErr) || errors.Is(sendErr, errGone) {
-			if _, err := tx.Exec(ctx, `DELETE FROM meta_outbox WHERE message_id = $1`, j.id); err != nil {
+		if sendErr == nil || j.attempts >= maxAttempts || tokenRevoked(sendErr) || errors.Is(sendErr, errGone) {
+			if _, err := s.pool.Exec(ctx, `DELETE FROM meta_outbox WHERE message_id = $1`, j.id); err != nil {
 				return 0, err
 			}
 			if sendErr != nil {
@@ -77,13 +79,12 @@ func (s *Sender) SendDue(ctx context.Context) (int, error) {
 			continue
 		}
 		// Retry after 30 s, 1, 2, 4 minutes.
-		wait := time.Duration(30<<j.attempts) * time.Second
-		if _, err := tx.Exec(ctx, `UPDATE meta_outbox SET attempts = attempts + 1, next_try_at = NOW() + $2::interval WHERE message_id = $1`,
-			j.id, wait.String()); err != nil {
+		wait := time.Duration(30<<(j.attempts-1)) * time.Second
+		if _, err := s.pool.Exec(ctx, `UPDATE meta_outbox SET next_try_at = NOW() + $2::interval WHERE message_id = $1`, j.id, wait.String()); err != nil {
 			return 0, err
 		}
 	}
-	return len(jobs), tx.Commit(ctx)
+	return len(jobs), nil
 }
 
 var errGone = errors.New("metachannels: message or channel is gone")
@@ -148,8 +149,11 @@ func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 		err := graph(ctx, http.MethodPost, "/"+o.channelExt+"/messages", q, map[string]any{
 			"messaging_product": "whatsapp", "to": o.contact, "type": "text", "text": map[string]string{"body": o.text},
 		}, &res)
-		if err != nil || len(res.Messages) == 0 {
-			return "", errors.Join(err, errors.New("metachannels: no message id"))
+		if err != nil {
+			return "", err
+		}
+		if len(res.Messages) == 0 {
+			return "", errors.New("metachannels: no message id")
 		}
 		return res.Messages[0].ID, nil
 	}

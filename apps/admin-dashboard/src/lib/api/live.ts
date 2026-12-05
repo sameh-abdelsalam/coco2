@@ -46,7 +46,10 @@ export function startLiveStream(): () => void {
       try {
         const res = await fetch(`${API_URL}/events`, { headers: { Authorization: `Bearer ${tokenStore.get() ?? ''}` }, signal: controller.signal });
         if (!res.ok || !res.body) throw new Error(String(res.status));
-        if (reconnecting) await loadAllData();
+        if (reconnecting) {
+          await loadAllData();
+          inboxChanged.emit(); // messages that came while offline
+        }
         delay = 1000;
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = '';

@@ -58,11 +58,5 @@ export const fetchThread = (id: string) => api<{ data: ChatMessage[] }>('GET', `
 export const sendReply = (id: string, text: string) => api<ChatMessage>('POST', `/admin/conversations/${id}/messages`, { text });
 export const markRead = (id: string) => api<void>('POST', `/admin/conversations/${id}/read`);
 
-/** What Facebook's return to /messages/channels?meta=<result> means. */
-export const CONNECT_RESULT: Record<string, { ok: boolean; text: string }> = {
-  connected: { ok: true, text: 'تم ربط القنوات بنجاح.' },
-  empty: { ok: false, text: 'لم يتم اختيار أي صفحة أو رقم. أعد المحاولة واختر القناة المطلوبة.' },
-  taken: { ok: false, text: 'هذه القناة مربوطة بمتجر آخر على المنصة.' },
-  cancelled: { ok: false, text: 'تم إلغاء الربط قبل اكتماله.' },
-  failed: { ok: false, text: 'تعذّر إكمال الربط. حاول مرة أخرى.' },
-};
+/** Finishes a connect with what Facebook handed back to /messages/channels (only for this store). */
+export const finishConnect = (code: string, state: string) => api<void>('POST', '/admin/meta/connect', { code, state });

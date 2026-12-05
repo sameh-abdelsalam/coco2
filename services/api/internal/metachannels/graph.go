@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,8 +30,8 @@ func (e *graphError) Error() string {
 
 // tokenRevoked says the channel must be connected again.
 func tokenRevoked(err error) bool {
-	ge, ok := err.(*graphError)
-	return ok && (ge.Code == 190 || ge.Status == http.StatusUnauthorized)
+	var ge *graphError
+	return errors.As(err, &ge) && (ge.Code == 190 || ge.Status == http.StatusUnauthorized)
 }
 
 // graph calls one Graph API path. q carries query values (access_token among them); body, when not

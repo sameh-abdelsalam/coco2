@@ -33,10 +33,17 @@ export const ConversationsView: React.FC = () => {
   const openId = params.get('c') ?? '';
   const [page, setPage] = useState(1);
   const tick = useInboxTick();
-  const list = useLastSeen(`inbox:${page}:${tick}`, () => fetchConversations(page));
-  const open = list.data?.data.find((c) => c.id === openId);
+  const list = useLastSeen(`inbox:${page}`, () => fetchConversations(page), tick);
+  // The open chat stays open when new chats push it off the page shown.
+  const [kept, setKept] = useState<Conversation>();
+  const found = list.data?.data.find((c) => c.id === openId);
+  if (found && found !== kept) setKept(found);
+  const open = found ?? (kept?.id === openId ? kept : undefined);
 
-  const choose = (c: Conversation) => setParams({ c: c.id }, { replace: true });
+  const choose = (c: Conversation) => {
+    setKept(c);
+    setParams({ c: c.id }, { replace: true });
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[22rem_1fr] gap-3 items-start">
@@ -101,7 +108,7 @@ export const ConversationsView: React.FC = () => {
 };
 
 const Thread: React.FC<{ conversation: Conversation; tick: number }> = ({ conversation: c, tick }) => {
-  const thread = useLastSeen(`thread:${c.id}:${tick}`, () => fetchThread(c.id));
+  const thread = useLastSeen(`thread:${c.id}`, () => fetchThread(c.id), tick);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -115,6 +122,7 @@ const Thread: React.FC<{ conversation: Conversation; tick: number }> = ({ conver
   useEffect(() => box.current?.scrollTo({ top: box.current.scrollHeight }), [thread.data]);
 
   const send = async () => {
+    if (sending) return;
     const body = text.trim();
     if (!body) return setError('اكتب الرسالة.');
     setSending(true);
