@@ -1,0 +1,2 @@
+ALTER TABLE messages DROP COLUMN IF EXISTS error;
+DROP TABLE IF EXISTS meta_outbox;

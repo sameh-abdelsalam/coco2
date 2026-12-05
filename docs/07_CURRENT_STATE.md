@@ -706,7 +706,9 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
 ### Planned work (not started)
 
 - Unified inbox (WhatsApp, Messenger, Instagram) with «إنشاء طلب» from a chat by AI, merchant
-  reviews before saving (owner agreed 2026-12-05): `plans/handoffs/PLAN_inbox_meta.md`.
+  reviews before saving (owner agreed 2026-12-05): `plans/handoffs/PLAN_inbox_meta.md`. Built: webhook,
+  connect flow, chats and text replies, page «الرسائل» (docs/17). Left: Meta configurations + server env,
+  images, delivered/read, «إنشاء طلب».
 
 - Feature ideas proposed to the owner (2026-11-28, not decided): cross-store customer rating (with a
   legal privacy review), real profit report, courier app, automatic voice-call confirmation, customer

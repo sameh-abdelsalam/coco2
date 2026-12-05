@@ -135,6 +135,14 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     title: 'السلات المتروكة',
     description: 'تابع السلات التي لم تكتمل، واسترجعها برسائل واتساب تلقائية.',
   },
+  messages: {
+    title: 'الرسائل',
+    description: 'رسائل العملاء من واتساب وماسنجر وإنستجرام في مكان واحد، والرد عليها.',
+  },
+  'messages/channels': {
+    title: 'الرسائل',
+    description: 'ربط واتساب وصفحات فيسبوك وحسابات إنستجرام لتصل رسائلها إلى المتجر.',
+  },
   products: {
     title: 'إدارة المنتجات',
     description: 'المنتجات وأسعارها ومتغيراتها ومخزونها.',
@@ -185,6 +193,8 @@ export const BUILT_PAGES = [
   'payments',
   'payments/app',
   'abandoned-carts',
+  'messages',
+  'messages/channels',
   'shipping',
   'shipping/app',
   'returns',

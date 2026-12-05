@@ -1,16 +1,14 @@
 # 17. Meta channels: unified inbox
 
-Built (migration 0059, `internal/metachannels`): signed webhook `GET/POST /api/v1/webhooks/meta`, the worker filing messages per store, token sealing. Not built: connect flow, sending, inbox page, AI order.
+Built: migrations 0059-0060, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Not built: images and other media, delivered/read status from status webhooks, «إنشاء طلب» (AI).
 
 Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`, progress there). Live on the server;
 server env META_APP_SECRET + META_VERIFY_TOKEN set with `tools/set-meta-secret.ps1`. Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 994923433300288.
 
 ## What the merchant gets
-- Settings: «ربط» per channel (WhatsApp, Messenger, Instagram) through Facebook login; WhatsApp through
-  Embedded Signup. One store, any number of connected pages / numbers / accounts.
-- Page «الرسائل»: every chat of every channel in one list, newest first, channel mark, unread count,
-  open and reply (text, image), 24-hour reply window shown.
+- Page «الرسائل», tab «القنوات» (owner only, owner 2026-12-05: a module's settings live in its own page): «ربط واتساب» (Embedded Signup) and «ربط فيسبوك وإنستجرام» (one Facebook login brings each chosen page and its Instagram account). Any number of channels per store.
+- Page «الرسائل», tab «المحادثات» (permission inbox.reply): every chat of every channel, newest first, channel mark, unread count; open and reply with text; outside the 24-hour window the reply box is replaced by a note.
 - In a chat, «إنشاء طلب»: AI reads the chat and fills the order create form; the merchant reviews and
   saves; saving goes through the order engine like any order.
 
@@ -32,8 +30,17 @@ server env META_APP_SECRET + META_VERIFY_TOKEN set with `tools/set-meta-secret.p
   - `extract.go`: «إنشاء طلب» sends the last messages to the AI model, gets JSON (name, phone,
     governorate, address, product names + quantities); phone through `isEgyptMobile`, products matched
     to the store catalog; returns a draft only, never saves.
-- Dashboard: `src/pages/messages/` (list + chat), settings tab «القنوات» with the «ربط» buttons,
-  data through `src/lib/api/` and a collection store; live updates from the existing live events.
+- Dashboard: `src/components/messages/` (`MessagesPage` with tabs, `ConversationsView`, `ChannelsView`), data through `src/lib/api/inbox-api.ts`; live event `inbox.message` reloads the chat screens.
+
+## Connect flow (built)
+1. `GET /admin/meta/connect-url?kind=pages|whatsapp` (owner) answers the Facebook dialog address with `config_id` and a state signed with APP_SECRET (store + kind + time, 15 minutes).
+2. Facebook returns to the dashboard `/messages/channels?code&state`; the signed-in dashboard sends them to `POST /admin/meta/connect` (owner). The state must name the signed-in store, so a link started by another store cannot take this merchant's pages. Pages: the code becomes a long-lived user token (failure stops the connect); WhatsApp: the business token as it comes.
+3. pages: `/me/accounts` -> each page (Messenger) and its `instagram_business_account`; each page subscribed to `messages,message_echoes`. whatsapp: `/debug_token` granular scopes -> WABA ids -> `/phone_numbers`, WABA subscribed, each number registered.
+4. Channels saved with sealed tokens; a channel owned by another store is refused. The answer (or its Arabic error) shows in the tab.
+5. `DELETE /admin/meta/channels/{id}` removes the channel, its chats and its route.
+
+## Sending (built)
+Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: WhatsApp `POST /{phone_id}/messages`, Messenger/Instagram `POST /me/messages` with the page token; claimed in one short transaction (5-minute lease, no lock held while Meta answers), each send recorded on its own; retries 30 s, 1, 2, 4 min, then `failed` with a reason; Meta code 190 marks the channel `needs_reconnect`.
 
 ## Tables (tenant_id + RLS on all, migration 0059+)
 - `meta_channels`: id, tenant_id, kind (whatsapp | messenger | instagram), external_id (page id /
@@ -62,6 +69,7 @@ server env META_APP_SECRET + META_VERIFY_TOKEN set with `tools/set-meta-secret.p
 4. Screencasts per permission for App Review (M08).
 
 ## Needs from the owner before going live
-- Server env: `META_APP_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN` (set on the server, never in git).
+- Server env: `META_APP_SECRET`, `META_VERIFY_TOKEN` (set 2026-12-05); `META_APP_ID`, `META_CONFIG_PAGES`, `META_CONFIG_WHATSAPP` (still to set, never in git).
+- Meta app: two Facebook Login for Business configurations (pages + Instagram permissions; WhatsApp Embedded Signup), and the redirect `<PUBLIC_URL>/messages/channels` (`https://dashboard.<BASE_DOMAIN>/messages/channels`) in Valid OAuth Redirect URIs.
 - Webhook URL in the Meta app: `https://<BASE_DOMAIN>/api/v1/webhooks/meta`.
 - AI provider and its key for «إنشاء طلب».

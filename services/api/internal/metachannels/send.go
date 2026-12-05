@@ -1,0 +1,186 @@
+package metachannels
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/events"
+)
+
+// SendBatch is how many replies one sender pass takes.
+const SendBatch = 50
+
+// maxAttempts: after this many failures a reply is marked failed and shown so in the thread.
+const maxAttempts = 5
+
+// Sender sends queued replies through the Graph API with each channel's own token.
+type Sender struct {
+	pool *pgxpool.Pool
+	seal *sealer
+}
+
+func NewSender(pool *pgxpool.Pool, appSecret string) (*Sender, error) {
+	s, err := newSealer(appSecret)
+	if err != nil {
+		return nil, err
+	}
+	return &Sender{pool: pool, seal: s}, nil
+}
+
+// sendLease: a claimed reply is not picked again for this long, so a worker that stops mid-send
+// leaves it for another worker later (far longer than one Graph call).
+const sendLease = 5 * time.Minute
+
+// SendDue sends the replies that are due. Claiming is one short transaction (SKIP LOCKED), and each
+// send is recorded on its own right after it, so no lock or open transaction waits on Meta.
+// It returns how many it took.
+func (s *Sender) SendDue(ctx context.Context) (int, error) {
+	rows, err := s.pool.Query(ctx, `UPDATE meta_outbox SET attempts = attempts + 1, next_try_at = NOW() + $2::interval
+		WHERE message_id IN (SELECT message_id FROM meta_outbox WHERE next_try_at <= NOW()
+			ORDER BY next_try_at LIMIT $1 FOR UPDATE SKIP LOCKED)
+		RETURNING message_id, tenant_id, attempts`, SendBatch, sendLease.String())
+	if err != nil {
+		return 0, err
+	}
+	type job struct {
+		id, tid  uuid.UUID
+		attempts int
+	}
+	var jobs []job
+	for rows.Next() {
+		var j job
+		if err := rows.Scan(&j.id, &j.tid, &j.attempts); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		jobs = append(jobs, j)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	for _, j := range jobs {
+		sendErr := s.sendOne(ctx, j.tid, j.id)
+		if sendErr == nil || j.attempts >= maxAttempts || tokenRevoked(sendErr) || errors.Is(sendErr, errGone) {
+			if _, err := s.pool.Exec(ctx, `DELETE FROM meta_outbox WHERE message_id = $1`, j.id); err != nil {
+				return 0, err
+			}
+			if sendErr != nil {
+				s.fail(ctx, j.tid, j.id, sendErr)
+			}
+			continue
+		}
+		// Retry after 30 s, 1, 2, 4 minutes.
+		wait := time.Duration(30<<(j.attempts-1)) * time.Second
+		if _, err := s.pool.Exec(ctx, `UPDATE meta_outbox SET next_try_at = NOW() + $2::interval WHERE message_id = $1`, j.id, wait.String()); err != nil {
+			return 0, err
+		}
+	}
+	return len(jobs), nil
+}
+
+var errGone = errors.New("metachannels: message or channel is gone")
+
+type outgoing struct {
+	kind, channelExt, contact, text string
+	tokenEnc                        []byte
+	convID, channelID               uuid.UUID
+}
+
+func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
+	var o outgoing
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT ch.kind, ch.external_id, ch.sealed_token, ch.id, c.contact_external_id, c.id, m.text
+			FROM messages m JOIN conversations c ON c.id = m.conversation_id JOIN meta_channels ch ON ch.id = m.channel_id
+			WHERE m.id = $1 AND m.status = 'queued' AND ch.status = 'connected'`, msgID).
+			Scan(&o.kind, &o.channelExt, &o.tokenEnc, &o.channelID, &o.contact, &o.convID, &o.text)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errGone
+	}
+	if err != nil {
+		return err
+	}
+	token, err := s.seal.open(tid, o.channelExt, o.tokenEnc)
+	if err != nil {
+		return err
+	}
+	externalID, err := deliver(ctx, o, token)
+	if tokenRevoked(err) {
+		_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `UPDATE meta_channels SET status = 'needs_reconnect' WHERE id = $1`, o.channelID)
+			return err
+		})
+	}
+	if err != nil {
+		return err
+	}
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE messages SET external_id = $2, status = 'sent', error = '' WHERE id = $1
+			AND NOT EXISTS (SELECT 1 FROM messages WHERE channel_id = $3 AND external_id = $2)`, msgID, externalID, o.channelID)
+		if err == nil && tag.RowsAffected() == 0 {
+			// Meta's echo of this reply arrived first and is already stored: keep that one.
+			_, err = tx.Exec(ctx, `DELETE FROM messages WHERE id = $1`, msgID)
+		}
+		if err != nil {
+			return err
+		}
+		return events.Notify(ctx, tx, tid, "inbox.message", map[string]string{"conversationId": o.convID.String()})
+	})
+}
+
+// deliver sends one text and answers Meta's message id.
+func deliver(ctx context.Context, o outgoing, token string) (string, error) {
+	q := url.Values{"access_token": {token}}
+	if o.kind == "whatsapp" {
+		var res struct {
+			Messages []struct {
+				ID string `json:"id"`
+			} `json:"messages"`
+		}
+		err := graph(ctx, http.MethodPost, "/"+o.channelExt+"/messages", q, map[string]any{
+			"messaging_product": "whatsapp", "to": o.contact, "type": "text", "text": map[string]string{"body": o.text},
+		}, &res)
+		if err != nil {
+			return "", err
+		}
+		if len(res.Messages) == 0 {
+			return "", errors.New("metachannels: no message id")
+		}
+		return res.Messages[0].ID, nil
+	}
+	// Messenger and Instagram both send from the page with the page token.
+	var res struct {
+		MessageID string `json:"message_id"`
+	}
+	err := graph(ctx, http.MethodPost, "/me/messages", q, map[string]any{
+		"recipient": map[string]string{"id": o.contact}, "messaging_type": "RESPONSE",
+		"message": map[string]string{"text": o.text},
+	}, &res)
+	if err != nil {
+		return "", err
+	}
+	return res.MessageID, nil
+}
+
+func (s *Sender) fail(ctx context.Context, tid, msgID uuid.UUID, cause error) {
+	reason := "تعذّر إرسال الرسالة."
+	if tokenRevoked(cause) {
+		reason = "انتهى ربط القناة، أعد ربطها من الإعدادات."
+	}
+	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var convID uuid.UUID
+		if err := tx.QueryRow(ctx, `UPDATE messages SET status = 'failed', error = $2 WHERE id = $1 RETURNING conversation_id`, msgID, reason).Scan(&convID); err != nil {
+			return err
+		}
+		return events.Notify(ctx, tx, tid, "inbox.message", map[string]string{"conversationId": convID.String()})
+	})
+}

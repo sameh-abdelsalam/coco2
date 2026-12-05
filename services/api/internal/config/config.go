@@ -25,7 +25,12 @@ type Config struct {
 	// Meta app (WhatsApp Cloud API, Messenger, Instagram): webhook signature secret and subscription token.
 	MetaAppSecret   string
 	MetaVerifyToken string
-	JWTTTL          time.Duration
+	// Meta app id and its Facebook Login for Business configurations (pages + Instagram, WhatsApp
+	// Embedded Signup) for the merchant's «ربط» buttons.
+	MetaAppID          string
+	MetaConfigPages    string
+	MetaConfigWhatsApp string
+	JWTTTL             time.Duration
 	// BaseDomain is koko's own domain (BASE_DOMAIN): the intro page and every store at its root,
 	// the dashboard at dashboard.<domain>. The addresses below default from it.
 	BaseDomain string
@@ -93,27 +98,30 @@ func Load() (Config, error) {
 
 	base := strings.ToLower(envOr("BASE_DOMAIN", "cocoorders.com"))
 	cfg := Config{
-		BaseDomain:      base,
-		AppEnv:          envOr("APP_ENV", "development"),
-		AppAddr:         envOr("APP_ADDR", "127.0.0.1:8080"),
-		AppSecret:       os.Getenv("APP_SECRET"),
-		DatabaseURL:     os.Getenv("DATABASE_URL"),
-		RedisURL:        os.Getenv("REDIS_URL"),
-		SMTPHost:        envOr("SMTP_HOST", "127.0.0.1"),
-		SMTPPort:        envInt("SMTP_PORT", 25),
-		MailFrom:        envOr("MAIL_FROM", "no-reply@"+base),
-		MailName:        envOr("MAIL_FROM_NAME", "CoCo Orders"),
-		WAAddr:          envOr("WA_ADDR", "127.0.0.1:8090"),
-		WAToken:         os.Getenv("WA_TOKEN"),
-		MetaAppSecret:   os.Getenv("META_APP_SECRET"),
-		MetaVerifyToken: os.Getenv("META_VERIFY_TOKEN"),
-		JWTTTL:          envDuration("JWT_TTL", 30*24*time.Hour),
-		PublicURL:       envOr("PUBLIC_URL", "https://dashboard."+base),
-		PayURL:          envOr("PAY_URL", "https://"+base+"/pay/"),
-		StoreHost:       strings.ToLower(envOr("STORE_HOST", base)),
-		CertDir:         envOr("CERT_DIR", "/var/lib/koko/certs"),
-		ACMEDirectory:   envOr("ACME_DIRECTORY", ""),
-		ACMEEmail:       envOr("ACME_EMAIL", ""),
+		BaseDomain:         base,
+		AppEnv:             envOr("APP_ENV", "development"),
+		AppAddr:            envOr("APP_ADDR", "127.0.0.1:8080"),
+		AppSecret:          os.Getenv("APP_SECRET"),
+		DatabaseURL:        os.Getenv("DATABASE_URL"),
+		RedisURL:           os.Getenv("REDIS_URL"),
+		SMTPHost:           envOr("SMTP_HOST", "127.0.0.1"),
+		SMTPPort:           envInt("SMTP_PORT", 25),
+		MailFrom:           envOr("MAIL_FROM", "no-reply@"+base),
+		MailName:           envOr("MAIL_FROM_NAME", "CoCo Orders"),
+		WAAddr:             envOr("WA_ADDR", "127.0.0.1:8090"),
+		WAToken:            os.Getenv("WA_TOKEN"),
+		MetaAppSecret:      os.Getenv("META_APP_SECRET"),
+		MetaVerifyToken:    os.Getenv("META_VERIFY_TOKEN"),
+		MetaAppID:          os.Getenv("META_APP_ID"),
+		MetaConfigPages:    os.Getenv("META_CONFIG_PAGES"),
+		MetaConfigWhatsApp: os.Getenv("META_CONFIG_WHATSAPP"),
+		JWTTTL:             envDuration("JWT_TTL", 30*24*time.Hour),
+		PublicURL:          envOr("PUBLIC_URL", "https://dashboard."+base),
+		PayURL:             envOr("PAY_URL", "https://"+base+"/pay/"),
+		StoreHost:          strings.ToLower(envOr("STORE_HOST", base)),
+		CertDir:            envOr("CERT_DIR", "/var/lib/koko/certs"),
+		ACMEDirectory:      envOr("ACME_DIRECTORY", ""),
+		ACMEEmail:          envOr("ACME_EMAIL", ""),
 		Images: ImagesConfig{
 			Endpoint:  strings.TrimRight(envOr("R2_ENDPOINT", ""), "/"),
 			AccessKey: envOr("R2_IMAGES_ACCESS_KEY_ID", ""),

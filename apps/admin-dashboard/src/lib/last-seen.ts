@@ -28,10 +28,10 @@ export interface SeenState<T> {
 }
 
 /**
- * Reads `load` whenever `key` changes, showing the remembered answer for that key at once (or the
+ * Reads `load` whenever `key` (or `again`) changes, showing the remembered answer for that key at once (or the
  * previous key's answer while a key never read arrives, so the screen never empties).
  */
-export function useLastSeen<T>(key: string, load: (signal: AbortSignal) => Promise<T>): SeenState<T> {
+export function useLastSeen<T>(key: string, load: (signal: AbortSignal) => Promise<T>, again = 0): SeenState<T> {
   const [state, setState] = useState<SeenState<T>>(() => ({ data: lastSeen<T>(key) ?? null, error: '', loading: true }));
   useEffect(() => {
     const ctrl = new AbortController();
@@ -41,8 +41,9 @@ export function useLastSeen<T>(key: string, load: (signal: AbortSignal) => Promi
       .then((data) => !ctrl.signal.aborted && setState({ data: remember(key, data), error: '', loading: false }))
       .catch((e) => !ctrl.signal.aborted && setState((s) => ({ ...s, error: errorMessage(e), loading: false })));
     return () => ctrl.abort();
-    // `load` is built from the key's own inputs, so the key alone says when to read again.
+    // `load` is built from the key's own inputs, so the key says when to read again; `again`
+    // reads the same key once more (a live event) without keeping a copy per event.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, again]);
   return state;
 }
