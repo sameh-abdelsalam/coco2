@@ -16,7 +16,7 @@ export interface PixelSetting {
   adsConversionId?: string;
   gtmId?: string;
   /** "meta": the pixel and key came from the official Meta connect, not typed. */
-  source?: "meta";
+  source?: 'meta';
 }
 
 /** When a purchase is reported to the ad platforms. */
