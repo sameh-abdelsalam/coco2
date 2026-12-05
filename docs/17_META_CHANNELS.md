@@ -90,8 +90,8 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 ## Catalog (plan K1, built)
 
 - Card «كتالوج المنتجات في Meta» in Settings > tracking, shown with the ads connect. The merchant picks a catalog of the business that owns the ad account, or CoCo makes one named after the store.
-- CoCo adds a scheduled feed «CoCo Orders» to it (HOURLY, url ) and asks one read at once; choosing another catalog deletes the old feed. «إيقاف التحديث» deletes the feed; the catalog stays in Meta.
-- Routes GET/PUT/DELETE  (); columns catalog_id, catalog_name, feed_id on meta_ad_links (migration 0066). Needs catalog_management (in META_CONFIG_ADS).
+- CoCo adds a scheduled feed «CoCo Orders» to it (HOURLY, url `<PUBLIC_URL>/api/v1/feeds/<slug>.xml`) and asks one read at once; choosing another catalog deletes the old feed. «إيقاف التحديث» deletes the feed; the catalog stays in Meta.
+- Routes GET/PUT/DELETE `/admin/meta/catalog` (`catalog.go`); columns catalog_id, catalog_name, feed_id on meta_ad_links (migration 0066). Needs catalog_management (in META_CONFIG_ADS).
 - Not built: per-product status, update on each product change (hourly only), estimated_margin.
 
 ## Keys and settings (where each lives, how to get it again)
