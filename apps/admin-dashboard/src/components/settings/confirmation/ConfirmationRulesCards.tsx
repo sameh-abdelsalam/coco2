@@ -11,7 +11,13 @@ import { Card } from '@/components/ui/card';
 type Confirmation = StoreSettings['confirmation'];
 
 /** Confirmation rules: reply time, auto cancel, phone call, trusted customers. */
-export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; section: SectionOf<Confirmation> }> = ({ c, set, section }) => (
+// The send-result wait is for the quick link only: Meta answers a send at once (owner 2026-12-06).
+export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; section: SectionOf<Confirmation>; official?: boolean }> = ({
+  c,
+  set,
+  section,
+  official = false,
+}) => (
   <>
     <Card icon={ListChecks} title="قواعد التأكيد" description="تحدد ما يحدث للطلب إذا لم يرد العميل.">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
@@ -21,21 +27,23 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
             ['autoCancelHours', 'إلغاء الطلب غير المؤكد تلقائيًا بعد', 'اكتب 0 لعدم الإلغاء التلقائي.'],
             ['sendResultHours', 'مهلة نتيجة إرسال الرسالة', 'إذا لم تصل نتيجة إرسال الرسالة خلالها تُعد فاشلة ويمكن إرسالها مرة أخرى.'],
           ] as const
-        ).map(([k, label, hint]) => (
-          <label key={k} className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-[#555555]">{label}</span>
-            <div className="relative">
-              <input
-                value={String(c[k] ?? 6)}
-                onChange={(e) => set({ [k]: Number(latinDigits(e.target.value).replace(/\D/g, '')) || 0 })}
-                inputMode="numeric"
-                className={cn(inputCls, 'pl-14')}
-              />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ساعة</span>
-            </div>
-            <span className="text-[11px] text-[#737373]">{hint}</span>
-          </label>
-        ))}
+        )
+          .filter(([k]) => !(official && k === 'sendResultHours'))
+          .map(([k, label, hint]) => (
+            <label key={k} className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold text-[#555555]">{label}</span>
+              <div className="relative">
+                <input
+                  value={String(c[k] ?? 6)}
+                  onChange={(e) => set({ [k]: Number(latinDigits(e.target.value).replace(/\D/g, '')) || 0 })}
+                  inputMode="numeric"
+                  className={cn(inputCls, 'pl-14')}
+                />
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">ساعة</span>
+              </div>
+              <span className="text-[11px] text-[#737373]">{hint}</span>
+            </label>
+          ))}
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-bold text-[#555555]">حد المكالمة للطلبات الكبيرة (جنيه)</span>
           <MoneyInput value={c.callAbove} onChange={(v) => set({ callAbove: v })} label="حد المكالمة للطلبات الكبيرة" placeholder="1000" />

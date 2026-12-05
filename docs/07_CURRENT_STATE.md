@@ -429,16 +429,28 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   finds itself with `GET /api/v1/stores/by-host/{host}`, and the domain is allowed to call the store
   API. Blocked customers are blocked on all their numbers (main and extra).
 - Store connection (`store-connection/`): public key, secret keys, allowed addresses.
-- Ad tracking (`TrackingSettings` and `tracking/`, on the API since 2026-11-28): platforms (pixel id,
-  server key kept on the server and shown only as saved, test code, server sending on/off, test
-  event button), when the purchase counts (ordered, confirmed, delivered), quality signals (confirmed,
+- Ads (side-menu section «الإعلانات» since 2026-12-06, `components/ads/AdsPage.tsx`, cards in
+  `settings/tracking/`, on the API since 2026-11-28). Pages in the order a merchant works: ربط المنصات,
+  الأحداث والتتبع, الجماهير والكتالوج, روابط الحملات, أداء الإعلانات. ربط المنصات: Meta only by the
+  automatic connect inside its row (`MetaAutoConnect`, no typed pixel); TikTok, Snapchat and Google by
+  pixel id and server key (kept on the server, shown only as saved, test code, server sending on/off,
+  test event button), each row with its own save; when the purchase counts (ordered, confirmed, delivered), quality signals (confirmed,
   paid online, delivered) and each store event on/off, the real event log with health and retry,
   performance per platform and campaign on delivered orders (cost per delivered order, return on
   spend) with spend per month and campaign, campaign links with short links and click counts, and
   the product feed link (`/api/v1/feeds/<slug>.xml`). Every store or theme on the storefront API
   loads the pixels and sends the events with `koko/tracking.ts`.
-- Order confirmation (`ConfirmationSettings`, `whatsapp/`): WhatsApp link with a live QR from Koko
-  Done, number status, the four message templates with a live preview, confirmation rules.
+- Order confirmation (side-menu page «تأكيد الطلبات التلقائي» under المبيعات since 2026-12-06,
+  `components/confirmation/ConfirmationPage.tsx`, cards in `settings/confirmation/`): `/confirmation`
+  shows the two ways (`ChooseWayCard`); each opens its own page with the header back button:
+  `/confirmation/quick` (الربط السريع: QR from Koko Done, number age, number health) and
+  `/confirmation/official` (الربط المعتمد من Meta: an official number connected there or reused, Meta's
+  review of the confirmation template, Meta prices in US dollars from `lib/meta-prices.ts`). Once one
+  way is connected the other is locked (also on the server) until «فصل وتغيير الطريقة» on the
+  connected way's page. After connecting, that page shows: confirmation on/off and auto send, the
+  fixed messages as WhatsApp previews (not editable; a poll on the quick way, three buttons on the
+  official one), the message log, and the rules (reply time, auto cancel, call amount, trusted rate;
+  the send-result wait only on the quick way).
 - Orders and payment (`OrderFlowSettings`): return window days, customer tiers, the stock alert, and
   the automatic block of numbers with many refusals (`autoBlockRefusals`, 0 = off). The transfer
   waiting time, the deposit rule and the transfer reminder are no longer here: they moved to each
@@ -664,7 +676,7 @@ system token, contact names for Messenger and Instagram (#61); secret scripts on
 
 Done 2026-12-05 (coco2 #68 to #72, plan `plans/handoffs/PLAN_meta_platform.md`): tokens sent in
 headers, never in URLs, and messages marked وصلت / قُرئت / لم تصل (#68); «الربط المعتمد من Meta» for
-ads in Settings > tracking, ad account and pixel from Meta lists, pixel and server key filled by
+ads (then in Settings > tracking, now الإعلانات > ربط المنصات), ad account and pixel from Meta lists, pixel and server key filled by
 themselves (#69, server `META_CONFIG_ADS`); spend, impressions and clicks read from Meta every 6 h into
 the campaign report, fx rate for non-EGP accounts (#70); automatic answers to Facebook and Instagram
 comments, a general rule and a rule per post, no comment display (#71); a person's reply on Messenger
@@ -674,13 +686,29 @@ ads or budgets (reports, connect, advice only); App Review first (plan Phase 1),
 Not tested yet with a real number or a real comment. Message templates postponed by the owner.
 
 Done 2026-12-05 (coco2 #74 to #76): customer lists pushed to the Meta ad account as audiences
-(received, refusers, carts 30 days; SHA-256 phones; buyers lookalike 1% Egypt), card in Settings >
-tracking (#74); store products into a chosen or new Meta catalog through an hourly scheduled feed (#75);
+(received, refusers, carts 30 days; SHA-256 phones; buyers lookalike 1% Egypt), card now in
+الإعلانات > الجماهير والكتالوج (#74); store products into a chosen or new Meta catalog through an hourly scheduled feed (#75);
 orders of chats opened by click-to-WhatsApp ads sent once to Meta as Purchase on the WhatsApp dataset
 (#76). Meta loops at scale (scale/meta-workers): only stores with work due are opened (audiences due
 time kept by a trigger, live ad-chat list), 8 stores at a time, an unchanged list is not sent again.
 
-Dashboard sections (owner 2026-12-06, PR feat/ads-section): ads left Settings for a side-menu section «الإعلانات» in the order a merchant works: ربط المنصات (official Meta connect and the manual pixels, one way per platform for Meta: the other is locked until the first is removed), الأحداث والتتبع, الجماهير والكتالوج, روابط الحملات, أداء الإعلانات (`components/ads/AdsPage.tsx`); order confirmation left Settings for its own page «تأكيد الطلبات التلقائي» under المبيعات (`components/confirmation/ConfirmationPage.tsx`). Both save per container through `lib/settings-draft.ts` (shared with Settings). Old /settings/tracking and /settings/confirmation links redirect.
+Done 2026-12-06 (coco2 #78 to #81, all deployed): ads left Settings for the side-menu section
+«الإعلانات» and order confirmation for its own page «تأكيد الطلبات التلقائي» (#78); order confirmation
+by an official Meta number (#79: utility template `coco_order_confirm` with confirm, change and cancel
+buttons, the button reply moves the order, one way at a time enforced on the server, a number connected
+for confirmations stays out of the inbox, `meta_channels.inbox`, migration 0069; fixed messages;
+Meta prices in US dollars); each way on its own page with the header back button, Meta ads connect
+only automatically, one save per platform row, menu items light on sub-pages (#80); the official way
+hides the send-result wait (#81).
+
+Left for Meta and confirmation (2026-12-06): a real test with a real official number and Meta's
+approval of `coco_order_confirm`; templates for the other messages on the official way (shipping,
+reminders, cart recovery; today they fail outside Meta's 24 h window) and marketing templates; the
+server still accepts a typed Meta pixel sent outside the dashboard; P5 test store, App Review
+screencasts and submit (`plans/handoffs/PLAN_meta_platform.md`); `whatsapp.Worker.Deliver` still
+walks every store (scale); `TestConnectAdsFillsTrackingAndDisconnectKeepsTyped` fails on the local
+machine only (cipher), passes in CI.
+
 
 Known open from testing (2026-12-04): no E2E for a network drop while saving from a dashboard screen;
 koko Pay Flutter changes untested (no Flutter on the work machine); on very big stores under load the
@@ -754,8 +782,6 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
   confirmation messages, so it is meant for new or risky numbers only, not every customer.
 - Fake orders page (asked 2026-12-01, design not agreed yet): mark an order as fake, list such
   orders on their own page, count them in the customer's file with a warning.
-- Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «الرسائل» > «القنوات» (Embedded Signup, coexistence allowed). Built: docs/17. Order confirmation and cart recovery still use Koko Done until message templates are decided.
+- Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «الرسائل» > «القنوات» (Embedded Signup, coexistence allowed). Built: docs/17. Order confirmation can use an official number since #79 (one way at a time with Koko Done); cart recovery still uses Koko Done.
 
-Official WhatsApp confirmation (owner 2026-12-06, PR feat/wa-official-confirm): «تأكيد الطلبات التلقائي» first asks the merchant to choose one way (ChooseWayCard); the other is hidden until «فصل وتغيير الطريقة». الربط السريع (QR, Koko Done) or الربط المعتمد من Meta: the number is connected from the confirmation page itself (connect kind confirm; Meta returns through /messages/channels back to /confirmation), or a number already connected is reused. Each feature turns on where it is used: a number connected for confirmations has meta_channels.inbox false and stays out of the inbox until connected there (migration 0069). The official request goes as the utility template coco_order_confirm (confirm, change, cancel buttons) once Meta approves it; the reply goes to orders.CustomerReply. Messages are fixed, shown only as WhatsApp previews (no editing; settings fields message/reply* removed). Meta prices in US dollars in lib/meta-prices.ts (dated). Limit: the official way sends only confirmations and replies; other kinds fail outside the 24h window; no marketing templates yet.
 
-Way pages and Meta automatic only (owner 2026-12-06, PR feat/confirm-way-pages): «تأكيد الطلبات التلقائي» shows the two ways; each opens its own page (`/confirmation/quick`, `/confirmation/official`) with the header back button (PAGE_METADATA backTo). The other way locks only after a way is connected; the connected way's page has «فصل وتغيير الطريقة». Ads > ربط المنصات: Meta connects only automatically (no typed pixel); TikTok, Snapchat and Google stay typed, each row with its own save (no card-wide save). Side menu: a sub-page lights its menu item, and the ads pages now light their own items.

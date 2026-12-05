@@ -105,7 +105,7 @@ export const ConfirmationSettings: React.FC<{
           />
           <MessageLogCard />
           {live === 'quick' && <HowItWorksCard />}
-          <ConfirmationRulesCards c={c} set={set} section={section} />
+          <ConfirmationRulesCards c={c} set={set} section={section} official={live === 'official'} />
           {live === 'quick' && <LimitsCard />}
         </>
       )}
