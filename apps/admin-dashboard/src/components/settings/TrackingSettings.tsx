@@ -22,7 +22,6 @@ import { CampaignPerformanceCard, CampaignSpendCard } from './tracking/CampaignP
 import { WeeklyReportCard } from './tracking/WeeklyReportCard';
 import { MetaAdsConnectCard } from './tracking/MetaAdsConnectCard';
 import { MetaAudiencesCard } from './tracking/MetaAudiencesCard';
-import { MetaCatalogCard } from './tracking/MetaCatalogCard';
 
 /** The ads center separates performance reporting from the controls that configure tracking. */
 export const TrackingSettings: React.FC<{
@@ -106,7 +105,6 @@ export const TrackingSettings: React.FC<{
         <div className="space-y-3" role="tabpanel">
           <MetaAdsConnectCard />
           <MetaAudiencesCard />
-          <MetaCatalogCard />
           <PlatformsCard
             errors={errors}
             t={t}
