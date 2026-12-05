@@ -93,6 +93,18 @@ export const chooseAds = (adAccountId: string, pixelId: string) => api<void>('PU
 export const setAdsRate = (fxRate: number) => api<void>('PUT', '/admin/meta/ads/rate', { fxRate });
 export const removeAdsLink = () => api<void>('DELETE', '/admin/meta/ads');
 
+/** The Meta catalog the store's product feed fills (plan K1); Meta reads the feed every hour. */
+export interface MetaCatalogLink {
+  catalogId?: string;
+  catalogName?: string;
+  catalogs: { id: string; name: string }[];
+  feedUrl?: string;
+}
+export const fetchCatalogLink = () => api<MetaCatalogLink>('GET', '/admin/meta/catalog');
+/** An empty id makes a new catalog named after the store. */
+export const chooseCatalog = (catalogId: string) => api<void>('PUT', '/admin/meta/catalog', { catalogId });
+export const unlinkCatalog = () => api<void>('DELETE', '/admin/meta/catalog');
+
 /** Automatic answers to Facebook and Instagram post comments (plan M1): settings only. */
 export interface CommentRule {
   enabled: boolean;

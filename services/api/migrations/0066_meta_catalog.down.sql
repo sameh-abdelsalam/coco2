@@ -1,0 +1,1 @@
+ALTER TABLE meta_ad_links DROP COLUMN IF EXISTS feed_id, DROP COLUMN IF EXISTS catalog_name, DROP COLUMN IF EXISTS catalog_id;
