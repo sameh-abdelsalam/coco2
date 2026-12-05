@@ -22,17 +22,15 @@ migration `0046` moved the saved store links.
 | `https://cocoorders.com/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
-Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching), `koko-done`
-(WhatsApp sessions), PostgreSQL 18 (migrations up to `0048_paged_lists`), Redis 8, Postfix with DKIM
+Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
+(WhatsApp sessions), PostgreSQL 18 (migrations up to `0060_meta_outbox`), Redis 8, Postfix with DKIM
 for the sign-up code email. Product images are stored in Cloudflare R2. The koko Pay Android app
 (`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays
 manual); the database is backed up daily and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
 from that copy is tested every Friday, and a 5-minute monitor emails the owner on any failure. Details in
-`10_SERVER_ACCESS.md`. Since 2026-11-30 GitHub refuses every Actions job (the account's payment
-failed), so CI and the automatic deploy do not run: checks run locally and merges are deployed by
-hand (section 7) until the owner fixes billing.
+`10_SERVER_ACCESS.md`. Since 2026-12-02 the repo is `sameh-abdelsalam/coco2` (public, Actions free): CI runs on every pull request and a merge into `main` deploys by itself, then a live check runs.
 
 Work of 2026-11-30 (PRs #77 to #143, all merged and live): the third live review (steps 9 to 23:
 honest counters, stable dialogs, order details as stacked tables, «لا يوجد» in empty cells, a
@@ -650,6 +648,21 @@ to the piaster, 12 orders delivered in parallel keep stock and amounts exact, fu
 (orders, customers, returns, reports), wrong input and double submit never a server error (#45). Full
 run 2026-12-04 on main: CI, E2E (20/20) and Load test all green.
 
+Done 2026-12-04 (coco2 #46 to #50): docs after the tests (#46); koko Pay trusted receipts (#47:
+whole-wording templates, a suspect SMS never confirms by itself); dashboard unit and component tests
+T01-T03 (#48); CoCo Pay app fixes, one-hour transfer wait and late reminder (#49); one optional
+payment gateway, CoCo Pay, beside cash on delivery (#50).
+
+Done 2026-12-05 (coco2 #51 to #65), Meta Tech Provider and the unified inbox (details and every key:
+`docs/17_META_CHANNELS.md`, plan `plans/handoffs/PLAN_inbox_meta.md`): company name as in the
+commercial register on the intro site, terms and privacy (#51, #53, #56); Meta domain tag (#52);
+data deletion page (#54, #55); Meta business verified; signed webhook and inbound worker (#57, #58);
+page «الرسائل» with tabs المحادثات and القنوات, connect, chats and text replies (#59); WhatsApp sends
+with CoCo's permanent system token, contact names for Messenger and Instagram, a fix for the blank page
+when opening a chat (#61); secret scripts work on Windows PowerShell 5.1 (#63); keys documented (#64);
+WhatsApp coexistence, a number that stays on the WhatsApp Business app (#65). Open: #60 (inbox lighter
+on the server). Not tested yet with a real number. Message templates postponed by the owner.
+
 Known open from testing (2026-12-04): no E2E for a network drop while saving from a dashboard screen;
 koko Pay Flutter changes untested (no Flutter on the work machine); on very big stores under load the
 orders tab counters and orders search are still slow (`docs/PERFORMANCE_LOAD_TEST.md`).
@@ -694,8 +707,7 @@ Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details 
    `certbot delete` for `kokoorders.online` and `dashboard.kokoorders.online` and remove
    `/etc/opendkim/keys/kokoorders.online`.
 5. Done 2026-12-03: reverse DNS of the server is `mail.cocoorders.com` (mail reaches the inbox).
-   Optional: add `cocoorders.com` to Google Search Console and submit the store sitemaps; the
-   koko-backup branding shows "verify branding" (sign-in still works, `drive.file` is not sensitive).
+   Optional: add `cocoorders.com` to Google Search Console and submit the store sitemaps;
 6. `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` in `koko.env` were set by hand for the minutes before the
    deploy; they equal the `BASE_DOMAIN` defaults and can be removed.
 7. The owner also has `cocoorders.co.uk` at LCN, unused.
@@ -705,11 +717,7 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
 
 ### Planned work (not started)
 
-- Unified inbox (WhatsApp, Messenger, Instagram) with «إنشاء طلب» from a chat by AI, merchant
-  reviews before saving (owner agreed 2026-12-05): `plans/handoffs/PLAN_inbox_meta.md`. Built: webhook,
-  connect flow, chats and text replies, contact names, page «الرسائل»; Meta configurations, system user and
-  every server key set 2026-12-05 (docs/17 "Keys and settings"). Left: real WhatsApp test, images, delivered/read,
-  «إنشاء طلب», App Review.
+- Inbox left (docs/17 "Left before going live"): real WhatsApp test, images, delivered/read, «إنشاء طلب» by AI (owner picks the provider), App Review screencasts.
 
 - Feature ideas proposed to the owner (2026-11-28, not decided): cross-store customer rating (with a
   legal privacy review), real profit report, courier app, automatic voice-call confirmation, customer
@@ -729,4 +737,4 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
   confirmation messages, so it is meant for new or risky numbers only, not every customer.
 - Fake orders page (asked 2026-12-01, design not agreed yet): mark an order as fake, list such
   orders on their own page, count them in the customer's file with a warning.
-- Official WhatsApp (owner, 2026-12-01: decided to move; which way still to choose). Two ways without company papers: (a) recommended, Meta's own WhatsApp Cloud API: each store makes its free Meta business account and app (done with the owner on a call), adds its own payment card in Meta, and gives koko its phone number id and a permanent system user token; koko pays nothing and adds no fee, messages cost only Meta's price. (b) Gupshup: the owner opens a Gupshup account per store by hand and tops it up in dollars, a small fee per message on top of Meta's price. Either way the store's keys are sealed in koko like carrier credentials and never shown again, koko sends through the API and gets replies and button taps on its own address, each store's message templates (confirmation, reminders, recovery) must be approved, an unverified business starts with about 250 new customers a day, and Koko Done stays until every store has moved. To check first: whether the number can stay on the WhatsApp Business app (coexistence).
+- Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «الرسائل» > «القنوات» (Embedded Signup, coexistence allowed). Built: docs/17. Order confirmation and cart recovery still use Koko Done until message templates are decided.
