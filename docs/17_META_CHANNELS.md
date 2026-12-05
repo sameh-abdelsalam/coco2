@@ -87,6 +87,12 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Worker every 5 min (`SyncAudiences`): each switched-on list is pushed once a day; the audience is created once in the ad account (`/act_X/customaudiences`, `USER_PROVIDED_ONLY`), its people replaced (`/usersreplace`, 10,000 per call, schema PHONE). Phones leave only as SHA-256 of `20…` digits.
 - `meta_audiences` (migration 0065). Another ad account starts the audiences again; disconnect deletes the rows (the audiences stay in the merchant's account). Meta errors are kept on the row in the merchant's words (Custom Audience terms not accepted: link to accept them).
 - Covers ads_management in App Review. CoCo creates no ads.
+## Catalog (plan K1, built)
+
+- Card «كتالوج المنتجات في Meta» in Settings > tracking, shown with the ads connect. The merchant picks a catalog of the business that owns the ad account, or CoCo makes one named after the store.
+- CoCo adds a scheduled feed «CoCo Orders» to it (HOURLY, url ) and asks one read at once; choosing another catalog deletes the old feed. «إيقاف التحديث» deletes the feed; the catalog stays in Meta.
+- Routes GET/PUT/DELETE  (); columns catalog_id, catalog_name, feed_id on meta_ad_links (migration 0066). Needs catalog_management (in META_CONFIG_ADS).
+- Not built: per-product status, update on each product change (hourly only), estimated_margin.
 
 ## Keys and settings (where each lives, how to get it again)
 Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:

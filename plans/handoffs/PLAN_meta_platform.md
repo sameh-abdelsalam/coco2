@@ -73,7 +73,7 @@ Rule (owner 2026-12-05): every feature works in two ways that run together:
 - A8 dropped (owner 2026-12-05): CoCo never creates or changes ads; it helps through reports, connect and advice only.
 - [ ] A9 Recommendations from delivered profit (advice only, no changes to campaigns).
 ### K: catalog
-- [ ] K1 Catalog sync (price, stock, images, `estimated_margin`), auto on product change, per-product status.
+- [x] K1 (built: scheduled hourly feed into a chosen catalog; per-product status and on-change push left) Catalog sync (price, stock, images, `estimated_margin`), auto on product change, per-product status.
 - [ ] K2 Advantage+ catalog ads; product cards in WhatsApp/Messenger from the catalog.
 ### R: release
 - [x] R1 Security: tokens in header (done 2026-12-05; expiry watch moved to W6), token expiry watch, reconnect alerts.
@@ -117,3 +117,4 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-05: P2b Human Agent built (7-day person reply on Messenger/Instagram). Next: P3 A6 audiences.
 - 2026-12-05: state review: PLAN_inbox_meta.md folded in and deleted (its leftovers are W1-W6, C1, C2, R2 here). Next: P3 A6 audiences.
 - 2026-12-05: P3 A6 audiences built (feat/meta-audiences). Next: P4 K1 catalog.
+- 2026-12-05: K1 catalog built (feat/meta-catalog). Next: P4b WhatsApp order events.

@@ -11,7 +11,7 @@ import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
 
-const primaryBtn =
+export const primaryBtn =
   'motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[#0F9D58] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-60';
 
 /**
@@ -215,7 +215,7 @@ function RateField({ currency, rate, onSaved }: { currency: string; rate: number
   );
 }
 
-function OptionList({
+export function OptionList({
   title,
   options,
   value,
