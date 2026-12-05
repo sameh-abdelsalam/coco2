@@ -1,0 +1,74 @@
+# PLAN_meta_platform: WhatsApp, Messenger, Instagram, ads, catalog (draft, waits owner OK)
+
+Goal (owner 2026-12-05): the best Meta integration in Egypt; every feature useful to the merchant.
+Rule (owner 2026-12-05): every feature works in two ways that run together:
+- Without Meta connect (ours): Koko Done (unofficial WhatsApp, QR), pixel id + token typed by the merchant.
+- With Meta connect (official): Cloud API, Messenger/IG, Marketing API, Catalog API.
+- Official is used when connected, ours stays as fallback; one screen, one setting, the merchant
+  never manages two systems. All 17 App Review permissions stay (owner).
+
+## Current state, read from code 2026-12-05
+- `internal/metachannels` (1377 lines): connect (pages+IG, WhatsApp Embedded Signup, coexistence),
+  webhook -> `meta_inbound` -> worker, inbox API, `meta_outbox` sender (retry 30s..4m, 5 tries).
+  Text only: `parse.go` drops media (kind kept, no file), no status webhooks (sent/delivered/read),
+  no templates, no link from a chat to `customers` / `orders`, reply blocked after 24h (no Human Agent tag).
+  Graph token sent in the URL query (`send.go` deliver, `graph.go`): move to Authorization header.
+- `internal/whatsapp` + `services/koko-done` (unofficial): confirmation request + poll (1/2/3),
+  confirmed/change/cancelled answers (`orders/messages.go`), cart recovery; limits 20->200/day, 30/hour.
+  Separate from the inbox: replies to confirmations never show in «الرسائل».
+- `internal/ads` (1620 lines): server events to Meta CAPI, TikTok, Snap (`send.go`): Purchase,
+  ConfirmedOrder, DeliveredOrder, PaidOnline, hashed phone/name/city, fbp/fbc, event_id dedup with
+  the browser pixel, order_id. Token typed by merchant (`config.go`). No net_revenue, no Marketing API
+  read. Settings > tracking (`components/settings/tracking/`, ours, no Meta connect) already has:
+  platforms, conversion signals (confirmed/delivered/paid), purchase moment, iPhone readiness,
+  health, recent events, order sources, campaign links, campaign performance + spend typed by hand,
+  delivered ROAS (AdReturnsCard), audiences as CSV download, product feed link, weekly report.
+  So the A/K units below are the official upgrade of these cards (spend read from Meta, audiences
+  pushed, catalog pushed, campaigns managed), not new pages; the typed/CSV way stays for stores
+  without connect.
+
+- Copy (owner 2026-12-05): never «غير رسمي». Names (owner approved 2026-12-05): «الربط السريع» (QR, Koko Done) and
+  «الربط المعتمد من Meta» (Cloud API). Each connect is separate: WhatsApp official alone (Embedded
+  Signup), Facebook/Instagram pages alone, ads alone; the merchant is never told to connect everything.
+
+## Units
+### W: WhatsApp, one number, two engines
+- [ ] W1 Owner 2026-12-05: both engines stay, none removed; merchant picks. One WhatsApp setting: store chooses its number; if connected officially, confirmations,
+  answers and cart recovery go through Cloud API; else Koko Done. Same `whatsapp_outbox`, a field
+  says the engine. Official failure (template refused, no balance) falls back to Koko Done if linked.
+- [ ] W2 Templates (utility): confirmation request with 3 quick-reply buttons (replaces the poll),
+  confirmed/cancelled/shipped/out for delivery; created on the merchant's WABA at connect, status shown.
+  Marketing template for cart recovery (opt-in rules). Cost per message shown before turning on.
+- [x] W3 Status webhooks: sent/delivered/read/failed on every message (official); same marks for Koko Done results.
+- [ ] W4 Every message, official or Koko Done, in «الرسائل»: confirmation replies, recovery replies, inbox chats in one thread per customer.
+- [ ] W5 Media in and out: images, voice, documents, location (to object storage), product cards.
+- [ ] W6 Number health: quality rating, messaging tier, display name status, alerts on drop.
+### C: chat to customer to order
+- [ ] C1 Each chat linked to the customer by phone (`isEgyptMobile`), side panel: tier, orders, open order status.
+- [ ] C2 «إنشاء طلب» from a chat (AI draft, merchant saves, order engine). Owner 2026-12-05: works once an AI API key is set on the server; hidden while none.
+- [ ] C3 Send product / cart / pay link from the chat; Messenger/IG Human Agent tag (7 days).
+- [ ] C4 Quick replies, assign chat to a team member, notes, labels (permission inbox.reply).
+- [ ] C5 Click-to-WhatsApp / Messenger ad referral kept on the chat and on the order (ad -> chat -> order -> delivered).
+### A: ads
+- [ ] A1 Connect ad account + pixel + catalog (one Facebook login); the pixel fills the tracking card; typed token stays for stores that do not connect.
+- [ ] A2 Tracking health: Dataset Quality API (EMQ, dedup, delay), clear fix lines.
+- [ ] A3 Truth report: Meta spend/clicks next to our orders, confirmed, delivered, returned, profit after shipping and returns, per campaign/ad set/ad, product, governorate; 7-day click only.
+- [ ] A4 Profit value: `net_revenue` on Purchase from product cost; advise optimizing on ConfirmedOrder for COD.
+- [ ] A5 Campaign check: optimizing on Purchase with COD, Audience Network, auto enhancements, small ad sets (<50/week), learning reset warning before edits.
+- [ ] A6 Audiences: exclude refusers (`customer_rating`), seed lookalikes from delivered customers, recover cart leavers.
+- [ ] A7 Manage: on/off, budget; loss guard (merchant-set limit, alert, optional pause).
+- [ ] A8 Create ad from a product page (image, price, text from the product; budget, governorates).
+- [ ] A9 Recommendations from delivered profit, each with a do-it button.
+### K: catalog
+- [ ] K1 Catalog sync (price, stock, images, `estimated_margin`), auto on product change, per-product status.
+- [ ] K2 Advantage+ catalog ads; product cards in WhatsApp/Messenger from the catalog.
+### R: release
+- [x] R1 Security: tokens in header (done 2026-12-05; expiry watch moved to W6), token expiry watch, reconnect alerts.
+- [ ] R2 App Review: one screencast per permission, reviewer notes, test user; submit; then Live.
+
+## Order (proposal)
+R1, W3, C1, A1, A2, A3, K1, A7 (enough to film every permission) -> R2 submit -> W1, W2, W4, A4-A6, A8, A9, W5, W6, C3-C5, K2, C2.
+
+## Progress log
+- 2026-12-05: plan drafted from code (metachannels, whatsapp, ads, orders/messages); waits owner OK.
+- 2026-12-05: R1 + W3 in worktree D:/koko-wt/meta, branch feat/meta-r1-w3: Graph/CAPI tokens in Authorization header, transport errors without URL (ads/send.go, metachannels/graph.go); status webhooks + page fields message_deliveries,message_reads; dashboard shows وصلت/قُرئت.

@@ -73,7 +73,57 @@ func handleBody(ctx context.Context, pool *pgxpool.Pool, names *Sender, body []b
 			errs = append(errs, err)
 		}
 	}
+	// Statuses after messages: an echo in the same body must exist before its delivery mark.
+	updates, _ := parseStatuses(body) // the body already parsed above
+	for _, u := range updates {
+		if err := saveStatus(ctx, pool, u); err != nil {
+			errs = append(errs, err)
+		}
+	}
 	return errors.Join(errs...)
+}
+
+// rankSQL is statusRank in SQL, for the message's current status.
+const rankSQL = `CASE status WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'failed' THEN 3 WHEN 'read' THEN 4 ELSE 0 END`
+
+// saveStatus moves the store's sent messages forward (sent, delivered, read) or to failed, never back.
+func saveStatus(ctx context.Context, pool *pgxpool.Pool, u statusUpdate) error {
+	var tid uuid.UUID
+	err := pool.QueryRow(ctx, `SELECT tenant_id FROM meta_channel_routes WHERE external_id = $1`, u.channelExternalID).Scan(&tid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		var convID uuid.UUID
+		var err error
+		if u.messageID != "" {
+			err = tx.QueryRow(ctx, `UPDATE messages SET status = $3, error = $4
+				WHERE channel_id = (SELECT id FROM meta_channels WHERE external_id = $1) AND external_id = $2
+					AND direction = 'out' AND `+rankSQL+` < $5
+				RETURNING conversation_id`, u.channelExternalID, u.messageID, u.status, u.errText, statusRank[u.status]).Scan(&convID)
+		} else {
+			// Every sent message to this contact up to the watermark; LIMIT 1 only picks the chat to refresh.
+			err = tx.QueryRow(ctx, `WITH moved AS (UPDATE messages m SET status = $4
+				FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id
+				WHERE ch.external_id = $1 AND c.contact_external_id = $2 AND m.conversation_id = c.id
+					AND m.direction = 'out' AND m.status IN ('sent', 'delivered')
+					AND m.created_at <= CASE WHEN $6 = '' THEN $3
+						ELSE (SELECT s.created_at FROM messages s WHERE s.channel_id = ch.id AND s.external_id = $6) END
+					AND CASE m.status WHEN 'sent' THEN 1 ELSE 2 END < $5
+				RETURNING m.conversation_id) SELECT conversation_id FROM moved LIMIT 1`,
+				u.channelExternalID, u.contactID, u.upTo, u.status, statusRank[u.status], u.upToMid).Scan(&convID)
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // nothing moved: unknown message or a late, older status
+		}
+		if err != nil {
+			return err
+		}
+		return events.Notify(ctx, tx, tid, "inbox.message", map[string]string{"conversationId": convID.String()})
+	})
 }
 
 // saveIncoming stores one message in its store's conversation. A message for a channel no store

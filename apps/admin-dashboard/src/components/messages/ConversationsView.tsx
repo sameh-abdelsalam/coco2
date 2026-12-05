@@ -32,7 +32,7 @@ function useInboxTick(conversationId?: string) {
 
 const contactLabel = (c: Conversation) => c.contactName || c.phone || `عميل ${CHANNEL_LABEL[c.kind]}`;
 
-const STATUS_TEXT: Record<ChatMessage['status'], string> = { received: '', queued: 'جارٍ الإرسال', sent: 'أُرسلت', failed: 'لم تُرسل' };
+const STATUS_TEXT: Record<ChatMessage['status'], string> = { received: '', queued: 'جارٍ الإرسال', sent: 'أُرسلت', delivered: 'وصلت', read: 'قُرئت', failed: 'لم تصل' };
 
 /** The «المحادثات» tab: every chat of every channel, newest first, and the open chat with its reply box. */
 export const ConversationsView: React.FC = () => {

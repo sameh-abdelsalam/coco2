@@ -1,6 +1,6 @@
 # 17. Meta channels: unified inbox
 
-State 2026-12-05: live on the server. Built: migrations 0059-0060, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Not built: images and other media, delivered/read status from status webhooks, «إنشاء طلب» (AI).
+State 2026-12-05: live on the server. Built: migrations 0059-0060, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Not built: images and other media, «إنشاء طلب» (AI).
 
 Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`, progress there). Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 994923433300288, business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
@@ -25,7 +25,7 @@ Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`, progre
     page / phone / IG id to a tenant, upserts the contact and conversation, inserts the message
     (unique on channel message id, so a retried webhook never doubles), publishes a live event.
   - `send.go`: replies go to `meta_outbox`; the worker sends through Graph API with the channel
-    token, retries with backoff. Delivered / read from status webhooks: not built.
+    token, retries with backoff. Graph token in the Authorization header, never the URL. Status webhooks (`parseStatuses`, `saveStatus`): WhatsApp per message (sent, delivered, read, failed with an Arabic reason), Messenger by watermark, Instagram up to the read message; a status never moves back.
   - `extract.go` (not built): «إنشاء طلب» sends the last messages to the AI model, gets JSON (name, phone,
     governorate, address, product names + quantities); phone through `isEgyptMobile`, products matched
     to the store catalog; returns a draft only, never saves.
@@ -34,7 +34,7 @@ Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`, progre
 ## Connect flow (built)
 1. `GET /admin/meta/connect-url?kind=pages|whatsapp` (owner) answers the Facebook dialog address with `config_id` and a state signed with APP_SECRET (store + kind + time, 15 minutes).
 2. Facebook returns to the dashboard `/messages/channels?code&state`; the signed-in dashboard sends them to `POST /admin/meta/connect` (owner). The state must name the signed-in store, so a link started by another store cannot take this merchant's pages. Pages: the code becomes a long-lived user token (failure stops the connect); WhatsApp: the business token as it comes.
-3. pages: `/me/accounts` -> each page (Messenger) and its `instagram_business_account`; each page subscribed to `messages,message_echoes`. whatsapp: `/debug_token` granular scopes -> WABA ids -> `/phone_numbers`, CoCo's system user added to the WABA (`assigned_users`, MANAGE), WABA subscribed and each number registered with CoCo's permanent system token (`META_SYSTEM_TOKEN`, `META_SYSTEM_USER_ID`; set by `tools/set-meta-system-token.ps1`); without them WhatsApp connect answers `not_ready`. WhatsApp connect allows coexistence (owner 2026-12-05; extras featureType whatsapp_business_app_onboarding): a number already on the WhatsApp Business app stays there (is_on_biz_app, not registered again), and what the merchant sends from the app comes as smb_message_echoes and is stored as sent. Not handled: the 6-month history sync (webhook history). Meta app webhook field smb_message_echoes must be subscribed. A new Messenger/Instagram chat gets the contact name from Graph (`/{id}?fields=name`) once.
+3. pages: `/me/accounts` -> each page (Messenger) and its `instagram_business_account`; each page subscribed to `messages,message_echoes,message_deliveries,message_reads` (Instagram reads need the `messaging_seen` webhook field ticked in the Meta app). whatsapp: `/debug_token` granular scopes -> WABA ids -> `/phone_numbers`, CoCo's system user added to the WABA (`assigned_users`, MANAGE), WABA subscribed and each number registered with CoCo's permanent system token (`META_SYSTEM_TOKEN`, `META_SYSTEM_USER_ID`; set by `tools/set-meta-system-token.ps1`); without them WhatsApp connect answers `not_ready`. WhatsApp connect allows coexistence (owner 2026-12-05; extras featureType whatsapp_business_app_onboarding): a number already on the WhatsApp Business app stays there (is_on_biz_app, not registered again), and what the merchant sends from the app comes as smb_message_echoes and is stored as sent. Not handled: the 6-month history sync (webhook history). Meta app webhook field smb_message_echoes must be subscribed. A new Messenger/Instagram chat gets the contact name from Graph (`/{id}?fields=name`) once.
 4. Channels saved with sealed tokens; a channel owned by another store is refused. The answer (or its Arabic error) shows in the tab.
 5. `DELETE /admin/meta/channels/{id}` removes the channel, its chats and its route.
 

@@ -40,7 +40,7 @@ export interface ChatMessage {
   direction: 'in' | 'out';
   kind: string;
   text: string;
-  status: 'received' | 'queued' | 'sent' | 'failed';
+  status: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
   error?: string;
   createdAt: string;
 }

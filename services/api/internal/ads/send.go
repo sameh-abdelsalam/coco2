@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -97,7 +98,7 @@ func (s *Sender) Send(ctx context.Context, platform string, px Pixel, ev Event) 
 		if px.TestCode != "" {
 			body["test_event_code"] = px.TestCode
 		}
-		return s.post(ctx, s.MetaURL+"/"+url.PathEscape(px.ID)+"/events?access_token="+url.QueryEscape(px.Token), nil, body, metaError)
+		return s.post(ctx, s.MetaURL+"/"+url.PathEscape(px.ID)+"/events", bearer(px.Token), body, metaError)
 	case "tiktok":
 		contents := []map[string]any{}
 		for _, it := range ev.Items {
@@ -120,7 +121,7 @@ func (s *Sender) Send(ctx context.Context, platform string, px Pixel, ev Event) 
 				"client_ip_address": u.IP, "client_user_agent": u.UserAgent, "sc_click_id": u.Sccid},
 			"custom_data": map[string]any{"currency": ev.Currency, "value": ev.Value, "order_id": ev.OrderNumber, "content_ids": contentIDs(ev.Items), "num_items": numItems(ev.Items)},
 		}}}
-		return s.post(ctx, s.SnapURL+"/"+url.PathEscape(px.ID)+"/events?access_token="+url.QueryEscape(px.Token), nil, body, nil)
+		return s.post(ctx, s.SnapURL+"/"+url.PathEscape(px.ID)+"/events", bearer(px.Token), body, nil)
 	case "google":
 		items := []map[string]any{}
 		for _, it := range ev.Items {
@@ -157,6 +158,10 @@ func hashNumber(s string) uint32 {
 
 // post sends the body; a 4xx (other than 429) is permanent, anything else is retried. check reads
 // an error a platform returns with a 200 answer.
+func bearer(token string) map[string]string {
+	return map[string]string{"Authorization": "Bearer " + token}
+}
+
 func (s *Sender) post(ctx context.Context, endpoint string, headers map[string]string, body any, check func([]byte) error) error {
 	raw, err := json.Marshal(body)
 	if err != nil {
@@ -172,6 +177,11 @@ func (s *Sender) post(ctx context.Context, endpoint string, headers map[string]s
 	}
 	res, err := s.Client.Do(req)
 	if err != nil {
+		// The URL may carry a secret (Google api_secret): keep only the cause, never the address.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
 		return fmt.Errorf("تعذر الوصول إلى المنصة: %w", err)
 	}
 	defer res.Body.Close()

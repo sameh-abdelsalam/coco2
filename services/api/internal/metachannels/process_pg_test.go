@@ -52,3 +52,44 @@ func TestProcessStoresOnceAndOnlyForKnownChannels(t *testing.T) {
 		t.Fatalf("messages %d unread %d, want 1 and 1", msgs, unread)
 	}
 }
+
+// Messenger marks move sent replies forward up to the watermark and never back.
+func TestProcessMovesStatusesForwardOnly(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	tid := uuid.New()
+	ext := "PAGE-" + tid.String()[:8]
+	for _, q := range []string{
+		`INSERT INTO tenants (id, slug, name) VALUES ($1, 'st-` + tid.String()[:8] + `', 'متجر')`,
+		`INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ('` + ext + `', $1)`,
+		`INSERT INTO meta_channels (tenant_id, kind, external_id, sealed_token) VALUES ($1, 'messenger', '` + ext + `', '\x00')`,
+	} {
+		if _, err := pool.Exec(ctx, q, tid); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A customer message, then the page's reply (echo) one second later.
+	in := `{"object":"page","entry":[{"id":"` + ext + `","messaging":[
+		{"sender":{"id":"PSID"},"recipient":{"id":"` + ext + `"},"timestamp":1764900000000,"message":{"mid":"a-` + ext + `","text":"hi"}},
+		{"sender":{"id":"` + ext + `"},"recipient":{"id":"PSID"},"timestamp":1764900001000,"message":{"mid":"b-` + ext + `","text":"ok","is_echo":true}}]}]}`
+	read := `{"object":"page","entry":[{"id":"` + ext + `","messaging":[{"sender":{"id":"PSID"},"read":{"watermark":1764900002000}}]}]}`
+	late := `{"object":"page","entry":[{"id":"` + ext + `","messaging":[{"sender":{"id":"PSID"},"delivery":{"watermark":1764900002000}}]}]}`
+	for _, b := range []string{in, read, late} {
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_inbound (body) VALUES ($1)`, b); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Process(ctx, pool, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out, in2 string
+	if err := pool.QueryRow(ctx, `SELECT status FROM messages WHERE tenant_id = $1 AND direction = 'out'`, tid).Scan(&out); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT status FROM messages WHERE tenant_id = $1 AND direction = 'in'`, tid).Scan(&in2); err != nil {
+		t.Fatal(err)
+	}
+	if out != "read" || in2 != "received" {
+		t.Fatalf("reply %q customer message %q, want read and received", out, in2)
+	}
+}
