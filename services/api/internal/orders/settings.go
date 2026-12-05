@@ -20,11 +20,8 @@ type flowSettings struct {
 	CallAbove       *money.Piasters // orders at or above this need a phone call
 	WhatsAppEnabled bool
 	AutoSend        bool
-	Message         string // confirmation message template ({name}, {order}, {total}); empty uses the default
 	ReplyHours      int
 	AutoCancelHours int
-	// Answers sent after the customer's reply; empty uses the defaults in messages.go.
-	ReplyConfirmed, ReplyChange, ReplyCancelled string
 }
 
 // rawConfirmation holds the confirmation fields the order engine reads (amounts in pounds, as the
@@ -34,12 +31,8 @@ type rawConfirmation struct {
 	CallAbove       *float64 `json:"callAbove"`
 	WhatsAppEnabled *bool    `json:"whatsappEnabled"`
 	AutoSend        *bool    `json:"autoSend"`
-	Message         string   `json:"message"`
 	ReplyHours      *int     `json:"replyHours"`
 	AutoCancelHours *int     `json:"autoCancelHours"`
-	ReplyConfirmed  string   `json:"replyConfirmed"`
-	ReplyChange     string   `json:"replyChange"`
-	ReplyCancelled  string   `json:"replyCancelled"`
 }
 
 // defaultFlowSettings are the dashboard's defaults (settings-store.ts) for a store that saved none.
@@ -66,8 +59,6 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 			return s, err
 		}
 	}
-	s.Message = c.Message
-	s.ReplyConfirmed, s.ReplyChange, s.ReplyCancelled = c.ReplyConfirmed, c.ReplyChange, c.ReplyCancelled
 	// Orders from 1000 EGP need a call too unless the merchant set another amount (owner, 2026-11-29).
 	callAbove := 1000.0
 	if c.CallAbove != nil {

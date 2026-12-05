@@ -24,10 +24,12 @@ type Props = {
   waiting: FullOrder[];
   onOpenQr: () => void;
   onUnlink: () => void;
+  /** The official way sends confirmations now: linking here waits until it is stopped. */
+  locked?: boolean;
 };
 
 /** Step 1: number age, linking by QR, the number's health, what to do if sending stops, and orders to confirm by hand. */
-export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set, storeName, wa, connected, waiting, onOpenQr, onUnlink, section }) => (
+export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set, storeName, wa, connected, waiting, onOpenQr, onUnlink, locked, section }) => (
   <Card icon={MessageCircle} title="الربط السريع لواتساب" description="ربط الرقم بمسح رمز QR من تطبيق واتساب، وتُرسل الرسائل من رقمك أنت ويرى العميل اسمك ورقمك.">
     <div className="space-y-2">
       <span className="block text-sm font-bold text-[#333333]">هل هذا الرقم قديم أم جديد؟</span>
@@ -70,13 +72,14 @@ export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set,
     <button
       type="button"
       onClick={onOpenQr}
-      disabled={!c.numberAge}
+      disabled={!c.numberAge || locked}
       className="motion-micro motion-press inline-flex items-center gap-2 px-5 py-2.5 rounded-control bg-[#0F9D58] text-white text-sm font-bold hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <SiWhatsapp className="w-4 h-4" />
       {wa.linked ? 'اربط رقمًا آخر' : 'اربط الرقم'}
     </button>
     {!c.numberAge && <p className="text-[11px] text-[#737373] -mt-2">اختر هل الرقم قديم أم جديد أولًا.</p>}
+    {locked && <p className="text-[11px] text-[#737373] -mt-2">التأكيد يعمل الآن بالربط المعتمد من Meta. أوقفه أولًا لاستخدام الربط السريع.</p>}
 
     <Box
       title="صحة الرقم"

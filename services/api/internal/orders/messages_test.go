@@ -28,10 +28,6 @@ func TestDefaultMessages(t *testing.T) {
 	if got := replyAnswer(flowSettings{StoreName: "متجر النور"}, o, ReplyChange); got != "وصلنا طلب التعديل على طلبك *OR-10452*\nسنتواصل معك قريبًا لتعديل الطلب." {
 		t.Errorf("change answer: %q", got)
 	}
-	// A merchant template replaces the default; an empty one keeps it.
-	if got := replyAnswer(flowSettings{ReplyCancelled: "اتلغى {order}"}, o, ReplyCancel); got != "اتلغى OR-10452" {
-		t.Errorf("custom cancel answer: %q", got)
-	}
 	if got := paymentText(FullOrder{PaymentPlan: "deposit", DepositAmount: money.FromEGP(100)}); !strings.Contains(got, "مقدمًا") {
 		t.Errorf("deposit payment text: %q", got)
 	}

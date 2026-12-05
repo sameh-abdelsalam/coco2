@@ -146,7 +146,8 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 	if m.contactName == "" && !m.fromBusiness && names != nil {
 		m.contactName = names.contactName(ctx, tid, m.channelExternalID, m.contactID)
 	}
-	return db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+	inserted := false
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		var channelID uuid.UUID
 		if err := tx.QueryRow(ctx, `SELECT id FROM meta_channels WHERE external_id = $1`, m.channelExternalID).Scan(&channelID); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -181,6 +182,7 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
+		inserted = true
 		if m.fromBusiness {
 			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
 				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END WHERE id = $1`, convID, m.at, m.text)
@@ -194,6 +196,11 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 		}
 		return events.Notify(ctx, tx, tid, "inbox.message", map[string]string{"conversationId": convID.String()})
 	})
+	// A new WhatsApp answer from the customer moves the order waiting for it (a replayed webhook does not).
+	if err == nil && inserted && !m.fromBusiness && m.contactPhone != "" && names != nil && names.OnWhatsAppReply != nil {
+		err = names.OnWhatsAppReply(ctx, tid, m.contactPhone, m.button, m.text)
+	}
+	return err
 }
 
 // InboundKeep: webhook bodies are kept this long after filing, then removed (Cleanup).

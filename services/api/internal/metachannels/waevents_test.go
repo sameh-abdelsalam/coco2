@@ -101,3 +101,12 @@ func TestSyncWhatsAppOrdersReportsOnce(t *testing.T) {
 		t.Fatalf("event %v", e)
 	}
 }
+
+func TestParseConfirmButton(t *testing.T) {
+	raw := `{"object":"whatsapp_business_account","entry":[{"changes":[{"value":{"metadata":{"phone_number_id":"P1"},
+		"messages":[{"id":"m2","from":"201011111111","timestamp":"1700000000","type":"button","button":{"payload":"confirm","text":"تأكيد الطلب"}}]}}]}]}`
+	in, err := parseWebhook([]byte(raw))
+	if err != nil || len(in) != 1 || in[0].button != "confirm" || in[0].text != "تأكيد الطلب" {
+		t.Fatalf("%v %+v", err, in)
+	}
+}

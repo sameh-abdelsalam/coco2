@@ -8,6 +8,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
 	"koko/services/api/internal/ads"
@@ -98,6 +99,21 @@ func main() {
 	if err != nil {
 		log.Error("meta sender", "err", err)
 		os.Exit(1)
+	}
+	// Confirmations through the official connect (plan W1/W2): sent by the WhatsApp worker through
+	// the store's official number, and the customer's button or 1/2/3 moves the order.
+	wa.WithOfficial(metaSender)
+	metaSender.OnWhatsAppReply = func(ctx context.Context, tid uuid.UUID, phone, payload, text string) error {
+		reply := orders.Reply(payload)
+		ok := reply == orders.ReplyConfirm || reply == orders.ReplyChange || reply == orders.ReplyCancel
+		if !ok {
+			reply, ok = orders.ParseReply(text)
+		}
+		if !ok {
+			return nil
+		}
+		_, err := ordersStore.CustomerReply(ctx, tid, phone, reply, "")
+		return err
 	}
 	// Filed Meta webhook bodies are removed after 7 days (the messages stay), once a day.
 	go func() {

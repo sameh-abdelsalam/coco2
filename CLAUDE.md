@@ -45,7 +45,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - No emoji anywhere (UI, code, comments, docs, commits); use lucide-react icons.
 - Digits are always English (0-9) everywhere; format with `ar-EG-u-nu-latn` or `en-US`, calendars `numerals="latn"`. Arabic digits a customer types are only converted.
 - The platform name and logo are always English, `CoCo Orders` (owner, 2026-12-02): logo "CoCo" in brand green and "Orders" in dark text, never the Arabic spelling, in the dashboard, store, intro site, emails, pay page, API messages and the koko Pay app. The favicon letter is C. Exception (owner, 2026-12-04): the intro site's logo only is Arabic «كوكو أوردرز» in `ss01` (`Logo.tsx`).
-- Currency is Egyptian pound shown as `ج.م`.
+- Currency is Egyptian pound shown as `ج.م`. Exception (owner, 2026-12-06): Meta's WhatsApp message prices stay in US dollars as Meta lists them (`lib/meta-prices.ts`).
 - No tatweel anywhere (owner, 2026-12-04): never in copy, code or by any helper; `tools/copy-rules.mjs` refuses it. Arabic display only through the font (`ss01` on titles and the side menu).
 
 ## 3. Visual system (details: `docs/16` section 3)

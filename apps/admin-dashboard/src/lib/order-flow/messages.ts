@@ -19,21 +19,10 @@ export const DEFAULT_MESSAGES: Record<MessageKey, string> = {
 };
 
 /** The poll sent right after the request: tapping an option answers like typing its number. */
+/** The official (Meta) confirmation: the approved template's body and its three buttons (metachannels/confirm.go). */
+export const OFFICIAL_REQUEST = 'مرحبًا {name}، وصل طلبك رقم {order} من {store} بإجمالي {total}. يرجى اختيار تأكيد الطلب أو تعديله أو إلغاؤه من الأزرار.';
+
 export const REPLY_POLL = { question: 'اختر ردك على الطلب', options: ['تأكيد الطلب', 'تعديل الطلب', 'إلغاء الطلب'] };
-
-/** What can go into a template, with the label shown on its insert button. */
-export const PLACEHOLDERS: { token: string; label: string }[] = [
-  { token: '{name}', label: 'اسم العميل' },
-  { token: '{store}', label: 'اسم المتجر' },
-  { token: '{order}', label: 'رقم الطلب' },
-  { token: '{items}', label: 'المنتجات' },
-  { token: '{shipping}', label: 'الشحن' },
-  { token: '{total}', label: 'الإجمالي' },
-  { token: '{payment}', label: 'طريقة الدفع' },
-  { token: '{address}', label: 'العنوان' },
-];
-
-export const templateOf = (tpl: string | undefined, key: MessageKey) => (tpl?.trim() ? tpl : DEFAULT_MESSAGES[key]);
 
 const paymentText = (o: FullOrder) => {
   if (o.paymentPlan === 'wallet') return o.paymentChannel ? `الدفع: تحويل كامل عبر ${o.paymentChannel}` : 'الدفع: تحويل كامل';

@@ -7,7 +7,7 @@ import { chooseCatalog, fetchAdsLink, fetchCatalogLink, unlinkCatalog } from '@/
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
-import { OptionList, primaryBtn } from './MetaAdsConnectCard';
+import { OptionList, primaryBtn } from './MetaAutoConnect';
 
 const NEW = 'new';
 
