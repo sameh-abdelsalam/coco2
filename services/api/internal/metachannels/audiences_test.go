@@ -78,6 +78,10 @@ func TestSyncAudiencesPushesHashedBuyers(t *testing.T) {
 		if _, err := tx.Exec(ctx, `INSERT INTO meta_ad_links (tenant_id, sealed_token, ad_account_id) VALUES ($1, $2, 'act_1')`, tid, sealed); err != nil {
 			return err
 		}
+		// Tiers set by hand: the trigger would rate these order-less customers "new".
+		if _, err := tx.Exec(ctx, `SET LOCAL session_replication_role = replica`); err != nil {
+			return err
+		}
 		for i, c := range []struct{ phone, tier string }{{"01011111111", "trusted"}, {"01022222222", "good"}, {"01033333333", "risky"}} {
 			if _, err := tx.Exec(ctx, `INSERT INTO customers (tenant_id, name, phone, governorate, tier) VALUES ($1, $2, $3, '', $4)`, tid, "c"+string(rune('a'+i)), c.phone, c.tier); err != nil {
 				return err
