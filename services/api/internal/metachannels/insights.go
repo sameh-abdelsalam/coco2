@@ -84,7 +84,7 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 	var accountID, status string
 	var synced *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT sealed_token, ad_account_id, status, spend_synced_at FROM meta_ad_links`).
+		return tx.QueryRow(ctx, `SELECT sealed_token, ad_account_id, status, spend_synced_at FROM meta_ad_links WHERE tenant_id = $1`, tid).
 			Scan(&sealed, &accountID, &status, &synced)
 	})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (accountID == "" || status != "connected")) {
@@ -123,7 +123,7 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 		if err := graph(ctx, http.MethodGet, path, q, nil, &res); err != nil {
 			if tokenRevoked(err) {
 				_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-					_, err := tx.Exec(ctx, `UPDATE meta_ad_links SET status = 'needs_reconnect'`)
+					_, err := tx.Exec(ctx, `UPDATE meta_ad_links SET status = 'needs_reconnect' WHERE tenant_id = $1`, tid)
 					return err
 				})
 			}
@@ -137,7 +137,7 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 	}
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		// The window is replaced whole, so a campaign Meta no longer reports for a day goes away.
-		if _, err := tx.Exec(ctx, `DELETE FROM ad_spend_daily WHERE day >= $1::date AND day <= $2::date`, since, until); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM ad_spend_daily WHERE tenant_id = $3 AND day >= $1::date AND day <= $2::date`, since, until, tid); err != nil {
 			return err
 		}
 		for _, r := range all {
@@ -155,7 +155,7 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `UPDATE meta_ad_links SET spend_synced_at = NOW()`)
+		_, err := tx.Exec(ctx, `UPDATE meta_ad_links SET spend_synced_at = NOW() WHERE tenant_id = $1`, tid)
 		return err
 	})
 }

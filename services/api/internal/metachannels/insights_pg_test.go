@@ -58,7 +58,7 @@ func TestSyncSpendStoresOnceAndSkipsBadRows(t *testing.T) {
 	var rows int
 	var spend, clicks int64
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(spend_minor), 0), COALESCE(SUM(clicks), 0) FROM ad_spend_daily`).Scan(&rows, &spend, &clicks)
+		return tx.QueryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(spend_minor), 0), COALESCE(SUM(clicks), 0) FROM ad_spend_daily WHERE tenant_id = $1`, tid).Scan(&rows, &spend, &clicks)
 	}); err != nil {
 		t.Fatal(err)
 	}
