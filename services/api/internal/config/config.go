@@ -30,7 +30,10 @@ type Config struct {
 	MetaAppID          string
 	MetaConfigPages    string
 	MetaConfigWhatsApp string
-	JWTTTL             time.Duration
+	// CoCo's own Meta system user and its permanent token: every WhatsApp call uses it (docs/17).
+	MetaSystemToken  string
+	MetaSystemUserID string
+	JWTTTL           time.Duration
 	// BaseDomain is koko's own domain (BASE_DOMAIN): the intro page and every store at its root,
 	// the dashboard at dashboard.<domain>. The addresses below default from it.
 	BaseDomain string
@@ -115,6 +118,8 @@ func Load() (Config, error) {
 		MetaAppID:          os.Getenv("META_APP_ID"),
 		MetaConfigPages:    os.Getenv("META_CONFIG_PAGES"),
 		MetaConfigWhatsApp: os.Getenv("META_CONFIG_WHATSAPP"),
+		MetaSystemToken:    os.Getenv("META_SYSTEM_TOKEN"),
+		MetaSystemUserID:   os.Getenv("META_SYSTEM_USER_ID"),
 		JWTTTL:             envDuration("JWT_TTL", 30*24*time.Hour),
 		PublicURL:          envOr("PUBLIC_URL", "https://dashboard."+base),
 		PayURL:             envOr("PAY_URL", "https://"+base+"/pay/"),

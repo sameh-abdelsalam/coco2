@@ -33,7 +33,7 @@ func TestProcessStoresOnceAndOnlyForKnownChannels(t *testing.T) {
 		}
 	}
 	for {
-		n, err := Process(ctx, pool)
+		n, err := Process(ctx, pool, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
