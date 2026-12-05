@@ -7,8 +7,9 @@ import { Field, SectionActions, inputCls, type FieldErrors } from '@/components/
 import { StatusPill } from '@/components/common/StatusPill';
 import type { AdPlatform, PixelSetting } from '@/lib/settings-store';
 import { Card } from '@/components/ui/card';
+import type { SectionOf } from '@/lib/section-save';
 import { MetaAutoConnect } from './MetaAutoConnect';
-import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type TrackingCardProps } from './tracking-config';
+import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type Tracking, type TrackingCardProps } from './tracking-config';
 import { testPlatform } from '@/lib/api/ads-api';
 
 const ltr = cn(inputCls, 'text-right font-mono');
@@ -53,7 +54,11 @@ function PlatformRow({
   );
 }
 
-interface PlatformsCardProps extends TrackingCardProps {
+interface PlatformsCardProps extends Omit<TrackingCardProps, 'section'> {
+  /** One save per platform row (owner 2026-12-06): each row saves only its own platform. */
+  sectionOf: SectionOf<Tracking>;
+  /** Checks one platform before its save. */
+  validate: (platform: AdPlatform) => boolean;
   openPlatform?: AdPlatform | null;
   onPlatformOpened?: () => void;
   /** Save errors keyed tracking-<platform>; the first platform with an error opens so its field shows. */
@@ -103,7 +108,7 @@ function SecretField({
 }
 
 /** Card 1: connects ad platforms and can open a platform directly from an event-error action. */
-export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors = {}, section }: PlatformsCardProps) {
+export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors = {}, sectionOf, validate }: PlatformsCardProps) {
   const [openRow, setOpenRow] = useState<AdPlatform | 'googleOffline' | null>(null);
   const firstError = PLATFORMS.find((p) => errors['tracking-' + p.key])?.key;
   useEffect(() => {
@@ -214,6 +219,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
                 </button>
                 <span className="text-[11px] text-[#737373]">احفظ الإعدادات أولًا، ثم تظهر نتيجة التجربة في سجل الأحداث.</span>
               </div>
+              <SectionActions saveLabel={`حفظ ${p.name}`} section={sectionOf(p.key, [p.key], () => validate(p.key))} />
             </PlatformRow>
           );
         })}
@@ -243,10 +249,9 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
               </Field>
             ))}
           </div>
+          <SectionActions saveLabel="حفظ التحويلات غير المتصلة" section={sectionOf('googleOffline', ['googleOffline'])} />
         </PlatformRow>
       </div>
-
-      {section && <SectionActions saveLabel="حفظ الربط اليدوي" section={section} />}
     </Card>
   );
 }

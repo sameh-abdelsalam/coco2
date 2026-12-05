@@ -54,11 +54,10 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
       </Card>
     );
 
-  const validatePlatforms = () => {
+  // Meta is connected automatically; a typed platform needs its pixel id while it is on.
+  const validatePlatform = (k: AdPlatform) => {
     const e: FieldErrors = {};
-    (['tiktok', 'google', 'snapchat'] as const).forEach((k) => {
-      if (t[k].enabled && !t[k].id) e['tracking-' + k] = `اكتب معرّف البكسل لمنصة ${PLATFORM_NAMES[k]} أو أوقف تتبعها.`;
-    });
+    if (k !== 'meta' && t[k].enabled && !t[k].id) e['tracking-' + k] = `اكتب معرّف البكسل لمنصة ${PLATFORM_NAMES[k]} أو أوقف تتبعها.`;
     return show(e);
   };
   const openRecentEvents = () => requestAnimationFrame(() => document.getElementById('recent-tracking-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -87,7 +86,8 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
             set={set}
             openPlatform={openPlatform}
             onPlatformOpened={() => setParams({}, { replace: true })}
-            section={section('platforms', ['meta', 'tiktok', 'google', 'snapchat', 'googleOffline'], validatePlatforms)}
+            sectionOf={section}
+            validate={validatePlatform}
           />
         </>
       )}
