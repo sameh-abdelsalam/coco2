@@ -68,6 +68,11 @@ func (h *Handler) OwnerRoutes(r chi.Router) {
 	r.Put("/meta/ads", h.chooseAds)
 	r.Delete("/meta/ads", h.disconnectAds)
 	r.Put("/meta/ads/rate", h.setRate)
+	r.Get("/meta/comment-reply", h.getCommentRule)
+	r.Put("/meta/comment-reply", h.saveCommentRule)
+	r.Get("/meta/channels/{id}/posts", h.listPosts)
+	r.Put("/meta/channels/{id}/posts/{post}/reply", h.savePostRule)
+	r.Delete("/meta/channels/{id}/posts/{post}/reply", h.removePostRule)
 }
 
 func (h *Handler) redirectURI() string { return h.cfg.DashboardURL + "/messages/channels" }
@@ -251,7 +256,7 @@ func (h *Handler) connectPages(ctx context.Context, tid uuid.UUID, userToken str
 	var chans []channel
 	for _, p := range pages.Data {
 		if err := graph(ctx, http.MethodPost, "/"+p.ID+"/subscribed_apps", url.Values{
-			"access_token": {p.AccessToken}, "subscribed_fields": {"messages,message_echoes,message_deliveries,message_reads"},
+			"access_token": {p.AccessToken}, "subscribed_fields": {"messages,message_echoes,message_deliveries,message_reads,feed"},
 		}, nil, nil); err != nil {
 			return err
 		}
