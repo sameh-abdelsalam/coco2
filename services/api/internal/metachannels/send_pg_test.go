@@ -48,7 +48,11 @@ func queueReply(t *testing.T, pool *pgxpool.Pool, s *Sender) (tid, msgID, channe
 func fakeGraph(t *testing.T, status int, body string, seen *string) {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		*seen = r.URL.Path + "?" + r.URL.RawQuery
+		// The token must come in the header; seen shows it as access_token=... for the checks.
+		if strings.Contains(r.URL.RawQuery, "access_token") {
+			t.Errorf("token in the URL: %s", r.URL.RawQuery)
+		}
+		*seen = r.URL.Path + "?" + r.URL.RawQuery + "&access_token=" + strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(body))
 	}))

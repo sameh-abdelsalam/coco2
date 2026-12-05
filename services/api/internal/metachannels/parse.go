@@ -52,6 +52,11 @@ type webhookBody struct {
 						Body string `json:"body"`
 					} `json:"text"`
 				} `json:"message_echoes"`
+				Statuses []struct {
+					ID     string    `json:"id"`
+					Status string    `json:"status"` // sent, delivered, read, failed
+					Errors []waError `json:"errors"`
+				} `json:"statuses"`
 			} `json:"value"`
 		} `json:"changes"`
 		Messaging []struct {
@@ -66,6 +71,13 @@ type webhookBody struct {
 					Type string `json:"type"`
 				} `json:"attachments"`
 			} `json:"message"`
+			Delivery *struct {
+				Watermark int64 `json:"watermark"`
+			} `json:"delivery"`
+			Read *struct {
+				Watermark int64  `json:"watermark"` // Messenger
+				Mid       string `json:"mid"`       // Instagram names the last message seen
+			} `json:"read"`
 		} `json:"messaging"`
 	} `json:"entry"`
 }
@@ -113,6 +125,77 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 		}
 	}
 	return out, nil
+}
+
+type waError struct {
+	Code int `json:"code"`
+}
+
+// statusUpdate is Meta's word on messages the store sent: WhatsApp names one message,
+// Messenger and Instagram give a time (watermark) up to which every message to that contact counts.
+type statusUpdate struct {
+	channelExternalID string
+	messageID         string    // WhatsApp only
+	contactID         string    // Messenger / Instagram only
+	upTo              time.Time // Messenger: the watermark
+	upToMid           string    // Instagram: up to this message
+	status            string    // sent, delivered, read, failed
+	errText           string
+}
+
+// parseStatuses reads the delivery and read updates in a webhook body.
+func parseStatuses(raw []byte) ([]statusUpdate, error) {
+	var b webhookBody
+	if err := json.Unmarshal(raw, &b); err != nil {
+		return nil, err
+	}
+	var out []statusUpdate
+	for _, e := range b.Entry {
+		for _, c := range e.Changes {
+			for _, s := range c.Value.Statuses {
+				if s.ID == "" || statusRank[s.Status] == 0 {
+					continue
+				}
+				u := statusUpdate{channelExternalID: c.Value.Metadata.PhoneNumberID, messageID: s.ID, status: s.Status}
+				if s.Status == "failed" {
+					u.errText = failText(s.Errors)
+				}
+				out = append(out, u)
+			}
+		}
+		for _, m := range e.Messaging {
+			if m.Delivery != nil && m.Delivery.Watermark > 0 {
+				out = append(out, statusUpdate{channelExternalID: e.ID, contactID: m.Sender.ID, upTo: time.UnixMilli(m.Delivery.Watermark), status: "delivered"})
+			}
+			if m.Read != nil && (m.Read.Watermark > 0 || m.Read.Mid != "") {
+				u := statusUpdate{channelExternalID: e.ID, contactID: m.Sender.ID, upToMid: m.Read.Mid, status: "read"}
+				if m.Read.Watermark > 0 {
+					u.upTo = time.UnixMilli(m.Read.Watermark)
+				}
+				out = append(out, u)
+			}
+		}
+	}
+	return out, nil
+}
+
+// statusRank orders a sent message's states; a webhook that arrives late never moves one back.
+// failed outranks sent and delivered but not read (a read message reached the customer).
+var statusRank = map[string]int{"sent": 1, "delivered": 2, "failed": 3, "read": 4}
+
+// failText explains the WhatsApp failures a merchant can act on; the rest get one general line.
+func failText(errs []waError) string {
+	if len(errs) > 0 {
+		switch errs[0].Code {
+		case 131047:
+			return "مرّ أكثر من 24 ساعة على آخر رسالة من العميل، ولم تصل الرسالة."
+		case 131026:
+			return "تعذّر توصيل الرسالة لهذا الرقم، قد لا يستخدم واتساب."
+		case 131048, 131049:
+			return "أوقف واتساب الرسالة للحفاظ على جودة الرقم، حاول لاحقًا."
+		}
+	}
+	return "لم تصل الرسالة إلى العميل."
 }
 
 func unixString(s string) time.Time {

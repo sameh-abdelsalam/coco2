@@ -45,9 +45,24 @@ func graph(ctx context.Context, method, path string, q url.Values, body any, out
 		}
 		rd = bytes.NewReader(b)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, graphBase+path+"?"+q.Encode(), rd)
+	// The token goes in the Authorization header, never the URL: Go puts the URL in transport errors.
+	token := q.Get("access_token")
+	rest := url.Values{}
+	for k, v := range q {
+		if k != "access_token" {
+			rest[k] = v
+		}
+	}
+	addr := graphBase + path
+	if len(rest) > 0 {
+		addr += "?" + rest.Encode()
+	}
+	req, err := http.NewRequestWithContext(ctx, method, addr, rd)
 	if err != nil {
 		return err
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")

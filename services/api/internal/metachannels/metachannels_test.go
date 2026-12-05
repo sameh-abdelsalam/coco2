@@ -118,3 +118,22 @@ func TestParseWhatsAppAppEcho(t *testing.T) {
 		t.Fatalf("%+v", g)
 	}
 }
+
+// Delivery and read marks: WhatsApp per message (failure explained), Messenger up to a watermark,
+// Instagram up to a named message.
+func TestParseStatuses(t *testing.T) {
+	wa := `{"entry":[{"changes":[{"value":{"metadata":{"phone_number_id":"PN1"},"statuses":[
+		{"id":"wamid.1","status":"read"},{"id":"wamid.2","status":"failed","errors":[{"code":131047}]},{"id":"wamid.3","status":"deleted"}]}}]}]}`
+	got, err := parseStatuses([]byte(wa))
+	if err != nil || len(got) != 2 || got[0].status != "read" || got[0].messageID != "wamid.1" || got[1].errText == "" || got[1].channelExternalID != "PN1" {
+		t.Fatalf("whatsapp: %+v %v", got, err)
+	}
+	ms := `{"entry":[{"id":"PAGE1","messaging":[
+		{"sender":{"id":"PSID"},"delivery":{"watermark":1764900000000}},
+		{"sender":{"id":"IGSID"},"read":{"mid":"m9"}}]}]}`
+	got, err = parseStatuses([]byte(ms))
+	if err != nil || len(got) != 2 || got[0].status != "delivered" || got[0].upTo.UnixMilli() != 1764900000000 ||
+		got[1].status != "read" || got[1].upToMid != "m9" || got[1].contactID != "IGSID" {
+		t.Fatalf("messenger: %+v %v", got, err)
+	}
+}

@@ -57,7 +57,7 @@ type Message struct {
 	Direction string    `json:"direction"` // in | out
 	Kind      string    `json:"kind"`
 	Text      string    `json:"text"`
-	Status    string    `json:"status"` // received | queued | sent | failed
+	Status    string    `json:"status"` // received | queued | sent | delivered | read | failed
 	Error     string    `json:"error,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
 }
