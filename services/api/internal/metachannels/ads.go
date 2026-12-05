@@ -80,6 +80,10 @@ func (h *Handler) connectAds(ctx context.Context, tid uuid.UUID, token string) e
 		if _, err := tx.Exec(ctx, `DELETE FROM ad_spend_daily WHERE tenant_id = $1 AND (SELECT ad_account_id FROM meta_ad_links WHERE tenant_id = $1) IS DISTINCT FROM $2`, tid, accountID); err != nil {
 			return err
 		}
+		// Audiences belong to the ad account: another account starts them again (switches kept).
+		if _, err := tx.Exec(ctx, `UPDATE meta_audiences SET audience_id = '', lookalike_id = '', people = 0, synced_at = NULL, error = '' WHERE tenant_id = $1 AND (SELECT ad_account_id FROM meta_ad_links WHERE tenant_id = $1) IS DISTINCT FROM $2`, tid, accountID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO meta_ad_links (tenant_id, sealed_token, ad_account_id, ad_account_name, currency, pixel_id)
 			VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (tenant_id) DO UPDATE SET sealed_token = EXCLUDED.sealed_token,
 				ad_account_id = EXCLUDED.ad_account_id, ad_account_name = EXCLUDED.ad_account_name, currency = EXCLUDED.currency,
@@ -242,6 +246,9 @@ func (h *Handler) chooseAds(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(ctx, `DELETE FROM ad_spend_daily WHERE (SELECT ad_account_id FROM meta_ad_links) IS DISTINCT FROM $1`, in.AdAccountID); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `UPDATE meta_audiences SET audience_id = '', lookalike_id = '', people = 0, synced_at = NULL, error = '' WHERE (SELECT ad_account_id FROM meta_ad_links) IS DISTINCT FROM $1`, in.AdAccountID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE meta_ad_links SET ad_account_id = $1, ad_account_name = $2, currency = $3, pixel_id = $4,
 				fx_rate = CASE WHEN ad_account_id = $1 THEN fx_rate ELSE 0 END, spend_synced_at = CASE WHEN ad_account_id = $1 THEN spend_synced_at END`,
 			in.AdAccountID, name, currency, in.PixelID); err != nil {
@@ -260,7 +267,7 @@ func (h *Handler) chooseAds(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) disconnectAds(w http.ResponseWriter, r *http.Request) {
 	ctx, tid := r.Context(), auth.TenantID(r)
 	err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		for _, q := range []string{`DELETE FROM meta_ad_links`, `DELETE FROM ad_spend_daily`} {
+		for _, q := range []string{`DELETE FROM meta_ad_links`, `DELETE FROM ad_spend_daily`, `DELETE FROM meta_audiences`} {
 			if _, err := tx.Exec(ctx, q); err != nil {
 				return err
 			}

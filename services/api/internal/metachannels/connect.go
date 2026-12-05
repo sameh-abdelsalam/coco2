@@ -68,6 +68,8 @@ func (h *Handler) OwnerRoutes(r chi.Router) {
 	r.Put("/meta/ads", h.chooseAds)
 	r.Delete("/meta/ads", h.disconnectAds)
 	r.Put("/meta/ads/rate", h.setRate)
+	r.Get("/meta/audiences", h.listAudiences)
+	r.Put("/meta/audiences/{kind}", h.setAudience)
 	r.Get("/meta/comment-reply", h.getCommentRule)
 	r.Put("/meta/comment-reply", h.saveCommentRule)
 	r.Get("/meta/channels/{id}/posts", h.listPosts)

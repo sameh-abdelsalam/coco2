@@ -114,6 +114,23 @@ func main() {
 			}
 		}
 	}()
+	// Customer lists pushed to Meta ad accounts (plan A6): checked every 5 minutes, each list pushed once a day.
+	go func() {
+		t := time.NewTicker(5 * time.Minute)
+		defer t.Stop()
+		for {
+			if _, errs := metaSender.SyncAudiences(ctx); ctx.Err() == nil {
+				for _, err := range errs {
+					log.Error("meta audiences", "err", err)
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
 	// Ad spend from Meta for stores with the official ads connect, every 6 hours (plan A3).
 	go func() {
 		t := time.NewTicker(6 * time.Hour)

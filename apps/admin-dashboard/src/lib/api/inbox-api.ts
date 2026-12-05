@@ -119,3 +119,18 @@ export const fetchChannelPosts = async (channelId: string) => (await api<{ data:
 export const savePostRule = (channelId: string, postId: string, rule: CommentRule) =>
   api<void>('PUT', `/admin/meta/channels/${channelId}/posts/${encodeURIComponent(postId)}/reply`, rule);
 export const removePostRule = (channelId: string, postId: string) => api<void>('DELETE', `/admin/meta/channels/${channelId}/posts/${encodeURIComponent(postId)}/reply`);
+
+/** Customer lists pushed to the connected Meta ad account (plan A6). */
+export type AudienceKind = 'buyers' | 'refusers' | 'carts';
+export interface MetaAudience {
+  kind: AudienceKind;
+  enabled: boolean;
+  audienceId?: string;
+  lookalikeId?: string;
+  people: number;
+  syncedAt?: string;
+  error?: string;
+}
+
+export const fetchAudiences = async () => (await api<{ data: MetaAudience[] }>('GET', '/admin/meta/audiences')).data;
+export const setAudience = (kind: AudienceKind, enabled: boolean) => api<void>('PUT', `/admin/meta/audiences/${kind}`, { enabled });

@@ -21,6 +21,7 @@ var graphHTTP = &http.Client{Timeout: 20 * time.Second}
 type graphError struct {
 	Status  int
 	Code    int    `json:"code"`
+	Subcode int    `json:"error_subcode"`
 	Message string `json:"message"`
 }
 
