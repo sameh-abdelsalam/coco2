@@ -62,13 +62,17 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
   reconnect.
 - `meta_inbound` rows are deleted 7 days after processing (worker, daily); the chat list reads `conversations.last_text`; live events name their chat, so only the open chat reloads (migration 0061, PR #60, not merged yet).
 
+## Reply window (plan C3, built)
+
+- WhatsApp: 24 hours after the customer's last message. Messenger and Instagram: a person's reply in «الرسائل» up to 7 days; past 24 hours it goes out with `messaging_type: MESSAGE_TAG`, `tag: HUMAN_AGENT` (send.go `needsHumanAgent`). Automatic messages (comment answers) never use the tag. The chat shows a note while the tag is in use, and the closed note after the window.
+
 ## Comment auto-answer (plan M1, built)
 
 - Owner 2026-12-05: comments are never shown in CoCo and never answered by hand. «الرسائل» > القنوات, card «الرد التلقائي على التعليقات»: on/off, words (empty = every comment), public reply text, private message text.
 - Per post (owner 2026-12-05): card «الرد حسب المنشور» lists the 25 latest posts of each page / Instagram account live from Meta (`GET /admin/meta/channels/{id}/posts`); a post can have its own rule (`meta_comment_post_rules`, PUT/DELETE `.../posts/{post}/reply`), used in place of the general rule.
 - `meta_comment_reply` (one per store) and `meta_comment_answers` (one row per answered comment, so a retried webhook never answers twice), migration 0064.
 - Webhooks: page field `feed` (subscribed on page connect; pages connected before need reconnect) and Instagram field `comments` (app webhook settings). Only new top-level comments by others are answered. Public reply: `/{comment}/comments` (Facebook), `/{comment}/replies` (Instagram); private: `/me/messages` with `recipient.comment_id`, page token. One try, failure kept in `error`.
-- Needs in Meta: pages config adds pages_read_user_content, pages_manage_engagement, instagram_manage_comments; webhooks: Page `feed`, Instagram `comments`.
+- Meta set 2026-12-05: pages config 1465776461776223 has 10 permissions (adds pages_read_user_content, pages_manage_engagement, instagram_manage_comments); webhooks Page `feed` and Instagram `comments` subscribed (v27.0). Pages connected before must reconnect.
 
 ## Ads connect (plan A1, built)
 - Settings > tracking > الإعدادات, card «الربط المعتمد من Meta» (`MetaAdsConnectCard`): `GET/PUT/DELETE /admin/meta/ads` (owner), connect through `connect-url?kind=ads`; Facebook returns to `/messages/channels`, which finishes it and opens `/settings/tracking`.

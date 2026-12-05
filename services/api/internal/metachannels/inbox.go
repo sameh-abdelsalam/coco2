@@ -19,7 +19,11 @@ import (
 )
 
 // replyWindow: Meta lets a business answer freely only within 24 hours of the customer's last message.
-const replyWindow = 24 * time.Hour
+// Messenger and Instagram allow a person's reply up to 7 days with the HUMAN_AGENT tag (plan C3).
+const (
+	replyWindow      = 24 * time.Hour
+	humanAgentWindow = 7 * 24 * time.Hour
+)
 
 // InboxPageSize matches the dashboard tables.
 const InboxPageSize = 30
@@ -49,6 +53,8 @@ type Conversation struct {
 	LastAt      time.Time `json:"lastAt"`
 	Unread      int       `json:"unread"`
 	CanReply    bool      `json:"canReply"`
+	// HumanAgent: past 24 hours on Messenger or Instagram; a person's reply still goes out (7 days).
+	HumanAgent bool `json:"humanAgent,omitempty"`
 }
 
 // Message is one message in a thread.
@@ -62,8 +68,17 @@ type Message struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
-func canReply(last *time.Time, now time.Time) bool {
-	return last != nil && now.Sub(*last) < replyWindow
+func canReply(kind string, last *time.Time, now time.Time) bool {
+	limit := replyWindow
+	if kind != "whatsapp" {
+		limit = humanAgentWindow
+	}
+	return last != nil && now.Sub(*last) < limit
+}
+
+// needsHumanAgent: a Messenger or Instagram reply past the 24 hours goes out with the HUMAN_AGENT tag.
+func needsHumanAgent(kind string, last *time.Time, now time.Time) bool {
+	return kind != "whatsapp" && last != nil && now.Sub(*last) >= replyWindow
 }
 
 func (h *Handler) listConversations(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +105,8 @@ func (h *Handler) listConversations(w http.ResponseWriter, r *http.Request) {
 			if err := rows.Scan(&c.ID, &c.Kind, &c.ChannelName, &c.ContactName, &c.Phone, &c.LastAt, &lastCustomer, &c.Unread, &c.LastText); err != nil {
 				return err
 			}
-			c.CanReply = canReply(lastCustomer, now)
+			c.CanReply = canReply(c.Kind, lastCustomer, now)
+			c.HumanAgent = c.CanReply && needsHumanAgent(c.Kind, lastCustomer, now)
 			out = append(out, c)
 		}
 		return rows.Err()
@@ -158,15 +174,15 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		var channelID uuid.UUID
 		var lastCustomer *time.Time
-		var channelStatus string
-		if err := tx.QueryRow(r.Context(), `SELECT c.channel_id, c.last_customer_message_at, ch.status
-			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id WHERE c.id = $1 FOR UPDATE OF c`, id).Scan(&channelID, &lastCustomer, &channelStatus); err != nil {
+		var channelStatus, kind string
+		if err := tx.QueryRow(r.Context(), `SELECT c.channel_id, c.last_customer_message_at, ch.status, ch.kind
+			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id WHERE c.id = $1 FOR UPDATE OF c`, id).Scan(&channelID, &lastCustomer, &channelStatus, &kind); err != nil {
 			return err
 		}
 		if channelStatus != "connected" {
 			return errReconnect
 		}
-		if !canReply(lastCustomer, time.Now()) {
+		if !canReply(kind, lastCustomer, time.Now()) {
 			return errClosed
 		}
 		msg = Message{Direction: "out", Kind: "text", Text: text, Status: "queued"}
@@ -189,7 +205,7 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errReconnect):
 		httpx.Error(w, http.StatusConflict, "needs_reconnect", "انتهى ربط هذه القناة. أعد ربطها من تبويب القنوات ثم أرسل الرد.", nil)
 	case errors.Is(err, errClosed):
-		httpx.Error(w, http.StatusConflict, "window_closed", "مرّ أكثر من 24 ساعة على آخر رسالة من العميل، ولا يمكن الرد حتى يرسل رسالة جديدة.", nil)
+		httpx.Error(w, http.StatusConflict, "window_closed", "انتهت مدة الرد على آخر رسالة من العميل، ولا يمكن الرد حتى يرسل رسالة جديدة.", nil)
 	case err != nil:
 		httpx.Internal(w)
 	default:

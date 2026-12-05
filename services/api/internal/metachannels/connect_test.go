@@ -32,7 +32,15 @@ func TestCanReply(t *testing.T) {
 	now := time.Now()
 	in := now.Add(-23 * time.Hour)
 	out := now.Add(-25 * time.Hour)
-	if canReply(nil, now) || !canReply(&in, now) || canReply(&out, now) {
-		t.Fatal("reply window is the 24 hours after the customer's last message")
+	if canReply("whatsapp", nil, now) || !canReply("whatsapp", &in, now) || canReply("whatsapp", &out, now) {
+		t.Fatal("WhatsApp reply window is the 24 hours after the customer's last message")
+	}
+	week := now.Add(-6 * 24 * time.Hour)
+	late := now.Add(-8 * 24 * time.Hour)
+	if !canReply("messenger", &week, now) || canReply("instagram", &late, now) {
+		t.Fatal("Messenger and Instagram allow a person's reply for 7 days")
+	}
+	if needsHumanAgent("messenger", &in, now) || !needsHumanAgent("instagram", &week, now) || needsHumanAgent("whatsapp", &week, now) {
+		t.Fatal("HUMAN_AGENT tag is for Messenger and Instagram past 24 hours only")
 	}
 }

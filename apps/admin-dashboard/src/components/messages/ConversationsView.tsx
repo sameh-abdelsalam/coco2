@@ -183,6 +183,7 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
 
       {c.canReply ? (
         <div className="space-y-2">
+          {c.humanAgent && <StatusNote tone="info" icon={Clock} text="مرّ أكثر من 24 ساعة على آخر رسالة من العميل. يصل الرد الذي يكتبه أحد أفراد الفريق خلال 7 أيام من رسالته." />}
           <textarea
             value={text}
             onChange={(e) => (setText(e.target.value), setError(''))}
@@ -212,7 +213,15 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
           </div>
         </div>
       ) : (
-        <StatusNote tone="waiting" icon={Clock} text="مرّ أكثر من 24 ساعة على آخر رسالة من العميل، لذلك لا يسمح ميتا بالرد الآن. يمكن الرد فور وصول رسالة جديدة منه." />
+        <StatusNote
+          tone="waiting"
+          icon={Clock}
+          text={
+            c.kind === 'whatsapp'
+              ? 'مرّ أكثر من 24 ساعة على آخر رسالة من العميل، لذلك لا يسمح ميتا بالرد الآن. يمكن الرد فور وصول رسالة جديدة منه.'
+              : 'مرّت 7 أيام على آخر رسالة من العميل، لذلك لا يسمح ميتا بالرد الآن. يمكن الرد فور وصول رسالة جديدة منه.'
+          }
+        />
       )}
     </Card>
   );

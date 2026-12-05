@@ -89,7 +89,7 @@ permission list from Meta (App Review > Permissions) into the table below first,
 | whatsapp_business_manage_events | send order events (Purchase) for chats that came from WhatsApp ads | to build (P4b) |
 | pages_show_list, pages_manage_metadata, pages_messaging, pages_read_engagement, public_profile | Messenger connect, chats, reply | built (#59, #61) |
 | Business Asset User Profile Access | customer name and picture in chats | built (#61) |
-| Human Agent | reply up to 7 days after the customer's last message (C3 tag) | to build (P2b) |
+| Human Agent | reply up to 7 days after the customer's last message (C3 tag) | built (feat/meta-human-agent) |
 | instagram_basic, instagram_manage_messages | Instagram connect, chats, reply | built (#59, #61) |
 | pages_read_user_content, pages_manage_engagement, instagram_manage_comments | comment auto-answer settings (M1) | built (branch feat/meta-comments) |
 | ads_read, business_management | ads connect, spend in campaign report | built (#69, #70) |
@@ -114,3 +114,4 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-05: owner: App Review first. Order rewritten into Phase 1 (submit: P1-P9) and Phase 2.
 - 2026-12-05: owner: comments get no manual reply; automatic rules (M1) and AI (M2) only; settings only, no comment display.
 - 2026-12-05: M1 built (feat/meta-comments): rule card in القنوات, feed/comments webhooks, answers once per comment. Left in Meta: pages config scopes, webhook fields.
+- 2026-12-05: P2b Human Agent built (7-day person reply on Messenger/Instagram). Next: P3 A6 audiences.
