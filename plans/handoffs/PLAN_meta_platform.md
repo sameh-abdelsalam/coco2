@@ -50,7 +50,7 @@ Rule (owner 2026-12-05): every feature works in two ways that run together:
 - [ ] C4 Quick replies, assign chat to a team member, notes, labels (permission inbox.reply).
 - [ ] C5 Click-to-WhatsApp / Messenger ad referral kept on the chat and on the order (ad -> chat -> order -> delivered).
 ### A: ads
-- [ ] A1 Connect ad account + pixel + catalog (one Facebook login); the pixel fills the tracking card; typed token stays for stores that do not connect.
+- [x] A1 (catalog choice moves to K1) Connect ad account + pixel + catalog (one Facebook login); the pixel fills the tracking card; typed token stays for stores that do not connect.
 - [ ] A2 Tracking health: Dataset Quality API (EMQ, dedup, delay), clear fix lines.
 - [ ] A3 Truth report: Meta spend/clicks next to our orders, confirmed, delivered, returned, profit after shipping and returns, per campaign/ad set/ad, product, governorate; 7-day click only.
 - [ ] A4 Profit value: `net_revenue` on Purchase from product cost; advise optimizing on ConfirmedOrder for COD.
@@ -72,3 +72,4 @@ R1, W3, C1, A1, A2, A3, K1, A7 (enough to film every permission) -> R2 submit ->
 ## Progress log
 - 2026-12-05: plan drafted from code (metachannels, whatsapp, ads, orders/messages); waits owner OK.
 - 2026-12-05: R1 + W3 in worktree D:/koko-wt/meta, branch feat/meta-r1-w3: Graph/CAPI tokens in Authorization header, transport errors without URL (ads/send.go, metachannels/graph.go); status webhooks + page fields message_deliveries,message_reads; dashboard shows وصلت/قُرئت.
+- 2026-12-05: #68 (R1, W3) merged. A1 in worktree D:/koko-wt/meta-ads, branch feat/meta-ads-connect: migration 0062 meta_ad_links, metachannels/ads.go, MetaAdsConnectCard; Meta config "CoCo Ads and Catalog" 2236307540635846 created. Server needs META_CONFIG_ADS (owner OK).

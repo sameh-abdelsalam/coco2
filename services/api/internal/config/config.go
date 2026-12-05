@@ -30,6 +30,7 @@ type Config struct {
 	MetaAppID          string
 	MetaConfigPages    string
 	MetaConfigWhatsApp string
+	MetaConfigAds      string
 	// CoCo's own Meta system user and its permanent token: every WhatsApp call uses it (docs/17).
 	MetaSystemToken  string
 	MetaSystemUserID string
@@ -118,6 +119,7 @@ func Load() (Config, error) {
 		MetaAppID:          os.Getenv("META_APP_ID"),
 		MetaConfigPages:    os.Getenv("META_CONFIG_PAGES"),
 		MetaConfigWhatsApp: os.Getenv("META_CONFIG_WHATSAPP"),
+		MetaConfigAds:      os.Getenv("META_CONFIG_ADS"),
 		MetaSystemToken:    os.Getenv("META_SYSTEM_TOKEN"),
 		MetaSystemUserID:   os.Getenv("META_SYSTEM_USER_ID"),
 		JWTTTL:             envDuration("JWT_TTL", 30*24*time.Hour),

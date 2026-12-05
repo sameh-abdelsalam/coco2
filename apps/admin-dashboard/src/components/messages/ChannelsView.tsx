@@ -49,8 +49,15 @@ export const ChannelsView: React.FC = () => {
     if (!code && !cancelled) return;
     navigate('/messages/channels', { replace: true });
     if (!code) return void notify.error('تم إلغاء الربط قبل اكتماله.');
+    // The ads connect returns here too (one Facebook return address); the state names its kind.
+    const ads = state.split('.')[1] === 'ads';
     finishConnect(code, state)
       .then(() => {
+        if (ads) {
+          notify.success('تم ربط حساب الإعلانات بنجاح.');
+          navigate('/settings/tracking', { replace: true });
+          return;
+        }
         notify.success('تم ربط القنوات بنجاح.');
         setReload((n) => n + 1);
       })

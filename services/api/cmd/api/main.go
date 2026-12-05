@@ -195,7 +195,7 @@ func main() {
 	hub := events.NewHub()
 	metaHandler, err := metachannels.NewHandler(pool, metachannels.Config{
 		AppID: cfg.MetaAppID, AppSecret: cfg.MetaAppSecret,
-		ConfigPages: cfg.MetaConfigPages, ConfigWhatsApp: cfg.MetaConfigWhatsApp,
+		ConfigPages: cfg.MetaConfigPages, ConfigWhatsApp: cfg.MetaConfigWhatsApp, ConfigAds: cfg.MetaConfigAds,
 		DashboardURL: cfg.PublicURL, ServerSecret: cfg.AppSecret,
 		SystemToken: cfg.MetaSystemToken, SystemUserID: cfg.MetaSystemUserID,
 	})

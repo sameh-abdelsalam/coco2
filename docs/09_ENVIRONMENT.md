@@ -23,7 +23,7 @@
 | `MAIL_FROM`, `MAIL_FROM_NAME` | no | `no-reply@<BASE_DOMAIN>`, `CoCo Orders` | Sender of the code emails |
 | `WA_ADDR`, `WA_TOKEN` | no | `127.0.0.1:8090`, empty | Address and shared key of Koko Done (WhatsApp) |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN` | no | empty | Meta app secret (checks `X-Hub-Signature-256` on `/api/v1/webhooks/meta`) and the subscription token set in the Meta app; empty refuses every Meta call |
-| `META_APP_ID`, `META_CONFIG_PAGES`, `META_CONFIG_WHATSAPP` | no | empty | Meta app id and its two Facebook Login for Business configuration ids (pages + Instagram; WhatsApp Embedded Signup) for the «ربط» buttons in «الرسائل»; any empty one answers "not available" |
+| `META_APP_ID`, `META_CONFIG_PAGES`, `META_CONFIG_WHATSAPP`, `META_CONFIG_ADS` | no | empty | Meta app id and its two Facebook Login for Business configuration ids (pages + Instagram; WhatsApp Embedded Signup) for the «ربط» buttons in «الرسائل»; any empty one answers "not available" |
 | `CERT_DIR` | no | `/var/lib/koko/certs` | Where the worker writes custom domains' certificates for nginx |
 | `ACME_DIRECTORY`, `ACME_EMAIL` | no | Let's Encrypt, empty | Certificate authority and its contact email for custom domains |
 | `R2_ENDPOINT`, `R2_IMAGES_ACCESS_KEY_ID`, `R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET`, `R2_IMAGES_PUBLIC_URL` | no | empty | Cloudflare R2 bucket for product and category images; uploads answer "not set up" until all five are set |

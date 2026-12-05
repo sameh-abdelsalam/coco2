@@ -30,6 +30,8 @@ type Config struct {
 	AppID, AppSecret string
 	// Facebook Login for Business configurations: pages + Instagram, and WhatsApp Embedded Signup.
 	ConfigPages, ConfigWhatsApp string
+	// ConfigAds: Facebook Login for Business with a business system-user token (ads, pixel, catalog).
+	ConfigAds string
 	// DashboardURL: Facebook sends the merchant back to <DashboardURL>/messages/channels, where the
 	// signed-in dashboard finishes the connect (POST /admin/meta/connect).
 	DashboardURL string
@@ -62,6 +64,9 @@ func (h *Handler) OwnerRoutes(r chi.Router) {
 	r.Post("/meta/connect", h.finishConnect)
 	r.Get("/meta/channels", h.listChannels)
 	r.Delete("/meta/channels/{id}", h.disconnect)
+	r.Get("/meta/ads", h.adsState)
+	r.Put("/meta/ads", h.chooseAds)
+	r.Delete("/meta/ads", h.disconnectAds)
 }
 
 func (h *Handler) redirectURI() string { return h.cfg.DashboardURL + "/messages/channels" }
@@ -110,11 +115,11 @@ func (h *Handler) ready() bool {
 // Instagram) or whatsapp (Embedded Signup).
 func (h *Handler) connectURL(w http.ResponseWriter, r *http.Request) {
 	kind := r.URL.Query().Get("kind")
-	if kind != "pages" && kind != "whatsapp" {
+	if kind != "pages" && kind != "whatsapp" && kind != "ads" {
 		httpx.Error(w, http.StatusBadRequest, "bad_kind", "نوع القناة غير معروف.", nil)
 		return
 	}
-	if !h.ready() || (kind == "whatsapp" && !h.whatsappReady()) {
+	if !h.ready() || (kind == "whatsapp" && !h.whatsappReady()) || (kind == "ads" && h.cfg.ConfigAds == "") {
 		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "ربط القنوات غير متاح حاليًا.", nil)
 		return
 	}
@@ -124,9 +129,12 @@ func (h *Handler) connectURL(w http.ResponseWriter, r *http.Request) {
 		"state":         {h.makeState(auth.TenantID(r), kind, time.Now())},
 		"response_type": {"code"},
 	}
-	if kind == "pages" {
+	switch kind {
+	case "pages":
 		q.Set("config_id", h.cfg.ConfigPages)
-	} else {
+	case "ads":
+		q.Set("config_id", h.cfg.ConfigAds)
+	default:
 		q.Set("config_id", h.cfg.ConfigWhatsApp)
 		q.Set("override_default_response_type", "true")
 		// The merchant may bring the number already on the WhatsApp Business app; it keeps working there
@@ -160,9 +168,12 @@ func (h *Handler) finishConnect(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	token, err := h.exchange(ctx, in.Code, kind)
 	if err == nil {
-		if kind == "pages" {
+		switch kind {
+		case "pages":
 			err = h.connectPages(ctx, tid, token)
-		} else {
+		case "ads":
+			err = h.connectAds(ctx, tid, token)
+		default:
 			err = h.connectWhatsApp(ctx, tid, token)
 		}
 	}
@@ -196,7 +207,7 @@ func (h *Handler) exchange(ctx context.Context, code, kind string) (string, erro
 	}, nil, &short); err != nil {
 		return "", err
 	}
-	if kind == "whatsapp" {
+	if kind == "whatsapp" || kind == "ads" { // business tokens: no expiry
 		return short.AccessToken, nil
 	}
 	var long struct {
