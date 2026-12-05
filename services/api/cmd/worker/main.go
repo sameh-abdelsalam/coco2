@@ -20,6 +20,7 @@ import (
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/domains"
 	"koko/services/api/internal/integrations"
+	"koko/services/api/internal/metachannels"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
@@ -93,6 +94,28 @@ func main() {
 		log.Error("carriers setup failed", "error", err)
 		os.Exit(1)
 	}
+	// Meta webhooks (WhatsApp Cloud API, Messenger, Instagram) into each store's conversations, on
+	// their own loop so a burst of messages never holds up order timers (docs/17).
+	go func() {
+		t := time.NewTicker(2 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				for {
+					n, err := metachannels.Process(ctx, pool)
+					if err != nil && ctx.Err() == nil {
+						log.Error("meta inbound", "err", err)
+					}
+					if err != nil || n < metachannels.ProcessBatch {
+						break
+					}
+				}
+			}
+		}
+	}()
 	carrierPoller := carriers.NewPoller(carriers.NewHandler(pool, carriersall.Registry(), carriers.NewStore(pool, carrierSealer)))
 	// Carrier polling runs on its own: a slow shipping company never holds up order timers,
 	// transfers or messages (audit A49).

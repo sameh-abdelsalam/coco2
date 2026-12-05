@@ -36,6 +36,7 @@ import (
 	"koko/services/api/internal/mail"
 	"koko/services/api/internal/managerauth"
 	"koko/services/api/internal/mcp"
+	"koko/services/api/internal/metachannels"
 	"koko/services/api/internal/notify"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/paydevices"
@@ -239,6 +240,8 @@ func main() {
 		r.Post("/auth/password/start", authHandler.PasswordStart)
 		r.Post("/auth/password/reset", authHandler.PasswordReset)
 		carriersHandler.PublicRoutes(r) // status pushes from shipping companies (secret per store)
+		// Meta's messages for every connected store (signed with the app secret; docs/17).
+		metachannels.NewWebhook(pool, cfg.MetaAppSecret, cfg.MetaVerifyToken).PublicRoutes(r)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
 		// The platform store opens a store from its link name (<StoreHost>/store/<slug>).
