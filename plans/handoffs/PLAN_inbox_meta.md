@@ -4,16 +4,16 @@ Owner agreed the design 2026-12-05. Lane: NOW.md "Intro site edits + Meta busine
 
 ## Design (agreed)
 - Dashboard page «الرسائل»: WhatsApp, Messenger, Instagram chats in one list, channel mark per chat, open and reply.
-- Settings: «ربط» per channel through Facebook login (Embedded Signup for WhatsApp), via the CoCo Orders Meta app.
+- «ربط» per channel in «الرسائل» tab «القنوات» (owner 2026-12-05), via the CoCo Orders Meta app (Embedded Signup for WhatsApp).
 - In a chat, «إنشاء طلب»: AI reads the chat (name, phone, address, governorate, products, quantities) and fills the order create form; merchant reviews and saves. Never saved without the merchant; order goes through the server order engine.
 
 ## Units
 - [x] M01 Meta business portfolio CoCo Orders (994923433300288), legal name العرفة للتوريدات العمومية, page attached, email confirmed.
 - [x] M02 Domain cocoorders.com verified 2026-12-05.
-- [ ] M03 Business verification submitted 2026-12-05 (legal name «العرفه للتوريدات العمومية ش م م», private company, domain connection, CR uploaded for name and address); waiting for Meta (3-14 working days). Check Security center.
+- [x] M03 Business verification: verified 2026-12-05.
 - [x] M04 Developer account + app CoCo Orders (id 1806502307135730, Business, WhatsApp use case, portfolio linked), registered as Tech Provider (irreversible) 2026-12-05. Messenger + Instagram use cases still to add.
 - [x] M05 Backend design: `docs/17_META_CHANNELS.md` (2026-12-05), waits owner OK on AI provider + server env.
-- [ ] M06 Inbox. Step 1 done (#57). Step 2 code done on branch feat/meta-inbox (migration 0060, connect/inbox/send, page «الرسائل» with tabs المحادثات / القنوات). Left: Meta app configurations + redirect URI, server env META_APP_ID / META_CONFIG_PAGES / META_CONFIG_WHATSAPP, a real connect test, images, delivered/read.
+- [ ] M06 Inbox. Live: #57, #59, #61, #63 merged; #60 (server load) open. Left: real WhatsApp connect test, images, delivered/read, link to one chat. Keys and where they live: docs/17 "Keys and settings".
 - [ ] M07 «إنشاء طلب» with AI extraction into the order form. Needs owner: AI provider + key.
 - [ ] M08 App review for all features at once (owner 2026-12-05): whatsapp_business_management, whatsapp_business_messaging, business_management, pages_show_list, pages_messaging, pages_manage_metadata, instagram_basic, instagram_manage_messages, catalog_management, ads_read; each needs a screencast of it working, so a minimal working flow per permission first. Features after approval, one by one: cart reminder, confirm buttons, shipment updates, campaigns, catalog sync, click-to-WhatsApp ads tracking, AI auto-reply, review message.
 
@@ -34,3 +34,6 @@ Owner agreed the design 2026-12-05. Lane: NOW.md "Intro site edits + Meta busine
 - 2026-12-05: Next exact step: Meta app > Use cases > Messenger > Webhooks: Callback URL https://cocoorders.com/api/v1/webhooks/meta, owner pastes verify token (Claude never types it), Verify and save, subscribe messages + messaging_echoes; same in WhatsApp > Configuration (field messages). Then M06 step 2 code. `/code-review` not run on #57.
 - 2026-12-05: Meta webhooks configured and verified (4 GET 200): Page (messages, message_echoes), Instagram (messages), WhatsApp Business Account (messages), Catalog (URL only). Dashboard test POST signed, 200, stored + processed in meta_inbound (id 1, no error). Note: Meta sends only test webhooks until the app is published. Next: M06 step 2 code.
 - 2026-12-05: M06 step 2 written: connect flow, inbox API, sender, dashboard page. Owner: channels live inside «الرسائل» (tab القنوات), not in Settings. Go tests (state, window, send ok, token revoked) + dashboard tsc, vitest 62, build pass.
+- 2026-12-05: #59 merged (inbox); PR #60 open (server load: last_text, 7-day cleanup, per-chat events). Business verified. Meta configs: pages 1465776461776223, WhatsApp 1171542735241468; redirect saved; server META_APP_ID/CONFIG_* set.
+- 2026-12-05: #61 merged: WhatsApp via CoCo system token (merchant token ends in 60 days), Messenger/IG contact names from Graph once, fix blank page on opening a chat (effect returned scrollTo's Promise). System user cocoplatform (61596860386570) made; META_SYSTEM_USER_ID + META_SYSTEM_TOKEN set and checked. #63 merged: scripts work on PowerShell 5.1. Next: real WhatsApp connect test.
+- 2026-12-05: owner: message templates postponed (still deciding). Order: real test, App Review screencasts, then images.

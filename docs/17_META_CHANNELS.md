@@ -1,10 +1,9 @@
 # 17. Meta channels: unified inbox
 
-Built: migrations 0059-0060, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Not built: images and other media, delivered/read status from status webhooks, «إنشاء طلب» (AI).
+State 2026-12-05: live on the server. Built: migrations 0059-0060, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Not built: images and other media, delivered/read status from status webhooks, «إنشاء طلب» (AI).
 
-Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`, progress there). Live on the server;
-server env META_APP_SECRET + META_VERIFY_TOKEN set with `tools/set-meta-secret.ps1`. Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
-994923433300288.
+Owner agreed the feature 2026-12-05 (`plans/handoffs/PLAN_inbox_meta.md`, progress there). Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
+994923433300288, business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
 
 ## What the merchant gets
 - Page «الرسائل», tab «القنوات» (owner only, owner 2026-12-05: a module's settings live in its own page): «ربط واتساب» (Embedded Signup) and «ربط فيسبوك وإنستجرام» (one Facebook login brings each chosen page and its Instagram account). Any number of channels per store.
@@ -26,8 +25,8 @@ server env META_APP_SECRET + META_VERIFY_TOKEN set with `tools/set-meta-secret.p
     page / phone / IG id to a tenant, upserts the contact and conversation, inserts the message
     (unique on channel message id, so a retried webhook never doubles), publishes a live event.
   - `send.go`: replies go to `meta_outbox`; the worker sends through Graph API with the channel
-    token, retries with backoff, records delivered / read from status webhooks.
-  - `extract.go`: «إنشاء طلب» sends the last messages to the AI model, gets JSON (name, phone,
+    token, retries with backoff. Delivered / read from status webhooks: not built.
+  - `extract.go` (not built): «إنشاء طلب» sends the last messages to the AI model, gets JSON (name, phone,
     governorate, address, product names + quantities); phone through `isEgyptMobile`, products matched
     to the store catalog; returns a draft only, never saves.
 - Dashboard: `src/components/messages/` (`MessagesPage` with tabs, `ConversationsView`, `ChannelsView`), data through `src/lib/api/inbox-api.ts`; live event `inbox.message` reloads the chat screens.
@@ -58,18 +57,30 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
   workers (`SKIP LOCKED`).
 - Media downloaded by the worker to object storage (R2), never served from Meta links.
 - Per-tenant isolation by RLS like every table; the webhook maps tenants only from `meta_channels`.
-- A token Meta revokes marks the channel `status = needs_reconnect` and the settings tab asks to
+- A token Meta revokes marks the channel `status = needs_reconnect` and the tab «القنوات» asks to
   reconnect.
+- `meta_inbound` rows are deleted 7 days after processing (worker, daily); the chat list reads `conversations.last_text`; live events name their chat, so only the open chat reloads (migration 0061, PR #60, not merged yet).
 
-## Order of work (PLAN M06, M07)
-1. Migration + `metachannels` connect / seal / webhook / worker, with tests (signature, duplicate
-   webhook, tenant mapping, outbox retry).
-2. Settings «القنوات» and page «الرسائل» (text first, then images).
-3. «إنشاء طلب» extraction.
-4. Screencasts per permission for App Review (M08).
+## Keys and settings (where each lives, how to get it again)
+Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:
 
-## Needs from the owner before going live
-- Server env: `META_APP_SECRET`, `META_VERIFY_TOKEN` (set 2026-12-05); `META_APP_ID`, `META_CONFIG_PAGES`, `META_CONFIG_WHATSAPP` (still to set, never in git).
-- Meta app: two Facebook Login for Business configurations (pages + Instagram permissions; WhatsApp Embedded Signup), and the redirect `<PUBLIC_URL>/messages/channels` (`https://dashboard.<BASE_DOMAIN>/messages/channels`) in Valid OAuth Redirect URIs.
-- Webhook URL in the Meta app: `https://<BASE_DOMAIN>/api/v1/webhooks/meta`.
-- AI provider and its key for «إنشاء طلب».
+| Name | Secret | Where it comes from | Lost? |
+|---|---|---|---|
+| `META_APP_ID` 1806502307135730 | no | Meta app | in this file |
+| `META_CONFIG_PAGES` 1465776461776223 | no | Facebook Login for Business config "CoCo Facebook and Instagram" (user token, 7 permissions) | in this file |
+| `META_CONFIG_WHATSAPP` 1171542735241468 | no | WhatsApp Embedded Signup config | in this file |
+| `META_SYSTEM_USER_ID` 61596860386570 | no | Business settings > System users > `cocoplatform` (Admin, app CoCo Orders full control) | in this file |
+| `META_APP_SECRET` | yes | Meta app > Settings > Basic > App secret | shown again there any time (Facebook password); put it back with `tools/set-meta-secret.ps1` |
+| `META_VERIFY_TOKEN` | yes | made by `tools/set-meta-secret.ps1` | `set-meta-secret.ps1 -ShowToken` reads it from the server; or make a new one and paste it again in the 3 webhook settings of the Meta app |
+| `META_SYSTEM_TOKEN` | yes | System user `cocoplatform` > إنشاء رمز (never expires; whatsapp_business_messaging, whatsapp_business_management, business_management) | Meta never shows it again: make a new one the same way and run `tools/set-meta-system-token.ps1` (set 2026-12-05, checked: Graph `/me` = cocoplatform, 3 permissions granted) |
+| `APP_SECRET` (koko's own) | yes | server only | seals every channel token: if it changes, every store must connect its channels again |
+
+Secrets are typed only by the owner into the scripts (input hidden), never in chat or a web field by Claude. The scripts work on Windows PowerShell 5.1 (#63). A backup of `/etc/koko/koko.env` off the server is still to arrange (CLAUDE.md: off-server backups).
+
+## Left before going live
+- A real WhatsApp connect test (`assigned_users` with `META_SYSTEM_USER_ID`; if Meta refuses that id, try the app-scoped id `/me` gives for the token).
+- Images and media, delivered / read, a link that opens one chat.
+- Message templates (messages the store starts outside the 24-hour window): postponed, owner still deciding (2026-12-05).
+- Each merchant: number on the WhatsApp Business Platform, and a payment method in Meta for messages the store starts.
+- «إنشاء طلب»: AI provider and its key (owner picks).
+- App Review (M08): a screencast per permission; Meta reviews the whole app each time.
