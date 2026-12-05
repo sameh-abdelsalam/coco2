@@ -68,7 +68,7 @@ Rule (owner 2026-12-05): every feature works in two ways that run together:
 - [ ] A3b Truth report rest: per ad set/ad, product, governorate; profit after shipping and returns; 7-day click only.
 - [ ] A4 Profit value: `net_revenue` on Purchase from product cost; advise optimizing on ConfirmedOrder for COD.
 - [ ] A5 Campaign check: optimizing on Purchase with COD, Audience Network, auto enhancements, small ad sets (<50/week), learning reset warning before edits.
-- [ ] A6 Audiences: exclude refusers (`customer_rating`), seed lookalikes from delivered customers, recover cart leavers.
+- [x] A6 Audiences (2026-12-05, migration 0065, worker daily push, buyers lookalike 1% EG): exclude refusers (`customer_rating`), seed lookalikes from delivered customers, recover cart leavers.
 - [ ] A7 Loss guard: merchant-set limit, alert only. Owner 2026-12-05: no campaign on/off or budget changes from CoCo.
 - A8 dropped (owner 2026-12-05): CoCo never creates or changes ads; it helps through reports, connect and advice only.
 - [ ] A9 Recommendations from delivered profit (advice only, no changes to campaigns).
@@ -93,7 +93,7 @@ permission list from Meta (App Review > Permissions) into the table below first,
 | instagram_basic, instagram_manage_messages | Instagram connect, chats, reply | built (#59, #61) |
 | pages_read_user_content, pages_manage_engagement, instagram_manage_comments | comment auto-answer settings (M1) | built (#71), Meta config and webhooks set |
 | ads_read, business_management | ads connect, spend in campaign report | built (#69, #70) |
-| ads_management | audiences pushed to Meta (A6) | to build (P3) |
+| ads_management | audiences pushed to Meta (A6) | built (branch feat/meta-audiences) |
 | Marketing API Access Tier | standard access: needs real ads API calls from A3a/A6 over time | follows P3 |
 | catalog_management | catalog sync (K1) | to build (P4) |
 
@@ -116,3 +116,4 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-05: M1 built (feat/meta-comments): rule card in القنوات, feed/comments webhooks, answers once per comment. Left in Meta: pages config scopes, webhook fields.
 - 2026-12-05: P2b Human Agent built (7-day person reply on Messenger/Instagram). Next: P3 A6 audiences.
 - 2026-12-05: state review: PLAN_inbox_meta.md folded in and deleted (its leftovers are W1-W6, C1, C2, R2 here). Next: P3 A6 audiences.
+- 2026-12-05: P3 A6 audiences built (feat/meta-audiences). Next: P4 K1 catalog.

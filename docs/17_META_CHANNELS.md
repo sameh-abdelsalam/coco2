@@ -80,6 +80,14 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - The chosen pixel and token are written into `store_settings.tracking.meta` with `source: "meta"`, so the existing server events use them; removing the link takes back only a `source: "meta"` pixel, a typed one stays.
 - Spend (plan A3a): the worker reads `/{act}/insights` per campaign and day every 6 h into `ad_spend_daily` (migration 0063; first read 90 days, then the last 7 again); `ads_linked_tenants` lists stores to read. The campaign report uses it in place of typed Meta spend, marked «من Meta». A non-EGP account needs `fx_rate` (PUT `/admin/meta/ads/rate`), else the row shows «يلزم سعر التحويل».
 
+## Audiences (plan A6, built)
+
+- Settings > tracking, card «جماهير Meta» (shown once ads are connected): three switches, `GET /admin/meta/audiences`, `PUT /admin/meta/audiences/{kind}` (owner).
+- Lists: `buyers` (customer tier trusted/good, plus a 1% Egypt lookalike once 100+ people), `refusers` (tier risky/critical/blocked, to exclude), `carts` (abandoned carts of the last 30 days). Tiers come from `customer_rating` through `customers.tier`.
+- Worker every 5 min (`SyncAudiences`): each switched-on list is pushed once a day; the audience is created once in the ad account (`/act_X/customaudiences`, `USER_PROVIDED_ONLY`), its people replaced (`/usersreplace`, 10,000 per call, schema PHONE). Phones leave only as SHA-256 of `20…` digits.
+- `meta_audiences` (migration 0065). Another ad account starts the audiences again; disconnect deletes the rows (the audiences stay in the merchant's account). Meta errors are kept on the row in the merchant's words (Custom Audience terms not accepted: link to accept them).
+- Covers ads_management in App Review. CoCo creates no ads.
+
 ## Keys and settings (where each lives, how to get it again)
 Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:
 
