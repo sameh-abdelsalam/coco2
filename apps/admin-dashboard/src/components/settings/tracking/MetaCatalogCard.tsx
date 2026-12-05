@@ -3,7 +3,7 @@ import { Check, PackageSearch, Unlink } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { StatusNote } from '@/components/data-table/status-note';
-import { chooseCatalog, fetchCatalogLink, unlinkCatalog } from '@/lib/api/inbox-api';
+import { chooseCatalog, fetchAdsLink, fetchCatalogLink, unlinkCatalog } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
@@ -13,13 +13,16 @@ const NEW = 'new';
 
 /**
  * The store's products in a Meta catalog (plan K1): the merchant picks a catalog of the business or
- * a new one, and Meta reads the store's product feed every hour. Shown by MetaAdsConnectCard once an ad account is chosen.
+ * a new one, and Meta reads the store's product feed every hour. Shown once an ad account is chosen.
  */
 export function MetaCatalogCard() {
   const [reload, setReload] = useState(0);
   const { data, error } = useLastSeen(`meta-catalog:${reload}`, fetchCatalogLink);
   const [choice, setChoice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { data: link } = useLastSeen('meta-ads:0', fetchAdsLink);
+
+  if (link?.status !== 'connected' || !link.adAccountId) return null;
 
   const chosen = choice ?? data?.catalogId ?? '';
 

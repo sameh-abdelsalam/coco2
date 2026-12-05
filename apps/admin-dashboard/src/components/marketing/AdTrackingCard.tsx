@@ -68,10 +68,10 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
       aside={
         <button
           type="button"
-          onClick={() => navigate('/settings/tracking')}
+          onClick={() => navigate('/ads/events')}
           className="motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-xs bg-white border border-[#A8A8A8] text-[#333333] cursor-pointer"
         >
-          إعدادات التتبع والسجل الكامل
+          الأحداث والسجل الكامل
           <ArrowUpRight className="w-3.5 h-3.5" />
         </button>
       }
@@ -97,7 +97,7 @@ export function AdTrackingCard({ rows = 5 }: { rows?: number }) {
               ? 'تعذّر تحميل السجل.'
               : 'جارٍ تحميل السجل...'
             : !t?.serverSide
-              ? 'الإرسال من المنصة متوقف، فتُرسل الأحداث من متصفح العميل فقط. فعّله من الإعدادات > التتبع حتى لا تضيع الأحداث مع مانعات الإعلانات.'
+              ? 'الإرسال من المنصة متوقف، فتُرسل الأحداث من متصفح العميل فقط. فعّله من الإعلانات > الأحداث والتتبع حتى لا تضيع الأحداث مع مانعات الإعلانات.'
               : 'لم تُرسل أحداث بعد. تظهر هنا بعد أول زيارة أو طلب من المتجر.'}
         </p>
       ) : (

@@ -21,6 +21,8 @@ const PAGE_FILES: Record<string, () => Promise<unknown>> = {
   damaged: () => import('@/components/damaged/DamagedManagementPage'),
   collections: () => import('@/components/collections/CollectionsManagementPage'),
   settings: () => import('@/components/settings/SettingsPage'),
+  ads: () => import('@/components/ads/AdsPage'),
+  confirmation: () => import('@/components/confirmation/ConfirmationPage'),
 };
 
 /** Fetches one sidebar page's file now (menu hover or focus); a file already fetched costs nothing. */

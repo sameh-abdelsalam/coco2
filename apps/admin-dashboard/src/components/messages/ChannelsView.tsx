@@ -57,7 +57,7 @@ export const ChannelsView: React.FC = () => {
       .then(() => {
         if (ads) {
           notify.success('تم ربط حساب الإعلانات بنجاح.');
-          navigate('/settings/tracking', { replace: true });
+          navigate('/ads/platforms', { replace: true });
           return;
         }
         notify.success('تم ربط القنوات بنجاح.');

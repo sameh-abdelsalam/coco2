@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { StatusNote } from '@/components/data-table/status-note';
 import { ChevronDown, Megaphone, Send } from 'lucide-react';
 import { SiGoogle } from 'react-icons/si';
 import { cn } from 'cn';
@@ -119,11 +120,22 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
   }, [openPlatform, onPlatformOpened]);
 
   return (
-    <Card icon={Megaphone} title="ربط منصات الإعلانات" description="اربط كل منصة تعلن عليها لتصلها أحداث الزيارة والإضافة إلى السلة والشراء.">
+    <Card
+      icon={Megaphone}
+      title="الربط اليدوي بالبكسل"
+      description="لتيك توك وسناب شات وجوجل، ولميتا عند عدم استخدام الربط المعتمد: يُكتب معرّف البكسل ومفتاح الأحداث من حساب المنصة."
+    >
       <div className="space-y-2">
         {PLATFORMS.map((p) => {
           const v = t[p.key];
           const isGoogle = p.key === 'google';
+          // One way per platform (owner, 2026-12-06): Meta connected officially is not edited here.
+          if (p.key === 'meta' && v.source === 'meta')
+            return (
+              <PlatformRow key={p.key} icon={p.icon} name={p.name} hint="مربوطة بالربط المعتمد من Meta." connected open={openRow === p.key} onToggle={() => toggle(p.key)}>
+                <StatusNote tone="info" text="بكسل ميتا ومفتاحه مضبوطان من الربط المعتمد. لاستخدام الربط اليدوي، ألغِ الربط المعتمد أولًا من الكارت بالأعلى." />
+              </PlatformRow>
+            );
           return (
             <PlatformRow
               key={p.key}
@@ -230,7 +242,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
         </PlatformRow>
       </div>
 
-      {section && <SectionActions saveLabel="حفظ منصات الإعلانات" section={section} />}
+      {section && <SectionActions saveLabel="حفظ الربط اليدوي" section={section} />}
     </Card>
   );
 }
