@@ -12,6 +12,7 @@ import { fetchChannels, fetchConnectUrl, finishConnect, removeChannel, type Meta
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
+import { CommentReplyCard } from '@/components/messages/CommentReplyCard';
 
 const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -158,6 +159,8 @@ export const ChannelsView: React.FC = () => {
           />
         )}
       </Card>
+
+      <CommentReplyCard />
 
       <ConfirmDialog
         open={!!removing}

@@ -90,3 +90,15 @@ export const fetchAdsLink = () => api<AdsLink>('GET', '/admin/meta/ads');
 export const chooseAds = (adAccountId: string, pixelId: string) => api<void>('PUT', '/admin/meta/ads', { adAccountId, pixelId });
 export const setAdsRate = (fxRate: number) => api<void>('PUT', '/admin/meta/ads/rate', { fxRate });
 export const removeAdsLink = () => api<void>('DELETE', '/admin/meta/ads');
+
+/** Automatic answers to Facebook and Instagram post comments (plan M1): settings only. */
+export interface CommentRule {
+  enabled: boolean;
+  /** Comma or new line separated; empty answers every comment. */
+  words: string;
+  publicText: string;
+  privateText: string;
+}
+
+export const fetchCommentRule = () => api<CommentRule>('GET', '/admin/meta/comment-reply');
+export const saveCommentRule = (rule: CommentRule) => api<CommentRule>('PUT', '/admin/meta/comment-reply', rule);

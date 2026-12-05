@@ -57,8 +57,8 @@ Rule (owner 2026-12-05): every feature works in two ways that run together:
 - [ ] C4 Quick replies, assign chat to a team member, notes, labels (permission inbox.reply).
 - [ ] C5 Click-to-WhatsApp / Messenger ad referral kept on the chat and on the order (ad -> chat -> order -> delivered).
 ### M: comments (owner 2026-12-05)
-- [ ] M1 Facebook and Instagram post comments in «الرسائل» next to chats (webhooks: page `feed`, Instagram `comments`), reply from CoCo; permissions pages_manage_engagement, pages_read_user_content, instagram_manage_comments (asked in the same App Review).
-- [ ] M2 Auto answer: public reply ("sent you the details in private") + one private reply (Meta private replies, once per comment, 7 days) with price and product link; merchant turns it on and edits the text; product picked from the post or a keyword list.
+- [x] M1 Owner 2026-12-05: no manual comment replies from CoCo. Comments (page `feed`, Instagram `comments` webhooks) are answered only automatically: merchant rules (words in the comment -> public reply + one private message with price and product link; Meta private replies, once per comment, 7 days). Owner 2026-12-05: settings only (on/off, words, public reply text, private message text); no comment list or display anywhere. Covers pages_read_user_content, pages_manage_engagement, instagram_manage_comments.
+- [ ] M2 AI answer for comments: same flow, text written by AI from the product data; works once an AI API key is set on the server, hidden while none.
 - [ ] M3 Comment counted on the order when the chat becomes an order (source: comment, post).
 
 ### A: ads
@@ -91,7 +91,7 @@ permission list from Meta (App Review > Permissions) into the table below first,
 | Business Asset User Profile Access | customer name and picture in chats | built (#61) |
 | Human Agent | reply up to 7 days after the customer's last message (C3 tag) | to build (P2b) |
 | instagram_basic, instagram_manage_messages | Instagram connect, chats, reply | built (#59, #61) |
-| pages_read_user_content, pages_manage_engagement, instagram_manage_comments | comments in «الرسائل», reply (M1) | to build (P2) |
+| pages_read_user_content, pages_manage_engagement, instagram_manage_comments | comment auto-answer settings (M1) | built (branch feat/meta-comments) |
 | ads_read, business_management | ads connect, spend in campaign report | built (#69, #70) |
 | ads_management | audiences pushed to Meta (A6) | to build (P3) |
 | Marketing API Access Tier | standard access: needs real ads API calls from A3a/A6 over time | follows P3 |
@@ -112,3 +112,5 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-05: #68 (R1, W3) merged. A1 in worktree D:/koko-wt/meta-ads, branch feat/meta-ads-connect: migration 0062 meta_ad_links, metachannels/ads.go, MetaAdsConnectCard; Meta config "CoCo Ads and Catalog" 2236307540635846 created. Server needs META_CONFIG_ADS (owner OK).
 - 2026-12-05: A3a built (branch feat/meta-ads-report): spend read from Meta into the campaign report, fx rate field. A3b left.
 - 2026-12-05: owner: App Review first. Order rewritten into Phase 1 (submit: P1-P9) and Phase 2.
+- 2026-12-05: owner: comments get no manual reply; automatic rules (M1) and AI (M2) only; settings only, no comment display.
+- 2026-12-05: M1 built (feat/meta-comments): rule card in القنوات, feed/comments webhooks, answers once per comment. Left in Meta: pages config scopes, webhook fields.

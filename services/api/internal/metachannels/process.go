@@ -73,6 +73,9 @@ func handleBody(ctx context.Context, pool *pgxpool.Pool, names *Sender, body []b
 			errs = append(errs, err)
 		}
 	}
+	if err := answerComments(ctx, pool, names, body); err != nil {
+		errs = append(errs, err)
+	}
 	// Statuses after messages: an echo in the same body must exist before its delivery mark.
 	updates, _ := parseStatuses(body) // the body already parsed above
 	for _, u := range updates {
