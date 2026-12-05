@@ -64,6 +64,7 @@ Done's events all the time.
 | `pricing` | 800 | One price calculation for the store checkout and the dashboard |
 | `collections` | 666 | Remittances from carriers and money owed on delivery, paged list |
 | `whatsapp` | 665 | Linking a number, message outbox and delivery worker, message log |
+| `metachannels` | 400 | Meta app channels (docs/17): signed webhook `/api/v1/webhooks/meta` writes `meta_inbound`, worker `Process` (every 2 s, SKIP LOCKED) files messages into `conversations`/`messages` per store; tokens sealed per store + channel. Connect flow, send and inbox page not built yet |
 | `webhooks` | 632 | Signed webhooks to the store's own systems |
 | `discounts` | 587 | Discount codes and their use |
 | `reports` | 577 | Home page and report figures |
