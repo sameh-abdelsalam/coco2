@@ -95,16 +95,17 @@ var errGone = errors.New("metachannels: message or channel is gone")
 type outgoing struct {
 	kind, channelExt, contact, text string
 	tokenEnc                        []byte
+	lastCustomer                    *time.Time
 	convID, channelID               uuid.UUID
 }
 
 func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 	var o outgoing
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT ch.kind, ch.external_id, ch.sealed_token, ch.id, c.contact_external_id, c.id, m.text
+		return tx.QueryRow(ctx, `SELECT ch.kind, ch.external_id, ch.sealed_token, ch.id, c.contact_external_id, c.id, m.text, c.last_customer_message_at
 			FROM messages m JOIN conversations c ON c.id = m.conversation_id JOIN meta_channels ch ON ch.id = m.channel_id
 			WHERE m.id = $1 AND m.status = 'queued' AND ch.status = 'connected'`, msgID).
-			Scan(&o.kind, &o.channelExt, &o.tokenEnc, &o.channelID, &o.contact, &o.convID, &o.text)
+			Scan(&o.kind, &o.channelExt, &o.tokenEnc, &o.channelID, &o.contact, &o.convID, &o.text, &o.lastCustomer)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errGone
@@ -180,10 +181,15 @@ func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 	var res struct {
 		MessageID string `json:"message_id"`
 	}
-	err := graph(ctx, http.MethodPost, "/me/messages", q, map[string]any{
+	body := map[string]any{
 		"recipient": map[string]string{"id": o.contact}, "messaging_type": "RESPONSE",
 		"message": map[string]string{"text": o.text},
-	}, &res)
+	}
+	if needsHumanAgent(o.kind, o.lastCustomer, time.Now()) {
+		// Only replies a person typed in the inbox reach here, as HUMAN_AGENT requires.
+		body["messaging_type"], body["tag"] = "MESSAGE_TAG", "HUMAN_AGENT"
+	}
+	err := graph(ctx, http.MethodPost, "/me/messages", q, body, &res)
 	if err != nil {
 		return "", err
 	}

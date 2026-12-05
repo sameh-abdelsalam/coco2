@@ -27,6 +27,8 @@ export interface Conversation {
   unread: number;
   /** Meta allows a free reply only within 24 hours of the customer's last message. */
   canReply: boolean;
+  /** Past 24 hours on Messenger or Instagram: a person's reply still reaches the customer for 7 days. */
+  humanAgent?: boolean;
 }
 
 export interface ConversationsPage {
