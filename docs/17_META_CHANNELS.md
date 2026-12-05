@@ -83,14 +83,14 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 
 ## Audiences (plan A6, built)
 
-- Settings > tracking, card «جماهير Meta» (shown once ads are connected): three switches, `GET /admin/meta/audiences`, `PUT /admin/meta/audiences/{kind}` (owner).
+- الإعلانات > الجماهير والكتالوج, card «جماهير Meta» (shown once ads are connected): three switches, `GET /admin/meta/audiences`, `PUT /admin/meta/audiences/{kind}` (owner).
 - Lists: `buyers` (customer tier trusted/good, plus a 1% Egypt lookalike once 100+ people), `refusers` (tier risky/critical/blocked, to exclude), `carts` (abandoned carts of the last 30 days). Tiers come from `customer_rating` through `customers.tier`.
 - Worker every 5 min (`SyncAudiences`): each switched-on list is pushed once a day; the audience is created once in the ad account (`/act_X/customaudiences`, `USER_PROVIDED_ONLY`), its people replaced (`/usersreplace`, 10,000 per call, schema PHONE). Phones leave only as SHA-256 of `20…` digits.
 - `meta_audiences` (migration 0065). Another ad account starts the audiences again; disconnect deletes the rows (the audiences stay in the merchant's account). Meta errors are kept on the row in the merchant's words (Custom Audience terms not accepted: link to accept them).
 - Covers ads_management in App Review. CoCo creates no ads.
 ## Catalog (plan K1, built)
 
-- Card «كتالوج المنتجات في Meta» in Settings > tracking, shown with the ads connect. The merchant picks a catalog of the business that owns the ad account, or CoCo makes one named after the store.
+- Card «كتالوج المنتجات في Meta» in الإعلانات > الجماهير والكتالوج, shown once ads are connected. The merchant picks a catalog of the business that owns the ad account, or CoCo makes one named after the store.
 - CoCo adds a scheduled feed «CoCo Orders» to it (HOURLY, url `<PUBLIC_URL>/api/v1/feeds/<slug>.xml`) and asks one read at once; choosing another catalog deletes the old feed. «إيقاف التحديث» deletes the feed; the catalog stays in Meta.
 - Routes GET/PUT/DELETE `/admin/meta/catalog` (`catalog.go`); columns catalog_id, catalog_name, feed_id on meta_ad_links (migration 0066). Needs catalog_management (in META_CONFIG_ADS).
 - Not built: per-product status, update on each product change (hourly only), estimated_margin.

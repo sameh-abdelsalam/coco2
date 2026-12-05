@@ -121,3 +121,4 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-05: P4b WhatsApp order events built (feat/meta-wa-events). Next: P5 test store.
 - 2026-12-06: W1/W2 official WhatsApp confirmation built (worktree D:/koko-wt/waconfirm, branch feat/wa-official-confirm, not committed). Next: commit, PR after feat/ads-section merges.
 - 2026-12-06: choose-a-way pages, fixed messages, per-feature connect (inbox flag), Meta USD prices. Next: commit, PR.
+- 2026-12-06: #78-#81 merged and deployed (ads section, official confirmation, way pages, Meta automatic only, per-row saves). Docs refreshed from code. Next: P5 test store.

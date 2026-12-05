@@ -21,7 +21,9 @@ src/
     data-table/            The smart-table system used by every list page
     common/                Shared building blocks for pages (forms, list-page pieces, small widgets)
     <module>/              One folder per module (orders, products, categories, ...)
-    settings/tracking/     The ad tracking tab, one file per card
+    ads/                   The «الإعلانات» section pages (AdsPage)
+    confirmation/          The «تأكيد الطلبات التلقائي» page (ConfirmationPage)
+    settings/tracking/     The ads cards, one file per card
 ```
 
 ### 1.1 `hooks/`
@@ -176,11 +178,13 @@ Products, categories, discounts, returns and collections are split the same way:
 columns). Products also keep `ProductCells.tsx` (price cell and thumbnail).
 
 Settings live in `components/settings/`. `SettingsPage.tsx` holds the inner navigation, the draft,
-save and undo. Each tab has its own file: `StoreSettings.tsx`, `StoreDesignOffer.tsx` (style tab),
-`TrackingSettings.tsx` and `ConfirmationSettings.tsx`. The ad tracking tab (`TrackingSettings.tsx`) and the
-confirmation tab (`ConfirmationSettings.tsx`, cards in `settings/confirmation/`: `LinkNumberCard`,
-`ConfirmationMessagesCard`, `HowItWorksCards`, `ConfirmationRulesCards`, shared `confirmation-parts`)
-only compose one file per card. Tracking cards are in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
+save and undo. Each tab has its own file: `StoreSettings.tsx`, `StoreDesignOffer.tsx` (style tab). Ads and order
+confirmation left Settings on 2026-12-06: `components/ads/AdsPage.tsx` composes the ads cards per page,
+and `components/confirmation/ConfirmationPage.tsx` renders `ConfirmationSettings.tsx` (cards in
+`settings/confirmation/`: `ChooseWayCard` from `common/`, `LinkNumberCard`, `OfficialConfirmCard`,
+`MetaPricesBox`, `ConfirmationMessagesCard`, `HowItWorksCards`, `ConfirmationRulesCards`, shared
+`confirmation-parts`, `confirm-ways`). Both use the settings draft and one save per container from
+`lib/settings-draft.ts`. Tracking cards are in `settings/tracking/`, plus `tracking-config.tsx` (platforms, purchase moments, Google offline
 fields, event switches, `trackingIssues`), `ShortLinks.tsx` (short links and clicks); the API calls
 are in `lib/api/ads-api.ts` (event log, test, retry, performance, spend, links, feed URL).
 
