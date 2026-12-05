@@ -1,13 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListChecks, Megaphone, MessageSquareCheck, Palette, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
-import { SiGoogle, SiMeta, SiSnapchat, SiTiktok } from 'react-icons/si';
+import { ListChecks, Palette, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
-import { useCollection } from '@/lib/collection';
-import { settingsStore, type StoreSettings as Settings } from '@/lib/settings-store';
-import { saveSettings } from '@/lib/api/settings-api';
-import { TrackingSettings } from '@/components/settings/TrackingSettings';
-import { ConfirmationSettings } from '@/components/settings/ConfirmationSettings';
+import { useSettingsDraft } from '@/lib/settings-draft';
 import { StoreSettings } from '@/components/settings/StoreSettings';
 import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
 import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
@@ -15,25 +10,11 @@ import { ProfileSettings } from '@/components/settings/ProfileSettings';
 import { AiToolsCard } from '@/components/settings/AiToolsCard';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
-import { scrollToFirstError, type FieldErrors } from '@/components/common/form';
-import { useSectionSaves, type SectionOf } from '@/lib/section-save';
-
-const TRACKING_NAMES = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' } as const;
-
-const TrackingPlatformIcons = () => (
-  <span className="flex items-center gap-1.5 mt-1" aria-label="منصات الإعلانات المدعومة">
-    <SiMeta className="w-3.5 h-3.5 text-[#0866FF]" aria-hidden="true" />
-    <SiTiktok className="w-3.5 h-3.5 text-[#333333]" aria-hidden="true" />
-    <SiGoogle className="w-3.5 h-3.5 text-[#4285F4]" aria-hidden="true" />
-    <SiSnapchat className="w-3.5 h-3.5 text-[#D9A900]" aria-hidden="true" />
-  </span>
-);
+import type { FieldErrors } from '@/components/common/form';
 
 export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; icon: LucideIcon }[] = [
   { id: 'store', label: 'إعدادات المتجر', hint: 'التشغيل والرابط والبيانات والتواصل', icon: Store },
   { id: 'style', label: 'تصميم المتجر', hint: 'تصميم متجرك مجانًا مع أي باقة', icon: Palette },
-  { id: 'tracking', label: 'تتبع الإعلانات', hint: <TrackingPlatformIcons />, icon: Megaphone },
-  { id: 'confirmation', label: 'تأكيد الطلبات', hint: 'ربط واتساب ورسائل التأكيد وقواعده', icon: MessageSquareCheck },
   { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي وحظر العملاء', icon: ListChecks },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
   { id: 'store-connection', label: 'ربط المتجر', hint: 'مفاتيح ربط أي متجر بالمنصة وعناوينه', icon: PlugZap },
@@ -41,7 +22,6 @@ export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; 
 ];
 
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
-import { notify } from '@/lib/notify';
 import { currentUser } from '@/lib/api/session';
 import { Card } from '@/components/ui/card';
 const isMobile = (v: string) => !v.trim() || isEgyptMobile(v);
@@ -53,59 +33,13 @@ const isMobile = (v: string) => !v.trim() || isEgyptMobile(v);
 /** Settings with an inner side navigation; the tab comes from the URL (/settings/<tab>). */
 export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
   const navigate = useNavigate();
-  const [list] = useCollection(settingsStore);
-  const saved = list[0];
-  const [draft, setDraft] = useState<Settings>(() => structuredClone(saved));
-  // When the saved settings change (a reload after the live stream reconnects), an untouched draft
-  // follows them; otherwise a later save would write the stale copy over the newer settings.
-  const [base, setBase] = useState(saved);
-  if (saved !== base) {
-    setBase(saved);
-    if (JSON.stringify(draft) === JSON.stringify(base)) setDraft(structuredClone(saved));
-  }
+  const { draft, setDraft, errors, show, partOf } = useSettingsDraft();
   // The authenticator tab opens with its content at once (no second entrance after loading).
   useEffect(() => {
     void prefetchApprovalStatus();
   }, []);
-  const [errors, setErrors] = useState<FieldErrors>({});
   const active = SETTINGS_TABS.find((t) => t.id === tab) ?? SETTINGS_TABS[0];
   const isOwner = currentUser()?.role === 'owner';
-
-  /** Shows the errors of one container and answers whether its save may go on. */
-  const show = (e: FieldErrors) => {
-    setErrors(e);
-    if (!Object.keys(e).length) return true;
-    scrollToFirstError();
-    return false;
-  };
-
-  /**
-   * One save per container (owner, 2026-12-04): the merchant presses the button next to what they
-   * changed, and it sends the saved settings with only that container's own fields from the draft.
-   */
-  const sectionSave = useSectionSaves<Settings>({
-    saved,
-    draft,
-    setDraft,
-    send: async (payload, scope) => {
-      const failed = await saveSettings(payload);
-      if (failed) {
-        notify.error('تعذّر حفظ الإعدادات', { description: failed });
-        return failed;
-      }
-      // The draft takes the server's answer (it masks tracking tokens) for this container's fields
-      // only, so an edit left open in another container stays on the screen.
-      setDraft((d) => scope(structuredClone(settingsStore.get('default')!), d));
-      notify.success('تم حفظ الإعدادات');
-      return undefined;
-    },
-  });
-
-  /** A container inside one group of the settings (`store`, `tracking`, `orderFlow`, `confirmation`). */
-  const partOf =
-    <G extends keyof Settings>(group: G): SectionOf<Settings[G]> =>
-    (id, keys, validate) =>
-      sectionSave(`${group}:${id}`, (from, onto) => ({ ...onto, [group]: { ...(onto[group] as object), ...Object.fromEntries(keys.map((k) => [k, from[group][k]])) } }), validate);
 
   // The API lets only the owner save settings; a team member sees only their own account data.
   if (!isOwner && tab === 'profile') return <ProfileSettings />;
@@ -167,32 +101,8 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
             <StoreDesignOffer />
           </>
         )}
-        {active.id === 'tracking' && (
-          <TrackingSettings
-            errors={errors}
-            t={draft.tracking}
-            set={(p) => setDraft((d) => ({ ...d, tracking: { ...d.tracking, ...p } }))}
-            storeLink={draft.store.link}
-            section={partOf('tracking')}
-            validatePlatforms={() => {
-              const e: FieldErrors = {};
-              (['meta', 'tiktok', 'google', 'snapchat'] as const).forEach((k) => {
-                if (draft.tracking[k].enabled && !draft.tracking[k].id) e['tracking-' + k] = `اكتب معرّف البكسل لمنصة ${TRACKING_NAMES[k]} أو أوقف تتبعها.`;
-              });
-              return show(e);
-            }}
-          />
-        )}
         {active.id === 'order-flow' && (
           <OrderFlowSettings errors={errors} f={draft.orderFlow} setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))} section={partOf('orderFlow')} />
-        )}
-        {active.id === 'confirmation' && (
-          <ConfirmationSettings
-            c={draft.confirmation}
-            set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))}
-            storeName={draft.store.name}
-            section={partOf('confirmation')}
-          />
         )}
 
         {/* Saves itself through its own routes; the page's save button does not apply. */}

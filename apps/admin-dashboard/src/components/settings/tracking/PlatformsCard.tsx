@@ -119,7 +119,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
   }, [openPlatform, onPlatformOpened]);
 
   return (
-    <Card icon={Megaphone} title="ربط منصات الإعلانات" description="اربط كل منصة تعلن عليها لتصلها أحداث الزيارة والإضافة إلى السلة والشراء.">
+    <Card icon={Megaphone} title="الربط اليدوي بالبكسل" description="لتيك توك وسناب شات وجوجل، ولميتا عند عدم استخدام الربط المعتمد: يُكتب معرّف البكسل ومفتاح الأحداث من حساب المنصة.">
       <div className="space-y-2">
         {PLATFORMS.map((p) => {
           const v = t[p.key];
@@ -230,7 +230,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
         </PlatformRow>
       </div>
 
-      {section && <SectionActions saveLabel="حفظ منصات الإعلانات" section={section} />}
+      {section && <SectionActions saveLabel="حفظ الربط اليدوي" section={section} />}
     </Card>
   );
 }

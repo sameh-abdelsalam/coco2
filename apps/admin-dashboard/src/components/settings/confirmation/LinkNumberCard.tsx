@@ -28,7 +28,7 @@ type Props = {
 
 /** Step 1: number age, linking by QR, the number's health, what to do if sending stops, and orders to confirm by hand. */
 export const LinkNumberCard: React.FC<Props & { section: Section }> = ({ c, set, storeName, wa, connected, waiting, onOpenQr, onUnlink, section }) => (
-  <Card icon={MessageCircle} title="ربط رقم واتساب" description="تُرسل الرسائل من رقمك أنت، ويرى العميل اسمك ورقمك.">
+  <Card icon={MessageCircle} title="الربط السريع لواتساب" description="ربط الرقم بمسح رمز QR من تطبيق واتساب، وتُرسل الرسائل من رقمك أنت ويرى العميل اسمك ورقمك.">
     <div className="space-y-2">
       <span className="block text-sm font-bold text-[#333333]">هل هذا الرقم قديم أم جديد؟</span>
       <span className="block text-xs text-[#555555] leading-relaxed">

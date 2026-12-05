@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { Navigate } from 'react-router-dom';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { pageAllowed } from '@/components/app-sidebar';
 const OrdersManagementPage = lazy(() => import('@/components/orders/OrdersManagementPage').then((m) => ({ default: m.OrdersManagementPage })));
@@ -31,6 +32,9 @@ const PaymentAppsPage = lazy(() => import('@/components/payments/PaymentAppsPage
 const ShippingAppsPage = lazy(() => import('@/components/payments/PaymentAppsPage').then((m) => ({ default: m.ShippingAppsPage })));
 const PaymentAppSettingsPage = lazy(() => import('@/components/payments/PaymentAppSettingsPage').then((m) => ({ default: m.PaymentAppSettingsPage })));
 const ShippingAppSettingsPage = lazy(() => import('@/components/shipping/ShippingAppSettingsPage').then((m) => ({ default: m.ShippingAppSettingsPage })));
+import type { AdsPageId } from '@/components/ads/AdsPage';
+const AdsPage = lazy(() => import('@/components/ads/AdsPage').then((m) => ({ default: m.AdsPage })));
+const ConfirmationPage = lazy(() => import('@/components/confirmation/ConfirmationPage').then((m) => ({ default: m.ConfirmationPage })));
 const MessagesPage = lazy(() => import('@/components/messages/MessagesPage').then((m) => ({ default: m.MessagesPage })));
 const AbandonedCartsPage = lazy(() => import('@/components/abandoned-carts/AbandonedCartsPage').then((m) => ({ default: m.AbandonedCartsPage })));
 const ReturnsManagementPage = lazy(() => import('@/components/returns/ReturnsManagementPage').then((m) => ({ default: m.ReturnsManagementPage })));
@@ -153,9 +157,20 @@ export function PageContent({
     case 'collections':
       return <CollectionsManagementPage />;
     case 'settings':
+      // Ads left the settings for their own section (owner, 2026-12-06); old links still land there.
+      if (settingsTab === 'tracking') return <Navigate to="/ads/platforms" replace />;
+      if (settingsTab === 'confirmation') return <Navigate to="/confirmation" replace />;
       return <SettingsPage tab={settingsTab} />;
     case 'abandoned-carts':
       return <AbandonedCartsPage />;
+    case 'ads/performance':
+    case 'ads/links':
+    case 'ads/platforms':
+    case 'ads/audiences':
+    case 'ads/events':
+      return <AdsPage page={page.split('/')[1] as AdsPageId} />;
+    case 'confirmation':
+      return <ConfirmationPage />;
     case 'messages':
     case 'messages/channels':
       return <MessagesPage page={page} />;

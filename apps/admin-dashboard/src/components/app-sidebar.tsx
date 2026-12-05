@@ -15,6 +15,11 @@ import {
   Settings,
   UsersRound,
   MessagesSquare,
+  BarChart3,
+  Link2,
+  PlugZap,
+  Activity,
+  MessageSquareCheck,
 } from 'lucide-react';
 
 import { can, currentUser as sessionUser, logOut, useSession } from '@/lib/api/session';
@@ -36,6 +41,7 @@ const navSections: NavSection[] = [
     items: [
       { id: 'orders', title: 'إدارة الطلبات', url: '/orders', icon: ShoppingBag },
       { id: 'abandoned-carts', title: 'السلات المتروكة', url: '/abandoned-carts', icon: ShoppingCart },
+      { id: 'confirmation', title: 'تأكيد الطلبات التلقائي', url: '/confirmation', icon: MessageSquareCheck },
       { id: 'messages', title: 'الرسائل', url: '/messages', icon: MessagesSquare },
       { id: 'returns', title: 'إدارة المرتجعات', url: '/returns', icon: Undo2 },
       { id: 'damaged', title: 'إدارة التوالف', url: '/damaged', icon: PackageX },
@@ -53,6 +59,16 @@ const navSections: NavSection[] = [
     items: [
       { id: 'customers', title: 'إدارة العملاء', url: '/customers', icon: Users },
       { id: 'discounts', title: 'أكواد الخصم', url: '/discounts', icon: TicketPercent },
+    ],
+  },
+  {
+    label: 'الإعلانات',
+    items: [
+      { id: 'ads/platforms', title: 'ربط المنصات', url: '/ads/platforms', icon: PlugZap },
+      { id: 'ads/events', title: 'الأحداث والتتبع', url: '/ads/events', icon: Activity },
+      { id: 'ads/audiences', title: 'الجماهير والكتالوج', url: '/ads/audiences', icon: UsersRound },
+      { id: 'ads/links', title: 'روابط الحملات', url: '/ads/links', icon: Link2 },
+      { id: 'ads/performance', title: 'أداء الإعلانات', url: '/ads/performance', icon: BarChart3 },
     ],
   },
   {
@@ -97,6 +113,9 @@ const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
   team: 'owner',
   // Only the owner can save settings (the API refuses others), so team members do not see the page.
   settings: 'owner',
+  // Ads save the store's tracking settings, which only the owner may save.
+  ads: 'owner',
+  confirmation: 'owner',
 };
 
 /** Whether the signed-in member may open a page; the sidebar and the page itself both use it. */

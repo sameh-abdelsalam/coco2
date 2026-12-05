@@ -28,7 +28,27 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   settings: {
     title: 'الإعدادات',
-    description: 'إعدادات المتجر وتصميمه وتتبع الإعلانات وتأكيد الطلبات والبيانات الشخصية.',
+    description: 'إعدادات المتجر وتصميمه والطلبات والدفع والبيانات الشخصية.',
+  },
+  'ads/performance': {
+    title: 'أداء الإعلانات',
+    description: 'أداء الحملات والمصروف والمرتجعات ومصادر الطلبات، محسوبة من الطلبات الفعلية.',
+  },
+  'ads/links': {
+    title: 'روابط الحملات',
+    description: 'روابط مختصرة لكل حملة، لمعرفة الحملة التي جاء منها كل طلب.',
+  },
+  'ads/platforms': {
+    title: 'ربط المنصات',
+    description: 'الربط المعتمد من Meta، وبكسل تيك توك وسناب شات وجوجل.',
+  },
+  'ads/audiences': {
+    title: 'الجماهير والكتالوج',
+    description: 'قوائم العملاء في Meta، وكتالوج المنتجات، وملف المنتجات للمنصات.',
+  },
+  'ads/events': {
+    title: 'الأحداث والتتبع',
+    description: 'الأحداث المرسلة إلى منصات الإعلانات وتوقيتها وسلامة التتبع.',
   },
   collections: {
     title: 'إدارة التحصيلات',
@@ -135,6 +155,10 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     title: 'السلات المتروكة',
     description: 'تابع السلات التي لم تكتمل، واسترجعها برسائل واتساب تلقائية.',
   },
+  confirmation: {
+    title: 'تأكيد الطلبات التلقائي',
+    description: 'ربط واتساب لتأكيد الطلبات، ورسائل التأكيد وقواعده وسجل الإرسال.',
+  },
   messages: {
     title: 'الرسائل',
     description: 'رسائل العملاء من واتساب وماسنجر وإنستجرام في مكان واحد، والرد عليها.',
@@ -193,6 +217,7 @@ export const BUILT_PAGES = [
   'payments',
   'payments/app',
   'abandoned-carts',
+  'confirmation',
   'messages',
   'messages/channels',
   'shipping',
@@ -206,4 +231,9 @@ export const BUILT_PAGES = [
   'team/new',
   'team/edit',
   'settings',
+  'ads/performance',
+  'ads/links',
+  'ads/platforms',
+  'ads/audiences',
+  'ads/events',
 ];

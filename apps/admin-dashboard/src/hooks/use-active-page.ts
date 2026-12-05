@@ -30,6 +30,7 @@ export function useActivePage() {
     if (settingsMatch) return 'settings';
     const path = location.pathname.replace(/^\//, '');
     if (!path || path === 'dashboard' || path === 'home') return 'home';
+    if (path === 'ads' || path === 'ads/') return 'ads/platforms';
     // Own keys only: a path such as "/constructor" must not match an inherited object member.
     if (Object.hasOwn(PAGE_METADATA, path)) return path;
     const trimmed = path.replace(/\/$/, '');
