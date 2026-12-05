@@ -680,6 +680,8 @@ orders of chats opened by click-to-WhatsApp ads sent once to Meta as Purchase on
 (#76). Meta loops at scale (scale/meta-workers): only stores with work due are opened (audiences due
 time kept by a trigger, live ad-chat list), 8 stores at a time, an unchanged list is not sent again.
 
+Dashboard sections (owner 2026-12-06, PR feat/ads-section): ads left Settings for a side-menu section «الإعلانات» in the order a merchant works: ربط المنصات (official Meta connect and the manual pixels, one way per platform for Meta: the other is locked until the first is removed), الأحداث والتتبع, الجماهير والكتالوج, روابط الحملات, أداء الإعلانات (`components/ads/AdsPage.tsx`); order confirmation left Settings for its own page «تأكيد الطلبات التلقائي» under المبيعات (`components/confirmation/ConfirmationPage.tsx`). Both save per container through `lib/settings-draft.ts` (shared with Settings). Old /settings/tracking and /settings/confirmation links redirect.
+
 Known open from testing (2026-12-04): no E2E for a network drop while saving from a dashboard screen;
 koko Pay Flutter changes untested (no Flutter on the work machine); on very big stores under load the
 orders tab counters and orders search are still slow (`docs/PERFORMANCE_LOAD_TEST.md`).
