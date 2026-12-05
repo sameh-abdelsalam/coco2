@@ -122,11 +122,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
   }, [openPlatform, onPlatformOpened]);
 
   return (
-    <Card
-      icon={Megaphone}
-      title="الربط اليدوي بالبكسل"
-      description="يُكتب معرّف البكسل ومفتاح الأحداث من حساب كل منصة. ولميتا أيضًا الربط التلقائي داخل صفها."
-    >
+    <Card icon={Megaphone} title="الربط اليدوي بالبكسل" description="يُكتب معرّف البكسل ومفتاح الأحداث من حساب كل منصة. ولميتا أيضًا الربط التلقائي داخل صفها.">
       <div className="space-y-2">
         {PLATFORMS.map((p) => {
           const v = t[p.key];
