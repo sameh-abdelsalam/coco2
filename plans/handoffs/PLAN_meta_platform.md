@@ -86,7 +86,7 @@ permission list from Meta (App Review > Permissions) into the table below first,
 | Requested in App Review (20, copied from Meta 2026-12-05) | Screen that shows it | State |
 |---|---|---|
 | whatsapp_business_management, whatsapp_business_messaging | «الرسائل» > القنوات connect, chat, send, وصلت/قُرئت | built (#59-#68) |
-| whatsapp_business_manage_events | send order events (Purchase) for chats that came from WhatsApp ads | to build (P4b) |
+| whatsapp_business_manage_events | send order events (Purchase) for chats that came from WhatsApp ads | built (P4b, #76) |
 | pages_show_list, pages_manage_metadata, pages_messaging, pages_read_engagement, public_profile | Messenger connect, chats, reply | built (#59, #61) |
 | Business Asset User Profile Access | customer name and picture in chats | built (#61) |
 | Human Agent | reply up to 7 days after the customer's last message (C3 tag) | built (#72) |
@@ -118,3 +118,4 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-05: state review: PLAN_inbox_meta.md folded in and deleted (its leftovers are W1-W6, C1, C2, R2 here). Next: P3 A6 audiences.
 - 2026-12-05: P3 A6 audiences built (feat/meta-audiences). Next: P4 K1 catalog.
 - 2026-12-05: K1 catalog built (feat/meta-catalog). Next: P4b WhatsApp order events.
+- 2026-12-05: P4b WhatsApp order events built (feat/meta-wa-events). Next: P5 test store.

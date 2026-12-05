@@ -163,6 +163,11 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 			RETURNING id`, tid, channelID, m.contactID, m.contactName, m.contactPhone, m.at).Scan(&convID); err != nil {
 			return err
 		}
+		if m.ctwaClid != "" {
+			if _, err := tx.Exec(ctx, `UPDATE conversations SET ctwa_clid = $2, ctwa_at = $3 WHERE id = $1`, convID, m.ctwaClid, m.at); err != nil {
+				return err
+			}
+		}
 		direction, status := "in", "received"
 		if m.fromBusiness {
 			direction, status = "out", "sent"

@@ -114,7 +114,8 @@ func main() {
 			}
 		}
 	}()
-	// Customer lists pushed to Meta ad accounts (plan A6): checked every 5 minutes, each list pushed once a day.
+	// Customer lists pushed to Meta ad accounts (plan A6): checked every 5 minutes, each list pushed once a day;
+	// orders of chats opened by click-to-WhatsApp ads reported to Meta on the same beat (plan P4b).
 	go func() {
 		t := time.NewTicker(5 * time.Minute)
 		defer t.Stop()
@@ -122,6 +123,11 @@ func main() {
 			if _, errs := metaSender.SyncAudiences(ctx); ctx.Err() == nil {
 				for _, err := range errs {
 					log.Error("meta audiences", "err", err)
+				}
+			}
+			if _, errs := metaSender.SyncWhatsAppOrders(ctx); ctx.Err() == nil {
+				for _, err := range errs {
+					log.Error("meta whatsapp order events", "err", err)
 				}
 			}
 			select {
