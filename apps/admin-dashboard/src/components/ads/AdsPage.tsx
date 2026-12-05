@@ -39,7 +39,7 @@ const PLATFORM_NAMES: Record<AdPlatform, string> = { meta: 'ميتا', tiktok: '
 export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { draft, setDraft, errors, show, partOf } = useSettingsDraft();
+  const { saved, draft, setDraft, errors, show, partOf } = useSettingsDraft();
   const { domain } = useStoreDomain();
   const address = storeAddress(draft.store.link, domain);
   // Changes when the spend card saves, so the performance card reads its figures again.
@@ -87,7 +87,7 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
             tone="info"
             text="طريقتان للربط: الربط المعتمد من Meta بتسجيل دخول واحد يضبط كل شيء تلقائيًا، ويُلزم لتقارير المصروف والجماهير والكتالوج. الربط اليدوي يُكتب فيه معرّف البكسل ومفتاح الأحداث لكل منصة، ويكفي لإرسال أحداث الشراء فقط."
           />
-          <MetaAdsConnectCard />
+          <MetaAdsConnectCard manualMeta={!!saved.tracking.meta.id && saved.tracking.meta.source !== 'meta'} />
           <PlatformsCard
             errors={errors}
             t={t}

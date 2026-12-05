@@ -59,5 +59,5 @@ export function useSettingsDraft() {
     (id, keys, validate) =>
       sectionSave(`${group}:${id}`, (from, onto) => ({ ...onto, [group]: { ...(onto[group] as object), ...Object.fromEntries(keys.map((k) => [k, from[group][k]])) } }), validate);
 
-  return { draft, setDraft, errors, show, partOf };
+  return { saved, draft, setDraft, errors, show, partOf };
 }

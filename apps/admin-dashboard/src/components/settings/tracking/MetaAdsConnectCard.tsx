@@ -19,7 +19,8 @@ export const primaryBtn =
  * picked from Meta's own lists. The pixel and its key fill the Meta platform below by themselves;
  * a store that does not connect keeps typing its pixel there.
  */
-export function MetaAdsConnectCard() {
+/** manualMeta: a Meta pixel typed by hand is saved; it is removed before the official connect. */
+export function MetaAdsConnectCard({ manualMeta = false }: { manualMeta?: boolean }) {
   const [reload, setReload] = useState(0);
   const { data, error } = useLastSeen(`meta-ads:${reload}`, fetchAdsLink);
   const [opening, setOpening] = useState(false);
@@ -69,7 +70,11 @@ export function MetaAdsConnectCard() {
   };
 
   return (
-    <Card icon={BadgeCheck} title="الربط المعتمد من Meta" description="الطريقة الموصى بها لميتا: تسجيل دخول واحد بحساب فيسبوك، ويُضبط الحساب الإعلاني والبكسل ومفتاح الأحداث تلقائيًا.">
+    <Card
+      icon={BadgeCheck}
+      title="الربط المعتمد من Meta"
+      description="الطريقة الموصى بها لميتا: تسجيل دخول واحد بحساب فيسبوك، ويُضبط الحساب الإعلاني والبكسل ومفتاح الأحداث تلقائيًا."
+    >
       {!data && !error ? (
         <div className="flex justify-center py-6">
           <DotsSpinner />
@@ -78,7 +83,8 @@ export function MetaAdsConnectCard() {
         <StatusNote tone="danger" text="تعذّر قراءة حالة الربط." />
       ) : !data.connected ? (
         <div className="space-y-3">
-          <button type="button" onClick={() => void connect()} disabled={opening || !data.ready} className={primaryBtn}>
+          {manualMeta && <StatusNote tone="waiting" text="بكسل ميتا مضاف بالربط اليدوي. امسح معرّف بكسل ميتا من الربط اليدوي بالأسفل واحفظ، ثم اربط بالطريقة المعتمدة." />}
+          <button type="button" onClick={() => void connect()} disabled={opening || !data.ready || manualMeta} className={primaryBtn}>
             {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
             ربط حساب الإعلانات
           </button>
