@@ -35,7 +35,6 @@ type messageTemplates struct {
 	Request, Confirmed, Change, Cancelled string
 }
 
-
 // renderMessage fills a template with the order's details.
 func renderMessage(tpl, storeName string, o FullOrder) string {
 	return strings.NewReplacer(
