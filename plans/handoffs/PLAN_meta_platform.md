@@ -50,15 +50,15 @@ Rule (owner 2026-12-05): every feature works in two ways that run together:
 - [ ] C4 Quick replies, assign chat to a team member, notes, labels (permission inbox.reply).
 - [ ] C5 Click-to-WhatsApp / Messenger ad referral kept on the chat and on the order (ad -> chat -> order -> delivered).
 ### A: ads
-- [ ] A1 Connect ad account + pixel + catalog (one Facebook login); the pixel fills the tracking card; typed token stays for stores that do not connect.
+- [x] A1 (catalog choice moves to K1) Connect ad account + pixel + catalog (one Facebook login); the pixel fills the tracking card; typed token stays for stores that do not connect.
 - [ ] A2 Tracking health: Dataset Quality API (EMQ, dedup, delay), clear fix lines.
 - [ ] A3 Truth report: Meta spend/clicks next to our orders, confirmed, delivered, returned, profit after shipping and returns, per campaign/ad set/ad, product, governorate; 7-day click only.
 - [ ] A4 Profit value: `net_revenue` on Purchase from product cost; advise optimizing on ConfirmedOrder for COD.
 - [ ] A5 Campaign check: optimizing on Purchase with COD, Audience Network, auto enhancements, small ad sets (<50/week), learning reset warning before edits.
 - [ ] A6 Audiences: exclude refusers (`customer_rating`), seed lookalikes from delivered customers, recover cart leavers.
-- [ ] A7 Manage: on/off, budget; loss guard (merchant-set limit, alert, optional pause).
+- [ ] A7 Loss guard: merchant-set limit, alert only. Owner 2026-12-05: no campaign on/off or budget changes from CoCo.
 - [ ] A8 Create ad from a product page (image, price, text from the product; budget, governorates).
-- [ ] A9 Recommendations from delivered profit, each with a do-it button.
+- [ ] A9 Recommendations from delivered profit (advice only, no changes to campaigns).
 ### K: catalog
 - [ ] K1 Catalog sync (price, stock, images, `estimated_margin`), auto on product change, per-product status.
 - [ ] K2 Advantage+ catalog ads; product cards in WhatsApp/Messenger from the catalog.
@@ -67,8 +67,9 @@ Rule (owner 2026-12-05): every feature works in two ways that run together:
 - [ ] R2 App Review: one screencast per permission, reviewer notes, test user; submit; then Live.
 
 ## Order (proposal)
-R1, W3, C1, A1, A2, A3, K1, A7 (enough to film every permission) -> R2 submit -> W1, W2, W4, A4-A6, A8, A9, W5, W6, C3-C5, K2, C2.
+R1, W3, C1, A1, A2, A3, K1, A6 (ads_management is filmed with audiences pushed to Meta) -> R2 submit -> W1, W2, W4, A4-A6, A8, A9, W5, W6, C3-C5, K2, C2.
 
 ## Progress log
 - 2026-12-05: plan drafted from code (metachannels, whatsapp, ads, orders/messages); waits owner OK.
 - 2026-12-05: R1 + W3 in worktree D:/koko-wt/meta, branch feat/meta-r1-w3: Graph/CAPI tokens in Authorization header, transport errors without URL (ads/send.go, metachannels/graph.go); status webhooks + page fields message_deliveries,message_reads; dashboard shows وصلت/قُرئت.
+- 2026-12-05: #68 (R1, W3) merged. A1 in worktree D:/koko-wt/meta-ads, branch feat/meta-ads-connect: migration 0062 meta_ad_links, metachannels/ads.go, MetaAdsConnectCard; Meta config "CoCo Ads and Catalog" 2236307540635846 created. Server needs META_CONFIG_ADS (owner OK).

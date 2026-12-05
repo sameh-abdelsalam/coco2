@@ -62,6 +62,11 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
   reconnect.
 - `meta_inbound` rows are deleted 7 days after processing (worker, daily); the chat list reads `conversations.last_text`; live events name their chat, so only the open chat reloads (migration 0061, PR #60, not merged yet).
 
+## Ads connect (plan A1, built)
+- Settings > tracking > الإعدادات, card «الربط المعتمد من Meta» (`MetaAdsConnectCard`): `GET/PUT/DELETE /admin/meta/ads` (owner), connect through `connect-url?kind=ads`; Facebook returns to `/messages/channels`, which finishes it and opens `/settings/tracking`.
+- `meta_ad_links` (migration 0062, one per store): sealed token (seal id `ads`), ad account, pixel, status. One account with one pixel is chosen at once; otherwise the merchant picks from Meta lists (checked on the server).
+- The chosen pixel and token are written into `store_settings.tracking.meta` with `source: "meta"`, so the existing server events use them; removing the link takes back only a `source: "meta"` pixel, a typed one stays.
+
 ## Keys and settings (where each lives, how to get it again)
 Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:
 
@@ -70,6 +75,7 @@ Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.
 | `META_APP_ID` 1806502307135730 | no | Meta app | in this file |
 | `META_CONFIG_PAGES` 1465776461776223 | no | Facebook Login for Business config "CoCo Facebook and Instagram" (user token, 7 permissions) | in this file |
 | `META_CONFIG_WHATSAPP` 1171542735241468 | no | WhatsApp Embedded Signup config | in this file |
+| `META_CONFIG_ADS` 2236307540635846 | no | Facebook Login for Business config "CoCo Ads and Catalog" (system-user token, never expires; ad accounts required, catalogs, pixels; ads_management, ads_read, business_management, catalog_management) | in this file |
 | `META_SYSTEM_USER_ID` 61596860386570 | no | Business settings > System users > `cocoplatform` (Admin, app CoCo Orders full control) | in this file |
 | `META_APP_SECRET` | yes | Meta app > Settings > Basic > App secret | shown again there any time (Facebook password); put it back with `tools/set-meta-secret.ps1` |
 | `META_VERIFY_TOKEN` | yes | made by `tools/set-meta-secret.ps1` | `set-meta-secret.ps1 -ShowToken` reads it from the server; or make a new one and paste it again in the 3 webhook settings of the Meta app |

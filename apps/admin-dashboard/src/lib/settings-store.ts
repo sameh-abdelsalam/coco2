@@ -15,6 +15,8 @@ export interface PixelSetting {
   /** Google only: Ads conversion ID and Tag Manager container. */
   adsConversionId?: string;
   gtmId?: string;
+  /** "meta": the pixel and key came from the official Meta connect, not typed. */
+  source?: 'meta';
 }
 
 /** When a purchase is reported to the ad platforms. */
