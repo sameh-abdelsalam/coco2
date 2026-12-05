@@ -116,6 +116,11 @@ export function Footer() {
                 سياسة الاسترجاع والإلغاء
               </Link>
             </li>
+            <li>
+              <Link to="/data-deletion" className="hover:text-white transition-colors">
+                حذف البيانات
+              </Link>
+            </li>
           </ul>
         </div>
       </div>
