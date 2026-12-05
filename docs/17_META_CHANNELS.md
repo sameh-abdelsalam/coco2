@@ -65,6 +65,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 ## Comment auto-answer (plan M1, built)
 
 - Owner 2026-12-05: comments are never shown in CoCo and never answered by hand. «الرسائل» > القنوات, card «الرد التلقائي على التعليقات»: on/off, words (empty = every comment), public reply text, private message text.
+- Per post (owner 2026-12-05): card «الرد حسب المنشور» lists the 25 latest posts of each page / Instagram account live from Meta (`GET /admin/meta/channels/{id}/posts`); a post can have its own rule (`meta_comment_post_rules`, PUT/DELETE `.../posts/{post}/reply`), used in place of the general rule.
 - `meta_comment_reply` (one per store) and `meta_comment_answers` (one row per answered comment, so a retried webhook never answers twice), migration 0064.
 - Webhooks: page field `feed` (subscribed on page connect; pages connected before need reconnect) and Instagram field `comments` (app webhook settings). Only new top-level comments by others are answered. Public reply: `/{comment}/comments` (Facebook), `/{comment}/replies` (Instagram); private: `/me/messages` with `recipient.comment_id`, page token. One try, failure kept in `error`.
 - Needs in Meta: pages config adds pages_read_user_content, pages_manage_engagement, instagram_manage_comments; webhooks: Page `feed`, Instagram `comments`.

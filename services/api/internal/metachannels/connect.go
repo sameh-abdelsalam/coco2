@@ -70,6 +70,9 @@ func (h *Handler) OwnerRoutes(r chi.Router) {
 	r.Put("/meta/ads/rate", h.setRate)
 	r.Get("/meta/comment-reply", h.getCommentRule)
 	r.Put("/meta/comment-reply", h.saveCommentRule)
+	r.Get("/meta/channels/{id}/posts", h.listPosts)
+	r.Put("/meta/channels/{id}/posts/{post}/reply", h.savePostRule)
+	r.Delete("/meta/channels/{id}/posts/{post}/reply", h.removePostRule)
 }
 
 func (h *Handler) redirectURI() string { return h.cfg.DashboardURL + "/messages/channels" }

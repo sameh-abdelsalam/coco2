@@ -102,3 +102,18 @@ export interface CommentRule {
 
 export const fetchCommentRule = () => api<CommentRule>('GET', '/admin/meta/comment-reply');
 export const saveCommentRule = (rule: CommentRule) => api<CommentRule>('PUT', '/admin/meta/comment-reply', rule);
+
+/** A recent post of a connected page or Instagram account, with its own comment answer if set. */
+export interface ChannelPost {
+  id: string;
+  text: string;
+  picture?: string;
+  link?: string;
+  at: string;
+  rule?: CommentRule;
+}
+
+export const fetchChannelPosts = async (channelId: string) => (await api<{ data: ChannelPost[] }>('GET', `/admin/meta/channels/${channelId}/posts`)).data;
+export const savePostRule = (channelId: string, postId: string, rule: CommentRule) =>
+  api<void>('PUT', `/admin/meta/channels/${channelId}/posts/${encodeURIComponent(postId)}/reply`, rule);
+export const removePostRule = (channelId: string, postId: string) => api<void>('DELETE', `/admin/meta/channels/${channelId}/posts/${encodeURIComponent(postId)}/reply`);

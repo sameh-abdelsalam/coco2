@@ -10,15 +10,15 @@ func TestParseComments(t *testing.T) {
 		{"field":"feed","value":{"item":"comment","verb":"edited","comment_id":"C4","post_id":"P1_9","message":"edit","from":{"id":"U3"}}},
 		{"field":"feed","value":{"item":"reaction","verb":"add","post_id":"P1_9","from":{"id":"U4"}}}]}]}`
 	got, err := parseComments([]byte(page))
-	if err != nil || len(got) != 1 || got[0].commentID != "C1" || got[0].channelExternalID != "P1" || got[0].instagram {
+	if err != nil || len(got) != 1 || got[0].commentID != "C1" || got[0].postID != "P1_9" || got[0].channelExternalID != "P1" || got[0].instagram {
 		t.Fatalf("page: %+v %v", got, err)
 	}
 	ig := `{"object":"instagram","entry":[{"id":"IG1","changes":[
-		{"field":"comments","value":{"id":"K1","text":"price?","from":{"id":"V1"}}},
+		{"field":"comments","value":{"id":"K1","text":"price?","from":{"id":"V1"},"media":{"id":"M7"}}},
 		{"field":"comments","value":{"id":"K2","text":"thread","parent_id":"K1","from":{"id":"V2"}}},
 		{"field":"comments","value":{"id":"K3","text":"self","from":{"id":"IG1"}}}]}]}`
 	got, err = parseComments([]byte(ig))
-	if err != nil || len(got) != 1 || got[0].commentID != "K1" || !got[0].instagram {
+	if err != nil || len(got) != 1 || got[0].commentID != "K1" || got[0].postID != "M7" || !got[0].instagram {
 		t.Fatalf("instagram: %+v %v", got, err)
 	}
 	wa := `{"object":"whatsapp_business_account","entry":[{"id":"W","changes":[{"field":"messages","value":{}}]}]}`
