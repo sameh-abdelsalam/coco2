@@ -75,6 +75,7 @@ names: `APP_ENV`, `APP_ADDR`, `APP_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_H
 - Backups of earlier site files: `/etc/nginx/sites-available/koko.bak-before-store`,
   `koko.bak-before-web` and `koko.bak-before-cocoorders`.
 
+- Server name (checked 2026-12-05): the machine's hostname is still `mail.kokoorders.online` (shows in logs only). Reverse DNS and mail use `mail.cocoorders.com`; renaming the host touches Postfix, so it waits for the owner's yes with the old domain removal below.
 ### Domain move (2026-11-30, owner's go-ahead)
 
 koko moved from `kokoorders.online` to `cocoorders.com`; the old names no longer answer (they fall to
@@ -174,7 +175,9 @@ in 30 s?"}
   `koko-offsite` (`koko-r2:<bucket>/koko`; the crypt password is only with the owner and on the server,
   without it the copies cannot be opened). It replaced Google Drive, whose sign-in could end and stop
   the copies; the old `koko-gdrive` remote is unused. Config: `/root/.config/rclone/rclone.conf`.
-  R2 sometimes answers the first upload try with 501; rclone retries and the second try passes.
+  R2 answers the first upload try of every run with 501 (rclone 1.60 from apt; checked 2026-12-05,
+  `no_check_bucket` is already set); rclone retries and the second try passes, so every copy lands.
+  A newer rclone from rclone.org would likely end it; not done (owner's call).
 - Security headers (2026-12-03, quality S03): `koko-headers.conf` also sends
   `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` (scripts are
   not limited: the store loads ad pixels and themes) and a `Permissions-Policy` turning off camera,

@@ -89,15 +89,15 @@ permission list from Meta (App Review > Permissions) into the table below first,
 | whatsapp_business_manage_events | send order events (Purchase) for chats that came from WhatsApp ads | to build (P4b) |
 | pages_show_list, pages_manage_metadata, pages_messaging, pages_read_engagement, public_profile | Messenger connect, chats, reply | built (#59, #61) |
 | Business Asset User Profile Access | customer name and picture in chats | built (#61) |
-| Human Agent | reply up to 7 days after the customer's last message (C3 tag) | built (feat/meta-human-agent) |
+| Human Agent | reply up to 7 days after the customer's last message (C3 tag) | built (#72) |
 | instagram_basic, instagram_manage_messages | Instagram connect, chats, reply | built (#59, #61) |
-| pages_read_user_content, pages_manage_engagement, instagram_manage_comments | comment auto-answer settings (M1) | built (branch feat/meta-comments) |
+| pages_read_user_content, pages_manage_engagement, instagram_manage_comments | comment auto-answer settings (M1) | built (#71), Meta config and webhooks set |
 | ads_read, business_management | ads connect, spend in campaign report | built (#69, #70) |
 | ads_management | audiences pushed to Meta (A6) | to build (P3) |
 | Marketing API Access Tier | standard access: needs real ads API calls from A3a/A6 over time | follows P3 |
 | catalog_management | catalog sync (K1) | to build (P4) |
 
-Phase 1 steps: P1 table filled (done 2026-12-05); P2 M1 comments; P2b Human Agent tag; P3 A6 audiences; P4 K1 catalog; P4b WhatsApp order events;
+Phase 1 steps: P1 table filled, P2 M1 comments (#71), P2b Human Agent (#72) done 2026-12-05; P3 A6 audiences; P4 K1 catalog; P4b WhatsApp order events;
 P5 test user + test store with real data; P6 one screencast per permission, reviewer notes (English, steps);
 P7 Data Use Checkup, privacy/deletion URLs checked; P8 submit; P9 answer Meta, then Live.
 
@@ -115,3 +115,4 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-05: owner: comments get no manual reply; automatic rules (M1) and AI (M2) only; settings only, no comment display.
 - 2026-12-05: M1 built (feat/meta-comments): rule card in القنوات, feed/comments webhooks, answers once per comment. Left in Meta: pages config scopes, webhook fields.
 - 2026-12-05: P2b Human Agent built (7-day person reply on Messenger/Instagram). Next: P3 A6 audiences.
+- 2026-12-05: state review: PLAN_inbox_meta.md folded in and deleted (its leftovers are W1-W6, C1, C2, R2 here). Next: P3 A6 audiences.
