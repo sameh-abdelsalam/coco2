@@ -10,6 +10,7 @@ import { loadSettings } from '@/lib/api/settings-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
+import { MetaCatalogCard } from './MetaCatalogCard';
 
 export const primaryBtn =
   'motion-micro motion-press inline-flex items-center gap-2 rounded-control bg-[#0F9D58] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-60';
@@ -69,110 +70,113 @@ export function MetaAdsConnectCard() {
   };
 
   return (
-    <Card icon={BadgeCheck} title="الربط المعتمد من Meta" description="اربط حسابك الإعلاني بتسجيل دخول واحد، فيُضبط البكسل ومفتاح الأحداث تلقائيًا.">
-      {!data && !error ? (
-        <div className="flex justify-center py-6">
-          <DotsSpinner />
-        </div>
-      ) : error || !data ? (
-        <StatusNote tone="danger" text="تعذّر قراءة حالة الربط." />
-      ) : !data.connected ? (
-        <div className="space-y-3">
-          <button type="button" onClick={() => void connect()} disabled={opening || !data.ready} className={primaryBtn}>
-            {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
-            ربط حساب الإعلانات
-          </button>
-          <StatusNote
-            tone="info"
-            text={
-              data.ready
-                ? 'ستنتقل إلى فيسبوك لاختيار حسابك الإعلاني والموافقة، ثم تعود إلى هذه الصفحة.'
-                : 'الربط المعتمد غير متاح حاليًا، ويمكن إضافة البكسل يدويًا من ربط منصات الإعلانات.'
-            }
-          />
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {data.status === 'needs_reconnect' && (
-            <div className="space-y-3">
-              <StatusNote tone="waiting" text="انتهى الربط من جهة ميتا. أعد الربط لتعود الأحداث والتقارير." />
-              <button type="button" onClick={() => void connect()} disabled={opening} className={primaryBtn}>
-                {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
-                إعادة الربط
-              </button>
-            </div>
-          )}
-          {data.status === 'connected' && (
-            <>
-              <OptionList
-                title="الحساب الإعلاني"
-                options={data.accounts.map((a) => ({ id: a.id, label: a.name, hint: `${a.id.replace('act_', '')} - ${a.currency}`, off: a.account_status !== 1 }))}
-                value={chosenAccount}
-                onChange={(id) => {
-                  setAccount(id);
-                  setPixel('');
-                }}
-              />
-              {chosenAccount === data.adAccountId && (
-                <OptionList
-                  title="البكسل"
-                  options={data.pixels.map((p) => ({ id: p.id, label: p.name, hint: p.id }))}
-                  value={chosenPixel}
-                  onChange={setPixel}
-                  empty="لا يوجد بكسل في هذا الحساب الإعلاني. أنشئ بكسل من مدير الأحداث في ميتا ثم أعد فتح هذه الصفحة."
-                />
-              )}
-              {chosenAccount !== data.adAccountId && <StatusNote tone="info" text="احفظ الحساب الإعلاني أولًا، ثم اختر البكسل." />}
-              {chosenAccount === data.adAccountId && data.currency && data.currency !== 'EGP' && (
-                <RateField currency={data.currency} rate={data.fxRate ?? 0} onSaved={() => setReload((n) => n + 1)} />
-              )}
-              <StatusNote
-                tone="info"
-                text={
-                  data.spendSyncedAt
-                    ? `يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات. آخر قراءة: ${new Date(data.spendSyncedAt).toLocaleString('ar-EG-u-nu-latn')}.`
-                    : 'يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات، وتظهر أول قراءة خلال ساعات.'
-                }
-              />
-            </>
-          )}
-          <div className="flex items-center justify-between gap-2 flex-row-reverse">
+    <>
+      <Card icon={BadgeCheck} title="الربط المعتمد من Meta" description="اربط حسابك الإعلاني بتسجيل دخول واحد، فيُضبط البكسل ومفتاح الأحداث تلقائيًا.">
+        {!data && !error ? (
+          <div className="flex justify-center py-6">
+            <DotsSpinner />
+          </div>
+        ) : error || !data ? (
+          <StatusNote tone="danger" text="تعذّر قراءة حالة الربط." />
+        ) : !data.connected ? (
+          <div className="space-y-3">
+            <button type="button" onClick={() => void connect()} disabled={opening || !data.ready} className={primaryBtn}>
+              {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
+              ربط حساب الإعلانات
+            </button>
+            <StatusNote
+              tone="info"
+              text={
+                data.ready
+                  ? 'ستنتقل إلى فيسبوك لاختيار حسابك الإعلاني والموافقة، ثم تعود إلى هذه الصفحة.'
+                  : 'الربط المعتمد غير متاح حاليًا، ويمكن إضافة البكسل يدويًا من ربط منصات الإعلانات.'
+              }
+            />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {data.status === 'needs_reconnect' && (
+              <div className="space-y-3">
+                <StatusNote tone="waiting" text="انتهى الربط من جهة ميتا. أعد الربط لتعود الأحداث والتقارير." />
+                <button type="button" onClick={() => void connect()} disabled={opening} className={primaryBtn}>
+                  {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
+                  إعادة الربط
+                </button>
+              </div>
+            )}
             {data.status === 'connected' && (
+              <>
+                <OptionList
+                  title="الحساب الإعلاني"
+                  options={data.accounts.map((a) => ({ id: a.id, label: a.name, hint: `${a.id.replace('act_', '')} - ${a.currency}`, off: a.account_status !== 1 }))}
+                  value={chosenAccount}
+                  onChange={(id) => {
+                    setAccount(id);
+                    setPixel('');
+                  }}
+                />
+                {chosenAccount === data.adAccountId && (
+                  <OptionList
+                    title="البكسل"
+                    options={data.pixels.map((p) => ({ id: p.id, label: p.name, hint: p.id }))}
+                    value={chosenPixel}
+                    onChange={setPixel}
+                    empty="لا يوجد بكسل في هذا الحساب الإعلاني. أنشئ بكسل من مدير الأحداث في ميتا ثم أعد فتح هذه الصفحة."
+                  />
+                )}
+                {chosenAccount !== data.adAccountId && <StatusNote tone="info" text="احفظ الحساب الإعلاني أولًا، ثم اختر البكسل." />}
+                {chosenAccount === data.adAccountId && data.currency && data.currency !== 'EGP' && (
+                  <RateField currency={data.currency} rate={data.fxRate ?? 0} onSaved={() => setReload((n) => n + 1)} />
+                )}
+                <StatusNote
+                  tone="info"
+                  text={
+                    data.spendSyncedAt
+                      ? `يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات. آخر قراءة: ${new Date(data.spendSyncedAt).toLocaleString('ar-EG-u-nu-latn')}.`
+                      : 'يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات، وتظهر أول قراءة خلال ساعات.'
+                  }
+                />
+              </>
+            )}
+            <div className="flex items-center justify-between gap-2 flex-row-reverse">
+              {data.status === 'connected' && (
+                <button
+                  type="button"
+                  onClick={() => void save()}
+                  disabled={saving || !chosenAccount || (chosenAccount === data.adAccountId && chosenPixel === (data.pixelId ?? ''))}
+                  className={primaryBtn}
+                >
+                  {saving ? <DotsSpinner className="text-white" /> : <Check className="w-4 h-4" />}
+                  حفظ
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => void save()}
-                disabled={saving || !chosenAccount || (chosenAccount === data.adAccountId && chosenPixel === (data.pixelId ?? ''))}
-                className={primaryBtn}
+                onClick={() => setRemoving(true)}
+                className="motion-micro motion-press inline-flex items-center gap-2 rounded-control border border-[#C8C8C8] px-4 py-2.5 text-sm text-[#555555] hover:border-[#A8A8A8] cursor-pointer"
               >
-                {saving ? <DotsSpinner className="text-white" /> : <Check className="w-4 h-4" />}
-                حفظ
+                <Unlink className="w-4 h-4" />
+                إلغاء الربط
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setRemoving(true)}
-              className="motion-micro motion-press inline-flex items-center gap-2 rounded-control border border-[#C8C8C8] px-4 py-2.5 text-sm text-[#555555] hover:border-[#A8A8A8] cursor-pointer"
-            >
-              <Unlink className="w-4 h-4" />
-              إلغاء الربط
-            </button>
+            </div>
           </div>
-        </div>
-      )}
-      <ConfirmDialog
-        open={removing}
-        title="إلغاء ربط الإعلانات"
-        description="يتوقف إرسال الأحداث بالبكسل المربوط، ويبقى أي بكسل أضيف يدويًا كما هو."
-        confirmLabel="إلغاء الربط"
-        destructive
-        doneMessage={false}
-        onConfirm={() => {
-          setRemoving(false);
-          void remove();
-        }}
-        onCancel={() => setRemoving(false)}
-      />
-    </Card>
+        )}
+        <ConfirmDialog
+          open={removing}
+          title="إلغاء ربط الإعلانات"
+          description="يتوقف إرسال الأحداث بالبكسل المربوط، ويبقى أي بكسل أضيف يدويًا كما هو."
+          confirmLabel="إلغاء الربط"
+          destructive
+          doneMessage={false}
+          onConfirm={() => {
+            setRemoving(false);
+            void remove();
+          }}
+          onCancel={() => setRemoving(false)}
+        />
+      </Card>
+      {data?.status === 'connected' && data.adAccountId && <MetaCatalogCard key={reload} />}
+    </>
   );
 }
 
