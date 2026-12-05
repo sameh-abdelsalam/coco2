@@ -77,8 +77,7 @@ func (h *Handler) listConversations(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		rows, err := tx.Query(r.Context(), `SELECT c.id, ch.kind, ch.name, c.contact_name, c.contact_phone, c.last_message_at,
-				c.last_customer_message_at, c.unread,
-				COALESCE((SELECT m.text FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1), '')
+				c.last_customer_message_at, c.unread, c.last_text
 			FROM conversations c JOIN meta_channels ch ON ch.id = c.channel_id
 			ORDER BY c.last_message_at DESC LIMIT $1 OFFSET $2`, InboxPageSize, (page-1)*InboxPageSize)
 		if err != nil {
@@ -176,7 +175,7 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 			tid, id, channelID, text).Scan(&msg.ID, &msg.CreatedAt); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(r.Context(), `UPDATE conversations SET last_message_at = NOW(), unread = 0 WHERE id = $1`, id); err != nil {
+		if _, err := tx.Exec(r.Context(), `UPDATE conversations SET last_message_at = NOW(), last_text = $2, unread = 0 WHERE id = $1`, id, text); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(r.Context(), `INSERT INTO meta_outbox (message_id, tenant_id) VALUES ($1, $2)`, msg.ID, tid); err != nil {
@@ -205,8 +204,12 @@ func (h *Handler) markRead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err = db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
-		_, err := tx.Exec(r.Context(), `UPDATE conversations SET unread = 0 WHERE id = $1`, id)
-		return err
+		tag, err := tx.Exec(r.Context(), `UPDATE conversations SET unread = 0 WHERE id = $1 AND unread > 0`, id)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		// Other dashboards of the store drop the unread mark too.
+		return events.Notify(r.Context(), tx, auth.TenantID(r), "inbox.read", map[string]string{"conversationId": id.String()})
 	})
 	if err != nil {
 		httpx.Internal(w)

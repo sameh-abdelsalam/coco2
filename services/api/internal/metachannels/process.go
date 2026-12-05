@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -115,14 +116,25 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, m incoming) error {
 			return err
 		}
 		if m.fromBusiness {
-			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2) WHERE id = $1`, convID, m.at)
+			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
+				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END WHERE id = $1`, convID, m.at, m.text)
 		} else {
 			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
-				last_customer_message_at = GREATEST(COALESCE(last_customer_message_at, $2), $2), unread = unread + 1 WHERE id = $1`, convID, m.at)
+				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END,
+				last_customer_message_at = GREATEST(COALESCE(last_customer_message_at, $2), $2), unread = unread + 1 WHERE id = $1`, convID, m.at, m.text)
 		}
 		if err != nil {
 			return err
 		}
 		return events.Notify(ctx, tx, tid, "inbox.message", map[string]string{"conversationId": convID.String()})
 	})
+}
+
+// InboundKeep: webhook bodies are kept this long after filing, then removed (Cleanup).
+const InboundKeep = 7 * 24 * time.Hour
+
+// Cleanup removes filed webhook bodies older than InboundKeep; the messages themselves stay.
+func Cleanup(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
+	tag, err := pool.Exec(ctx, `DELETE FROM meta_inbound WHERE processed_at < NOW() - $1::interval`, InboundKeep.String())
+	return tag.RowsAffected(), err
 }

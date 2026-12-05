@@ -54,6 +54,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - `meta_outbox`: id, tenant_id, conversation_id, payload, attempts, next_try_at, sent_at, error.
 
 ## Scale and safety
+- Server load (2026-12-05): the list reads `conversations.last_text`; filed webhook bodies are deleted after 7 days by the worker once a day (`Cleanup`); every change (new, sent, failed, read) is one live event with its `conversationId`, and a dashboard reads again only the list and the open chat it concerns. shortcut: the open chat reads its newest 200 messages again on its own events; fetch only newer ones when chats grow long.
 - Webhook does no work besides the signature check and one insert; the worker scales by more
   workers (`SKIP LOCKED`).
 - Media downloaded by the worker to object storage (R2), never served from Meta links.

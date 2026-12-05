@@ -99,6 +99,21 @@ func main() {
 		log.Error("meta sender", "err", err)
 		os.Exit(1)
 	}
+	// Filed Meta webhook bodies are removed after 7 days (the messages stay), once a day.
+	go func() {
+		t := time.NewTicker(24 * time.Hour)
+		defer t.Stop()
+		for {
+			if _, err := metachannels.Cleanup(ctx, pool); err != nil && ctx.Err() == nil {
+				log.Error("meta inbound cleanup", "err", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
 	// Meta webhooks (WhatsApp Cloud API, Messenger, Instagram) into each store's conversations, on
 	// their own loop so a burst of messages never holds up order timers (docs/17).
 	go func() {
