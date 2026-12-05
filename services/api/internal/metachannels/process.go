@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/events"
 )
 
 // ProcessBatch is how many webhook bodies one worker pass takes.
@@ -119,6 +120,9 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, m incoming) error {
 			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
 				last_customer_message_at = GREATEST(COALESCE(last_customer_message_at, $2), $2), unread = unread + 1 WHERE id = $1`, convID, m.at)
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		return events.Notify(ctx, tx, tid, "inbox.message", map[string]string{"conversationId": convID.String()})
 	})
 }

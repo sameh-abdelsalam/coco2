@@ -44,6 +44,7 @@ var Permissions = []Permission{
 	{"carts.view", "التسويق", "السلات المتروكة", "يرى السلات المتروكة ويحذفها."},
 	{"ads.manage", "التسويق", "الإعلانات والتتبع", "يرى أداء الحملات وسجل الأحداث، ويسجّل صرف الإعلانات، وينشئ روابط الحملات ويحذفها."},
 	{"reports.view", "التقارير", "عرض التقارير والأرقام", "يرى أرقام الصفحة الرئيسية والتقارير: الطلبات والمبالغ ونسبة الاستلام وشركات الشحن."},
+	{"inbox.reply", "الرسائل", "الرسائل والرد عليها", "يرى رسائل واتساب وماسنجر وإنستجرام ويرد على العملاء."},
 	{"settings.manage", "الإعدادات", "الإعدادات وطرق الدفع والشحن", "يغيّر إعدادات المتجر ويثبّت طرق الدفع والشحن ويضبطها."},
 }
 
@@ -152,6 +153,8 @@ var rules = []rule{
 	ruleOf("DELETE", "/ads(/.*)?", "ads.manage"),
 	ruleOf("POST", "/carts(/.*)?", "carts.view"),
 	ruleOf("DELETE", "/carts(/.*)?", "carts.view"),
+	ruleOf("GET", "/conversations(/.*)?", "inbox.reply"),
+	ruleOf("POST", "/conversations(/.*)?", "inbox.reply"),
 }
 
 // StepPermission is the permission an order step needs (POST /orders/{id}/actions/{action} and

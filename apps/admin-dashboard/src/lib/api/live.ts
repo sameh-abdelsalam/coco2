@@ -3,6 +3,7 @@ import { refreshOrder } from '@/lib/api/orders-api';
 import { loadAllData, refreshSideData } from '@/lib/api/sync';
 import { ordersChanged, ordersStore } from '@/lib/orders-store';
 import { notify, openPage } from '@/lib/notify';
+import { inboxChanged } from '@/lib/api/inbox-api';
 
 /**
  * The live stream (GET /api/v1/events): new orders and changes made anywhere (another employee,
@@ -18,6 +19,8 @@ interface LiveOrder {
 }
 
 function apply(event: string, data: LiveOrder) {
+  // A chat message arrived or changed: only the chat screens read again.
+  if (event.startsWith('inbox.')) return inboxChanged.emit();
   // An open orders list reads its page again: the change may move orders between tabs and pages.
   ordersChanged.emit();
   if (event === 'order.deleted') return ordersStore.remove([data.orderId]);

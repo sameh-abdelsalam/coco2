@@ -31,6 +31,7 @@ const PaymentAppsPage = lazy(() => import('@/components/payments/PaymentAppsPage
 const ShippingAppsPage = lazy(() => import('@/components/payments/PaymentAppsPage').then((m) => ({ default: m.ShippingAppsPage })));
 const PaymentAppSettingsPage = lazy(() => import('@/components/payments/PaymentAppSettingsPage').then((m) => ({ default: m.PaymentAppSettingsPage })));
 const ShippingAppSettingsPage = lazy(() => import('@/components/shipping/ShippingAppSettingsPage').then((m) => ({ default: m.ShippingAppSettingsPage })));
+const MessagesPage = lazy(() => import('@/components/messages/MessagesPage').then((m) => ({ default: m.MessagesPage })));
 const AbandonedCartsPage = lazy(() => import('@/components/abandoned-carts/AbandonedCartsPage').then((m) => ({ default: m.AbandonedCartsPage })));
 const ReturnsManagementPage = lazy(() => import('@/components/returns/ReturnsManagementPage').then((m) => ({ default: m.ReturnsManagementPage })));
 const DamagedManagementPage = lazy(() => import('@/components/damaged/DamagedManagementPage').then((m) => ({ default: m.DamagedManagementPage })));
@@ -155,6 +156,9 @@ export function PageContent({
       return <SettingsPage tab={settingsTab} />;
     case 'abandoned-carts':
       return <AbandonedCartsPage />;
+    case 'messages':
+    case 'messages/channels':
+      return <MessagesPage page={page} />;
     case 'payments':
       return <PaymentAppsPage />;
     case 'payments/app':

@@ -1,0 +1,75 @@
+package metachannels
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"time"
+)
+
+// graphBase is Meta's Graph API with the version every call uses; tests point it at a fake.
+var graphBase = "https://graph.facebook.com/v24.0"
+
+var graphHTTP = &http.Client{Timeout: 20 * time.Second}
+
+// graphError is Meta's error answer; code 190 means the token is no longer valid.
+type graphError struct {
+	Status  int
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+func (e *graphError) Error() string {
+	return fmt.Sprintf("meta %d/%d: %s", e.Status, e.Code, e.Message)
+}
+
+// tokenRevoked says the channel must be connected again.
+func tokenRevoked(err error) bool {
+	ge, ok := err.(*graphError)
+	return ok && (ge.Code == 190 || ge.Status == http.StatusUnauthorized)
+}
+
+// graph calls one Graph API path. q carries query values (access_token among them); body, when not
+// nil, is sent as JSON with POST.
+func graph(ctx context.Context, method, path string, q url.Values, body any, out any) error {
+	var rd io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		rd = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, graphBase+path+"?"+q.Encode(), rd)
+	if err != nil {
+		return err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	res, err := graphHTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	if err != nil {
+		return err
+	}
+	if res.StatusCode >= 300 {
+		var e struct {
+			Error graphError `json:"error"`
+		}
+		_ = json.Unmarshal(raw, &e)
+		e.Error.Status = res.StatusCode
+		return &e.Error
+	}
+	if out == nil {
+		return nil
+	}
+	return json.Unmarshal(raw, out)
+}

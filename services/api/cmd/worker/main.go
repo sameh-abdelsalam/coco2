@@ -94,6 +94,11 @@ func main() {
 		log.Error("carriers setup failed", "error", err)
 		os.Exit(1)
 	}
+	metaSender, err := metachannels.NewSender(pool, cfg.AppSecret)
+	if err != nil {
+		log.Error("meta sender", "err", err)
+		os.Exit(1)
+	}
 	// Meta webhooks (WhatsApp Cloud API, Messenger, Instagram) into each store's conversations, on
 	// their own loop so a burst of messages never holds up order timers (docs/17).
 	go func() {
@@ -110,6 +115,15 @@ func main() {
 						log.Error("meta inbound", "err", err)
 					}
 					if err != nil || n < metachannels.ProcessBatch {
+						break
+					}
+				}
+				for {
+					n, err := metaSender.SendDue(ctx)
+					if err != nil && ctx.Err() == nil {
+						log.Error("meta send", "err", err)
+					}
+					if err != nil || n < metachannels.SendBatch {
 						break
 					}
 				}

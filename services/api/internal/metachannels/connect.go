@@ -1,0 +1,395 @@
+package metachannels
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"math/big"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/httpx"
+)
+
+// Config is the Meta app as the connect flow needs it (server env, docs/09).
+type Config struct {
+	AppID, AppSecret string
+	// Facebook Login for Business configurations: pages + Instagram, and WhatsApp Embedded Signup.
+	ConfigPages, ConfigWhatsApp string
+	APIBase                     string // https://<BASE_DOMAIN>/api/v1: Meta sends the merchant back here
+	DashboardURL                string // where the merchant lands after connecting
+	StateSecret                 string // APP_SECRET: signs the state so a callback cannot be forged for another store
+}
+
+// Handler connects and lists a store's channels and serves its inbox.
+type Handler struct {
+	pool *pgxpool.Pool
+	seal *sealer
+	cfg  Config
+}
+
+func NewHandler(pool *pgxpool.Pool, cfg Config) (*Handler, error) {
+	s, err := newSealer(cfg.StateSecret)
+	if err != nil {
+		return nil, err
+	}
+	return &Handler{pool: pool, seal: s, cfg: cfg}, nil
+}
+
+// PublicRoutes: Meta's redirect back after the merchant agreed (no login; the signed state says
+// which store asked).
+func (h *Handler) PublicRoutes(r chi.Router) { r.Get("/meta/oauth/callback", h.callback) }
+
+// OwnerRoutes: connecting and removing channels is the owner's, like linking WhatsApp.
+func (h *Handler) OwnerRoutes(r chi.Router) {
+	r.Get("/meta/connect-url", h.connectURL)
+	r.Get("/meta/channels", h.listChannels)
+	r.Delete("/meta/channels/{id}", h.disconnect)
+}
+
+func (h *Handler) redirectURI() string { return h.cfg.APIBase + "/meta/oauth/callback" }
+
+const stateTTL = 15 * time.Minute
+
+func (h *Handler) sign(payload string) string {
+	m := hmac.New(sha256.New, []byte("koko/metachannels/state/v1|"+h.cfg.StateSecret))
+	m.Write([]byte(payload))
+	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
+}
+
+// makeState is "<tenant>.<kind>.<unix>.<sig>".
+func (h *Handler) makeState(tid uuid.UUID, kind string, now time.Time) string {
+	p := tid.String() + "." + kind + "." + strconv.FormatInt(now.Unix(), 10)
+	return p + "." + h.sign(p)
+}
+
+func (h *Handler) readState(state string, now time.Time) (uuid.UUID, string, error) {
+	parts := strings.Split(state, ".")
+	if len(parts) != 4 {
+		return uuid.Nil, "", errors.New("bad state")
+	}
+	p := strings.Join(parts[:3], ".")
+	if !hmac.Equal([]byte(h.sign(p)), []byte(parts[3])) {
+		return uuid.Nil, "", errors.New("bad state signature")
+	}
+	at, err := strconv.ParseInt(parts[2], 10, 64)
+	if err != nil || now.Sub(time.Unix(at, 0)) > stateTTL {
+		return uuid.Nil, "", errors.New("state expired")
+	}
+	tid, err := uuid.Parse(parts[0])
+	if err != nil || (parts[1] != "pages" && parts[1] != "whatsapp") {
+		return uuid.Nil, "", errors.New("bad state")
+	}
+	return tid, parts[1], nil
+}
+
+func (h *Handler) ready() bool {
+	return h.cfg.AppID != "" && h.cfg.AppSecret != "" && h.cfg.ConfigPages != "" && h.cfg.ConfigWhatsApp != ""
+}
+
+// connectURL answers the Facebook address the dashboard opens; kind is pages (Messenger +
+// Instagram) or whatsapp (Embedded Signup).
+func (h *Handler) connectURL(w http.ResponseWriter, r *http.Request) {
+	kind := r.URL.Query().Get("kind")
+	if kind != "pages" && kind != "whatsapp" {
+		httpx.Error(w, http.StatusBadRequest, "bad_kind", "نوع القناة غير معروف.", nil)
+		return
+	}
+	if !h.ready() {
+		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "ربط القنوات غير متاح حاليًا.", nil)
+		return
+	}
+	q := url.Values{
+		"client_id":     {h.cfg.AppID},
+		"redirect_uri":  {h.redirectURI()},
+		"state":         {h.makeState(auth.TenantID(r), kind, time.Now())},
+		"response_type": {"code"},
+	}
+	if kind == "pages" {
+		q.Set("config_id", h.cfg.ConfigPages)
+	} else {
+		q.Set("config_id", h.cfg.ConfigWhatsApp)
+		q.Set("override_default_response_type", "true")
+		q.Set("extras", `{"setup":{},"featureType":"","sessionInfoVersion":"3"}`)
+	}
+	httpx.JSON(w, http.StatusOK, map[string]string{"url": "https://www.facebook.com/v24.0/dialog/oauth?" + q.Encode()})
+}
+
+// callback finishes the connect and sends the merchant back to the channels tab of «الرسائل» with the result.
+func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
+	back := func(result string) {
+		http.Redirect(w, r, h.cfg.DashboardURL+"/messages/channels?meta="+result, http.StatusFound)
+	}
+	tid, kind, err := h.readState(r.URL.Query().Get("state"), time.Now())
+	code := r.URL.Query().Get("code")
+	if err != nil || code == "" || !h.ready() {
+		back("cancelled")
+		return
+	}
+	ctx := r.Context()
+	token, err := h.exchange(ctx, code)
+	if err == nil {
+		if kind == "pages" {
+			err = h.connectPages(ctx, tid, token)
+		} else {
+			err = h.connectWhatsApp(ctx, tid, token)
+		}
+	}
+	if errors.Is(err, errNothingFound) {
+		back("empty")
+		return
+	}
+	if errors.Is(err, errTakenByOther) {
+		back("taken")
+		return
+	}
+	if err != nil {
+		back("failed")
+		return
+	}
+	back("connected")
+}
+
+var (
+	errNothingFound = errors.New("metachannels: nothing to connect")
+	errTakenByOther = errors.New("metachannels: connected to another store")
+)
+
+// exchange turns the code into a long-lived token (page tokens read with it never expire).
+func (h *Handler) exchange(ctx context.Context, code string) (string, error) {
+	var short struct {
+		AccessToken string `json:"access_token"`
+	}
+	if err := graph(ctx, http.MethodGet, "/oauth/access_token", url.Values{
+		"client_id": {h.cfg.AppID}, "client_secret": {h.cfg.AppSecret},
+		"redirect_uri": {h.redirectURI()}, "code": {code},
+	}, nil, &short); err != nil {
+		return "", err
+	}
+	var long struct {
+		AccessToken string `json:"access_token"`
+	}
+	if err := graph(ctx, http.MethodGet, "/oauth/access_token", url.Values{
+		"grant_type": {"fb_exchange_token"}, "client_id": {h.cfg.AppID},
+		"client_secret": {h.cfg.AppSecret}, "fb_exchange_token": {short.AccessToken},
+	}, nil, &long); err != nil || long.AccessToken == "" {
+		// A business token from Embedded Signup does not expire and cannot be exchanged.
+		return short.AccessToken, nil
+	}
+	return long.AccessToken, nil
+}
+
+type channel struct {
+	kind, externalID, name, token string
+}
+
+// connectPages stores every page the merchant chose (Messenger) and its Instagram account.
+func (h *Handler) connectPages(ctx context.Context, tid uuid.UUID, userToken string) error {
+	var pages struct {
+		Data []struct {
+			ID          string `json:"id"`
+			Name        string `json:"name"`
+			AccessToken string `json:"access_token"`
+			IG          *struct {
+				ID       string `json:"id"`
+				Username string `json:"username"`
+			} `json:"instagram_business_account"`
+		} `json:"data"`
+	}
+	if err := graph(ctx, http.MethodGet, "/me/accounts", url.Values{
+		"access_token": {userToken}, "fields": {"id,name,access_token,instagram_business_account{id,username}"}, "limit": {"100"},
+	}, nil, &pages); err != nil {
+		return err
+	}
+	var chans []channel
+	for _, p := range pages.Data {
+		if err := graph(ctx, http.MethodPost, "/"+p.ID+"/subscribed_apps", url.Values{
+			"access_token": {p.AccessToken}, "subscribed_fields": {"messages,message_echoes"},
+		}, nil, nil); err != nil {
+			return err
+		}
+		chans = append(chans, channel{"messenger", p.ID, p.Name, p.AccessToken})
+		if p.IG != nil && p.IG.ID != "" {
+			chans = append(chans, channel{"instagram", p.IG.ID, "@" + p.IG.Username, p.AccessToken})
+		}
+	}
+	return h.save(ctx, tid, chans)
+}
+
+// connectWhatsApp stores the numbers of the WhatsApp account the merchant shared in Embedded Signup.
+func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token string) error {
+	var dbg struct {
+		Data struct {
+			Granular []struct {
+				Scope     string   `json:"scope"`
+				TargetIDs []string `json:"target_ids"`
+			} `json:"granular_scopes"`
+		} `json:"data"`
+	}
+	if err := graph(ctx, http.MethodGet, "/debug_token", url.Values{
+		"input_token": {token}, "access_token": {h.cfg.AppID + "|" + h.cfg.AppSecret},
+	}, nil, &dbg); err != nil {
+		return err
+	}
+	var chans []channel
+	for _, g := range dbg.Data.Granular {
+		if g.Scope != "whatsapp_business_management" {
+			continue
+		}
+		for _, waba := range g.TargetIDs {
+			var nums struct {
+				Data []struct {
+					ID      string `json:"id"`
+					Number  string `json:"display_phone_number"`
+					Display string `json:"verified_name"`
+				} `json:"data"`
+			}
+			if err := graph(ctx, http.MethodGet, "/"+waba+"/phone_numbers", url.Values{
+				"access_token": {token}, "fields": {"id,display_phone_number,verified_name"},
+			}, nil, &nums); err != nil {
+				return err
+			}
+			if err := graph(ctx, http.MethodPost, "/"+waba+"/subscribed_apps", url.Values{"access_token": {token}}, nil, nil); err != nil {
+				return err
+			}
+			for _, n := range nums.Data {
+				if err := register(ctx, n.ID, token); err != nil {
+					return err
+				}
+				chans = append(chans, channel{"whatsapp", n.ID, strings.TrimSpace(n.Display + " " + n.Number), token})
+			}
+		}
+	}
+	return h.save(ctx, tid, chans)
+}
+
+// register turns the Cloud API on for a number. shortcut: the two-step PIN is random and not kept;
+// keep it in the channel once a merchant needs to move the number elsewhere.
+func register(ctx context.Context, phoneID, token string) error {
+	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	if err != nil {
+		return err
+	}
+	err = graph(ctx, http.MethodPost, "/"+phoneID+"/register", url.Values{"access_token": {token}},
+		map[string]string{"messaging_product": "whatsapp", "pin": fmt.Sprintf("%06d", n.Int64())}, nil)
+	var ge *graphError
+	if errors.As(err, &ge) && ge.Status == http.StatusBadRequest {
+		// shortcut: any 400 is taken as "already registered" (its own PIN); read the error code once a real number shows the cases.
+		return nil
+	}
+	return err
+}
+
+// save writes the channels with sealed tokens. A channel already owned by another store is refused.
+func (h *Handler) save(ctx context.Context, tid uuid.UUID, chans []channel) error {
+	if len(chans) == 0 {
+		return errNothingFound
+	}
+	tx, err := h.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	for _, c := range chans {
+		var owner uuid.UUID
+		if err := tx.QueryRow(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2)
+			ON CONFLICT (external_id) DO UPDATE SET external_id = EXCLUDED.external_id RETURNING tenant_id`, c.externalID, tid).Scan(&owner); err != nil {
+			return err
+		}
+		if owner != tid {
+			return errTakenByOther
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	return db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		for _, c := range chans {
+			sealed, err := h.seal.seal(tid, c.externalID, c.token)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token)
+				VALUES ($1, $2, $3, $4, $5)
+				ON CONFLICT (external_id) DO UPDATE SET name = EXCLUDED.name, sealed_token = EXCLUDED.sealed_token,
+					status = 'connected', connected_at = NOW()`, tid, c.kind, c.externalID, c.name, sealed); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// Channel is one connected page, number or account as the settings show it (never its token).
+type Channel struct {
+	ID          string    `json:"id"`
+	Kind        string    `json:"kind"`
+	Name        string    `json:"name"`
+	Status      string    `json:"status"`
+	ConnectedAt time.Time `json:"connectedAt"`
+}
+
+func (h *Handler) listChannels(w http.ResponseWriter, r *http.Request) {
+	out := []Channel{}
+	err := db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `SELECT id, kind, name, status, connected_at FROM meta_channels ORDER BY kind, connected_at`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var c Channel
+			if err := rows.Scan(&c.ID, &c.Kind, &c.Name, &c.Status, &c.ConnectedAt); err != nil {
+				return err
+			}
+			out = append(out, c)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": out})
+}
+
+// disconnect removes a channel with its conversations; its route goes too, so Meta's messages for
+// it are dropped until it is connected again.
+func (h *Handler) disconnect(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "القناة غير موجودة.", nil)
+		return
+	}
+	tid := auth.TenantID(r)
+	var ext string
+	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `DELETE FROM meta_channels WHERE id = $1 RETURNING external_id`, id).Scan(&ext)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.Error(w, http.StatusNotFound, "not_found", "القناة غير موجودة.", nil)
+		return
+	}
+	if err == nil {
+		_, err = h.pool.Exec(r.Context(), `DELETE FROM meta_channel_routes WHERE external_id = $1 AND tenant_id = $2`, ext, tid)
+	}
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
