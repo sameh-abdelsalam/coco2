@@ -30,7 +30,6 @@ export const LINKS = {
   site: 'cocoorders.com',
 };
 
-
 export type Feature = {
   icon: ComponentType<{ className?: string; size?: number }>;
   title: string;
