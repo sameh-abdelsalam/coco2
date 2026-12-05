@@ -37,6 +37,7 @@ cp "$SRC/apps/landing-site/dist/index.html" .build/web/index.html
 cp "$SRC/apps/landing-site/dist/index.html" .build/web/privacy.html
 cp "$SRC/apps/landing-site/dist/index.html" .build/web/terms.html
 cp "$SRC/apps/landing-site/dist/index.html" .build/web/refund.html
+cp "$SRC/apps/landing-site/dist/index.html" .build/web/data-deletion.html
 tar -C .build/web -czf .build/web.tgz .
 
 echo "Uploading"
