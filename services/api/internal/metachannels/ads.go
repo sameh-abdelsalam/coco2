@@ -76,10 +76,16 @@ func (h *Handler) connectAds(ctx context.Context, tid uuid.UUID, token string) e
 		}
 	}
 	return db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		// A different account starts its spend and rate again (same rule as chooseAds).
+		if _, err := tx.Exec(ctx, `DELETE FROM ad_spend_daily WHERE tenant_id = $1 AND (SELECT ad_account_id FROM meta_ad_links WHERE tenant_id = $1) IS DISTINCT FROM $2`, tid, accountID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO meta_ad_links (tenant_id, sealed_token, ad_account_id, ad_account_name, currency, pixel_id)
 			VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (tenant_id) DO UPDATE SET sealed_token = EXCLUDED.sealed_token,
 				ad_account_id = EXCLUDED.ad_account_id, ad_account_name = EXCLUDED.ad_account_name, currency = EXCLUDED.currency,
-				pixel_id = EXCLUDED.pixel_id, status = 'connected', connected_at = NOW()`,
+				pixel_id = EXCLUDED.pixel_id, status = 'connected', connected_at = NOW(),
+				fx_rate = CASE WHEN meta_ad_links.ad_account_id = EXCLUDED.ad_account_id THEN meta_ad_links.fx_rate ELSE 0 END,
+				spend_synced_at = CASE WHEN meta_ad_links.ad_account_id = EXCLUDED.ad_account_id THEN meta_ad_links.spend_synced_at END`,
 			tid, sealed, accountID, accountName, currency, pixelID); err != nil {
 			return err
 		}
