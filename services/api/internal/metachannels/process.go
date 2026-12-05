@@ -146,7 +146,7 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 	if m.contactName == "" && !m.fromBusiness && names != nil {
 		m.contactName = names.contactName(ctx, tid, m.channelExternalID, m.contactID)
 	}
-	inserted := false
+	known := false // the store still has this channel
 	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		var channelID uuid.UUID
 		if err := tx.QueryRow(ctx, `SELECT id FROM meta_channels WHERE external_id = $1`, m.channelExternalID).Scan(&channelID); err != nil {
@@ -155,6 +155,7 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 			}
 			return err
 		}
+		known = true
 		var convID uuid.UUID
 		if err := tx.QueryRow(ctx, `INSERT INTO conversations (tenant_id, channel_id, contact_external_id, contact_name, contact_phone, last_message_at)
 			VALUES ($1, $2, $3, $4, $5, $6)
@@ -182,7 +183,6 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		inserted = true
 		if m.fromBusiness {
 			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
 				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END WHERE id = $1`, convID, m.at, m.text)
@@ -196,8 +196,9 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 		}
 		return events.Notify(ctx, tx, tid, "inbox.message", map[string]string{"conversationId": convID.String()})
 	})
-	// A new WhatsApp answer from the customer moves the order waiting for it (a replayed webhook does not).
-	if err == nil && inserted && !m.fromBusiness && m.contactPhone != "" && names != nil && names.OnWhatsAppReply != nil {
+	// The customer's WhatsApp answer moves the order waiting for it. A replayed webhook applies it
+	// again (so a failed apply is retried); CustomerReply re-checks the order under its lock.
+	if err == nil && known && !m.fromBusiness && m.contactPhone != "" && names != nil && names.OnWhatsAppReply != nil {
 		err = names.OnWhatsAppReply(ctx, tid, m.contactPhone, m.button, m.text)
 	}
 	return err
