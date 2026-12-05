@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { StatusNote } from '@/components/data-table/status-note';
 import { ChevronDown, Megaphone, Send } from 'lucide-react';
 import { SiGoogle } from 'react-icons/si';
 import { cn } from 'cn';
@@ -8,6 +7,7 @@ import { Field, SectionActions, inputCls, type FieldErrors } from '@/components/
 import { StatusPill } from '@/components/common/StatusPill';
 import type { AdPlatform, PixelSetting } from '@/lib/settings-store';
 import { Card } from '@/components/ui/card';
+import { MetaAutoConnect } from './MetaAutoConnect';
 import { GOOGLE_OFFLINE_FIELDS, PLATFORMS, PLATFORM_NAME, isConnected, type TrackingCardProps } from './tracking-config';
 import { testPlatform } from '@/lib/api/ads-api';
 
@@ -58,6 +58,8 @@ interface PlatformsCardProps extends TrackingCardProps {
   onPlatformOpened?: () => void;
   /** Save errors keyed tracking-<platform>; the first platform with an error opens so its field shows. */
   errors?: FieldErrors;
+  /** A Meta pixel typed by hand is saved: the automatic connect waits until it is removed. */
+  manualMeta?: boolean;
 }
 
 /** A key field: the saved key never comes back from the server; typing replaces it, and it can be removed. */
@@ -103,7 +105,7 @@ function SecretField({
 }
 
 /** Card 1: connects ad platforms and can open a platform directly from an event-error action. */
-export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors = {}, section }: PlatformsCardProps) {
+export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors = {}, section, manualMeta = false }: PlatformsCardProps) {
   const [openRow, setOpenRow] = useState<AdPlatform | 'googleOffline' | null>(null);
   const firstError = PLATFORMS.find((p) => errors['tracking-' + p.key])?.key;
   useEffect(() => {
@@ -120,11 +122,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
   }, [openPlatform, onPlatformOpened]);
 
   return (
-    <Card
-      icon={Megaphone}
-      title="الربط اليدوي بالبكسل"
-      description="لتيك توك وسناب شات وجوجل، ولميتا عند عدم استخدام الربط المعتمد: يُكتب معرّف البكسل ومفتاح الأحداث من حساب المنصة."
-    >
+    <Card icon={Megaphone} title="الربط اليدوي بالبكسل" description="يُكتب معرّف البكسل ومفتاح الأحداث من حساب كل منصة. ولميتا أيضًا الربط التلقائي داخل صفها.">
       <div className="space-y-2">
         {PLATFORMS.map((p) => {
           const v = t[p.key];
@@ -132,8 +130,8 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
           // One way per platform (owner, 2026-12-06): Meta connected officially is not edited here.
           if (p.key === 'meta' && v.source === 'meta')
             return (
-              <PlatformRow key={p.key} icon={p.icon} name={p.name} hint="مربوطة بالربط المعتمد من Meta." connected open={openRow === p.key} onToggle={() => toggle(p.key)}>
-                <StatusNote tone="info" text="بكسل ميتا ومفتاحه مضبوطان من الربط المعتمد. لاستخدام الربط اليدوي، ألغِ الربط المعتمد أولًا من الكارت بالأعلى." />
+              <PlatformRow key={p.key} icon={p.icon} name={p.name} hint="مربوطة بالربط التلقائي من Meta." connected open={openRow === p.key} onToggle={() => toggle(p.key)}>
+                <MetaAutoConnect />
               </PlatformRow>
             );
           return (
@@ -147,6 +145,7 @@ export function PlatformsCard({ t, set, openPlatform, onPlatformOpened, errors =
               open={openRow === p.key}
               onToggle={() => toggle(p.key)}
             >
+              {p.key === 'meta' && <MetaAutoConnect manualMeta={manualMeta} />}
               <Switch checked={v.enabled} onChange={(on) => setPixel(p.key, { enabled: on })} label="تفعيل التتبع لهذه المنصة" className={switchBox} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Field label={isGoogle ? 'معرّف القياس في Analytics 4' : 'معرّف البكسل (Pixel ID)'} error={errors['tracking-' + p.key]}>

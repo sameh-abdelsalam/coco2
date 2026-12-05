@@ -28,6 +28,9 @@ type Sender struct {
 	pool        *pgxpool.Pool
 	seal        *sealer
 	systemToken string
+	// OnWhatsAppReply applies a customer's WhatsApp answer to the order waiting for it: the
+	// payload of a confirmation button, or the text (1, 2, 3). Set by the worker; nil does nothing.
+	OnWhatsAppReply func(ctx context.Context, tid uuid.UUID, phone, payload, text string) error
 }
 
 func NewSender(pool *pgxpool.Pool, appSecret, systemToken string) (*Sender, error) {

@@ -8,7 +8,6 @@ import { useSettingsDraft } from '@/lib/settings-draft';
 import { currentUser } from '@/lib/api/session';
 import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
 import { Card } from '@/components/ui/card';
-import { StatusNote } from '@/components/data-table/status-note';
 import { PlatformsCard } from '@/components/settings/tracking/PlatformsCard';
 import { PurchaseMomentCard } from '@/components/settings/tracking/PurchaseMomentCard';
 import { TrackingHealthCard } from '@/components/settings/tracking/TrackingHealthCard';
@@ -23,7 +22,6 @@ import { TrackingOverviewCard } from '@/components/settings/tracking/TrackingOve
 import { ConversionSignalsCard, StoreEventsCard } from '@/components/settings/tracking/ConversionSignalsCard';
 import { CampaignPerformanceCard, CampaignSpendCard } from '@/components/settings/tracking/CampaignPerformanceCard';
 import { WeeklyReportCard } from '@/components/settings/tracking/WeeklyReportCard';
-import { MetaAdsConnectCard } from '@/components/settings/tracking/MetaAdsConnectCard';
 import { MetaAudiencesCard } from '@/components/settings/tracking/MetaAudiencesCard';
 import { MetaCatalogCard } from '@/components/settings/tracking/MetaCatalogCard';
 
@@ -83,12 +81,8 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
       {page === 'links' && <CampaignLinkCard storeLink={address} />}
       {page === 'platforms' && (
         <>
-          <StatusNote
-            tone="info"
-            text="طريقتان للربط: الربط المعتمد من Meta بتسجيل دخول واحد يضبط كل شيء تلقائيًا، ويُلزم لتقارير المصروف والجماهير والكتالوج. الربط اليدوي يُكتب فيه معرّف البكسل ومفتاح الأحداث لكل منصة، ويكفي لإرسال أحداث الشراء فقط."
-          />
-          <MetaAdsConnectCard manualMeta={!!saved.tracking.meta.id && saved.tracking.meta.source !== 'meta'} />
           <PlatformsCard
+            manualMeta={!!saved.tracking.meta.id && saved.tracking.meta.source !== 'meta'}
             errors={errors}
             t={t}
             set={set}

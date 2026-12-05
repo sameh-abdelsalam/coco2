@@ -17,6 +17,7 @@ type incoming struct {
 	at                time.Time
 	fromBusiness      bool   // an echo of a reply sent from the page or account itself
 	ctwaClid          string // WhatsApp: the click id of the click-to-WhatsApp ad that opened the chat
+	button            string // WhatsApp: the payload of a template quick-reply button the customer pressed
 }
 
 type webhookBody struct {
@@ -42,6 +43,10 @@ type webhookBody struct {
 					Text      struct {
 						Body string `json:"body"`
 					} `json:"text"`
+					Button struct {
+						Payload string `json:"payload"`
+						Text    string `json:"text"`
+					} `json:"button"`
 					Referral struct {
 						CtwaClid string `json:"ctwa_clid"`
 					} `json:"referral"`
@@ -104,8 +109,11 @@ func parseWebhook(raw []byte) ([]incoming, error) {
 				out = append(out, incoming{
 					channelExternalID: v.Metadata.PhoneNumberID, contactID: m.From, contactName: names[m.From],
 					contactPhone: m.From, messageID: m.ID, kind: m.Type, text: m.Text.Body, at: unixString(m.Timestamp),
-					ctwaClid: m.Referral.CtwaClid,
+					ctwaClid: m.Referral.CtwaClid, button: m.Button.Payload,
 				})
+				if m.Type == "button" {
+					out[len(out)-1].text = m.Button.Text
+				}
 			}
 			for _, m := range v.Echoes {
 				out = append(out, incoming{

@@ -2,13 +2,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { CONFIRMATION_NEEDS_MERCHANT } from '@/lib/order-flow/confirmation';
 import { useOrdersMatching } from '@/components/orders/use-orders-matching';
 import { ConfirmDialog } from '@/components/data-table';
-import { refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
+import { fetchOfficialConfirm, setOfficialConfirm, refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
+import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { StoreSettings } from '@/lib/settings-store';
 import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
 import { Bullets } from './confirmation/confirmation-parts';
 import { LinkNumberCard } from './confirmation/LinkNumberCard';
+import { OfficialConfirmCard } from './confirmation/OfficialConfirmCard';
+import { ChooseWayCard } from '@/components/common/ChooseWayCard';
+import { CONFIRM_WAYS, type ConfirmWay } from './confirmation/confirm-ways';
 import { ConfirmationMessagesCard } from './confirmation/ConfirmationMessagesCard';
 import { MessageLogCard } from './confirmation/MessageLogCard';
 import { HowItWorksCard, LimitsCard } from './confirmation/HowItWorksCards';
@@ -32,6 +36,15 @@ export const ConfirmationSettings: React.FC<{
   const wa = useWhatsApp();
   const connected = whatsappReady(wa);
   const closeQr = useCallback(() => setQrOpen(false), []);
+  // The official way; only one of the two ways sends confirmations at a time.
+  const [again, setAgain] = useState(0);
+  const official = useLastSeen('wa-official', () => fetchOfficialConfirm(), again + (wa.linked ? 1000 : 0)).data;
+  const officialOn = !!official?.channelId;
+  // A way already working comes from the server; before that, the merchant's pick on this page.
+  const [choice, setChoice] = useState<ConfirmWay | ''>('');
+  const live: ConfirmWay | '' = officialOn ? 'official' : wa.linked ? 'quick' : '';
+  const way = live || choice;
+  const [confirmChange, setConfirmChange] = useState(false);
 
   // The number's status is read when the page opens and again after the QR window closes.
   useEffect(() => {
@@ -41,30 +54,57 @@ export const ConfirmationSettings: React.FC<{
   // Orders waiting for a manual confirmation
   const waiting = newOrders.filter((o) => o.deliveryStatus === 'new' && CONFIRMATION_NEEDS_MERCHANT.includes(o.confirmation?.state ?? 'manual'));
 
+  const changeBtn =
+    'motion-micro motion-press inline-flex items-center gap-2 px-4 py-2 rounded-control border border-[#C8C8C8] bg-white text-sm font-bold text-[#333333] cursor-pointer';
+
   return (
     <div className="space-y-3">
-      <LinkNumberCard
-        c={c}
-        set={set}
-        storeName={storeName}
-        wa={wa}
-        connected={connected}
-        waiting={waiting}
-        onOpenQr={() => setQrOpen(true)}
-        onUnlink={() => setConfirmUnlink(true)}
-        section={section('number', ['numberAge'])}
-      />
-      <ConfirmationMessagesCard
-        c={c}
-        set={set}
-        storeName={storeName}
-        connected={connected}
-        section={section('messages', ['whatsappEnabled', 'autoSend', 'message', 'replyConfirmed', 'replyChange', 'replyCancelled'])}
-      />
-      <MessageLogCard />
-      <HowItWorksCard />
-      <ConfirmationRulesCards c={c} set={set} section={section} />
-      <LimitsCard />
+      {!way && (
+        <ChooseWayCard title="اختر طريقة التأكيد" description="يعمل التأكيد بطريقة واحدة، ويمكن تغييرها لاحقًا بعد فصل الطريقة الحالية." ways={CONFIRM_WAYS} onPick={setChoice} />
+      )}
+      {way && (
+        <div className="flex justify-end">
+          {live ? (
+            <button type="button" className={changeBtn} onClick={() => setConfirmChange(true)}>
+              فصل وتغيير الطريقة
+            </button>
+          ) : (
+            <button type="button" className={changeBtn} onClick={() => setChoice('')}>
+              رجوع لاختيار الطريقة
+            </button>
+          )}
+        </div>
+      )}
+      {way === 'quick' && (
+        <LinkNumberCard
+          c={c}
+          set={set}
+          storeName={storeName}
+          wa={wa}
+          connected={connected}
+          waiting={waiting}
+          onOpenQr={() => setQrOpen(true)}
+          onUnlink={() => setConfirmUnlink(true)}
+          section={section('number', ['numberAge'])}
+        />
+      )}
+      {way === 'official' && <OfficialConfirmCard data={official ?? undefined} onChange={() => setAgain((n) => n + 1)} />}
+      {live && (
+        <>
+          <ConfirmationMessagesCard
+            c={c}
+            set={set}
+            storeName={storeName}
+            connected={live === 'official' || connected}
+            official={live === 'official'}
+            section={section('messages', ['whatsappEnabled', 'autoSend'])}
+          />
+          <MessageLogCard />
+          {live === 'quick' && <HowItWorksCard />}
+          <ConfirmationRulesCards c={c} set={set} section={section} />
+          {live === 'quick' && <LimitsCard />}
+        </>
+      )}
 
       <WhatsAppQrDialog open={qrOpen} onClose={closeQr}>
         <Bullets ordered items={['افتح واتساب على الهاتف الذي عليه الرقم.', 'اضغط «الأجهزة المرتبطة» ثم «ربط جهاز».', 'وجّه الكاميرا إلى الكود.']} />
@@ -81,6 +121,25 @@ export const ConfirmationSettings: React.FC<{
           void unlinkWhatsApp().then((error) => (error ? reportFailure(error) : notify.success('تم فصل رقم واتساب')));
         }}
         onCancel={() => setConfirmUnlink(false)}
+      />
+      <ConfirmDialog
+        open={confirmChange}
+        destructive
+        title="فصل وتغيير طريقة التأكيد"
+        description={<>تتوقف رسائل التأكيد حتى تختار طريقة وتربطها من جديد.</>}
+        confirmLabel="فصل الطريقة"
+        doneMessage={false}
+        onConfirm={() => {
+          setConfirmChange(false);
+          setChoice('');
+          const stop = live === 'official' ? setOfficialConfirm(null) : unlinkWhatsApp();
+          void stop.then((error) => {
+            if (error) return reportFailure(error);
+            notify.success('تم فصل طريقة التأكيد');
+            setAgain((n) => n + 1);
+          });
+        }}
+        onCancel={() => setConfirmChange(false)}
       />
     </div>
   );

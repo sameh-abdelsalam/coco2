@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { availableActions, checkAction, isShipped, refundDue } from '@/lib/order-flow/rules';
-import { renderMessage, templateOf, DEFAULT_MESSAGES } from '@/lib/order-flow/messages';
+import { renderMessage } from '@/lib/order-flow/messages';
 import { rateText } from '@/lib/customer-tier';
 import type { FullOrder } from '@/types';
 
@@ -57,10 +57,6 @@ describe('confirmation messages', () => {
   it('says the deposit and the wallet', () => {
     expect(renderMessage('{payment}', 's', order({ paymentPlan: 'wallet', paymentChannel: 'InstaPay' } as Partial<FullOrder>))).toContain('InstaPay');
     expect(renderMessage('{payment}', 's', order({ paymentPlan: 'deposit', depositAmount: 100 } as Partial<FullOrder>))).toContain('مقدمًا');
-  });
-  it('falls back to the default template when empty', () => {
-    expect(templateOf('  ', 'message')).toBe(DEFAULT_MESSAGES.message);
-    expect(templateOf('مرحبا', 'message')).toBe('مرحبا');
   });
 });
 

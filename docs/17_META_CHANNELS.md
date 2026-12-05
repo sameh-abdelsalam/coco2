@@ -76,7 +76,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Meta set 2026-12-05: pages config 1465776461776223 has 10 permissions (adds pages_read_user_content, pages_manage_engagement, instagram_manage_comments); webhooks Page `feed` and Instagram `comments` subscribed (v27.0). Pages connected before must reconnect.
 
 ## Ads connect (plan A1, built)
-- Settings > tracking > الإعدادات, card «الربط المعتمد من Meta» (`MetaAdsConnectCard`): `GET/PUT/DELETE /admin/meta/ads` (owner), connect through `connect-url?kind=ads`; Facebook returns to `/messages/channels`, which finishes it and opens `/settings/tracking`.
+- الإعلانات > ربط المنصات, Meta's row of «الربط اليدوي بالبكسل» holds «الربط التلقائي» (`MetaAutoConnect`, owner 2026-12-06): `GET/PUT/DELETE /admin/meta/ads` (owner), connect through `connect-url?kind=ads`; Facebook returns to `/messages/channels`, which finishes it and opens `/ads/platforms?platform=meta`. One way for Meta: a typed pixel is removed before the automatic connect; once connected, the row shows the connected account instead of the typed fields.
 - `meta_ad_links` (migration 0062, one per store): sealed token (seal id `ads`), ad account, pixel, status. One account with one pixel is chosen at once; otherwise the merchant picks from Meta lists (checked on the server).
 - The chosen pixel and token are written into `store_settings.tracking.meta` with `source: "meta"`, so the existing server events use them; removing the link takes back only a `source: "meta"` pixel, a typed one stays.
 - Spend (plan A3a): the worker reads `/{act}/insights` per campaign and day every 6 h into `ad_spend_daily` (migration 0063; first read 90 days, then the last 7 again); `ads_linked_tenants` lists stores to read. The campaign report uses it in place of typed Meta spend, marked «من Meta». A non-EGP account needs `fx_rate` (PUT `/admin/meta/ads/rate`), else the row shows «يلزم سعر التحويل».
@@ -99,6 +99,15 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - A WhatsApp message from a click-to-WhatsApp ad carries `referral.ctwa_clid`; it is kept on the conversation (`ctwa_clid`, `ctwa_at`, migration 0067).
 - Worker every 5 min (`SyncWhatsAppOrders`, `waevents.go`): an order whose phone (last 10 digits) matches that chat within 7 days of the click goes to Meta once as Purchase (`action_source` business_messaging, value in EGP) on the WhatsApp account dataset (`/{waba}/dataset`, kept in `meta_channels.dataset_id`), with CoCo's system token; `meta_wa_order_events` keeps each order sent. Numbers connected before this need reconnecting to store `waba_id`.
 - Permission: whatsapp_business_manage_events (App Review). Not built: retry of a failed send, events after Purchase.
+
+## Order confirmation by the official number (plan W1/W2, built, owner 2026-12-06)
+- Page «تأكيد الطلبات التلقائي» (`/confirmation`): the merchant chooses one way first (`ChooseWayCard`): quick link (QR, Koko Done) or the official Meta number. The other is hidden until «فصل وتغيير الطريقة»; the server refuses either way while the other is on (PUT confirmations 409 while QR linked, `whatsapp.Link` 409 while official is on).
+- Connect in place: `connect-url?kind=confirm` (same WhatsApp signup); Meta returns to `/messages/channels`, which sends the merchant to `/confirmation`. A number already connected can be reused without connecting again.
+- Each feature where it is used: a number connected for confirmations has `meta_channels.inbox = false` (migration 0069) and stays out of the inbox and channel list until connected from the inbox too (then inbox becomes true).
+- `metachannels/confirm.go`: GET/PUT/DELETE `/admin/meta/whatsapp/confirmations`; template `coco_order_confirm` (UTILITY, ar, {{1}} name {{2}} order {{3}} store {{4}} total, buttons confirm/change/cancel) created on first use, status APPROVED/PENDING/REJECTED shown. The worker sends queued confirmations of that store as the template (`deliverOfficial`, 50 a pass) and replies as text; the button payload goes to `orders.CustomerReply`.
+- Messages are fixed (owner): shown only as WhatsApp previews; merchants do not edit them.
+- Meta prices in US dollars, one place `apps/admin-dashboard/src/lib/meta-prices.ts` with its date (service 0.0036, marketing 0.0644, replies first 1000 a month free; Egypt, from third-party copies of Meta's rate card; check Meta's CSV on update).
+- Limit: the official way sends confirmations and replies only; other kinds fail outside Meta's 24h window; no marketing templates yet.
 
 ## Keys and settings (where each lives, how to get it again)
 Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:

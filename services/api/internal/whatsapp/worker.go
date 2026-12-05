@@ -31,14 +31,21 @@ type Sender interface {
 	SendMessage(ctx context.Context, tenant, phone, text, ref string, poll json.RawMessage) error
 }
 
+// Official sends one outbox message through the store's official WhatsApp number (metachannels).
+type Official interface {
+	SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string) error
+}
+
 // Worker delivers the outbox and applies Koko Done's events.
 type Worker struct {
-	pool   *pgxpool.Pool
-	rdb    *redis.Client
-	sender Sender
-	orders *orders.Store
-	log    *slog.Logger
-	now    func() time.Time
+	// official sends for stores that confirm through the official connect; nil: Koko Done only.
+	official Official
+	pool     *pgxpool.Pool
+	rdb      *redis.Client
+	sender   Sender
+	orders   *orders.Store
+	log      *slog.Logger
+	now      func() time.Time
 	// claimIdle: how long an event stays unacknowledged before this worker claims it back and
 	// tries again. Tests shrink it to recover an event in milliseconds.
 	claimIdle time.Duration
@@ -48,6 +55,16 @@ type Worker struct {
 func NewWorker(pool *pgxpool.Pool, rdb *redis.Client, sender Sender, ordersStore *orders.Store, log *slog.Logger) *Worker {
 	return &Worker{pool: pool, rdb: rdb, sender: sender, orders: ordersStore, log: log, now: time.Now, claimIdle: time.Minute}
 }
+
+// WithOfficial lets stores that chose the official connect send through it.
+func (w *Worker) WithOfficial(o Official) *Worker {
+	w.official = o
+	return w
+}
+
+// officialBatch: messages one pass sends for a store through the official connect. Meta paces its
+// own tiers, so Koko Done's warm-up limits do not apply.
+const officialBatch = 50
 
 // DailyLimit is how many messages a number may send today: an old number up to 200 a day, a new one
 // warms up from 20 a day to 200 over its first week (Settings > order confirmation). Every number
@@ -108,6 +125,12 @@ const HandedTimeout = 6 * time.Hour
 // no transaction or lock open (audit A48: up to 30 calls of 10 s each used to run inside one).
 func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 	now := w.now()
+	if w.official != nil {
+		official, err := w.deliverOfficial(ctx, tid, now)
+		if err != nil || official {
+			return err
+		}
+	}
 	var batch []queued
 	var lost []string // confirmations whose result never came
 	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
@@ -358,4 +381,49 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 		}
 	}
 	return nil
+}
+
+// deliverOfficial sends the store's queued messages through its official number when the store
+// chose it (one way at a time, so Koko Done is not linked then). It answers false for a store on
+// the quick link. Each result is final at once: Meta answers the send itself.
+func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Time) (bool, error) {
+	type msg struct{ id, kind, orderID, phone, text string }
+	var batch []msg
+	official := false
+	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected')`, tid).Scan(&official); err != nil || !official {
+			return err
+		}
+		rows, err := tx.Query(ctx, `UPDATE whatsapp_outbox SET status = 'handed', handed_at = $3, attempts = attempts + 1
+			WHERE id IN (SELECT id FROM whatsapp_outbox WHERE tenant_id = $1 AND status = 'queued' ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED)
+			RETURNING id::text, kind, COALESCE(order_id::text, ''), phone, text`, tid, officialBatch, now)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var m msg
+			if err := rows.Scan(&m.id, &m.kind, &m.orderID, &m.phone, &m.text); err != nil {
+				return err
+			}
+			batch = append(batch, m)
+		}
+		return rows.Err()
+	})
+	if err != nil || !official {
+		return official, err
+	}
+	for _, m := range batch {
+		sendErr := w.official.SendOutbox(ctx, tid, m.kind, m.orderID, m.phone, m.text)
+		e := Event{Type: "sent", Tenant: tid.String(), Ref: m.id}
+		if sendErr != nil {
+			e.Type, e.Error = "failed", sendErr.Error()
+			w.log.Error("whatsapp official send failed", "tenant", tid, "error", sendErr)
+		}
+		// The same result path as Koko Done's events: the outbox row and the order's mark.
+		if err := w.Apply(context.WithoutCancel(ctx), e); err != nil {
+			return true, err
+		}
+	}
+	return true, nil
 }

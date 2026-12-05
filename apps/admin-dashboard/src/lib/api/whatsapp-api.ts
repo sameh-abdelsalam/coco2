@@ -70,3 +70,24 @@ export async function unlinkWhatsApp(): Promise<string | undefined> {
     return errorMessage(e);
   }
 }
+
+/** The official (Meta) way of sending confirmations: which official number sends them and its template's review. */
+export interface OfficialConfirm {
+  channels: { id: string; name: string }[];
+  channelId?: string;
+  templateStatus?: string;
+  templateReason?: string;
+  quickLinked: boolean;
+}
+
+export const fetchOfficialConfirm = () => api<OfficialConfirm>('GET', '/admin/meta/whatsapp/confirmations');
+
+/** Turns the official way on with one number, or off; returns the error message, or undefined when done. */
+export async function setOfficialConfirm(channelId: string | null): Promise<string | undefined> {
+  try {
+    await (channelId ? api('PUT', '/admin/meta/whatsapp/confirmations', { channelId }) : api('DELETE', '/admin/meta/whatsapp/confirmations'));
+    return undefined;
+  } catch (e) {
+    return errorMessage(e);
+  }
+}

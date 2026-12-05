@@ -16,8 +16,10 @@ export const ConfirmationMessagesCard: React.FC<{
   set: (p: Partial<Confirmation>) => void;
   storeName: string;
   connected: boolean;
+  /** The official (Meta) way sends: no daily limit, the request goes as an approved template. */
+  official: boolean;
   section: Section;
-}> = ({ c, set, storeName, connected, section }) => (
+}> = ({ c, set, storeName, connected, official, section }) => (
   <Card icon={MessageSquare} title="رسائل التأكيد" description={connected ? 'شغّل التأكيد وحدد طريقة الإرسال.' : 'اربط الرقم أولًا لتستطيع تشغيل التأكيد.'}>
     <Switch
       checked={c.whatsappEnabled}
@@ -35,29 +37,31 @@ export const ConfirmationMessagesCard: React.FC<{
       description="إذا أوقفته فسترسل أنت من صفحة الطلب. تُرسل الرسائل واحدة تلو الأخرى بفاصل بسيط، ولا تُرسل أي رسالة لعميل لم يوافق عليها."
       className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
     />
-    <Box title="حد الاستخدام لرقمك" icon={<Info className="w-4 h-4 text-[#0F9D58] shrink-0 mt-0.5" />}>
-      {c.numberAge === 'new' ? (
-        <Bullets
-          items={[
-            'الرقم الجديد يبدأ بفترة تسخين: 20 رسالة في اليوم، ثم يزيد العدد تلقائيًا على مدى أسبوع.',
-            'العميل الذي يضغط زر صفحة الشكر ويراسلك أولًا يصله الرد فورًا، ولا يُحتسب ذلك من الحد.',
-            'الرسائل التي تزيد على الحد تنتظر وتُرسل لاحقًا، ويظهر الطلب باللون الأحمر عندك إذا تأخر أكثر من 15 دقيقة.',
-          ]}
-        />
-      ) : c.numberAge === 'old' ? (
-        <Bullets
-          items={[
-            'رقمك قديم وعليه محادثات حقيقية، فيُسمح له بعدد رسائل أكبر دون فترة تسخين.',
-            'حتى 30 رسالة في الساعة، وحتى 200 رسالة في اليوم.',
-            'العميل الذي يضغط زر صفحة الشكر ويراسلك أولًا يصله الرد فورًا، ولا يُحتسب ذلك من الحد.',
-            'الرسائل التي تزيد على الحد تنتظر وتُرسل لاحقًا، ويظهر الطلب باللون الأحمر عندك إذا تأخر أكثر من 15 دقيقة.',
-          ]}
-        />
-      ) : (
-        <p className="text-xs text-[#555555]">اختر في «ربط رقم واتساب» هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
-      )}
-    </Box>
-    <MessageTemplates c={c} set={set} storeName={storeName} />
+    {!official && (
+      <Box title="حد الاستخدام لرقمك" icon={<Info className="w-4 h-4 text-[#0F9D58] shrink-0 mt-0.5" />}>
+        {c.numberAge === 'new' ? (
+          <Bullets
+            items={[
+              'الرقم الجديد يبدأ بفترة تسخين: 20 رسالة في اليوم، ثم يزيد العدد تلقائيًا على مدى أسبوع.',
+              'العميل الذي يضغط زر صفحة الشكر ويراسلك أولًا يصله الرد فورًا، ولا يُحتسب ذلك من الحد.',
+              'الرسائل التي تزيد على الحد تنتظر وتُرسل لاحقًا، ويظهر الطلب باللون الأحمر عندك إذا تأخر أكثر من 15 دقيقة.',
+            ]}
+          />
+        ) : c.numberAge === 'old' ? (
+          <Bullets
+            items={[
+              'رقمك قديم وعليه محادثات حقيقية، فيُسمح له بعدد رسائل أكبر دون فترة تسخين.',
+              'حتى 30 رسالة في الساعة، وحتى 200 رسالة في اليوم.',
+              'العميل الذي يضغط زر صفحة الشكر ويراسلك أولًا يصله الرد فورًا، ولا يُحتسب ذلك من الحد.',
+              'الرسائل التي تزيد على الحد تنتظر وتُرسل لاحقًا، ويظهر الطلب باللون الأحمر عندك إذا تأخر أكثر من 15 دقيقة.',
+            ]}
+          />
+        ) : (
+          <p className="text-xs text-[#555555]">اختر في «ربط رقم واتساب» هل الرقم قديم أم جديد لتعرف حد الاستخدام.</p>
+        )}
+      </Box>
+    )}
+    <MessageTemplates storeName={storeName} official={official} />
 
     <SectionActions saveLabel="حفظ رسائل التأكيد" section={section} />
   </Card>

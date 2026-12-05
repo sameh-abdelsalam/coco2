@@ -24,6 +24,15 @@ func whatsappReady(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSetting
 	if !fs.WhatsAppEnabled {
 		return false, nil
 	}
+	// One way at a time: an official number chosen for confirmations, once Meta approved its
+	// template, or else the quick link (Koko Done).
+	var official bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected' AND template_status = 'APPROVED')`, tid).Scan(&official); err != nil {
+		return false, err
+	}
+	if official {
+		return true, nil
+	}
 	var state string
 	err := tx.QueryRow(ctx, `SELECT state FROM whatsapp_links WHERE tenant_id = $1`, tid).Scan(&state)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -50,20 +59,20 @@ func LocalPhone(intl string) string {
 	return d
 }
 
-// confirmationText fills the merchant's request template, or the default one (messages.go).
+// confirmationText fills the fixed request message (messages.go); merchants do not edit it (owner 2026-12-06).
 func confirmationText(fs flowSettings, o FullOrder) string {
-	return renderMessage(orDefault(fs.Message, defaultRequestTemplate), fs.StoreName, o)
+	return renderMessage(defaultRequestTemplate, fs.StoreName, o)
 }
 
 // replyAnswer is the message sent after the customer's reply (confirmed, change, cancelled).
 func replyAnswer(fs flowSettings, o FullOrder, reply Reply) string {
 	switch reply {
 	case ReplyConfirm:
-		return renderMessage(orDefault(fs.ReplyConfirmed, defaultConfirmedTemplate), fs.StoreName, o)
+		return renderMessage(defaultConfirmedTemplate, fs.StoreName, o)
 	case ReplyChange:
-		return renderMessage(orDefault(fs.ReplyChange, defaultChangeTemplate), fs.StoreName, o)
+		return renderMessage(defaultChangeTemplate, fs.StoreName, o)
 	case ReplyCancel:
-		return renderMessage(orDefault(fs.ReplyCancelled, defaultCancelledTemplate), fs.StoreName, o)
+		return renderMessage(defaultCancelledTemplate, fs.StoreName, o)
 	}
 	return ""
 }

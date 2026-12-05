@@ -130,7 +130,7 @@ func main() {
 	reportsHandler := reports.NewHandler(reports.NewStore(pool))       // home page and reports counted on the server
 	settingsStore := settings.NewStore(pool)
 	settingsHandler := settings.NewHandler(settingsStore)
-	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken))
+	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), pool)
 	// Authenticator approval: a team member's sensitive action needs a code from a linked manager's
 	// authenticator app; with none linked only the owner may do it (no PIN since 2026-11-26).
 	managerStore, err := managerauth.NewStore(pool, cfg.AppSecret)

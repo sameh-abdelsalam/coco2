@@ -1,7 +1,7 @@
+import { Bullets } from '@/components/settings/confirmation/confirmation-parts';
 import { useState } from 'react';
 import { BadgeCheck, Check, Unlink } from 'lucide-react';
 import { cn } from 'cn';
-import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { StatusNote } from '@/components/data-table/status-note';
 import { ConfirmDialog } from '@/components/data-table/dialogs';
@@ -19,8 +19,11 @@ export const primaryBtn =
  * picked from Meta's own lists. The pixel and its key fill the Meta platform below by themselves;
  * a store that does not connect keeps typing its pixel there.
  */
-/** manualMeta: a Meta pixel typed by hand is saved; it is removed before the official connect. */
-export function MetaAdsConnectCard({ manualMeta = false }: { manualMeta?: boolean }) {
+/**
+ * Meta's automatic connect, inside Meta's row of the manual pixel card (owner 2026-12-06).
+ * manualMeta: a Meta pixel typed by hand is saved; it is removed before the automatic connect.
+ */
+export function MetaAutoConnect({ manualMeta = false }: { manualMeta?: boolean }) {
   const [reload, setReload] = useState(0);
   const { data, error } = useLastSeen(`meta-ads:${reload}`, fetchAdsLink);
   const [opening, setOpening] = useState(false);
@@ -70,11 +73,7 @@ export function MetaAdsConnectCard({ manualMeta = false }: { manualMeta?: boolea
   };
 
   return (
-    <Card
-      icon={BadgeCheck}
-      title="الربط المعتمد من Meta"
-      description="الطريقة الموصى بها لميتا: تسجيل دخول واحد بحساب فيسبوك، ويُضبط الحساب الإعلاني والبكسل ومفتاح الأحداث تلقائيًا."
-    >
+    <div className="space-y-3">
       {!data && !error ? (
         <div className="flex justify-center py-6">
           <DotsSpinner />
@@ -83,17 +82,26 @@ export function MetaAdsConnectCard({ manualMeta = false }: { manualMeta?: boolea
         <StatusNote tone="danger" text="تعذّر قراءة حالة الربط." />
       ) : !data.connected ? (
         <div className="space-y-3">
-          {manualMeta && <StatusNote tone="waiting" text="بكسل ميتا مضاف بالربط اليدوي. امسح معرّف بكسل ميتا من الربط اليدوي بالأسفل واحفظ، ثم اربط بالطريقة المعتمدة." />}
+          <div className="rounded-container border border-[#C8C8C8] bg-[#F4FBF7] p-3 space-y-2">
+            <span className="block text-sm font-bold text-[#333333]">الربط التلقائي من Meta</span>
+            <Bullets
+              items={[
+                'تسجيل دخول واحد بحساب فيسبوك، ويُضبط البكسل ومفتاح الأحداث تلقائيًا دون نسخ أي معرّف.',
+                'يُقرأ مصروف الحملات من Meta، فيظهر العائد الحقيقي لكل حملة في أداء الإعلانات.',
+                'تُرسل الجماهير (العملاء والمشترون) والكتالوج إلى Meta لإعلانات أدق.',
+                'يُطلب فيه إذن الإعلانات فقط.',
+              ]}
+            />
+          </div>
+          {manualMeta && <StatusNote tone="waiting" text="معرّف بكسل Meta مكتوب يدويًا بالأسفل. امسحه واحفظ، ثم استخدم الربط التلقائي." />}
           <button type="button" onClick={() => void connect()} disabled={opening || !data.ready || manualMeta} className={primaryBtn}>
             {opening ? <DotsSpinner className="text-white" /> : <BadgeCheck className="w-4 h-4" />}
-            ربط حساب الإعلانات
+            الربط التلقائي
           </button>
           <StatusNote
             tone="info"
             text={
-              data.ready
-                ? 'ستنتقل إلى فيسبوك لاختيار حسابك الإعلاني والموافقة، ثم تعود إلى هذه الصفحة.'
-                : 'الربط المعتمد غير متاح حاليًا، ويمكن إضافة بكسل ميتا من الربط اليدوي بالأسفل.'
+              data.ready ? 'ستنتقل إلى فيسبوك لاختيار حسابك الإعلاني والموافقة، ثم تعود إلى هذه الصفحة.' : 'الربط التلقائي غير متاح حاليًا، ويمكن كتابة بكسل Meta يدويًا بالأسفل.'
             }
           />
         </div>
@@ -178,7 +186,7 @@ export function MetaAdsConnectCard({ manualMeta = false }: { manualMeta?: boolea
         }}
         onCancel={() => setRemoving(false)}
       />
-    </Card>
+    </div>
   );
 }
 

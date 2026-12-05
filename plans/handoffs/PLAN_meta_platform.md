@@ -40,10 +40,10 @@ Rule (owner 2026-12-05): every feature works in two ways that run together:
 
 ## Units
 ### W: WhatsApp, one number, two engines
-- [ ] W1 Owner 2026-12-05: both engines stay, none removed; merchant picks. One WhatsApp setting: store chooses its number; if connected officially, confirmations,
+- [x] W1 Owner 2026-12-05: both engines stay, none removed; merchant picks. One WhatsApp setting: store chooses its number; if connected officially, confirmations,
   answers and cart recovery go through Cloud API; else Koko Done. Same `whatsapp_outbox`, a field
   says the engine. Official failure (template refused, no balance) falls back to Koko Done if linked.
-- [ ] W2 Templates (utility): confirmation request with 3 quick-reply buttons (replaces the poll),
+- [x] W2 Templates (utility): confirmation request with 3 quick-reply buttons (replaces the poll),
   confirmed/cancelled/shipped/out for delivery; created on the merchant's WABA at connect, status shown.
   Marketing template for cart recovery (opt-in rules). Cost per message shown before turning on.
 - [x] W3 Status webhooks: sent/delivered/read/failed on every message (official); same marks for Koko Done results.
@@ -119,3 +119,5 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-05: P3 A6 audiences built (feat/meta-audiences). Next: P4 K1 catalog.
 - 2026-12-05: K1 catalog built (feat/meta-catalog). Next: P4b WhatsApp order events.
 - 2026-12-05: P4b WhatsApp order events built (feat/meta-wa-events). Next: P5 test store.
+- 2026-12-06: W1/W2 official WhatsApp confirmation built (worktree D:/koko-wt/waconfirm, branch feat/wa-official-confirm, not committed). Next: commit, PR after feat/ads-section merges.
+- 2026-12-06: choose-a-way pages, fixed messages, per-feature connect (inbox flag), Meta USD prices. Next: commit, PR.
