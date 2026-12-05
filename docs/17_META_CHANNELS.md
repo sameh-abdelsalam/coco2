@@ -54,6 +54,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 
 ## Scale and safety
 - Server load (2026-12-05): the list reads `conversations.last_text`; filed webhook bodies are deleted after 7 days by the worker once a day (`Cleanup`); every change (new, sent, failed, read) is one live event with its `conversationId`, and a dashboard reads again only the list and the open chat it concerns. shortcut: the open chat reads its newest 200 messages again on its own events; fetch only newer ones when chats grow long.
+- Meta loops (spend, audiences, WhatsApp order events; `tenants.go` `forTenants`): 8 stores at a time; audiences open only stores whose `ads_linked_tenants.audiences_due_at` is past (kept by trigger `trg_meta_audiences_due`, migration 0068); order events only stores in `wa_click_tenants` (ad chat in the last 8 days); a list with the same `fingerprint` as its last push is not sent. shortcut: a store's list is read whole into memory (1M customers about 100 MB); stream it if stores grow that big.
 - Webhook does no work besides the signature check and one insert; the worker scales by more
   workers (`SKIP LOCKED`).
 - Media downloaded by the worker to object storage (R2), never served from Meta links.
