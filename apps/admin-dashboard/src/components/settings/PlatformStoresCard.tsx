@@ -36,7 +36,8 @@ export const PlatformStoresCard: React.FC = () => {
     };
   }, [tab, page]);
 
-  if (hidden) return null;
+  // Shown only after the API says yes, so a merchant never sees it flash before the 403.
+  if (hidden || !res) return null;
   const rows = res?.data ?? [];
   const totalPages = Math.max(1, Math.ceil((res?.total ?? 0) / (res?.pageSize || TABLE_PAGE_SIZE)));
 
