@@ -21,7 +21,6 @@ migration range), the same pull request updates this file. Live work and the nex
 | `e2e/` | Playwright | End-to-end tests on the real API, worker, PostgreSQL, Redis and dashboard (`.github/workflows/e2e.yml`, every PR): accounts, orders, returns, reports match real orders, money races, random money walks, store isolation, wrong input, every page opens | CI only |
 | `docs/` | Markdown | Rules details, state, architecture, schema, API, lifecycle, server | |
 | `plans/handoffs/` | Markdown | Long plans with a progress log (one per big piece of work) | |
-| `themes-bundle/` | Liquid | Bought themes; dropped by the owner on 2026-11-28, kept as source only | |
 
 ## 2. How a request flows
 

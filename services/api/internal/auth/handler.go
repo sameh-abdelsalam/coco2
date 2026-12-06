@@ -34,7 +34,12 @@ type Handler struct {
 	signups   SignupStore
 	sender    CodeSender
 	assetsURL string
+	// onNewStore is told about every store created by sign-up (platform admin email).
+	onNewStore func(storeName, slug, ownerName, email string)
 }
+
+// OnNewStore sets what runs after a sign-up creates a store.
+func (h *Handler) OnNewStore(fn func(storeName, slug, ownerName, email string)) { h.onNewStore = fn }
 
 func NewHandler(store Store, limiter ratelimit.Limiter, secret string, jwtTTL time.Duration) *Handler {
 	return &Handler{

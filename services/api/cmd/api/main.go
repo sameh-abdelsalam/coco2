@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 
+	"koko/services/api/internal/adminnotify"
 	"koko/services/api/internal/ads"
 	"koko/services/api/internal/attention"
 	"koko/services/api/internal/auth"
@@ -206,11 +208,26 @@ func main() {
 		os.Exit(1)
 	}
 	go hub.Listen(ctx, pool, log)
+	mailer := mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName)
+	// Platform admins get an email for every new store, paid subscription and design request.
+	adminMail := adminnotify.New(mailer, cfg.PlatformAdmins, log)
+	authHandler.OnNewStore(func(store, slug, owner, email string) {
+		adminMail.Notify("متجر جديد على المنصة", "المتجر: "+store+" ("+slug+")", "المالك: "+owner+" - "+email)
+	})
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
+	cairo, err := time.LoadLocation("Africa/Cairo")
+	if err != nil {
+		cairo = time.UTC
+	}
+	billingStore.OnPaid(func(store string, amount float64, method string, until time.Time) {
+		adminMail.Notify("اشتراك مدفوع", "المتجر: "+store, fmt.Sprintf("المبلغ: %.2f ج.م - %s", amount, method),
+			"ساري حتى: "+until.In(cairo).Format("2006-01-02"))
+	})
 	billingHandler := billing.NewHandler(billingStore,
-		billing.EasyKash{APIKey: cfg.EasyKashAPIKey, HMACSecret: cfg.EasyKashHMACSecret}, cfg.PublicURL+"/settings/subscription", log)
+		billing.EasyKash{APIKey: cfg.EasyKashAPIKey, HMACSecret: cfg.EasyKashHMACSecret}, cfg.PublicURL+"/settings/subscription", log).
+		WithDesign(cfg.Images.PublicURL, adminMail)
 	platformAdmin := platformadmin.NewHandler(platformadmin.NewAuth(pool, rdb, limiter,
-		mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), cfg.AppSecret, cfg.PlatformAdmins, cfg.PublicURL), billingStore, log)
+		mailer, cfg.AppSecret, cfg.PlatformAdmins, cfg.PublicURL), billingStore, log)
 
 	r := chi.NewRouter()
 	// The API listens on 127.0.0.1 behind nginx, which sends the client address in X-Real-IP;

@@ -26,7 +26,6 @@ koko/
 ├── tools/                 Local test database, local API, code map launcher
 ├── docs/                  Rules, state, architecture, contracts, server, lifecycle
 ├── plans/handoffs/        Phase plans and session handoffs (history)
-└── themes-bundle/         The bought store themes (source material for koko themes)
 ```
 
 ## Run locally

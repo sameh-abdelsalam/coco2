@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CreditCard, LayoutDashboard, LogOut, Settings, Store, type LucideIcon } from 'lucide-react';
+import { CreditCard, LayoutDashboard, LogOut, Palette, Settings, Store, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { Toaster } from '@/components/ui/toaster';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -8,14 +8,16 @@ import { SignIn } from './SignIn';
 import { OverviewPage } from './OverviewPage';
 import { StoresPage } from './StoresPage';
 import { PaymentsPage } from './PaymentsPage';
+import { DesignRequestsPage } from './DesignRequestsPage';
 import { SettingsPage } from './SettingsPage';
 
-type PageId = 'overview' | 'stores' | 'payments' | 'settings';
+type PageId = 'overview' | 'stores' | 'payments' | 'design' | 'settings';
 
 const PAGES: { id: PageId; label: string; icon: LucideIcon }[] = [
   { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
   { id: 'stores', label: 'المتاجر', icon: Store },
   { id: 'payments', label: 'مدفوعات الاشتراك', icon: CreditCard },
+  { id: 'design', label: 'طلبات التصميم', icon: Palette },
   { id: 'settings', label: 'الإعدادات', icon: Settings },
 ];
 
@@ -92,6 +94,7 @@ export function PlatformApp() {
             {page === 'overview' && <OverviewPage onOpen={setPage} />}
             {page === 'stores' && <StoresPage />}
             {page === 'payments' && <PaymentsPage />}
+            {page === 'design' && <DesignRequestsPage />}
             {page === 'settings' && <SettingsPage />}
           </main>
         </div>

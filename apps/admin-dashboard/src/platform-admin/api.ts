@@ -105,3 +105,24 @@ export const platformApi = {
   settings: () => call<{ price: number }>('GET', '/settings'),
   saveSettings: (price: number) => call<{ price: number }>('PUT', '/settings', { price }),
 };
+
+export interface DesignRequestRow {
+  id: string;
+  storeId: string;
+  storeName: string;
+  storeSlug: string;
+  link: string;
+  images: string[];
+  notes: string;
+  status: 'new' | 'in_progress' | 'done' | 'rejected';
+  reply: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const designApi = {
+  list: (tab: string, q: string, page: number) =>
+    call<Page<DesignRequestRow, 'all' | 'new' | 'in_progress' | 'done'>>('GET', '/design-requests' + `?tab=${tab}&page=${page}&q=${encodeURIComponent(q)}`),
+  answer: (storeId: string, id: string, status: DesignRequestRow['status'], reply: string) =>
+    call<{ status: string }>('POST', `/design-requests/${storeId}/${id}`, { status, reply }),
+};

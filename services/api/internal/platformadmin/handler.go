@@ -41,6 +41,8 @@ func (h *Handler) Routes(r chi.Router) {
 		r.Post("/stores/{id}/days", h.addDays)
 		r.Post("/stores/{id}/end", h.end)
 		r.Get("/payments", h.payments)
+		r.Get("/design-requests", h.designRequests)
+		r.Post("/design-requests/{store}/{id}", h.answerDesign)
 		r.Get("/settings", h.settings)
 		r.Put("/settings", h.saveSettings)
 	})
@@ -55,6 +57,10 @@ func noStore(next http.Handler) http.Handler {
 }
 
 func (h *Handler) fail(w http.ResponseWriter, what string, err error) {
+	if errors.Is(err, billing.ErrNoRequest) {
+		httpx.Error(w, http.StatusNotFound, "not_found", "الطلب غير موجود.", nil)
+		return
+	}
 	if errors.Is(err, billing.ErrNoStore) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "المتجر غير موجود.", nil)
 		return
@@ -206,4 +212,48 @@ func (h *Handler) saveSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	h.log.Info("platform price", "price", req.Price, "by", r.Context().Value(emailKey{}))
 	httpx.JSON(w, http.StatusOK, map[string]int{"price": req.Price})
+}
+
+func (h *Handler) designRequests(w http.ResponseWriter, r *http.Request) {
+	tab, q, page := listArgs(r)
+	list, total, err := h.store.AllDesignRequests(r.Context(), tab, q, page)
+	if err != nil {
+		h.fail(w, "design requests", err)
+		return
+	}
+	counts, err := h.store.DesignCounts(r.Context())
+	if err != nil {
+		h.fail(w, "design counts", err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": list, "total": total, "page": page, "pageSize": billing.PageSize, "counts": counts})
+}
+
+func (h *Handler) answerDesign(w http.ResponseWriter, r *http.Request) {
+	tid, err1 := uuid.Parse(chi.URLParam(r, "store"))
+	id, err2 := uuid.Parse(chi.URLParam(r, "id"))
+	if err1 != nil || err2 != nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "الطلب غير موجود.", nil)
+		return
+	}
+	var req struct {
+		Status string `json:"status"`
+		Reply  string `json:"reply"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 8<<10); err != nil || !billing.ValidDesignStatus(req.Status) {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	reply := strings.TrimSpace(req.Reply)
+	if len([]rune(reply)) > 1000 {
+		msg := "الرد 1000 حرف على الأكثر."
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"reply": msg})
+		return
+	}
+	if err := h.store.AnswerDesignRequest(r.Context(), tid, id, req.Status, reply); err != nil {
+		h.fail(w, "answer design", err)
+		return
+	}
+	h.log.Info("platform design request", "store", tid, "request", id, "status", req.Status, "by", r.Context().Value(emailKey{}))
+	httpx.JSON(w, http.StatusOK, map[string]string{"status": req.Status, "reply": reply})
 }

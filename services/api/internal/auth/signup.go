@@ -301,6 +301,9 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
+	if h.onNewStore != nil {
+		h.onNewStore(p.StoreName, p.StoreSlug, p.Name, p.Email)
+	}
 	token, err := SignJWT(h.secret, Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role, Name: u.Name}, h.jwtTTL, time.Now())
 	if err != nil {
 		httpx.Internal(w)

@@ -17,7 +17,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - One job per file; split a file that grows past a few hundred lines by responsibility.
 - Re-read a file right before writing it and edit in place; never write back a stale copy.
 - After a meaningful change update `docs/07_CURRENT_STATE.md`, and this file plus `docs/16` when a new rule is agreed. Never document what is not implemented.
-- koko is independent: take nothing from other projects on this computer. Owner-approved exceptions: the sign-up code email layout (Yalla Orders, koko colors), `apps/storefront` (from `D:/EGY-ORDER/website`, on the koko API only), the 144 bought themes in `themes-bundle/`, `apps/landing-site` (from `D:/coodexa/landing-page`).
+- koko is independent: take nothing from other projects on this computer. Owner-approved exceptions: the sign-up code email layout (Yalla Orders, koko colors), `apps/storefront` (from `D:/EGY-ORDER/website`, on the koko API only), `apps/landing-site` (from `D:/coodexa/landing-page`).
 - Stack: Go, PostgreSQL, Redis (`docs/01_ARCHITECTURE.md`). Design for large scale from day one: stateless services, tenant-ready data, queues, object storage.
 - Domain: koko lives only on `cocoorders.com` (owner, 2026-11-30); `kokoorders.online` is dropped. Addresses come from `BASE_DOMAIN`, never hard-coded.
 - Remind the owner, when server work starts and before going live: off-server backups with a tested restore, and monitoring with alerts.
