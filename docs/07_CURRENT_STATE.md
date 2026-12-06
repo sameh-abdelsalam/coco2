@@ -419,7 +419,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Store style (`StoreDesignOffer`): a free design offer for paid plans; disabled because every store
   is on the free plan (`IS_FREE_PLAN`).
 - Platform subscription (`SubscriptionSettings`, owner 2026-12-07): yearly 10,000 ج.م through
-  EasyKash (cards, wallets, Fawry, Aman cash, Apple Pay; fees on CoCo). API `internal/billing`:
+  EasyKash (fees on CoCo). Two cards: status, then the phone and one tile per way (card, wallet,
+  Apple Pay, Fawry, Aman); a tile opens EasyKash on that way alone. API `internal/billing`:
   `GET /admin/subscription`, `POST /admin/subscription/pay` (owner), signed callback
   `POST /webhooks/easykash` adds one year to `tenants.paid_until` (migration 0070). Nothing is
   locked when unpaid yet.

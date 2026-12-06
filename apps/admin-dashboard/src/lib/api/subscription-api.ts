@@ -11,5 +11,8 @@ export interface Subscription {
 
 export const fetchSubscription = () => api<Subscription>('GET', '/admin/subscription');
 
-/** Opens a payment on EasyKash; the answer is the hosted page the owner goes to. */
-export const startSubscriptionPayment = (mobile: string) => api<{ url: string }>('POST', '/admin/subscription/pay', { mobile });
+/** The payment ways offered (owner 2026-12-07); the API maps each to its EasyKash option. */
+export type PayMethod = 'card' | 'wallet' | 'fawry' | 'aman' | 'applepay';
+
+/** Opens a payment on EasyKash for one way; the answer is the hosted page the owner goes to. */
+export const startSubscriptionPayment = (mobile: string, method: PayMethod) => api<{ url: string }>('POST', '/admin/subscription/pay', { mobile, method });
