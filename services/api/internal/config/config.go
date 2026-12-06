@@ -34,7 +34,11 @@ type Config struct {
 	// CoCo's own Meta system user and its permanent token: every WhatsApp call uses it (docs/17).
 	MetaSystemToken  string
 	MetaSystemUserID string
-	JWTTTL           time.Duration
+	// EasyKash (the yearly subscription paid to CoCo): API key and HMAC secret from its
+	// integration settings; paying answers "not available" while either is empty.
+	EasyKashAPIKey     string
+	EasyKashHMACSecret string
+	JWTTTL             time.Duration
 	// BaseDomain is koko's own domain (BASE_DOMAIN): the intro page and every store at its root,
 	// the dashboard at dashboard.<domain>. The addresses below default from it.
 	BaseDomain string
@@ -122,6 +126,8 @@ func Load() (Config, error) {
 		MetaConfigAds:      os.Getenv("META_CONFIG_ADS"),
 		MetaSystemToken:    os.Getenv("META_SYSTEM_TOKEN"),
 		MetaSystemUserID:   os.Getenv("META_SYSTEM_USER_ID"),
+		EasyKashAPIKey:     os.Getenv("EASYKASH_API_KEY"),
+		EasyKashHMACSecret: os.Getenv("EASYKASH_HMAC_SECRET"),
 		JWTTTL:             envDuration("JWT_TTL", 30*24*time.Hour),
 		PublicURL:          envOr("PUBLIC_URL", "https://dashboard."+base),
 		PayURL:             envOr("PAY_URL", "https://"+base+"/pay/"),

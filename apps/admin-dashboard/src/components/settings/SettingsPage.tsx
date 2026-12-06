@@ -1,12 +1,13 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ListChecks, Palette, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
+import { CreditCard, ListChecks, Palette, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import { StoreSettings } from '@/components/settings/StoreSettings';
 import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
 import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
 import { ProfileSettings } from '@/components/settings/ProfileSettings';
+import { SubscriptionSettings } from '@/components/settings/SubscriptionSettings';
 import { AiToolsCard } from '@/components/settings/AiToolsCard';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
@@ -18,6 +19,7 @@ export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; 
   { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي وحظر العملاء', icon: ListChecks },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
   { id: 'store-connection', label: 'ربط المتجر', hint: 'مفاتيح ربط أي متجر بالمنصة وعناوينه', icon: PlugZap },
+  { id: 'subscription', label: 'اشتراك المنصة', hint: 'الاشتراك السنوي ودفعه إلكترونيًا', icon: CreditCard },
   { id: 'profile', label: 'البيانات الشخصية', hint: 'بيانات الحساب المسجل به الدخول', icon: UserRound },
 ];
 
@@ -108,6 +110,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         {/* Saves itself through its own routes; the page's save button does not apply. */}
         {active.id === 'manager-approval' && <ManagerApprovalSettings />}
         {active.id === 'store-connection' && <StoreConnectionSettings />}
+        {active.id === 'subscription' && <SubscriptionSettings />}
         {active.id === 'profile' && <ProfileSettings />}
       </div>
     </div>

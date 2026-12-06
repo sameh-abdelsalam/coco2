@@ -19,6 +19,7 @@ import (
 	"koko/services/api/internal/ads"
 	"koko/services/api/internal/attention"
 	"koko/services/api/internal/auth"
+	"koko/services/api/internal/billing"
 	"koko/services/api/internal/carriers"
 	carriersall "koko/services/api/internal/carriers/all"
 	"koko/services/api/internal/carts"
@@ -204,6 +205,8 @@ func main() {
 		os.Exit(1)
 	}
 	go hub.Listen(ctx, pool, log)
+	billingHandler := billing.NewHandler(billing.NewStore(pool),
+		billing.EasyKash{APIKey: cfg.EasyKashAPIKey, HMACSecret: cfg.EasyKashHMACSecret}, cfg.PublicURL+"/settings/subscription", log)
 
 	r := chi.NewRouter()
 	// The API listens on 127.0.0.1 behind nginx, which sends the client address in X-Real-IP;
@@ -252,6 +255,7 @@ func main() {
 		carriersHandler.PublicRoutes(r) // status pushes from shipping companies (secret per store)
 		// Meta's messages for every connected store (signed with the app secret; docs/17).
 		metachannels.NewWebhook(pool, cfg.MetaAppSecret, cfg.MetaVerifyToken).PublicRoutes(r)
+		billingHandler.PublicRoutes(r) // EasyKash payment notices (signed, no login)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
 		// The platform store opens a store from its link name (<StoreHost>/store/<slug>).
@@ -321,6 +325,7 @@ func main() {
 					carriersHandler.Routes(r)              // shipping companies with the merchant's own accounts
 					webhooks.NewHandler(pool).Routes(r)    // webhooks out to the store's own systems
 					aiTokens.AdminRoutes(r)                // connect or remove an AI tool
+					billingHandler.OwnerRoutes(r)          // the store's yearly subscription to CoCo
 					metaHandler.OwnerRoutes(r)             // connect WhatsApp, Messenger and Instagram
 				})
 			})
