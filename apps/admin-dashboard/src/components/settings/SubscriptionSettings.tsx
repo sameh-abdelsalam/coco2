@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { CreditCard } from 'lucide-react';
+import { Apple, Banknote, BadgeCheck, CalendarClock, ChevronLeft, CreditCard, Receipt, Wallet, type LucideIcon } from 'lucide-react';
+import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { FieldError, FormActions, inputCls } from '@/components/common/form';
-import { StatusNote } from '@/components/data-table';
-import { fetchSubscription, startSubscriptionPayment } from '@/lib/api/subscription-api';
+import { FieldError, inputCls } from '@/components/common/form';
+import { fetchSubscription, startSubscriptionPayment, type PayMethod } from '@/lib/api/subscription-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { formatMoney } from '@/lib/money';
@@ -12,78 +12,117 @@ import { formatCairoTime } from '@/lib/order-dates';
 import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
 
+/** The payment ways (owner 2026-12-07): each opens EasyKash's page on that way alone. */
+const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[] = [
+  { id: 'card', icon: CreditCard, title: 'بطاقة بنكية', hint: 'Visa أو Mastercard' },
+  { id: 'wallet', icon: Wallet, title: 'محفظة إلكترونية', hint: 'فودافون كاش وغيرها من المحافظ' },
+  { id: 'applepay', icon: Apple, title: 'Apple Pay', hint: 'من هاتف iPhone أو جهاز Mac' },
+  { id: 'fawry', icon: Receipt, title: 'فوري', hint: 'كود يُدفع في أي منفذ فوري خلال 48 ساعة' },
+  { id: 'aman', icon: Banknote, title: 'أمان', hint: 'كود يُدفع نقدًا في أي منفذ أمان خلال 48 ساعة' },
+];
+
 /**
- * The yearly subscription (owner, 2026-12-07): its state and a payment through EasyKash. The
- * payment page is EasyKash's; the year is added only when EasyKash confirms the payment to the API,
- * so the card reads the state again when the owner comes back.
+ * The yearly subscription (owner, 2026-12-07): its state, then the payment ways. A way opens
+ * EasyKash's page on that way; the year is added only when EasyKash confirms the payment to the API.
  */
 export const SubscriptionSettings: React.FC = () => {
   const { data, error } = useLastSeen('subscription', fetchSubscription);
   const [mobile, setMobile] = useState('');
   const [mobileError, setMobileError] = useState('');
-  const [paying, setPaying] = useState(false);
+  const [paying, setPaying] = useState<PayMethod | null>(null);
 
-  const pay = async () => {
+  const pay = async (method: PayMethod) => {
     if (!isEgyptMobile(mobile)) {
       setMobileError(PHONE_ERROR);
       return;
     }
     setMobileError('');
-    setPaying(true);
+    setPaying(method);
     try {
-      const { url } = await startSubscriptionPayment(mobile);
+      const { url } = await startSubscriptionPayment(mobile, method);
       window.location.assign(url);
     } catch (e) {
       notify.error('تعذر فتح صفحة الدفع', { description: errorMessage(e) });
-      setPaying(false);
+      setPaying(null);
     }
   };
 
-  const until = data?.paidUntil ? formatCairoTime(data.paidUntil, { dateStyle: 'long' }) : '';
-
-  return (
-    <Card icon={CreditCard} title="اشتراك المنصة" description="الاشتراك السنوي في CoCo Orders ودفعه إلكترونيًا.">
-      {!data ? (
-        error ? (
+  if (!data)
+    return (
+      <Card icon={BadgeCheck} title="اشتراك المنصة" description="حالة الاشتراك السنوي في CoCo Orders.">
+        {error ? (
           <p className="text-xs text-[#555555]">{error}</p>
         ) : (
           <div className="flex justify-center py-6">
             <DotsSpinner />
           </div>
-        )
-      ) : (
+        )}
+      </Card>
+    );
+
+  const until = data.paidUntil ? formatCairoTime(data.paidUntil, { dateStyle: 'long' }) : '';
+
+  return (
+    <div className="motion-stagger space-y-3">
+      <Card icon={BadgeCheck} title="اشتراك المنصة" description="حالة الاشتراك السنوي في CoCo Orders.">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs text-[#555555]">الاشتراك السنوي</p>
+            <p className="text-2xl font-bold text-[#333333]">{formatMoney(data.price)}</p>
+            <p className="text-xs text-[#737373]">سنة كاملة من تاريخ الدفع، بلا أي رسوم إضافية.</p>
+          </div>
+          <div
+            className={cn('flex items-center gap-2 px-3 py-2 rounded-container text-sm font-medium', data.active ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-amber-50 text-amber-800')}
+          >
+            <CalendarClock className="w-4 h-4 shrink-0" />
+            {data.active ? `ساري حتى ${until}` : until ? `انتهى في ${until}` : 'لا يوجد اشتراك مدفوع'}
+          </div>
+        </div>
+      </Card>
+
+      <Card
+        icon={CreditCard}
+        title={data.active ? 'تجديد الاشتراك' : 'دفع الاشتراك'}
+        description={data.active ? 'التجديد يضيف سنة بعد نهاية الاشتراك الحالي.' : 'اكتب رقم الهاتف ثم اختر طريقة الدفع.'}
+      >
         <div className="space-y-4">
-          {data.active ? (
-            <StatusNote tone="success" text={`الاشتراك ساري حتى ${until}.`} />
-          ) : (
-            <StatusNote tone="waiting" text={until ? `انتهى الاشتراك في ${until}.` : 'لا يوجد اشتراك مدفوع بعد.'} />
-          )}
-
-          <dl className="divide-y divide-[#C8C8C8] border border-[#C8C8C8] rounded-control">
-            <div className="grid grid-cols-[10rem_1fr] gap-3 px-3 py-2.5 text-sm">
-              <dt className="font-medium text-[#555555]">قيمة الاشتراك السنوي</dt>
-              <dd className="text-[#333333]">{formatMoney(data.price)}</dd>
-            </div>
-            <div className="grid grid-cols-[10rem_1fr] gap-3 px-3 py-2.5 text-sm">
-              <dt className="font-medium text-[#555555]">طرق الدفع</dt>
-              <dd className="text-[#333333]">البطاقات البنكية والمحافظ الإلكترونية وفوري وأمان وApple Pay</dd>
-            </div>
-          </dl>
-
           <label className="block space-y-1.5">
-            <span className="text-sm font-medium text-[#333333]">رقم الهاتف للدفع</span>
-            <input value={mobile} onChange={(e) => setMobile(e.target.value)} inputMode="tel" dir="ltr" placeholder="01xxxxxxxxx" className={`${inputCls} max-w-sm text-right`} />
+            <span className="text-sm font-medium text-[#333333]">رقم الهاتف</span>
+            <input
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value)}
+              inputMode="tel"
+              dir="ltr"
+              placeholder="01xxxxxxxxx"
+              aria-label="رقم الهاتف"
+              className={cn(inputCls, 'max-w-sm text-right')}
+            />
             <FieldError message={mobileError} />
           </label>
 
-          <FormActions
-            saveLabel={data.active ? 'تجديد لسنة إضافية' : 'ادفع الاشتراك'}
-            onSave={pay}
-            saving={paying}
-            note={data.active ? 'التجديد يضيف سنة بعد نهاية الاشتراك الحالي.' : undefined}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+            {METHODS.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => pay(m.id)}
+                disabled={paying !== null}
+                className="motion-micro motion-press group flex items-center gap-3 p-3 rounded-container border border-[#C8C8C8] bg-white text-right hover:border-[#0F9D58] hover:bg-[#F4FBF7] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span className="flex items-center justify-center w-10 h-10 shrink-0 rounded-control bg-[#EAF7F0] text-[#0F9D58]">
+                  <m.icon className="w-5 h-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-[#333333]">{m.title}</span>
+                  <span className="block text-[11px] text-[#737373] mt-0.5">{m.hint}</span>
+                </span>
+                {paying === m.id ? <DotsSpinner /> : <ChevronLeft className="w-4 h-4 shrink-0 text-[#A8A8A8] group-hover:text-[#0F9D58]" />}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-[#737373]">يتم الدفع في صفحة EasyKash الآمنة، ويُفعَّل الاشتراك فور تأكيد الدفع.</p>
         </div>
-      )}
-    </Card>
+      </Card>
+    </div>
   );
 };

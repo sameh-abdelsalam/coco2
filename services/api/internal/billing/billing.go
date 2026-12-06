@@ -27,9 +27,9 @@ import (
 // YearlyPrice is the subscription price in EGP (owner 2026-12-07).
 const YearlyPrice = 10000
 
-// paymentOptions are the EasyKash ways offered (owner 2026-12-07: no installments):
-// 1 Aman cash, 2 cards, 4 mobile wallets, 5 Fawry, 31 Apple Pay.
-var paymentOptions = []int{1, 2, 4, 5, 31}
+// paymentOptions are the ways the owner picks in the dashboard (owner 2026-12-07: no installments),
+// each sent to EasyKash alone so its page opens on that way: EasyKash option ids.
+var paymentOptions = map[string]int{"aman": 1, "card": 2, "wallet": 4, "fawry": 5, "applepay": 31}
 
 type Store struct{ pool *pgxpool.Pool }
 
@@ -122,6 +122,7 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Mobile string `json:"mobile"`
+		Method string `json:"method"`
 	}
 	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
@@ -130,6 +131,11 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 	mobile := customers.NormalizePhone(req.Mobile)
 	if !customers.IsEgyptMobile(mobile) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "رقم الهاتف غير صحيح.", map[string]string{"mobile": "اكتب رقم هاتف مصري صحيح."})
+		return
+	}
+	option, ok := paymentOptions[req.Method]
+	if !ok {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation", "اختر طريقة الدفع.", map[string]string{"method": "اختر طريقة الدفع."})
 		return
 	}
 	if !h.ek.Ready() {
@@ -149,7 +155,7 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	link, err := h.ek.CreateLink(r.Context(), PayRequest{
-		Amount: YearlyPrice, Currency: "EGP", PaymentOptions: paymentOptions, CashExpiry: 48, Name: name, Email: email, Mobile: mobile,
+		Amount: YearlyPrice, Currency: "EGP", PaymentOptions: []int{option}, CashExpiry: 48, Name: name, Email: email, Mobile: mobile,
 		RedirectURL: h.returnURL, CustomerReference: tid.String() + "." + pid.String(),
 	})
 	if err != nil {
