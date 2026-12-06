@@ -25,8 +25,8 @@
 | `META_APP_SECRET`, `META_VERIFY_TOKEN` | no | empty | Meta app secret (checks `X-Hub-Signature-256` on `/api/v1/webhooks/meta`) and the subscription token set in the Meta app; empty refuses every Meta call |
 | `META_APP_ID`, `META_CONFIG_PAGES`, `META_CONFIG_WHATSAPP`, `META_CONFIG_ADS` | no | empty | Meta app id and its two Facebook Login for Business configuration ids (pages + Instagram; WhatsApp Embedded Signup) for the «ربط» buttons in «الرسائل»; any empty one answers "not available" |
 | `EASYKASH_API_KEY`, `EASYKASH_HMAC_SECRET` | no | empty | EasyKash API key and HMAC secret (integration settings at `easykash.net/seller/cash-api`) for the yearly subscription; Callback URL there: `https://<BASE_DOMAIN>/api/v1/webhooks/easykash`; paying answers "not available" while either is empty |
-| `SUBSCRIPTION_PRICE_EGP` | no | `10000` | Yearly subscription price in EGP (a small value such as 5 for a real trial payment) |
-| `PLATFORM_ADMIN_EMAILS` | no | empty | Comma-separated sign-in emails that see «اشتراكات المتاجر» (every store, owner, subscription, last payment) under «اشتراك المنصة»; empty shows it to nobody |
+| `SUBSCRIPTION_PRICE_EGP` | no | `10000` | Yearly subscription price in EGP while none is set in the platform admin panel |
+| `PLATFORM_ADMIN_EMAILS` | no | empty | Comma-separated emails that may sign in to the platform admin panel (`internal/platformadmin`); empty lets nobody in |
 | `CERT_DIR` | no | `/var/lib/koko/certs` | Where the worker writes custom domains' certificates for nginx |
 | `ACME_DIRECTORY`, `ACME_EMAIL` | no | Let's Encrypt, empty | Certificate authority and its contact email for custom domains |
 | `R2_ENDPOINT`, `R2_IMAGES_ACCESS_KEY_ID`, `R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET`, `R2_IMAGES_PUBLIC_URL` | no | empty | Cloudflare R2 bucket for product and category images; uploads answer "not set up" until all five are set |

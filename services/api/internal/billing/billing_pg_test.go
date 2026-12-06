@@ -58,7 +58,7 @@ func TestCallbackExtendsOnce(t *testing.T) {
 		return st.PaidUntil
 	}
 
-	pid, _, email, err := s.Start(ctx, u.TenantID, u.ID)
+	pid, _, _, email, err := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000")
 	if err != nil || email != "owner-"+suffix+"@example.com" {
 		t.Fatalf("start: %v %q", err, email)
 	}
@@ -91,7 +91,7 @@ func TestCallbackExtendsOnce(t *testing.T) {
 	}
 
 	// A second year starts from the current end, not from today.
-	pid2, _, _, _ := s.Start(ctx, u.TenantID, u.ID)
+	pid2, _, _, _, _ := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000")
 	c2 := c
 	c2.CustomerReference = u.TenantID.String() + "." + pid2.String()
 	c2.SignatureHash = sign("secret", c2)
@@ -125,7 +125,7 @@ func TestStatusSettlesMissedPayment(t *testing.T) {
 
 	s := NewStore(pool, DefaultPrice)
 	h := NewHandler(s, EasyKash{APIKey: "k", HMACSecret: "secret"}, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
-	if _, _, _, err := s.Start(ctx, u.TenantID, u.ID); err != nil {
+	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000"); err != nil {
 		t.Fatal(err)
 	}
 	open := func() Status {

@@ -1,17 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { Apple, Banknote, BadgeCheck, CalendarClock, ChevronLeft, CreditCard, Phone, Receipt, Smartphone, Wallet, type LucideIcon } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Apple, Banknote, BadgeCheck, CalendarClock, Clock, ChevronLeft, CreditCard, Phone, Receipt, Smartphone, Wallet, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { FieldError, inputCls, scrollToFirstError } from '@/components/common/form';
-import { fetchSubscription, startSubscriptionPayment, type PayMethod } from '@/lib/api/subscription-api';
+import { fetchSubscription, startSubscriptionPayment, type PayMethod, type Subscription } from '@/lib/api/subscription-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
 import { isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
-import { PlatformStoresCard } from '@/components/settings/PlatformStoresCard';
 
 /** The payment ways (owner 2026-12-07): each opens EasyKash's page on that way alone. */
 const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[] = [
@@ -27,7 +26,29 @@ const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[
  * EasyKash's page on that way; the year is added only when EasyKash confirms the payment to the API.
  */
 export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storePhone = '' }) => {
-  const { data, error } = useLastSeen('subscription', fetchSubscription);
+  // Read again every 10 seconds while a payment is awaited and the page is in view, and on coming
+  // back to the page, so a payment shows here as soon as EasyKash confirms it (owner 2026-12-07:
+  // never a manual refresh).
+  const [again, setAgain] = useState(0);
+  const { data, error } = useLastSeen('subscription', fetchSubscription, again);
+  const waiting = data?.waiting ?? null;
+  useEffect(() => {
+    const look = () => document.visibilityState === 'visible' && setAgain((n) => n + 1);
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('pageshow', look);
+    const timer = waiting ? window.setInterval(look, 10_000) : undefined;
+    return () => {
+      document.removeEventListener('visibilitychange', look);
+      window.removeEventListener('pageshow', look);
+      window.clearInterval(timer);
+    };
+  }, [waiting]);
+  // The payment that was awaited is confirmed: say so once.
+  const wasWaiting = useRef(false);
+  useEffect(() => {
+    if (wasWaiting.current && !waiting && data?.active) notify.success('تم تأكيد الدفع', { description: 'تم تفعيل الاشتراك السنوي.' });
+    wasWaiting.current = !!waiting;
+  }, [waiting, data?.active]);
   // Filled from the store's saved phone (owner 2026-12-07); the owner may change it.
   const [mobile, setMobile] = useState(storePhone);
   useEffect(() => {
@@ -93,6 +114,8 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
         </div>
       </Card>
 
+      {waiting && <WaitingCard waiting={waiting} />}
+
       <Card icon={Smartphone} title="رقم الهاتف" description="يُرسل مع الدفعة إلى EasyKash، ويصل عليه كود فوري أو أمان.">
         <div className="max-w-sm space-y-1.5">
           <div className="relative">
@@ -144,7 +167,41 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
           <p className="text-[11px] text-[#737373]">يتم الدفع في صفحة EasyKash الآمنة، ويُفعَّل الاشتراك فور تأكيد الدفع.</p>
         </div>
       </Card>
-      <PlatformStoresCard />
     </div>
+  );
+};
+
+const CASH_PLACE: Partial<Record<PayMethod, string>> = { fawry: 'فوري', aman: 'أمان' };
+
+/** A payment opened on EasyKash and not confirmed yet: what happens next for its way. */
+const WaitingCard: React.FC<{ waiting: NonNullable<Subscription['waiting']> }> = ({ waiting }) => {
+  const place = CASH_PLACE[waiting.method];
+  const deadline = formatCairoTime(new Date(new Date(waiting.createdAt).getTime() + 48 * 3600_000).toISOString(), { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <Card icon={Clock} title={place ? `بانتظار الدفع في ${place}` : 'جار تأكيد الدفع'} description="يتم التحقق من الدفعة تلقائيًا، دون تحديث الصفحة.">
+      <div className="space-y-2 text-sm text-[#333333]">
+        {place ? (
+          <>
+            <p>
+              تم إرسال كود الدفع في رسالة إلى الرقم{' '}
+              <span className="tabular-nums" dir="ltr">
+                {waiting.mobile}
+              </span>
+              . يُدفع مبلغ {formatMoney(waiting.amount)} بالكود في أي منفذ {place} قبل <span className="tabular-nums">{deadline}</span>.
+            </p>
+            <p className="text-xs text-[#555555]">يُفعَّل الاشتراك هنا تلقائيًا خلال دقائق من الدفع. يمكن أيضًا اختيار طريقة دفع أخرى بالأسفل.</p>
+          </>
+        ) : (
+          <>
+            <p>إذا اكتمل الدفع في صفحة EasyKash، يظهر الاشتراك مفعّلًا هنا خلال دقيقة.</p>
+            <p className="text-xs text-[#555555]">إذا لم يكتمل الدفع، يمكن اختيار طريقة دفع أخرى بالأسفل.</p>
+          </>
+        )}
+        <div className="flex items-center gap-2 text-xs text-[#737373]">
+          <DotsSpinner />
+          <span>جار التحقق</span>
+        </div>
+      </div>
+    </Card>
   );
 };

@@ -3,146 +3,241 @@ package billing
 import (
 	"context"
 	"errors"
-	"net/http"
-	"slices"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/httpx"
 )
 
-// Platform view (owner 2026-12-07): the CoCo owner sees every store's subscription and last
-// payment. Only sign-in emails listed in PLATFORM_ADMIN_EMAILS may read it.
+// Platform admin panel reads (owner 2026-12-07): every store, its owner and its subscription
+// payments. Only the platform routes (internal/platformadmin) call these.
 
-const storesPageSize = 30
+// PageSize is the panel's list page.
+const PageSize = 30
 
-// StoreRow is one store in the platform list.
+// platformTx reads across every store: it turns on the platform_read policies (migration 0071)
+// for its own transaction only.
+func (s *Store) platformTx(ctx context.Context, fn func(pgx.Tx) error) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, "SELECT set_config('app.platform_read', 'on', true)"); err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// StoreRow is one store in the panel.
 type StoreRow struct {
 	ID         uuid.UUID  `json:"id"`
 	Name       string     `json:"name"`
 	Slug       string     `json:"slug"`
+	Status     string     `json:"status"` // active, maintenance, suspended
+	OwnerName  string     `json:"ownerName"`
 	OwnerEmail string     `json:"ownerEmail"`
 	CreatedAt  time.Time  `json:"createdAt"`
 	PaidUntil  *time.Time `json:"paidUntil"`
-	Active     bool       `json:"active"`
+	Subscribed bool       `json:"subscribed"`
 	LastPaidAt *time.Time `json:"lastPaidAt"`
 	LastAmount *float64   `json:"lastAmount"`
 	LastMethod string     `json:"lastMethod"`
-	LastRef    string     `json:"lastRef"`
 }
 
-// Stores lists stores newest first, one page; paid=true keeps only stores subscribed now.
-// Each store's owner and last payment are read under that store's own row security.
-func (s *Store) Stores(ctx context.Context, page int, paid bool) ([]StoreRow, int, error) {
-	filter := ""
-	if paid {
-		filter = "WHERE paid_until > NOW()"
-	}
-	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM tenants `+filter).Scan(&total); err != nil {
-		return nil, 0, err
-	}
-	rows, err := s.pool.Query(ctx, `SELECT id, name, slug::text, created_at, paid_until FROM tenants `+filter+`
-		ORDER BY created_at DESC LIMIT $1 OFFSET $2`, storesPageSize, (page-1)*storesPageSize)
-	if err != nil {
-		return nil, 0, err
+// storeFilters are the panel's store tabs.
+var storeFilters = map[string]string{
+	"all":       "TRUE",
+	"paid":      "t.paid_until > NOW()",
+	"unpaid":    "(t.paid_until IS NULL OR t.paid_until <= NOW())",
+	"suspended": "t.status = 'suspended'",
+}
+
+// Stores lists stores newest first, one page of a tab, searched by store name, link or owner email.
+func (s *Store) Stores(ctx context.Context, tab, q string, page int) ([]StoreRow, int, error) {
+	filter, ok := storeFilters[tab]
+	if !ok {
+		filter = "TRUE"
 	}
 	out := []StoreRow{}
-	for rows.Next() {
-		var r StoreRow
-		if err := rows.Scan(&r.ID, &r.Name, &r.Slug, &r.CreatedAt, &r.PaidUntil); err != nil {
-			rows.Close()
-			return nil, 0, err
+	total := 0
+	err := s.platformTx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT t.id, t.name, t.slug::text, t.status, t.created_at, t.paid_until,
+				COALESCE(o.name, ''), COALESCE(o.email::text, ''), p.paid_at, p.amount::float8, COALESCE(p.method, ''), COUNT(*) OVER ()
+			FROM tenants t
+			LEFT JOIN LATERAL (SELECT name, email FROM users WHERE tenant_id = t.id AND role = 'owner' ORDER BY created_at LIMIT 1) o ON TRUE
+			LEFT JOIN LATERAL (SELECT paid_at, amount, method FROM subscription_payments
+				WHERE tenant_id = t.id AND status = 'paid' ORDER BY paid_at DESC LIMIT 1) p ON TRUE
+			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug::text ILIKE '%' || $1 || '%' OR o.email::text ILIKE '%' || $1 || '%')
+			ORDER BY t.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize)
+		if err != nil {
+			return err
 		}
-		r.Active = r.PaidUntil != nil && r.PaidUntil.After(time.Now())
-		out = append(out, r)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, 0, err
-	}
-	for i := range out {
-		r := &out[i]
-		err := db.WithTenantTx(ctx, s.pool, r.ID, func(tx pgx.Tx) error {
-			err := tx.QueryRow(ctx, `SELECT email FROM users WHERE tenant_id = $1 AND role = 'owner' ORDER BY created_at LIMIT 1`, r.ID).Scan(&r.OwnerEmail)
-			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		defer rows.Close()
+		for rows.Next() {
+			var r StoreRow
+			if err := rows.Scan(&r.ID, &r.Name, &r.Slug, &r.Status, &r.CreatedAt, &r.PaidUntil, &r.OwnerName, &r.OwnerEmail,
+				&r.LastPaidAt, &r.LastAmount, &r.LastMethod, &total); err != nil {
 				return err
 			}
-			err = tx.QueryRow(ctx, `SELECT paid_at, amount::float8, method, easykash_ref FROM subscription_payments
-				WHERE tenant_id = $1 AND status = 'paid' ORDER BY paid_at DESC LIMIT 1`, r.ID).Scan(&r.LastPaidAt, &r.LastAmount, &r.LastMethod, &r.LastRef)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return nil
-			}
-			return err
-		})
-		if err != nil {
-			return nil, 0, err
+			r.Subscribed = r.PaidUntil != nil && r.PaidUntil.After(time.Now())
+			out = append(out, r)
 		}
-	}
-	return out, total, nil
-}
-
-// email is the signed-in user's email.
-func (s *Store) email(ctx context.Context, tid, uid uuid.UUID) (string, error) {
-	var e string
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT email FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&e)
+		return rows.Err()
 	})
-	return strings.ToLower(e), err
+	return out, total, err
 }
 
-// WithAdmins sets the emails allowed to read the platform list.
-func (h *Handler) WithAdmins(emails []string) *Handler {
-	h.admins = emails
-	return h
+// StoreCounts are the numbers on the store tabs.
+func (s *Store) StoreCounts(ctx context.Context) (map[string]int, error) {
+	var all, paid, suspended int
+	err := s.pool.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE paid_until > NOW()), COUNT(*) FILTER (WHERE status = 'suspended')
+		FROM tenants`).Scan(&all, &paid, &suspended)
+	return map[string]int{"all": all, "paid": paid, "unpaid": all - paid, "suspended": suspended}, err
 }
 
-// isAdmin reports whether the signed-in user's email is a platform admin.
-func (h *Handler) isAdmin(r *http.Request) bool {
-	if len(h.admins) == 0 {
-		return false
+var ErrNoStore = errors.New("billing: no such store")
+
+// SetStoreStatus stops (suspended) or restarts (active) a store; a stopped store's team cannot
+// sign in and its shop stops answering.
+func (s *Store) SetStoreStatus(ctx context.Context, tid uuid.UUID, status string) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET status = $2 WHERE id = $1`, tid, status)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNoStore
 	}
-	c, _ := auth.ClaimsFromContext(r.Context())
-	uid, err := uuid.Parse(c.UserID)
-	if err != nil || c.DeviceID != "" {
-		return false
-	}
-	e, err := h.store.email(r.Context(), auth.TenantID(r), uid)
-	return err == nil && slices.Contains(h.admins, e)
+	return err
 }
 
-func (h *Handler) stores(w http.ResponseWriter, r *http.Request) {
-	if !h.isAdmin(r) {
-		httpx.Error(w, http.StatusForbidden, "forbidden", "هذه الصفحة لإدارة المنصة فقط.", nil)
-		return
+// AddDays extends a store's subscription by days from the later of now and its current end (a
+// gift or a payment taken outside EasyKash).
+func (s *Store) AddDays(ctx context.Context, tid uuid.UUID, days int) (*time.Time, error) {
+	var until *time.Time
+	err := s.pool.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + make_interval(days => $2)
+		WHERE id = $1 RETURNING paid_until`, tid, days).Scan(&until)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNoStore
 	}
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	if page < 1 {
-		page = 1
+	return until, err
+}
+
+// EndSubscription ends a store's subscription now.
+func (s *Store) EndSubscription(ctx context.Context, tid uuid.UUID) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE tenants SET paid_until = LEAST(paid_until, NOW()) WHERE id = $1`, tid)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNoStore
 	}
-	list, total, err := h.store.Stores(r.Context(), page, r.URL.Query().Get("paid") == "1")
+	return err
+}
+
+// PaymentRow is one subscription payment attempt.
+type PaymentRow struct {
+	ID          uuid.UUID  `json:"id"`
+	StoreID     uuid.UUID  `json:"storeId"`
+	StoreName   string     `json:"storeName"`
+	Amount      float64    `json:"amount"`
+	Status      string     `json:"status"` // paid, pending (still payable), abandoned
+	Method      string     `json:"method"`
+	EasyKashRef string     `json:"easykashRef"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	PaidAt      *time.Time `json:"paidAt"`
+}
+
+// A pending payment older than this was left unpaid: Fawry and Aman codes live 48 hours.
+const abandonedAfter = "3 days"
+
+var paymentFilters = map[string]string{
+	"all":       "TRUE",
+	"paid":      "p.status = 'paid'",
+	"pending":   "p.status = 'pending' AND p.created_at > NOW() - INTERVAL '" + abandonedAfter + "'",
+	"abandoned": "p.status = 'pending' AND p.created_at <= NOW() - INTERVAL '" + abandonedAfter + "'",
+}
+
+// Payments lists payment attempts newest first, one page of a tab, searched by store name or link.
+func (s *Store) Payments(ctx context.Context, tab, q string, page int) ([]PaymentRow, int, error) {
+	filter, ok := paymentFilters[tab]
+	if !ok {
+		filter = "TRUE"
+	}
+	out := []PaymentRow{}
+	total := 0
+	err := s.platformTx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT p.id, p.tenant_id, t.name, p.amount::float8,
+				CASE WHEN p.status = 'paid' THEN 'paid' WHEN p.created_at > NOW() - INTERVAL '`+abandonedAfter+`' THEN 'pending' ELSE 'abandoned' END,
+				p.method, p.easykash_ref, p.created_at, p.paid_at, COUNT(*) OVER ()
+			FROM subscription_payments p JOIN tenants t ON t.id = p.tenant_id
+			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug::text ILIKE '%' || $1 || '%')
+			ORDER BY p.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var r PaymentRow
+			if err := rows.Scan(&r.ID, &r.StoreID, &r.StoreName, &r.Amount, &r.Status, &r.Method, &r.EasyKashRef, &r.CreatedAt, &r.PaidAt, &total); err != nil {
+				return err
+			}
+			out = append(out, r)
+		}
+		return rows.Err()
+	})
+	return out, total, err
+}
+
+// PaymentCounts are the numbers on the payment tabs.
+func (s *Store) PaymentCounts(ctx context.Context) (map[string]int, error) {
+	var all, paid, pending int
+	err := s.platformTx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'paid'),
+			COUNT(*) FILTER (WHERE status = 'pending' AND created_at > NOW() - INTERVAL '`+abandonedAfter+`')
+			FROM subscription_payments`).Scan(&all, &paid, &pending)
+	})
+	return map[string]int{"all": all, "paid": paid, "pending": pending, "abandoned": all - paid - pending}, err
+}
+
+// Overview is the panel's first page.
+type Overview struct {
+	Stores        int     `json:"stores"`
+	Subscribed    int     `json:"subscribed"`
+	Suspended     int     `json:"suspended"`
+	NewThisMonth  int     `json:"newThisMonth"`
+	EndingIn30    int     `json:"endingIn30"`
+	PaidThisMonth float64 `json:"paidThisMonth"`
+	PaidThisYear  float64 `json:"paidThisYear"`
+	PaidTotal     float64 `json:"paidTotal"`
+	Pending       int     `json:"pending"`
+	Price         int     `json:"price"`
+}
+
+// Cairo month and year starts, as SQL.
+const (
+	monthStart = "date_trunc('month', NOW() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'"
+	yearStart  = "date_trunc('year', NOW() AT TIME ZONE 'Africa/Cairo') AT TIME ZONE 'Africa/Cairo'"
+)
+
+// Overview counts stores and sums paid subscriptions.
+func (s *Store) Overview(ctx context.Context) (Overview, error) {
+	var o Overview
+	err := s.platformTx(ctx, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE paid_until > NOW()), COUNT(*) FILTER (WHERE status = 'suspended'),
+				COUNT(*) FILTER (WHERE created_at >= `+monthStart+`),
+				COUNT(*) FILTER (WHERE paid_until > NOW() AND paid_until <= NOW() + INTERVAL '30 days')
+			FROM tenants`).Scan(&o.Stores, &o.Subscribed, &o.Suspended, &o.NewThisMonth, &o.EndingIn30)
+		if err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `SELECT
+				COALESCE(SUM(amount) FILTER (WHERE status = 'paid' AND paid_at >= `+monthStart+`), 0)::float8,
+				COALESCE(SUM(amount) FILTER (WHERE status = 'paid' AND paid_at >= `+yearStart+`), 0)::float8,
+				COALESCE(SUM(amount) FILTER (WHERE status = 'paid'), 0)::float8,
+				COUNT(*) FILTER (WHERE status = 'pending' AND created_at > NOW() - INTERVAL '`+abandonedAfter+`')
+			FROM subscription_payments`).Scan(&o.PaidThisMonth, &o.PaidThisYear, &o.PaidTotal, &o.Pending)
+	})
 	if err != nil {
-		h.log.Error("platform stores", "err", err)
-		httpx.Internal(w)
-		return
+		return o, err
 	}
-	all, paid, err := h.store.counts(r.Context())
-	if err != nil {
-		httpx.Internal(w)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": list, "total": total, "page": page, "pageSize": storesPageSize,
-		"counts": map[string]int{"all": all, "paid": paid}})
-}
-
-// counts are the two tab numbers: every store and stores subscribed now.
-func (s *Store) counts(ctx context.Context) (all, paid int, err error) {
-	err = s.pool.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE paid_until > NOW()) FROM tenants`).Scan(&all, &paid)
-	return
+	o.Price, err = s.Price(ctx)
+	return o, err
 }

@@ -84,6 +84,7 @@ Done's events all the time.
 | `notify` | 109 | Notifications behind the bell: `AddInTx` inside each event's transaction, list and mark-read routes |
 | `paypage` | 106 | Customer payment page |
 | `billing` | 290 | Yearly subscription to CoCo through EasyKash: pay link, HMAC-signed callback adds a year to `tenants.paid_until` |
+| `platformadmin` | 450 | Platform admin panel API (`/api/v1/platform`): own admins, code-set password, overview, stores (stop, days), payments, price |
 | `numbers` | 88 | CL and TR numbers from `op_counters` (`Next` locks the counter row); every other record number comes from the `assign_number` trigger |
 | `importtemplates` | 75 | Saved column mappings for imports |
 | `platform/*` | | `egypt` (governorates), `httpx` (error contract, JSON decode with limits, request log with the chi request id), `idempotency` (replay of retried writes, key released on panic or 5xx, worker `Cleanup` drops day-old keys), `logger`, `money` (piasters, JSON in pounds), `objectstore` (R2, AWS v4 signing written here), `ratelimit` (Redis, count and window in one Lua call), `testdb`, `ttlcache` (per-server memory cache with singleflight, errors never kept) |

@@ -29,6 +29,13 @@ var (
 		Lead:    "هذا الكود لإعادة تعيين كلمة السر لحسابك في CoCo Orders. اكتبه في صفحة استعادة كلمة السر المفتوحة.",
 		Ignore:  "إذا لم يُطلب تغيير كلمة السر، يمكن تجاهل هذه الرسالة، وتبقى كلمة السر كما هي.",
 	}
+	// purposePlatform: the code that sets a platform admin's password (internal/platformadmin).
+	purposePlatform = codePurpose{
+		Subject: "كود تعيين كلمة السر للوحة إدارة CoCo Orders",
+		Title:   "تعيين كلمة السر للوحة الإدارة",
+		Lead:    "هذا الكود لتعيين كلمة السر لحساب إدارة منصة CoCo Orders. اكتبه في صفحة لوحة الإدارة المفتوحة.",
+		Ignore:  "إذا لم يُطلب تعيين كلمة السر، يمكن تجاهل هذه الرسالة، وتبقى كلمة السر كما هي.",
+	}
 )
 
 // codeEmailHTML: a white card that dark mode never changes, the wordmark, the code in a dashed
@@ -112,4 +119,9 @@ func codeEmail(purpose codePurpose, to, code string, minutes int, assets string)
 	}
 	text := fmt.Sprintf("%s\n\n%s\n\n%s\n\nالكود صالح لمدة %d دقائق.\nيُمنع مشاركة الكود مع أي شخص، ولن يطلبه فريق CoCo Orders أبدًا.\n%s\n", purpose.Title, purpose.Lead, code, minutes, purpose.Ignore)
 	return mail.Message{To: to, Subject: purpose.Subject, HTML: html.String(), Text: text}, nil
+}
+
+// PlatformCodeEmail is the email carrying a platform admin's password code.
+func PlatformCodeEmail(to, code string, minutes int, assets string) (mail.Message, error) {
+	return codeEmail(purposePlatform, to, code, minutes, assets)
 }

@@ -40,8 +40,8 @@ type Config struct {
 	EasyKashHMACSecret string
 	// SubscriptionPrice is the yearly price in EGP (SUBSCRIPTION_PRICE_EGP, default 10000).
 	SubscriptionPrice int
-	// PlatformAdmins are the sign-in emails that see every store's subscription (PLATFORM_ADMIN_EMAILS,
-	// comma separated); empty shows it to nobody.
+	// PlatformAdmins are the emails that may sign in to the platform admin panel (PLATFORM_ADMIN_EMAILS,
+	// comma separated); empty lets nobody in.
 	PlatformAdmins []string
 	JWTTTL         time.Duration
 	// BaseDomain is koko's own domain (BASE_DOMAIN): the intro page and every store at its root,

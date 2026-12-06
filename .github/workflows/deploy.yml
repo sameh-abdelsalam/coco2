@@ -75,6 +75,9 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
           tar -C dist -czf "$GITHUB_WORKSPACE/out/dashboard.tgz" .
+          # The platform admin panel: its own bundle, served by nginx at a secret path set on the server.
+          npx vite build -c vite.platform.config.ts
+          tar -C dist-platform -czf "$GITHUB_WORKSPACE/out/platform.tgz" .
 
       - name: Build store
         working-directory: apps/storefront
@@ -122,8 +125,8 @@ jobs:
           RUN: gh-${{ github.run_id }}
         run: |
           ssh koko "mkdir -p /tmp/koko-deploy-$RUN"
-          for f in koko-api koko-worker dashboard.tgz web.tgz; do ssh koko "cat > /tmp/koko-deploy-$RUN/$f" < out/$f; done
-          (cd out && sha256sum koko-api koko-worker dashboard.tgz web.tgz) | ssh koko "cd /tmp/koko-deploy-$RUN && sha256sum -c --quiet -"
+          for f in koko-api koko-worker dashboard.tgz platform.tgz web.tgz; do ssh koko "cat > /tmp/koko-deploy-$RUN/$f" < out/$f; done
+          (cd out && sha256sum koko-api koko-worker dashboard.tgz platform.tgz web.tgz) | ssh koko "cd /tmp/koko-deploy-$RUN && sha256sum -c --quiet -"
 
       - name: Switch to the new release
         env:
@@ -141,6 +144,9 @@ jobs:
           # API and worker; the previous binaries stay as .old.
           cd /opt/koko/bin
           for b in koko-api koko-worker; do install -m 755 $U/$b $b.new; [ -f $b ] && mv -f $b $b.old; mv $b.new $b; done
+          # Platform admin panel (nginx: /etc/nginx/snippets/koko-platform.conf, outside git).
+          rm -rf $W/platform.new && mkdir -p $W/platform.new && tar -C $W/platform.new -xzf $U/platform.tgz
+          rm -rf $W/platform.old && { [ -d $W/platform ] && mv $W/platform $W/platform.old || true; } && mv $W/platform.new $W/platform
           # Dashboard, with the fonts of the live release.
           rm -rf $W/dashboard.new && mkdir -p $W/dashboard.new
           tar -C $W/dashboard.new -xzf $U/dashboard.tgz
