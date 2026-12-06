@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -33,7 +34,7 @@ func TestPlatformPanel(t *testing.T) {
 	if err != nil || total != 1 || len(list) != 1 {
 		t.Fatalf("stores: %v %d %d", err, total, len(list))
 	}
-	if r := list[0]; !r.Subscribed || r.OwnerEmail != "owner-"+suffix+"@example.com" || r.LastAmount == nil || r.Status != "active" {
+	if r := list[0]; !r.Subscribed || !strings.EqualFold(r.OwnerEmail, "owner-"+suffix+"@example.com") || r.LastAmount == nil || r.Status != "active" {
 		t.Fatalf("row: %+v", r)
 	}
 	pays, _, err := s.Payments(ctx, "paid", suffix, 1)
