@@ -418,6 +418,11 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   on/off, store info, policies, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
 - Store style (`StoreDesignOffer`): a free design offer for paid plans; disabled because every store
   is on the free plan (`IS_FREE_PLAN`).
+- Platform subscription (`SubscriptionSettings`, owner 2026-12-07): yearly 10,000 ج.م through
+  EasyKash (cards, wallets, Fawry, Aman cash, Apple Pay; fees on CoCo). API `internal/billing`:
+  `GET /admin/subscription`, `POST /admin/subscription/pay` (owner), signed callback
+  `POST /webhooks/easykash` adds one year to `tenants.paid_until` (migration 0070). Nothing is
+  locked when unpaid yet.
 - Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain
   (and whether www opens too); the screen shows the DNS record to add (CNAME to cocoorders.com for
   a sub domain, A to the server's addresses for a bare domain) and the live status (waiting for DNS,

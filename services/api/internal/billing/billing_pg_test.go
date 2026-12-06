@@ -1,0 +1,101 @@
+package billing
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha512"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/auth"
+	"koko/services/api/internal/platform/testdb"
+)
+
+func sign(secret string, c Callback) string {
+	m := hmac.New(sha512.New, []byte(secret))
+	m.Write([]byte(c.ProductCode + c.Amount + c.ProductType + c.PaymentMethod + c.Status + c.EasykashRef + c.CustomerReference))
+	return hex.EncodeToString(m.Sum(nil))
+}
+
+// A signed PAID callback adds one year once; a replay, a forged signature or a short amount adds nothing.
+func TestCallbackExtendsOnce(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "store-"+suffix, "المالك", "owner-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	ek := EasyKash{APIKey: "k", HMACSecret: "secret"}
+	h := NewHandler(s, ek, "https://x/settings/subscription", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r := chi.NewRouter()
+	h.PublicRoutes(r)
+
+	post := func(c Callback) int {
+		body, _ := json.Marshal(map[string]any{"ProductCode": c.ProductCode, "PaymentMethod": c.PaymentMethod, "ProductType": c.ProductType,
+			"Amount": c.Amount, "status": c.Status, "easykashRef": c.EasykashRef, "customerReference": c.CustomerReference, "signatureHash": c.SignatureHash,
+			"BuyerEmail": "a@b.co", "BuyerMobile": "01000000000", "BuyerName": "x", "Timestamp": "1626166791", "voucher": "", "VoucherData": ""})
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/webhooks/easykash", strings.NewReader(string(body))))
+		return rec.Code
+	}
+	until := func() *time.Time {
+		st, err := s.Status(ctx, u.TenantID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return st.PaidUntil
+	}
+
+	pid, _, email, err := s.Start(ctx, u.TenantID, u.ID)
+	if err != nil || email != "owner-"+suffix+"@example.com" {
+		t.Fatalf("start: %v %q", err, email)
+	}
+	c := Callback{ProductCode: "EDV1", PaymentMethod: "Credit & Debit Card", ProductType: "Direct Pay", Amount: "10000.00",
+		Status: "PAID", EasykashRef: "123", CustomerReference: u.TenantID.String() + "." + pid.String()}
+
+	forged := c
+	forged.SignatureHash = sign("wrong", c)
+	if code := post(forged); code != http.StatusUnauthorized || until() != nil {
+		t.Fatalf("forged callback: %d %v", code, until())
+	}
+
+	short := c
+	short.Amount = "100.00"
+	short.SignatureHash = sign("secret", short)
+	if code := post(short); code != http.StatusOK || until() != nil {
+		t.Fatalf("underpaid callback: %d %v", code, until())
+	}
+
+	c.SignatureHash = sign("secret", c)
+	if code := post(c); code != http.StatusOK {
+		t.Fatalf("paid callback: %d", code)
+	}
+	first := until()
+	if first == nil || first.Before(time.Now().AddDate(1, 0, -1)) {
+		t.Fatalf("paid_until not a year ahead: %v", first)
+	}
+	if code := post(c); code != http.StatusOK || !until().Equal(*first) {
+		t.Fatalf("replay changed paid_until: %d %v -> %v", code, first, until())
+	}
+
+	// A second year starts from the current end, not from today.
+	pid2, _, _, _ := s.Start(ctx, u.TenantID, u.ID)
+	c2 := c
+	c2.CustomerReference = u.TenantID.String() + "." + pid2.String()
+	c2.SignatureHash = sign("secret", c2)
+	if code := post(c2); code != http.StatusOK || until().Before(first.AddDate(1, 0, -1)) {
+		t.Fatalf("second year: %d %v", code, until())
+	}
+}
