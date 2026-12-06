@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Apple, Banknote, BadgeCheck, CalendarClock, ChevronLeft, CreditCard, Receipt, Wallet, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
@@ -30,6 +30,12 @@ export const SubscriptionSettings: React.FC = () => {
   const [mobile, setMobile] = useState('');
   const [mobileError, setMobileError] = useState('');
   const [paying, setPaying] = useState<PayMethod | null>(null);
+  // Back from EasyKash may restore this page from the browser's cache: the tiles open again.
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => e.persisted && setPaying(null);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
 
   const pay = async (method: PayMethod) => {
     if (!isEgyptMobile(mobile)) {
