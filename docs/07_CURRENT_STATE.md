@@ -422,8 +422,9 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   EasyKash (fees on CoCo). Two cards: status, then the phone and one tile per way (card, wallet,
   Apple Pay, Fawry, Aman); a tile opens EasyKash on that way alone. API `internal/billing`:
   `GET /admin/subscription`, `POST /admin/subscription/pay` (owner), signed callback
-  `POST /webhooks/easykash` adds one year to `tenants.paid_until` (migration 0070). Nothing is
-  locked when unpaid yet.
+  `POST /webhooks/easykash` adds one year to `tenants.paid_until` (migration 0070). A missed
+  callback is caught on `GET /admin/subscription`: the 5 newest unpaid payments of 3 days are asked
+  of EasyKash (`cash-api/inquire`) and a PAID one counts once. Nothing is locked when unpaid yet.
 - Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain
   (and whether www opens too); the screen shows the DNS record to add (CNAME to cocoorders.com for
   a sub domain, A to the server's addresses for a bare domain) and the live status (waiting for DNS,
