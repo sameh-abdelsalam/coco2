@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { cn } from 'cn';
+import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
+import { EmptyTableRow } from '@/components/data-table/empty-table-row';
+import { TABLE_CARD } from '@/components/data-table/table-card';
+import { StatusTabs } from '@/components/common/status-tabs';
+import { TablePagination } from '@/components/common/table-pagination';
+import { formatMoney } from '@/lib/money';
+import { formatCairoTime } from '@/lib/order-dates';
+import { platformApi } from './api';
+import { useList } from './use-list';
+
+type Tab = 'all' | 'paid' | 'pending' | 'abandoned';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'all', label: 'الكل' },
+  { id: 'paid', label: 'مدفوعة' },
+  { id: 'pending', label: 'بانتظار الدفع' },
+  { id: 'abandoned', label: 'لم تكتمل' },
+];
+
+const STATUS = {
+  paid: { label: 'مدفوعة', cls: 'bg-[#DCFCE7] text-[#15803D]' },
+  pending: { label: 'بانتظار الدفع', cls: 'bg-amber-50 text-amber-800' },
+  abandoned: { label: 'لم تكتمل', cls: 'bg-[#F4FBF7] text-[#555555]' },
+};
+
+/** Ways as the store chose them; a paid row shows the name EasyKash sent instead. */
+const WAYS: Record<string, string> = { card: 'بطاقة بنكية', wallet: 'محفظة إلكترونية', applepay: 'Apple Pay', fawry: 'فوري', aman: 'أمان' };
+
+/** Every subscription payment attempt: paid, still payable, or left unpaid. */
+export function PaymentsPage() {
+  const [tab, setTab] = useState<Tab>('all');
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
+  const { data, failed } = useList(platformApi.payments, tab, q, page);
+  const rows = data?.data ?? [];
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 30)));
+
+  return (
+    <div className="space-y-3">
+      <DataTableToolbar search={q} onSearchChange={(v) => (setQ(v), setPage(1))} searchPlaceholder="ابحث باسم المتجر أو رابطه" />
+      <StatusTabs tabs={TABS.map((t) => ({ ...t, count: data?.counts[t.id] ?? 0 }))} value={tab} onChange={(t) => (setTab(t), setPage(1))} />
+      <div className={TABLE_CARD}>
+        <table className="even-cols w-full text-center table-auto border-collapse">
+          <thead>
+            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-medium">
+              {['المتجر', 'المبلغ', 'طريقة الدفع', 'الحالة', 'بدأت في', 'دُفعت في', 'رقم EasyKash'].map((h) => (
+                <th key={h} className="py-3 px-1.5 text-center font-medium leading-tight">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+            {!data || rows.length === 0 ? (
+              <EmptyTableRow
+                colSpan={7}
+                loading={!data && !failed}
+                failed={failed}
+                filtered={!!q || tab !== 'all'}
+                empty="لا توجد مدفوعات بعد."
+                noMatch="لا توجد مدفوعات مطابقة."
+              />
+            ) : (
+              rows.map((p) => (
+                <tr key={p.id}>
+                  <td className="py-2.5 px-1.5 font-medium">{p.storeName}</td>
+                  <td className="py-2.5 px-1.5 tabular-nums">{formatMoney(p.amount)}</td>
+                  <td className="py-2.5 px-1.5">{WAYS[p.method] ?? (p.method || 'لا يوجد')}</td>
+                  <td className="py-2.5 px-1.5">
+                    <span className={cn('inline-block px-2 py-0.5 rounded-control text-[11px] font-medium', STATUS[p.status].cls)}>{STATUS[p.status].label}</span>
+                  </td>
+                  <td className="py-2.5 px-1.5 tabular-nums">{formatCairoTime(p.createdAt)}</td>
+                  <td className="py-2.5 px-1.5 tabular-nums">{p.paidAt ? formatCairoTime(p.paidAt) : 'لا يوجد'}</td>
+                  <td className="py-2.5 px-1.5 tabular-nums" dir="ltr">
+                    {p.easykashRef || 'لا يوجد'}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+        <TablePagination
+          page={page}
+          totalPages={totalPages}
+          onPage={setPage}
+          shown={rows.length}
+          total={data?.total ?? 0}
+          noun="دفعة"
+          summaryClassName="text-center sm:text-right"
+        />
+      </div>
+    </div>
+  );
+}

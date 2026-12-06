@@ -38,27 +38,73 @@ type Store struct {
 
 func NewStore(pool *pgxpool.Pool, price int) *Store { return &Store{pool: pool, price: price} }
 
+// Price is the yearly price: the one set in the platform admin panel, else the server default.
+func (s *Store) Price(ctx context.Context) (int, error) {
+	var p int
+	err := s.pool.QueryRow(ctx, `SELECT COALESCE((SELECT subscription_price FROM platform_settings), $1)`, s.price).Scan(&p)
+	return p, err
+}
+
+// SetPrice stores the price set in the platform admin panel.
+func (s *Store) SetPrice(ctx context.Context, p int) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO platform_settings (id, subscription_price) VALUES (TRUE, $1)
+		ON CONFLICT (id) DO UPDATE SET subscription_price = $1`, p)
+	return err
+}
+
 // Status is what the dashboard shows: the subscription's end, if any.
 type Status struct {
 	PaidUntil *time.Time `json:"paidUntil"`
 	Active    bool       `json:"active"`
 	Price     int        `json:"price"`
+	// Waiting is the newest payment still awaited: a Fawry or Aman code for 48 hours, a card,
+	// wallet or Apple Pay payment for 30 minutes. The page shows it and asks again until it ends.
+	Waiting *Waiting `json:"waiting"`
+}
+
+// Waiting is a payment opened and not yet confirmed.
+type Waiting struct {
+	Method    string    `json:"method"`
+	Amount    float64   `json:"amount"`
+	Mobile    string    `json:"mobile"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
-	st := Status{Price: s.price}
-	err := s.pool.QueryRow(ctx, `SELECT paid_until FROM tenants WHERE id = $1`, tid).Scan(&st.PaidUntil)
+	price, err := s.Price(ctx)
+	if err != nil {
+		return Status{}, err
+	}
+	st := Status{Price: price}
+	if err = s.pool.QueryRow(ctx, `SELECT paid_until FROM tenants WHERE id = $1`, tid).Scan(&st.PaidUntil); err != nil {
+		return st, err
+	}
 	st.Active = st.PaidUntil != nil && st.PaidUntil.After(time.Now())
+	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var w Waiting
+		err := tx.QueryRow(ctx, `SELECT method, amount::float8, mobile, created_at FROM subscription_payments
+			WHERE tenant_id = $1 AND status = 'pending' AND created_at > NOW() - CASE WHEN method IN ('fawry', 'aman')
+				THEN INTERVAL '48 hours' ELSE INTERVAL '30 minutes' END
+			ORDER BY created_at DESC LIMIT 1`, tid).Scan(&w.Method, &w.Amount, &w.Mobile, &w.CreatedAt)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		st.Waiting = &w
+		return err
+	})
 	return st, err
 }
 
-// Start records a pending payment and returns its id with the owner's name and email.
-func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID) (id uuid.UUID, name, email string, err error) {
+// Start records a pending payment at today's price and returns its id, amount, the owner's name and email.
+func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, method, mobile string) (id uuid.UUID, amount int, name, email string, err error) {
+	if amount, err = s.Price(ctx); err != nil {
+		return
+	}
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `SELECT name, email FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&name, &email); err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount) VALUES ($1, $2) RETURNING id`, tid, s.price).Scan(&id)
+		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount, method, mobile) VALUES ($1, $2, $3, $4) RETURNING id`, tid, amount, method, mobile).Scan(&id)
 	})
 	return
 }
@@ -118,7 +164,6 @@ type Handler struct {
 	ek        EasyKash
 	returnURL string
 	log       *slog.Logger
-	admins    []string // platform admin emails (admin.go)
 }
 
 // NewHandler: returnURL is the dashboard page the payer comes back to.
@@ -130,7 +175,6 @@ func NewHandler(store *Store, ek EasyKash, returnURL string, log *slog.Logger) *
 func (h *Handler) OwnerRoutes(r chi.Router) {
 	r.Get("/subscription", h.status)
 	r.Post("/subscription/pay", h.pay)
-	r.Get("/subscription/stores", h.stores) // platform admins only (admin.go)
 }
 
 // PublicRoutes: the Callback URL set in EasyKash's integration settings (signed, no login).
@@ -212,13 +256,13 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tid := auth.TenantID(r)
-	pid, name, email, err := h.store.Start(r.Context(), tid, uid)
+	pid, amount, name, email, err := h.store.Start(r.Context(), tid, uid, req.Method, mobile)
 	if err != nil {
 		httpx.Internal(w)
 		return
 	}
 	link, err := h.ek.CreateLink(r.Context(), PayRequest{
-		Amount: float64(h.store.price), Currency: "EGP", PaymentOptions: []int{option}, CashExpiry: 48, Name: name, Email: email, Mobile: mobile,
+		Amount: float64(amount), Currency: "EGP", PaymentOptions: []int{option}, CashExpiry: 48, Name: name, Email: email, Mobile: mobile,
 		RedirectURL: h.returnURL, CustomerReference: tid.String() + "." + pid.String(),
 	})
 	if err != nil {

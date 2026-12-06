@@ -48,6 +48,7 @@ import (
 	"koko/services/api/internal/platform/money"
 	"koko/services/api/internal/platform/objectstore"
 	"koko/services/api/internal/platform/ratelimit"
+	"koko/services/api/internal/platformadmin"
 	"koko/services/api/internal/pricing"
 	"koko/services/api/internal/reports"
 	"koko/services/api/internal/returns"
@@ -205,9 +206,11 @@ func main() {
 		os.Exit(1)
 	}
 	go hub.Listen(ctx, pool, log)
-	billingHandler := billing.NewHandler(billing.NewStore(pool, cfg.SubscriptionPrice),
-		billing.EasyKash{APIKey: cfg.EasyKashAPIKey, HMACSecret: cfg.EasyKashHMACSecret}, cfg.PublicURL+"/settings/subscription", log).
-		WithAdmins(cfg.PlatformAdmins)
+	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
+	billingHandler := billing.NewHandler(billingStore,
+		billing.EasyKash{APIKey: cfg.EasyKashAPIKey, HMACSecret: cfg.EasyKashHMACSecret}, cfg.PublicURL+"/settings/subscription", log)
+	platformAdmin := platformadmin.NewHandler(platformadmin.NewAuth(pool, rdb, limiter,
+		mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), cfg.AppSecret, cfg.PlatformAdmins, cfg.PublicURL), billingStore, log)
 
 	r := chi.NewRouter()
 	// The API listens on 127.0.0.1 behind nginx, which sends the client address in X-Real-IP;
@@ -245,7 +248,7 @@ func main() {
 		storefrontHandler.FeedRoute(r, func(ctx context.Context, slug string) (uuid.UUID, string, error) {
 			var id uuid.UUID
 			var name string
-			err := pool.QueryRow(ctx, `SELECT id, name FROM tenants WHERE slug = $1 AND status = 'active'`, strings.ToLower(strings.TrimSpace(slug))).Scan(&id, &name)
+			err := pool.QueryRow(ctx, `SELECT id, name FROM tenants WHERE slug = x AND status = 'active'`, strings.ToLower(strings.TrimSpace(slug))).Scan(&id, &name)
 			return id, name, err
 		}, cfg.StoreHost)
 		// New stores sign up with a code sent to the owner's email (the old open register route is gone).
@@ -256,7 +259,8 @@ func main() {
 		carriersHandler.PublicRoutes(r) // status pushes from shipping companies (secret per store)
 		// Meta's messages for every connected store (signed with the app secret; docs/17).
 		metachannels.NewWebhook(pool, cfg.MetaAppSecret, cfg.MetaVerifyToken).PublicRoutes(r)
-		billingHandler.PublicRoutes(r) // EasyKash payment notices (signed, no login)
+		billingHandler.PublicRoutes(r)             // EasyKash payment notices (signed, no login)
+		r.Route("/platform", platformAdmin.Routes) // CoCo's own admin panel (own sign-in, internal/platformadmin)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
 		// The platform store opens a store from its link name (<StoreHost>/store/<slug>).

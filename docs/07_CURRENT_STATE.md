@@ -426,8 +426,18 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   callback is caught on `GET /admin/subscription`: the 5 newest unpaid payments of 3 days are asked
   of EasyKash (`cash-api/inquire`) and a PAID one counts once. Nothing is locked when unpaid yet.
   Phone in its own card, filled from the store phone; a way tapped with no phone says so under
-  the field. Price from `SUBSCRIPTION_PRICE_EGP`. Platform admins (`PLATFORM_ADMIN_EMAILS`) also
-  see «اشتراكات المتاجر» (`GET /admin/subscription/stores`, `billing/admin.go`).
+  the field. A payment opened and not confirmed shows its own card (Fawry/Aman: code sent to the
+  phone, pay before 48 h; other ways: 30 min) and the page asks again every 10 s and on coming back,
+  so no refresh is needed. Price: set in the platform admin panel, else `SUBSCRIPTION_PRICE_EGP`.
+- Platform admin panel (owner 2026-12-07): own bundle (`apps/admin-dashboard/platform.html`,
+  `src/platform-admin/`, `vite.platform.config.ts` -> `dist-platform`, deployed to
+  `/var/www/koko/platform`), served at a secret path from `/etc/nginx/snippets/koko-platform.conf`
+  (server only). API `internal/platformadmin` at `/api/v1/platform/*`: admins listed in
+  `PLATFORM_ADMIN_EMAILS`, password set by an emailed code (table `platform_admins`, migration
+  0071), own HttpOnly cookie on `/api/v1/platform` and own token key. Pages: overview, stores
+  (search, tabs, stop/restart, add days, end subscription), subscription payments (paid, awaited,
+  not completed), settings (price in `platform_settings`). A stopped store (`tenants.status`
+  suspended): its team cannot sign in or use the API, its shop is already hidden.
 - Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain
   (and whether www opens too); the screen shows the DNS record to add (CNAME to cocoorders.com for
   a sub domain, A to the server's addresses for a bare domain) and the live status (waiting for DNS,

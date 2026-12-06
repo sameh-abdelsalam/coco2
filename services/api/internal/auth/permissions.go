@@ -191,6 +191,12 @@ func RequiredPermissions(method, path string) (need []string, listed bool) {
 // ErrMemberStopped: the member's account was stopped or removed; their token no longer works.
 var ErrMemberStopped = errors.New("member stopped")
 
+// ErrStoreSuspended: the platform admin stopped the whole store; every sign-in of it stops working.
+var ErrStoreSuspended = errors.New("store suspended")
+
+// SuspendedMsg is shown to a stopped store's team.
+const SuspendedMsg = "تم إيقاف هذا المتجر من إدارة المنصة. للاستفسار تواصل مع دعم CoCo Orders."
+
 type permsKey struct{}
 
 // PermissionStore reads a member's permissions (PGStore implements it).
@@ -232,12 +238,16 @@ func RequirePermissions(store PermissionStore) func(http.Handler) http.Handler {
 				httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
 				return
 			}
-			if c.Role == "owner" {
+			uid, _ := uuid.Parse(c.UserID)
+			perms, err := store.PermissionsOf(req.Context(), TenantID(req), uid)
+			if errors.Is(err, ErrStoreSuspended) {
+				httpx.Error(w, http.StatusForbidden, "store_suspended", SuspendedMsg, nil)
+				return
+			}
+			if err == nil && c.Role == "owner" {
 				next.ServeHTTP(w, req)
 				return
 			}
-			uid, _ := uuid.Parse(c.UserID)
-			perms, err := store.PermissionsOf(req.Context(), TenantID(req), uid)
 			if errors.Is(err, ErrMemberStopped) {
 				// A stopped member is signed out at once, not when the token ends (audit A9).
 				httpx.Error(w, http.StatusUnauthorized, "unauthorized", "تم إيقاف حسابك في هذا المتجر.", nil)

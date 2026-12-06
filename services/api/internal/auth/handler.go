@@ -83,6 +83,10 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "البريد الإلكتروني أو كلمة المرور غير صحيحة.", nil)
 		return
 	}
+	if u.Suspended {
+		httpx.Error(w, http.StatusForbidden, "store_suspended", SuspendedMsg, nil)
+		return
+	}
 
 	token, err := SignJWT(h.secret, Claims{
 		UserID:   u.ID.String(),

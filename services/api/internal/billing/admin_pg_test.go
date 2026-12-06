@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -10,38 +11,52 @@ import (
 	"koko/services/api/internal/platform/testdb"
 )
 
-// The platform list shows a paid store with its owner and last payment; paid=true keeps only
-// subscribed stores.
-func TestPlatformStores(t *testing.T) {
+// The panel sees a paid store across row security with its owner and last payment, finds it by
+// search, and a stopped store's team can no longer use the dashboard.
+func TestPlatformPanel(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "store-"+suffix, "المالك", "Owner-"+suffix+"@example.com", "hash")
+	as := auth.NewPGStore(pool)
+	u, err := as.RegisterTenantAndOwner(ctx, "متجر "+suffix, "store-"+suffix, "المالك", "Owner-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := NewStore(pool, 5)
-	pid, _, _, err := s.Start(ctx, u.TenantID, u.ID)
-	if err != nil {
+	pid, amount, _, _, err := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000")
+	if err != nil || amount < 1 {
+		t.Fatal(err, amount)
+	}
+	if err := s.MarkPaid(ctx, u.TenantID, pid, float64(amount), "777", "Credit & Debit Card"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.MarkPaid(ctx, u.TenantID, pid, 5, "777", "Credit & Debit Card"); err != nil {
+	list, total, err := s.Stores(ctx, "paid", suffix, 1)
+	if err != nil || total != 1 || len(list) != 1 {
+		t.Fatalf("stores: %v %d %d", err, total, len(list))
+	}
+	if r := list[0]; !r.Subscribed || !strings.EqualFold(r.OwnerEmail, "owner-"+suffix+"@example.com") || r.LastAmount == nil || r.Status != "active" {
+		t.Fatalf("row: %+v", r)
+	}
+	pays, _, err := s.Payments(ctx, "paid", suffix, 1)
+	if err != nil || len(pays) != 1 || pays[0].EasyKashRef != "777" {
+		t.Fatalf("payments: %v %+v", err, pays)
+	}
+	if o, err := s.Overview(ctx); err != nil || o.Stores < 1 || o.PaidTotal < float64(amount) {
+		t.Fatalf("overview: %v %+v", err, o)
+	}
+	if err := s.SetStoreStatus(ctx, u.TenantID, "suspended"); err != nil {
 		t.Fatal(err)
 	}
-	if e, err := s.email(ctx, u.TenantID, u.ID); err != nil || e != "owner-"+suffix+"@example.com" {
-		t.Fatalf("email: %q %v", e, err)
+	if _, err := as.PermissionsOf(ctx, u.TenantID, u.ID); err != auth.ErrStoreSuspended {
+		t.Fatalf("suspended store still signs in: %v", err)
 	}
-	list, total, err := s.Stores(ctx, 1, true)
-	if err != nil || total < 1 {
-		t.Fatalf("stores: %v %d", err, total)
+	if f, err := as.FindUserByEmail(ctx, "owner-"+suffix+"@example.com"); err != nil || !f.Suspended {
+		t.Fatalf("login sees suspension: %v %+v", err, f)
 	}
-	var row *StoreRow
-	for i := range list {
-		if list[i].ID == u.TenantID {
-			row = &list[i]
-		}
+	if err := s.SetStoreStatus(ctx, u.TenantID, "active"); err != nil {
+		t.Fatal(err)
 	}
-	if row == nil || !row.Active || row.LastRef != "777" || row.LastAmount == nil || *row.LastAmount != 5 || row.OwnerEmail == "" {
-		t.Fatalf("row: %+v", row)
+	if _, err := as.PermissionsOf(ctx, u.TenantID, u.ID); err != nil {
+		t.Fatalf("restarted store: %v", err)
 	}
 }

@@ -309,3 +309,6 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 	setSession(w, r, token, h.jwtTTL)
 	httpx.JSON(w, http.StatusCreated, map[string]any{"token": token, "user": u})
 }
+
+// NewCode returns a random 6-digit code (also used by the platform admin panel).
+func NewCode() (string, error) { return newCode() }

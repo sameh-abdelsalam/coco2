@@ -1,0 +1,209 @@
+package platformadmin
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"koko/services/api/internal/billing"
+	"koko/services/api/internal/platform/httpx"
+)
+
+// Handler serves /api/v1/platform/*.
+type Handler struct {
+	auth  *Auth
+	store *billing.Store
+	log   *slog.Logger
+}
+
+func NewHandler(a *Auth, store *billing.Store, log *slog.Logger) *Handler {
+	return &Handler{auth: a, store: store, log: log}
+}
+
+// Routes mounts under /api/v1/platform. Nothing here is reachable with a merchant sign-in.
+func (h *Handler) Routes(r chi.Router) {
+	r.Use(noStore)
+	r.Post("/auth/code", h.auth.sendCode)
+	r.Post("/auth/password", h.auth.setPassword)
+	r.Post("/auth/login", h.auth.login)
+	r.Post("/auth/logout", h.auth.logout)
+	r.Group(func(r chi.Router) {
+		r.Use(h.auth.require)
+		r.Get("/me", h.me)
+		r.Get("/overview", h.overview)
+		r.Get("/stores", h.stores)
+		r.Post("/stores/{id}/status", h.setStatus)
+		r.Post("/stores/{id}/days", h.addDays)
+		r.Post("/stores/{id}/end", h.end)
+		r.Get("/payments", h.payments)
+		r.Get("/settings", h.settings)
+		r.Put("/settings", h.saveSettings)
+	})
+}
+
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (h *Handler) fail(w http.ResponseWriter, what string, err error) {
+	if errors.Is(err, billing.ErrNoStore) {
+		httpx.Error(w, http.StatusNotFound, "not_found", "المتجر غير موجود.", nil)
+		return
+	}
+	h.log.Error("platform admin "+what, "err", err)
+	httpx.Internal(w)
+}
+
+func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
+	email, _ := r.Context().Value(emailKey{}).(string)
+	httpx.JSON(w, http.StatusOK, map[string]string{"email": email})
+}
+
+func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
+	o, err := h.store.Overview(r.Context())
+	if err != nil {
+		h.fail(w, "overview", err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, o)
+}
+
+func listArgs(r *http.Request) (tab, q string, page int) {
+	page, _ = strconv.Atoi(r.URL.Query().Get("page"))
+	if page < 1 {
+		page = 1
+	}
+	q = strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(q) > 100 {
+		q = q[:100]
+	}
+	return r.URL.Query().Get("tab"), q, page
+}
+
+func (h *Handler) stores(w http.ResponseWriter, r *http.Request) {
+	tab, q, page := listArgs(r)
+	list, total, err := h.store.Stores(r.Context(), tab, q, page)
+	if err != nil {
+		h.fail(w, "stores", err)
+		return
+	}
+	counts, err := h.store.StoreCounts(r.Context())
+	if err != nil {
+		h.fail(w, "store counts", err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": list, "total": total, "page": page, "pageSize": billing.PageSize, "counts": counts})
+}
+
+func (h *Handler) payments(w http.ResponseWriter, r *http.Request) {
+	tab, q, page := listArgs(r)
+	list, total, err := h.store.Payments(r.Context(), tab, q, page)
+	if err != nil {
+		h.fail(w, "payments", err)
+		return
+	}
+	counts, err := h.store.PaymentCounts(r.Context())
+	if err != nil {
+		h.fail(w, "payment counts", err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": list, "total": total, "page": page, "pageSize": billing.PageSize, "counts": counts})
+}
+
+func storeID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "المتجر غير موجود.", nil)
+	}
+	return id, err == nil
+}
+
+func (h *Handler) setStatus(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Status string `json:"status"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil || (req.Status != "active" && req.Status != "suspended") {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	if err := h.store.SetStoreStatus(r.Context(), id, req.Status); err != nil {
+		h.fail(w, "store status", err)
+		return
+	}
+	h.log.Info("platform store status", "store", id, "status", req.Status, "by", r.Context().Value(emailKey{}))
+	httpx.JSON(w, http.StatusOK, map[string]string{"status": req.Status})
+}
+
+func (h *Handler) addDays(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Days int `json:"days"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil || req.Days < 1 || req.Days > 3660 {
+		msg := "اكتب عدد أيام من 1 إلى 3660."
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"days": msg})
+		return
+	}
+	until, err := h.store.AddDays(r.Context(), id, req.Days)
+	if err != nil {
+		h.fail(w, "add days", err)
+		return
+	}
+	h.log.Info("platform store days", "store", id, "days", req.Days, "by", r.Context().Value(emailKey{}))
+	httpx.JSON(w, http.StatusOK, map[string]any{"paidUntil": until})
+}
+
+func (h *Handler) end(w http.ResponseWriter, r *http.Request) {
+	id, ok := storeID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.store.EndSubscription(r.Context(), id); err != nil {
+		h.fail(w, "end subscription", err)
+		return
+	}
+	h.log.Info("platform store end", "store", id, "by", r.Context().Value(emailKey{}))
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) settings(w http.ResponseWriter, r *http.Request) {
+	p, err := h.store.Price(r.Context())
+	if err != nil {
+		h.fail(w, "settings", err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]int{"price": p})
+}
+
+func (h *Handler) saveSettings(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Price int `json:"price"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil || req.Price < 1 || req.Price > 1_000_000 {
+		msg := "اكتب سعرًا من 1 إلى 1000000 ج.م."
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"price": msg})
+		return
+	}
+	if err := h.store.SetPrice(r.Context(), req.Price); err != nil {
+		h.fail(w, "save settings", err)
+		return
+	}
+	h.log.Info("platform price", "price", req.Price, "by", r.Context().Value(emailKey{}))
+	httpx.JSON(w, http.StatusOK, map[string]int{"price": req.Price})
+}

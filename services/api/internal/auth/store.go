@@ -31,6 +31,8 @@ type User struct {
 	Role         string    `json:"role"`
 	Active       bool      `json:"active"`
 	Number       string    `json:"number"` // EM-101 (migration 0021)
+	// Suspended: the platform stopped this store (tenants.status); its team cannot sign in.
+	Suspended bool `json:"-"`
 }
 
 // Store defines persistence operations for auth and tenants.
@@ -134,9 +136,10 @@ func (s *PGStore) FindUserByEmail(ctx context.Context, email string) (User, erro
 		return User{}, err
 	}
 	err = tx.QueryRow(ctx,
-		`SELECT id, tenant_id, name, email, password_hash, role, active, number FROM users WHERE email = $1`,
+		`SELECT u.id, u.tenant_id, u.name, u.email, u.password_hash, u.role, u.active, u.number, t.status <> 'active'
+		 FROM users u JOIN tenants t ON t.id = u.tenant_id WHERE u.email = $1`,
 		email,
-	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
+	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number, &u.Suspended)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -234,9 +237,14 @@ func (s *PGStore) SignedInBefore(ctx context.Context, tid, uid uuid.UUID, iat in
 // PermissionsOf reads a team member's permissions (RequirePermissions).
 func (s *PGStore) PermissionsOf(ctx context.Context, tid, uid uuid.UUID) ([]string, error) {
 	var perms []string
+	var status string
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT permissions FROM users WHERE tenant_id = $1 AND id = $2 AND active`, tid, uid).Scan(&perms)
+		return tx.QueryRow(ctx, `SELECT u.permissions, t.status FROM users u JOIN tenants t ON t.id = u.tenant_id
+			WHERE u.tenant_id = $1 AND u.id = $2 AND u.active`, tid, uid).Scan(&perms, &status)
 	})
+	if err == nil && status != "active" {
+		return nil, ErrStoreSuspended
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrMemberStopped
 	}

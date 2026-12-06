@@ -1,0 +1,107 @@
+/**
+ * The platform admin panel's only way to the API (/api/v1/platform, services/api internal/platformadmin).
+ * The session is the API's HttpOnly cookie for that path alone; no token is kept in the page.
+ */
+const BASE = String(import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '') + '/platform';
+
+export class PlatformError extends Error {
+  readonly status: number;
+  readonly fields: Record<string, string>;
+  constructor(status: number, message: string, fields: Record<string, string> = {}) {
+    super(message);
+    this.status = status;
+    this.fields = fields;
+  }
+}
+
+let onSignedOut: () => void = () => {};
+export const setSignedOutHandler = (fn: () => void) => {
+  onSignedOut = fn;
+};
+
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new PlatformError(0, 'تعذر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.');
+  }
+  if (res.status === 204) return undefined as T;
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/')) onSignedOut();
+    throw new PlatformError(res.status, typeof json?.error === 'string' ? json.error : 'حدث خطأ غير متوقع.', json?.fields || {});
+  }
+  return json as T;
+}
+
+export interface Overview {
+  stores: number;
+  subscribed: number;
+  suspended: number;
+  newThisMonth: number;
+  endingIn30: number;
+  paidThisMonth: number;
+  paidThisYear: number;
+  paidTotal: number;
+  pending: number;
+  price: number;
+}
+
+export interface StoreRow {
+  id: string;
+  name: string;
+  slug: string;
+  status: 'active' | 'maintenance' | 'suspended';
+  ownerName: string;
+  ownerEmail: string;
+  createdAt: string;
+  paidUntil: string | null;
+  subscribed: boolean;
+  lastPaidAt: string | null;
+  lastAmount: number | null;
+  lastMethod: string;
+}
+
+export interface PaymentRow {
+  id: string;
+  storeId: string;
+  storeName: string;
+  amount: number;
+  status: 'paid' | 'pending' | 'abandoned';
+  method: string;
+  easykashRef: string;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface Page<T, Tab extends string> {
+  data: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: Record<Tab, number>;
+}
+
+const query = (tab: string, q: string, page: number) => `?tab=${tab}&page=${page}&q=${encodeURIComponent(q)}`;
+
+export const platformApi = {
+  me: () => call<{ email: string }>('GET', '/me'),
+  login: (email: string, password: string) => call<{ email: string }>('POST', '/auth/login', { email, password }),
+  sendCode: (email: string) => call<{ message: string }>('POST', '/auth/code', { email }),
+  setPassword: (email: string, code: string, password: string) => call<{ email: string }>('POST', '/auth/password', { email, code, password }),
+  logout: () => call<void>('POST', '/auth/logout'),
+  overview: () => call<Overview>('GET', '/overview'),
+  stores: (tab: string, q: string, page: number) => call<Page<StoreRow, 'all' | 'paid' | 'unpaid' | 'suspended'>>('GET', '/stores' + query(tab, q, page)),
+  setStatus: (id: string, status: 'active' | 'suspended') => call<{ status: string }>('POST', `/stores/${id}/status`, { status }),
+  addDays: (id: string, days: number) => call<{ paidUntil: string }>('POST', `/stores/${id}/days`, { days }),
+  endSubscription: (id: string) => call<void>('POST', `/stores/${id}/end`),
+  payments: (tab: string, q: string, page: number) => call<Page<PaymentRow, 'all' | 'paid' | 'pending' | 'abandoned'>>('GET', '/payments' + query(tab, q, page)),
+  settings: () => call<{ price: number }>('GET', '/settings'),
+  saveSettings: (price: number) => call<{ price: number }>('PUT', '/settings', { price }),
+};
