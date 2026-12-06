@@ -205,8 +205,9 @@ func main() {
 		os.Exit(1)
 	}
 	go hub.Listen(ctx, pool, log)
-	billingHandler := billing.NewHandler(billing.NewStore(pool),
-		billing.EasyKash{APIKey: cfg.EasyKashAPIKey, HMACSecret: cfg.EasyKashHMACSecret}, cfg.PublicURL+"/settings/subscription", log)
+	billingHandler := billing.NewHandler(billing.NewStore(pool, cfg.SubscriptionPrice),
+		billing.EasyKash{APIKey: cfg.EasyKashAPIKey, HMACSecret: cfg.EasyKashHMACSecret}, cfg.PublicURL+"/settings/subscription", log).
+		WithAdmins(cfg.PlatformAdmins)
 
 	r := chi.NewRouter()
 	// The API listens on 127.0.0.1 behind nginx, which sends the client address in X-Real-IP;

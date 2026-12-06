@@ -110,7 +110,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         {/* Saves itself through its own routes; the page's save button does not apply. */}
         {active.id === 'manager-approval' && <ManagerApprovalSettings />}
         {active.id === 'store-connection' && <StoreConnectionSettings />}
-        {active.id === 'subscription' && <SubscriptionSettings />}
+        {active.id === 'subscription' && <SubscriptionSettings storePhone={draft.store.phone || draft.store.whatsapp} />}
         {active.id === 'profile' && <ProfileSettings />}
       </div>
     </div>

@@ -36,7 +36,7 @@ func TestCallbackExtendsOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := NewStore(pool)
+	s := NewStore(pool, DefaultPrice)
 	ek := EasyKash{APIKey: "k", HMACSecret: "secret"}
 	h := NewHandler(s, ek, "https://x/settings/subscription", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	r := chi.NewRouter()
@@ -123,7 +123,7 @@ func TestStatusSettlesMissedPayment(t *testing.T) {
 	apiBase = fake.URL
 	defer func() { apiBase = old }()
 
-	s := NewStore(pool)
+	s := NewStore(pool, DefaultPrice)
 	h := NewHandler(s, EasyKash{APIKey: "k", HMACSecret: "secret"}, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if _, _, _, err := s.Start(ctx, u.TenantID, u.ID); err != nil {
 		t.Fatal(err)

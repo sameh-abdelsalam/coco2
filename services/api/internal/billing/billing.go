@@ -23,16 +23,20 @@ import (
 	"koko/services/api/internal/platform/httpx"
 )
 
-// YearlyPrice is the subscription price in EGP (owner 2026-12-07).
-const YearlyPrice = 10000
+// DefaultPrice is the yearly price in EGP (owner 2026-12-07); SUBSCRIPTION_PRICE_EGP overrides it
+// (owner 2026-12-07: 5 for a real trial payment).
+const DefaultPrice = 10000
 
 // paymentOptions are the ways the owner picks in the dashboard (owner 2026-12-07: no installments),
 // each sent to EasyKash alone so its page opens on that way: EasyKash option ids.
 var paymentOptions = map[string]int{"aman": 1, "card": 2, "wallet": 4, "fawry": 5, "applepay": 31}
 
-type Store struct{ pool *pgxpool.Pool }
+type Store struct {
+	pool  *pgxpool.Pool
+	price int // EGP a year
+}
 
-func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+func NewStore(pool *pgxpool.Pool, price int) *Store { return &Store{pool: pool, price: price} }
 
 // Status is what the dashboard shows: the subscription's end, if any.
 type Status struct {
@@ -42,7 +46,7 @@ type Status struct {
 }
 
 func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
-	st := Status{Price: YearlyPrice}
+	st := Status{Price: s.price}
 	err := s.pool.QueryRow(ctx, `SELECT paid_until FROM tenants WHERE id = $1`, tid).Scan(&st.PaidUntil)
 	st.Active = st.PaidUntil != nil && st.PaidUntil.After(time.Now())
 	return st, err
@@ -54,7 +58,7 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID) (id uuid.UUID, na
 		if err := tx.QueryRow(ctx, `SELECT name, email FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&name, &email); err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount) VALUES ($1, $2) RETURNING id`, tid, YearlyPrice).Scan(&id)
+		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount) VALUES ($1, $2) RETURNING id`, tid, s.price).Scan(&id)
 	})
 	return
 }
@@ -114,6 +118,7 @@ type Handler struct {
 	ek        EasyKash
 	returnURL string
 	log       *slog.Logger
+	admins    []string // platform admin emails (admin.go)
 }
 
 // NewHandler: returnURL is the dashboard page the payer comes back to.
@@ -125,6 +130,7 @@ func NewHandler(store *Store, ek EasyKash, returnURL string, log *slog.Logger) *
 func (h *Handler) OwnerRoutes(r chi.Router) {
 	r.Get("/subscription", h.status)
 	r.Post("/subscription/pay", h.pay)
+	r.Get("/subscription/stores", h.stores) // platform admins only (admin.go)
 }
 
 // PublicRoutes: the Callback URL set in EasyKash's integration settings (signed, no login).
@@ -212,7 +218,7 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	link, err := h.ek.CreateLink(r.Context(), PayRequest{
-		Amount: YearlyPrice, Currency: "EGP", PaymentOptions: []int{option}, CashExpiry: 48, Name: name, Email: email, Mobile: mobile,
+		Amount: float64(h.store.price), Currency: "EGP", PaymentOptions: []int{option}, CashExpiry: 48, Name: name, Email: email, Mobile: mobile,
 		RedirectURL: h.returnURL, CustomerReference: tid.String() + "." + pid.String(),
 	})
 	if err != nil {

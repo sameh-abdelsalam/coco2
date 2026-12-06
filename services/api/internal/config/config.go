@@ -38,7 +38,12 @@ type Config struct {
 	// integration settings; paying answers "not available" while either is empty.
 	EasyKashAPIKey     string
 	EasyKashHMACSecret string
-	JWTTTL             time.Duration
+	// SubscriptionPrice is the yearly price in EGP (SUBSCRIPTION_PRICE_EGP, default 10000).
+	SubscriptionPrice int
+	// PlatformAdmins are the sign-in emails that see every store's subscription (PLATFORM_ADMIN_EMAILS,
+	// comma separated); empty shows it to nobody.
+	PlatformAdmins []string
+	JWTTTL         time.Duration
 	// BaseDomain is koko's own domain (BASE_DOMAIN): the intro page and every store at its root,
 	// the dashboard at dashboard.<domain>. The addresses below default from it.
 	BaseDomain string
@@ -128,6 +133,8 @@ func Load() (Config, error) {
 		MetaSystemUserID:   os.Getenv("META_SYSTEM_USER_ID"),
 		EasyKashAPIKey:     os.Getenv("EASYKASH_API_KEY"),
 		EasyKashHMACSecret: os.Getenv("EASYKASH_HMAC_SECRET"),
+		SubscriptionPrice:  envInt("SUBSCRIPTION_PRICE_EGP", 10000),
+		PlatformAdmins:     splitEmails(os.Getenv("PLATFORM_ADMIN_EMAILS")),
 		JWTTTL:             envDuration("JWT_TTL", 30*24*time.Hour),
 		PublicURL:          envOr("PUBLIC_URL", "https://dashboard."+base),
 		PayURL:             envOr("PAY_URL", "https://"+base+"/pay/"),
@@ -159,6 +166,16 @@ func Load() (Config, error) {
 		return Config{}, errors.New(strings.Join(bad, "; "))
 	}
 	return cfg, nil
+}
+
+func splitEmails(v string) []string {
+	var out []string
+	for _, e := range strings.Split(v, ",") {
+		if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 func envOr(key, fallback string) string {
