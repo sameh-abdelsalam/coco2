@@ -42,13 +42,13 @@ import (
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/paydevices"
 	"koko/services/api/internal/paypage"
-	"koko/services/api/internal/platformadmin"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
 	"koko/services/api/internal/platform/money"
 	"koko/services/api/internal/platform/objectstore"
 	"koko/services/api/internal/platform/ratelimit"
+	"koko/services/api/internal/platformadmin"
 	"koko/services/api/internal/pricing"
 	"koko/services/api/internal/reports"
 	"koko/services/api/internal/returns"
@@ -259,7 +259,7 @@ func main() {
 		carriersHandler.PublicRoutes(r) // status pushes from shipping companies (secret per store)
 		// Meta's messages for every connected store (signed with the app secret; docs/17).
 		metachannels.NewWebhook(pool, cfg.MetaAppSecret, cfg.MetaVerifyToken).PublicRoutes(r)
-		billingHandler.PublicRoutes(r) // EasyKash payment notices (signed, no login)
+		billingHandler.PublicRoutes(r)             // EasyKash payment notices (signed, no login)
 		r.Route("/platform", platformAdmin.Routes) // CoCo's own admin panel (own sign-in, internal/platformadmin)
 		r.Post("/auth/login", authHandler.Login)
 		r.Post("/auth/logout", authHandler.Logout)
