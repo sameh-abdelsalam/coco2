@@ -416,8 +416,19 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only):
 - Store (`StoreSettings`): store link (set at sign-up, `cocoorders.com/store/<slug>`), storefront
   on/off, store info, policies, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
-- Store style (`StoreDesignOffer`): a free design offer for paid plans; disabled because every store
-  is on the free plan (`IS_FREE_PLAN`).
+- Store style (owner 2026-12-07): the AI tools card (connect any AI tool to edit the store's theme,
+  `internal/mcp` + `internal/themes`) and «تصميم متجرك» (`StoreDesignOffer`): a subscribed store sends a
+  link, 1-5 uploaded screenshots and notes (`POST /admin/design-requests`, `billing/design.go`,
+  migration 0072); one open request at a time; status and the team's reply show to the store. Not
+  subscribed: refused with a «اشترك الآن» link. The panel page «طلبات التصميم» sets status and reply.
+  The 144 bought themes (`themes-bundle/`) were deleted (owner 2026-12-07).
+- Subscription payments (owner 2026-12-07): every payment is payable 3 hours (`PayWindow`; Fawry and
+  Aman codes made with the same expiry); only the newest payment keeps the page waiting, with a
+  countdown; the page reads every 15 s (DB only) and the API asks EasyKash at most once a minute per
+  payment (`checked_at`); older unpaid ones show as expired. «سجل المدفوعات» on the page
+  (`GET /admin/subscription/payments`).
+- Platform admin emails (`internal/adminnotify`, to `PLATFORM_ADMIN_EMAILS`): every new store,
+  every newly paid subscription, every new design request.
 - Platform subscription (`SubscriptionSettings`, owner 2026-12-07): yearly 10,000 ج.م through
   EasyKash (fees on CoCo). Two cards: status, then the phone and one tile per way (card, wallet,
   Apple Pay, Fawry, Aman); a tile opens EasyKash on that way alone. API `internal/billing`:

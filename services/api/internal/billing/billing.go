@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"koko/services/api/internal/adminnotify"
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
@@ -34,6 +35,13 @@ var paymentOptions = map[string]int{"aman": 1, "card": 2, "wallet": 4, "fawry": 
 type Store struct {
 	pool  *pgxpool.Pool
 	price int // EGP a year
+	// onPaid is told about every payment newly marked paid (platform admin email).
+	onPaid func(storeName string, amount float64, method string, until time.Time)
+}
+
+// OnPaid sets what runs after a payment is newly marked paid.
+func (s *Store) OnPaid(fn func(storeName string, amount float64, method string, until time.Time)) {
+	s.onPaid = fn
 }
 
 func NewStore(pool *pgxpool.Pool, price int) *Store { return &Store{pool: pool, price: price} }
@@ -57,8 +65,8 @@ type Status struct {
 	PaidUntil *time.Time `json:"paidUntil"`
 	Active    bool       `json:"active"`
 	Price     int        `json:"price"`
-	// Waiting is the newest payment still awaited: a Fawry or Aman code for 48 hours, a card,
-	// wallet or Apple Pay payment for 30 minutes. The page shows it and asks again until it ends.
+	// Waiting is the store's newest payment while it is unpaid and inside its 3-hour window
+	// (owner 2026-12-07); the page counts down to ExpiresAt and asks again until it ends.
 	Waiting *Waiting `json:"waiting"`
 }
 
@@ -68,7 +76,14 @@ type Waiting struct {
 	Amount    float64   `json:"amount"`
 	Mobile    string    `json:"mobile"`
 	CreatedAt time.Time `json:"createdAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
 }
+
+// PayWindow is how long an opened payment stays payable (owner 2026-12-07: every way, 3 hours);
+// EasyKash's Fawry and Aman codes are made with the same expiry. Older unpaid ones show as expired.
+const PayWindow = 3 * time.Hour
+
+const payWindowSQL = "INTERVAL '3 hours'"
 
 func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 	price, err := s.Price(ctx)
@@ -82,14 +97,17 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 	st.Active = st.PaidUntil != nil && st.PaidUntil.After(time.Now())
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var w Waiting
-		err := tx.QueryRow(ctx, `SELECT method, amount::float8, mobile, created_at FROM subscription_payments
-			WHERE tenant_id = $1 AND status = 'pending' AND created_at > NOW() - CASE WHEN method IN ('fawry', 'aman')
-				THEN INTERVAL '48 hours' ELSE INTERVAL '30 minutes' END
-			ORDER BY created_at DESC LIMIT 1`, tid).Scan(&w.Method, &w.Amount, &w.Mobile, &w.CreatedAt)
+		var status string
+		// Only the newest payment: an older one left unpaid never keeps the page waiting.
+		err := tx.QueryRow(ctx, `SELECT status, method, amount::float8, mobile, created_at FROM subscription_payments
+			WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1`, tid).Scan(&status, &w.Method, &w.Amount, &w.Mobile, &w.CreatedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
-		st.Waiting = &w
+		w.ExpiresAt = w.CreatedAt.Add(PayWindow)
+		if err == nil && status == "pending" && time.Now().Before(w.ExpiresAt) {
+			st.Waiting = &w
+		}
 		return err
 	})
 	return st, err
@@ -109,25 +127,23 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, method, mobile st
 	return
 }
 
-// Pending lists the store's newest unpaid payments of the last 3 days (Fawry and Aman codes stay
-// payable 48 hours), at most 5, to ask EasyKash about.
+// Pending returns the payment to ask EasyKash about, if any: the store's newest payment while it is
+// unpaid and inside its window, at most once a minute (checked_at, shared by every server and tab).
+// EasyKash's callback is the main path; this only catches a callback that never arrived.
 func (s *Store) Pending(ctx context.Context, tid uuid.UUID) ([]uuid.UUID, error) {
 	var ids []uuid.UUID
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id FROM subscription_payments WHERE tenant_id = $1 AND status = 'pending'
-			AND created_at > NOW() - INTERVAL '3 days' ORDER BY created_at DESC LIMIT 5`, tid)
-		if err != nil {
-			return err
+		var id uuid.UUID
+		err := tx.QueryRow(ctx, `UPDATE subscription_payments SET checked_at = NOW()
+			WHERE id = (SELECT id FROM subscription_payments WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1)
+				AND status = 'pending' AND created_at > NOW() - `+payWindowSQL+`
+				AND (checked_at IS NULL OR checked_at < NOW() - INTERVAL '60 seconds')
+			RETURNING id`, tid).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var id uuid.UUID
-			if err := rows.Scan(&id); err != nil {
-				return err
-			}
-			ids = append(ids, id)
-		}
-		return rows.Err()
+		ids = append(ids, id)
+		return err
 	})
 	return ids, err
 }
@@ -137,7 +153,9 @@ var errUnderpaid = errors.New("billing: amount below the price")
 // MarkPaid marks a pending payment paid and adds one year to the store's subscription. A repeated
 // callback for the same payment changes nothing.
 func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount float64, ref, method string) error {
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	var name string
+	var until *time.Time
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var want float64
 		err := tx.QueryRow(ctx, `SELECT amount::float8 FROM subscription_payments WHERE tenant_id = $1 AND id = $2 AND status = 'pending' FOR UPDATE`, tid, pid).Scan(&want)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -153,9 +171,13 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount float64
 			WHERE tenant_id = $1 AND id = $2`, tid, pid, ref, method); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + INTERVAL '1 year' WHERE id = $1`, tid)
-		return err
+		return tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + INTERVAL '1 year' WHERE id = $1
+			RETURNING name, paid_until`, tid).Scan(&name, &until)
 	})
+	if err == nil && until != nil && s.onPaid != nil {
+		s.onPaid(name, amount, method, *until)
+	}
+	return err
 }
 
 // Handler serves the owner's subscription routes and EasyKash's callback.
@@ -164,6 +186,8 @@ type Handler struct {
 	ek        EasyKash
 	returnURL string
 	log       *slog.Logger
+	imagesURL string                // R2 public address: design request images must come from it
+	notify    *adminnotify.Notifier // platform admin emails
 }
 
 // NewHandler: returnURL is the dashboard page the payer comes back to.
@@ -175,6 +199,9 @@ func NewHandler(store *Store, ek EasyKash, returnURL string, log *slog.Logger) *
 func (h *Handler) OwnerRoutes(r chi.Router) {
 	r.Get("/subscription", h.status)
 	r.Post("/subscription/pay", h.pay)
+	r.Get("/subscription/payments", h.history)
+	r.Get("/design-requests", h.designRequests)
+	r.Post("/design-requests", h.createDesignRequest)
 }
 
 // PublicRoutes: the Callback URL set in EasyKash's integration settings (signed, no login).
@@ -210,7 +237,10 @@ func (h *Handler) settle(ctx context.Context, tid uuid.UUID) {
 	for _, pid := range ids {
 		q, err := h.ek.Inquire(ctx, tid.String()+"."+pid.String())
 		if err != nil {
-			h.log.Warn("easykash inquire", "err", err, "payment", pid)
+			// "not attempted yet": the payer has not paid; nothing to record.
+			if !strings.Contains(err.Error(), "not attempted") {
+				h.log.Warn("easykash inquire", "err", err, "payment", pid)
+			}
 			continue
 		}
 		if q.Status != "PAID" && q.Status != "DELIVERED" {
@@ -262,7 +292,7 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	link, err := h.ek.CreateLink(r.Context(), PayRequest{
-		Amount: float64(amount), Currency: "EGP", PaymentOptions: []int{option}, CashExpiry: 48, Name: name, Email: email, Mobile: mobile,
+		Amount: float64(amount), Currency: "EGP", PaymentOptions: []int{option}, CashExpiry: int(PayWindow.Hours()), Name: name, Email: email, Mobile: mobile,
 		RedirectURL: h.returnURL, CustomerReference: tid.String() + "." + pid.String(),
 	})
 	if err != nil {
@@ -308,4 +338,54 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+// WithDesign sets the image storage address design requests may use and the admin notifier.
+func (h *Handler) WithDesign(imagesURL string, notify *adminnotify.Notifier) *Handler {
+	h.imagesURL, h.notify = strings.TrimRight(imagesURL, "/"), notify
+	return h
+}
+
+// HistoryRow is one payment in the store's own payment log.
+type HistoryRow struct {
+	ID          uuid.UUID  `json:"id"`
+	Amount      float64    `json:"amount"`
+	Status      string     `json:"status"` // paid, pending, expired
+	Method      string     `json:"method"`
+	EasyKashRef string     `json:"easykashRef"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	PaidAt      *time.Time `json:"paidAt"`
+}
+
+// History lists the store's payments, newest first (at most 50).
+func (s *Store) History(ctx context.Context, tid uuid.UUID) ([]HistoryRow, error) {
+	out := []HistoryRow{}
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id, amount::float8,
+				CASE WHEN status = 'paid' THEN 'paid' WHEN created_at > NOW() - `+payWindowSQL+` THEN 'pending' ELSE 'expired' END,
+				method, easykash_ref, created_at, paid_at
+			FROM subscription_payments WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 50`, tid)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var r HistoryRow
+			if err := rows.Scan(&r.ID, &r.Amount, &r.Status, &r.Method, &r.EasyKashRef, &r.CreatedAt, &r.PaidAt); err != nil {
+				return err
+			}
+			out = append(out, r)
+		}
+		return rows.Err()
+	})
+	return out, err
+}
+
+func (h *Handler) history(w http.ResponseWriter, r *http.Request) {
+	list, err := h.store.History(r.Context(), auth.TenantID(r))
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
 }

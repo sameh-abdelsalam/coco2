@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Apple, Banknote, BadgeCheck, CalendarClock, Clock, ChevronLeft, CreditCard, Phone, Receipt, Smartphone, Wallet, type LucideIcon } from 'lucide-react';
+import { Apple, Banknote, BadgeCheck, CalendarClock, Clock, History, ChevronLeft, CreditCard, Phone, Receipt, Smartphone, Wallet, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
-import { Card } from '@/components/ui/card';
+import { Card, CardTable } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { FieldError, inputCls, scrollToFirstError } from '@/components/common/form';
-import { fetchSubscription, startSubscriptionPayment, type PayMethod, type Subscription } from '@/lib/api/subscription-api';
+import { fetchSubscription, fetchSubscriptionPayments, startSubscriptionPayment, type PayMethod, type Subscription, type SubscriptionPayment } from '@/lib/api/subscription-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { formatMoney } from '@/lib/money';
@@ -17,8 +17,8 @@ const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[
   { id: 'card', icon: CreditCard, title: 'بطاقة بنكية', hint: 'Visa أو Mastercard' },
   { id: 'wallet', icon: Wallet, title: 'محفظة إلكترونية', hint: 'فودافون كاش وغيرها من المحافظ' },
   { id: 'applepay', icon: Apple, title: 'Apple Pay', hint: 'من هاتف iPhone أو جهاز Mac' },
-  { id: 'fawry', icon: Receipt, title: 'فوري', hint: 'كود يُدفع في أي منفذ فوري خلال 48 ساعة' },
-  { id: 'aman', icon: Banknote, title: 'أمان', hint: 'كود يُدفع نقدًا في أي منفذ أمان خلال 48 ساعة' },
+  { id: 'fawry', icon: Receipt, title: 'فوري', hint: 'كود يُدفع في أي منفذ فوري خلال 3 ساعات' },
+  { id: 'aman', icon: Banknote, title: 'أمان', hint: 'كود يُدفع نقدًا في أي منفذ أمان خلال 3 ساعات' },
 ];
 
 /**
@@ -26,7 +26,7 @@ const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[
  * EasyKash's page on that way; the year is added only when EasyKash confirms the payment to the API.
  */
 export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storePhone = '' }) => {
-  // Read again every 10 seconds while a payment is awaited and the page is in view, and on coming
+  // Read again every 15 seconds while a payment is awaited and the page is in view, and on coming
   // back to the page, so a payment shows here as soon as EasyKash confirms it (owner 2026-12-07:
   // never a manual refresh).
   const [again, setAgain] = useState(0);
@@ -36,8 +36,12 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
     const look = () => document.visibilityState === 'visible' && setAgain((n) => n + 1);
     document.addEventListener('visibilitychange', look);
     window.addEventListener('pageshow', look);
-    const timer = waiting ? window.setInterval(look, 10_000) : undefined;
+    // Cheap: the API reads its own database; it asks EasyKash at most once a minute.
+    const timer = waiting ? window.setInterval(look, 15_000) : undefined;
+    // At the end of the 3-hour window the card goes away by itself.
+    const end = waiting ? window.setTimeout(look, Math.max(0, new Date(waiting.expiresAt).getTime() - Date.now()) + 1000) : undefined;
     return () => {
+      window.clearTimeout(end);
       document.removeEventListener('visibilitychange', look);
       window.removeEventListener('pageshow', look);
       window.clearInterval(timer);
@@ -167,6 +171,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
           <p className="text-[11px] text-[#737373]">يتم الدفع في صفحة EasyKash الآمنة، ويُفعَّل الاشتراك فور تأكيد الدفع.</p>
         </div>
       </Card>
+      <PaymentHistory again={again} />
     </div>
   );
 };
@@ -176,7 +181,7 @@ const CASH_PLACE: Partial<Record<PayMethod, string>> = { fawry: 'فوري', aman
 /** A payment opened on EasyKash and not confirmed yet: what happens next for its way. */
 const WaitingCard: React.FC<{ waiting: NonNullable<Subscription['waiting']> }> = ({ waiting }) => {
   const place = CASH_PLACE[waiting.method];
-  const deadline = formatCairoTime(new Date(new Date(waiting.createdAt).getTime() + 48 * 3600_000).toISOString(), { dateStyle: 'medium', timeStyle: 'short' });
+  const left = useCountdown(waiting.expiresAt);
   return (
     <Card icon={Clock} title={place ? `بانتظار الدفع في ${place}` : 'جار تأكيد الدفع'} description="يتم التحقق من الدفعة تلقائيًا، دون تحديث الصفحة.">
       <div className="space-y-2 text-sm text-[#333333]">
@@ -187,7 +192,7 @@ const WaitingCard: React.FC<{ waiting: NonNullable<Subscription['waiting']> }> =
               <span className="tabular-nums" dir="ltr">
                 {waiting.mobile}
               </span>
-              . يُدفع مبلغ {formatMoney(waiting.amount)} بالكود في أي منفذ {place} قبل <span className="tabular-nums">{deadline}</span>.
+              . يُدفع مبلغ {formatMoney(waiting.amount)} بالكود في أي منفذ {place} قبل انتهاء الوقت المتبقي.
             </p>
             <p className="text-xs text-[#555555]">يُفعَّل الاشتراك هنا تلقائيًا خلال دقائق من الدفع. يمكن أيضًا اختيار طريقة دفع أخرى بالأسفل.</p>
           </>
@@ -197,11 +202,78 @@ const WaitingCard: React.FC<{ waiting: NonNullable<Subscription['waiting']> }> =
             <p className="text-xs text-[#555555]">إذا لم يكتمل الدفع، يمكن اختيار طريقة دفع أخرى بالأسفل.</p>
           </>
         )}
-        <div className="flex items-center gap-2 text-xs text-[#737373]">
-          <DotsSpinner />
-          <span>جار التحقق</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#737373]">
+          <span className="flex items-center gap-2">
+            <DotsSpinner />
+            جار التحقق
+          </span>
+          <span>
+            الوقت المتبقي للدفع{' '}
+            <span dir="ltr" className="tabular-nums font-medium text-[#333333]">
+              {left}
+            </span>
+          </span>
         </div>
       </div>
+    </Card>
+  );
+};
+
+/** hh:mm:ss left until `iso`, ticking each second; 00:00:00 once passed. */
+function useCountdown(iso: string): string {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const s = Math.max(0, Math.floor((new Date(iso).getTime() - now) / 1000));
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(Math.floor(s / 3600))}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`;
+}
+
+const HISTORY_STATUS: Record<SubscriptionPayment['status'], { label: string; cls: string }> = {
+  paid: { label: 'مدفوعة', cls: 'bg-[#DCFCE7] text-[#15803D]' },
+  pending: { label: 'بانتظار الدفع', cls: 'bg-amber-50 text-amber-800' },
+  expired: { label: 'انتهت مهلتها', cls: 'bg-[#F4FBF7] text-[#555555]' },
+};
+
+const WAY_NAMES: Record<string, string> = { card: 'بطاقة بنكية', wallet: 'محفظة إلكترونية', applepay: 'Apple Pay', fawry: 'فوري', aman: 'أمان' };
+
+/** The store's own payments to CoCo: every attempt, its amount, way and result. */
+const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
+  const { data } = useLastSeen('subscription-payments', fetchSubscriptionPayments, again);
+  const rows = data?.data ?? [];
+  if (!rows.length) return null;
+  return (
+    <Card icon={History} title="سجل المدفوعات" description="كل دفعة للاشتراك: المبلغ وطريقة الدفع ونتيجتها.">
+      <CardTable>
+        <table className="even-cols w-full text-center table-auto border-collapse">
+          <thead>
+            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-medium">
+              {['التاريخ', 'المبلغ', 'طريقة الدفع', 'الحالة', 'رقم العملية'].map((h) => (
+                <th key={h} className="py-3 px-1.5 text-center font-medium">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#C8C8C8] text-xs">
+            {rows.map((p) => (
+              <tr key={p.id}>
+                <td className="py-2.5 px-1.5 tabular-nums">{formatCairoTime(p.paidAt ?? p.createdAt)}</td>
+                <td className="py-2.5 px-1.5 tabular-nums">{formatMoney(p.amount)}</td>
+                <td className="py-2.5 px-1.5">{WAY_NAMES[p.method] ?? (p.method || 'لا يوجد')}</td>
+                <td className="py-2.5 px-1.5">
+                  <span className={cn('inline-block px-2 py-0.5 rounded-control text-[11px] font-medium', HISTORY_STATUS[p.status].cls)}>{HISTORY_STATUS[p.status].label}</span>
+                </td>
+                <td className="py-2.5 px-1.5 tabular-nums" dir="ltr">
+                  {p.easykashRef || 'لا يوجد'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </CardTable>
     </Card>
   );
 };

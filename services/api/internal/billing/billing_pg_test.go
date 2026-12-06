@@ -16,8 +16,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/testdb"
 )
 
@@ -139,7 +141,17 @@ func TestStatusSettlesMissedPayment(t *testing.T) {
 	if st := open(); st.Active {
 		t.Fatal("NEW payment counted")
 	}
+	// Asked again within the minute: EasyKash is not called (checked_at), so still unpaid.
 	status = "PAID"
+	if st := open(); st.Active {
+		t.Fatal("EasyKash asked again within a minute")
+	}
+	if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE subscription_payments SET checked_at = NOW() - INTERVAL '2 minutes' WHERE tenant_id = $1`, u.TenantID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	first := open()
 	if !first.Active || first.PaidUntil.Before(time.Now().AddDate(1, 0, -1)) {
 		t.Fatalf("missed payment not settled: %+v", first)

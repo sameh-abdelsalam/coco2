@@ -145,8 +145,8 @@ type PaymentRow struct {
 	PaidAt      *time.Time `json:"paidAt"`
 }
 
-// A pending payment older than this was left unpaid: Fawry and Aman codes live 48 hours.
-const abandonedAfter = "3 days"
+// A pending payment older than this was left unpaid (PayWindow).
+const abandonedAfter = "3 hours"
 
 var paymentFilters = map[string]string{
 	"all":       "TRUE",

@@ -1,9 +1,6 @@
 package themes
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -60,49 +57,5 @@ func TestCheck(t *testing.T) {
 	}
 	if err := Check(`<a data-koko-add-to-cart="{{ product.id }}">{{ product.name }}</a>`, Untrusted); err != nil {
 		t.Fatalf("safe template refused: %v", err)
-	}
-}
-
-// Every home template of the bought themes parses and renders with koko's data (the layer works
-// for all 144 themes). Skipped when the bundle is not next to the code.
-func TestBundleThemesRender(t *testing.T) {
-	dir := filepath.Join("..", "..", "..", "..", "themes-bundle", "themes")
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		t.Skip("themes-bundle not found")
-	}
-	b := Bindings(samplePage())
-	rendered := 0
-	for _, e := range entries {
-		raw, err := os.ReadFile(filepath.Join(dir, e.Name(), "next-data.json"))
-		if err != nil {
-			continue
-		}
-		var d struct {
-			Props struct {
-				PageProps struct {
-					HomeSections map[string]any `json:"homeSections"`
-				} `json:"pageProps"`
-			} `json:"props"`
-		}
-		if err := json.Unmarshal(raw, &d); err != nil {
-			t.Fatalf("%s: %v", e.Name(), err)
-		}
-		for _, key := range SectionOrder {
-			src, _ := d.Props.PageProps.HomeSections[key].(string)
-			if src == "" {
-				continue
-			}
-			if err := Check(src, Trusted); err != nil {
-				t.Fatalf("%s %s: %v", e.Name(), key, err)
-			}
-			if _, err := Render(src, b, map[string]any{"title": "قسم"}); err != nil {
-				t.Fatalf("%s %s: %v", e.Name(), key, err)
-			}
-			rendered++
-		}
-	}
-	if rendered < 700 {
-		t.Fatalf("rendered only %d templates", rendered)
 	}
 }
