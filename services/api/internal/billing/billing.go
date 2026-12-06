@@ -9,7 +9,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -58,6 +57,29 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID) (id uuid.UUID, na
 		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount) VALUES ($1, $2) RETURNING id`, tid, YearlyPrice).Scan(&id)
 	})
 	return
+}
+
+// Pending lists the store's newest unpaid payments of the last 3 days (Fawry and Aman codes stay
+// payable 48 hours), at most 5, to ask EasyKash about.
+func (s *Store) Pending(ctx context.Context, tid uuid.UUID) ([]uuid.UUID, error) {
+	var ids []uuid.UUID
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id FROM subscription_payments WHERE tenant_id = $1 AND status = 'pending'
+			AND created_at > NOW() - INTERVAL '3 days' ORDER BY created_at DESC LIMIT 5`, tid)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id uuid.UUID
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			ids = append(ids, id)
+		}
+		return rows.Err()
+	})
+	return ids, err
 }
 
 var errUnderpaid = errors.New("billing: amount below the price")
@@ -111,12 +133,47 @@ func (h *Handler) PublicRoutes(r chi.Router) {
 }
 
 func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
-	st, err := h.store.Status(r.Context(), auth.TenantID(r))
+	tid := auth.TenantID(r)
+	h.settle(r.Context(), tid)
+	st, err := h.store.Status(r.Context(), tid)
 	if err != nil {
 		httpx.Internal(w)
 		return
 	}
 	httpx.JSON(w, http.StatusOK, st)
+}
+
+// settle asks EasyKash about the store's recent unpaid payments, so a payment whose callback never
+// arrived (our server down, a signature EasyKash wrote differently) still counts once the owner
+// opens the page, as on the way back from EasyKash. Failures are logged; the page still answers.
+func (h *Handler) settle(ctx context.Context, tid uuid.UUID) {
+	if !h.ek.Ready() {
+		return
+	}
+	ids, err := h.store.Pending(ctx, tid)
+	if err != nil {
+		h.log.Error("subscription pending", "err", err)
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	for _, pid := range ids {
+		q, err := h.ek.Inquire(ctx, tid.String()+"."+pid.String())
+		if err != nil {
+			h.log.Warn("easykash inquire", "err", err, "payment", pid)
+			continue
+		}
+		if q.Status != "PAID" && q.Status != "DELIVERED" {
+			continue
+		}
+		amount, err := parseAmount(q.Amount)
+		if err == nil {
+			err = h.store.MarkPaid(ctx, tid, pid, amount, q.EasykashRef, q.PaymentMethod)
+		}
+		if err != nil {
+			h.log.Error("easykash inquire mark paid", "err", err, "payment", pid)
+		}
+	}
 }
 
 func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
@@ -179,10 +236,16 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 	tidS, pidS, _ := strings.Cut(c.CustomerReference, ".")
 	tid, err1 := uuid.Parse(tidS)
 	pid, err2 := uuid.Parse(pidS)
-	amount, err3 := strconv.ParseFloat(strings.TrimSpace(c.Amount), 64)
-	if err1 != nil || err2 != nil || err3 != nil {
+	if err1 != nil || err2 != nil {
 		h.log.Warn("easykash callback: unknown reference", "ref", c.CustomerReference)
-		w.WriteHeader(http.StatusOK) // signed but not ours: nothing to retry
+		w.WriteHeader(http.StatusOK) // signed but not ours (another EasyKash product): nothing to retry
+		return
+	}
+	amount, err := parseAmount(c.Amount)
+	if err != nil {
+		// Ours but unreadable: never drop a paid notice; settle() asks EasyKash again on the next visit.
+		h.log.Error("easykash callback: unreadable amount", "amount", c.Amount, "ref", c.CustomerReference)
+		httpx.Internal(w)
 		return
 	}
 	if err := h.store.MarkPaid(r.Context(), tid, pid, amount, c.EasykashRef, c.PaymentMethod); err != nil {

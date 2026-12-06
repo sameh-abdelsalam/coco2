@@ -99,3 +99,52 @@ func TestCallbackExtendsOnce(t *testing.T) {
 		t.Fatalf("second year: %d %v", code, until())
 	}
 }
+
+// A payment whose callback never came is settled when the owner opens the page: EasyKash's inquiry
+// says PAID, so the year is added once; NEW changes nothing.
+func TestStatusSettlesMissedPayment(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "store-"+suffix, "المالك", "owner-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	status := "NEW"
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/cash-api/inquire" || r.Header.Get("authorization") != "k" {
+			http.Error(w, "bad", http.StatusBadRequest)
+			return
+		}
+		_, _ = io.WriteString(w, `{"status":"`+status+`","Amount":"10,000.00","PaymentMethod":"Cash Through Fawry","easykashRef":123}`)
+	}))
+	defer fake.Close()
+	old := apiBase
+	apiBase = fake.URL
+	defer func() { apiBase = old }()
+
+	s := NewStore(pool)
+	h := NewHandler(s, EasyKash{APIKey: "k", HMACSecret: "secret"}, "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if _, _, _, err := s.Start(ctx, u.TenantID, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	open := func() Status {
+		h.settle(ctx, u.TenantID)
+		st, err := s.Status(ctx, u.TenantID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return st
+	}
+	if st := open(); st.Active {
+		t.Fatal("NEW payment counted")
+	}
+	status = "PAID"
+	first := open()
+	if !first.Active || first.PaidUntil.Before(time.Now().AddDate(1, 0, -1)) {
+		t.Fatalf("missed payment not settled: %+v", first)
+	}
+	if again := open(); !again.PaidUntil.Equal(*first.PaidUntil) {
+		t.Fatal("settled twice")
+	}
+}
