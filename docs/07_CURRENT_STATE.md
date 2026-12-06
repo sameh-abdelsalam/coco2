@@ -425,6 +425,9 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   `POST /webhooks/easykash` adds one year to `tenants.paid_until` (migration 0070). A missed
   callback is caught on `GET /admin/subscription`: the 5 newest unpaid payments of 3 days are asked
   of EasyKash (`cash-api/inquire`) and a PAID one counts once. Nothing is locked when unpaid yet.
+  Phone in its own card, filled from the store phone; a way tapped with no phone says so under
+  the field. Price from `SUBSCRIPTION_PRICE_EGP`. Platform admins (`PLATFORM_ADMIN_EMAILS`) also
+  see «اشتراكات المتاجر» (`GET /admin/subscription/stores`, `billing/admin.go`).
 - Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain
   (and whether www opens too); the screen shows the DNS record to add (CNAME to cocoorders.com for
   a sub domain, A to the server's addresses for a bare domain) and the live status (waiting for DNS,

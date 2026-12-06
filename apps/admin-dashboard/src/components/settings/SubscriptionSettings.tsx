@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Apple, Banknote, BadgeCheck, CalendarClock, ChevronLeft, CreditCard, Receipt, Wallet, type LucideIcon } from 'lucide-react';
+import { Apple, Banknote, BadgeCheck, CalendarClock, ChevronLeft, CreditCard, Phone, Receipt, Smartphone, Wallet, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
-import { FieldError, inputCls } from '@/components/common/form';
+import { FieldError, inputCls, scrollToFirstError } from '@/components/common/form';
 import { fetchSubscription, startSubscriptionPayment, type PayMethod } from '@/lib/api/subscription-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
-import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
+import { isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
+import { PlatformStoresCard } from '@/components/settings/PlatformStoresCard';
 
 /** The payment ways (owner 2026-12-07): each opens EasyKash's page on that way alone. */
 const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[] = [
@@ -25,9 +26,13 @@ const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[
  * The yearly subscription (owner, 2026-12-07): its state, then the payment ways. A way opens
  * EasyKash's page on that way; the year is added only when EasyKash confirms the payment to the API.
  */
-export const SubscriptionSettings: React.FC = () => {
+export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storePhone = '' }) => {
   const { data, error } = useLastSeen('subscription', fetchSubscription);
-  const [mobile, setMobile] = useState('');
+  // Filled from the store's saved phone (owner 2026-12-07); the owner may change it.
+  const [mobile, setMobile] = useState(storePhone);
+  useEffect(() => {
+    if (storePhone) setMobile((m) => m || storePhone);
+  }, [storePhone]);
   const [mobileError, setMobileError] = useState('');
   const [paying, setPaying] = useState<PayMethod | null>(null);
   // Back from EasyKash may restore this page from the browser's cache: the tiles open again.
@@ -38,8 +43,10 @@ export const SubscriptionSettings: React.FC = () => {
   }, []);
 
   const pay = async (method: PayMethod) => {
-    if (!isEgyptMobile(mobile)) {
-      setMobileError(PHONE_ERROR);
+    const err = !mobile.trim() ? 'يلزم إدخال رقم الهاتف أولًا.' : !isEgyptMobile(mobile) ? 'رقم الهاتف غير صحيح.' : '';
+    if (err) {
+      setMobileError(err);
+      scrollToFirstError();
       return;
     }
     setMobileError('');
@@ -86,26 +93,34 @@ export const SubscriptionSettings: React.FC = () => {
         </div>
       </Card>
 
+      <Card icon={Smartphone} title="رقم الهاتف" description="يُرسل مع الدفعة إلى EasyKash، ويصل عليه كود فوري أو أمان.">
+        <div className="max-w-sm space-y-1.5">
+          <div className="relative">
+            <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373] pointer-events-none" />
+            <input
+              value={mobile}
+              onChange={(e) => {
+                setMobile(e.target.value);
+                if (mobileError) setMobileError('');
+              }}
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="01xxxxxxxxx"
+              aria-label="رقم الهاتف"
+              aria-invalid={!!mobileError}
+              className={cn(inputCls, 'pr-9 text-right tabular-nums', mobileError && 'border-rose-400')}
+            />
+          </div>
+          <FieldError message={mobileError} />
+        </div>
+      </Card>
+
       <Card
         icon={CreditCard}
         title={data.active ? 'تجديد الاشتراك' : 'دفع الاشتراك'}
-        description={data.active ? 'التجديد يضيف سنة بعد نهاية الاشتراك الحالي.' : 'اكتب رقم الهاتف ثم اختر طريقة الدفع.'}
+        description={data.active ? 'التجديد يضيف سنة بعد نهاية الاشتراك الحالي. اختر طريقة الدفع.' : 'اختر طريقة الدفع لفتح صفحة الدفع عليها مباشرة.'}
       >
         <div className="space-y-4">
-          <label className="block space-y-1.5">
-            <span className="text-sm font-medium text-[#333333]">رقم الهاتف</span>
-            <input
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
-              inputMode="tel"
-              dir="ltr"
-              placeholder="01xxxxxxxxx"
-              aria-label="رقم الهاتف"
-              className={cn(inputCls, 'max-w-sm text-right')}
-            />
-            <FieldError message={mobileError} />
-          </label>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
             {METHODS.map((m) => (
               <button
@@ -129,6 +144,7 @@ export const SubscriptionSettings: React.FC = () => {
           <p className="text-[11px] text-[#737373]">يتم الدفع في صفحة EasyKash الآمنة، ويُفعَّل الاشتراك فور تأكيد الدفع.</p>
         </div>
       </Card>
+      <PlatformStoresCard />
     </div>
   );
 };
