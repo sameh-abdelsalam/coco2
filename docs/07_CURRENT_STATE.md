@@ -207,8 +207,10 @@ Left from the 2026-12-07 review, in this order (each needs the owner's yes or de
    files stay as the rollback copies), the last day's logs in the daily backup; `kokoorders.online` dropped (Cloudflare zone, certificates,
    DKIM keys; hostname now `mail.cocoorders.com`). Cloudflare: merchants' own domains point at
    `stores.cocoorders.com` (`DOMAIN_TARGET`, DNS only), nginx reads `CF-Connecting-IP` from
-   Cloudflare's ranges; then `cocoorders.com`, `www` and `dashboard` are proxied (SSL Full strict).
-   `mail.cocoorders.com` and the SPF record still show the server address (mail needs it).
+   Cloudflare's ranges, SSL mode Full (strict). The proxy itself was turned on and off again the same
+   day (2026-12-07): from an Egyptian line Cloudflare's edge addresses (188.114.96.x/97.x) timed out
+   while the server answered from abroad, so every record stays DNS only. Before trying again: test
+   from several Egyptian networks (mobile and home), or use a paid plan's other edge addresses.
 3. Sign-in protection part 2 (owner 2026-12-07: later): an email code when wrong tries on one account come from many
    addresses (needs the sign-in page; the logo work is done).
 4. Checkout WhatsApp code as a store setting the merchant turns on or off (owner 2026-12-07; design next).
