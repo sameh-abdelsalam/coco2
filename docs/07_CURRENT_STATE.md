@@ -183,7 +183,7 @@ Meta prices in US dollars); each way on its own page with the header back button
 only automatically, one save per platform row, menu items light on sub-pages (#80); the official way
 hides the send-result wait (#81).
 
-Done 2026-12-07, the last full review (plan `plans/handoffs/PLAN_full_review.md`, its Progress log has
+Done 2026-12-07, the last full review (#90, live with Koko Done the same day; plan `plans/handoffs/PLAN_full_review.md`, its Progress log has
 every step; from now on docs are updated with each change): every doc checked against the code and
 the server, docs renumbered (13 developer guide, 14 rules, 15 Meta), rules only in `CLAUDE.md` and
 `docs/14`, old plans and other tools' rule files deleted. Security: the visitor's address only from
@@ -200,13 +200,16 @@ Reviewed and sound: CoCo Pay and EasyKash payments, Meta channels, the store API
 (`TestStoreAPIOverHTTP`), customer rating rules.
 
 Left from the 2026-12-07 review, in this order (each needs the owner's yes or design):
-1. Koko Done: deploy by hand after the merge (`bash deploy/deploy-koko-done.sh`).
-2. Server: delete old leftovers (old store folders, `koko-worker.broken`); add the logs to the
-   backup; Cloudflare in front (nginx `set_real_ip_from` + `CF-Connecting-IP`, the owner turns on the
-   DNS proxy); drop `kokoorders.online` (below, cannot be undone).
-3. Sign-in protection part 2: an email code when wrong tries on one account come from many
+1. Done: Koko Done deployed by hand 2026-12-07.
+2. Server: done 2026-12-07: leftovers deleted (`koko-worker.broken`, an old monitor copy; `.old`
+   files stay as the rollback copies), the last day's logs in the daily backup; `kokoorders.online` dropped (Cloudflare zone, certificates,
+   DKIM keys; hostname now `mail.cocoorders.com`). Cloudflare: merchants' own domains point at
+   `stores.cocoorders.com` (`DOMAIN_TARGET`, DNS only), nginx reads `CF-Connecting-IP` from
+   Cloudflare's ranges; then `cocoorders.com`, `www` and `dashboard` are proxied (SSL Full strict).
+   `mail.cocoorders.com` and the SPF record still show the server address (mail needs it).
+3. Sign-in protection part 2 (owner 2026-12-07: later): an email code when wrong tries on one account come from many
    addresses (needs the sign-in page, after the logo work on `main` is merged).
-4. Checkout WhatsApp code as a store setting (design with the owner first).
+4. Checkout WhatsApp code as a store setting the merchant turns on or off (owner 2026-12-07; design next).
 5. Rating questions for the owner: should the return rate change the tier; should one refused first
    order make a customer critical.
 6. ESLint for the frontend and a test coverage report.

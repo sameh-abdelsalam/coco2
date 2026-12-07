@@ -178,7 +178,7 @@ func main() {
 		return carriers.ShipOrder{ID: o.ID, Number: o.OrderNumber, Name: o.CustomerName, Phone: o.CustomerPhone, Governorate: o.CustomerGovernorate,
 			Area: o.CustomerArea, Address: o.CustomerAddress, Notes: o.Notes, Status: o.DeliveryStatus, Items: o.ItemsCount, COD: o.MoneySummary.DueOnDelivery}, nil
 	})
-	domainsHandler := domains.NewHandler(domainStore, cfg.StoreHost)
+	domainsHandler := domains.NewHandler(domainStore, cfg.DomainTarget)
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
 	themeDesigns := themes.NewDesigns(pool)
 	themesHandler := themes.NewHandler(themeDesigns)

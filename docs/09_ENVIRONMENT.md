@@ -18,6 +18,7 @@
 | `PUBLIC_URL` | no | `https://dashboard.<BASE_DOMAIN>` | The dashboard address (used by emails) |
 | `PAY_URL` | no | `https://<BASE_DOMAIN>/pay/` | Where customers open their payment page |
 | `STORE_HOST` | no | `<BASE_DOMAIN>` | Host serving every store at `/store/<slug>` |
+| `DOMAIN_TARGET` | no | `stores.<BASE_DOMAIN>` | Host a merchant's own domain points at; kept out of the Cloudflare proxy (DNS only) |
 | `JWT_TTL` | no | `720h` | How long a sign-in lasts (a Go duration) |
 | `SMTP_HOST`, `SMTP_PORT` | no | `127.0.0.1`, `25` | Mail server (the server's Postfix) |
 | `MAIL_FROM`, `MAIL_FROM_NAME` | no | `no-reply@<BASE_DOMAIN>`, `CoCo Orders` | Sender of the code emails |

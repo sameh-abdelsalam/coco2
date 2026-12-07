@@ -147,6 +147,10 @@ limit_req_zone $binary_remote_addr zone=koko_api:20m rate=100r/s;
 limit_req_status 429;
 upstream koko_api { server 127.0.0.1:8080; keepalive 64; }
 EOF
+# Behind the Cloudflare proxy the visitor's address comes from CF-Connecting-IP, trusted only from
+# Cloudflare's own ranges; a direct request keeps its own address.
+{ for v in 4 6; do curl -fsS https://www.cloudflare.com/ips-v$v | sed 's/^/set_real_ip_from /;s/$/;/'; echo; done
+  echo 'real_ip_header CF-Connecting-IP;'; } | grep -v '^$' > /etc/nginx/conf.d/cloudflare-realip.conf
 cat > /etc/nginx/snippets/koko-api.conf <<'EOF'
 # Live events (SSE): no buffering, long-lived connection.
 location /api/v1/events {

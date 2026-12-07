@@ -1,6 +1,6 @@
 #!/bin/bash
 # Daily backup of everything koko cannot rebuild from git: the PostgreSQL database "koko" (orders,
-# customers, stores, WhatsApp sessions, ledger) and the server's nginx and systemd setup.
+# customers, stores, WhatsApp sessions, ledger), the server's nginx and systemd setup, and the last day's logs.
 # Product images already live in Cloudflare R2, outside this server.
 #
 # Runs as root from koko-backup.timer. Keeps 14 days on the server in /var/backups/koko. When the
@@ -16,6 +16,10 @@ sudo -u postgres pg_dump -Fc koko > "$DIR/koko-db-$STAMP.dump"
 pg_restore -l "$DIR/koko-db-$STAMP.dump" >/dev/null   # the file is a readable dump
 
 tar -czf "$DIR/koko-config-$STAMP.tgz" -C / etc/nginx/sites-available etc/systemd/system/koko-*.service 2>/dev/null || true
+
+# The last day's logs (koko services and nginx), so a problem can be traced after the server is lost.
+{ journalctl -u 'koko-*' --since '-1 day' --no-pager; cat /var/log/nginx/error.log /var/log/nginx/access.log 2>/dev/null; } |
+  gzip > "$DIR/koko-logs-$STAMP.txt.gz" || true
 
 # The settings file holds APP_SECRET, the only key that opens the stored secrets (carrier accounts,
 # ad keys): without it a restored database cannot be used (audit A71). It leaves the server only to

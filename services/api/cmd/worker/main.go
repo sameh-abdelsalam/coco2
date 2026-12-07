@@ -258,7 +258,7 @@ func main() {
 		os.Exit(1)
 	}
 	issuer := &domains.ACMEIssuer{Directory: cfg.ACMEDirectory, Email: cfg.ACMEEmail, Keys: domainStore, Challenges: domainStore}
-	domainsWorker := domains.NewWorker(domainStore, net.DefaultResolver, issuer, cfg.StoreHost, cfg.CertDir, log)
+	domainsWorker := domains.NewWorker(domainStore, net.DefaultResolver, issuer, cfg.DomainTarget, cfg.CertDir, log)
 	lastCartSweep := time.Time{}
 	lastKeysCleanup := time.Time{}
 	lastTierRefresh := time.Time{}
