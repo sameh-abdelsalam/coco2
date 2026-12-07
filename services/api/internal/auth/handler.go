@@ -230,7 +230,7 @@ func (h *Handler) CreateEmployee(w http.ResponseWriter, r *http.Request) {
 		fields["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
 	}
 	if len(req.Password) < 8 || len(req.Password) > 72 {
-		fields["password"] = "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
+		fields["password"] = "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."
 	}
 	if len(fields) > 0 {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "يرجى مراجعة البيانات المدخلة.", fields)

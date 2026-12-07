@@ -58,6 +58,7 @@ type due struct {
 	id       uuid.UUID
 	url      string
 	secret   string
+	badSeal  bool // the secret did not open (APP_SECRET changed): fail this delivery, never send unsigned
 	event    string
 	payload  []byte
 	attempts int
@@ -109,10 +110,8 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 				rows.Close()
 				return err
 			}
-			if d.secret, err = w.sealer.open(tid, endpoint, sealed); err != nil {
-				rows.Close()
-				return err // a secret that does not open (APP_SECRET changed) must not send unsigned
-			}
+			d.secret, err = w.sealer.open(tid, endpoint, sealed)
+			d.badSeal = err != nil
 			list = append(list, d)
 		}
 		rows.Close()
@@ -140,6 +139,9 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 
 // Send makes one signed call; a 2xx answer is a success.
 func (w *Worker) send(ctx context.Context, d due, now time.Time) (int, error) {
+	if d.badSeal {
+		return 0, errors.New("تعذّر فتح سر العنوان، احذفه وأضفه من جديد")
+	}
 	if err := w.checkURL(d.url); err != nil {
 		return 0, errors.New("العنوان غير مسموح: يجب أن يكون عنوان https على الإنترنت")
 	}

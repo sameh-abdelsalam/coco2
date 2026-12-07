@@ -111,7 +111,7 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 	}
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	if len(req.Password) < 8 || len(req.Password) > 72 {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "كلمة المرور يجب أن تكون 8 أحرف على الأقل.", map[string]string{"password": "كلمة المرور يجب أن تكون 8 أحرف على الأقل."})
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا.", map[string]string{"password": "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."})
 		return
 	}
 	if !h.allow(r, "reset-verify-ip:"+r.RemoteAddr, 30, time.Hour) {

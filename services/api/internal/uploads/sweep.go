@@ -2,6 +2,8 @@ package uploads
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,14 +47,15 @@ func Sweep(ctx context.Context, pool *pgxpool.Pool, store Deleter, now time.Time
 		return 0, err
 	}
 	deleted := 0
+	var errs []error
 	for _, tid := range tids {
 		n, err := sweepStore(ctx, pool, store, tid, now)
 		deleted += n
 		if err != nil {
-			return deleted, err
+			errs = append(errs, fmt.Errorf("store %s: %w", tid, err))
 		}
 	}
-	return deleted, nil
+	return deleted, errors.Join(errs...)
 }
 
 func sweepStore(ctx context.Context, pool *pgxpool.Pool, store Deleter, tid uuid.UUID, now time.Time) (int, error) {

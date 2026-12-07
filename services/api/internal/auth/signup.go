@@ -178,7 +178,7 @@ func validateSignup(req *registerReq) map[string]string {
 		fields["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
 	}
 	if len(req.Password) < 8 || len(req.Password) > 72 {
-		fields["password"] = "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
+		fields["password"] = "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."
 	}
 	return fields
 }
