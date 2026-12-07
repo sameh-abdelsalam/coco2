@@ -4,6 +4,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { startSignup, verifySignup, type SignupDetails } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
+import { BrandLogo } from '@/components/common/BrandLogo';
 
 /** Seconds before the code can be sent again. */
 const RESEND_AFTER = 60;
@@ -99,9 +100,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
       >
         <div className="text-center space-y-1">
           <h1 className="text-xl font-extrabold">
-            <span dir="ltr">
-              <span className="text-[#0F9D58]">CoCo</span> <span className="text-[#333333]">Orders</span>
-            </span>
+            <BrandLogo />
           </h1>
           <p className="text-xs text-[#555555]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
         </div>

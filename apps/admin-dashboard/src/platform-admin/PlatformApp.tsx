@@ -10,6 +10,7 @@ import { StoresPage } from './StoresPage';
 import { PaymentsPage } from './PaymentsPage';
 import { DesignRequestsPage } from './DesignRequestsPage';
 import { SettingsPage } from './SettingsPage';
+import { BrandLogo } from '@/components/common/BrandLogo';
 
 type PageId = 'overview' | 'stores' | 'payments' | 'design' | 'settings';
 
@@ -57,9 +58,7 @@ export function PlatformApp() {
           <header className="bg-white border-b border-[#C8C8C8] shadow-xs">
             <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
-                <span dir="ltr" className="text-lg font-medium">
-                  <span className="text-[#0F9D58]">CoCo</span> <span className="text-[#333333]">Orders</span>
-                </span>
+                <BrandLogo className="text-lg" />
                 <span className="text-xs text-[#555555]">إدارة المنصة</span>
               </div>
               <div className="flex items-center gap-3">

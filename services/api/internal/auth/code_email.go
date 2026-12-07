@@ -73,7 +73,7 @@ body, table, td, p, h1, div, span { font-family: 'Thmanyah Sans', Tahoma, Arial,
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" bgcolor="#FFFFFF" style="max-width:480px; background:#FFFFFF; background-image:linear-gradient(#FFFFFF,#FFFFFF); border:1px solid #C5CED9; border-radius:5px;">
         <tr>
           <td align="center" dir="rtl" style="padding:28px 24px 8px; text-align:center;">
-            <p style="margin:0; font-size:30px; font-weight:500;"><span dir="ltr"><span class="brand" style="color:#00A844;">CoCo</span> <span class="ink" style="color:#17212F;">Orders</span></span></p>
+            <p style="margin:0; font-size:30px; font-weight:500;"><span class="brand" style="color:#00A844;">كوكو</span> <span class="ink" style="color:#17212F;">أوردرز</span></p>
           </td>
         </tr>
         <tr>

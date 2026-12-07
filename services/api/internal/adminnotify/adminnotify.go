@@ -50,7 +50,7 @@ func (n *Notifier) Notify(subject string, lines ...string) {
 func Message(subject string, lines []string) mail.Message {
 	var b strings.Builder
 	b.WriteString(`<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;padding:24px;background:#fff;color:#333;font-family:'Thmanyah Sans',Tahoma,sans-serif">`)
-	b.WriteString(`<p dir="ltr" style="text-align:right;font-size:20px;margin:0 0 16px"><span style="color:#0F9D58">CoCo</span> Orders</p>`)
+	b.WriteString(`<p style="font-size:20px;margin:0 0 16px;font-feature-settings:'ss01'"><span style="color:#0F9D58">كوكو</span> أوردرز</p>`)
 	b.WriteString(`<h1 style="font-size:18px;font-weight:500;margin:0 0 12px">` + html.EscapeString(subject) + `</h1>`)
 	for _, l := range lines {
 		b.WriteString(`<p style="font-size:14px;line-height:1.7;margin:0 0 6px">` + html.EscapeString(l) + `</p>`)
