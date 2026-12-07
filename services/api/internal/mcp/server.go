@@ -99,6 +99,10 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		writeUnauthorized(w)
 		return
 	}
+	if errors.Is(err, ErrNotSubscribed) {
+		httpx.Error(w, http.StatusForbidden, "not_subscribed", notSubscribedMsg, nil)
+		return
+	}
 	if err != nil {
 		// A failed lookup is not a bad token: the tool stays connected, the platform is not answering.
 		httpx.Internal(w)

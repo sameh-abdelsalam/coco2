@@ -44,14 +44,31 @@ func NewTokens(pool *pgxpool.Pool) *Tokens { return &Tokens{pool: pool} }
 // and the caller answers the two differently (401 and 500).
 var ErrUnknownToken = errors.New("unknown token")
 
+// ErrNotSubscribed: the AI tool is part of the yearly subscription (owner 2026-12-07); a store
+// without an active one cannot connect a tool or use one it connected before.
+var ErrNotSubscribed = errors.New("store not subscribed")
+
+const notSubscribedMsg = "ربط أداة الذكاء الاصطناعي متاح للمتاجر المشتركة فقط. اشترك أولًا من «اشتراك المنصة»."
+
 // Tenant is the store a token opens (and marks it used).
 func (s *Tokens) Tenant(ctx context.Context, token string) (uuid.UUID, error) {
 	var tid uuid.UUID
-	err := s.pool.QueryRow(ctx, `UPDATE ai_tool_tokens SET last_used_at = NOW() WHERE token_hash = $1 RETURNING tenant_id`, hashToken(token)).Scan(&tid)
+	var active bool
+	err := s.pool.QueryRow(ctx, `UPDATE ai_tool_tokens a SET last_used_at = NOW() FROM tenants t
+		WHERE a.token_hash = $1 AND t.id = a.tenant_id RETURNING a.tenant_id, COALESCE(t.paid_until > NOW(), FALSE)`, hashToken(token)).Scan(&tid, &active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrUnknownToken
 	}
+	if err == nil && !active {
+		return uuid.Nil, ErrNotSubscribed
+	}
 	return tid, err
+}
+
+func (s *Tokens) subscribed(ctx context.Context, tid uuid.UUID) (bool, error) {
+	var active bool
+	err := s.pool.QueryRow(ctx, `SELECT COALESCE(paid_until > NOW(), FALSE) FROM tenants WHERE id = $1`, tid).Scan(&active)
+	return active, err
 }
 
 // AdminRoutes (owner): GET/POST /ai-tools, DELETE /ai-tools/{id}.
@@ -84,6 +101,13 @@ func (s *Tokens) AdminRoutes(r chi.Router) {
 		}
 		if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil || strings.TrimSpace(req.Name) == "" || len([]rune(req.Name)) > 60 {
 			httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "اكتب اسم الأداة.", map[string]string{"name": "اكتب اسم الأداة، مثل: ChatGPT."})
+			return
+		}
+		if active, err := s.subscribed(r.Context(), auth.TenantID(r)); err != nil {
+			httpx.Internal(w)
+			return
+		} else if !active {
+			httpx.Error(w, http.StatusForbidden, "not_subscribed", notSubscribedMsg, nil)
 			return
 		}
 		b := make([]byte, 24)

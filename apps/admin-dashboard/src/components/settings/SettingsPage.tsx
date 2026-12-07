@@ -8,7 +8,6 @@ import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
 import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
 import { ProfileSettings } from '@/components/settings/ProfileSettings';
 import { SubscriptionSettings } from '@/components/settings/SubscriptionSettings';
-import { AiToolsCard } from '@/components/settings/AiToolsCard';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
 import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
 import type { FieldErrors } from '@/components/common/form';
@@ -97,12 +96,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
             }}
           />
         )}
-        {active.id === 'style' && (
-          <>
-            <AiToolsCard />
-            <StoreDesignOffer />
-          </>
-        )}
+        {active.id === 'style' && <StoreDesignOffer />}
         {active.id === 'order-flow' && (
           <OrderFlowSettings errors={errors} f={draft.orderFlow} setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))} section={partOf('orderFlow')} />
         )}
