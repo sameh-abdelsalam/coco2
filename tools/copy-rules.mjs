@@ -20,7 +20,7 @@ const RULES = [
   { name: 'emoji', re: /\p{Emoji_Presentation}/u },
   { name: 'the dropped domain kokoorders.online', re: /kokoorders\.online/i },
   { name: 'tatweel (owner, 2026-12-04: no tatweel anywhere)', re: /ـ/ },
-  { name: 'the platform name in English spelled other than CoCo Orders', re: /b(Coco|COCO|coco) Ordersb/ }, // Arabic «كوكو أوردرز» is the name and logo too (owner, 2026-12-07)
+  { name: 'the platform name in English spelled other than CoCo Orders', re: /\b(Coco|COCO|coco) Orders\b/ }, // Arabic «كوكو أوردرز» is the name and logo too (owner, 2026-12-07)
 ];
 
 const files = [];
