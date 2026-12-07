@@ -32,6 +32,8 @@ from that copy is tested every Friday, and a 5-minute monitor emails the owner o
 `10_SERVER_ACCESS.md`. Since 2026-12-02 the repo is `sameh-abdelsalam/coco2` (public, Actions free): CI runs on every pull request and a merge into `main` deploys by itself, then a live check runs.
 
 
+Logo (owner, 2026-12-07): one text logo «كوكو أوردرز» everywhere: dashboard `BrandLogo` (sidebar, sign-in, sign-up, platform admin), intro site `Logo.tsx`, code and admin emails, pay page, CoCo Pay app header. Names in English texts stay `CoCo Orders` / `CoCo Pay`.
+
 The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: `02_REQUIREMENTS.md`.
 
 ## 2. Run, check and deploy
@@ -208,7 +210,7 @@ Left from the 2026-12-07 review, in this order (each needs the owner's yes or de
    Cloudflare's ranges; then `cocoorders.com`, `www` and `dashboard` are proxied (SSL Full strict).
    `mail.cocoorders.com` and the SPF record still show the server address (mail needs it).
 3. Sign-in protection part 2 (owner 2026-12-07: later): an email code when wrong tries on one account come from many
-   addresses (needs the sign-in page, after the logo work on `main` is merged).
+   addresses (needs the sign-in page; the logo work is done).
 4. Checkout WhatsApp code as a store setting the merchant turns on or off (owner 2026-12-07; design next).
 5. Rating questions for the owner: should the return rate change the tier; should one refused first
    order make a customer critical.
@@ -286,7 +288,7 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
 - Dropped ideas (owner 2026-12-07): courier app, voice-call confirmation, customer wallet, staff targets, marketplace and dropshipping.
 - Sign-in protection, part 2: when wrong tries on one account come from many addresses, ask for an
   email code with the password. Part 1 (per account and address lock) is built (2026-12-07, docs/05);
-  part 2 needs the sign-in page, which waits for the logo work on main.
+  part 2 needs the sign-in page (the logo work is done).
 - Cloudflare in front of the server (the owner plans it, 2026-12-01; not started): nginx must then
   take the visitor's address from Cloudflare (`set_real_ip_from` with Cloudflare's address ranges and
   `real_ip_header CF-Connecting-IP` in `deploy/server-setup.sh`), or every sign-in limit and the

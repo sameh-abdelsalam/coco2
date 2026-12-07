@@ -3,6 +3,7 @@ import { Field, inputCls, reshowFieldErrors, scrollToFirstError, type FieldError
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { notify } from '@/lib/notify';
 import { platformApi, PlatformError } from './api';
+import { BrandLogo } from '@/components/common/BrandLogo';
 
 const primaryBtn =
   'motion-micro motion-press w-full h-10 flex items-center justify-center gap-2 bg-[#0F9D58] text-white hover:bg-[#0B5E3B] disabled:opacity-70 text-sm font-medium rounded-control cursor-pointer';
@@ -72,9 +73,7 @@ export function SignIn({ onIn }: { onIn: (email: string) => void }) {
       <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-4">
         <div className="text-center space-y-1">
           <h1 className="text-xl font-medium">
-            <span dir="ltr">
-              <span className="text-[#0F9D58]">CoCo</span> <span className="text-[#333333]">Orders</span>
-            </span>
+            <BrandLogo />
           </h1>
           <p className="text-xs text-[#555555]">{mode === 'login' ? 'لوحة إدارة المنصة' : 'تعيين كلمة السر بكود يصل إلى البريد'}</p>
         </div>

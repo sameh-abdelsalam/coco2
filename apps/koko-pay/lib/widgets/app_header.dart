@@ -3,18 +3,18 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/koko_theme.dart';
 
-/// The platform name as on the dashboard's sign-in page: «CoCo» in brand green and «Orders» in the
-/// text color.
+/// The platform logo (owner, 2026-12-07): the text «كوكو أوردرز», «كوكو» in brand green and «أوردرز» in
+/// the text color, with الحروف المرسلة (ss01). The same text logo as everywhere else.
 class BrandName extends StatelessWidget {
   const BrandName({super.key, this.size = 22});
   final double size;
 
   @override
   Widget build(BuildContext context) => Text.rich(
-        TextSpan(style: TextStyle(fontSize: size, fontWeight: FontWeight.w400), children: [
-          TextSpan(text: 'CoCo', style: const TextStyle(color: KokoColors.brand)),
+        TextSpan(style: TextStyle(fontSize: size, fontWeight: FontWeight.w500, fontFeatures: const [FontFeature.enable('ss01')]), children: [
+          TextSpan(text: 'كوكو', style: const TextStyle(color: KokoColors.brand)),
           const TextSpan(text: ' '),
-          TextSpan(text: 'Orders', style: const TextStyle(color: KokoColors.text)),
+          TextSpan(text: 'أوردرز', style: const TextStyle(color: KokoColors.text)),
         ]),
         textAlign: TextAlign.center,
       );
