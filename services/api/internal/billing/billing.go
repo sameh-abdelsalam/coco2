@@ -79,12 +79,6 @@ type Waiting struct {
 	ExpiresAt time.Time `json:"expiresAt"`
 }
 
-// PayWindow is how long an opened payment stays payable (owner 2026-12-07: every way, 3 hours);
-// EasyKash's Fawry and Aman codes are made with the same expiry. Older unpaid ones show as expired.
-const PayWindow = 3 * time.Hour
-
-const payWindowSQL = "INTERVAL '3 hours'"
-
 func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 	price, err := s.Price(ctx)
 	if err != nil {
@@ -98,13 +92,13 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var w Waiting
 		var status string
-		// Only the newest payment: an older one left unpaid never keeps the page waiting.
+		// The newest payment still open in its own window, opened after the last paid one.
 		err := tx.QueryRow(ctx, `SELECT status, method, amount::float8, mobile, created_at FROM subscription_payments
-			WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1`, tid).Scan(&status, &w.Method, &w.Amount, &w.Mobile, &w.CreatedAt)
+			WHERE tenant_id = $1 AND `+openSQL("")+` AND `+afterLastPaidSQL+` ORDER BY created_at DESC LIMIT 1`, tid).Scan(&status, &w.Method, &w.Amount, &w.Mobile, &w.CreatedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
-		w.ExpiresAt = w.CreatedAt.Add(PayWindow)
+		w.ExpiresAt = w.CreatedAt.Add(windowFor(w.Method))
 		if err == nil && status == "pending" && time.Now().Before(w.ExpiresAt) {
 			st.Waiting = &w
 		}
@@ -153,8 +147,7 @@ func (s *Store) Pending(ctx context.Context, tid uuid.UUID) ([]uuid.UUID, error)
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var id uuid.UUID
 		err := tx.QueryRow(ctx, `UPDATE subscription_payments SET checked_at = NOW()
-			WHERE id = (SELECT id FROM subscription_payments WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1)
-				AND status = 'pending' AND created_at > NOW() - `+payWindowSQL+`
+			WHERE id = (SELECT id FROM subscription_payments WHERE tenant_id = $1 AND `+openSQL("")+` AND `+afterLastPaidSQL+` ORDER BY created_at DESC LIMIT 1)
 				AND (checked_at IS NULL OR checked_at < NOW() - INTERVAL '60 seconds')
 			RETURNING id`, tid).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -314,7 +307,7 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	link, err := h.ek.CreateLink(r.Context(), PayRequest{
-		Amount: float64(amount), Currency: "EGP", PaymentOptions: []int{option}, CashExpiry: int(PayWindow.Hours()), Name: name, Email: email, Mobile: mobile,
+		Amount: float64(amount), Currency: "EGP", PaymentOptions: []int{option}, CashExpiry: int(CashWindow.Hours()), Name: name, Email: email, Mobile: mobile,
 		RedirectURL: h.returnURL, CustomerReference: tid.String() + "." + pid.String(),
 	})
 	if err != nil {
@@ -384,7 +377,7 @@ func (s *Store) History(ctx context.Context, tid uuid.UUID) ([]HistoryRow, error
 	out := []HistoryRow{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id, amount::float8,
-				CASE WHEN status = 'paid' THEN 'paid' WHEN created_at > NOW() - `+payWindowSQL+` THEN 'pending' ELSE 'expired' END,
+				CASE WHEN status = 'paid' THEN 'paid' WHEN `+openSQL("")+` THEN 'pending' ELSE 'expired' END,
 				method, easykash_ref, created_at, paid_at
 			FROM subscription_payments WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 50`, tid)
 		if err != nil {

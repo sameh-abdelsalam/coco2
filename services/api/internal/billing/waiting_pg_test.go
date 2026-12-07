@@ -31,7 +31,7 @@ func TestWaitingNewestOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, err := s.Status(ctx, u.TenantID)
-	if err != nil || st.Waiting == nil || st.Waiting.Method != "fawry" || st.Waiting.ExpiresAt.Sub(st.Waiting.CreatedAt) != PayWindow {
+	if err != nil || st.Waiting == nil || st.Waiting.Method != "fawry" || st.Waiting.ExpiresAt.Sub(st.Waiting.CreatedAt) != CashWindow {
 		t.Fatalf("waiting: %v %+v", err, st.Waiting)
 	}
 	if ids, err := s.Pending(ctx, u.TenantID); err != nil || len(ids) != 1 || ids[0] != newest {
@@ -70,4 +70,47 @@ func TestPaysPerHour(t *testing.T) {
 	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "aman", "01000000000"); !errors.Is(err, ErrTooManyPays) {
 		t.Fatalf("payment over the limit: %v", err)
 	}
+}
+
+// A card payment waits 10 minutes, a Fawry code 3 hours: an abandoned card page stops waiting and
+// the Fawry code opened before it shows again; once the store pays, nothing older keeps it waiting.
+func TestWindowPerMethod(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "win-"+suffix, "المالك", "win-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool, 5)
+	fawry, amount, _, _, err := s.Start(ctx, u.TenantID, u.ID, "fawry", "01000000000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	card, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := s.Status(ctx, u.TenantID); st.Waiting == nil || st.Waiting.Method != "card" || st.Waiting.ExpiresAt.Sub(st.Waiting.CreatedAt) != InstantWindow {
+		t.Fatalf("card waiting: %+v", st.Waiting)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE subscription_payments SET created_at = NOW() - INTERVAL '11 minutes' WHERE id = $1`, card); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := s.Status(ctx, u.TenantID); st.Waiting == nil || st.Waiting.Method != "fawry" {
+		t.Fatalf("fawry should show again: %+v", st.Waiting)
+	}
+	h, _ := s.History(ctx, u.TenantID)
+	for _, r := range h {
+		if r.ID == card && r.Status != "expired" {
+			t.Fatalf("card after 10 minutes: %s", r.Status)
+		}
+	}
+	if err := s.MarkPaid(ctx, u.TenantID, card, float64(amount), "1", "Card"); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := s.Status(ctx, u.TenantID); st.Waiting != nil || !st.Active {
+		t.Fatalf("after paying, the older Fawry code must not keep the page waiting: %+v", st.Waiting)
+	}
+	_ = fawry
 }
