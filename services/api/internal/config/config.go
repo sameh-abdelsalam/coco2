@@ -54,6 +54,10 @@ type Config struct {
 	// StoreHost serves every store at <host>/store/<slug> (the platform's own store build); the
 	// store routes accept browser calls from it for any store without per-store setup.
 	StoreHost string
+	// DomainTarget is the host a merchant's own domain points at (CNAME, or A to its addresses). It
+	// stays out of the Cloudflare proxy, which refuses other accounts' domains (error 1014), so the
+	// rest of BASE_DOMAIN can be proxied.
+	DomainTarget string
 	// Custom domains (internal/domains): where the worker writes each domain's certificate for
 	// nginx, the ACME directory (Let's Encrypt by default; its staging directory for trials) and the
 	// contact email of the platform's ACME account.
@@ -139,6 +143,7 @@ func Load() (Config, error) {
 		PublicURL:          envOr("PUBLIC_URL", "https://dashboard."+base),
 		PayURL:             envOr("PAY_URL", "https://"+base+"/pay/"),
 		StoreHost:          strings.ToLower(envOr("STORE_HOST", base)),
+		DomainTarget:       strings.ToLower(envOr("DOMAIN_TARGET", "stores."+base)),
 		CertDir:            envOr("CERT_DIR", "/var/lib/koko/certs"),
 		ACMEDirectory:      envOr("ACME_DIRECTORY", ""),
 		ACMEEmail:          envOr("ACME_EMAIL", ""),
