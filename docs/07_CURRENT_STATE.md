@@ -422,11 +422,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   migration 0072); one open request at a time; status and the team's reply show to the store. Not
   subscribed: refused with a «اشترك الآن» link. The AI tool is subscription-only too: `POST /admin/ai-tools` and `/mcp` answer 403 `not_subscribed` (`mcp/tokens.go`). The panel page «طلبات التصميم» sets status and reply.
   The 144 bought themes (`themes-bundle/`) were deleted (owner 2026-12-07).
-- Subscription payments (owner 2026-12-07): every payment is payable 3 hours (`PayWindow`; Fawry and
-  Aman codes made with the same expiry); only the newest payment keeps the page waiting, with a
-  countdown; the page reads every 15 s (DB only) and the API asks EasyKash at most once a minute per
-  payment (`checked_at`); older unpaid ones show as expired. «سجل المدفوعات» on the page
-  (`GET /admin/subscription/payments`).
+- Subscription payments (owner 2026-12-07, `billing/window.go`): a Fawry or Aman code waits 3 hours (`CashWindow`, EasyKash makes it with the same expiry), a card, wallet or Apple Pay payment 10 minutes (`InstantWindow`, only for the confirmation to arrive). The page waits on the newest payment still open in its window and opened after the last paid one, with a countdown; it reads every 15 s (DB only) and the API asks EasyKash at most once a minute (`checked_at`). After its window a payment shows as expired (panel: abandoned), but paying it still counts. «سجل المدفوعات» (`GET /admin/subscription/payments`).
   At most 5 new payments per store per hour (`MaxPaysPerHour`, 429 `too_many_payments`); every open code stays payable in its window; each paid payment adds one year.
 - Platform admin emails (`internal/adminnotify`, to `PLATFORM_ADMIN_EMAILS`): every new store,
   every newly paid subscription, every new design request.

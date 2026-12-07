@@ -145,14 +145,11 @@ type PaymentRow struct {
 	PaidAt      *time.Time `json:"paidAt"`
 }
 
-// A pending payment older than this was left unpaid (PayWindow).
-const abandonedAfter = "3 hours"
-
 var paymentFilters = map[string]string{
 	"all":       "TRUE",
 	"paid":      "p.status = 'paid'",
-	"pending":   "p.status = 'pending' AND p.created_at > NOW() - INTERVAL '" + abandonedAfter + "'",
-	"abandoned": "p.status = 'pending' AND p.created_at <= NOW() - INTERVAL '" + abandonedAfter + "'",
+	"pending":   openSQL("p."),
+	"abandoned": "p.status = 'pending' AND NOT (" + openSQL("p.") + ")",
 }
 
 // Payments lists payment attempts newest first, one page of a tab, searched by store name or link.
@@ -165,7 +162,7 @@ func (s *Store) Payments(ctx context.Context, tab, q string, page int) ([]Paymen
 	total := 0
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT p.id, p.tenant_id, t.name, p.amount::float8,
-				CASE WHEN p.status = 'paid' THEN 'paid' WHEN p.created_at > NOW() - INTERVAL '`+abandonedAfter+`' THEN 'pending' ELSE 'abandoned' END,
+				CASE WHEN p.status = 'paid' THEN 'paid' WHEN `+openSQL("p.")+` THEN 'pending' ELSE 'abandoned' END,
 				p.method, p.easykash_ref, p.created_at, p.paid_at, COUNT(*) OVER ()
 			FROM subscription_payments p JOIN tenants t ON t.id = p.tenant_id
 			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug::text ILIKE '%' || $1 || '%')
@@ -191,7 +188,7 @@ func (s *Store) PaymentCounts(ctx context.Context) (map[string]int, error) {
 	var all, paid, pending int
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'paid'),
-			COUNT(*) FILTER (WHERE status = 'pending' AND created_at > NOW() - INTERVAL '`+abandonedAfter+`')
+			COUNT(*) FILTER (WHERE `+openSQL("")+`)
 			FROM subscription_payments`).Scan(&all, &paid, &pending)
 	})
 	return map[string]int{"all": all, "paid": paid, "pending": pending, "abandoned": all - paid - pending}, err
@@ -232,7 +229,7 @@ func (s *Store) Overview(ctx context.Context) (Overview, error) {
 				COALESCE(SUM(amount) FILTER (WHERE status = 'paid' AND paid_at >= `+monthStart+`), 0)::float8,
 				COALESCE(SUM(amount) FILTER (WHERE status = 'paid' AND paid_at >= `+yearStart+`), 0)::float8,
 				COALESCE(SUM(amount) FILTER (WHERE status = 'paid'), 0)::float8,
-				COUNT(*) FILTER (WHERE status = 'pending' AND created_at > NOW() - INTERVAL '`+abandonedAfter+`')
+				COUNT(*) FILTER (WHERE `+openSQL("")+`)
 			FROM subscription_payments`).Scan(&o.PaidThisMonth, &o.PaidThisYear, &o.PaidTotal, &o.Pending)
 	})
 	if err != nil {
