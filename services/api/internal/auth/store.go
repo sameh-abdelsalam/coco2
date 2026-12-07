@@ -17,6 +17,7 @@ import (
 
 var (
 	ErrEmailExists = errors.New("البريد الإلكتروني مسجّل بالفعل.")
+	ErrPhoneExists = errors.New("رقم الموبايل مسجّل بالفعل.")
 	ErrSlugExists  = errors.New("رابط المتجر مستخدم بالفعل.")
 	ErrNotFound    = errors.New("غير موجود.")
 )
@@ -26,7 +27,8 @@ type User struct {
 	ID           uuid.UUID `json:"id"`
 	TenantID     uuid.UUID `json:"tenantId"`
 	Name         string    `json:"name"`
-	Email        string    `json:"email"`
+	Phone        string    `json:"phone"` // sign-in id, 01xxxxxxxxx (migration 0077)
+	Email        string    `json:"email"` // optional contact
 	PasswordHash string    `json:"-"`
 	Role         string    `json:"role"`
 	Active       bool      `json:"active"`
@@ -37,12 +39,12 @@ type User struct {
 
 // Store defines persistence operations for auth and tenants.
 type Store interface {
-	RegisterTenantAndOwner(ctx context.Context, storeName, storeSlug, ownerName, email, passwordHash string) (User, error)
-	FindUserByEmail(ctx context.Context, email string) (User, error)
+	RegisterTenantAndOwner(ctx context.Context, storeName, storeSlug, ownerName, phone, email, passwordHash string) (User, error)
+	FindUserByPhone(ctx context.Context, phone string) (User, error)
 	// SlugTaken reports whether a store already uses this link.
 	SlugTaken(ctx context.Context, slug string) (bool, error)
 	FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) (User, error)
-	CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, email, passwordHash string) (User, error)
+	CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, phone, passwordHash string) (User, error)
 	ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User, error)
 }
 
@@ -62,7 +64,7 @@ func (s *PGStore) WithStoreHost(host string) *PGStore {
 	return s
 }
 
-func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSlug, ownerName, email, passwordHash string) (User, error) {
+func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSlug, ownerName, phone, email, passwordHash string) (User, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return User{}, err
@@ -87,14 +89,14 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 
 	var u User
 	err = tx.QueryRow(ctx,
-		`INSERT INTO users (tenant_id, name, email, password_hash, role)
-		 VALUES ($1, $2, $3, $4, 'owner')
-		 RETURNING id, tenant_id, name, email, password_hash, role, active, number`,
-		tenantID, ownerName, email, passwordHash,
-	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
+		`INSERT INTO users (tenant_id, name, phone, email, password_hash, role)
+		 VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''), $5, 'owner')
+		 RETURNING id, tenant_id, name, phone, COALESCE(email, ''), password_hash, role, active, number`,
+		tenantID, ownerName, phone, email, passwordHash,
+	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Phone, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	if err != nil {
 		if isUniqueViolation(err) {
-			return User{}, ErrEmailExists
+			return User{}, uniqueErr(err)
 		}
 		return User{}, err
 	}
@@ -122,8 +124,8 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 	return u, nil
 }
 
-func (s *PGStore) FindUserByEmail(ctx context.Context, email string) (User, error) {
-	// Login finds the tenant from the email, before any tenant is known. Row-level security is
+func (s *PGStore) FindUserByPhone(ctx context.Context, phone string) (User, error) {
+	// Login finds the tenant from the mobile, before any tenant is known. Row-level security is
 	// forced (migration 0008), so this one read turns on the login_lookup_users policy for its
 	// own transaction only.
 	var u User
@@ -136,10 +138,10 @@ func (s *PGStore) FindUserByEmail(ctx context.Context, email string) (User, erro
 		return User{}, err
 	}
 	err = tx.QueryRow(ctx,
-		`SELECT u.id, u.tenant_id, u.name, u.email, u.password_hash, u.role, u.active, u.number, t.status <> 'active'
-		 FROM users u JOIN tenants t ON t.id = u.tenant_id WHERE u.email = $1`,
-		email,
-	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number, &u.Suspended)
+		`SELECT u.id, u.tenant_id, u.name, u.phone, COALESCE(u.email, ''), u.password_hash, u.role, u.active, u.number, t.status <> 'active'
+		 FROM users u JOIN tenants t ON t.id = u.tenant_id WHERE u.phone = $1`,
+		phone,
+	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Phone, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number, &u.Suspended)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -156,9 +158,9 @@ func (s *PGStore) FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) 
 	var u User
 	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
-			`SELECT id, tenant_id, name, email, password_hash, role, active, number FROM users WHERE id = $1 AND tenant_id = $2`,
+			`SELECT id, tenant_id, name, COALESCE(phone, ''), COALESCE(email, ''), password_hash, role, active, number FROM users WHERE id = $1 AND tenant_id = $2`,
 			userID, tenantID,
-		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
+		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Phone, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
@@ -166,19 +168,19 @@ func (s *PGStore) FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) 
 	return u, err
 }
 
-func (s *PGStore) CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, email, passwordHash string) (User, error) {
+func (s *PGStore) CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, phone, passwordHash string) (User, error) {
 	var u User
 	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
-			`INSERT INTO users (tenant_id, name, email, password_hash, role)
+			`INSERT INTO users (tenant_id, name, phone, password_hash, role)
 			 VALUES ($1, $2, $3, $4, 'employee')
-			 RETURNING id, tenant_id, name, email, password_hash, role, active, number`,
-			tenantID, name, email, passwordHash,
-		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
+			 RETURNING id, tenant_id, name, phone, COALESCE(email, ''), password_hash, role, active, number`,
+			tenantID, name, phone, passwordHash,
+		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Phone, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
-			return User{}, ErrEmailExists
+			return User{}, uniqueErr(err)
 		}
 		return User{}, err
 	}
@@ -189,7 +191,7 @@ func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User
 	var out []User
 	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx,
-			`SELECT id, tenant_id, name, email, role, active, number FROM users WHERE tenant_id = $1 ORDER BY created_at ASC`,
+			`SELECT id, tenant_id, name, COALESCE(phone, ''), COALESCE(email, ''), role, active, number FROM users WHERE tenant_id = $1 ORDER BY created_at ASC`,
 			tenantID,
 		)
 		if err != nil {
@@ -198,7 +200,7 @@ func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User
 		defer rows.Close()
 		for rows.Next() {
 			var u User
-			if err := rows.Scan(&u.ID, &u.TenantID, &u.Name, &u.Email, &u.Role, &u.Active, &u.Number); err != nil {
+			if err := rows.Scan(&u.ID, &u.TenantID, &u.Name, &u.Phone, &u.Email, &u.Role, &u.Active, &u.Number); err != nil {
 				return err
 			}
 			out = append(out, u)
@@ -211,6 +213,15 @@ func (s *PGStore) ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User
 func isUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
+// uniqueErr names the taken field from the unique index the insert hit.
+func uniqueErr(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.ConstraintName == "users_phone_key" {
+		return ErrPhoneExists
+	}
+	return ErrEmailExists
 }
 
 func NormalizeSlug(s string) string {

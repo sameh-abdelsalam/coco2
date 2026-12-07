@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { api, ApiError, setUnauthorizedHandler, tokenStore } from '@/lib/api/client';
+import { phoneDigits } from '@/lib/phone';
 
 /** The signed-in user, as the API returns it. */
 export interface SessionUser {
   id: string;
   tenantId: string;
   name: string;
+  phone: string;
   email: string;
   role: 'owner' | 'employee';
   /** What this team member may do (auth.Permissions on the API); the owner has every key. */
@@ -74,12 +76,12 @@ export async function logOut(notice = 'تم تسجيل الخروج') {
 }
 
 /**
- * Signs in with email and password; throws ApiError with the API's message when refused. Every
+ * Signs in with the mobile number and password; throws ApiError with the API's message when refused. Every
  * sign-in opens the dashboard fresh on its home page (owner, 2026-12-01), never on the page open
  * before: the session cookie signs the user in again on the fresh page.
  */
-export async function signIn(email: string, password: string) {
-  await api('POST', '/auth/login', { email: email.trim(), password });
+export async function signIn(phone: string, password: string) {
+  await api('POST', '/auth/login', { phone: phoneDigits(phone), password });
   openFreshHome();
 }
 
@@ -98,16 +100,17 @@ export interface SignupDetails {
   storeName: string;
   storeSlug: string;
   name: string;
+  phone: string;
   email: string;
   password: string;
 }
 
-/** Checks the details and emails a 6-digit code (sending again replaces the old code). */
+/** Checks the details and sends a 6-digit code on WhatsApp (sending again replaces the old code). */
 export const startSignup = (d: SignupDetails) => api<{ message: string; expiresIn: number }>('POST', '/auth/signup/start', d);
 
 /** The right code creates the store and its owner and signs them in; a new store always opens on its home page. */
-export async function verifySignup(email: string, code: string) {
-  const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/signup/verify', { email: email.trim(), code: code.trim() });
+export async function verifySignup(phone: string, code: string) {
+  const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/signup/verify', { phone: phoneDigits(phone), code: code.trim() });
   tokenStore.set(res.token);
   openFreshHome('تم إنشاء متجرك');
 }

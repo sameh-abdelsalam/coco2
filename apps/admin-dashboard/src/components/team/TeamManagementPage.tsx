@@ -11,6 +11,7 @@ import { errorMessage } from '@/lib/api/client';
 import { loadMembers, loadPerformance, removeMember, PERFORMANCE_ACTIONS, type MemberPerformance, type TeamMember } from '@/lib/api/team-api';
 import { notify } from '@/lib/notify';
 import { numberMatches, urlSearch } from '@/lib/record-numbers';
+import { phoneDigits } from '@/lib/phone';
 import { lastSeen, remember } from '@/lib/last-seen';
 
 /**
@@ -53,7 +54,7 @@ export function TeamManagementPage() {
 
   const shown = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return (members ?? []).filter((m) => !q || numberMatches(m.number, q) || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q));
+    return (members ?? []).filter((m) => !q || numberMatches(m.number, q) || m.name.toLowerCase().includes(q) || phoneDigits(m.phone).includes(phoneDigits(q)));
   }, [members, searchQuery]);
 
   return (
@@ -61,7 +62,7 @@ export function TeamManagementPage() {
       <DataTableToolbar
         search={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="ابحث بالاسم أو البريد أو رقم العضو"
+        searchPlaceholder="ابحث بالاسم أو رقم الموبايل أو رقم العضو"
         primaryAction={{ label: 'إضافة عضو', icon: UserPlus, onClick: () => navigate('/team/new') }}
       />
 
@@ -77,7 +78,7 @@ export function TeamManagementPage() {
                 <thead className="bg-[#EAF7F0] border-b border-[#C8C8C8] text-[#555555]">
                   <tr>
                     <th className="py-2.5 px-2 text-center font-bold">العضو</th>
-                    <th className="py-2.5 px-2 text-center font-bold">البريد الإلكتروني</th>
+                    <th className="py-2.5 px-2 text-center font-bold">رقم الموبايل</th>
                     <th className="py-2.5 px-2 text-center font-bold">الصلاحيات</th>
                     <th className="py-2.5 px-2 text-center font-bold">الحالة</th>
                     <th className="py-2.5 px-2 text-center font-bold">آخر نشاط</th>
@@ -92,7 +93,7 @@ export function TeamManagementPage() {
                         <RecordNo number={m.number} />
                       </td>
                       <td className="py-3 px-2 text-center text-[#555555]" dir="ltr">
-                        {m.email}
+                        {m.phone}
                       </td>
                       <td className="py-3 px-2 text-center text-[#333333]">{m.role === 'owner' ? 'كل الصلاحيات (مالك المتجر)' : `${m.permissions.length} صلاحية`}</td>
                       <td className="py-3 px-2 text-center">

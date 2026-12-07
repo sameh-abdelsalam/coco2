@@ -20,7 +20,7 @@ func TestCarrierAccount(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ca-"+suffix, "المالك", "ca-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ca-"+suffix, "المالك", "", "ca-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestCompaniesOneMethodPerGovernorate(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "co-"+suffix, "المالك", "co-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "co-"+suffix, "المالك", "", "co-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +216,7 @@ func TestOpenAccountIsKept(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ok-"+suffix, "المالك", "ok-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ok-"+suffix, "المالك", "", "ok-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

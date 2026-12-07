@@ -16,7 +16,7 @@ func TestPasswordChangeEndsOlderSignIns(t *testing.T) {
 	ctx := context.Background()
 	s := NewPGStore(pool)
 	suffix := uuid.NewString()[:8]
-	u, err := s.RegisterTenantAndOwner(ctx, "متجر "+suffix, "store-"+suffix, "المالك", "owner-"+suffix+"@example.com", "hash")
+	u, err := s.RegisterTenantAndOwner(ctx, "متجر "+suffix, "store-"+suffix, "المالك", "", "owner-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -33,7 +33,7 @@ func TestAdTracking(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ad-"+suffix, "المالك", "ad-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ad-"+suffix, "المالك", "", "ad-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -38,8 +38,10 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
   (`usePendingCounts`); the footer shows the member's two-part name and a logout button (API mode
   only). Pages the member has no permission for are hidden (`PAGE_PERMISSIONS` in `app-sidebar.tsx`);
   the API refuses them anyway.
-- Sign-in and sign-up (`src/components/auth/`): sign-in screen, and sign-up by a 6-digit code sent to
-  the owner's email (`SignUpPage`, opened with `?signup=1`). Checked against the code 2026-12-01:
+- Sign-in and sign-up (`src/components/auth/`, owner 2026-12-08): sign-in by mobile and password; sign-up asks the
+  mobile (`isEgyptMobile`) and the email (required: contact, invoices, EasyKash) and sends a 6-digit code on WhatsApp
+  from the platform number (`SignUpPage`, opened with `?signup=1`). «نسيت كلمة المرور» sends the code to the mobile on
+  WhatsApp too; team members sign in by mobile (`TeamMemberPage`; the owner's mobile is not changed there). Checked against the code 2026-12-01:
   the code lasts 10 minutes with 5 tries, a new code replaces the old one, and the store, its owner
   and its settings are created only after the right code, then the owner is signed in. Sign-in stays
   for 30 days (`JWT_TTL`) and the dashboard renews it on start and every 6 hours. "Forgot password"
@@ -365,6 +367,11 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   At most 5 new payments per store per hour (`MaxPaysPerHour`, 429 `too_many_payments`); every open code stays payable in its window; each paid payment adds one year.
 - Platform admin emails (`internal/adminnotify`, to `PLATFORM_ADMIN_EMAILS`): every new store,
   every newly paid subscription, every new design request.
+- Platform WhatsApp messages to the store owner (owner 2026-12-08, `internal/platformwa`, docs/15 "Platform WhatsApp number"):
+  «تم الاشتراك» after each paid payment (button to the subscription page, where «سجل المدفوعات» prints the invoice:
+  subscription details only, `lib/print/subscription-invoice.ts`), and from `koko-worker` once an hour: a pay
+  reminder a day after sign-up for a store that never paid, «الاشتراك قرب يخلص» 7 days and 1 day before the end,
+  «الاشتراك خلص» at the end; each sent once per subscription end (`billing/notices.go`, `subscription_notices`).
 - Platform subscription (`SubscriptionSettings`, owner 2026-12-07): yearly 10,000 ج.م through
   EasyKash (fees on CoCo). Two cards: status, then the phone and one tile per way (card, wallet,
   Apple Pay, Fawry, Aman); a tile opens EasyKash on that way alone. API `internal/billing`:

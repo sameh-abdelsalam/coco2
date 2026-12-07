@@ -34,6 +34,9 @@ type Config struct {
 	// CoCo's own Meta system user and its permanent token: every WhatsApp call uses it (docs/15).
 	MetaSystemToken  string
 	MetaSystemUserID string
+	// CoCo's own WhatsApp number that sends merchants their codes and subscription messages (docs/15).
+	PlatformWAPhoneID  string
+	PlatformWAGraphURL string // tests only: a fake Graph API (E2E)
 	// EasyKash (the yearly subscription paid to CoCo): API key and HMAC secret from its
 	// integration settings; paying answers "not available" while either is empty.
 	EasyKashAPIKey     string
@@ -135,6 +138,8 @@ func Load() (Config, error) {
 		MetaConfigAds:      os.Getenv("META_CONFIG_ADS"),
 		MetaSystemToken:    os.Getenv("META_SYSTEM_TOKEN"),
 		MetaSystemUserID:   os.Getenv("META_SYSTEM_USER_ID"),
+		PlatformWAPhoneID:  os.Getenv("PLATFORM_WA_PHONE_ID"),
+		PlatformWAGraphURL: os.Getenv("PLATFORM_WA_GRAPH_URL"),
 		EasyKashAPIKey:     os.Getenv("EASYKASH_API_KEY"),
 		EasyKashHMACSecret: os.Getenv("EASYKASH_HMAC_SECRET"),
 		SubscriptionPrice:  envInt("SUBSCRIPTION_PRICE_EGP", 10000),

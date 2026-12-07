@@ -9,6 +9,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { RecordNo } from '@/components/data-table';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { createMember, loadMembers, loadPermissions, setMemberPassword, updateMember, type PermissionCatalog, type TeamMember } from '@/lib/api/team-api';
+import { PHONE_ERROR, isEgyptMobile, phoneDigits } from '@/lib/phone';
 import { notify } from '@/lib/notify';
 import { lastSeen, remember } from '@/lib/last-seen';
 
@@ -25,8 +26,8 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
   const [member, setMember] = useState<TeamMember | null | undefined>(() => (editId ? lastSeen<{ members: TeamMember[] }>('team')?.members.find((x) => x.id === editId) : null));
   const [form, setForm] = useState(() =>
     member
-      ? { name: member.name, email: member.email, password: '', active: member.active, permissions: member.permissions }
-      : { name: '', email: '', password: '', active: true, permissions: [] as string[] },
+      ? { name: member.name, phone: member.phone, password: '', active: member.active, permissions: member.permissions }
+      : { name: '', phone: '', password: '', active: true, permissions: [] as string[] },
   );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
@@ -59,7 +60,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
           const m = list.find((x) => x.id === editId) ?? null;
           if (fromMemory && m) return;
           setMember(m);
-          if (m) setForm({ name: m.name, email: m.email, password: '', active: m.active, permissions: m.permissions });
+          if (m) setForm({ name: m.name, phone: m.phone, password: '', active: m.active, permissions: m.permissions });
         })
         .catch((e) => {
           if (!live) return;
@@ -99,7 +100,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
   const save = async () => {
     const e: FieldErrors = {};
     if (!form.name.trim()) e.name = 'اكتب اسم عضو الفريق.';
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) e.email = 'اكتب بريدًا إلكترونيًا صحيحًا.';
+    if (!isEgyptMobile(form.phone)) e.phone = PHONE_ERROR;
     if (!editId && form.password.length < 8) e.password = 'كلمة المرور 8 أحرف على الأقل.';
     if (editId && form.password && form.password.length < 8) e.password = 'كلمة المرور 8 أحرف على الأقل.';
     if (!isOwner && form.permissions.length === 0) e.permissions = 'اختر صلاحية واحدة على الأقل.';
@@ -110,7 +111,7 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
     }
     setSaving(true);
     try {
-      const input = { name: form.name.trim(), email: form.email.trim(), active: form.active, permissions: form.permissions };
+      const input = { name: form.name.trim(), phone: phoneDigits(form.phone), active: form.active, permissions: form.permissions };
       if (editId) {
         await updateMember(editId, input);
         if (form.password) await setMemberPassword(editId, form.password);
@@ -139,8 +140,8 @@ export function TeamMemberPage({ editId }: { editId?: string }) {
           <Field label="الاسم" error={errors.name}>
             <input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className={inputCls} />
           </Field>
-          <Field label="البريد الإلكتروني" error={errors.email}>
-            <input value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} dir="ltr" type="email" className={inputCls} />
+          <Field label="رقم الموبايل" hint="يدخل به عضو الفريق إلى لوحة التحكم." error={errors.phone}>
+            <input value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} disabled={member?.role === 'owner'} dir="ltr" type="tel" inputMode="numeric" className={inputCls} />
           </Field>
           <Field label={editId ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'} hint="8 أحرف على الأقل." error={errors.password}>
             <input

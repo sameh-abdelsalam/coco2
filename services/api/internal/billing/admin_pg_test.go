@@ -2,9 +2,11 @@ package billing
 
 import (
 	"context"
+	"fmt"
 	"koko/services/api/internal/platform/money"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -19,7 +21,8 @@ func TestPlatformPanel(t *testing.T) {
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
 	as := auth.NewPGStore(pool)
-	u, err := as.RegisterTenantAndOwner(ctx, "متجر "+suffix, "store-"+suffix, "المالك", "Owner-"+suffix+"@example.com", "hash")
+	phone := fmt.Sprintf("015%08d", time.Now().UnixNano()%1e8)
+	u, err := as.RegisterTenantAndOwner(ctx, "متجر "+suffix, "store-"+suffix, "المالك", phone, "Owner-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +54,7 @@ func TestPlatformPanel(t *testing.T) {
 	if _, err := as.PermissionsOf(ctx, u.TenantID, u.ID); err != auth.ErrStoreSuspended {
 		t.Fatalf("suspended store still signs in: %v", err)
 	}
-	if f, err := as.FindUserByEmail(ctx, "owner-"+suffix+"@example.com"); err != nil || !f.Suspended {
+	if f, err := as.FindUserByPhone(ctx, phone); err != nil || !f.Suspended {
 		t.Fatalf("login sees suspension: %v %+v", err, f)
 	}
 	if err := s.SetStoreStatus(ctx, u.TenantID, "active"); err != nil {

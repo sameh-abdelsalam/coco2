@@ -18,7 +18,7 @@ func TestWaitingNewestOnly(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "wait-"+suffix, "المالك", "w-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "wait-"+suffix, "المالك", "", "w-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestPaysPerHour(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "cap-"+suffix, "المالك", "c-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "cap-"+suffix, "المالك", "", "c-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestWindowPerMethod(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "win-"+suffix, "المالك", "win-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "win-"+suffix, "المالك", "", "win-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

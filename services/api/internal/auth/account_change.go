@@ -14,13 +14,13 @@ import (
 	"koko/services/api/internal/platform/httpx"
 )
 
-// The signed-in member changes their own password or sign-in email from the settings tab
+// The signed-in member changes their own password or account email from the settings tab
 // «البيانات الشخصية» (owner, 2026-12-03: only these two; name and store data are shown only).
 // Both ask for the current password first.
 //   POST /auth/password/change  {currentPassword, newPassword}
 //   POST /auth/email/change     {currentPassword, email}
 
-// SetEmail replaces a member's sign-in email; ErrEmailExists when another account uses it.
+// SetEmail replaces a member's account email; ErrEmailExists when another account uses it.
 func (s *PGStore) SetEmail(ctx context.Context, tenantID, userID uuid.UUID, email string) error {
 	err := db.WithTenantTx(ctx, s.pool, tenantID, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE users SET email = $3 WHERE id = $1 AND tenant_id = $2`, userID, tenantID, email)
@@ -108,7 +108,7 @@ type emailChangeReq struct {
 	Email           string `json:"email"`
 }
 
-// ChangeEmail saves a new sign-in email that no other account uses.
+// ChangeEmail saves a new account email that no other account uses.
 func (h *Handler) ChangeEmail(w http.ResponseWriter, r *http.Request) {
 	setter, can := h.store.(emailSetter)
 	if !can {

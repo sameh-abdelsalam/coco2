@@ -65,7 +65,7 @@ func runUntilChecked(t *testing.T, ctx context.Context, pool *pgxpool.Pool, s *S
 // register makes a store and its owner with a unique link name.
 func register(t *testing.T, ctx context.Context, pool *pgxpool.Pool, tag, suffix string) uuid.UUID {
 	t.Helper()
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+tag+suffix, tag+suffix, "المالك", tag+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+tag+suffix, tag+suffix, "المالك", "", tag+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,11 +88,11 @@ func TestDomainLifecycle(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "dom-"+suffix, "المالك", "dom-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "dom-"+suffix, "المالك", "", "dom-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "آخر "+suffix, "dom2-"+suffix, "المالك", "dom2-"+suffix+"@example.com", "hash")
+	other, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "آخر "+suffix, "dom2-"+suffix, "المالك", "", "dom2-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

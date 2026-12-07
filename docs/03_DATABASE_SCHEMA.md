@@ -1,6 +1,6 @@
 # 03. Database Schema & Data Integrity Architecture
 
-> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0076` in `services/api/migrations`, tables checked against them 2026-12-03). The migrations are the final word; change this file with every new migration.
+> The PostgreSQL 18 tables and Redis keys that exist (migrations `0001` to `0078` in `services/api/migrations`, tables checked against them 2026-12-03). The migrations are the final word; change this file with every new migration.
 
 ---
 
@@ -45,7 +45,7 @@ erDiagram
 
 ### 3.1 Auth, Tenants & Idempotency
 - **`tenants`**: `id UUID PK`, `slug CITEXT UNIQUE`, `name TEXT`, `plan TEXT DEFAULT 'free'`, `status TEXT DEFAULT 'active'`, `created_at TIMESTAMPTZ`.
-- **`users`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `name TEXT NOT NULL`, `email CITEXT UNIQUE NOT NULL`, `password_hash TEXT NOT NULL`, `role TEXT NOT NULL CHECK (role IN ('owner', 'employee'))`, `active BOOLEAN DEFAULT true`, `created_at TIMESTAMPTZ`.
+- **`users`**: `id UUID PK`, `tenant_id UUID NOT NULL`, `name TEXT NOT NULL`, `phone TEXT UNIQUE` (sign-in mobile, `0077`), `email CITEXT UNIQUE` (nullable since `0077`), `password_hash TEXT NOT NULL`, `role TEXT NOT NULL CHECK (role IN ('owner', 'employee'))`, `active BOOLEAN DEFAULT true`, `created_at TIMESTAMPTZ`.
 - **`idempotency_keys`**: `tenant_id UUID NOT NULL`, `key TEXT NOT NULL`, `method TEXT NOT NULL`, `path TEXT NOT NULL`, `status_code INT`, `response_body JSONB`, `created_at TIMESTAMPTZ`, `PRIMARY KEY (tenant_id, key)`.
 
 ### 3.2 Settings & Integrations
@@ -140,6 +140,8 @@ erDiagram
 - `0068_meta_worker_due`: trigger `koko_audiences_due` keeps `ads_linked_tenants.audiences_due_at`; **`wa_click_tenants`** (`tenant_id PK`, `until`: stores with live ad chats); list `fingerprint` so an unchanged list is not sent again.
 - `0069_wa_official_confirm`: `meta_channels.confirmations`, `template_status`, `template_reason`, `inbox` (a number used for confirmations stays out of the inbox).
 - `0070_subscriptions`: `tenants.paid_until`; **`subscription_payments`** (`id`, `tenant_id`, `amount NUMERIC(12,2)` in pounds, `status` pending or paid, `easykash_ref`, `method`, `created_at`, `paid_at`; row security). `0071` adds `mobile`, `0072` `checked_at`. `0074` turns `amount` into `amount_piasters BIGINT` like every amount.
+- `0077_users_phone`: `users.phone` (unique, the sign-in mobile 01xxxxxxxxx), `users.email` nullable.
+- `0078_subscription_notices`: **`subscription_notices`** (`tenant_id`, `kind` pay, ending7, ending1, ended, `period_end` (`paid_until`, or epoch for pay), `sent_at`; PK of the three; no row security, worker only): each platform WhatsApp subscription message sent once.
 - `0075_uploaded_images`: **`uploaded_images`** (`tenant_id`, `key`, `thumb_key`, `created_at`, `used_at`; row security): every uploaded image; the worker deletes once a day an upload no record used after 48 hours, and marks a used one so it is kept for ever (`internal/uploads/sweep.go`).
 - `0071_platform_admin`: **`platform_admins`** (`email` CITEXT PK, `password_hash`, `password_changed_at`; platform level, no tenant), **`platform_settings`** (one row: `subscription_price`).
 - `0072_design_requests`: **`design_requests`** (`id`, `tenant_id`, `link`, `images TEXT[]`, `notes`, `status` new, in_progress, done or rejected, `reply`, `created_at`, `updated_at`; row security).

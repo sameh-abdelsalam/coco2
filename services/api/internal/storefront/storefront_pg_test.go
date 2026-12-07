@@ -27,11 +27,11 @@ func TestCartToOrder(t *testing.T) {
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
 	reg := auth.NewPGStore(pool)
-	u, err := reg.RegisterTenantAndOwner(ctx, "متجر "+suffix, "sf-"+suffix, "المالك", "sf-"+suffix+"@example.com", "hash")
+	u, err := reg.RegisterTenantAndOwner(ctx, "متجر "+suffix, "sf-"+suffix, "المالك", "", "sf-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := reg.RegisterTenantAndOwner(ctx, "آخر "+suffix, "sf2-"+suffix, "المالك", "sf2-"+suffix+"@example.com", "hash")
+	other, err := reg.RegisterTenantAndOwner(ctx, "آخر "+suffix, "sf2-"+suffix, "المالك", "", "sf2-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestCreateCartRejectedLeavesNoRow(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "sf3-"+suffix, "المالك", "sf3-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "sf3-"+suffix, "المالك", "", "sf3-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

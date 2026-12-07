@@ -3,13 +3,14 @@ import { Field, inputCls, integerDigits, reshowFieldErrors, type FieldErrors } f
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
+import { phoneDigits } from '@/lib/phone';
 
 /**
- * Forgot password (owner's review F-18): the email gets a 6-digit code (POST /auth/password/start),
+ * Forgot password (owner's review F-18): the mobile number gets a 6-digit code on WhatsApp (POST /auth/password/start),
  * then the code and the new password are sent together (POST /auth/password/reset).
  */
 export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [sent, setSent] = useState(false);
@@ -28,12 +29,12 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       if (!sent) {
-        const res = await api<{ message: string }>('POST', '/auth/password/start', { email: email.trim() });
+        const res = await api<{ message: string }>('POST', '/auth/password/start', { phone: phoneDigits(phone) });
         setSent(true);
         setErrors({});
         notify.success('تم طلب كود الاستعادة', { description: res.message });
       } else {
-        const res = await api<{ message: string }>('POST', '/auth/password/reset', { email: email.trim(), code: code.trim(), password });
+        const res = await api<{ message: string }>('POST', '/auth/password/reset', { phone: phoneDigits(phone), code: code.trim(), password });
         notify.success('تم تغيير كلمة المرور', { description: res.message });
         onDone();
       }
@@ -48,10 +49,10 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
     <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-4">
       <div className="text-center space-y-1">
         <h1 className="text-xl text-[#333333]">استعادة كلمة المرور</h1>
-        <p className="text-xs text-[#555555]">{sent ? 'اكتب الكود الذي وصل إلى بريدك وكلمة المرور الجديدة.' : 'اكتب بريد حسابك ليصلك كود الاستعادة.'}</p>
+        <p className="text-xs text-[#555555]">{sent ? 'اكتب الكود الذي وصل على واتساب وكلمة المرور الجديدة.' : 'اكتب رقم موبايل حسابك ليصلك كود الاستعادة على واتساب.'}</p>
       </div>
-      <Field label="البريد الإلكتروني" error={errors.email}>
-        <input type="email" dir="ltr" autoComplete="username" value={email} disabled={sent} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
+      <Field label="رقم الموبايل" error={errors.phone}>
+        <input type="tel" inputMode="numeric" dir="ltr" autoComplete="username" value={phone} disabled={sent} onChange={(e) => setPhone(e.target.value)} className={inputCls} />
       </Field>
       {sent && (
         <>

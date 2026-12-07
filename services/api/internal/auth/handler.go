@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/ratelimit"
 )
@@ -30,16 +31,15 @@ type Handler struct {
 	secret  string
 	jwtTTL  time.Duration
 
-	// Sign-up by email code (EnableSignup); off until set.
-	signups   SignupStore
-	sender    CodeSender
-	assetsURL string
+	// Sign-up and password reset by WhatsApp code (EnableSignup); off until set.
+	signups SignupStore
+	sender  CodeSender
 	// onNewStore is told about every store created by sign-up (platform admin email).
-	onNewStore func(storeName, slug, ownerName, email string)
+	onNewStore func(storeName, slug, ownerName, phone string)
 }
 
 // OnNewStore sets what runs after a sign-up creates a store.
-func (h *Handler) OnNewStore(fn func(storeName, slug, ownerName, email string)) { h.onNewStore = fn }
+func (h *Handler) OnNewStore(fn func(storeName, slug, ownerName, phone string)) { h.onNewStore = fn }
 
 func NewHandler(store Store, limiter ratelimit.Limiter, secret string, jwtTTL time.Duration) *Handler {
 	return &Handler{
@@ -54,12 +54,13 @@ type registerReq struct {
 	StoreName string `json:"storeName"`
 	StoreSlug string `json:"storeSlug"`
 	Name      string `json:"name"`
-	Email     string `json:"email"`
+	Phone     string `json:"phone"`
+	Email     string `json:"email"` // contact and payments (EasyKash), required at sign-up (owner 2026-12-08)
 	Password  string `json:"password"`
 }
 
 type loginReq struct {
-	Email    string `json:"email"`
+	Phone    string `json:"phone"`
 	Password string `json:"password"`
 }
 
@@ -74,24 +75,24 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
-	if h.loginLocked(r, req.Email) {
+	req.Phone = egypt.NormalizePhone(req.Phone)
+	if h.loginLocked(r, req.Phone) {
 		httpx.Error(w, http.StatusTooManyRequests, "login_locked", "محاولات خاطئة كثيرة على هذا الحساب من هذا الجهاز. انتظر 15 دقيقة أو استخدم «نسيت كلمة المرور».", nil)
 		return
 	}
 
-	u, err := h.store.FindUserByEmail(r.Context(), req.Email)
+	u, err := h.store.FindUserByPhone(r.Context(), req.Phone)
 	if err != nil {
-		h.loginWrong(r, req.Email)
-		// A missing address costs the same bcrypt work as a wrong password (audit A15), so the
-		// answer time never tells which addresses have an account.
+		h.loginWrong(r, req.Phone)
+		// A missing number costs the same bcrypt work as a wrong password (audit A15), so the
+		// answer time never tells which numbers have an account.
 		VerifySecret(loginDummyHash, req.Password)
-		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "البريد الإلكتروني أو كلمة المرور غير صحيحة.", nil)
+		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "رقم الموبايل أو كلمة المرور غير صحيحة.", nil)
 		return
 	}
 	if !u.Active || !VerifySecret(u.PasswordHash, req.Password) {
-		h.loginWrong(r, req.Email)
-		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "البريد الإلكتروني أو كلمة المرور غير صحيحة.", nil)
+		h.loginWrong(r, req.Phone)
+		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "رقم الموبايل أو كلمة المرور غير صحيحة.", nil)
 		return
 	}
 	if u.Suspended {
@@ -110,7 +111,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.loginClear(r, req.Email)
+	h.loginClear(r, req.Phone)
 	setSession(w, r, token, h.jwtTTL)
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"token": token,
@@ -196,7 +197,7 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 
 type createEmployeeReq struct {
 	Name     string `json:"name"`
-	Email    string `json:"email"`
+	Phone    string `json:"phone"`
 	Password string `json:"password"`
 }
 
@@ -220,14 +221,14 @@ func (h *Handler) CreateEmployee(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Name = strings.TrimSpace(req.Name)
-	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+	req.Phone = egypt.NormalizePhone(req.Phone)
 
 	fields := map[string]string{}
 	if req.Name == "" {
 		fields["name"] = "اكتب اسم الموظف."
 	}
-	if !strings.Contains(req.Email, "@") {
-		fields["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
+	if !egypt.IsMobile(req.Phone) {
+		fields["phone"] = PhoneError
 	}
 	if len(req.Password) < 8 || len(req.Password) > 72 {
 		fields["password"] = "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."
@@ -242,10 +243,10 @@ func (h *Handler) CreateEmployee(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)
 		return
 	}
-	u, err := h.store.CreateEmployee(r.Context(), tid, req.Name, req.Email, hash)
+	u, err := h.store.CreateEmployee(r.Context(), tid, req.Name, req.Phone, hash)
 	if err != nil {
-		if errors.Is(err, ErrEmailExists) {
-			httpx.Error(w, http.StatusConflict, "email_exists", err.Error(), map[string]string{"email": err.Error()})
+		if errors.Is(err, ErrPhoneExists) {
+			httpx.Error(w, http.StatusConflict, "phone_exists", err.Error(), map[string]string{"phone": err.Error()})
 			return
 		}
 		httpx.Error(w, http.StatusInternalServerError, "internal_error", "حدث خطأ غير متوقع.", nil)

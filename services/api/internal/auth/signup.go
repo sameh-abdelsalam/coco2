@@ -18,12 +18,12 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"koko/services/api/internal/mail"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/httpx"
 )
 
-// A new store is created only after its owner proves the email address with a 6-digit code.
-// POST /auth/signup/start checks the details and emails the code; POST /auth/signup/verify
+// A new store is created only after its owner proves the mobile with a 6-digit code sent by WhatsApp
+// from the platform number (owner 2026-12-08). POST /auth/signup/start checks the details and sends the code; POST /auth/signup/verify
 // takes the code, creates the store and its owner, and signs them in. Nothing is saved in the
 // database before the code is right; the pending sign-up waits in Redis for codeTTL.
 const (
@@ -36,22 +36,23 @@ type PendingSignup struct {
 	StoreName    string `json:"storeName"`
 	StoreSlug    string `json:"storeSlug"`
 	Name         string `json:"name"`
+	Phone        string `json:"phone"`
 	Email        string `json:"email"`
 	PasswordHash string `json:"passwordHash"`
 	CodeHash     string `json:"codeHash"`
 	Attempts     int    `json:"attempts"`
 }
 
-// SignupStore keeps pending sign-ups by email. Put with ttl 0 keeps the time already left.
+// SignupStore keeps pending sign-ups by mobile. Put with ttl 0 keeps the time already left.
 type SignupStore interface {
-	Put(ctx context.Context, email string, p PendingSignup, ttl time.Duration) error
-	Get(ctx context.Context, email string) (PendingSignup, bool, error)
-	Delete(ctx context.Context, email string) error
+	Put(ctx context.Context, key string, p PendingSignup, ttl time.Duration) error
+	Get(ctx context.Context, key string) (PendingSignup, bool, error)
+	Delete(ctx context.Context, key string) error
 }
 
-// CodeSender delivers one email.
+// CodeSender delivers a 6-digit code to a mobile by WhatsApp (platformwa.Sender).
 type CodeSender interface {
-	Send(ctx context.Context, m mail.Message) error
+	SendCode(ctx context.Context, phone, code string) error
 }
 
 // RedisSignupStore keeps pending sign-ups in Redis.
@@ -59,21 +60,21 @@ type RedisSignupStore struct{ rdb *redis.Client }
 
 func NewRedisSignupStore(rdb *redis.Client) *RedisSignupStore { return &RedisSignupStore{rdb: rdb} }
 
-func signupKey(email string) string { return "signup:" + email }
+func signupKey(key string) string { return "signup:" + key }
 
-func (s *RedisSignupStore) Put(ctx context.Context, email string, p PendingSignup, ttl time.Duration) error {
+func (s *RedisSignupStore) Put(ctx context.Context, key string, p PendingSignup, ttl time.Duration) error {
 	raw, err := json.Marshal(p)
 	if err != nil {
 		return err
 	}
 	if ttl == 0 {
-		return s.rdb.SetArgs(ctx, signupKey(email), raw, redis.SetArgs{KeepTTL: true, Mode: "XX"}).Err()
+		return s.rdb.SetArgs(ctx, signupKey(key), raw, redis.SetArgs{KeepTTL: true, Mode: "XX"}).Err()
 	}
-	return s.rdb.Set(ctx, signupKey(email), raw, ttl).Err()
+	return s.rdb.Set(ctx, signupKey(key), raw, ttl).Err()
 }
 
-func (s *RedisSignupStore) Get(ctx context.Context, email string) (PendingSignup, bool, error) {
-	raw, err := s.rdb.Get(ctx, signupKey(email)).Bytes()
+func (s *RedisSignupStore) Get(ctx context.Context, key string) (PendingSignup, bool, error) {
+	raw, err := s.rdb.Get(ctx, signupKey(key)).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return PendingSignup{}, false, nil
 	}
@@ -84,19 +85,19 @@ func (s *RedisSignupStore) Get(ctx context.Context, email string) (PendingSignup
 	return p, true, json.Unmarshal(raw, &p)
 }
 
-func (s *RedisSignupStore) Delete(ctx context.Context, email string) error {
-	return s.rdb.Del(ctx, signupKey(email)).Err()
+func (s *RedisSignupStore) Delete(ctx context.Context, key string) error {
+	return s.rdb.Del(ctx, signupKey(key)).Err()
 }
 
-// EnableSignup turns on sign-up by email code; assetsURL is the public site serving the email's font.
-func (h *Handler) EnableSignup(store SignupStore, sender CodeSender, assetsURL string) {
-	h.signups, h.sender, h.assetsURL = store, sender, strings.TrimRight(assetsURL, "/")
+// EnableSignup turns on sign-up and password reset by WhatsApp code.
+func (h *Handler) EnableSignup(store SignupStore, sender CodeSender) {
+	h.signups, h.sender = store, sender
 }
 
-// codeHash ties a code to its email and the server's secret, so a leaked Redis copy reveals nothing.
-func (h *Handler) codeHash(email, code string) string {
+// codeHash ties a code to its key (the mobile) and the server's secret, so a leaked Redis copy reveals nothing.
+func (h *Handler) codeHash(key, code string) string {
 	m := hmac.New(sha256.New, []byte(h.secret))
-	m.Write([]byte(email + "|" + code))
+	m.Write([]byte(key + "|" + code))
 	return hex.EncodeToString(m.Sum(nil))
 }
 
@@ -160,6 +161,7 @@ func validateSignup(req *registerReq) map[string]string {
 	req.StoreName = strings.TrimSpace(req.StoreName)
 	req.StoreSlug = NormalizeSlug(req.StoreSlug)
 	req.Name = strings.TrimSpace(req.Name)
+	req.Phone = egypt.NormalizePhone(req.Phone)
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 	fields := map[string]string{}
 	if req.StoreName == "" {
@@ -173,8 +175,10 @@ func validateSignup(req *registerReq) map[string]string {
 	if req.Name == "" {
 		fields["name"] = "اكتب اسم المالك."
 	}
-	at := strings.LastIndex(req.Email, "@")
-	if at < 1 || !strings.Contains(req.Email[at:], ".") || strings.ContainsAny(req.Email, " \r\n<>,;") {
+	if !egypt.IsMobile(req.Phone) {
+		fields["phone"] = PhoneError
+	}
+	if !validEmail(req.Email) {
 		fields["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
 	}
 	if len(req.Password) < 8 || len(req.Password) > 72 {
@@ -183,7 +187,7 @@ func validateSignup(req *registerReq) map[string]string {
 	return fields
 }
 
-// SignupStart checks the details, then emails a code. Sending it again replaces the old code.
+// SignupStart checks the details, then sends a code by WhatsApp. Sending it again replaces the old code.
 func (h *Handler) SignupStart(w http.ResponseWriter, r *http.Request) {
 	if h.signups == nil {
 		httpx.Error(w, http.StatusServiceUnavailable, "signup_off", "إنشاء الحسابات غير متاح الآن.", nil)
@@ -198,13 +202,13 @@ func (h *Handler) SignupStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "يرجى مراجعة البيانات المدخلة.", fields)
 		return
 	}
-	if !h.allow(r, "signup-ip:"+r.RemoteAddr, 10, time.Hour) || !h.allow(r, "signup-email:"+req.Email, 3, codeTTL) {
+	if !h.allow(r, "signup-ip:"+r.RemoteAddr, 10, time.Hour) || !h.allow(r, "signup-phone:"+req.Phone, 3, codeTTL) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة لإرسال الكود. انتظر قليلًا ثم حاول مرة أخرى.", nil)
 		return
 	}
 	ctx := r.Context()
-	if _, err := h.store.FindUserByEmail(ctx, req.Email); err == nil {
-		httpx.Error(w, http.StatusConflict, "email_exists", ErrEmailExists.Error(), map[string]string{"email": ErrEmailExists.Error()})
+	if _, err := h.store.FindUserByPhone(ctx, req.Phone); err == nil {
+		httpx.Error(w, http.StatusConflict, "phone_exists", ErrPhoneExists.Error(), map[string]string{"phone": ErrPhoneExists.Error()})
 		return
 	} else if !errors.Is(err, ErrNotFound) {
 		httpx.Internal(w) // a broken lookup must not send a code the signup cannot finish
@@ -224,27 +228,23 @@ func (h *Handler) SignupStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	p := PendingSignup{StoreName: req.StoreName, StoreSlug: req.StoreSlug, Name: req.Name, Email: req.Email, PasswordHash: hash, CodeHash: h.codeHash(req.Email, code)}
-	if err := h.signups.Put(ctx, req.Email, p, codeTTL); err != nil {
+	p := PendingSignup{StoreName: req.StoreName, StoreSlug: req.StoreSlug, Name: req.Name, Phone: req.Phone, Email: req.Email, PasswordHash: hash, CodeHash: h.codeHash(req.Phone, code)}
+	if err := h.signups.Put(ctx, req.Phone, p, codeTTL); err != nil {
 		httpx.Internal(w)
 		return
 	}
-	msg, err := codeEmail(purposeSignup, req.Email, code, int(codeTTL.Minutes()), h.assetsURL)
-	if err == nil {
-		err = h.sender.Send(ctx, msg)
-	}
-	if err != nil {
+	if err := h.sender.SendCode(ctx, req.Phone, code); err != nil {
 		// The code itself is never logged.
-		slog.Warn("signup code email failed", "error", err)
-		_ = h.signups.Delete(ctx, req.Email)
-		httpx.Error(w, http.StatusBadGateway, "mail_failed", "تعذّر إرسال الكود إلى بريدك. تأكد من العنوان وحاول مرة أخرى.", nil)
+		slog.Warn("signup code whatsapp failed", "error", err)
+		_ = h.signups.Delete(ctx, req.Phone)
+		httpx.Error(w, http.StatusBadGateway, "code_failed", "تعذّر إرسال الكود على واتساب. تأكد من الرقم وحاول مرة أخرى.", nil)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"message": "أرسلنا كود التأكيد إلى بريدك.", "expiresIn": int(codeTTL.Seconds())})
+	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم إرسال كود التأكيد على واتساب.", "expiresIn": int(codeTTL.Seconds())})
 }
 
 type verifyReq struct {
-	Email string `json:"email"`
+	Phone string `json:"phone"`
 	Code  string `json:"code"`
 }
 
@@ -259,14 +259,14 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	email := strings.ToLower(strings.TrimSpace(req.Email))
-	code := strings.TrimSpace(req.Code)
+	phone := egypt.NormalizePhone(req.Phone)
+	code := egypt.NormalizePhone(req.Code)
 	if !h.allow(r, "signup-verify-ip:"+r.RemoteAddr, 30, time.Hour) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.", nil)
 		return
 	}
 	ctx := r.Context()
-	p, ok, err := h.signups.Get(ctx, email)
+	p, ok, err := h.signups.Get(ctx, phone)
 	if err != nil {
 		httpx.Internal(w)
 		return
@@ -275,14 +275,14 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusGone, "code_expired", "انتهت صلاحية الكود. اطلب كودًا جديدًا.", map[string]string{"code": "انتهت صلاحية الكود. اطلب كودًا جديدًا."})
 		return
 	}
-	if !hmac.Equal([]byte(p.CodeHash), []byte(h.codeHash(email, code))) {
+	if !hmac.Equal([]byte(p.CodeHash), []byte(h.codeHash(phone, code))) {
 		p.Attempts++
 		if p.Attempts >= codeMaxAttempts {
-			_ = h.signups.Delete(ctx, email)
+			_ = h.signups.Delete(ctx, phone)
 			httpx.Error(w, http.StatusGone, "code_expired", "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا.", map[string]string{"code": "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا."})
 			return
 		}
-		if err := h.signups.Put(ctx, email, p, 0); err != nil {
+		if err := h.signups.Put(ctx, phone, p, 0); err != nil {
 			httpx.Internal(w) // an uncounted wrong code would allow endless guesses
 			return
 		}
@@ -291,9 +291,12 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	u, err := h.store.RegisterTenantAndOwner(ctx, p.StoreName, p.StoreSlug, p.Name, p.Email, p.PasswordHash)
-	_ = h.signups.Delete(ctx, email)
+	u, err := h.store.RegisterTenantAndOwner(ctx, p.StoreName, p.StoreSlug, p.Name, p.Phone, p.Email, p.PasswordHash)
+	_ = h.signups.Delete(ctx, phone)
 	switch {
+	case errors.Is(err, ErrPhoneExists):
+		httpx.Error(w, http.StatusConflict, "phone_exists", err.Error(), map[string]string{"phone": err.Error()})
+		return
 	case errors.Is(err, ErrEmailExists):
 		httpx.Error(w, http.StatusConflict, "email_exists", err.Error(), map[string]string{"email": err.Error()})
 		return
@@ -305,7 +308,7 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.onNewStore != nil {
-		h.onNewStore(p.StoreName, p.StoreSlug, p.Name, p.Email)
+		h.onNewStore(p.StoreName, p.StoreSlug, p.Name, p.Phone)
 	}
 	token, err := SignJWT(h.secret, Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: u.Role, Name: u.Name}, h.jwtTTL, time.Now())
 	if err != nil {
