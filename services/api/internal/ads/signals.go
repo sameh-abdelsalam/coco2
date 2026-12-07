@@ -27,7 +27,7 @@ type orderRow struct {
 	plan, name, phone, governorate string
 	total                          int64
 	createdAt                      time.Time
-	attribution, landing, ip, ua   string
+	attribution, ip, ua            string
 	attr                           map[string]string
 }
 

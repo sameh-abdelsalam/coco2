@@ -8,12 +8,14 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"koko/services/api/internal/catalog"
 	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/themes"
 )
 
@@ -28,10 +30,21 @@ type Server struct {
 	designs   *themes.Designs
 	catalog   catalog.Store
 	storeHost string
+	limiter   ratelimit.Limiter // nil: no limit (tests)
 }
+
+// callsPerMinute is how many requests one store's AI tools may send a minute (owner 2026-12-07):
+// far above a tool designing a store, low enough that a runaway loop cannot load the server.
+const callsPerMinute = 120
 
 func NewServer(tokens *Tokens, designs *themes.Designs, cat catalog.Store, storeHost string) *Server {
 	return &Server{tokens: tokens, designs: designs, catalog: cat, storeHost: storeHost}
+}
+
+// WithLimiter limits each store's AI tool calls.
+func (s *Server) WithLimiter(l ratelimit.Limiter) *Server {
+	s.limiter = l
+	return s
 }
 
 type rpcRequest struct {
@@ -107,6 +120,13 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		// A failed lookup is not a bad token: the tool stays connected, the platform is not answering.
 		httpx.Internal(w)
 		return
+	}
+	if s.limiter != nil {
+		// A limiter error lets the call through: Redis trouble must not cut the tools off.
+		if ok, _, _, err := s.limiter.Allow(r.Context(), "mcp:"+tid.String(), callsPerMinute, time.Minute); err == nil && !ok {
+			httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة من أدوات الذكاء الاصطناعي. انتظر دقيقة ثم حاول مجددًا.", nil)
+			return
+		}
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 2<<20))
 	if err != nil {

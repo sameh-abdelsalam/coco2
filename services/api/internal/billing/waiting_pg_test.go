@@ -3,6 +3,7 @@ package billing
 import (
 	"context"
 	"errors"
+	"koko/services/api/internal/platform/money"
 	"testing"
 
 	"github.com/google/uuid"
@@ -40,7 +41,7 @@ func TestWaitingNewestOnly(t *testing.T) {
 	if ids, _ := s.Pending(ctx, u.TenantID); len(ids) != 0 {
 		t.Fatalf("checked again within a minute: %v", ids)
 	}
-	if err := s.MarkPaid(ctx, u.TenantID, newest, float64(amount), "1", "Cash Through Fawry"); err != nil {
+	if err := s.MarkPaid(ctx, u.TenantID, newest, money.Piasters(amount)*100, "1", "Cash Through Fawry"); err != nil {
 		t.Fatal(err)
 	}
 	if st, _ := s.Status(ctx, u.TenantID); st.Waiting != nil || !st.Active {
@@ -106,7 +107,7 @@ func TestWindowPerMethod(t *testing.T) {
 			t.Fatalf("card after 10 minutes: %s", r.Status)
 		}
 	}
-	if err := s.MarkPaid(ctx, u.TenantID, card, float64(amount), "1", "Card"); err != nil {
+	if err := s.MarkPaid(ctx, u.TenantID, card, money.Piasters(amount)*100, "1", "Card"); err != nil {
 		t.Fatal(err)
 	}
 	if st, _ := s.Status(ctx, u.TenantID); st.Waiting != nil || !st.Active {

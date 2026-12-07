@@ -75,9 +75,14 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+	if h.loginLocked(r, req.Email) {
+		httpx.Error(w, http.StatusTooManyRequests, "login_locked", "محاولات خاطئة كثيرة على هذا الحساب من هذا الجهاز. انتظر 15 دقيقة أو استخدم «نسيت كلمة المرور».", nil)
+		return
+	}
 
 	u, err := h.store.FindUserByEmail(r.Context(), req.Email)
 	if err != nil {
+		h.loginWrong(r, req.Email)
 		// A missing address costs the same bcrypt work as a wrong password (audit A15), so the
 		// answer time never tells which addresses have an account.
 		VerifySecret(loginDummyHash, req.Password)
@@ -85,6 +90,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !u.Active || !VerifySecret(u.PasswordHash, req.Password) {
+		h.loginWrong(r, req.Email)
 		httpx.Error(w, http.StatusUnauthorized, "invalid_credentials", "البريد الإلكتروني أو كلمة المرور غير صحيحة.", nil)
 		return
 	}
@@ -104,6 +110,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.loginClear(r, req.Email)
 	setSession(w, r, token, h.jwtTTL)
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"token": token,
@@ -222,8 +229,8 @@ func (h *Handler) CreateEmployee(w http.ResponseWriter, r *http.Request) {
 	if !strings.Contains(req.Email, "@") {
 		fields["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
 	}
-	if len(req.Password) < 8 {
-		fields["password"] = "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
+	if len(req.Password) < 8 || len(req.Password) > 72 {
+		fields["password"] = "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."
 	}
 	if len(fields) > 0 {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "يرجى مراجعة البيانات المدخلة.", fields)

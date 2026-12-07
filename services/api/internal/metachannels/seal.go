@@ -1,57 +1,29 @@
 // Package metachannels connects a store's WhatsApp numbers, Facebook pages and Instagram accounts
-// (Meta app CoCo Orders) and keeps their conversations for the unified inbox (docs/17).
+// (Meta app CoCo Orders) and keeps their conversations for the unified inbox (docs/15).
 package metachannels
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/hkdf"
-	"crypto/rand"
-	"crypto/sha256"
-	"errors"
-	"strings"
-
 	"github.com/google/uuid"
+
+	"koko/services/api/internal/platform/seal"
 )
 
-// sealer encrypts a channel's access token at rest (AES-256-GCM, key derived from the application
-// secret). Each ciphertext is bound to its store and channel id, so a copied row does not open.
-type sealer struct{ aead cipher.AEAD }
+// sealer encrypts a channel's access token at rest (platform/seal), bound to its store and channel
+// id, so a copied row does not open.
+type sealer struct{ s *seal.Sealer }
 
 func newSealer(appSecret string) (*sealer, error) {
-	if strings.TrimSpace(appSecret) == "" {
-		return nil, errors.New("metachannels: application secret is empty")
-	}
-	key, err := hkdf.Key(sha256.New, []byte(appSecret), nil, "koko/metachannels/token/v1", 32)
-	if err != nil {
-		return nil, err
-	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return nil, err
-	}
-	aead, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, err
-	}
-	return &sealer{aead: aead}, nil
+	s, err := seal.New(appSecret, "koko/metachannels/token/v1")
+	return &sealer{s}, err
 }
 
 func bound(tid uuid.UUID, externalID string) []byte { return append(tid[:], externalID...) }
 
 func (s *sealer) seal(tid uuid.UUID, externalID, token string) ([]byte, error) {
-	nonce := make([]byte, s.aead.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return nil, err
-	}
-	return s.aead.Seal(nonce, nonce, []byte(token), bound(tid, externalID)), nil
+	return s.s.Seal(bound(tid, externalID), []byte(token))
 }
 
 func (s *sealer) open(tid uuid.UUID, externalID string, enc []byte) (string, error) {
-	n := s.aead.NonceSize()
-	if len(enc) < n {
-		return "", errors.New("metachannels: stored token is too short")
-	}
-	plain, err := s.aead.Open(nil, enc[:n], enc[n:], bound(tid, externalID))
+	plain, err := s.s.Open(bound(tid, externalID), enc)
 	return string(plain), err
 }

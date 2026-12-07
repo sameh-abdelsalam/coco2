@@ -89,6 +89,9 @@ func (m *manager) restoreAll(ctx context.Context) error {
 		}
 		s := m.newSession(tenant, whatsmeow.NewClient(dev, waLog.Stdout("wa/"+tenant, "WARN", false)))
 		s.paired = true
+		// The send queue lives in memory and is empty now: the API puts back what it handed
+		// before this moment, so a restart never loses a message (owner 2026-12-07).
+		m.pub.publish(Event{Type: "restarted", Tenant: tenant})
 		if err := s.client.Connect(); err != nil {
 			log.Printf("tenant %s: connect: %v", tenant, err)
 		}

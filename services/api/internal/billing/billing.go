@@ -22,6 +22,7 @@ import (
 	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/httpx"
+	"koko/services/api/internal/platform/money"
 )
 
 // DefaultPrice is the yearly price in EGP (owner 2026-12-07); SUBSCRIPTION_PRICE_EGP overrides it
@@ -72,11 +73,11 @@ type Status struct {
 
 // Waiting is a payment opened and not yet confirmed.
 type Waiting struct {
-	Method    string    `json:"method"`
-	Amount    float64   `json:"amount"`
-	Mobile    string    `json:"mobile"`
-	CreatedAt time.Time `json:"createdAt"`
-	ExpiresAt time.Time `json:"expiresAt"`
+	Method    string         `json:"method"`
+	Amount    money.Piasters `json:"amount"`
+	Mobile    string         `json:"mobile"`
+	CreatedAt time.Time      `json:"createdAt"`
+	ExpiresAt time.Time      `json:"expiresAt"`
 }
 
 func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
@@ -93,7 +94,7 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 		var w Waiting
 		var status string
 		// The newest payment still open in its own window, opened after the last paid one.
-		err := tx.QueryRow(ctx, `SELECT status, method, amount::float8, mobile, created_at FROM subscription_payments
+		err := tx.QueryRow(ctx, `SELECT status, method, amount_piasters, mobile, created_at FROM subscription_payments
 			WHERE tenant_id = $1 AND `+openSQL("")+` AND `+afterLastPaidSQL+` ORDER BY created_at DESC LIMIT 1`, tid).Scan(&status, &w.Method, &w.Amount, &w.Mobile, &w.CreatedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -134,7 +135,7 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, method, mobile st
 		if recent >= MaxPaysPerHour {
 			return ErrTooManyPays
 		}
-		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount, method, mobile) VALUES ($1, $2, $3, $4) RETURNING id`, tid, amount, method, mobile).Scan(&id)
+		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, mobile) VALUES ($1, $2, $3, $4) RETURNING id`, tid, money.Piasters(amount)*100, method, mobile).Scan(&id)
 	})
 	return
 }
@@ -163,19 +164,19 @@ var errUnderpaid = errors.New("billing: amount below the price")
 
 // MarkPaid marks a pending payment paid and adds one year to the store's subscription. A repeated
 // callback for the same payment changes nothing.
-func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount float64, ref, method string) error {
+func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.Piasters, ref, method string) error {
 	var name string
 	var until *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		var want float64
-		err := tx.QueryRow(ctx, `SELECT amount::float8 FROM subscription_payments WHERE tenant_id = $1 AND id = $2 AND status = 'pending' FOR UPDATE`, tid, pid).Scan(&want)
+		var want money.Piasters
+		err := tx.QueryRow(ctx, `SELECT amount_piasters FROM subscription_payments WHERE tenant_id = $1 AND id = $2 AND status = 'pending' FOR UPDATE`, tid, pid).Scan(&want)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // already paid, or not ours
 		}
 		if err != nil {
 			return err
 		}
-		if amount+0.005 < want {
+		if amount < want {
 			return errUnderpaid
 		}
 		if _, err := tx.Exec(ctx, `UPDATE subscription_payments SET status = 'paid', paid_at = NOW(), easykash_ref = $3, method = $4
@@ -186,7 +187,7 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount float64
 			RETURNING name, paid_until`, tid).Scan(&name, &until)
 	})
 	if err == nil && until != nil && s.onPaid != nil {
-		s.onPaid(name, amount, method, *until)
+		s.onPaid(name, amount.EGP(), method, *until)
 	}
 	return err
 }
@@ -257,7 +258,8 @@ func (h *Handler) settle(ctx context.Context, tid uuid.UUID) {
 		if q.Status != "PAID" && q.Status != "DELIVERED" {
 			continue
 		}
-		amount, err := parseAmount(q.Amount)
+		amountEGP, err := parseAmount(q.Amount)
+		amount := money.FromEGP(amountEGP)
 		if err == nil {
 			err = h.store.MarkPaid(ctx, tid, pid, amount, q.EasykashRef, q.PaymentMethod)
 		}
@@ -336,7 +338,8 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK) // signed but not ours (another EasyKash product): nothing to retry
 		return
 	}
-	amount, err := parseAmount(c.Amount)
+	amountEGP, err := parseAmount(c.Amount)
+	amount := money.FromEGP(amountEGP)
 	if err != nil {
 		// Ours but unreadable: never drop a paid notice; settle() asks EasyKash again on the next visit.
 		h.log.Error("easykash callback: unreadable amount", "amount", c.Amount, "ref", c.CustomerReference)
@@ -363,20 +366,20 @@ func (h *Handler) WithDesign(imagesURL string, notify *adminnotify.Notifier) *Ha
 
 // HistoryRow is one payment in the store's own payment log.
 type HistoryRow struct {
-	ID          uuid.UUID  `json:"id"`
-	Amount      float64    `json:"amount"`
-	Status      string     `json:"status"` // paid, pending, expired
-	Method      string     `json:"method"`
-	EasyKashRef string     `json:"easykashRef"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	PaidAt      *time.Time `json:"paidAt"`
+	ID          uuid.UUID      `json:"id"`
+	Amount      money.Piasters `json:"amount"`
+	Status      string         `json:"status"` // paid, pending, expired
+	Method      string         `json:"method"`
+	EasyKashRef string         `json:"easykashRef"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	PaidAt      *time.Time     `json:"paidAt"`
 }
 
 // History lists the store's payments, newest first (at most 50).
 func (s *Store) History(ctx context.Context, tid uuid.UUID) ([]HistoryRow, error) {
 	out := []HistoryRow{}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id, amount::float8,
+		rows, err := tx.Query(ctx, `SELECT id, amount_piasters,
 				CASE WHEN status = 'paid' THEN 'paid' WHEN `+openSQL("")+` THEN 'pending' ELSE 'expired' END,
 				method, easykash_ref, created_at, paid_at
 			FROM subscription_payments WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 50`, tid)

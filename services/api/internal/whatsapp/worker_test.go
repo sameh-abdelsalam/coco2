@@ -169,3 +169,43 @@ func TestDeliverRequeuesWhenTheSendFails(t *testing.T) {
 		t.Fatalf("a canceled send left the message %q instead of queued", status)
 	}
 }
+
+// A Koko Done restart puts back what it was handed before it started, never what came after.
+func TestRestartRequeuesOnlyOlderHanded(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "wa-"+suffix, "المالك", "wa-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	restart := time.Now().UTC()
+	var lost, fresh string
+	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		ins := `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text, status, handed_at) VALUES ($1, 'cart_recovery', '201012345678', 'مرحبًا', 'handed', $2) RETURNING id::text`
+		if err := tx.QueryRow(ctx, ins, tid, restart.Add(-time.Minute)).Scan(&lost); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, ins, tid, restart.Add(time.Second)).Scan(&fresh)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := NewWorker(pool, nil, &fakeSender{tenant: tid.String()}, orders.NewStore(pool), slog.Default())
+	if err := w.Apply(ctx, Event{Type: "restarted", Tenant: tid.String(), At: restart.Format(time.RFC3339Nano)}); err != nil {
+		t.Fatal(err)
+	}
+	statusOf := func(id string) (s string) {
+		_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT status FROM whatsapp_outbox WHERE id::text = $1`, id).Scan(&s)
+		})
+		return s
+	}
+	if s := statusOf(lost); s != "queued" {
+		t.Fatalf("handed before the restart: %q, want queued", s)
+	}
+	if s := statusOf(fresh); s != "handed" {
+		t.Fatalf("handed after the restart: %q, want handed", s)
+	}
+}

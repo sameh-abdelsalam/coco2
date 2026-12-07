@@ -7,9 +7,20 @@ import { join } from 'node:path';
 const root = process.env.CLAUDE_PROJECT_DIR || 'D:/koko';
 const graphify = join(root, 'tools', 'graphify.py');
 const stamp = join(root, 'graphify-out', '.last-update');
-const src = join(root, 'apps', 'admin-dashboard', 'src');
+const srcs = [join(root, 'apps', 'admin-dashboard', 'src'), join(root, 'services', 'api', 'internal')].filter((d) => existsSync(d));
 
-if (!existsSync(graphify) || !existsSync(src)) process.exit(0);
+if (!existsSync(graphify) || srcs.length === 0) process.exit(0);
+
+// On Windows the bare "python" name can be the Microsoft Store stub; prefer an installed Python.
+const pyDir = join(process.env.LOCALAPPDATA || '', 'Programs', 'Python');
+const installed = existsSync(pyDir)
+  ? readdirSync(pyDir)
+      .filter((d) => /^Python3\d+$/.test(d))
+      .sort((a, b) => Number(b.slice(7)) - Number(a.slice(7)))
+      .map((d) => join(pyDir, d, 'python.exe'))
+      .find((p) => existsSync(p))
+  : undefined;
+const python = installed || 'python';
 
 const last = existsSync(stamp) ? statSync(stamp).mtimeMs : 0;
 
@@ -20,9 +31,9 @@ const changedSince = (dir) =>
     return e.isDirectory() ? changedSince(p) : statSync(p).mtimeMs > last;
   });
 
-if (!changedSince(src)) process.exit(0);
+if (!srcs.some(changedSince)) process.exit(0);
 
-execFile('python', [graphify, 'update', '.'], { cwd: root, timeout: 300000 }, (err) => {
+execFile(python, [graphify, 'update', '.'], { cwd: root, timeout: 300000 }, (err) => {
   // Stamp only a successful refresh, so a failed one is retried next turn instead of hidden.
   if (err) process.exit(0);
   try {

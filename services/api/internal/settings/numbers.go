@@ -1,0 +1,54 @@
+package settings
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+)
+
+// numberRange is a setting the database turns into a number (customer_rating, the stock alert,
+// the WhatsApp worker). A value it cannot read would fail every customer list, order step and
+// checkout of the store, so the save refuses it here.
+type numberRange struct {
+	min, max float64
+	label    string // the field's name on the settings page
+}
+
+var numberSettings = map[string]map[string]numberRange{
+	"confirmation": {
+		"trustedRate":     {0, 100, "نسبة الثقة"},
+		"sendResultHours": {0, 720, "مهلة نتيجة إرسال الرسالة"},
+	},
+	"orderFlow": {
+		"autoBlockRefusals":      {0, 100, "عدد الرفض للحظر التلقائي"},
+		"criticalRefusals30d":    {0, 100, "رفض خلال 30 يوم للخطر الشديد"},
+		"minDeliveredForTrusted": {0, 1000, "أقل طلبات مستلمة للثقة"},
+		"rateWindowOrders":       {1, 1000, "عدد الطلبات المحسوبة"},
+		"rateWindowMonths":       {1, 120, "مدة الطلبات المحسوبة"},
+		"lowStockAt":             {0, 1000000, "تنبيه المخزون"},
+	},
+}
+
+// badNumber returns the message for the first number setting that is not a number in its range,
+// or "" when all are fine (a setting left out is fine).
+func badNumber(section string, raw json.RawMessage) string {
+	keys := numberSettings[section]
+	if len(keys) == 0 || len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil {
+		return "بيانات الإعدادات غير صالحة."
+	}
+	for key, rg := range keys {
+		v, ok := fields[key]
+		if !ok || string(v) == "null" {
+			continue
+		}
+		var n float64
+		if json.Unmarshal(v, &n) != nil || math.IsNaN(n) || n < rg.min || n > rg.max || n != math.Trunc(n) && key != "sendResultHours" {
+			return fmt.Sprintf("«%s» يجب أن يكون رقمًا من %g إلى %g.", rg.label, rg.min, rg.max)
+		}
+	}
+	return ""
+}

@@ -177,8 +177,8 @@ func validateSignup(req *registerReq) map[string]string {
 	if at < 1 || !strings.Contains(req.Email[at:], ".") || strings.ContainsAny(req.Email, " \r\n<>,;") {
 		fields["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
 	}
-	if len(req.Password) < 8 {
-		fields["password"] = "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
+	if len(req.Password) < 8 || len(req.Password) > 72 {
+		fields["password"] = "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."
 	}
 	return fields
 }
@@ -282,7 +282,10 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 			httpx.Error(w, http.StatusGone, "code_expired", "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا.", map[string]string{"code": "أخطأت في الكود أكثر من مرة. اطلب كودًا جديدًا."})
 			return
 		}
-		_ = h.signups.Put(ctx, email, p, 0)
+		if err := h.signups.Put(ctx, email, p, 0); err != nil {
+			httpx.Internal(w) // an uncounted wrong code would allow endless guesses
+			return
+		}
 		msg := fmt.Sprintf("الكود غير صحيح. باقي %d محاولات.", codeMaxAttempts-p.Attempts)
 		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
 		return

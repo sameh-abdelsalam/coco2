@@ -277,7 +277,7 @@ type matchCandidate struct {
 }
 
 // applyMatch spends a receipt on an order it matches. The order is re-checked under its lock: the
-// state, the number, the wallet (audit A25) and the exact amount still missing; a candidate that
+// state, the number and wallet (a reference match only), and the exact amount still missing; a candidate that
 // no longer fits is skipped, never forced.
 func (s *Store) applyMatch(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, r matchReceipt, kind matchKind) (bool, error) {
 	st, err := s.beginStep(ctx, tx, tid, orderID, Actor{Name: "auto"})

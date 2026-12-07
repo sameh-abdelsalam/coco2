@@ -189,8 +189,8 @@ func (r CreateRequest) newOrder(codeDiscount money.Piasters, prepay PrepaySettin
 		SourceLabel:         label,
 		SourceColor:         color,
 		CustomerName:        strings.TrimSpace(r.CustomerName),
-		CustomerPhone:       strings.TrimSpace(r.CustomerPhone),
-		CustomerAltPhone:    strings.TrimSpace(r.CustomerAltPhone),
+		CustomerPhone:       customers.NormalizePhone(r.CustomerPhone), // Arabic digits converted: ratings and matching read digits
+		CustomerAltPhone:    customers.NormalizePhone(r.CustomerAltPhone),
 		CustomerCity:        r.CustomerGovernorate,
 		CustomerGovernorate: r.CustomerGovernorate,
 		CustomerArea:        r.CustomerArea,

@@ -1,7 +1,7 @@
 # 04. API Contracts & Real-Time Specifications
 
 > The routes `services/api` serves (checked against `cmd/api/main.go` and every `Routes` function on
-> 2026-11-27). nginx sends `/api/`, `/pay/` and `/healthz` to the API on 127.0.0.1:8080. Change this file
+> 2026-12-07). nginx sends `/api/`, `/pay/` and `/healthz` to the API on 127.0.0.1:8080. Change this file
 > in the same change as the code.
 
 ---
@@ -59,8 +59,7 @@ ones with `NeedsPin`, checked by a test):
 | `damaged.delete` | `DELETE /admin/damaged/{id}` |
 | `cart.delete` | `DELETE /admin/carts/{id}`, `POST /admin/carts/bulk-delete` |
 | `whatsapp.unlink` | `DELETE /admin/whatsapp/link` (owner-only route) |
-
-(`settings.security` is still defined in `actions.go` but no route uses it since the PIN route was removed.)
+| `settings.security` | `POST /admin/team/members`, `PUT /admin/team/members/{id}`, `PUT /admin/team/members/{id}/password`, `DELETE /admin/team/members/{id}` (owner-only routes; the owner gives the code too once an authenticator is linked, 2026-12-07) |
 
 **Sending the code:** the protected request itself carries `X-Manager-Code: 123456` (preferred: the
 check and the audit line are one transaction, then the action runs). The owner needs no code, except for
@@ -151,7 +150,7 @@ managers with unlink, and the audit log (10 a page).
 - What waits for the merchant (owner, 2026-11-28): `GET /admin/attention` returns `{orders, returns, abandoned-carts, collections, damaged}` counts, only for the pages the member may see (`internal/attention`). Same rules as the dashboard's "تحتاج تدخّلك" tabs (`src/lib/attention.ts`): orders with a needs-action reason, return cases not closed, carts not ordered, collections held or short, damaged pieces pending.
 - Abandoned cart recovery (S4): `GET /admin/carts/recovery` and `POST /admin/carts/recovery` (`carts.view`) read and save `{enabled, first:{delayMinutes,text}, second:{delayMinutes,text}, sendCoupon, couponId}` (first 5 min to 7 days, second longer than first; 422 with field errors `first`, `second`, `text`, `coupon`). koko-worker (`storefront.SweepCarts`, every minute) registers store carts with a phone, no order and 15 minutes idle as abandoned carts, queues the two messages (kind `cart_recovery`) after their delays when WhatsApp is linked, never for carts idle over 3 days, and marks a cart `recovered_whatsapp` or `recovered_self` when it becomes an order.
 - Customer replies (Koko Done `message` events): `1`/`١` confirm (call needed when the total reaches `callAbove`), `2`/`٢` change requested, `3`/`٣` cancel (automatic) (any other text is a normal chat message; customers cannot stop the store messages, owner 2026-11-27). Applied to the customer's newest new order that waits for a reply, checked again under the order's lock, so a reply that arrives after the merchant moved the order never confirms twice.
-- `koko-worker` hands queued messages to Koko Done within the number's limit (old number: 200 a day; new number: 20 a day rising to 200 over its first week; every number 30 an hour) and reads the stream `koko:whatsapp:events` in consumer group `koko-worker` (link state into `whatsapp_links`, replies, `sent`/`failed` results; a failed confirmation sets `send_failed`).
+- `koko-worker` hands queued messages to Koko Done within the number's limit (old number: 200 a day; new number: 20 a day rising to 200 over its first week; every number 30 an hour) and reads the stream `koko:whatsapp:events` in consumer group `koko-worker` (link state into `whatsapp_links`, replies, `sent`/`failed` results; a failed confirmation sets `send_failed`). Koko Done holds a message while a linked number reconnects (a short drop never fails it) and, after its own restart, publishes `restarted` per store so the worker puts back what it handed before that moment (2026-12-07).
 - `POST /api/v1/admin/whatsapp/link` (QR or `linked`), `GET /api/v1/admin/whatsapp/status`, `DELETE /api/v1/admin/whatsapp/link` — owner only, passed to Koko Done.
 
 ### 3.x Return cases and damaged goods (implemented 2026-11-26, O6)
@@ -267,3 +266,25 @@ The stream is described in 3.z. Only three events exist today: `order.created`, 
 `order.deleted`. The dashboard turns them into notifications itself (`src/lib/api/live.ts`). WhatsApp
 link changes and other notification events are not streamed yet; the WhatsApp screen asks
 `GET /admin/whatsapp/status` instead.
+
+## 6. Meta channels, inbox and ads (`internal/metachannels`; behaviour and keys in `15_META_CHANNELS.md`)
+
+Under `/api/v1/admin` (signed in; the inbox needs permission `inbox.reply`):
+- Connect: `GET /meta/connect-url`, `POST /meta/connect`, `GET /meta/channels`, `DELETE /meta/channels/{id}`.
+- Ads: `GET|PUT|DELETE /meta/ads`, `PUT /meta/ads/rate` (fx rate for non-EGP accounts).
+- Audiences and catalog: `GET /meta/audiences`, `PUT /meta/audiences/{kind}` (buyers, refusers, carts); `GET|PUT|DELETE /meta/catalog`.
+- Comment answers: `GET|PUT /meta/comment-reply` (general rule), `GET /meta/channels/{id}/posts`, `PUT|DELETE /meta/channels/{id}/posts/{post}/reply`.
+- Official WhatsApp confirmation: `GET|PUT|DELETE /meta/whatsapp/confirmations`.
+- Inbox: `GET /conversations`, `GET|POST /conversations/{id}/messages`, `POST /conversations/{id}/read`.
+
+Public: `GET /api/v1/webhooks/meta` (Meta's verify challenge), `POST /api/v1/webhooks/meta` (signed with `X-Hub-Signature-256`).
+
+## 7. Subscription and design requests (`internal/billing`)
+
+Under `/api/v1/admin`: `GET /subscription` (paid until, price, awaited payment), `POST /subscription/pay {method, mobile}` (starts an EasyKash payment), `GET /subscription/payments`; `GET|POST /design-requests` (the merchant asks the platform team for a store design: link, images, notes). Public: `POST /api/v1/webhooks/easykash` (signed callback; a payment counts only once and only at or above the price). Amounts are piasters in the database and pounds in JSON.
+
+## 8. Platform admin panel (`/api/v1/platform`, `internal/platformadmin`)
+
+CoCo's own panel with its own sign-in (not a store account): `POST /auth/code`, `POST /auth/password` (set a password with an email code), `POST /auth/login`, `POST /auth/logout`, `GET /me`; `GET /overview`, `GET /stores`, `POST /stores/{id}/status` (stop or run), `POST /stores/{id}/days`, `POST /stores/{id}/end`, `GET /payments`, `GET|PUT /settings` (subscription price), `GET /design-requests`, `POST /design-requests/{store}/{id}` (answer).
+
+The customer payment page also serves its fonts: `GET /pay/fonts/{file}`.

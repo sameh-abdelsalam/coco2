@@ -194,7 +194,7 @@ func main() {
 		}
 		imageStore = client
 	}
-	uploadsHandler := uploads.NewHandler(imageStore, cfg.Images.PublicURL)
+	uploadsHandler := uploads.NewHandler(imageStore, cfg.Images.PublicURL, pool)
 	// Live dashboard stream: every server LISTENs to the changes all servers commit.
 	hub := events.NewHub()
 	metaHandler, err := metachannels.NewHandler(pool, metachannels.Config{
@@ -229,10 +229,16 @@ func main() {
 	platformAdmin := platformadmin.NewHandler(platformadmin.NewAuth(pool, rdb, limiter,
 		mailer, cfg.AppSecret, cfg.PlatformAdmins, cfg.PublicURL), billingStore, log)
 
+	hookSealer, err := webhooks.NewSealer(cfg.AppSecret)
+	if err != nil {
+		log.Error("webhook secrets setup failed", "error", err)
+		os.Exit(1)
+	}
+
 	r := chi.NewRouter()
-	// The API listens on 127.0.0.1 behind nginx, which sends the client address in X-Real-IP;
-	// the sign-in and sign-up limits count per client, not per proxy.
-	r.Use(middleware.RealIP)
+	// The visitor's address from nginx (X-Real-IP, trusted only from this machine), so every
+	// per-address limit counts per visitor, not per proxy.
+	r.Use(httpx.RealIP)
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
 	r.Use(httpx.RequestLogger(log))
@@ -261,11 +267,11 @@ func main() {
 		adsHandler.PublicRoutes(r)
 		themesHandler.SpecRoute(r) // the theme contract: every identifier a theme can use
 		// The merchant's own AI tool edits the store's look (MCP, its own token; design tools only).
-		mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).Routes(r)
+		mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).WithLimiter(limiter).Routes(r)
 		storefrontHandler.FeedRoute(r, func(ctx context.Context, slug string) (uuid.UUID, string, error) {
 			var id uuid.UUID
 			var name string
-			err := pool.QueryRow(ctx, `SELECT id, name FROM tenants WHERE slug = x AND status = 'active'`, strings.ToLower(strings.TrimSpace(slug))).Scan(&id, &name)
+			err := pool.QueryRow(ctx, `SELECT id, name FROM tenants WHERE slug = $1 AND status = 'active'`, strings.ToLower(strings.TrimSpace(slug))).Scan(&id, &name)
 			return id, name, err
 		}, cfg.StoreHost)
 		// New stores sign up with a code sent to the owner's email (the old open register route is gone).
@@ -274,7 +280,7 @@ func main() {
 		r.Post("/auth/password/start", authHandler.PasswordStart)
 		r.Post("/auth/password/reset", authHandler.PasswordReset)
 		carriersHandler.PublicRoutes(r) // status pushes from shipping companies (secret per store)
-		// Meta's messages for every connected store (signed with the app secret; docs/17).
+		// Meta's messages for every connected store (signed with the app secret; docs/15).
 		metachannels.NewWebhook(pool, cfg.MetaAppSecret, cfg.MetaVerifyToken).PublicRoutes(r)
 		billingHandler.PublicRoutes(r)             // EasyKash payment notices (signed, no login)
 		r.Route("/platform", platformAdmin.Routes) // CoCo's own admin panel (own sign-in, internal/platformadmin)
@@ -337,18 +343,18 @@ func main() {
 					r.Use(auth.RequireRole("owner"))
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
-					settingsHandler.SaveRoute(r)           // the store's rules are the owner's
-					themesHandler.PutRoute(r)              // the store design: templates checked before saving
-					whatsappHandler.Routes(r)              // linking the store's number is the owner's
-					whatsapp.NewLogHandler(pool).Routes(r) // the message log: every message, its time and status
-					teamHandler.Routes(r)                  // team members, permissions and performance
-					storeKeysHandler.AdminRoutes(r)        // store keys and allowed addresses open the store's data
-					domainsHandler.Routes(r)               // the store's own domain
-					carriersHandler.Routes(r)              // shipping companies with the merchant's own accounts
-					webhooks.NewHandler(pool).Routes(r)    // webhooks out to the store's own systems
-					aiTokens.AdminRoutes(r)                // connect or remove an AI tool
-					billingHandler.OwnerRoutes(r)          // the store's yearly subscription to CoCo
-					metaHandler.OwnerRoutes(r)             // connect WhatsApp, Messenger and Instagram
+					settingsHandler.SaveRoute(r)                    // the store's rules are the owner's
+					themesHandler.PutRoute(r)                       // the store design: templates checked before saving
+					whatsappHandler.Routes(r)                       // linking the store's number is the owner's
+					whatsapp.NewLogHandler(pool).Routes(r)          // the message log: every message, its time and status
+					teamHandler.Routes(r)                           // team members, permissions and performance
+					storeKeysHandler.AdminRoutes(r)                 // store keys and allowed addresses open the store's data
+					domainsHandler.Routes(r)                        // the store's own domain
+					carriersHandler.Routes(r)                       // shipping companies with the merchant's own accounts
+					webhooks.NewHandler(pool, hookSealer).Routes(r) // webhooks out to the store's own systems
+					aiTokens.AdminRoutes(r)                         // connect or remove an AI tool
+					billingHandler.OwnerRoutes(r)                   // the store's yearly subscription to CoCo
+					metaHandler.OwnerRoutes(r)                      // connect WhatsApp, Messenger and Instagram
 				})
 			})
 		})

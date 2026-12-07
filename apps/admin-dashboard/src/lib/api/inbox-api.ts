@@ -2,7 +2,7 @@ import { api } from '@/lib/api/client';
 import { createSignal } from '@/lib/signal';
 
 /**
- * The unified inbox (docs/17): WhatsApp, Messenger and Instagram chats of the store, and the
+ * The unified inbox (docs/15): WhatsApp, Messenger and Instagram chats of the store, and the
  * channels that bring them. Chats need the inbox.reply permission; channels are the owner's.
  */
 

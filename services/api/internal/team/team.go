@@ -117,7 +117,7 @@ func (req *memberReq) check(withPassword bool) map[string]string {
 	if !emailRe.MatchString(strings.TrimSpace(req.Email)) {
 		f["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
 	}
-	if withPassword && len(req.Password) < 8 {
+	if withPassword && (len(req.Password) < 8 || len(req.Password) > 72) {
 		f["password"] = "كلمة المرور 8 أحرف على الأقل."
 	}
 	return f
@@ -207,7 +207,7 @@ func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Password string `json:"password"`
 	}
-	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil || len(req.Password) < 8 {
+	if err := httpx.DecodeJSON(r, &req, 4<<10); err != nil || (len(req.Password) < 8 || len(req.Password) > 72) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "كلمة المرور 8 أحرف على الأقل.", map[string]string{"password": "كلمة المرور 8 أحرف على الأقل."})
 		return
 	}

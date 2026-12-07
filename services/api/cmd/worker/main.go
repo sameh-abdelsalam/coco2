@@ -25,8 +25,10 @@ import (
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
+	"koko/services/api/internal/platform/objectstore"
 	"koko/services/api/internal/settings"
 	"koko/services/api/internal/storefront"
+	"koko/services/api/internal/uploads"
 	"koko/services/api/internal/webhooks"
 	"koko/services/api/internal/whatsapp"
 )
@@ -88,7 +90,12 @@ func main() {
 	// are in minutes and each pass reads every store's catalog.
 	shop := storefront.NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), ordersStore)
 	adsWorker := ads.NewWorker(pool, ads.NewSender())
-	hooksWorker := webhooks.NewWorker(pool)
+	hookSealer, err := webhooks.NewSealer(cfg.AppSecret)
+	if err != nil {
+		log.Error("webhook secrets setup failed", "err", err)
+		os.Exit(1)
+	}
+	hooksWorker := webhooks.NewWorker(pool, hookSealer)
 	// Shipping companies: ask about open shipments (fallback for pushes, and companies without them).
 	carrierSealer, err := carriers.NewSealer(cfg.AppSecret)
 	if err != nil {
@@ -114,6 +121,31 @@ func main() {
 		}
 		_, err := ordersStore.CustomerReply(ctx, tid, phone, reply, "")
 		return err
+	}
+	// Uploaded images no record ever used (picked, then the page left unsaved) are deleted once a
+	// day; every image a product, category, setting or theme holds is kept (owner 2026-12-07).
+	if cfg.Images.Ready() {
+		images, err := objectstore.New(cfg.Images.Endpoint, cfg.Images.Bucket, cfg.Images.AccessKey, cfg.Images.SecretKey)
+		if err != nil {
+			log.Error("image storage setup failed", "err", err)
+			os.Exit(1)
+		}
+		go func() {
+			t := time.NewTicker(24 * time.Hour)
+			defer t.Stop()
+			for {
+				if n, err := uploads.Sweep(ctx, pool, images, time.Now()); err != nil && ctx.Err() == nil {
+					log.Error("unused images sweep", "err", err)
+				} else if n > 0 {
+					log.Info("unused images deleted", "count", n)
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+			}
+		}()
 	}
 	// Filed Meta webhook bodies are removed after 7 days (the messages stay), once a day.
 	go func() {
@@ -171,7 +203,7 @@ func main() {
 		}
 	}()
 	// Meta webhooks (WhatsApp Cloud API, Messenger, Instagram) into each store's conversations, on
-	// their own loop so a burst of messages never holds up order timers (docs/17).
+	// their own loop so a burst of messages never holds up order timers (docs/15).
 	go func() {
 		t := time.NewTicker(2 * time.Second)
 		defer t.Stop()

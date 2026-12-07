@@ -222,7 +222,8 @@ func staleSession(ctx context.Context, store any, c Claims, tid uuid.UUID) bool 
 		return false
 	}
 	old, err := pc.SignedInBefore(ctx, tid, uid, c.IssuedAt)
-	return err == nil && old
+	// A failed check refuses the session: a password change must never be skipped.
+	return err != nil || old
 }
 
 // passwordChangedMsg is the answer to a sign-in made before the last password change.

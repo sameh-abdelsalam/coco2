@@ -119,8 +119,12 @@ export function recordAction<T extends { id: string }>(r: RemoteResource<T>, met
 
 /**
  * Runs a request per id, five at a time (audit A78: one after another, 200 deletes took 200 round
- * trips). Stops at the first failure, like before.
+ * trips). Stops after the first batch with a failure; that batch is waited out whole, so a request that
+ * still succeeds is never missed by the caller.
  */
 export async function runFew(ids: string[], one: (id: string) => Promise<unknown>, at = 5) {
-  for (let i = 0; i < ids.length; i += at) await Promise.all(ids.slice(i, i + at).map(one));
+  for (let i = 0; i < ids.length; i += at) {
+    const failed = (await Promise.allSettled(ids.slice(i, i + at).map(one))).find((r) => r.status === 'rejected');
+    if (failed) throw failed.reason;
+  }
 }

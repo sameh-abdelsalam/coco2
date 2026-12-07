@@ -110,8 +110,8 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(req.Email))
-	if len(req.Password) < 8 {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "كلمة المرور يجب أن تكون 8 أحرف على الأقل.", map[string]string{"password": "كلمة المرور يجب أن تكون 8 أحرف على الأقل."})
+	if len(req.Password) < 8 || len(req.Password) > 72 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا.", map[string]string{"password": "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."})
 		return
 	}
 	if !h.allow(r, "reset-verify-ip:"+r.RemoteAddr, 30, time.Hour) {
@@ -137,7 +137,10 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 			httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
 			return
 		}
-		_ = h.signups.Put(ctx, key, p, 0)
+		if err := h.signups.Put(ctx, key, p, 0); err != nil {
+			httpx.Internal(w) // an uncounted wrong code would allow endless guesses
+			return
+		}
 		msg := fmt.Sprintf("الكود غير صحيح. باقي %d محاولات.", codeMaxAttempts-p.Attempts)
 		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
 		return
@@ -159,5 +162,6 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = h.signups.Delete(ctx, key)
+	h.loginClear(r, email)
 	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم تغيير كلمة المرور. سجّل الدخول بها الآن."})
 }

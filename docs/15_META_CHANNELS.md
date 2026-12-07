@@ -1,6 +1,6 @@
 # 17. Meta channels: unified inbox
 
-State 2026-12-05 (main #72): live on the server. Built: migrations 0059-0064, `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Also built: delivered / read marks, ads connect and spend, comment auto-answer, 7-day reply. Not built: images and other media, «إنشاء طلب» (AI). What is next: `plans/handoffs/PLAN_meta_platform.md`.
+State 2026-12-07 (main #89): live on the server. Built: migrations 0059-0069 (inbox, ads, comments, audiences, catalog, WhatsApp order events, official confirmation), `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Also built: delivered / read marks, ads connect and spend, comment auto-answer, 7-day reply. Not built: images and other media, «إنشاء طلب» (AI). What is next: `plans/handoffs/PLAN_meta_platform.md`.
 
 Owner agreed the feature 2026-12-05 (plan and progress: `plans/handoffs/PLAN_meta_platform.md`). Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 994923433300288, business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
@@ -8,7 +8,7 @@ Owner agreed the feature 2026-12-05 (plan and progress: `plans/handoffs/PLAN_met
 ## What the merchant gets
 - Page «الرسائل», tab «القنوات» (owner only, owner 2026-12-05: a module's settings live in its own page): «ربط واتساب» (Embedded Signup) and «ربط فيسبوك وإنستجرام» (one Facebook login brings each chosen page and its Instagram account). Any number of channels per store.
 - Page «الرسائل», tab «المحادثات» (permission inbox.reply): every chat of every channel, newest first, channel mark, unread count; open and reply with text; outside the 24-hour window the reply box is replaced by a note.
-- In a chat, «إنشاء طلب»: AI reads the chat and fills the order create form; the merchant reviews and
+- Not built yet: in a chat, «إنشاء طلب» where AI reads the chat and fills the order create form; the merchant reviews and
   saves; saving goes through the order engine like any order.
 
 ## Pieces (Go, inside `services/api`, modular monolith, ADR 007)

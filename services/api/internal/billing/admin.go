@@ -7,6 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/platform/money"
 )
 
 // Platform admin panel reads (owner 2026-12-07): every store, its owner and its subscription
@@ -34,18 +36,18 @@ func (s *Store) platformTx(ctx context.Context, fn func(pgx.Tx) error) error {
 
 // StoreRow is one store in the panel.
 type StoreRow struct {
-	ID         uuid.UUID  `json:"id"`
-	Name       string     `json:"name"`
-	Slug       string     `json:"slug"`
-	Status     string     `json:"status"` // active, maintenance, suspended
-	OwnerName  string     `json:"ownerName"`
-	OwnerEmail string     `json:"ownerEmail"`
-	CreatedAt  time.Time  `json:"createdAt"`
-	PaidUntil  *time.Time `json:"paidUntil"`
-	Subscribed bool       `json:"subscribed"`
-	LastPaidAt *time.Time `json:"lastPaidAt"`
-	LastAmount *float64   `json:"lastAmount"`
-	LastMethod string     `json:"lastMethod"`
+	ID         uuid.UUID       `json:"id"`
+	Name       string          `json:"name"`
+	Slug       string          `json:"slug"`
+	Status     string          `json:"status"` // active, maintenance, suspended
+	OwnerName  string          `json:"ownerName"`
+	OwnerEmail string          `json:"ownerEmail"`
+	CreatedAt  time.Time       `json:"createdAt"`
+	PaidUntil  *time.Time      `json:"paidUntil"`
+	Subscribed bool            `json:"subscribed"`
+	LastPaidAt *time.Time      `json:"lastPaidAt"`
+	LastAmount *money.Piasters `json:"lastAmount"`
+	LastMethod string          `json:"lastMethod"`
 }
 
 // storeFilters are the panel's store tabs.
@@ -66,10 +68,10 @@ func (s *Store) Stores(ctx context.Context, tab, q string, page int) ([]StoreRow
 	total := 0
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT t.id, t.name, t.slug::text, t.status, t.created_at, t.paid_until,
-				COALESCE(o.name, ''), COALESCE(o.email::text, ''), p.paid_at, p.amount::float8, COALESCE(p.method, ''), COUNT(*) OVER ()
+				COALESCE(o.name, ''), COALESCE(o.email::text, ''), p.paid_at, p.amount_piasters, COALESCE(p.method, ''), COUNT(*) OVER ()
 			FROM tenants t
 			LEFT JOIN LATERAL (SELECT name, email FROM users WHERE tenant_id = t.id AND role = 'owner' ORDER BY created_at LIMIT 1) o ON TRUE
-			LEFT JOIN LATERAL (SELECT paid_at, amount, method FROM subscription_payments
+			LEFT JOIN LATERAL (SELECT paid_at, amount_piasters, method FROM subscription_payments
 				WHERE tenant_id = t.id AND status = 'paid' ORDER BY paid_at DESC LIMIT 1) p ON TRUE
 			WHERE `+filter+` AND ($1 = '' OR t.name ILIKE '%' || $1 || '%' OR t.slug::text ILIKE '%' || $1 || '%' OR o.email::text ILIKE '%' || $1 || '%')
 			ORDER BY t.created_at DESC LIMIT $2 OFFSET $3`, q, PageSize, (page-1)*PageSize)
@@ -134,15 +136,15 @@ func (s *Store) EndSubscription(ctx context.Context, tid uuid.UUID) error {
 
 // PaymentRow is one subscription payment attempt.
 type PaymentRow struct {
-	ID          uuid.UUID  `json:"id"`
-	StoreID     uuid.UUID  `json:"storeId"`
-	StoreName   string     `json:"storeName"`
-	Amount      float64    `json:"amount"`
-	Status      string     `json:"status"` // paid, pending (still payable), abandoned
-	Method      string     `json:"method"`
-	EasyKashRef string     `json:"easykashRef"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	PaidAt      *time.Time `json:"paidAt"`
+	ID          uuid.UUID      `json:"id"`
+	StoreID     uuid.UUID      `json:"storeId"`
+	StoreName   string         `json:"storeName"`
+	Amount      money.Piasters `json:"amount"`
+	Status      string         `json:"status"` // paid, pending (still payable), abandoned
+	Method      string         `json:"method"`
+	EasyKashRef string         `json:"easykashRef"`
+	CreatedAt   time.Time      `json:"createdAt"`
+	PaidAt      *time.Time     `json:"paidAt"`
 }
 
 var paymentFilters = map[string]string{
@@ -161,7 +163,7 @@ func (s *Store) Payments(ctx context.Context, tab, q string, page int) ([]Paymen
 	out := []PaymentRow{}
 	total := 0
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT p.id, p.tenant_id, t.name, p.amount::float8,
+		rows, err := tx.Query(ctx, `SELECT p.id, p.tenant_id, t.name, p.amount_piasters,
 				CASE WHEN p.status = 'paid' THEN 'paid' WHEN `+openSQL("p.")+` THEN 'pending' ELSE 'abandoned' END,
 				p.method, p.easykash_ref, p.created_at, p.paid_at, COUNT(*) OVER ()
 			FROM subscription_payments p JOIN tenants t ON t.id = p.tenant_id
@@ -196,16 +198,16 @@ func (s *Store) PaymentCounts(ctx context.Context) (map[string]int, error) {
 
 // Overview is the panel's first page.
 type Overview struct {
-	Stores        int     `json:"stores"`
-	Subscribed    int     `json:"subscribed"`
-	Suspended     int     `json:"suspended"`
-	NewThisMonth  int     `json:"newThisMonth"`
-	EndingIn30    int     `json:"endingIn30"`
-	PaidThisMonth float64 `json:"paidThisMonth"`
-	PaidThisYear  float64 `json:"paidThisYear"`
-	PaidTotal     float64 `json:"paidTotal"`
-	Pending       int     `json:"pending"`
-	Price         int     `json:"price"`
+	Stores        int            `json:"stores"`
+	Subscribed    int            `json:"subscribed"`
+	Suspended     int            `json:"suspended"`
+	NewThisMonth  int            `json:"newThisMonth"`
+	EndingIn30    int            `json:"endingIn30"`
+	PaidThisMonth money.Piasters `json:"paidThisMonth"`
+	PaidThisYear  money.Piasters `json:"paidThisYear"`
+	PaidTotal     money.Piasters `json:"paidTotal"`
+	Pending       int            `json:"pending"`
+	Price         int            `json:"price"`
 }
 
 // Cairo month and year starts, as SQL.
@@ -226,9 +228,9 @@ func (s *Store) Overview(ctx context.Context) (Overview, error) {
 			return err
 		}
 		return tx.QueryRow(ctx, `SELECT
-				COALESCE(SUM(amount) FILTER (WHERE status = 'paid' AND paid_at >= `+monthStart+`), 0)::float8,
-				COALESCE(SUM(amount) FILTER (WHERE status = 'paid' AND paid_at >= `+yearStart+`), 0)::float8,
-				COALESCE(SUM(amount) FILTER (WHERE status = 'paid'), 0)::float8,
+				COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+monthStart+`), 0)::bigint,
+				COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'paid' AND paid_at >= `+yearStart+`), 0)::bigint,
+				COALESCE(SUM(amount_piasters) FILTER (WHERE status = 'paid'), 0)::bigint,
 				COUNT(*) FILTER (WHERE `+openSQL("")+`)
 			FROM subscription_payments`).Scan(&o.PaidThisMonth, &o.PaidThisYear, &o.PaidTotal, &o.Pending)
 	})

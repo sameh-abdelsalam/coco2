@@ -1,6 +1,6 @@
 # 08. Project structure
 
-Last checked against the code: 2026-11-27. Sections 1 to 4 describe the dashboard (`apps/admin-dashboard/src`); section 5 the other apps and the Go services.
+Last checked against the code: 2026-12-07. Sections 1 to 4 describe the dashboard (`apps/admin-dashboard/src`); the other apps and the Go services are in `PROJECT_MAP.md`.
 Rules for the UI and for working are in `CLAUDE.md`; what each screen does is in `07_CURRENT_STATE.md`.
 
 ## 1. Folder map
@@ -33,6 +33,8 @@ src/
 | `use-active-page.ts` | Reads the URL into a page id (`orders`, `orders/new`, `orders/edit`, `payments/app`, `settings`) plus `editId`, `appId`, `settingsTab` |
 | `use-presence.ts` | Keeps a non-Radix dialog mounted while it fades out, and keeps its last content |
 | `use-copy-to-clipboard.ts` | Copy text and show a check mark for a moment; supports a key per row |
+| `use-document-title.ts` | Names the browser tab after the page shown |
+| `use-server-quote.ts` | Asks the server for a price quote after the page stops changing |
 | `use-rows.ts` | Editable list of form rows with add, remove and update |
 | `use-mobile.ts` | Small-screen detection used by the sidebar |
 | `use-pending-counts.ts` | Red sidebar counters computed from the stores |
@@ -49,7 +51,6 @@ src/
 | `<module>-store.ts` | One store per module (orders, products, categories, customers, discounts, returns, damaged, collections, abandoned carts, integrations, settings) with its statuses and labels |
 | `products-data.ts` | Product types and helpers (stock, price range, codes) |
 | `order-dates.ts` | The order date format of the API ("YYYY/MM/DD HH:mm"), formatted and parsed for the period filter |
-| `order-flags.ts` | Orders from one number within a day (duplicates) and blocked numbers, shown under the customer |
 | `csv.ts` | Reading uploaded CSV files (BOM, quotes, comma/semicolon/tab, Arabic digits) and the template download |
 | `order-catalog.ts` | Governorates and the product catalog helpers (no prices: prices are the merchant's own) |
 | `payment-status.ts` | The 8 order payment statuses (labels and colors) |
@@ -60,6 +61,17 @@ src/
 | `phone.ts` | `isEgyptMobile`, `PHONE_ERROR`, `telLink` and `whatsappLink` (the one wa.me link builder) |
 | `notify.ts` | The one notification system (shown by `ui/toaster.tsx`) |
 | `record-numbers.ts` | Opens any record from its number (OR-, CU-, ...) |
+| `carrier-billing.ts` | How a store pays a shipping company: the modes and their wording |
+| `coco-pay.ts` | CoCo Pay, the one optional payment gateway (Vodafone Cash and InstaPay through it) |
+| `customer-tier.ts` | Labels of the customer's delivery rating and tier (the rules are on the server) |
+| `fonts-ready.ts` | Waits for the first screen's font weights before the app draws |
+| `last-seen.ts` | The last answer of every screen's read, shown at once on navigation |
+| `meta-prices.ts` | Meta's WhatsApp prices for Egypt, in US dollars as Meta lists them |
+| `payment-prepay.ts` | A transfer method's advance-payment rules |
+| `section-save.ts` | `useSectionSaves`: one save per settings container, only its own fields |
+| `shipping-coverage.ts` | One shipping method per governorate |
+| `signal.ts` | A change signal: a write or a live event tells screens to read again |
+| `utils.ts` | `cn` (class names merge) |
 
 ### 1.3 `components/data-table/` (import from `@/components/data-table`)
 
@@ -97,7 +109,6 @@ the merchant: `src/lib/attention.ts`.
 | `StatusPill.tsx` | Green or grey status label with an icon ("مربوط" / "غير مربوط") |
 | `CopyField.tsx` | Read-only value with a copy button |
 | `GovernorateSelect.tsx` | Searchable governorate input with a floating list |
-| `delivery-rate.tsx` | Delivery-rate circle and advice text |
 | `ScrollToTop.tsx` | Scrolls to the top on every route change |
 | `ApprovalPrompt.tsx`, `PinGate.tsx` | The one approval window (manager's authenticator code) and `usePinGate` for protected steps |
 | `ImportDialog.tsx` | `ImportDialog` and `ImportButton`: import from a CSV file (template, review by line, save one by one); specs in `products/product-import.ts` and `orders/order-import.ts` |
@@ -239,53 +250,3 @@ A page that is not a module (for example a report) only needs steps 4 and 5 with
 An app-store style page (like payments and shipping) reuses `AppStorePage` from
 `components/payments/PaymentAppsPage.tsx` and its data in `integrations-store.ts`.
 
-## 5. The other apps and the services
-
-### 5.1 `apps/storefront/src`
-
-```
-koko/          The only door to the API: client.ts (X-Store-Key, KokoError), types.ts, paths.ts
-               (/store/<slug>/ links), store-data.ts (start-up load used by StoreLoader), money.ts,
-               attribution.ts (the visit's ad source), tracking.ts (pixels and events with one id)
-services/      Maps API data for the pages (no invented values)
-components/    Pages and parts; StoreLoader.tsx, cart/ (cart and checkout), order/ (order page and
-               /track), product/; ThemedHome.tsx shows the theme's home from the server (data-koko-* actions),
-               otherwise the built-in BigBoyz home sections
-context/       ToastContext (store notifications)
-```
-
-### 5.2 `services/api`
-
-```
-cmd/api/main.go      Wiring only: builds every store and handler and mounts the routes
-cmd/worker/main.go   Timers, WhatsApp outbox and events, transfer sweep, abandoned carts, ad events,
-                     webhooks, carrier tracking, custom domain certificates
-cmd/loadtest/        The load test (docs/PERFORMANCE_LOAD_TEST.md)
-migrations/          Numbered SQL (NNNN_name.up.sql / .down.sql), embedded and run at start
-internal/<module>/   One package per module (orders, catalog, returns, ...)
-internal/platform/   Shared pieces: money (piasters), httpx, idempotency, objectstore, ratelimit,
-                     logger, egypt (governorates), ttlcache, testdb
-testdata/orders.json The 38-order parity fixture from the dashboard engine
-```
-
-Packages added on 2026-11-28: `internal/ads` (config, events, send to each platform, signals, worker,
-report, links, handler), `internal/themes` (spec: the contract; bindings: store data to identifiers;
-engine: Liquid, checker; expand: the `{% liquid %}` block; store: designs; handler), and in
-`internal/storefront`: `attribution.go`, `events.go`, `feed.go`, `home.go`, `recovery.go` (register),
-`recovery_send.go` (messages), `recovery_settings.go`; `internal/carts/stats.go`;
-`internal/orders/engine_carrier.go` (assign_carrier, label_printed).
-
-A module package usually has `handler.go` (routes and JSON), `store.go` or `pgstore.go` (SQL inside
-`db.WithTenantTx`), the rules in their own files, and `*_test.go` next to them. Adding a module:
-write its migration (next number, `tenant_id`, row-level security forced as in `0008`), its package,
-mount it in `cmd/api/main.go`, document the routes in `04_API_CONTRACTS.md` and the tables in
-`03_DATABASE_SCHEMA.md`, then run `go vet ./...` and `go test -p 1 ./...` against the local
-PostgreSQL.
-
-### 5.3 Others
-
-- `services/koko-done/`: WhatsApp service (sessions, sending with pacing, polls, events to Redis).
-- `apps/koko-pay/lib/`: `reader/` (SMS and notification reading), `templates/`, `api/`, `auth/`,
-  `screens/`, `onboarding/`, `setup/` (setup saved on the server), `text/` (tatweel), `widgets/`, `theme/`.
-- `deploy/`: `server-setup.sh` (whole server, safe to re-run), `deploy-api.sh`,
-  `deploy-storefront.sh`, `deploy-koko-done.sh`, `koko-done.service`.

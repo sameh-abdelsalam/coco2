@@ -1,7 +1,8 @@
 # Order lifecycle (agreed with the owner, 2026-11-25)
 
-The agreed target for order statuses, payment and the money windows. Items marked **proposed** wait
-for the owner's yes. This is a spec. Done in the dashboard (2026-11-25): section 2 statuses, the partial-payment name, the transfer reminder setting, shipping many orders at once, the order source fields, and the section 5 windows (refusal, full and partial return, exchange, lost shipment). Section 4 too (area prices, billing models, prepaid balance, pickup and collection fees). Everything in this spec is now in the dashboard, on in-memory data until the backend exists.
+The order lifecycle as built (checked against the code 2026-12-07): statuses, payment and the money
+windows. The server's order engine (`services/api/internal/orders`) runs every step and every amount; the
+dashboard shows only the allowed next steps and the server's answer.
 
 ## 1. Three separate things per order
 
@@ -61,7 +62,7 @@ A transfer is paid only when the server matches the transaction number and the e
 transaction number + amount, else the sender number + amount, else the order's own phone + amount).
 The customer gives the number they transferred from on the store, the payment page and the dashboard.
 
-**Payment rules per method (2026-12-02, owner, `PLAN_payment_methods_2026-12-02.md`):** every payment
+**Payment rules per method (2026-12-02, owner):** every payment
 rule lives on its payment method in Payment management, not in Settings. Each transfer method (Vodafone
 Cash, InstaPay) sets, as `settings.prepay` (`orders.PrepaySettings`): what the customer pays ahead
 (`mode`: full, deposit, or the customer's choice), how the deposit is worked out (`depositRule`:
@@ -101,7 +102,7 @@ quantities. Each piece good (stock) or damaged (damaged goods page). Return ship
 refund clearly (pieces value minus the customer's shipping share). Refund: done now (method, amount sent,
 transaction number optional) or owed to the customer until paid. Everything goes to the ledger and the log.
 
-**Exchange (proposed):** pick the pieces coming back and the new piece for each (any product and variant, from
+**Exchange** (built: `orders/exchange.go`, `returns/money.go`): pick the pieces coming back and the new piece for each (any product and variant, from
 stock). Exchange shipping and who pays. Price difference: the customer pays it (added to the replacement's amount
 to collect) or is refunded. State of the returned piece: good (stock), damaged by shipping (damaged goods page),
 damaged by the customer (damaged goods page, and the user may add a surcharge to the customer). Saving creates a

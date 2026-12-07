@@ -20,12 +20,13 @@ import (
 // Worker sends the due deliveries of every store; koko-worker calls RunOnce every few seconds.
 type Worker struct {
 	pool   *pgxpool.Pool
+	sealer *Sealer
 	client *http.Client
 	// checkURL refuses addresses koko will not call (CheckURL); tests replace it to reach a local server.
 	checkURL func(string) error
 }
 
-func NewWorker(pool *pgxpool.Pool) *Worker {
+func NewWorker(pool *pgxpool.Pool, sealer *Sealer) *Worker {
 	// The dialer resolves the host itself and connects only to a public address, so a name that
 	// points at a private network is refused even if it changes after the URL was checked.
 	d := &net.Dialer{Timeout: 5 * time.Second}
@@ -49,7 +50,7 @@ func NewWorker(pool *pgxpool.Pool) *Worker {
 		TLSHandshakeTimeout:   5 * time.Second,
 		ResponseHeaderTimeout: 10 * time.Second,
 	}
-	return &Worker{pool: pool, checkURL: CheckURL, client: &http.Client{Transport: transport, Timeout: 15 * time.Second,
+	return &Worker{pool: pool, sealer: sealer, checkURL: CheckURL, client: &http.Client{Transport: transport, Timeout: 15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
@@ -57,6 +58,7 @@ type due struct {
 	id       uuid.UUID
 	url      string
 	secret   string
+	badSeal  bool // the secret did not open (APP_SECRET changed): fail this delivery, never send unsigned
 	event    string
 	payload  []byte
 	attempts int
@@ -94,7 +96,7 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 	var list []due
 	// Claim the due deliveries (moving next_at ahead), so a second worker never sends one twice.
 	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT d.id, e.url, e.secret, d.event, d.payload, d.attempts FROM webhook_deliveries d
+		rows, err := tx.Query(ctx, `SELECT d.id, e.id, e.url, e.secret_sealed, d.event, d.payload, d.attempts FROM webhook_deliveries d
 			JOIN webhook_endpoints e ON e.id = d.endpoint_id
 			WHERE d.tenant_id = $1 AND d.status = 'pending' AND d.next_at <= $2 ORDER BY d.next_at LIMIT 50 FOR UPDATE OF d SKIP LOCKED`, tid, now)
 		if err != nil {
@@ -102,10 +104,14 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 		}
 		for rows.Next() {
 			var d due
-			if err := rows.Scan(&d.id, &d.url, &d.secret, &d.event, &d.payload, &d.attempts); err != nil {
+			var endpoint uuid.UUID
+			var sealed []byte
+			if err := rows.Scan(&d.id, &endpoint, &d.url, &sealed, &d.event, &d.payload, &d.attempts); err != nil {
 				rows.Close()
 				return err
 			}
+			d.secret, err = w.sealer.open(tid, endpoint, sealed)
+			d.badSeal = err != nil
 			list = append(list, d)
 		}
 		rows.Close()
@@ -133,6 +139,9 @@ func (w *Worker) runTenant(ctx context.Context, tid uuid.UUID, now time.Time) er
 
 // Send makes one signed call; a 2xx answer is a success.
 func (w *Worker) send(ctx context.Context, d due, now time.Time) (int, error) {
+	if d.badSeal {
+		return 0, errors.New("تعذّر فتح سر العنوان، احذفه وأضفه من جديد")
+	}
 	if err := w.checkURL(d.url); err != nil {
 		return 0, errors.New("العنوان غير مسموح: يجب أن يكون عنوان https على الإنترنت")
 	}
