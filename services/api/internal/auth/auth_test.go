@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -65,6 +66,15 @@ func (s *memAuthStore) RegisterTenantAndOwner(_ context.Context, _, storeSlug, o
 	u := User{ID: uuid.New(), TenantID: tid, Name: ownerName, Phone: phone, Email: email, PasswordHash: passwordHash, Role: "owner", Active: true}
 	s.users[phone] = u
 	return u, nil
+}
+
+func (s *memAuthStore) EmailTaken(_ context.Context, email string) (bool, error) {
+	for _, u := range s.users {
+		if strings.EqualFold(u.Email, email) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (s *memAuthStore) SlugTaken(_ context.Context, slug string) (bool, error) {
@@ -165,6 +175,10 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	res = doReq("POST", "/api/v1/auth/signup/verify", "", map[string]string{"phone": "010 1234 5678", "code": code})
 	if res.Code != http.StatusCreated {
 		t.Fatalf("signup verify = %d, body = %s", res.Code, res.Body.String())
+	}
+	// A taken email is refused before any code is sent.
+	if res := doReq("POST", "/api/v1/auth/signup/start", "", map[string]string{"storeName": "x", "storeSlug": "other2", "name": "x", "phone": "01099999999", "email": "OWNER@alnoor.com", "password": "secret1234"}); res.Code != http.StatusConflict {
+		t.Fatalf("taken email = %d", res.Code)
 	}
 	// The same number cannot start again.
 	if res := doReq("POST", "/api/v1/auth/signup/start", "", map[string]string{"storeName": "x", "storeSlug": "other", "name": "x", "phone": "01012345678", "email": "x@alnoor.com", "password": "secret1234"}); res.Code != http.StatusConflict {

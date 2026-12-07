@@ -3,7 +3,7 @@ import { Field, inputCls, integerDigits, reshowFieldErrors, type FieldErrors } f
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
-import { phoneDigits } from '@/lib/phone';
+import { normalizePhone } from '@/lib/phone';
 
 /**
  * Forgot password (owner's review F-18): the mobile number gets a 6-digit code on WhatsApp (POST /auth/password/start),
@@ -29,12 +29,12 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       if (!sent) {
-        const res = await api<{ message: string }>('POST', '/auth/password/start', { phone: phoneDigits(phone) });
+        const res = await api<{ message: string }>('POST', '/auth/password/start', { phone: normalizePhone(phone) });
         setSent(true);
         setErrors({});
         notify.success('تم طلب كود الاستعادة', { description: res.message });
       } else {
-        const res = await api<{ message: string }>('POST', '/auth/password/reset', { phone: phoneDigits(phone), code: code.trim(), password });
+        const res = await api<{ message: string }>('POST', '/auth/password/reset', { phone: normalizePhone(phone), code: code.trim(), password });
         notify.success('تم تغيير كلمة المرور', { description: res.message });
         onDone();
       }

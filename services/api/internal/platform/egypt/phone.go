@@ -21,6 +21,19 @@ func NormalizePhone(p string) string {
 	return b.String()
 }
 
+// SignInPhone is a typed sign-in mobile in its stored form: digits only, with a +20 or 0020 prefix
+// dropped (+20 10... is 010...), like normalizePhone in the dashboard. Customer phones keep NormalizePhone.
+func SignInPhone(p string) string {
+	d := NormalizePhone(p)
+	switch {
+	case strings.HasPrefix(d, "0020"):
+		return "0" + d[4:]
+	case strings.HasPrefix(d, "20") && len(d) == 12:
+		return "0" + d[2:]
+	}
+	return d
+}
+
 // IsMobile reports an 11-digit number starting with 010, 011, 012 or 015.
 func IsMobile(p string) bool { return mobileRe.MatchString(NormalizePhone(p)) }
 

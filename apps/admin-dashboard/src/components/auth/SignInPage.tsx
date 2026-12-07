@@ -4,7 +4,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { signIn } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
-import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
+import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
 import { BrandLogo } from '@/components/common/BrandLogo';
 
@@ -22,7 +22,7 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const list: FieldErrors = {};
-    if (!isEgyptMobile(phone)) list.phone = PHONE_ERROR;
+    if (!isEgyptMobile(normalizePhone(phone))) list.phone = PHONE_ERROR;
     if (!password) list.password = 'اكتب كلمة المرور.';
     setErrors(list);
     if (Object.keys(list).length) return void scrollToFirstError();

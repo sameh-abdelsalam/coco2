@@ -52,7 +52,7 @@ func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	phone := egypt.NormalizePhone(req.Phone)
+	phone := egypt.SignInPhone(req.Phone)
 	if !egypt.IsMobile(phone) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", PhoneError, map[string]string{"phone": PhoneError})
 		return
@@ -81,8 +81,7 @@ func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 	if err := h.sender.SendCode(ctx, phone, code); err != nil {
 		slog.Warn("password reset whatsapp failed", "error", err)
 		_ = h.signups.Delete(ctx, resetKey(phone))
-		httpx.Error(w, http.StatusBadGateway, "code_failed", "تعذّر إرسال الكود على واتساب. حاول مرة أخرى.", nil)
-		return
+		// The same answer as a number with no account, so a failed send never tells which numbers exist.
 	}
 	httpx.JSON(w, http.StatusOK, ok)
 }
@@ -105,7 +104,7 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	phone := egypt.NormalizePhone(req.Phone)
+	phone := egypt.SignInPhone(req.Phone)
 	if len(req.Password) < 8 || len(req.Password) > 72 {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا.", map[string]string{"password": "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."})
 		return

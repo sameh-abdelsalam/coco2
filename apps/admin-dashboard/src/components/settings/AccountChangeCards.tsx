@@ -142,14 +142,17 @@ export const AccountChangeCards: React.FC<{ phone: string; onEmailChanged: (emai
             {pw('currentPassword', 'current-password')}
           </Field>
         )}
-        <button
-          type="button"
-          onClick={() => (byCode ? setByCode(false) : void sendCode())}
-          disabled={sending}
-          className="motion-micro self-start text-xs text-[#0F9D58] hover:text-[#0B5E3B] cursor-pointer disabled:opacity-60"
-        >
-          {byCode ? 'استخدام كلمة المرور الحالية' : sending ? 'جارٍ إرسال الكود...' : 'نسيت كلمة المرور؟ إرسال كود على واتساب'}
-        </button>
+        {/* An account with no mobile (made before sign-in by mobile) has nowhere to get a code. */}
+        {phone && (
+          <button
+            type="button"
+            onClick={() => (byCode ? setByCode(false) : void sendCode())}
+            disabled={sending}
+            className="motion-micro self-start text-xs text-[#0F9D58] hover:text-[#0B5E3B] cursor-pointer disabled:opacity-60"
+          >
+            {byCode ? 'استخدام كلمة المرور الحالية' : sending ? 'جارٍ إرسال الكود...' : 'نسيت كلمة المرور؟ إرسال كود على واتساب'}
+          </button>
+        )}
         <Field label="كلمة المرور الجديدة" error={errors.newPassword}>
           {pw('newPassword', 'new-password')}
         </Field>

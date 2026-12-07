@@ -4,7 +4,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { startSignup, verifySignup, type SignupDetails } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
-import { PHONE_ERROR, isEgyptMobile } from '@/lib/phone';
+import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 import { BrandLogo } from '@/components/common/BrandLogo';
 
 /** Seconds before the code can be sent again. */
@@ -63,7 +63,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
     if (!details.storeName.trim()) list.storeName = 'اكتب اسم المتجر.';
     if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(details.storeSlug.trim().toLowerCase())) list.storeSlug = 'رابط المتجر يجب أن يكون أحرفًا إنجليزية وأرقامًا وشرطات فقط.';
     if (!details.name.trim()) list.name = 'اكتب اسمك.';
-    if (!isEgyptMobile(details.phone)) list.phone = PHONE_ERROR;
+    if (!isEgyptMobile(normalizePhone(details.phone))) list.phone = PHONE_ERROR;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim())) list.email = 'اكتب بريدًا إلكترونيًا صحيحًا.';
     if (details.password.length < 8) list.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
     setErrors(list);

@@ -161,7 +161,7 @@ func validateSignup(req *registerReq) map[string]string {
 	req.StoreName = strings.TrimSpace(req.StoreName)
 	req.StoreSlug = NormalizeSlug(req.StoreSlug)
 	req.Name = strings.TrimSpace(req.Name)
-	req.Phone = egypt.NormalizePhone(req.Phone)
+	req.Phone = egypt.SignInPhone(req.Phone)
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 	fields := map[string]string{}
 	if req.StoreName == "" {
@@ -214,6 +214,13 @@ func (h *Handler) SignupStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w) // a broken lookup must not send a code the signup cannot finish
 		return
 	}
+	if taken, err := h.store.EmailTaken(ctx, req.Email); err != nil {
+		httpx.Internal(w)
+		return
+	} else if taken {
+		httpx.Error(w, http.StatusConflict, "email_exists", ErrEmailExists.Error(), map[string]string{"email": ErrEmailExists.Error()})
+		return
+	}
 	if taken, err := h.store.SlugTaken(ctx, req.StoreSlug); err != nil {
 		httpx.Internal(w)
 		return
@@ -259,7 +266,7 @@ func (h *Handler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	phone := egypt.NormalizePhone(req.Phone)
+	phone := egypt.SignInPhone(req.Phone)
 	code := egypt.NormalizePhone(req.Code)
 	if !h.allow(r, "signup-verify-ip:"+r.RemoteAddr, 30, time.Hour) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.", nil)

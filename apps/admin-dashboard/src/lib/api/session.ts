@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { api, ApiError, setUnauthorizedHandler, tokenStore } from '@/lib/api/client';
-import { phoneDigits } from '@/lib/phone';
+import { normalizePhone } from '@/lib/phone';
 
 /** The signed-in user, as the API returns it. */
 export interface SessionUser {
@@ -81,7 +81,7 @@ export async function logOut(notice = 'تم تسجيل الخروج') {
  * before: the session cookie signs the user in again on the fresh page.
  */
 export async function signIn(phone: string, password: string) {
-  await api('POST', '/auth/login', { phone: phoneDigits(phone), password });
+  await api('POST', '/auth/login', { phone: normalizePhone(phone), password });
   openFreshHome();
 }
 
@@ -110,7 +110,7 @@ export const startSignup = (d: SignupDetails) => api<{ message: string; expiresI
 
 /** The right code creates the store and its owner and signs them in; a new store always opens on its home page. */
 export async function verifySignup(phone: string, code: string) {
-  const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/signup/verify', { phone: phoneDigits(phone), code: code.trim() });
+  const res = await api<{ token: string; user: SessionUser }>('POST', '/auth/signup/verify', { phone: normalizePhone(phone), code: code.trim() });
   tokenStore.set(res.token);
   openFreshHome('تم إنشاء متجرك');
 }

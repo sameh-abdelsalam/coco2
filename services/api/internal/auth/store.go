@@ -43,6 +43,8 @@ type Store interface {
 	FindUserByPhone(ctx context.Context, phone string) (User, error)
 	// SlugTaken reports whether a store already uses this link.
 	SlugTaken(ctx context.Context, slug string) (bool, error)
+	// EmailTaken reports whether an account already uses this email (checked before a sign-up code is sent).
+	EmailTaken(ctx context.Context, email string) (bool, error)
 	FindUserByID(ctx context.Context, tenantID, userID uuid.UUID) (User, error)
 	CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, phone, passwordHash string) (User, error)
 	ListEmployees(ctx context.Context, tenantID uuid.UUID) ([]User, error)
@@ -146,6 +148,21 @@ func (s *PGStore) FindUserByPhone(ctx context.Context, phone string) (User, erro
 		return User{}, ErrNotFound
 	}
 	return u, err
+}
+
+// EmailTaken reads across stores under the one-shot login_lookup policy, like FindUserByPhone.
+func (s *PGStore) EmailTaken(ctx context.Context, email string) (bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, "SELECT set_config('app.login_lookup', 'on', true)"); err != nil {
+		return false, err
+	}
+	var taken bool
+	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE email = $1)`, email).Scan(&taken)
+	return taken, err
 }
 
 func (s *PGStore) SlugTaken(ctx context.Context, slug string) (bool, error) {

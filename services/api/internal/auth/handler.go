@@ -75,7 +75,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	req.Phone = egypt.NormalizePhone(req.Phone)
+	req.Phone = egypt.SignInPhone(req.Phone)
 	if h.loginLocked(r, req.Phone) {
 		httpx.Error(w, http.StatusTooManyRequests, "login_locked", "محاولات خاطئة كثيرة على هذا الحساب من هذا الجهاز. انتظر 15 دقيقة أو استخدم «نسيت كلمة المرور».", nil)
 		return
@@ -221,7 +221,7 @@ func (h *Handler) CreateEmployee(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Name = strings.TrimSpace(req.Name)
-	req.Phone = egypt.NormalizePhone(req.Phone)
+	req.Phone = egypt.SignInPhone(req.Phone)
 
 	fields := map[string]string{}
 	if req.Name == "" {

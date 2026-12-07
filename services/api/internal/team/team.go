@@ -112,7 +112,7 @@ func (req *memberReq) check(withPassword bool) map[string]string {
 	if strings.TrimSpace(req.Name) == "" {
 		f["name"] = "اكتب اسم عضو الفريق."
 	}
-	req.Phone = egypt.NormalizePhone(req.Phone)
+	req.Phone = egypt.SignInPhone(req.Phone)
 	if !egypt.IsMobile(req.Phone) {
 		f["phone"] = egypt.PhoneError
 	}
