@@ -113,6 +113,13 @@ func (s *Store) Status(ctx context.Context, tid uuid.UUID) (Status, error) {
 	return st, err
 }
 
+// MaxPaysPerHour: new payments a store may open in one hour (owner 2026-12-07), so repeated clicks
+// cannot pile up codes at EasyKash. Every code already opened stays payable for its own window.
+const MaxPaysPerHour = 5
+
+// ErrTooManyPays: the store opened MaxPaysPerHour payments in the last hour.
+var ErrTooManyPays = errors.New("billing: too many payments this hour")
+
 // Start records a pending payment at today's price and returns its id, amount, the owner's name and email.
 func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, method, mobile string) (id uuid.UUID, amount int, name, email string, err error) {
 	if amount, err = s.Price(ctx); err != nil {
@@ -121,6 +128,17 @@ func (s *Store) Start(ctx context.Context, tid, uid uuid.UUID, method, mobile st
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `SELECT name, email FROM users WHERE tenant_id = $1 AND id = $2`, tid, uid).Scan(&name, &email); err != nil {
 			return err
+		}
+		// One payment opened at a time per store, so two clicks at once cannot both pass the count.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('pay:' || $1::text))`, tid); err != nil {
+			return err
+		}
+		var recent int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM subscription_payments WHERE tenant_id = $1 AND created_at > NOW() - INTERVAL '1 hour'`, tid).Scan(&recent); err != nil {
+			return err
+		}
+		if recent >= MaxPaysPerHour {
+			return ErrTooManyPays
 		}
 		return tx.QueryRow(ctx, `INSERT INTO subscription_payments (tenant_id, amount, method, mobile) VALUES ($1, $2, $3, $4) RETURNING id`, tid, amount, method, mobile).Scan(&id)
 	})
@@ -287,6 +305,10 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 	}
 	tid := auth.TenantID(r)
 	pid, amount, name, email, err := h.store.Start(r.Context(), tid, uid, req.Method, mobile)
+	if errors.Is(err, ErrTooManyPays) {
+		httpx.Error(w, http.StatusTooManyRequests, "too_many_payments", "تم فتح 5 عمليات دفع خلال الساعة الأخيرة. يمكن دفع أي كود سابق خلال 3 ساعات من إنشائه، أو المحاولة بعد قليل.", nil)
+		return
+	}
 	if err != nil {
 		httpx.Internal(w)
 		return

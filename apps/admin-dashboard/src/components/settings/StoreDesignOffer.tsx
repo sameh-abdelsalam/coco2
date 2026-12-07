@@ -1,12 +1,14 @@
 import React, { useRef, useState } from 'react';
-import { BadgeCheck, ClipboardList, Gift, ImagePlus, Info, Link2, Palette, StickyNote, Upload, X } from 'lucide-react';
+import { BadgeCheck, ClipboardList, ImagePlus, Link2, StickyNote, Upload, X } from 'lucide-react';
 import { cn } from 'cn';
 import { FieldError, inputCls, textareaCls } from '@/components/common/form';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { IMAGE_ACCEPT, isAcceptedImage } from '@/lib/images';
 import { useLastSeen } from '@/lib/last-seen';
-import { notify, openPage } from '@/lib/notify';
+import { notify } from '@/lib/notify';
+import { AiToolsCard } from './AiToolsCard';
+import { StyleGiftCard } from './StyleGiftCard';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { uploadImage } from '@/lib/api/uploads-api';
 import { formatCairoTime } from '@/lib/order-dates';
@@ -89,28 +91,8 @@ export const StoreDesignOffer: React.FC = () => {
 
   return (
     <div className="motion-stagger space-y-3">
-      <Card icon={Palette} title="تصميم متجرك مثل متجر يعجبك" description="ضع رابط متجر يعجبك وصورًا منه، ويصمم فريق المنصة متجرك بالأسلوب نفسه دون أي تكلفة إضافية.">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-badge bg-[#EAF7F0] text-[#0B5E3B] text-xs font-medium">
-          <Gift className="w-3.5 h-3.5" />
-          مجانًا مع الاشتراك السنوي
-        </span>
-      </Card>
-
-      {!subscribed && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-container border border-amber-200 bg-amber-50 text-amber-900 text-sm">
-          <span className="flex items-start gap-2">
-            <Info className="w-4 h-4 mt-0.5 shrink-0" />
-            طلب تصميم المتجر متاح للمتاجر المشتركة فقط.
-          </span>
-          <button
-            type="button"
-            onClick={() => openPage('/settings/subscription')}
-            className="motion-micro motion-press px-3 py-1.5 rounded-control bg-[#0F9D58] text-white hover:bg-[#0B5E3B] text-xs font-medium cursor-pointer"
-          >
-            اشترك الآن
-          </button>
-        </div>
-      )}
+      <StyleGiftCard subscribed={subscribed} />
+      <AiToolsCard subscribed={subscribed} />
 
       {list.length > 0 && (
         <Card icon={ClipboardList} title="طلباتك" description="حالة كل طلب ورد فريق المنصة عليه.">

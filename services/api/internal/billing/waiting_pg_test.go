@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -48,5 +49,25 @@ func TestWaitingNewestOnly(t *testing.T) {
 	h, err := s.History(ctx, u.TenantID)
 	if err != nil || len(h) != 2 || h[0].Status != "paid" || h[1].ID != old || h[1].Status != "pending" {
 		t.Fatalf("history: %v %+v", err, h)
+	}
+}
+
+// A store opens at most MaxPaysPerHour payments in an hour; the next is refused.
+func TestPaysPerHour(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "cap-"+suffix, "المالك", "c-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool, 5)
+	for i := 0; i < MaxPaysPerHour; i++ {
+		if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "fawry", "01000000000"); err != nil {
+			t.Fatalf("payment %d: %v", i+1, err)
+		}
+	}
+	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "aman", "01000000000"); !errors.Is(err, ErrTooManyPays) {
+		t.Fatalf("payment over the limit: %v", err)
 	}
 }

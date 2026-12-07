@@ -26,8 +26,9 @@ const mcpUrl = () => new URL(`${API_URL}/mcp`, window.location.origin).href.repl
  * Connect the merchant's own AI tool (ChatGPT, Claude, Gemini...) to the store through koko's MCP
  * server (storefront plan S3c, owner 2026-11-29). The tool can change only the store's look: it
  * reads the products and categories but has no tool for prices, stock, orders, customers or money.
+ * Part of the yearly subscription (owner 2026-12-07): without one, no new tool can be connected.
  */
-export function AiToolsCard() {
+export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
   const [list, setList] = useState<AiTool[] | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -82,12 +83,12 @@ export function AiToolsCard() {
       )}
       <div className="flex flex-wrap items-end gap-2">
         <Field label="اسم الأداة" error={error} className="max-w-xs flex-1">
-          <input value={name} onChange={(e) => (setName(e.target.value), setError(''))} maxLength={60} placeholder="مثل: ChatGPT" className={inputCls} />
+          <input value={name} onChange={(e) => (setName(e.target.value), setError(''))} maxLength={60} placeholder="مثل: ChatGPT" disabled={!subscribed} className={inputCls} />
         </Field>
         <button
           type="button"
           onClick={() => void add()}
-          disabled={saving || !name.trim()}
+          disabled={!subscribed || saving || !name.trim()}
           className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50"
         >
           {saving ? <DotsSpinner /> : <Plus className="w-3.5 h-3.5" />}

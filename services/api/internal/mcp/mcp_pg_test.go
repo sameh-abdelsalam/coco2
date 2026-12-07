@@ -60,6 +60,12 @@ func TestMCP(t *testing.T) {
 	if code, _ := rpc("", "tools/list", nil); code != http.StatusUnauthorized {
 		t.Fatalf("no token: %d", code)
 	}
+	if code, _ := rpc(token, "tools/list", nil); code != http.StatusForbidden {
+		t.Fatalf("not subscribed: %d", code)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NOW() + INTERVAL '1 year' WHERE id = $1`, u.TenantID); err != nil {
+		t.Fatal(err)
+	}
 	_, out := rpc(token, "tools/list", nil)
 	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 7 {
 		t.Fatalf("tools: %v", out)
@@ -153,6 +159,12 @@ func TestAITokensAdmin(t *testing.T) {
 
 	if rec := call(owner, http.MethodPost, "/ai-tools", `{"name":"  "}`); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("empty name: %d", rec.Code)
+	}
+	if rec := call(owner, http.MethodPost, "/ai-tools", `{"name":"ChatGPT"}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("not subscribed: %d", rec.Code)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NOW() + INTERVAL '1 year' WHERE id = $1`, owner.TenantID); err != nil {
+		t.Fatal(err)
 	}
 	rec := call(owner, http.MethodPost, "/ai-tools", `{"name":"ChatGPT"}`)
 	if rec.Code != http.StatusCreated {
