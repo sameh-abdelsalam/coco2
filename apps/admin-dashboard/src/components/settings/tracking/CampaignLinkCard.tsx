@@ -1,6 +1,6 @@
+import { SearchSelect } from '@/components/common/SearchSelect';
 import { useState } from 'react';
 import { Link, Link2 } from 'lucide-react';
-import { cn } from 'cn';
 import { Field, inputCls } from '@/components/common/form';
 import { CopyField } from '@/components/common/CopyField';
 import { latinDigits } from '@/lib/csv';
@@ -77,22 +77,10 @@ export function CampaignLinkCard({ storeLink }: { storeLink: string }) {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <Field label="المصدر">
-          <select value={utmSource} onChange={(e) => setUtmSource(e.target.value)} className={cn(inputCls, 'cursor-pointer')}>
-            {UTM_SOURCES.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <SearchSelect value={utmSource} onChange={setUtmSource} options={UTM_SOURCES.map(([value, label]) => ({ value, label }))} label="المصدر" />
         </Field>
         <Field label="نوع الإعلان">
-          <select value={utmMedium} onChange={(e) => setUtmMedium(e.target.value)} className={cn(inputCls, 'cursor-pointer')}>
-            {UTM_MEDIUMS.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <SearchSelect value={utmMedium} onChange={setUtmMedium} options={UTM_MEDIUMS.map(([value, label]) => ({ value, label }))} label="نوع الإعلان" />
         </Field>
         <Field label="اسم الحملة">
           <input value={campaign} onChange={(e) => setCampaign(e.target.value)} placeholder="summer_sale" className={inputCls} />

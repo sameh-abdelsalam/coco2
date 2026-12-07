@@ -84,7 +84,7 @@ read each file once, deeply, and keep what was learned:
 ## Rules for every unit (definition of done)
 
 1. `CLAUDE.md` is the law (copy, visual system, shared components, tables, modules). Read the
-   section of `docs/16_RULES_DETAILS.md` for the area you touch.
+   section of `docs/14_RULES_DETAILS.md` for the area you touch.
 2. Read **every file of the unit, line by line**. Use `PROJECT_MAP.md` and
    `python tools/graphify.py query "..."` to find callers; read other files only when needed.
 3. No behaviour change unless it is a real bug. No change to how a screen looks or reads (the UI is
@@ -191,7 +191,7 @@ read each file once, deeply, and keep what was learned:
       ledger, Piasters money, deploy through merged pull requests), and Mermaid diagrams (system,
       backend, database ERD of the main tables, auth flow, deploy flow) in the docs they belong to.
 
-### Batch 11: Scale proof (branch quality/11-scale; target in `docs/PRODUCTION_TRANSFORMATION_PLAN.md` 2b)
+### Batch 11: Scale proof (branch quality/11-scale)
 - [ ] P01 (workflow done: `loadtest.yml`, green 2026-12-04; left: orders counters and search on big stores) A manual CI workflow (`workflow_dispatch`, public repo so free) that seeds PostgreSQL with
       target-size data (at least 300k orders, 100k products, 200k customers, 1k stores, skewed so a few
       stores are huge), runs `EXPLAIN (ANALYZE, BUFFERS)` on every list, search and report query of the
@@ -201,7 +201,7 @@ read each file once, deeply, and keep what was learned:
       worker concurrency and nginx workers derived from CPU and RAM (files in `deploy/`, applied with the
       owner's yes), so a bigger server is used fully with no code change.
 
-### Batch 10: Security, CI and server (branch quality/10-hardening; strategy and findings in `docs/PRODUCTION_TRANSFORMATION_PLAN.md`)
+### Batch 10: Security, CI and server (branch quality/10-hardening)
 - [x] S01 Dependencies: `npm audit fix` (non-major only) in `apps/storefront` and `apps/landing-site`,
       then typecheck and build both; Go: `govulncheck ./...` in both Go modules (needs the owner to allow
       the tool download, or runs only in CI through S02) and fix every reachable finding.
@@ -254,7 +254,7 @@ read each file once, deeply, and keep what was learned:
   every comment in `approval.go`, `password.go`, `handler.go`, `managerauth/handler.go` and
   `managerauth/store.go` now tells the truth. Left as is on purpose: `settings.security` in
   `actions.go` is defined but wires no route; adding or removing it is the owner's call
-  (`AUDIT.md` A35), and `docs/04` documents the leftover.
+ , and `docs/04` documents the leftover.
 - A03, `internal/storekeys/store.go` (`Verify`, audit A38): a key kept working when its store was
   no longer active (`tenants.status`), while the slug and domain lookups refused the same store, so
   a stopped store could still be read and ordered from with a saved key. Fixed at the root by

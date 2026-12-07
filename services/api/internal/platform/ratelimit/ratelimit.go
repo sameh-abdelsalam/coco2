@@ -47,3 +47,17 @@ func (l *RedisLimiter) Allow(ctx context.Context, key string, limit int, window 
 	}
 	return true, limit - int(count), 0, nil
 }
+
+// Count reads a counter without adding to it (0 when it does not exist or its window ended).
+func (l *RedisLimiter) Count(ctx context.Context, key string) (int, error) {
+	n, err := l.rdb.Get(ctx, "koko:rate:"+key).Int()
+	if err == redis.Nil {
+		return 0, nil
+	}
+	return n, err
+}
+
+// Clear removes a counter, ending its window at once.
+func (l *RedisLimiter) Clear(ctx context.Context, key string) error {
+	return l.rdb.Del(ctx, "koko:rate:"+key).Err()
+}

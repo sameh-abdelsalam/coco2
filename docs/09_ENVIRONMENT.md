@@ -1,7 +1,7 @@
 # 09. Environment variables
 
 > Every setting the services read, from the code (`services/api/internal/config/config.go`,
-> `services/koko-done/config.go`, the apps' `import.meta.env`), checked 2026-12-03. On the server they
+> `services/koko-done/config.go`, the apps' `import.meta.env`), checked 2026-12-07. On the server they
 > live in `/etc/koko/koko.env` (`10_SERVER_ACCESS.md`). A value that cannot be read (a word where a
 > number belongs) stops the API at start, together with the missing required ones.
 
@@ -24,6 +24,7 @@
 | `WA_ADDR`, `WA_TOKEN` | no | `127.0.0.1:8090`, empty | Address and shared key of Koko Done (WhatsApp) |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN` | no | empty | Meta app secret (checks `X-Hub-Signature-256` on `/api/v1/webhooks/meta`) and the subscription token set in the Meta app; empty refuses every Meta call |
 | `META_APP_ID`, `META_CONFIG_PAGES`, `META_CONFIG_WHATSAPP`, `META_CONFIG_ADS` | no | empty | Meta app id and its two Facebook Login for Business configuration ids (pages + Instagram; WhatsApp Embedded Signup) for the «ربط» buttons in «الرسائل»; any empty one answers "not available" |
+| `META_SYSTEM_TOKEN`, `META_SYSTEM_USER_ID` | no | empty | CoCo's permanent Meta system user token and its id: sends WhatsApp for connected numbers (`metachannels/send.go`); empty stops WhatsApp sending on the official way |
 | `EASYKASH_API_KEY`, `EASYKASH_HMAC_SECRET` | no | empty | EasyKash API key and HMAC secret (integration settings at `easykash.net/seller/cash-api`) for the yearly subscription; Callback URL there: `https://<BASE_DOMAIN>/api/v1/webhooks/easykash`; paying answers "not available" while either is empty |
 | `SUBSCRIPTION_PRICE_EGP` | no | `10000` | Yearly subscription price in EGP while none is set in the platform admin panel |
 | `PLATFORM_ADMIN_EMAILS` | no | empty | Comma-separated emails that may sign in to the platform admin panel (`internal/platformadmin`); empty lets nobody in |

@@ -158,7 +158,10 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 		if p.Attempts >= maxAttempts {
 			_ = a.rdb.Del(r.Context(), codeKey(email)).Err()
 		} else if next, err := json.Marshal(p); err == nil {
-			_ = a.rdb.SetArgs(r.Context(), codeKey(email), next, redis.SetArgs{KeepTTL: true, Mode: "XX"}).Err()
+			if err := a.rdb.SetArgs(r.Context(), codeKey(email), next, redis.SetArgs{KeepTTL: true, Mode: "XX"}).Err(); err != nil {
+				httpx.Internal(w) // an uncounted wrong code would allow endless guesses
+				return
+			}
 		}
 		wrong()
 		return

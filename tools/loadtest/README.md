@@ -2,7 +2,7 @@
 
 For a throwaway copy of koko only (owner, 2026-11-30). Never run these against the live platform
 or a database with real stores: `seed.sql` writes fake stores and `cmd/loadtest` signs owner tokens
-with the test server's `APP_SECRET`. Results and the method: `docs/PERFORMANCE_LOAD_TEST.md`.
+with the test server's `APP_SECRET`.
 
 - `seed.sql`: fills an empty, migrated database with fake stores, customers, products, orders and
   their items, money lines, history, return cases, collections, damaged goods, discounts and

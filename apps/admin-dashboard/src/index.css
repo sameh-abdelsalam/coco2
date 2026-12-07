@@ -23,10 +23,10 @@
     font-weight: 400;
   }
   h1 {
-    font-weight: 900;
+    font-weight: 500;
   }
   h2 {
-    font-weight: 700;
+    font-weight: 500;
   }
   h3,
   h4,
@@ -47,12 +47,12 @@
     font-weight: 400;
   }
 }
-/* Tailwind weights map to the five weights the font has. */
+/* The font has two weights (Regular 400, Medium 500): every Tailwind weight maps to one of them. */
 .font-thin,
 .font-extralight,
 .font-light,
 [class*='text-[#737373]'] {
-  font-weight: 300;
+  font-weight: 400;
 }
 .font-normal {
   font-weight: 400;
@@ -62,11 +62,11 @@
 }
 .font-semibold,
 .font-bold {
-  font-weight: 700;
+  font-weight: 500;
 }
 .font-extrabold,
 .font-black {
-  font-weight: 900;
+  font-weight: 500;
 }
 
 /* -------------------------------------------------------------------------

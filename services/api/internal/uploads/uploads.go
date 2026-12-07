@@ -2,7 +2,8 @@
 // The dashboard resizes and converts every picked image in the browser to WebP (JPEG where the
 // browser cannot make WebP), in a large size for product pages and a small one for lists, so the
 // server only checks and stores them: no image processing on the API servers. Files are kept
-// forever under a random name, so they are cached for a year; the database keeps only the address.
+// under a random name, so they are cached for a year; the database keeps only the address. Every
+// upload is listed in uploaded_images; one no record ever used is deleted by Sweep (sweep.go).
 package uploads
 
 import (
@@ -12,14 +13,18 @@ import (
 	"image"
 	"image/jpeg"
 	"io"
+	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/image/webp"
 
 	"koko/services/api/internal/auth"
+	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/httpx"
 )
 
@@ -41,11 +46,12 @@ type Putter interface {
 type Handler struct {
 	store     Putter
 	publicURL string
+	pool      *pgxpool.Pool // nil in tests: uploads are not listed for the sweep
 }
 
 // NewHandler returns a handler; store nil means images are not set up on this server.
-func NewHandler(store Putter, publicURL string) *Handler {
-	return &Handler{store: store, publicURL: publicURL}
+func NewHandler(store Putter, publicURL string, pool *pgxpool.Pool) *Handler {
+	return &Handler{store: store, publicURL: publicURL, pool: pool}
 }
 
 func (h *Handler) Routes(r chi.Router) {
@@ -84,6 +90,16 @@ func (h *Handler) image(w http.ResponseWriter, r *http.Request) {
 	if err := h.store.Put(r.Context(), smallKey, small.contentType, cache, small.data); err != nil {
 		httpx.Error(w, http.StatusBadGateway, "storage_failed", "تعذّر حفظ الصورة، حاول مرة أخرى.", nil)
 		return
+	}
+	if h.pool != nil {
+		tid := auth.TenantID(r)
+		// A failed listing only means this upload is never swept: the image itself is kept.
+		if err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(r.Context(), `INSERT INTO uploaded_images (tenant_id, key, thumb_key) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, tid, largeKey, smallKey)
+			return err
+		}); err != nil {
+			slog.Error("list upload for the sweep", "error", err)
+		}
 	}
 	httpx.JSON(w, http.StatusCreated, Image{URL: h.publicURL + "/" + largeKey, ThumbURL: h.publicURL + "/" + smallKey})
 }

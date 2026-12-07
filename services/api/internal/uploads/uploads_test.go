@@ -43,7 +43,7 @@ func post(t *testing.T, h http.Handler, files map[string][]byte) *httptest.Respo
 
 func TestUploadImage(t *testing.T) {
 	store := memStore{}
-	h := http.HandlerFunc(NewHandler(store, "https://img.example").image)
+	h := http.HandlerFunc(NewHandler(store, "https://img.example", nil).image)
 
 	rec := post(t, h, map[string][]byte{"large": tinyWebP, "small": tinyWebP})
 	if rec.Code != http.StatusCreated {
@@ -67,7 +67,7 @@ func TestUploadImage(t *testing.T) {
 		t.Fatal("a refused upload stored files")
 	}
 
-	off := http.HandlerFunc(NewHandler(nil, "").image)
+	off := http.HandlerFunc(NewHandler(nil, "", nil).image)
 	if rec := post(t, off, map[string][]byte{"large": tinyWebP, "small": tinyWebP}); rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("not set up: %d", rec.Code)
 	}

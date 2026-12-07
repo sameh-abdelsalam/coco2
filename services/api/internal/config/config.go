@@ -31,7 +31,7 @@ type Config struct {
 	MetaConfigPages    string
 	MetaConfigWhatsApp string
 	MetaConfigAds      string
-	// CoCo's own Meta system user and its permanent token: every WhatsApp call uses it (docs/17).
+	// CoCo's own Meta system user and its permanent token: every WhatsApp call uses it (docs/15).
 	MetaSystemToken  string
 	MetaSystemUserID string
 	// EasyKash (the yearly subscription paid to CoCo): API key and HMAC secret from its

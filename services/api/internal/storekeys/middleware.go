@@ -26,6 +26,8 @@ const HeaderKey = "X-Store-Key"
 const (
 	perVisitorMinute = 600
 	perStoreMinute   = 30000
+	// badKeysPerMinute wrong keys from one address stop it for the rest of the minute.
+	badKeysPerMinute = 30
 )
 
 // Cached keeps each verified key for ttl in this server's memory, so a store request does not
@@ -109,8 +111,21 @@ func RequireStore(v Verifier, limiter ratelimit.Limiter) func(http.Handler) http
 				httpx.Error(w, http.StatusUnauthorized, "store_key_missing", "أرسل مفتاح المتجر في الترويسة "+HeaderKey+".", nil)
 				return
 			}
+			// An address that sent many wrong keys is stopped before the database is asked again.
+			badKey := "store-key-bad:" + r.RemoteAddr
+			if cnt, ok := limiter.(interface {
+				Count(context.Context, string) (int, error)
+			}); ok {
+				if n, err := cnt.Count(r.Context(), badKey); err == nil && n >= badKeysPerMinute {
+					httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة بمفتاح غير صحيح، حاول بعد دقيقة.", nil)
+					return
+				}
+			}
 			c, err := v.Verify(r.Context(), key)
 			if errors.Is(err, ErrInvalidKey) {
+				if limiter != nil {
+					_, _, _, _ = limiter.Allow(r.Context(), badKey, badKeysPerMinute, time.Minute)
+				}
 				httpx.Error(w, http.StatusUnauthorized, "store_key_invalid", "مفتاح المتجر غير صحيح أو تم إيقافه.", nil)
 				return
 			}

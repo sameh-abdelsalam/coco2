@@ -73,6 +73,9 @@ func (snd *sender) loop() {
 					return
 				}
 			}
+			if !snd.waitConnected() {
+				return
+			}
 			id, err := snd.send(j)
 			last = time.Now()
 			if err != nil {
@@ -82,6 +85,20 @@ func (snd *sender) loop() {
 			snd.pub.publish(Event{Type: "sent", Tenant: snd.s.tenant, Phone: j.Phone, Ref: j.Ref, MsgID: id})
 		}
 	}
+}
+
+// waitConnected holds the message while a linked number is reconnecting (whatsmeow reconnects by
+// itself), so a short drop never fails it; a number that is no longer linked fails it at once.
+// False when the sender stops.
+func (snd *sender) waitConnected() bool {
+	for snd.s.client.IsLoggedIn() && !snd.s.client.IsConnected() {
+		select {
+		case <-time.After(5 * time.Second):
+		case <-snd.done:
+			return false
+		}
+	}
+	return true
 }
 
 func (snd *sender) gap() time.Duration {

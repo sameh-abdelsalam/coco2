@@ -120,8 +120,19 @@ func TestStoredTierFollowsTheRating(t *testing.T) {
 	if tier, rated := stored(); tier != "trusted" || tier != rated {
 		t.Fatalf("after deliveries: stored %s rated %s", tier, rated)
 	}
-	// The daily pass changes nothing when the triggers already did.
-	if n, err := customers.RefreshTiers(ctx, pool); err != nil || n != 0 {
+	// The daily pass changes nothing in this store when the triggers already did (only this store:
+	// the shared test database keeps other tests' stores, whose tiers time may have moved).
+	var n int
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT koko_refresh_store_tiers($1)`, tid).Scan(&n)
+	}); err != nil || n != 0 {
 		t.Fatalf("daily pass: %d %v", n, err)
+	}
+	// Over every store the pass settles: run again at once, it changes nothing.
+	if _, err := customers.RefreshTiers(ctx, pool); err != nil {
+		t.Fatalf("daily pass over every store: %v", err)
+	}
+	if n, err := customers.RefreshTiers(ctx, pool); err != nil || n != 0 {
+		t.Fatalf("second daily pass: %d %v", n, err)
 	}
 }

@@ -1,6 +1,6 @@
 # 10. Server access and what runs there
 
-Last checked read-only on 2026-11-27. The access files were copied once from the owner's older
+Last checked read-only on 2026-12-07. The access files were copied once from the owner's older
 project; nothing else (code, setup, conventions) is taken from it.
 
 ## Where the access lives
@@ -30,7 +30,7 @@ need `sudo`.
 
 ## The server
 
-Contabo VPS, Ubuntu 26.04.1 LTS, 96 GB disk (about 7% used), 11 GB memory. Wiped on 2026-11-25 at the
+Contabo VPS, Ubuntu 26.04.1 LTS, 96 GB disk (about 8% used, 2026-12-07), 11 GB memory. Wiped on 2026-11-25 at the
 owner's request and set up for koko by `deploy/server-setup.sh` (safe to re-run:
 `ssh -F "D:/koko/.access/ssh_config" koko-vps 'sudo bash -s' < deploy/server-setup.sh`). No Go,
 Node.js or PHP on it: everything is built on the developer machine and uploaded.
@@ -50,11 +50,8 @@ Node.js or PHP on it: everything is built on the developer machine and uploaded.
 Service user `koko` (no login); binaries owned by `deploy`; data in `/var/lib/koko`, logs in
 `/var/log/koko`. Each deploy keeps the previous binary as `.old`.
 
-Secrets: `/etc/koko/koko.env` (root:koko, 640), made on the server and never copied out. Variable
-names: `APP_ENV`, `APP_ADDR`, `APP_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_HOST`, `SMTP_PORT`,
-`BASE_DOMAIN` (and, set by hand during the domain move, `STORE_HOST`, `PUBLIC_URL`, `PAY_URL`),
-`MAIL_FROM`, `MAIL_FROM_NAME`, `WA_TOKEN`, `WA_ADDR`, `R2_ENDPOINT`, `R2_IMAGES_ACCESS_KEY_ID`,
-`R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET`, `R2_IMAGES_PUBLIC_URL`.
+Secrets: `/etc/koko/koko.env` (root:koko, 640), made on the server and never copied out. Every
+variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-12-07).
 
 ### nginx
 
@@ -107,8 +104,8 @@ section 9.
 Release history is the list of merged pull requests (each merge into `main` is deployed). The API runs
 every migration in `services/api/migrations` at start.
 
-Leftovers that are no longer served and can be deleted with the owner's yes: `/var/www/koko/store`,
-`store.old` and `store.RELEASE` (the earlier one-store deploy for the account `sam`).
+Leftovers no longer served (checked 2026-12-07): `/var/www/koko/store`, `store.old`, `store.RELEASE`
+(the earlier one-store deploy) and `/opt/koko/bin/koko-worker.broken` (2026-12-01).
 
 ## Deploy (owner's yes each time, from `D:/koko` in Git Bash)
 
@@ -117,7 +114,7 @@ Leftovers that are no longer served and can be deleted with the owner's yes: `/v
   check, writes `/opt/koko/RELEASE`.
 - `bash deploy/deploy-storefront.sh`: builds the store for `/store/` and copies the intro page into
   `/var/www/koko/web` (previous upload kept as `web.old`). The font comes from an npm package inside
-  the build (`docs/16` section 3).
+  the build (`docs/14` section 3).
 - `bash deploy/deploy-koko-done.sh`: builds Koko Done, uploads, restarts, health check.
 - Deploys never collide (2026-12-02, root cause found): GitHub deploys every merge into `main` again
   (Actions work since 2026-12-01), and each time a deploy by hand ran too, both wrote the same file

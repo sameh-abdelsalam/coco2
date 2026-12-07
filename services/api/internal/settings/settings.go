@@ -109,6 +109,12 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	for section, raw := range map[string]json.RawMessage{"confirmation": in.Confirmation, "orderFlow": in.OrderFlow} {
+		if msg := badNumber(section, raw); msg != "" {
+			httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, nil)
+			return
+		}
+	}
 	if len(in.Tracking) > 0 && string(in.Tracking) != "null" {
 		old, err := h.store.Get(r.Context(), auth.TenantID(r))
 		if err != nil {

@@ -10,7 +10,8 @@ import (
 )
 
 // Event is what the API reads from the Redis stream. Types:
-// connected, disconnected, logged_out, qr_success, message (customer wrote), sent, failed.
+// connected, disconnected, logged_out, qr_success, message (customer wrote), sent, failed,
+// restarted (Koko Done started again; its in-memory queue for that store is empty).
 type Event struct {
 	Type    string `json:"type"`
 	Tenant  string `json:"tenant"`
@@ -33,7 +34,7 @@ func newPublisher(rdb *redis.Client, stream string) *publisher {
 }
 
 func (p *publisher) publish(e Event) {
-	e.At = time.Now().UTC().Format(time.RFC3339)
+	e.At = time.Now().UTC().Format(time.RFC3339Nano)
 	b, _ := json.Marshal(e)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

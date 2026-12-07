@@ -5,17 +5,19 @@ package managerauth
 type Action string
 
 const (
-	ActionOrderDelete      Action = "order.delete"
-	ActionOrderReopen      Action = "order.reopen"
-	ActionOrderRefund      Action = "order.refund"
-	ActionCustomerDelete   Action = "customer.delete"
-	ActionProductDelete    Action = "product.delete"
-	ActionCategoryDelete   Action = "category.delete"
-	ActionDiscountDelete   Action = "discount.delete"
-	ActionReturnDelete     Action = "return.delete"
-	ActionDamagedDelete    Action = "damaged.delete"
-	ActionCartDelete       Action = "cart.delete"
-	ActionWhatsAppUnlink   Action = "whatsapp.unlink"
+	ActionOrderDelete    Action = "order.delete"
+	ActionOrderReopen    Action = "order.reopen"
+	ActionOrderRefund    Action = "order.refund"
+	ActionCustomerDelete Action = "customer.delete"
+	ActionProductDelete  Action = "product.delete"
+	ActionCategoryDelete Action = "category.delete"
+	ActionDiscountDelete Action = "discount.delete"
+	ActionReturnDelete   Action = "return.delete"
+	ActionDamagedDelete  Action = "damaged.delete"
+	ActionCartDelete     Action = "cart.delete"
+	ActionWhatsAppUnlink Action = "whatsapp.unlink"
+	// Adding, changing (rights or password) or removing a team member: owner-only routes, so the
+	// code is asked of the owner too once an authenticator is linked (EvenOwner; owner 2026-12-07).
 	ActionSecuritySettings Action = "settings.security"
 
 	// Linking a new authenticator and unlinking one: once an app is linked they need its code,
@@ -38,7 +40,7 @@ var Labels = map[Action]string{
 	ActionDamagedDelete:    "حذف قطعة تالفة",
 	ActionCartDelete:       "حذف سلة متروكة",
 	ActionWhatsAppUnlink:   "فصل رقم واتساب",
-	ActionSecuritySettings: "تعديل إعدادات الأمان",
+	ActionSecuritySettings: "تعديل الفريق أو صلاحياته",
 	ActionManagerEnable:    "ربط تطبيق المصادقة",
 	ActionManagerReset:     "إلغاء ربط تطبيق المصادقة",
 }
@@ -48,7 +50,7 @@ var entityOf = map[Action]string{
 	ActionOrderDelete: "order", ActionOrderReopen: "order", ActionOrderRefund: "order",
 	ActionCustomerDelete: "customer", ActionProductDelete: "product", ActionCategoryDelete: "category",
 	ActionDiscountDelete: "discount", ActionReturnDelete: "return", ActionDamagedDelete: "damaged",
-	ActionCartDelete: "cart", ActionWhatsAppUnlink: "whatsapp", ActionSecuritySettings: "settings",
+	ActionCartDelete: "cart", ActionWhatsAppUnlink: "whatsapp", ActionSecuritySettings: "team_member",
 	ActionManagerEnable: "manager", ActionManagerReset: "manager",
 }
 
@@ -81,7 +83,7 @@ type Route struct {
 }
 
 // Protected is the one list of sensitive endpoints: every step with needsPin, every delete
-// endpoint, and linking or unlinking an authenticator.
+// endpoint, team changes, and linking or unlinking an authenticator.
 var Protected = []Route{
 	{Method: "DELETE", Pattern: "/orders/{id}", Action: ActionOrderDelete},
 	{Method: "POST", Pattern: "/orders/{id}/actions/{action}", Steps: map[string]Action{
@@ -98,6 +100,11 @@ var Protected = []Route{
 	{Method: "DELETE", Pattern: "/carts/{id}", Action: ActionCartDelete},
 	{Method: "POST", Pattern: "/carts/bulk-delete", Action: ActionCartDelete},
 	{Method: "DELETE", Pattern: "/whatsapp/link", Action: ActionWhatsAppUnlink},
+	{Method: "POST", Pattern: "/team/members", Action: ActionSecuritySettings, EvenOwner: true},
+	{Method: "POST", Pattern: "/employees", Action: ActionSecuritySettings, EvenOwner: true},
+	{Method: "PUT", Pattern: "/team/members/{id}", Action: ActionSecuritySettings, EvenOwner: true},
+	{Method: "PUT", Pattern: "/team/members/{id}/password", Action: ActionSecuritySettings, EvenOwner: true},
+	{Method: "DELETE", Pattern: "/team/members/{id}", Action: ActionSecuritySettings, EvenOwner: true},
 	{Method: "POST", Pattern: "/manager-auth/setup", Action: ActionManagerEnable, EvenOwner: true},
 	// The gate's own pattern: the {id} it captures is the audit line's entity id.
 	{Method: "DELETE", Pattern: "/manager-auth/managers/{id}", Action: ActionManagerReset, EvenOwner: true},

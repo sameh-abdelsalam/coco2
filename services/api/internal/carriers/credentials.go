@@ -2,44 +2,24 @@ package carriers
 
 import (
 	"context"
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/hkdf"
-	"crypto/rand"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/seal"
 )
 
-// Sealer encrypts a merchant's company credentials at rest (AES-256-GCM, key derived from the
-// application secret). Each ciphertext is bound to its store, company and environment, so a row
-// copied anywhere else does not open.
-type Sealer struct{ aead cipher.AEAD }
+// Sealer encrypts a merchant's company credentials at rest (platform/seal), bound to its store,
+// company and environment, so a row copied anywhere else does not open.
+type Sealer struct{ s *seal.Sealer }
 
 func NewSealer(appSecret string) (*Sealer, error) {
-	if strings.TrimSpace(appSecret) == "" {
-		return nil, errors.New("carriers: application secret is empty")
-	}
-	key, err := hkdf.Key(sha256.New, []byte(appSecret), nil, "koko/carriers/credentials/v1", 32)
-	if err != nil {
-		return nil, err
-	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return nil, err
-	}
-	aead, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, err
-	}
-	return &Sealer{aead: aead}, nil
+	s, err := seal.New(appSecret, "koko/carriers/credentials/v1")
+	return &Sealer{s}, err
 }
 
 func bound(tid uuid.UUID, carrier, env string) []byte {
@@ -52,20 +32,12 @@ func (s *Sealer) Seal(tid uuid.UUID, carrier, env string, c Credentials) ([]byte
 	if err != nil {
 		return nil, err
 	}
-	nonce := make([]byte, s.aead.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return nil, err
-	}
-	return s.aead.Seal(nonce, nonce, plain, bound(tid, carrier, env)), nil
+	return s.s.Seal(bound(tid, carrier, env), plain)
 }
 
 // Open decrypts what Seal wrote for the same store, company and environment.
 func (s *Sealer) Open(tid uuid.UUID, carrier, env string, enc []byte) (Credentials, error) {
-	n := s.aead.NonceSize()
-	if len(enc) < n {
-		return nil, errors.New("carriers: stored credentials are too short")
-	}
-	plain, err := s.aead.Open(nil, enc[:n], enc[n:], bound(tid, carrier, env))
+	plain, err := s.s.Open(bound(tid, carrier, env), enc)
 	if err != nil {
 		return nil, err
 	}

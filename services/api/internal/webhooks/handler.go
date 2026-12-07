@@ -43,9 +43,14 @@ type Delivery struct {
 }
 
 // Handler serves the owner's webhook routes under /admin.
-type Handler struct{ pool *pgxpool.Pool }
+type Handler struct {
+	pool   *pgxpool.Pool
+	sealer *Sealer
+}
 
-func NewHandler(pool *pgxpool.Pool) *Handler { return &Handler{pool: pool} }
+func NewHandler(pool *pgxpool.Pool, sealer *Sealer) *Handler {
+	return &Handler{pool: pool, sealer: sealer}
+}
 
 // Routes: GET/POST /webhooks, DELETE /webhooks/{id}, POST /webhooks/{id}/test, GET /webhooks/deliveries.
 func (h *Handler) Routes(r chi.Router) {
@@ -60,18 +65,16 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
 	out := []Endpoint{}
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `SELECT id::text, url, events, active, secret, created_at FROM webhook_endpoints WHERE tenant_id = $1 ORDER BY created_at`, tid)
+		rows, err := tx.Query(r.Context(), `SELECT id::text, url, events, active, secret_end, created_at FROM webhook_endpoints WHERE tenant_id = $1 ORDER BY created_at`, tid)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var e Endpoint
-			var secret string
-			if err := rows.Scan(&e.ID, &e.URL, &e.Events, &e.Active, &secret, &e.CreatedAt); err != nil {
+			if err := rows.Scan(&e.ID, &e.URL, &e.Events, &e.Active, &e.SecretEnd, &e.CreatedAt); err != nil {
 				return err
 			}
-			e.SecretEnd = secret[max(len(secret)-4, 0):]
 			out = append(out, e)
 		}
 		return rows.Err()
@@ -120,8 +123,14 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		if n >= 10 {
 			return errTooMany
 		}
-		return tx.QueryRow(r.Context(), `INSERT INTO webhook_endpoints (tenant_id, url, secret, events) VALUES ($1, $2, $3, $4) RETURNING id::text, created_at`,
-			tid, e.URL, secret, e.Events).Scan(&e.ID, &e.CreatedAt)
+		id := uuid.New()
+		sealed, err := h.sealer.seal(tid, id, secret)
+		if err != nil {
+			return err
+		}
+		e.ID = id.String()
+		return tx.QueryRow(r.Context(), `INSERT INTO webhook_endpoints (id, tenant_id, url, secret_sealed, secret_end, events) VALUES ($1, $2, $3, $4, $5, $6) RETURNING created_at`,
+			id, tid, e.URL, sealed, e.SecretEnd, e.Events).Scan(&e.CreatedAt)
 	})
 	if errors.Is(err, errTooMany) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "الحد الأقصى 10 عناوين لكل متجر.", nil)

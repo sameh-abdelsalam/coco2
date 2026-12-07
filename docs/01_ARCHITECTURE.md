@@ -59,7 +59,7 @@ flowchart TD
     RealtimeCentrifugo -->|Live SSE Alert| AdminDashboard
 ```
 
-### Built today (checked 2026-12-03)
+### Built today (checked 2026-12-07)
 
 One server runs every part as its own service, so each can move to its own server later:
 
@@ -103,6 +103,8 @@ WhatsApp"]
 | Redis sessions and rate limits | Stateless JWT (30 days, `JWT_TTL`; the dashboard renews it every 6 hours and on start, kept in an HttpOnly cookie); rate limits and pending sign-ups and resets in Redis (counted in memory while Redis is down) |
 | PostgreSQL with RLS | PostgreSQL 18, every tenant table with forced row-level security |
 | WhatsApp | Koko Done (ADR-006) |
+| Meta (official WhatsApp, Messenger, Instagram, ads) | `internal/metachannels`: signed webhook into `meta_inbound`, the worker processes it and sends through outboxes with CoCo's system token (`15_META_CHANNELS.md`) |
+| Platform subscription | `internal/billing` with EasyKash (signed callback, a payment counted once); CoCo's own admin panel `internal/platformadmin` |
 
 ---
 
@@ -143,7 +145,7 @@ through merged pull requests) are in `adr/`.
 * **Justification:** Merchants have complete creative freedom (3D Canvas, WebGL, custom video feeds). High traffic on one store (e.g. Black Friday) has zero blast radius on other merchants.
 * **Update 2026-11-25 (owner):** koko is both the system and the store. There are no ready-made or automatic themes: each merchant's store style is made by hand by the koko team on request, on top of the central API. Store orders carry the ad source automatically from the store's tracking. This replaces the starter-store note below.
 * **Update 2026-11-26 (owner):** koko's main store is the owner's store in `apps/storefront`. Ready-made themes return: the 144 themes in `themes-bundle/` were bought with permission and become koko store themes, each one a design on top of the same storefront API (a merchant picks a theme; hand-made designs stay available on request).
-* **Now (2026-11-27):** every merchant's store is the one platform store at `cocoorders.com/store/<slug>` (replaces the 2026-11-24 "starter store" note). Merchants will shape it through themes they can fully edit (Liquid), and any own site connects with store keys. Plan: `plans/handoffs/PLAN_storefront_2026-11-26.md`.
+* **Now (2026-11-27):** every merchant's store is the one platform store at `cocoorders.com/store/<slug>` (replaces the 2026-11-24 "starter store" note). Merchants will shape it through themes they can fully edit (Liquid), and any own site connects with store keys.
 
 ### ADR-006: WhatsApp service (Koko Done)
 * **Status:** confirmed by the owner (2026-11-25).

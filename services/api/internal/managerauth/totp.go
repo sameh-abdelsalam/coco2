@@ -1,19 +1,15 @@
 package managerauth
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/hkdf"
-	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
-	"errors"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
+
+	"koko/services/api/internal/platform/seal"
 )
 
 // RFC 6238 settings every authenticator app understands: a 20-byte secret, 6 digits every
@@ -89,45 +85,20 @@ func matchStep(secret, code string, now time.Time) (int64, bool) {
 // sealer encrypts manager secrets at rest with a key derived from the application secret
 // (AES-256-GCM). Each ciphertext is bound to its store and manager, so a row copied to another
 // manager or store does not decrypt.
-type sealer struct{ aead cipher.AEAD }
+type sealer struct{ s *seal.Sealer }
 
 func newSealer(appSecret string) (*sealer, error) {
-	if strings.TrimSpace(appSecret) == "" {
-		return nil, errors.New("managerauth: application secret is empty")
-	}
-	key, err := hkdf.Key(sha256.New, []byte(appSecret), nil, "koko/managerauth/totp-secret/v1", 32)
-	if err != nil {
-		return nil, err
-	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return nil, err
-	}
-	aead, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, err
-	}
-	return &sealer{aead: aead}, nil
+	s, err := seal.New(appSecret, "koko/managerauth/totp-secret/v1")
+	return &sealer{s}, err
 }
 
 func boundTo(tid, userID uuid.UUID) []byte { return append(tid[:], userID[:]...) }
 
 func (s *sealer) seal(tid, userID uuid.UUID, secret string) ([]byte, error) {
-	nonce := make([]byte, s.aead.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return nil, err
-	}
-	return s.aead.Seal(nonce, nonce, []byte(secret), boundTo(tid, userID)), nil
+	return s.s.Seal(boundTo(tid, userID), []byte(secret))
 }
 
 func (s *sealer) open(tid, userID uuid.UUID, enc []byte) (string, error) {
-	n := s.aead.NonceSize()
-	if len(enc) < n {
-		return "", errors.New("managerauth: stored secret is too short")
-	}
-	plain, err := s.aead.Open(nil, enc[:n], enc[n:], boundTo(tid, userID))
-	if err != nil {
-		return "", err
-	}
-	return string(plain), nil
+	plain, err := s.s.Open(boundTo(tid, userID), enc)
+	return string(plain), err
 }

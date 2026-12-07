@@ -28,7 +28,7 @@
     @apply font-sans antialiased bg-white text-[#333333] font-normal;
   }
   h1 {
-    font-weight: 900;
+    font-weight: 500;
   }
   h2,
   h3,
@@ -54,7 +54,7 @@
 .font-thin,
 .font-extralight,
 .font-light {
-  font-weight: 300;
+  font-weight: 400;
 }
 .font-normal {
   font-weight: 400;
@@ -64,11 +64,11 @@
 }
 .font-semibold,
 .font-bold {
-  font-weight: 700;
+  font-weight: 500;
 }
 .font-extrabold,
 .font-black {
-  font-weight: 900;
+  font-weight: 500;
 }
 
 /* Page width: the full window with small side margins, capped only on very wide screens. */

@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"koko/services/api/internal/platform/money"
 	"strings"
 	"testing"
 
@@ -27,7 +28,7 @@ func TestPlatformPanel(t *testing.T) {
 	if err != nil || amount < 1 {
 		t.Fatal(err, amount)
 	}
-	if err := s.MarkPaid(ctx, u.TenantID, pid, float64(amount), "777", "Credit & Debit Card"); err != nil {
+	if err := s.MarkPaid(ctx, u.TenantID, pid, money.Piasters(amount)*100, "777", "Credit & Debit Card"); err != nil {
 		t.Fatal(err)
 	}
 	list, total, err := s.Stores(ctx, "paid", suffix, 1)
@@ -41,7 +42,7 @@ func TestPlatformPanel(t *testing.T) {
 	if err != nil || len(pays) != 1 || pays[0].EasyKashRef != "777" {
 		t.Fatalf("payments: %v %+v", err, pays)
 	}
-	if o, err := s.Overview(ctx); err != nil || o.Stores < 1 || o.PaidTotal < float64(amount) {
+	if o, err := s.Overview(ctx); err != nil || o.Stores < 1 || o.PaidTotal < money.Piasters(amount)*100 {
 		t.Fatalf("overview: %v %+v", err, o)
 	}
 	if err := s.SetStoreStatus(ctx, u.TenantID, "suspended"); err != nil {

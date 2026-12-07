@@ -1,3 +1,4 @@
+import { SearchSelect } from './SearchSelect';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Download, FileUp, X } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
@@ -275,18 +276,14 @@ function Body<T>({ spec, closing, onClose, titleId, onBusy }: { spec: ImportSpec
                     {f.label}
                     {f.required && <span className="text-rose-700"> *</span>}
                   </span>
-                  <select
+                  <SearchSelect
                     value={phase.mapping[f.key] ?? ''}
-                    onChange={(e) => setPhase({ ...phase, mapping: { ...phase.mapping, [f.key]: e.target.value } })}
-                    className={`flex-1 h-9 px-2 rounded-control border text-xs bg-white ${f.required && !phase.mapping[f.key] ? 'border-rose-400' : 'border-[#C8C8C8]'}`}
-                  >
-                    <option value="">لا يوجد في الملف</option>
-                    {phase.headers.map((h) => (
-                      <option key={h} value={h}>
-                        {h} (مثال: {phase.records[0]?.[h] || 'فارغ'})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => setPhase({ ...phase, mapping: { ...phase.mapping, [f.key]: v } })}
+                    options={[{ value: '', label: 'لا يوجد في الملف' }, ...phase.headers.map((h) => ({ value: h, label: `${h} (مثال: ${phase.records[0]?.[h] || 'فارغ'})` }))]}
+                    label={f.label}
+                    invalid={f.required && !phase.mapping[f.key]}
+                    className="flex-1"
+                  />
                 </label>
               ))}
             </div>

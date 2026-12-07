@@ -49,17 +49,30 @@ func TestDeliveries(t *testing.T) {
 	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusInternalServerError) }))
 	defer bad.Close()
 
+	sealer, err := NewSealer("0123456789abcdef0123456789abcdef")
+	if err != nil {
+		t.Fatal(err)
+	}
 	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO webhook_endpoints (tenant_id, url, secret, events) VALUES
-			($1, $2, 'whsec_test', '{}'), ($1, $3, 'whsec_other', '{stock.changed}'), ($1, $4, 'whsec_bad', '{order.created}')`, tid, ok.URL, ok.URL+"/stock", bad.URL); err != nil {
-			return err
+		for _, e := range []struct{ url, secret, events string }{
+			{ok.URL, "whsec_test", "{}"}, {ok.URL + "/stock", "whsec_other", "{stock.changed}"}, {bad.URL, "whsec_bad", "{order.created}"},
+		} {
+			id := uuid.New()
+			sealed, err := sealer.seal(tid, id, e.secret)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO webhook_endpoints (id, tenant_id, url, secret_sealed, events) VALUES ($1, $2, $3, $4, $5)`,
+				id, tid, e.url, sealed, e.events); err != nil {
+				return err
+			}
 		}
 		return EnqueueInTx(ctx, tx, tid, OrderCreated, map[string]string{"number": "OR-1"})
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := NewWorker(pool)
+	w := NewWorker(pool, sealer)
 	w.checkURL = func(string) error { return nil }
 	w.client = http.DefaultClient
 	if err := w.runTenant(ctx, tid, time.Now()); err != nil {

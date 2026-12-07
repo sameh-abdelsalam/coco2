@@ -1,11 +1,14 @@
 # 05. Security
 
 > How koko protects accounts, stores' data and secrets, as the code does it today (checked against
-> the code 2026-12-03). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
+> the code 2026-12-07). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
 
 ## 1. Sign-in and sessions (`services/api/internal/auth`)
 
-- Passwords are stored only as bcrypt hashes (`password.go`, default cost).
+- Passwords are stored only as bcrypt hashes (`password.go`, default cost); 8 to 72 bytes, longer ones are refused before hashing.
+- Sign-in limits (`handler.go`, `login_guard.go`): 20 tries a minute per address; 10 wrong passwords
+  in 15 minutes lock that address on that account only (`429 login_locked`), so the owner signs in
+  from any other device; a right password or a password reset from that address clears it.
 - A sign-in gives a JWT signed with HS256 by `APP_SECRET`, valid `JWT_TTL` (30 days by default).
 - The dashboard keeps the token in the cookie `koko_session` (`cookie.go`): `HttpOnly` (page scripts
   cannot read it), `SameSite=Strict`, `Secure` over HTTPS, path `/api/`. The dashboard holds the token
@@ -13,9 +16,9 @@
 - Every write signed by the cookie must also carry the header `X-Koko-Client` (`middleware.go`):
   another site cannot add a custom header, so a forged form or link never acts as the merchant.
 - A password change or reset records `users.password_changed_at` (migration 0053); every token
-  issued before it is refused with 401 on admin routes, `/auth/me` and `/auth/refresh`.
+  issued before it is refused with 401 on admin routes, `/auth/me` and `/auth/refresh`; if that check itself fails, the token is refused too.
 - koko Pay phones do not use the sign-in token: each phone gets its own device key (header
-  `Authorization: Device <key>`, `internal/paydevices`); a stopped phone gets `401 device_revoked`.
+  `Authorization: Device <key>`, `internal/paydevices`); a stopped phone gets `401 device_revoked`. A device key of the owner acts with the owner's rights (owner's choice, 2026-12-07).
 ```mermaid
 sequenceDiagram
     participant D as Dashboard
@@ -32,7 +35,7 @@ sequenceDiagram
     A-->>D: answer
 ```
 
-- Sign-up and password reset use a 6-digit email code kept hashed in Redis for 10 minutes, 5 tries.
+- Sign-up and password reset use a 6-digit email code kept hashed in Redis for 10 minutes, 5 tries; when a wrong try cannot be counted, the request is refused.
 
 ## 2. Who may do what
 
@@ -41,6 +44,8 @@ sequenceDiagram
 - Protected actions (refund, reopen, deletes) by a team member need a manager's authenticator code
   in `X-Manager-Code` (`internal/managerauth`, TOTP). The TOTP secret is encrypted (AES-256-GCM), each
   code works once, and every attempt is written to `manager_auth_audit` (never the code itself).
+  Once an authenticator is linked, the owner too gives a code to link or unlink one and to add,
+  change or remove a team member, so a stolen owner session cannot hand out rights.
 
 ## 3. Keeping stores apart (tenant isolation)
 
@@ -58,7 +63,12 @@ sequenceDiagram
   from a browser only the store's allowed addresses are accepted.
 - Rate limits in Redis (`platform/ratelimit`; counted in memory while Redis is down): sign-up and
   code tries, store lookup (120 a minute per address), each store visitor and each store per minute,
-  the payment page. nginx also limits the API to 100 requests a second per address.
+  the payment page; 30 wrong store keys a minute stop that address before the database is asked;
+  120 AI tool (`/mcp`) calls a minute per store. nginx also limits the API to 100 requests a second
+  per address.
+- The visitor's address (`httpx.RealIP`): only `X-Real-IP` written by nginx, trusted only on a
+  request from the machine itself; `X-Forwarded-For` and `True-Client-IP` are ignored, so a forged
+  address cannot escape a limit (2026-12-07).
 
 ## 5. Secrets
 
@@ -67,8 +77,9 @@ sequenceDiagram
   with AES-256-GCM using a key derived from `APP_SECRET` by HKDF-SHA256, one label per use
   (`carriers/credentials.go`, `domains/seal.go`). Without `APP_SECRET` a restored database cannot
   open them, so the backup keeps the settings file only in the encrypted off-server copy.
+- Meta tokens (channels and ads) are sealed the same way (`metachannels/seal.go`, label `koko/metachannels/token/v1`).
 - Device keys and AI tool keys are stored as hashes only.
-- Each webhook endpoint has its own secret (`webhook_endpoints.secret`); every delivery is signed with HMAC-SHA256 of it (`webhooks/webhooks.go`).
+- Each webhook endpoint has its own secret, kept encrypted (`webhook_endpoints.secret_sealed`, `webhooks/seal.go` on `platform/seal`, bound to store and endpoint); every delivery is signed with HMAC-SHA256 of it (`webhooks/webhooks.go`). Carrier credentials, domain keys, manager TOTP secrets and Meta tokens use the same `platform/seal`.
 
 ## 6. Web headers (nginx `koko-headers.conf`)
 
@@ -83,3 +94,7 @@ microphone, location, payment and USB.
 CI (`.github/workflows/ci.yml`) runs `govulncheck` on the Go services and `npm audit` (high and above,
 shipped packages) on the dashboard, the store and the intro site. Only commits from a merged pull
 request are deployed (`.github/workflows/deploy.yml`).
+
+## 8. Platform admin panel (`internal/platformadmin`)
+
+CoCo's own admins sign in apart from every store: `platform_admins` (email, bcrypt hash), the password is set with a 6-digit email code (5 tries), sessions (12 hours) sit in an `HttpOnly`, `SameSite=Strict`, `Secure` cookie limited to `/api/v1/platform`, and a password change ends older sessions. A missing admin costs the same bcrypt work as a wrong password.

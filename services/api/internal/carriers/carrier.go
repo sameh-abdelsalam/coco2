@@ -1,5 +1,5 @@
-// Package carriers connects a merchant's own shipping-company accounts (plan
-// PLAN_platform_fixes_2026-11-29 step 16, spec REF_shipping_integrations_2026-11-29.md section 1).
+// Package carriers connects a merchant's own shipping-company accounts.
+//
 // Every company is an adapter behind one Carrier interface and answers in one canonical shape, so
 // the order engine, the labels and the cash-on-delivery matching never depend on a company's own
 // statuses, money format or label type.

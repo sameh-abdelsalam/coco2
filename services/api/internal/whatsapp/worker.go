@@ -249,12 +249,13 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 
 // Event is one message of Koko Done's stream (services/koko-done/events.go).
 type Event struct {
-	Type   string `json:"type"` // connected, disconnected, logged_out, banned, qr_success, message, sent, failed
+	Type   string `json:"type"` // connected, disconnected, logged_out, banned, qr_success, message, sent, failed, restarted
 	Tenant string `json:"tenant"`
 	Phone  string `json:"phone"`
 	Text   string `json:"text"`
 	Ref    string `json:"ref"`
 	Error  string `json:"error"`
+	At     string `json:"at"` // when Koko Done published it (RFC 3339)
 }
 
 // maxEventTries: after this many failed deliveries an event is dropped with a log, so an event
@@ -341,6 +342,18 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 		return nil // not a store id: ignore
 	}
 	switch e.Type {
+	case "restarted":
+		// Koko Done lost its in-memory queue: what it was handed before it started goes back to
+		// the queue. Only before that moment, so a message handed to the new process is not sent twice.
+		at, err := time.Parse(time.RFC3339Nano, e.At)
+		if err != nil {
+			return nil
+		}
+		return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET status = 'queued', handed_at = NULL
+				WHERE tenant_id = $1 AND status = 'handed' AND handed_at < $2`, tid, at)
+			return err
+		})
 	case "connected", "disconnected", "logged_out", "banned":
 		return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, `INSERT INTO whatsapp_links (tenant_id, state, detail, connected_since, updated_at)

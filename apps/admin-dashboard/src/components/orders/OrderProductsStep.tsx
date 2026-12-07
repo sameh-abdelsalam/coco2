@@ -1,3 +1,4 @@
+import { SearchSelect } from '@/components/common/SearchSelect';
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Minus, Package, Plus, Search, ShoppingCart, Trash2 } from 'lucide-react';
@@ -114,25 +115,19 @@ export const OrderProductsStep: React.FC<Props> = ({ catalog, lines, setLines, n
                 <Package className="w-4 h-4 text-[#737373]" />
               </div>
               <span className="text-xs font-bold text-[#333333]">{l.name}</span>
-              <select
-                value={l.variant}
-                onChange={(e) => {
-                  const variant = e.target.value;
+              <SearchSelect
+                value={l.variant ?? ''}
+                onChange={(variant) => {
                   const p = catalog.find((x) => x.id === l.productId);
                   const same = lines.findIndex((x, j) => j !== i && x.productId === l.productId && x.variant === variant);
                   // Switching to a variant that already has its line adds the pieces to it.
                   if (same >= 0) setLines((prev) => prev.map((x, j) => (j === same ? { ...x, quantity: x.quantity + l.quantity } : x)).filter((_, j) => j !== i));
                   else updateLine(i, { variant, unitPrice: p?.prices[variant] ?? l.unitPrice });
                 }}
-                aria-label="المتغير"
-                className={cn(inputCls, 'h-9 text-xs cursor-pointer col-span-2 sm:col-span-1')}
-              >
-                {l.variants.map((v) => (
-                  <option key={v} value={v}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+                options={l.variants.map((v) => ({ value: v, label: v }))}
+                label="المتغير"
+                className="col-span-2 sm:col-span-1"
+              />
               <div className="inline-flex items-center gap-1" aria-label="الكمية">
                 <button
                   type="button"

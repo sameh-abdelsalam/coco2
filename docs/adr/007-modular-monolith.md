@@ -9,4 +9,4 @@
   package boundaries and stateless programs keep the way open to more servers or to moving one busy
   area out later without a rewrite.
 - **Cost:** a bad release of one area restarts the whole API; areas share one database, so a heavy
-  query in one can slow the others (watched by indexes and load tests, `../PERFORMANCE_LOAD_TEST.md`).
+  query in one can slow the others (watched by indexes and load tests).

@@ -12,7 +12,7 @@ const TABS = [
 ] as const;
 
 /**
- * «الرسائل» (docs/17): the chats and, for the owner, the channels that bring them, in one page so
+ * «الرسائل» (docs/15): the chats and, for the owner, the channels that bring them, in one page so
  * the merchant never looks elsewhere to connect a channel (owner, 2026-12-05).
  */
 export const MessagesPage: React.FC<{ page: string }> = ({ page }) => {

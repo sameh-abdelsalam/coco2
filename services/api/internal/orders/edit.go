@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/money"
 )
@@ -100,8 +101,8 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, req Update
 		}
 
 		o.CustomerName = strings.TrimSpace(req.CustomerName)
-		o.CustomerPhone = strings.TrimSpace(req.CustomerPhone)
-		o.CustomerAltPhone = strings.TrimSpace(req.CustomerAltPhone)
+		o.CustomerPhone = customers.NormalizePhone(req.CustomerPhone)
+		o.CustomerAltPhone = customers.NormalizePhone(req.CustomerAltPhone)
 		o.CustomerCity, o.CustomerGovernorate = req.CustomerGovernorate, req.CustomerGovernorate
 		o.CustomerArea = req.CustomerArea
 		o.CustomerAddress = strings.TrimSpace(req.CustomerAddress)

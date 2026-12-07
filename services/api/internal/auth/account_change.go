@@ -86,7 +86,7 @@ func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	msg := ""
 	switch {
-	case len(req.NewPassword) < 8:
+	case (len(req.NewPassword) < 8 || len(req.NewPassword) > 72):
 		msg = "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
 	case req.NewPassword == req.CurrentPassword:
 		msg = "اكتب كلمة مرور مختلفة عن الحالية."
