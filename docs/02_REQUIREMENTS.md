@@ -369,8 +369,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   every newly paid subscription, every new design request.
 - Platform WhatsApp messages to the store owner (owner 2026-12-08, `internal/platformwa`, docs/15 "Platform WhatsApp number"):
   «تم الاشتراك» after each paid payment (button to the subscription page, where «سجل المدفوعات» prints the invoice:
-  subscription details only, `lib/print/subscription-invoice.ts`), and from `koko-worker` once an hour: a pay
-  reminder a day after sign-up for a store that never paid, «الاشتراك قرب يخلص» 7 days and 1 day before the end,
+  subscription details with the platform name, logo and site, `lib/print/subscription-invoice.ts`), and from `koko-worker` once an hour: a pay
+  reminder by email (Meta counts it as marketing) a day after sign-up for a store that never paid, «الاشتراك قرب يخلص» 7 days and 1 day before the end,
   «الاشتراك خلص» at the end; each sent once per subscription end (`billing/notices.go`, `subscription_notices`).
 - Platform subscription (`SubscriptionSettings`, owner 2026-12-07): yearly 10,000 ج.م through
   EasyKash (fees on CoCo). Two cards: status, then the phone and one tile per way (card, wallet,

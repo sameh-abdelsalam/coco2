@@ -63,11 +63,6 @@ func (s *Sender) SendCode(ctx context.Context, phone, code string) error {
 // Template names and their body values in order (owner 2026-12-08: the owner's name and the
 // store's name in every message, dates with the day name, see Day).
 
-// PayReminder: a store that never paid, a day after sign-up.
-func (s *Sender) PayReminder(ctx context.Context, phone, name, store string) error {
-	return s.send(ctx, phone, "cocoorders_plan_reminder", body(name, store))
-}
-
 // Paid: the subscription is active until the date; its button opens the subscription page, where
 // the invoice is shown and printed (owner 2026-12-08: a link, no attached file).
 func (s *Sender) Paid(ctx context.Context, phone, name, store, amount, until string) error {
@@ -79,9 +74,9 @@ func (s *Sender) Ending(ctx context.Context, phone, name, store, date string) er
 	return s.send(ctx, phone, "cocoorders_plan_ending", body(name, store, date))
 }
 
-// Ended: the subscription ended on the date.
+// Ended: the subscription ended on the date (a plain notice: Meta counts "renew now" wording as marketing).
 func (s *Sender) Ended(ctx context.Context, phone, name, store, date string) error {
-	return s.send(ctx, phone, "cocoorders_plan_ended", body(name, store, date))
+	return s.send(ctx, phone, "cocoorders_plan_expired", body(name, store, date))
 }
 
 var weekdays = [...]string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"}

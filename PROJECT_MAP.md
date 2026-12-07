@@ -82,7 +82,7 @@ Done's events all the time.
 | `mail` | 124 | Platform emails (sign-up code), multipart/alternative through the local relay, no TLS or login |
 | `notify` | 109 | Notifications behind the bell: `AddInTx` inside each event's transaction, list and mark-read routes |
 | `paypage` | 127 | Customer payment page |
-| `billing` | 1062 | Yearly subscription to CoCo through EasyKash: pay link, HMAC-signed callback adds a year to `tenants.paid_until`; `notices.go` (worker, hourly) sends the platform WhatsApp subscription messages once each (`subscription_notices`) |
+| `billing` | 1062 | Yearly subscription to CoCo through EasyKash: pay link, HMAC-signed callback adds a year to `tenants.paid_until`; `notices.go` (worker, hourly) sends the subscription messages once each (WhatsApp; the pay reminder by email, `pay_email.go`) (`subscription_notices`) |
 | `platformwa` | 135 | CoCo's own WhatsApp number (docs/15): sign-up and reset codes and subscription templates through the Graph API; nil when `PLATFORM_WA_PHONE_ID` is empty |
 | `adminnotify` | 60 | Emails the platform admins on a new store, a paid subscription and a new design request; never blocks the request |
 | `platformadmin` | 524 | Platform admin panel API (`/api/v1/platform`): own admins, code-set password, overview, stores (stop, days), payments, price |

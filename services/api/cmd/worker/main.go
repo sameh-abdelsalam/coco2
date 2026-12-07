@@ -22,6 +22,7 @@ import (
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/domains"
 	"koko/services/api/internal/integrations"
+	"koko/services/api/internal/mail"
 	"koko/services/api/internal/metachannels"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/idempotency"
@@ -268,6 +269,7 @@ func main() {
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
 	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
 	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
+	notices := billing.Notices{WA: platformWA, Mail: mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), Link: cfg.PublicURL + "/settings/subscription"}
 	lastNotices := time.Time{}
 
 	ticker := time.NewTicker(orders.SweepEvery)
@@ -300,7 +302,7 @@ func main() {
 			}
 			if platformWA != nil && time.Since(lastNotices) >= billing.NoticesEvery {
 				lastNotices = time.Now()
-				if err := billingStore.SendNotices(ctx, platformWA, log); err != nil && ctx.Err() == nil {
+				if err := billingStore.SendNotices(ctx, notices, log); err != nil && ctx.Err() == nil {
 					log.Error("subscription notices failed", "error", err)
 				}
 			}

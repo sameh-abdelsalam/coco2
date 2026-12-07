@@ -19,10 +19,6 @@ import (
 
 type memNotifier struct{ sent []string }
 
-func (m *memNotifier) PayReminder(_ context.Context, phone, _, _ string) error {
-	m.sent = append(m.sent, "pay:"+phone)
-	return nil
-}
 func (m *memNotifier) Ending(_ context.Context, phone, _, _, _ string) error {
 	m.sent = append(m.sent, "ending:"+phone)
 	return nil
@@ -61,14 +57,14 @@ func TestSendNoticesOnce(t *testing.T) {
 	s := NewStore(pool, DefaultPrice)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	first := &memNotifier{}
-	if err := s.SendNotices(ctx, first, log); err != nil {
+	if err := s.SendNotices(ctx, Notices{WA: first}, log); err != nil {
 		t.Fatal(err)
 	}
 	if got := first.to(phone); len(got) != 1 || got[0] != "ending:"+phone {
 		t.Fatalf("first run: %v", got)
 	}
 	again := &memNotifier{}
-	if err := s.SendNotices(ctx, again, log); err != nil {
+	if err := s.SendNotices(ctx, Notices{WA: again}, log); err != nil {
 		t.Fatal(err)
 	}
 	if got := again.to(phone); len(got) != 0 {

@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"koko/services/api/internal/mail"
 	"koko/services/api/internal/platformwa"
 )
 
@@ -16,24 +17,36 @@ const NoticesEvery = time.Hour
 
 // Notifier sends the platform WhatsApp subscription templates (platformwa.Sender).
 type Notifier interface {
-	PayReminder(ctx context.Context, phone, name, store string) error
 	Ending(ctx context.Context, phone, name, store, date string) error
 	Ended(ctx context.Context, phone, name, store, date string) error
+}
+
+// Mailer sends the pay reminder by email (mail.Sender).
+type Mailer interface {
+	Send(ctx context.Context, m mail.Message) error
+}
+
+// Notices are the subscription messages: WhatsApp for the subscription's own events, email for
+// the pay reminder (owner 2026-12-08: Meta counts it as marketing). Link is the subscription page.
+type Notices struct {
+	WA   Notifier
+	Mail Mailer
+	Link string
 }
 
 type notice struct {
 	tid                uuid.UUID
 	kind, store, owner string
-	phone              string
+	phone, email       string
 	periodEnd          time.Time
 }
 
 // dueNotices: 7 days and 1 day before the end, the end (within a week, so an old end is not sent
-// late), and a pay reminder a day after sign-up for a store that never paid; none already sent.
-const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone,
+// late), and a pay reminder by email a day after sign-up for a store that never paid; none already sent.
+const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone, COALESCE(o.email::text, ''),
 		COALESCE(t.paid_until, 'epoch'::timestamptz)
 	FROM tenants t
-	JOIN LATERAL (SELECT name, phone FROM users WHERE tenant_id = t.id AND role = 'owner' AND phone IS NOT NULL
+	JOIN LATERAL (SELECT name, phone, email FROM users WHERE tenant_id = t.id AND role = 'owner' AND phone IS NOT NULL
 		ORDER BY created_at LIMIT 1) o ON TRUE
 	CROSS JOIN LATERAL (VALUES
 		('ending7', t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '7 days'),
@@ -45,10 +58,10 @@ const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone,
 			WHERE n.tenant_id = t.id AND n.kind = k.kind AND n.period_end = COALESCE(t.paid_until, 'epoch'::timestamptz))
 	LIMIT 500`
 
-// SendNotices sends every subscription message due.
-// shortcut: a process stopped between the claim and the send loses that one message; add a sent flag if it matters. Each is claimed in subscription_notices before
+// SendNotices sends every subscription message due. Each is claimed in subscription_notices before
 // it is sent, so two workers never send it twice; a failed send gives the claim back for the next run.
-func (s *Store) SendNotices(ctx context.Context, n Notifier, log *slog.Logger) error {
+// shortcut: a process stopped between the claim and the send loses that one message; add a sent flag if it matters.
+func (s *Store) SendNotices(ctx context.Context, n Notices, log *slog.Logger) error {
 	var due []notice
 	err := s.platformTx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, dueNotices)
@@ -57,7 +70,7 @@ func (s *Store) SendNotices(ctx context.Context, n Notifier, log *slog.Logger) e
 		}
 		due, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (notice, error) {
 			var x notice
-			err := r.Scan(&x.tid, &x.kind, &x.store, &x.owner, &x.phone, &x.periodEnd)
+			err := r.Scan(&x.tid, &x.kind, &x.store, &x.owner, &x.phone, &x.email, &x.periodEnd)
 			return x, err
 		})
 		return err
@@ -82,13 +95,20 @@ func (s *Store) SendNotices(ctx context.Context, n Notifier, log *slog.Logger) e
 	return nil
 }
 
-func sendNotice(ctx context.Context, n Notifier, x notice) error {
+func sendNotice(ctx context.Context, n Notices, x notice) error {
 	switch x.kind {
 	case "pay":
-		return n.PayReminder(ctx, x.phone, x.owner, x.store)
+		if x.email == "" {
+			return nil
+		}
+		m, err := payReminderEmail(x.email, x.owner, x.store, n.Link)
+		if err != nil {
+			return err
+		}
+		return n.Mail.Send(ctx, m)
 	case "ended":
-		return n.Ended(ctx, x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
+		return n.WA.Ended(ctx, x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
 	default:
-		return n.Ending(ctx, x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
+		return n.WA.Ending(ctx, x.phone, x.owner, x.store, platformwa.Day(x.periodEnd))
 	}
 }
