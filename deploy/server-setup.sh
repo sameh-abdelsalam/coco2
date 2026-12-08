@@ -100,6 +100,13 @@ chown redis:redis /etc/redis/koko.conf; chmod 640 /etc/redis/koko.conf
 grep -q '^include /etc/redis/koko.conf' /etc/redis/redis.conf || echo 'include /etc/redis/koko.conf' >> /etc/redis/redis.conf
 systemctl restart redis-server
 
+# --- security updates reboot by themselves only when needed, at 04:15 Cairo
+cat > /etc/apt/apt.conf.d/52koko-reboot <<'EOF'
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:15";
+EOF
+
 # --- systemd units (enabled only once the binaries are uploaded)
 for svc in api worker; do
 cat > /etc/systemd/system/koko-$svc.service <<EOF

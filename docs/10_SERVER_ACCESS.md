@@ -37,7 +37,9 @@ Node.js or PHP on it: everything is built on the developer machine and uploaded.
 
 | Piece | Details |
 | --- | --- |
-| `koko-api.service` | `/opt/koko/bin/koko-api` on 127.0.0.1:8080, runs the migrations at start |
+| `koko-api.service` | `/opt/koko/bin/koko-api` on 127.0.0.1:8080, runs the migrations at start (one at a time: advisory lock) |
+| `koko-api-b.service` | The same binary on 127.0.0.1:8081 (2026-12-09, `deploy/ops/add-api-b.sh`); nginx upstream `koko_api` holds both, a release restarts one at a time, so a deploy never takes the site down |
+| Automatic updates | `unattended-upgrades` daily; reboots by itself at 04:15 Cairo only when an update needs it (`/etc/apt/apt.conf.d/52koko-reboot`) |
 | `koko-worker.service` | `/opt/koko/bin/koko-worker` (timers, WhatsApp outbox, transfer matching) |
 | `koko-done.service` | `/opt/koko/bin/koko-done`, WhatsApp, internal only on 127.0.0.1:8090 with `WA_TOKEN`; sessions in the `koko` database (`whatsmeow_*`, `wa_sessions`) |
 | PostgreSQL 18 | Database `koko`, role `koko` (password, localhost only); extensions `pg_stat_statements`, `pgcrypto`, `citext`; tuning in `/etc/postgresql/18/main/conf.d/10-koko.conf` |
