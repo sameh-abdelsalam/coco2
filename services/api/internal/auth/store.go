@@ -93,7 +93,7 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 	err = tx.QueryRow(ctx,
 		`INSERT INTO users (tenant_id, name, phone, email, password_hash, role)
 		 VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''), $5, 'owner')
-		 RETURNING id, tenant_id, name, phone, COALESCE(email, ''), password_hash, role, active, number`,
+		 RETURNING id, tenant_id, name, COALESCE(phone, ''), COALESCE(email, ''), password_hash, role, active, number`,
 		tenantID, ownerName, phone, email, passwordHash,
 	).Scan(&u.ID, &u.TenantID, &u.Name, &u.Phone, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	if err != nil {
@@ -191,7 +191,7 @@ func (s *PGStore) CreateEmployee(ctx context.Context, tenantID uuid.UUID, name, 
 		return tx.QueryRow(ctx,
 			`INSERT INTO users (tenant_id, name, phone, password_hash, role)
 			 VALUES ($1, $2, $3, $4, 'employee')
-			 RETURNING id, tenant_id, name, phone, COALESCE(email, ''), password_hash, role, active, number`,
+			 RETURNING id, tenant_id, name, COALESCE(phone, ''), COALESCE(email, ''), password_hash, role, active, number`,
 			tenantID, name, phone, passwordHash,
 		).Scan(&u.ID, &u.TenantID, &u.Name, &u.Phone, &u.Email, &u.PasswordHash, &u.Role, &u.Active, &u.Number)
 	})
