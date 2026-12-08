@@ -230,8 +230,18 @@ func (s *Designs) DeletePage(ctx context.Context, tid uuid.UUID, id string) erro
 
 // RenewPagePreview gives the draft a fresh preview link.
 func (s *Designs) RenewPagePreview(ctx context.Context, tid uuid.UUID, id string) (Landing, error) {
-	if err := s.pageExec(ctx, tid, id, `UPDATE store_pages SET preview_token = '`+newPreviewToken()+`',
-		preview_until = NOW() + INTERVAL '24 hours' WHERE tenant_id = $1 AND id = $2 AND draft_body IS NOT NULL`); err != nil {
+	pid, err := uuid.Parse(id)
+	if err != nil {
+		return Landing{}, ErrPageNotFound
+	}
+	if err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE store_pages SET preview_token = $3, preview_until = NOW() + INTERVAL '24 hours'
+			WHERE tenant_id = $1 AND id = $2 AND draft_body IS NOT NULL`, tid, pid, newPreviewToken())
+		if err == nil && tag.RowsAffected() == 0 {
+			return ErrPageNotFound
+		}
+		return err
+	}); err != nil {
 		return Landing{}, err
 	}
 	return s.Page(ctx, tid, id)
