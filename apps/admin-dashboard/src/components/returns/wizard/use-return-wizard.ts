@@ -242,6 +242,7 @@ export function useReturnWizard(request: ReturnWizardRequest) {
       shippingCost: q?.shippingCost ?? effShipping,
       customerShare: q?.customerShare ?? effShare,
       paidByCustomer: q?.paid ?? effPaid,
+      balance: q?.balance ?? 0, // shown until the server answers with the saved case
       surcharge: q?.surcharge || undefined,
       returnTracking: returnTracking.trim() || undefined,
       status,
