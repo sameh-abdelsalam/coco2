@@ -56,7 +56,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 
 ## 3. Known gaps
 
-- Full review 2 (2026-12-08, `plans/handoffs/PLAN_full_review_2.md`): findings fixed with tests; open: per-address limit on new carts (owner to pick the number), phone order tracking privacy (owner decision), the first daily backup copy to R2 fails once (rclone 1.60, the retry succeeds), the overview report 0.7 s on a store of 300,000 orders under load (the daily tier refresh, 16 s for such a store, runs once a day in the worker), a deploy restarts the API (a few seconds down).
+- Full review 2 (2026-12-08, `plans/handoffs/PLAN_full_review_2.md`): findings fixed with tests; done 2026-12-08: 30 phones an hour per address on carts, tracking by phone alone removed, backups every 6 hours, two APIs so a deploy never takes the site down; open: the first backup copy to R2 fails once (rclone 1.60, the retry succeeds), the overview report 0.7 s on a store of 300,000 orders under load (the daily tier refresh, 16 s for such a store, runs once a day in the worker).
 
 - Linked shipping companies are not connected to the companies' systems (shown as "قريبًا");
   delivery statuses of own couriers and private companies are moved by hand on the order.
