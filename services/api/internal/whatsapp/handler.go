@@ -63,8 +63,7 @@ func (h *Handler) Link(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Status(w http.ResponseWriter, r *http.Request) {
 	if !h.on {
-		// Parked: no number is linked the quick way. Cart recovery stays off until official
-		// marketing templates exist (free text fails outside Meta's 24-hour window).
+		// Parked: no number is linked the quick way.
 		httpx.JSON(w, http.StatusOK, map[string]any{"data": map[string]any{"linked": false, "connected": false, "queued": 0}})
 		return
 	}

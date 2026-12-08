@@ -129,15 +129,16 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, no
 			if err != nil {
 				return err
 			}
-			if !ok {
-				continue
+			items := cartItems(d.items, products, categories)
+			if !ok || len(items) == 0 {
+				continue // limits, or nothing left in the cart to show (products removed)
 			}
 			values := map[string]string{"name": orders.FirstName(d.name), "store": storeName}
 			if withCode {
 				values["code"], values["discount"] = code, value
 			}
 			if err := orders.QueueTemplate(ctx, tx, tid, "", "cart_recovery", orders.IntlPhone(d.phone), key,
-				cartItems(d.items, products, categories), values, msglinks.Cart, d.token); err != nil {
+				items, values, msglinks.Cart, d.token); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx, `UPDATE abandoned_carts SET `+col+` = $3, messages_sent = messages_sent + 1,

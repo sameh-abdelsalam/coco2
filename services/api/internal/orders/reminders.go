@@ -39,6 +39,9 @@ func (s *Store) remindConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if st.order.DeliveryStatus != "new" || c == nil || c.State != "waiting_reply" {
 			continue // answered or moved between the search and the lock
 		}
+		if !st.rules.WhatsAppReady || !hasWhatsApp(st.order) {
+			continue // no number to send from now: nothing is counted or logged as sent
+		}
 		sentAt, err := time.Parse(time.RFC3339, c.SentAt)
 		if err != nil {
 			continue

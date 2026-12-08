@@ -43,7 +43,7 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 		return &sendError{reason: "رسالة واتساب غير معروفة: " + d.Key}
 	}
 	var phoneID, waba, status, reason string
-	var free bool
+	var free, fresh bool
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var channel string
 		if err := tx.QueryRow(ctx, `SELECT id::text, external_id, waba_id FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected'`, tid).
@@ -56,10 +56,11 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 			tid, channel, phone, time.Now().Add(-freeWindow)).Scan(&free); err != nil {
 			return err
 		}
-		err := tx.QueryRow(ctx, `SELECT status, reason FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3`, tid, waba, c.Name).Scan(&status, &reason)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
+		// fresh: Meta was asked about this account's templates within recheckEvery, so not again.
+		err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT status || '|' || reason FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3), '|'),
+				EXISTS (SELECT 1 FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND checked_at > $4)`,
+			tid, waba, c.Name, time.Now().Add(-recheckEvery)).Scan(&status, &fresh)
+		status, reason, _ = strings.Cut(status, "|")
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -85,7 +86,7 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 		}
 		return graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {s.systemToken}}, body, nil)
 	}
-	if status != "APPROVED" {
+	if status != "APPROVED" && !fresh {
 		if err := s.syncTemplates(ctx, tid, waba); err != nil {
 			return err
 		}
@@ -104,10 +105,11 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 	return graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {s.systemToken}}, body, nil)
 }
 
-// templateNotReady is the reason the order shows under «يحتاج إجراء» (final: the merchant sends the
-// message again once Meta approves it).
+// templateNotReady is the reason the order shows under «يحتاج إجراء». A refused or paused template
+// is final; one Meta is still reviewing (or not created yet) is tried again, as approval takes minutes.
 func templateNotReady(name, status, reason string) error {
 	final := func(r string) error { return &sendError{reason: r} }
+	later := func(r string) error { return &sendError{reason: r, retry: true} }
 	switch status {
 	case "REJECTED":
 		if reason != "" {
@@ -117,9 +119,9 @@ func templateNotReady(name, status, reason string) error {
 	case "PAUSED", "DISABLED":
 		return final(fmt.Sprintf("أوقفت Meta الرسالة %s بسبب تقييم العملاء", name))
 	case "":
-		return final(fmt.Sprintf("الرسالة %s غير موجودة على حساب واتساب بعد", name))
+		return later(fmt.Sprintf("الرسالة %s غير موجودة على حساب واتساب بعد", name))
 	}
-	return final(fmt.Sprintf("الرسالة %s تنتظر موافقة Meta", name))
+	return later(fmt.Sprintf("الرسالة %s تنتظر موافقة Meta", name))
 }
 
 // syncTemplates reads every template's review from Meta into wa_templates (one paged list call).

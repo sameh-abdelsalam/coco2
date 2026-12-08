@@ -1,6 +1,7 @@
 package metachannels
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 	"testing"
@@ -89,6 +90,16 @@ func TestReviewOfAndPreviews(t *testing.T) {
 	for _, v := range views {
 		if strings.Contains(v.Preview, "{") || v.Preview == "" {
 			t.Fatalf("%s preview not filled: %q", v.Key, v.Preview)
+		}
+	}
+}
+
+// A template Meta is still reviewing is tried again; a refused or paused one is final.
+func TestTemplateNotReadyRetry(t *testing.T) {
+	for status, retry := range map[string]bool{"PENDING": true, "": true, "REJECTED": false, "PAUSED": false} {
+		var se *sendError
+		if err := templateNotReady("coco_x", status, ""); !errors.As(err, &se) || se.Temporary() != retry {
+			t.Errorf("%q: retry %v, want %v", status, se != nil && se.Temporary(), retry)
 		}
 	}
 }
