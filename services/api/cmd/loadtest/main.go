@@ -226,8 +226,8 @@ func connectWhatsApp(ctx context.Context, dbURL, secret string, stores []*store)
 		if _, err := pool.Exec(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, ext, tid); err != nil {
 			return err
 		}
-		if _, err := pool.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, confirmations, template_status)
-			VALUES ($1, 'whatsapp', $2, 'رقم تجربة', $3, true, 'APPROVED') ON CONFLICT (external_id) DO NOTHING`, tid, ext, tok); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, confirmations)
+			VALUES ($1, 'whatsapp', $2, 'رقم تجربة', $3, true) ON CONFLICT (external_id) DO NOTHING`, tid, ext, tok); err != nil {
 			return err
 		}
 		// The merchant turned on WhatsApp confirmation (confirmation settings).
@@ -574,7 +574,7 @@ func giveKeys(c *http.Client, base string, stores []*store, n int) []*store {
 // cash on delivery and a shipping company that ships to Cairo.
 func setUpCheckout(c *http.Client, base string, s *store) {
 	rng := rand.New(rand.NewPCG(1, 1))
-	if code, _, msg, _ := send(c, base, "POST", "/admin/integrations/cod/install", map[string]any{}, s, false, rng); code >= 300 {
+	if code, _, msg, _ := send(c, base, "POST", "/admin/integrations/cod/install", map[string]any{"kind": "payment", "name": "الدفع عند الاستلام", "settings": map[string]any{}}, s, false, rng); code >= 300 {
 		fmt.Println("cod:", code, msg)
 	}
 	if code, _, msg, _ := send(c, base, "PUT", "/admin/integrations/cod/settings", map[string]any{"enabled": true, "settings": map[string]any{}}, s, false, rng); code >= 300 {
