@@ -323,13 +323,15 @@ func main() {
 		r.Group(func(r chi.Router) {
 			// A koko Pay phone signs requests with its device key instead of the 24-hour token.
 			r.Use(auth.RequireAuthWith(cfg.AppSecret, payDevices))
-			r.Get("/auth/me", authHandler.Me)
-			r.Get("/auth/profile", authHandler.GetProfile)
-			r.Post("/auth/password/change", authHandler.ChangePassword)
-			r.Post("/auth/email/change", authHandler.ChangeEmail)
-			r.Post("/auth/refresh", authHandler.Refresh)
+			// A sign-in older than a password change, of a stopped member or a suspended store, stops here.
+			live := r.With(auth.RequireLiveSignIn(authStore))
+			live.Get("/auth/me", authHandler.Me)
+			live.Get("/auth/profile", authHandler.GetProfile)
+			live.Post("/auth/password/change", authHandler.ChangePassword)
+			live.Post("/auth/email/change", authHandler.ChangeEmail)
+			r.Post("/auth/refresh", authHandler.Refresh) // checks the same itself
 			// The dashboard reads this stream with fetch (EventSource cannot send the Authorization header).
-			r.Get("/events", func(w http.ResponseWriter, r *http.Request) { hub.ServeSSE(auth.TenantID(r).String(), w, r) })
+			live.Get("/events", func(w http.ResponseWriter, r *http.Request) { hub.ServeSSE(auth.TenantID(r).String(), w, r) })
 
 			r.Route("/admin", func(r chi.Router) {
 				// A write sent again with the same Idempotency-Key gets the first answer back.

@@ -79,7 +79,7 @@ func (h *Handler) receiveHook(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	if err := h.recordEvent(r.Context(), tid, carrier, tracking, ev, collected); err != nil {
+	if err := h.recordEvent(r.Context(), tid, carrier, tracking, ev, collected, true); err != nil {
 		slog.Error("carrier hook not recorded", "carrier", carrier, "error", err)
 		w.WriteHeader(http.StatusInternalServerError) // the company sends it again
 		return
@@ -90,7 +90,7 @@ func (h *Handler) receiveHook(w http.ResponseWriter, r *http.Request) {
 // recordEvent stores a status change once (same status and same attempt count = duplicate), keeps
 // the history, and records the cash collected on delivery. The cash counts as remitted only when
 // the company's statement says so, never here.
-func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, tracking string, ev Event, collected *money.Piasters) error {
+func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, tracking string, ev Event, collected *money.Piasters, push bool) error {
 	return db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
 		var id uuid.UUID
 		var status string
@@ -109,6 +109,10 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 		}
 		var list []Event
 		_ = json.Unmarshal(events, &list)
+		// A push that arrives late, older than the last one recorded (company clock; polls use ours), never moves the status back.
+		if n := len(list); push && n > 0 && !ev.At.IsZero() && ev.At.Before(list[n-1].At) {
+			return nil
+		}
 		list = append(list, ev)
 		all, _ := json.Marshal(list)
 		if ev.Attempts < attempts {

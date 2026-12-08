@@ -1,0 +1,50 @@
+# PLAN: full review from scratch (owner 2026-12-08, "ابدأ من الأول")
+
+Replaces PLAN_full_review.md (11/24, 2026-12-07); its open units fold in here. Brief: the owner's pasted prompt of 2026-12-08 (discover, audit line by line, fix in small batches, docs, handoff, readiness report). No fixes before the owner approves the map and this plan (Phase 5).
+Where: worktree D:/koko-wt/review2, branch review/full-2. Helpers: OpenCode Go models, read-only, one at a time; Claude checks every finding in the code.
+Finding format: id, file:line, problem, impact, priority (P0 critical / P1 high / P2 medium / P3 low), how to verify.
+
+## Inventory (2026-12-08, from git)
+- 1281 files, ~108k code lines: services/api 56k (Go, 43 packages in internal/, cmd api/worker/loadtest, 165 migrations, 140 test files), admin-dashboard 37.7k, storefront 6.5k, koko-pay 4.5k (Flutter), landing-site 1.9k, koko-done 1.2k (parked).
+- CI: CI, Deploy, E2E, Load test (.github/workflows). Tests front: 11 files.
+- Handoff today: NOW.md (outside git) + tools/handoff-status.mjs + SessionStart/Stop hooks + plans/handoffs.
+
+## Units
+- [x] A0 Worktree, lane, inventory.
+- [ ] A1 Access check: server read (docs/10), CI runs, gh, local PG (tools/testdb.sh), OpenCode Go answering.
+- [ ] A2 Backend audit by area, one unit each, findings into `## Findings`: a) auth, managerauth, team, storekeys, platformadmin (sessions, roles, tenant isolation) b) orders, returns, collections, damaged, carriers, pricing (order engine, money, idempotency) c) billing, paypage, paydevices (payments, ledger) d) whatsapp, metachannels, platformwa, msglinks, notify, events, webhooks, ads (Meta, webhooks signature, retries) e) catalog, customers, discounts, carts, storefront, seo, themes, uploads, domains (store, uploads, SSRF) f) reports, attention, numbers, mcp, integrations, importtemplates, settings, config, db, mail (reports correctness, limits, secrets).
+- [ ] A3 Migrations and schema: indexes, constraints, tenant column on every table, slow queries (EXPLAIN on testdb).
+- [ ] A4 Dashboard audit (shared pieces, rules of CLAUDE.md 3-6, dead code, data stores).
+- [ ] A5 Storefront, landing-site, koko-pay audit.
+- [ ] A6 Server audit (read only): services, CPU/RAM/disk, nginx/TLS, ports, logs, backups + restore test status, monitoring, secrets handling, updates.
+- [ ] A7 Real-time and sync: what needs live updates vs polling vs background jobs; ordering, duplicates, reconnect.
+- [ ] A8 Handoff system test: start a task, cut it, new session resumes from NOW.md + handoff-status only; record gaps.
+- [ ] P1 Rank all findings, fix plan in batches; show owner, wait for approval.
+- [ ] F1..Fn Fixes, one unit per finding, package tests via tools/test-quiet.sh, docs in the same change.
+- [ ] D1 Docs from code (docs/00-17, README, PROJECT_MAP), merge duplicates (old R1 list, owner approves).
+- [ ] Z1 Full suite, load test, /code-review, /ponytail-review, readiness report (tested / failed / not testable, risks, launch recommendation).
+
+## Findings
+A2a (auth, roles, tenant isolation; helper gpt-6-luna + Claude, each checked in code). Sound: HS256 JWT with fixed header + hmac.Equal, HttpOnly SameSite=Strict cookie + X-Koko-Client on writes, Refresh refuses stale sessions, RLS FORCEd (WithTenantTx sets app.current_tenant_id), RealIP trusts only nginx's X-Real-IP. JWT_TTL 30 days.
+- F-A1 P1 FIXED (team.go sets password_changed_at; team_pg_test) internal/team/team.go:220 owner sets a member's password without `password_changed_at = NOW()` (auth/reset.go:31 sets it): the member's old sign-ins keep working up to 30 days. Verify: pg test, old token after team reset gets 401.
+- F-A2 P1 FIXED (auth.RequireLiveSignIn on /auth/me, profile, password/email change, /events; live_signin_test) cmd/api/main.go:332 `/events` (live store feed) behind RequireAuth only: a stopped member, a suspended store, or a sign-in older than a password change keeps receiving the store's live events. Verify: test stale/stopped token on /events gets 401.
+- F-A3 P2 FIXED with F-A2 internal/auth/profile.go:62 GetProfile (main.go:327) checks active, not staleSession: an old sign-in still reads the profile. Same fix as F-A2 (one check for routes outside /admin).
+- F-A4 P3 internal/auth/reset.go:117-159 and platformadmin/auth.go:142-169 code check is read-then-write: parallel wrong guesses can be counted once (attempts race). Small; limit 30/hour/address still holds. Fix: Redis INCR on attempts.
+- F-A5 P3 main.go:338 managerGate runs before RequirePermissions: a member without the permission can burn the manager-code tries. Fix: swap order if gate does not need perms.
+- Rejected: login_guard.go:35 fail-open on Redis error is a documented owner choice (owner 2026-12-07, per-address limit still holds).
+A2b orders engine (Claude; helper gpt-6-luna died mid-read, deepseek blocked by the owner's OpenCode region setting). Sound so far: every change loads the order with FOR UPDATE (pg_order.go:106), money stored as BIGINT piasters, typed pounds through money.FromEGP (rounds).
+- transfers.go:67 lead closed: Amount is money.Piasters.
+- Carriers sound: per-store hook secret derived by HMAC, hmac.Equal, body limit 64KB, FOR UPDATE, duplicate skip, COD counted only once (status='expected').
+- Returns sound: Create loads the order with FOR UPDATE (orders.GetInTx), overReturned blocks a piece returned twice, case edits lock the case.
+- Collections sound: remit locks the row (pgstore.go:89,148), tabSQL builds only from the fixed statuses list.
+A2c billing sound: EasyKash callback HMAC-SHA512 + hmac.Equal, only status PAID, MarkPaid locks pending row, refuses underpaid, idempotent (paid row skipped), price EGP stored *100 as piasters.
+A2d/A2e partial sound: incoming webhooks all verified (meta X-Hub-Signature-256 + verify_token constant time, carriers, easykash); outgoing store webhooks resolve at dial time, public IPs only, no redirects, timeouts; no other fetch of user URLs; uploads sniff type + decode image, size capped.
+- Helpers bench (2026-12-08, known answer F-A1): kimi-k3.1-pro right 24s, glm-5.4 right 15-28s. Region stays EU/US (owner: "اعمل الصح"; working models suffice, code stays in EU/US). Two bench loops ran at once once (my TaskStop left the first loop): kill every opencode.exe/timeout.exe before a new run.
+- Helpers (2026-12-08): gpt-6-luna hangs with no output (twice); deepseek-v4-pro blocked (owner's OpenCode region setting). Known OpenCode issue: `run` can hang silently; always wrap in `timeout 180` and treat exit 124 as a hang. Benchmark of 11 Go models running (scratchpad bench/summary.txt).
+- F-B1 P2 FIXED (pushes only, polls use our clock; hooks_order_pg_test) carriers/hooks.go:107 a late older event (e.g. in_transit after delivered) overwrites the shipment status backwards; Event.At exists but is not compared. Fix: skip when ev.At is before the last event's At (or status rank lower). Verify: hooks_test with out-of-order events.
+- Left in A2b: returns, collections, damaged, carriers (webhook signature, duplicates), pricing, sweeps.
+- To check in DB (A3): every table with tenant_id has FORCE RLS + policy (29 FORCE files, 57 ENABLE lines).
+
+## Progress log
+- 2026-12-08: A0 done: worktree review2, lane in NOW.md, inventory above.
+- 2026-12-08: owner: fix directly, no waiting, never stop. F-A1, F-A2, F-A3, F-B1 fixed + tests; go test auth/team/carriers green on testdb, go vet clean. Helpers: glm-5.4 main, grok-4.7 backup (bench: all right but gpt-6-luna hangs); runner scratchpad helper.sh (timeout + retry on grok). A4 dashboard audit running.

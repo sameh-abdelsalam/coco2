@@ -217,7 +217,7 @@ func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 	}
 	var n int64
 	err = db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `UPDATE users SET password_hash = $3 WHERE tenant_id = $1 AND id = koko_uuid($2)`, auth.TenantID(r), chi.URLParam(r, "id"), hash)
+		tag, err := tx.Exec(r.Context(), `UPDATE users SET password_hash = $3, password_changed_at = NOW() WHERE tenant_id = $1 AND id = koko_uuid($2)`, auth.TenantID(r), chi.URLParam(r, "id"), hash)
 		n = tag.RowsAffected()
 		return err
 	})

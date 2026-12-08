@@ -104,7 +104,7 @@ func (p *Poller) pollTenant(ctx context.Context, tid uuid.UUID) error {
 		if sh.Status != Delivered || sh.COD == 0 {
 			collected = nil
 		}
-		_ = p.h.recordEvent(ctx, tid, s.carrier, s.tracking, ev, collected)
+		_ = p.h.recordEvent(ctx, tid, s.carrier, s.tracking, ev, collected, false)
 	}
 	return nil
 }
