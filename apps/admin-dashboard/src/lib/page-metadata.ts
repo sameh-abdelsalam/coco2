@@ -28,7 +28,11 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   settings: {
     title: 'الإعدادات',
-    description: 'إعدادات المتجر وتصميمه والطلبات والدفع والبيانات الشخصية.',
+    description: 'إعدادات المتجر والطلبات والدفع والبيانات الشخصية.',
+  },
+  design: {
+    title: 'تصميم المتجر',
+    description: 'شكل المتجر بالكامل، بالقوالب أو بأي أداة ذكاء اصطناعي، مع معاينة قبل النشر.',
   },
   'ads/performance': {
     title: 'أداء الإعلانات',
@@ -243,6 +247,7 @@ export const BUILT_PAGES = [
   'team/new',
   'team/edit',
   'settings',
+  'design',
   'ads/performance',
   'ads/links',
   'ads/platforms',

@@ -85,7 +85,7 @@ var tools = []tool{
 	{"get_theme_contract", "The theme contract: every section id, every data identifier ({{ product.name }}, {{ product.price | money }}...) and the platform blocks a template can place. Read it before writing templates.", obj(map[string]any{})},
 	{"get_design", "The store's live design (the Liquid template of each home section, the theme settings and the CSS; empty means the built-in home) and the unpublished draft if there is one, with its preview link.", obj(map[string]any{})},
 	{"check_template", "Checks one Liquid template without saving it: returns ok or the exact problem to fix (unknown identifier, forbidden script, parse error).", obj(map[string]any{"template": map[string]any{"type": "string"}}, "template")},
-	{"save_design", "Checks the design and saves it as a DRAFT: customers keep seeing the live design. Returns a preview link (24 hours) that opens the store with the draft and real data; give it to the merchant. sections maps section ids to Liquid templates; style is the CSS (it applies to the home page); themeData the theme settings. Nothing is saved if any part fails: the answer lists each problem. Scripts are not allowed; buy buttons and checkout are platform blocks.", obj(map[string]any{
+	{"save_design", "Checks the design and saves it as a DRAFT: customers keep seeing the live design. Returns a preview link (24 hours) that opens the store with the draft and real data; give it to the merchant. It CHANGES the current design (the draft, or the live design when there is no draft): only the sections you send are set (an empty template removes that section), style replaces the CSS only when sent, themeData keys are merged. Send only what changes. Nothing is saved if any part fails: the answer lists each problem. Scripts are not allowed; buy buttons and checkout are platform blocks.", obj(map[string]any{
 		"sections":  map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
 		"style":     map[string]any{"type": "string"},
 		"themeData": map[string]any{"type": "object"},
@@ -243,6 +243,9 @@ func asJSON(v any) string {
 
 // call runs one tool; the text is what the AI reads, isErr says it should fix something.
 func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json.RawMessage) (string, bool) {
+	if text, isErr, ok := s.callPage(ctx, tid, name, args); ok {
+		return text, isErr
+	}
 	switch name {
 	case "get_theme_contract":
 		return asJSON(themes.Contract), false
@@ -281,21 +284,50 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 		}
 		return "ok", false
 	case "save_design":
-		var d themes.Design
-		if err := json.Unmarshal(args, &d); err != nil || (len(d.Sections) == 0 && strings.TrimSpace(d.Style) == "") {
-			return "أرسل sections أو style على الأقل.", true
+		// A save CHANGES the design, it does not replace it (owner 2026-12-08): it starts from the
+		// current draft (or the live design), sets only the sections sent (an empty template removes
+		// that section), the style only when sent, and merges themeData key by key.
+		var a struct {
+			Sections  map[string]string `json:"sections"`
+			Style     *string           `json:"style"`
+			ThemeData map[string]any    `json:"themeData"`
 		}
-		if d.Sections == nil {
-			d.Sections = map[string]string{}
+		if err := json.Unmarshal(args, &a); err != nil || (len(a.Sections) == 0 && a.Style == nil && len(a.ThemeData) == 0) {
+			return "أرسل sections أو style أو themeData على الأقل.", true
 		}
-		d.Trusted, d.Slug = false, "ai"
-		if d.ThemeData == nil {
-			d.ThemeData = map[string]any{}
+		d, err := s.designs.GetDraft(ctx, tid)
+		base := d.Design
+		if errors.Is(err, themes.ErrNoDraft) {
+			base, err = s.designs.Get(ctx, tid)
 		}
-		if f := d.Validate(themes.Untrusted); len(f) > 0 {
+		if err != nil {
+			return "تعذّر قراءة التصميم الحالي، حاول مرة أخرى.", true
+		}
+		next := themes.Design{Slug: "ai", Sections: map[string]string{}, ThemeData: map[string]any{}, Style: base.Style}
+		for k, v := range base.Sections {
+			next.Sections[k] = v
+		}
+		for k, v := range a.Sections {
+			if strings.TrimSpace(v) == "" {
+				delete(next.Sections, k)
+			} else {
+				next.Sections[k] = v
+			}
+		}
+		if a.Style != nil {
+			next.Style = *a.Style
+		}
+		for k, v := range base.ThemeData {
+			next.ThemeData[k] = v
+		}
+		for k, v := range a.ThemeData {
+			next.ThemeData[k] = v
+		}
+		// The whole result is checked as untrusted (sections kept from a platform theme included).
+		if f := next.Validate(themes.Untrusted); len(f) > 0 {
 			return "لم يُحفظ شيء. أصلح هذه المشكلات ثم أعد الحفظ:\n" + asJSON(f), true
 		}
-		dr, err := s.designs.SaveDraft(ctx, tid, d)
+		dr, err := s.designs.SaveDraft(ctx, tid, next)
 		if err != nil {
 			return "تعذّر الحفظ، حاول مرة أخرى.", true
 		}

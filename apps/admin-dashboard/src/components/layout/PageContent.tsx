@@ -33,6 +33,7 @@ const ShippingAppsPage = lazy(() => import('@/components/payments/PaymentAppsPag
 const PaymentAppSettingsPage = lazy(() => import('@/components/payments/PaymentAppSettingsPage').then((m) => ({ default: m.PaymentAppSettingsPage })));
 const ShippingAppSettingsPage = lazy(() => import('@/components/shipping/ShippingAppSettingsPage').then((m) => ({ default: m.ShippingAppSettingsPage })));
 import type { AdsPageId } from '@/components/ads/AdsPage';
+const StoreDesignOffer = lazy(() => import('@/components/settings/StoreDesignOffer').then((m) => ({ default: m.StoreDesignOffer })));
 const AdsPage = lazy(() => import('@/components/ads/AdsPage').then((m) => ({ default: m.AdsPage })));
 const ConfirmationPage = lazy(() => import('@/components/confirmation/ConfirmationPage').then((m) => ({ default: m.ConfirmationPage })));
 const MessagesPage = lazy(() => import('@/components/messages/MessagesPage').then((m) => ({ default: m.MessagesPage })));
@@ -160,7 +161,10 @@ export function PageContent({
       // Ads left the settings for their own section (owner, 2026-12-06); old links still land there.
       if (settingsTab === 'tracking') return <Navigate to="/ads/platforms" replace />;
       if (settingsTab === 'confirmation') return <Navigate to="/confirmation" replace />;
+      if (settingsTab === 'style') return <Navigate to="/design" replace />;
       return <SettingsPage tab={settingsTab} />;
+    case 'design':
+      return <StoreDesignOffer />;
     case 'abandoned-carts':
       return <AbandonedCartsPage />;
     case 'ads/performance':

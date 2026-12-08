@@ -117,10 +117,13 @@ func (s *Designs) RenewPreview(ctx context.Context, tid uuid.UUID) (Draft, error
 	return s.GetDraft(ctx, tid)
 }
 
-// keepPrevious copies the live design (if any) to 'previous' inside tx.
+// keepPrevious copies the live design to 'previous' inside tx. With no live design the store shows
+// its built-in home, so an empty 'previous' is kept: rolling back to it brings the built-in home back.
 func keepPrevious(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
 	_, err := tx.Exec(ctx, `INSERT INTO store_theme_versions (tenant_id, kind, slug, sections, theme_data, style, trusted, saved_at)
-		SELECT tenant_id, 'previous', slug, sections, theme_data, style, trusted, updated_at FROM store_themes WHERE tenant_id = $1
+		SELECT t.id, 'previous', COALESCE(s.slug, ''), COALESCE(s.sections, '{}'), COALESCE(s.theme_data, '{}'), COALESCE(s.style, ''),
+			COALESCE(s.trusted, false), COALESCE(s.updated_at, NOW())
+		FROM tenants t LEFT JOIN store_themes s ON s.tenant_id = t.id WHERE t.id = $1
 		ON CONFLICT (tenant_id, kind) DO UPDATE SET slug = EXCLUDED.slug, sections = EXCLUDED.sections, theme_data = EXCLUDED.theme_data,
 			style = EXCLUDED.style, trusted = EXCLUDED.trusted, saved_at = EXCLUDED.saved_at`, tid)
 	return err
@@ -193,6 +196,27 @@ func (s *Designs) Rollback(ctx context.Context, tid uuid.UUID) error {
 				style = EXCLUDED.style, trusted = EXCLUDED.trusted, updated_at = NOW()`, tid, slug, sections, data, style, trusted)
 		return err
 	})
+}
+
+// ResetToBuiltIn removes the live design so the store shows its built-in home; the removed design is
+// kept as 'previous' (rollback brings it back).
+func (s *Designs) ResetToBuiltIn(ctx context.Context, tid uuid.UUID) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		if err := keepPrevious(ctx, tx, tid); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM store_themes WHERE tenant_id = $1`, tid)
+		return err
+	})
+}
+
+// HasLive says whether the store shows a design (false: its built-in home).
+func (s *Designs) HasLive(ctx context.Context, tid uuid.UUID) (bool, error) {
+	var ok bool
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM store_themes WHERE tenant_id = $1 AND (sections <> '{}' OR style <> ''))`, tid).Scan(&ok)
+	})
+	return ok, err
 }
 
 // HasPrevious says whether a rollback is possible.

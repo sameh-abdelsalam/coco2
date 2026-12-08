@@ -133,6 +133,13 @@ paths:
       parameters:
         - { name: preview, in: query, schema: { type: string }, description: "Design preview token, as on /storefront/home" }
       responses: { "200": { description: "{style, preview?}" } }
+  /storefront/pages/{slug}:
+    get:
+      summary: A published landing page rendered with the store data (or its draft with a preview token)
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: preview, in: query, schema: { type: string }, description: "The page draft preview token" }
+      responses: { "200": { description: "{slug, title, description, html, style, preview?}" }, "404": { description: "No such published page" } }
   /storefront/categories:
     get:
       summary: Published categories

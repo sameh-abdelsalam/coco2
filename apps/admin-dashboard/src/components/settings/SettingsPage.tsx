@@ -1,11 +1,10 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, ListChecks, Palette, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
+import { CreditCard, ListChecks, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import { StoreSettings } from '@/components/settings/StoreSettings';
 import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
-import { StoreDesignOffer } from '@/components/settings/StoreDesignOffer';
 import { ProfileSettings } from '@/components/settings/ProfileSettings';
 import { SubscriptionSettings } from '@/components/settings/SubscriptionSettings';
 import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/settings/manager-auth/ManagerApprovalSettings';
@@ -14,7 +13,6 @@ import type { FieldErrors } from '@/components/common/form';
 
 export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; icon: LucideIcon }[] = [
   { id: 'store', label: 'إعدادات المتجر', hint: 'التشغيل والرابط والبيانات والتواصل', icon: Store },
-  { id: 'style', label: 'تصميم المتجر', hint: 'تصميم متجرك مجانًا مع أي باقة', icon: Palette },
   { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي وحظر العملاء', icon: ListChecks },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
   { id: 'store-connection', label: 'ربط المتجر', hint: 'مفاتيح ربط أي متجر بالمنصة وعناوينه', icon: PlugZap },
@@ -96,7 +94,6 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
             }}
           />
         )}
-        {active.id === 'style' && <StoreDesignOffer />}
         {active.id === 'order-flow' && (
           <OrderFlowSettings errors={errors} f={draft.orderFlow} setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))} section={partOf('orderFlow')} />
         )}

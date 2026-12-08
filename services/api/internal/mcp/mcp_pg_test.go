@@ -67,7 +67,7 @@ func TestMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, out := rpc(token, "tools/list", nil)
-	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 9 {
+	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 15 {
 		t.Fatalf("tools: %v", out)
 	}
 	section := themes.SectionOrder[0]
@@ -90,6 +90,10 @@ func TestMCP(t *testing.T) {
 	_, out = rpc(token, "tools/call", map[string]any{"name": "save_design", "arguments": map[string]any{"style": "body{color:#111}"}})
 	if res := out["result"].(map[string]any); res["isError"] != false {
 		t.Fatalf("style-only save refused: %v", out)
+	}
+	// A style-only save keeps the section saved before it (a save changes, never wipes).
+	if dr, err := designs.GetDraft(ctx, u.TenantID); err != nil || !strings.Contains(dr.Sections[section], "store.name") || dr.Style != "body{color:#111}" {
+		t.Fatalf("style-only save wiped the design: %+v %v", dr, err)
 	}
 	if _, out = rpc(token, "tools/call", map[string]any{"name": "save_design", "arguments": map[string]any{"sections": map[string]string{section: "<h1>{{ store.name }}</h1>"}, "style": "h1{color:#000}"}}); out["result"].(map[string]any)["isError"] != false {
 		t.Fatalf("save: %v", out)
@@ -125,7 +129,7 @@ func TestMCP(t *testing.T) {
 	if code, _ := rest("", http.MethodGet, "/ai/tools", ""); code != http.StatusUnauthorized {
 		t.Fatalf("rest without token: %d", code)
 	}
-	if code, out := rest(token, http.MethodGet, "/ai/tools", ""); code != http.StatusOK || len(out["tools"].([]any)) != 9 {
+	if code, out := rest(token, http.MethodGet, "/ai/tools", ""); code != http.StatusOK || len(out["tools"].([]any)) != 15 {
 		t.Fatalf("rest list: %d %v", code, out)
 	}
 	if code, _ := rest(token, http.MethodPost, "/ai/tools/nope", "{}"); code != http.StatusNotFound {

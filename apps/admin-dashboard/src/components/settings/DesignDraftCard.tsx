@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, LayoutTemplate, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { Eye, LayoutTemplate, RotateCcw, Send, Store, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/data-table';
 import { StatusNote } from '@/components/data-table';
@@ -10,6 +10,7 @@ import { notify } from '@/lib/notify';
 interface DraftState {
   draft: { savedAt: string; previewUrl: string; previewUntil: string; sections: number } | null;
   hasPrevious: boolean;
+  hasLive: boolean;
 }
 
 const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -19,7 +20,7 @@ const primaryBtn =
 const plainBtn =
   'motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs border border-[#C8C8C8] bg-white text-[#333333] cursor-pointer disabled:opacity-50';
 
-type Action = 'publish' | 'discard' | 'rollback';
+type Action = 'publish' | 'discard' | 'rollback' | 'reset';
 
 const CONFIRM: Record<Action, { title: string; description: string; label: string; destructive?: boolean; done: string }> = {
   publish: {
@@ -41,6 +42,12 @@ const CONFIRM: Record<Action, { title: string; description: string; label: strin
     label: 'الرجوع إلى التصميم السابق',
     done: 'عاد المتجر إلى التصميم السابق',
   },
+  reset: {
+    title: 'الرجوع إلى التصميم الأصلي',
+    description: 'يعود المتجر إلى تصميمه الأصلي كاملًا، ويُحفظ التصميم الحالي، ويمكن استعادته من «الرجوع إلى التصميم السابق».',
+    label: 'الرجوع إلى التصميم الأصلي',
+    done: 'عاد المتجر إلى تصميمه الأصلي',
+  },
 };
 
 /**
@@ -57,7 +64,7 @@ export function DesignDraftCard() {
     try {
       setState(await api<DraftState>('GET', '/admin/theme/draft'));
     } catch (e) {
-      setState({ draft: null, hasPrevious: false });
+      setState({ draft: null, hasPrevious: false, hasLive: false });
       notify.error('تعذّر تحميل حالة التصميم', { description: errorMessage(e) });
     }
   }, []);
@@ -85,6 +92,7 @@ export function DesignDraftCard() {
       if (a === 'publish') await api('POST', '/admin/theme/draft/publish');
       if (a === 'discard') await api('DELETE', '/admin/theme/draft');
       if (a === 'rollback') await api('POST', '/admin/theme/rollback');
+      if (a === 'reset') await api('POST', '/admin/theme/reset');
       notify.success(CONFIRM[a].done);
     } catch (e) {
       notify.error('تعذّر تنفيذ الإجراء', { description: errorMessage(e) });
@@ -102,7 +110,7 @@ export function DesignDraftCard() {
         </div>
       </Card>
     );
-  if (!state.draft && !state.hasPrevious) return null;
+  if (!state.draft && !state.hasPrevious && !state.hasLive) return null;
 
   const d = state.draft;
   return (
@@ -132,6 +140,12 @@ export function DesignDraftCard() {
         <button type="button" className={plainBtn} disabled={busy} onClick={() => setAsking('rollback')}>
           <RotateCcw className="w-3.5 h-3.5" />
           الرجوع إلى التصميم السابق
+        </button>
+      )}
+      {state.hasLive && (
+        <button type="button" className={plainBtn} disabled={busy} onClick={() => setAsking('reset')}>
+          <Store className="w-3.5 h-3.5" />
+          الرجوع إلى التصميم الأصلي
         </button>
       )}
       <ConfirmDialog

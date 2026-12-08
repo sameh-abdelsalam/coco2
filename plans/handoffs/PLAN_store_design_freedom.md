@@ -1,0 +1,25 @@
+# PLAN store design freedom and landing pages
+
+Owner, 2026-12-08: store design moves to the side menu; the merchant (or any AI) edits every part of the
+store with full freedom and full safety; landing pages; subdomains and own domains; links.
+Worktree `D:/koko-wt/landing`, branch `feat/landing-pages`.
+
+## Safety (never changes)
+Templates show data only; prices, stock, cart, payment and orders always from the platform. No script,
+no `on...=`, no `javascript:`; actions only through `data-koko-*`. CSS through `cssProblem`. Draft, preview
+link, publish, rollback for everything.
+
+## Units
+- [x] D1 Side menu «واجهة المتجر» > «تصميم المتجر» (`/design`); settings tab `style` removed, old link redirects.
+- [x] D2 Landing pages data: migration `store_pages(tenant_id, id, slug, title, status, sections, draft_sections, seo, updated_at)` + RLS; themes engine renders a page; API owner routes CRUD + draft/publish; storefront `GET /storefront/pages/{slug}` (preview token like home).
+- [x] D3 Order form block `data-koko-order-form="{{ product.id }}"`: platform-drawn form (name, phone, governorate, address, variant, quantity) through the normal checkout; quantity offers shown when present.
+- [x] D4 MCP tools: list_pages, get_page, save_page (draft + preview link), publish_page, delete_page; docs guide updated.
+- [ ] D5 Dashboard «صفحات الهبوط» page in the side menu: list, create, preview, publish, copy link; storefront route `/p/<slug>`.
+- [ ] D6 More data for every template: real reviews and rating, sold count, shipping price per governorate, active coupons, related products.
+- [ ] D7 Every store page themeable (product, category, cart look); checkout stays platform-drawn, style-only.
+- [ ] D8 Subdomains `<slug>.cocoorders.com`: wildcard DNS + wildcard certificate (server work, owner told first); own domains already work (`internal/domains`).
+- [ ] D9 Tests, docs 02/03/04/07, PROJECT_MAP, /code-review, PR.
+
+## Progress log
+- 2026-12-08: D1 done, dashboard typecheck green.
+- 2026-12-08: D2-D4 done (API, store /p/<slug>, order form, AI tools); fixes: AI save merges, back to built-in home, add-ons top/bottom keep the built-in home. Full Go suite green. Next: D5 dashboard pages.

@@ -375,6 +375,7 @@ func main() {
 					r.Post("/employees", authHandler.CreateEmployee)
 					settingsHandler.SaveRoute(r)                    // the store's rules are the owner's
 					themesHandler.DraftRoutes(r)                    // drafts: preview link, publish, discard, rollback
+					themesHandler.PageRoutes(r)                     // landing pages
 					themesHandler.PutRoute(r)                       // the store design: templates checked before saving
 					whatsappHandler.Routes(r)                       // linking the store's number is the owner's
 					whatsapp.NewLogHandler(pool).Routes(r)          // the message log: every message, its time and status
