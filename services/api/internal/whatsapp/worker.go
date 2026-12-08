@@ -65,7 +65,8 @@ func (w *Worker) WithOfficial(o Official) *Worker {
 	return w
 }
 
-// Park stops handing messages to Koko Done; stores without an official number keep theirs queued.
+// Park stops handing messages to Koko Done; messages of a store without an official number fail
+// with the reason (failUnsendable).
 func (w *Worker) Park() *Worker {
 	w.parked = true
 	return w
@@ -153,6 +154,30 @@ type queued struct {
 // stay «waiting» for ever when the result never came).
 const HandedTimeout = 6 * time.Hour
 
+// failUnsendable fails, with the reason on the order, the messages of a store that has no
+// official number while Koko Done is parked: they could never be sent, and the store leaves the
+// due list instead of being read on every pass.
+func (w *Worker) failUnsendable(ctx context.Context, tid uuid.UUID) error {
+	var ids []string
+	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id::text FROM whatsapp_outbox WHERE tenant_id = $1 AND status IN ('queued', 'handed') LIMIT $2`, tid, officialBatch)
+		if err != nil {
+			return err
+		}
+		ids, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := w.Apply(ctx, Event{Type: "failed", Tenant: tid.String(), Ref: id, Error: "رقم واتساب للتأكيد غير مربوط، اربطه من صفحة تأكيد الطلبات التلقائي"}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // deliverStore claims the messages that fit the limits in a short transaction, then sends them with
 // no transaction or lock open (audit A48: up to 30 calls of 10 s each used to run inside one).
 func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
@@ -164,7 +189,7 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		}
 	}
 	if w.parked {
-		return nil
+		return w.failUnsendable(ctx, tid)
 	}
 	var batch []queued
 	var lost []string // confirmations whose result never came

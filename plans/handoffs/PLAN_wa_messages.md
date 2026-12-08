@@ -55,8 +55,8 @@ Meta, refused with Meta's reason, number has no WhatsApp, no Meta balance).
 - [x] U4 Reminders: confirm and payment reminders by settings; no-reply / not-paid actions.
 - [x] U5 Cart: window check, templates, code value.
 - [x] U6 `/pay/{token}` as the router (CoCo Pay today; gateway hook later).
-- [ ] U7 Settings API + dashboard page (cards per step, `useSectionSaves`), previews of each template.
-- [ ] U8 Tests (Go per unit, tsc, vitest), docs 02/03/04/07/11/15, CLAUDE.md + docs/14 copy rule.
+- [x] U7 Settings API + dashboard page (cards per step, `useSectionSaves`), previews of each template.
+- [x] U8 Tests (Go per unit, tsc, vitest), docs 02/03/04/07/11/15, CLAUDE.md + docs/14 copy rule.
 - [ ] U8b Merchant templates: write, submit to Meta, status and reason, choose per step.
 - [ ] U9 Later (own feature): customer accounts with code; merchant payment gateways.
 
@@ -67,3 +67,4 @@ Meta, refused with Meta's reason, number has no WhatsApp, no Meta balance).
 - 2026-12-08: U3 done: engine queues template data (wamessages.go waQueue/payMessage); prepaid paid = confirmed by payment + payment_received; trusted auto confirm sends order_confirmed; shipped/delivered messages; change reply removed (1 confirm, 3 cancel); single template + meta_channels.template_status dropped (0080), confirm page reads wa_templates; every send failure recorded (confirmation/pay message -> «يحتاج إجراء» send_failed, others a log line); old text builders deleted. pg tests run in CI only (no local PG). Next: U4.
 - 2026-12-08: U4 done: reminders.go (confirm reminders 1-2, AfterHours apart from delivery, deadline line or _short copies, optional code -> _code copy, quiet hours), transfer reminder takes wa_messages.paymentDiscountId, not-paid reason with amount + deadline + reminder time, notPaid=cancel auto cancels; reply time / auto cancel / transfer reminder timing stay in their old settings (one place each). discounts.ActiveCoupon shared. Next: U5 cart.
 - 2026-12-08: U5 done: cart recovery queues cart_reminder_1 (no code) / _2 (code) / _3 (last, code) via orders.QueueTemplate with product lines, code value (discounts.ActiveCoupon) and msglinks.Cart; ready = official confirmations number (or Koko Done link); merchant texts, {coupon} wait rule, low-stock line and first-version setting fields removed (fixed templates). U6 done: /m/ track opens /order-success/<number> (no token; number alone shows the order), OrderPage loads by number at once; pay keeps /pay/<code> (the router point for a gateway later). Storefront tsc not run (no node_modules in worktree). Next: U7 settings API + dashboard.
+- 2026-12-08: U7 settings + dashboard cards on «تأكيد الطلبات التلقائي»; queue hardened (wa_outbox_due 0081, handed retried 2-60 min, 6 tries, Meta passing vs final errors, parked stores fail with reason); merged origin/main (#94); U8 docs 02/03/04/07/15, PROJECT_MAP, CLAUDE.md + docs/14 hand-emoji rule. Next: PR, CI, deploy, then U8b.

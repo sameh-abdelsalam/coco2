@@ -147,4 +147,19 @@ func TestDeliverOfficial(t *testing.T) {
 	if err := w.deliverStore(ctx, tid); err != nil || status(fifth) != "failed" {
 		t.Fatalf("after the last try: %s %v", status(fifth), err)
 	}
+	// Without an official number and with Koko Done parked, a message fails with the reason.
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE meta_channels SET confirmations = false WHERE tenant_id = $1`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var sixth string
+	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text) VALUES ($1, 'reply', '201066666666', 'x') RETURNING id::text`, tid).Scan(&sixth)
+	})
+	w.Park()
+	if err := w.deliverStore(ctx, tid); err != nil || status(sixth) != "failed" {
+		t.Fatalf("parked without a number: %s %v", status(sixth), err)
+	}
 }

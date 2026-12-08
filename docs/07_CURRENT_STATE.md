@@ -131,9 +131,15 @@ The history of finished work is git log. Work in progress: `D:/koko/NOW.md`. Pla
 
 Official Meta only (owner, 2026-12-08): Koko Done parked, Meta pixel and channels automatic only. Left
 before WhatsApp and Meta go live: App Review (20 permissions, screencasts, test store and reviewer
-account; app unpublished); a real Embedded Signup test with a merchant number; marketing templates for
-cart recovery and other messages the store starts (recovery stays off until then; owner decides);
-media in chats; each merchant's Meta payment method. Details: `docs/15` "Left before going live".
+account; app unpublished); a real Embedded Signup test with a merchant number; media in chats; each
+merchant's Meta payment method. Details: `docs/15` "Left before going live".
+
+WhatsApp message system (owner, 2026-12-08, plan `plans/handoffs/PLAN_wa_messages.md`): fixed Meta
+templates for every stage (confirm, reminders, payment, confirmed, cancelled, shipped, delivered, carts
+1-3), `/m/<token>` links, settings on «تأكيد الطلبات التلقائي», a queue that survives restarts
+(`wa_outbox_due`, retries 2-60 min, 6 tries). Next: U8b, merchants' own templates (placeholders, Meta
+review, chosen per step), design agreed, not built. Scale follow-up: `orders.Sweep` still loops over
+every store each `SweepEvery`.
 
 Done 2026-12-02 and 2026-12-03 (coco2 #3 to #28, live `019c5c1`; the full list with PR numbers is the
 lane in `NOW.md` and the Progress log of `plans/handoffs/PLAN_production_quality.md`): the production

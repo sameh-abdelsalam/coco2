@@ -63,6 +63,5 @@ export const RecoveryOptions: React.FC<{
         <FieldError message={errors.minDeliveryRate} />
       </label>
     </Collapse>
-
   </div>
 );
