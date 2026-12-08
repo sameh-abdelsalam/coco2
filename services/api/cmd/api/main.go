@@ -113,6 +113,7 @@ func main() {
 	limiter := ratelimit.NewRedisLimiter(rdb)
 	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
 	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
+	metachannels.SetGraphURL(cfg.PlatformWAGraphURL)
 	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
 	// Codes by email until Meta approves the WhatsApp code template (PLATFORM_WA_CODES=on then).
 	var codeMail auth.MailSender

@@ -90,3 +90,10 @@ func graph(ctx context.Context, method, path string, q url.Values, body any, out
 	}
 	return json.Unmarshal(raw, out)
 }
+
+// SetGraphURL points every Graph call at another address (the E2E and load-test fake); empty keeps Meta's.
+func SetGraphURL(u string) {
+	if u != "" {
+		graphBase = u
+	}
+}

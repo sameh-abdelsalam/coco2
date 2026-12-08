@@ -273,6 +273,7 @@ func main() {
 	// Subscription messages from the platform WhatsApp number (off until PLATFORM_WA_PHONE_ID is set).
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
 	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
+	metachannels.SetGraphURL(cfg.PlatformWAGraphURL)
 	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
 	notices := billing.Notices{WA: platformWA, Mail: mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), Link: cfg.PublicURL + "/settings/subscription"}
 	lastNotices := time.Time{}

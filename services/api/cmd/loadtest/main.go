@@ -26,9 +26,11 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/auth"
+	"koko/services/api/internal/platform/seal"
 )
 
 type store struct {
@@ -113,6 +115,12 @@ func main() {
 		return
 	}
 	keyed := giveKeys(client, *base, stores, *storeKeys)
+	fakeGraph := os.Getenv("PLATFORM_WA_GRAPH_URL") != ""
+	if fakeGraph {
+		if err := connectWhatsApp(ctx, *dbURL, secret, keyed); err != nil {
+			fmt.Println("whatsapp channels:", err)
+		}
+	}
 
 	var pick []endpoint
 	for _, e := range eps {
@@ -187,6 +195,66 @@ func main() {
 	}
 	wg.Wait()
 	report(eps, stats, *dur, total.Load())
+	if fakeGraph {
+		outboxReport(ctx, *dbURL)
+	}
+}
+
+// connectWhatsApp gives each keyed store an official WhatsApp number for confirmations, as the
+// Meta connect would, so the worker sends confirmations (to the fake Graph) during the run.
+func connectWhatsApp(ctx context.Context, dbURL, secret string, stores []*store) error {
+	pool, err := pgxpool.New(ctx, dbURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	sl, err := seal.New(secret, "koko/metachannels/token/v1") // the same purpose as metachannels/seal.go
+	if err != nil {
+		return err
+	}
+	for _, s := range stores {
+		tid, err := uuid.Parse(s.id)
+		if err != nil {
+			return err
+		}
+		ext := "load-" + s.id[:8]
+		tok, err := sl.Seal(append(tid[:], ext...), []byte("load-token"))
+		if err != nil {
+			return err
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, ext, tid); err != nil {
+			return err
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, confirmations, template_status)
+			VALUES ($1, 'whatsapp', $2, 'رقم تجربة', $3, true, 'APPROVED') ON CONFLICT (external_id) DO NOTHING`, tid, ext, tok); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// outboxReport says how many WhatsApp messages the worker sent during the run and how many wait.
+func outboxReport(ctx context.Context, dbURL string) {
+	pool, err := pgxpool.New(ctx, dbURL)
+	if err != nil {
+		fmt.Println("outbox:", err)
+		return
+	}
+	defer pool.Close()
+	rows, err := pool.Query(ctx, `SELECT status, count(*) FROM whatsapp_outbox GROUP BY 1 ORDER BY 1`)
+	if err != nil {
+		fmt.Println("outbox:", err)
+		return
+	}
+	defer rows.Close()
+	fmt.Println("\nwhatsapp outbox after the run")
+	for rows.Next() {
+		var st string
+		var n int
+		if rows.Scan(&st, &n) == nil {
+			fmt.Printf("%-12s %d\n", st, n)
+		}
+	}
 }
 
 func send(c *http.Client, base, method, path string, body any, s *store, storeReq bool, rng *rand.Rand) (int, time.Duration, string, []byte) {

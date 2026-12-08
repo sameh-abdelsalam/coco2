@@ -51,6 +51,7 @@ jobs:
     env:
       APP_SECRET: load-test-secret-0123456789abcdef0123456789
       META_APP_SECRET: load-test-meta-secret
+      PLATFORM_WA_GRAPH_URL: http://127.0.0.1:8096
       APP_ENV: production
       APP_ADDR: 127.0.0.1:8095
       BASE_DOMAIN: koko-load.test
@@ -85,6 +86,7 @@ jobs:
 
       - name: Start the API (applies the migrations)
         run: |
+          PORT=8096 nohup node e2e/fake-graph.mjs >"$RUNNER_TEMP/graph.log" 2>&1 &
           nohup "$RUNNER_TEMP/koko-api" >"$RUNNER_TEMP/api.log" 2>&1 &
           for _ in $(seq 1 60); do curl -fs http://127.0.0.1:8095/healthz >/dev/null && break; sleep 1; done
           curl -fs http://127.0.0.1:8095/healthz || { tail -50 "$RUNNER_TEMP/api.log"; exit 1; }
