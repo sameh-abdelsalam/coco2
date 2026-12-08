@@ -173,6 +173,9 @@ func main() {
 				var msg, path string
 				if e.flow != nil {
 					code, took, msg = e.flow(client, *base, s, rng)
+					if code == 0 && took == 0 {
+						continue // nothing to do for this store (no new orders left): not a request
+					}
 				} else {
 					var method string
 					var body any
