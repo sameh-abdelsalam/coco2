@@ -27,11 +27,11 @@ import { MetaAudiencesCard } from '@/components/settings/tracking/MetaAudiencesC
 import { MetaCatalogCard } from '@/components/settings/tracking/MetaCatalogCard';
 
 const ADS_TABS = [
-  { id: 'performance', to: '/ads/performance', label: 'أداء الإعلانات', icon: BarChart3 },
-  { id: 'links', to: '/ads/links', label: 'روابط الحملات', icon: Link2 },
   { id: 'platforms', to: '/ads/platforms', label: 'ربط المنصات', icon: PlugZap },
   { id: 'events', to: '/ads/events', label: 'الأحداث والتتبع', icon: Activity },
   { id: 'audiences', to: '/ads/audiences', label: 'الجماهير والكتالوج', icon: UsersRound },
+  { id: 'links', to: '/ads/links', label: 'روابط الحملات', icon: Link2 },
+  { id: 'performance', to: '/ads/performance', label: 'أداء الإعلانات', icon: BarChart3 },
 ] as const;
 
 /** The pages of the «الإعلانات» section in the side menu (owner, 2026-12-06): everything about ads in one place. */

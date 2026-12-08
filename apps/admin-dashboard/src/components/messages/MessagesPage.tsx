@@ -8,8 +8,8 @@ import { ChannelsView } from '@/components/messages/ChannelsView';
 import { currentUser } from '@/lib/api/session';
 
 const TABS = [
-  { id: 'messages', to: '/messages', label: 'المحادثات', icon: MessagesSquare },
   { id: 'messages/channels', to: '/messages/channels', label: 'القنوات', icon: PlugZap },
+  { id: 'messages', to: '/messages', label: 'المحادثات', icon: MessagesSquare },
   { id: 'messages/auto-reply', to: '/messages/auto-reply', label: 'الرد التلقائي', icon: Bot },
 ] as const;
 

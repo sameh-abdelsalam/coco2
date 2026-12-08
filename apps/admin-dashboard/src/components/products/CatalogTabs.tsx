@@ -2,8 +2,8 @@ import { LayoutGrid, Package } from 'lucide-react';
 import { PageTabs } from '@/components/common/PageTabs';
 
 const TABS = [
-  { id: 'products', to: '/products', label: 'المنتجات', icon: Package },
   { id: 'categories', to: '/categories', label: 'الفئات', icon: LayoutGrid },
+  { id: 'products', to: '/products', label: 'المنتجات', icon: Package },
 ] as const;
 
 /** «المنتجات والفئات» (owner, 2026-12-09): the two catalog lists as tabs of one page. */

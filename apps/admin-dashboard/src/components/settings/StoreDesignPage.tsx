@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, History, PanelsTopLeft, Sparkles } from 'lucide-react';
+import { Copy, PanelsTopLeft, Sparkles } from 'lucide-react';
 import { PageTabs } from '@/components/common/PageTabs';
 import { LandingPagesPage } from '@/components/landing/LandingPagesPage';
 import { fetchSubscription } from '@/lib/api/subscription-api';
@@ -10,7 +10,6 @@ import { StoreDesignOffer } from './StoreDesignOffer';
 
 const TABS = [
   { id: 'ai', to: '/design/ai', label: 'التصميم بالذكاء الاصطناعي', icon: Sparkles },
-  { id: 'history', to: '/design/history', label: 'سجل التعديلات', icon: History },
   { id: 'landing', to: '/design/landing', label: 'صفحات الهبوط', icon: PanelsTopLeft },
   { id: 'request', to: '/design/request', label: 'تصميم مثل متجر يعجبك', icon: Copy },
 ] as const;
@@ -25,8 +24,12 @@ export function StoreDesignPage({ tab }: { tab?: string }) {
     <div className="space-y-3 pb-8 w-full max-w-full">
       <PageTabs tabs={TABS} active={active} label="أقسام تصميم المتجر" />
       <div key={active} className="space-y-3">
-        {active === 'ai' && <AiToolsCard subscribed={!!sub.data?.active} />}
-        {active === 'history' && <DesignHistoryCard version={version} onChanged={() => setVersion((v) => v + 1)} />}
+        {active === 'ai' && (
+          <>
+            <AiToolsCard subscribed={!!sub.data?.active} />
+            <DesignHistoryCard version={version} onChanged={() => setVersion((v) => v + 1)} />
+          </>
+        )}
         {active === 'landing' && <LandingPagesPage />}
         {active === 'request' && <StoreDesignOffer />}
       </div>

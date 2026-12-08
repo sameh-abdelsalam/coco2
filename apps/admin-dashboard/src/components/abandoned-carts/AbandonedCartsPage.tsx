@@ -58,9 +58,9 @@ const CARTS_LIST: ServerList<AbandonedCart, CartsPage> = {
 };
 
 const TABS = [
+  { id: 'settings', to: '/abandoned-carts/settings', label: 'رسائل الاسترجاع', icon: Settings },
   { id: 'carts', to: '/abandoned-carts', label: 'السلات', icon: ShoppingCart },
   { id: 'reports', to: '/abandoned-carts/reports', label: 'التقارير', icon: BarChart3 },
-  { id: 'settings', to: '/abandoned-carts/settings', label: 'رسائل الاسترجاع', icon: Settings },
 ] as const;
 
 /** Abandoned carts as tabs (owner, 2026-12-09): the carts, their reports, and the recovery settings. */
