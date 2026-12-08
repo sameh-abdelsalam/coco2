@@ -26,7 +26,7 @@ func TestSweepKeepsSavedImages(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	s := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+s, "img-"+s, "المالك", "img-"+s+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+s, "img-"+s, "المالك", "", "img-"+s+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

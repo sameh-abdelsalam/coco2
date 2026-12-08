@@ -52,7 +52,7 @@ func newTenant(t *testing.T, f *fixture) (uuid.UUID, auth.User, auth.User) {
 	ctx := context.Background()
 	as := auth.NewPGStore(f.store.pool)
 	suffix := uuid.NewString()[:8]
-	owner, err := as.RegisterTenantAndOwner(ctx, "متجر "+suffix, "ma-"+suffix, "المالك "+suffix, "owner-"+suffix+"@example.com", "hash")
+	owner, err := as.RegisterTenantAndOwner(ctx, "متجر "+suffix, "ma-"+suffix, "المالك "+suffix, "", "owner-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

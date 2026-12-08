@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 // Helpers shared by the end-to-end tests.
 import { expect, type Page } from '@playwright/test';
 
-const MAIL_API = process.env.MAIL_API || 'http://127.0.0.1:8025/api/v1';
+const WA_API = process.env.WA_API || 'http://127.0.0.1:8095';
 
 /** Matches Arabic screen text (tolerates a stray tatweel). */
 export const ar = (text: string) =>
@@ -15,20 +15,19 @@ export const ar = (text: string) =>
 /** A fresh value for one run, so tests never collide on unique names. */
 export const unique = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 
-/** The newest 6-digit code mailed to this address (Mailpit catches every mail of the run). */
-export async function mailedCode(email: string): Promise<string> {
+/** A fresh Egyptian mobile for one run. */
+export const uniquePhone = () => `015${String(Date.now() % 1e5).padStart(5, '0')}${Math.floor(Math.random() * 1e3).toString().padStart(3, '0')}`;
+
+/** The newest 6-digit code sent on WhatsApp to this number (e2e/fake-graph.mjs keeps them). */
+export async function waCode(phone: string): Promise<string> {
   let code = '';
   await expect
     .poll(
       async () => {
-        const list = await (await fetch(`${MAIL_API}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
-        const id = list.messages?.[0]?.ID;
-        if (!id) return '';
-        const msg = await (await fetch(`${MAIL_API}/message/${id}`)).json();
-        code = /\b(\d{6})\b/.exec(`${msg.Text ?? ''} ${msg.HTML ?? ''}`)?.[1] ?? '';
+        code = (await (await fetch(`${WA_API}/codes/2${phone}`)).json()).code;
         return code;
       },
-      { timeout: 20_000, message: `no code mailed to ${email}` },
+      { timeout: 20_000, message: `no code sent to ${phone}` },
     )
     .not.toBe('');
   return code;
@@ -38,15 +37,16 @@ export async function mailedCode(email: string): Promise<string> {
 export async function signUp(page: Page) {
   resetSignupLimit();
   const slug = unique('e2e-');
-  const owner = { store: `متجر ${slug}`, slug, name: 'تاجر الاختبار', email: `${slug}@e2e.test`, password: 'Strong-pass-123' };
+  const owner = { store: `متجر ${slug}`, slug, name: 'تاجر الاختبار', phone: uniquePhone(), email: `${slug}@e2e.test`, password: 'Strong-pass-123' };
   await page.goto('/?signup=1');
   await page.locator('input[autocomplete="organization"]').fill(owner.store);
   await page.locator('input[autocapitalize="none"]').fill(owner.slug);
   await page.locator('input[autocomplete="name"]').fill(owner.name);
+  await page.locator('input[autocomplete="tel"]').fill(owner.phone);
   await page.locator('input[type="email"]').fill(owner.email);
   await page.locator('input[autocomplete="new-password"]').fill(owner.password);
   await page.getByRole('button', { name: ar('إرسال كود التأكيد') }).click();
-  await page.locator('input[autocomplete="one-time-code"]').fill(await mailedCode(owner.email));
+  await page.locator('input[autocomplete="one-time-code"]').fill(await waCode(owner.phone));
   await page.getByRole('button', { name: ar('تأكيد وإنشاء المتجر') }).click();
   return owner;
 }
@@ -65,16 +65,17 @@ export async function apiStore() {
   resetSignupLimit();
   const slug = unique('api-');
   const email = `${slug}@e2e.test`;
+  const phone = uniquePhone();
   const start = await fetch(`${API}/auth/signup/start`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ storeName: `متجر ${slug}`, storeSlug: slug, name: 'تاجر', email, password: 'Strong-pass-123' }),
+    body: JSON.stringify({ storeName: `متجر ${slug}`, storeSlug: slug, name: 'تاجر', phone, email, password: 'Strong-pass-123' }),
   });
   expect(start.status, await start.clone().text()).toBeLessThan(300);
   const verify = await fetch(`${API}/auth/signup/verify`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, code: await mailedCode(email) }),
+    body: JSON.stringify({ phone, code: await waCode(phone) }),
   });
   expect(verify.status).toBeLessThan(300);
   const { token } = await verify.json();
@@ -84,7 +85,7 @@ export async function apiStore() {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  return { slug, email, call };
+  return { slug, email, phone, call };
 }
 
 /** A store ready to take orders, as a merchant sets it up: one shipping company that serves Cairo

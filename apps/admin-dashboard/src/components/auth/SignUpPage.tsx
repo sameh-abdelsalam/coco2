@@ -4,6 +4,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { startSignup, verifySignup, type SignupDetails } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
+import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 import { BrandLogo } from '@/components/common/BrandLogo';
 
 /** Seconds before the code can be sent again. */
@@ -17,17 +18,19 @@ const linkBtn = 'motion-micro text-xs font-bold text-[#0B5E3B] hover:text-[#0F9D
 const fieldsOf = (e: unknown): FieldErrors => (e instanceof ApiError ? e.fields : {});
 
 /**
- * Creating a new store: the owner types the store and account details, the API emails a 6-digit
- * code, and the right code creates the store and signs the owner in. Nothing is saved before the
+ * Creating a new store: the owner types the store and account details, the API sends a 6-digit
+ * code on WhatsApp, and the right code creates the store and signs the owner in. Nothing is saved before the
  * code is confirmed. Shown from the sign-in screen when the dashboard runs on the API.
  */
 export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
-  const [details, setDetails] = useState<SignupDetails>({ storeName: '', storeSlug: '', name: '', email: '', password: '' });
+  const [details, setDetails] = useState<SignupDetails>({ storeName: '', storeSlug: '', name: '', phone: '', email: '', password: '' });
   const [step, setStep] = useState<'details' | 'code'>('details');
   const [code, setCode] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
+  // Where the code went, as the API says it (email until Meta approves the WhatsApp code template).
+  const [sentNote, setSentNote] = useState('');
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -40,12 +43,13 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
   const sendCode = async () => {
     setBusy(true);
     try {
-      await startSignup(details);
+      const res = await startSignup(details);
+      setSentNote(res.message);
       setStep('code');
       setCode('');
       setErrors({});
       setWait(RESEND_AFTER);
-      notify.success('تم إرسال كود التأكيد', { description: details.email.trim() });
+      notify.success('تم إرسال كود التأكيد', { description: res.message });
     } catch (err) {
       setErrors(fieldsOf(err));
       setStep('details');
@@ -62,6 +66,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
     if (!details.storeName.trim()) list.storeName = 'اكتب اسم المتجر.';
     if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(details.storeSlug.trim().toLowerCase())) list.storeSlug = 'رابط المتجر يجب أن يكون أحرفًا إنجليزية وأرقامًا وشرطات فقط.';
     if (!details.name.trim()) list.name = 'اكتب اسمك.';
+    if (!isEgyptMobile(normalizePhone(details.phone))) list.phone = PHONE_ERROR;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim())) list.email = 'اكتب بريدًا إلكترونيًا صحيحًا.';
     if (details.password.length < 8) list.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
     setErrors(list);
@@ -78,13 +83,13 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
     setBusy(true);
     try {
       // On success the page reloads into the new store, so the button stays busy (no second create).
-      await verifySignup(details.email, code);
+      await verifySignup(details.phone, code);
     } catch (err) {
       setBusy(false);
       const fields = fieldsOf(err);
       setErrors(fields.code ? { code: fields.code } : fields);
-      // A refused store link or email means going back to the details.
-      if (fields.storeSlug || fields.email) setStep('details');
+      // A refused store link, number or email means going back to the details.
+      if (fields.storeSlug || fields.phone || fields.email) setStep('details');
       reshowFieldErrors();
       notify.error('تعذّر إنشاء الحساب', { description: errorMessage(err) });
     }
@@ -102,7 +107,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           <h1 className="text-xl font-extrabold">
             <BrandLogo />
           </h1>
-          <p className="text-xs text-[#555555]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل إلى بريدك'}</p>
+          <p className="text-xs text-[#555555]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب كود التأكيد المرسل'}</p>
         </div>
 
         {step === 'details' ? (
@@ -122,6 +127,9 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
                 <Field label="اسمك" error={errors.name}>
                   <input value={details.name} onChange={set('name')} autoComplete="name" className={inputCls} />
                 </Field>
+                <Field label="رقم الموبايل" hint="به يتم تسجيل الدخول" error={errors.phone}>
+                  <input type="tel" inputMode="numeric" dir="ltr" value={details.phone} onChange={set('phone')} autoComplete="tel" className={inputCls} />
+                </Field>
                 <Field label="البريد الإلكتروني" error={errors.email}>
                   <input type="email" dir="ltr" value={details.email} onChange={set('email')} autoComplete="email" className={inputCls} />
                 </Field>
@@ -138,13 +146,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           </>
         ) : (
           <div className="max-w-sm mx-auto space-y-4">
-            <p className="text-xs text-[#555555] text-center">
-              أُرسل كود من 6 أرقام إلى{' '}
-              <span dir="ltr" className="font-bold text-[#333333]">
-                {details.email.trim()}
-              </span>
-              ، وهو صالح لمدة 10 دقائق.
-            </p>
+            <p className="text-xs text-[#555555] text-center">{sentNote} الكود من 6 أرقام وصالح لمدة 10 دقائق.</p>
             <Field label="كود التأكيد" error={errors.code}>
               <input
                 value={code}

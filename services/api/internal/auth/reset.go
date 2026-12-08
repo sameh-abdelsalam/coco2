@@ -7,22 +7,22 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/httpx"
 )
 
-// Password reset (owner's review F-18): POST /auth/password/start emails a 6-digit code to an
-// account's address; POST /auth/password/reset takes the code and the new password. The pending
-// reset waits in the same Redis store as sign-ups, under its own key, and the answer to start is
-// the same whether the email has an account or not, so nobody learns which addresses exist.
+// Password reset (owner's review F-18): POST /auth/password/start sends a 6-digit code by WhatsApp to
+// an account's mobile (owner 2026-12-08); POST /auth/password/reset takes the code and the new
+// password. The pending reset waits in the same Redis store as sign-ups, under its own key, and the
+// answer to start is the same whether the mobile has an account or not, so nobody learns which exist.
 
-func resetKey(email string) string { return "reset|" + email }
+func resetKey(phone string) string { return "reset|" + phone }
 
 // SetPassword replaces a user's password hash and records the moment, so every sign-in token issued
 // before it stops working (SignedInBefore).
@@ -38,10 +38,10 @@ type passwordSetter interface {
 }
 
 type resetStartReq struct {
-	Email string `json:"email"`
+	Phone string `json:"phone"`
 }
 
-// PasswordStart emails a reset code when the address has an active account.
+// PasswordStart sends a reset code when the mobile has an active account.
 func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 	if h.signups == nil {
 		httpx.Error(w, http.StatusServiceUnavailable, "reset_off", "استعادة كلمة المرور غير متاحة الآن.", nil)
@@ -52,18 +52,18 @@ func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	email := strings.ToLower(strings.TrimSpace(req.Email))
-	if at := strings.LastIndex(email, "@"); at < 1 || !strings.Contains(email[at:], ".") {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "اكتب بريدًا إلكترونيًا صحيحًا.", map[string]string{"email": "اكتب بريدًا إلكترونيًا صحيحًا."})
+	phone := egypt.SignInPhone(req.Phone)
+	if !egypt.IsMobile(phone) {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", PhoneError, map[string]string{"phone": PhoneError})
 		return
 	}
-	if !h.allow(r, "reset-ip:"+r.RemoteAddr, 10, time.Hour) || !h.allow(r, "reset-email:"+email, 3, codeTTL) {
+	if !h.allow(r, "reset-ip:"+r.RemoteAddr, 10, time.Hour) || !h.allow(r, "reset-phone:"+phone, 3, codeTTL) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة لإرسال الكود. انتظر قليلًا ثم حاول مرة أخرى.", nil)
 		return
 	}
-	ok := map[string]any{"message": "إذا كان للبريد حساب، يصله كود الاستعادة خلال دقيقة.", "expiresIn": int(codeTTL.Seconds())}
+	ok := map[string]any{"message": "إذا كان للرقم حساب، يصله كود الاستعادة " + h.codeWhere() + " خلال دقيقة.", "expiresIn": int(codeTTL.Seconds())}
 	ctx := r.Context()
-	u, err := h.store.FindUserByEmail(ctx, email)
+	u, err := h.store.FindUserByPhone(ctx, phone)
 	if err != nil || !u.Active {
 		httpx.JSON(w, http.StatusOK, ok)
 		return
@@ -73,26 +73,21 @@ func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	p := PendingSignup{Email: email, CodeHash: h.codeHash(resetKey(email), code)}
-	if err := h.signups.Put(ctx, resetKey(email), p, codeTTL); err != nil {
+	p := PendingSignup{Phone: phone, CodeHash: h.codeHash(resetKey(phone), code)}
+	if err := h.signups.Put(ctx, resetKey(phone), p, codeTTL); err != nil {
 		httpx.Internal(w)
 		return
 	}
-	msg, err := codeEmail(purposeReset, email, code, int(codeTTL.Minutes()), h.assetsURL)
-	if err == nil {
-		err = h.sender.Send(ctx, msg)
-	}
-	if err != nil {
-		slog.Warn("password reset email failed", "error", err)
-		_ = h.signups.Delete(ctx, resetKey(email))
-		httpx.Error(w, http.StatusBadGateway, "mail_failed", "تعذّر إرسال الكود. حاول مرة أخرى.", nil)
-		return
+	if err := h.sendCode(ctx, purposeReset, phone, u.Email, code); err != nil {
+		slog.Warn("password reset whatsapp failed", "error", err)
+		_ = h.signups.Delete(ctx, resetKey(phone))
+		// The same answer as a number with no account, so a failed send never tells which numbers exist.
 	}
 	httpx.JSON(w, http.StatusOK, ok)
 }
 
 type resetReq struct {
-	Email    string `json:"email"`
+	Phone    string `json:"phone"`
 	Code     string `json:"code"`
 	Password string `json:"password"`
 }
@@ -109,7 +104,7 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	email := strings.ToLower(strings.TrimSpace(req.Email))
+	phone := egypt.SignInPhone(req.Phone)
 	if len(req.Password) < 8 || len(req.Password) > 72 {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا.", map[string]string{"password": "كلمة المرور يجب أن تكون من 8 إلى 72 حرفًا."})
 		return
@@ -119,7 +114,7 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	key := resetKey(email)
+	key := resetKey(phone)
 	p, ok, err := h.signups.Get(ctx, key)
 	if err != nil {
 		httpx.Internal(w)
@@ -130,7 +125,7 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
 		return
 	}
-	if !hmac.Equal([]byte(p.CodeHash), []byte(h.codeHash(key, strings.TrimSpace(req.Code)))) {
+	if !hmac.Equal([]byte(p.CodeHash), []byte(h.codeHash(key, egypt.NormalizePhone(req.Code)))) {
 		p.Attempts++
 		if p.Attempts >= codeMaxAttempts {
 			_ = h.signups.Delete(ctx, key)
@@ -145,14 +140,14 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "code_wrong", msg, map[string]string{"code": msg})
 		return
 	}
-	u, err := h.store.FindUserByEmail(ctx, email)
+	u, err := h.store.FindUserByPhone(ctx, phone)
 	if err != nil {
 		if !errors.Is(err, ErrNotFound) {
 			httpx.Internal(w) // a broken lookup is not an expired code
 			return
 		}
-		// The account was removed since the code was emailed; the answer stays the same so
-		// nobody learns which addresses have an account.
+		// The account was removed since the code was sent; the answer stays the same so
+		// nobody learns which numbers have an account.
 		httpx.Error(w, http.StatusGone, "code_expired", expired, map[string]string{"code": expired})
 		return
 	}
@@ -162,6 +157,6 @@ func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = h.signups.Delete(ctx, key)
-	h.loginClear(r, email)
+	h.loginClear(r, phone)
 	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم تغيير كلمة المرور. سجّل الدخول بها الآن."})
 }

@@ -41,14 +41,14 @@ type Auth struct {
 	pool    *pgxpool.Pool
 	rdb     *redis.Client
 	limiter ratelimit.Limiter
-	sender  auth.CodeSender
+	sender  MailSender
 	key     string
 	secret  string
 	admins  []string
 	assets  string
 }
 
-func NewAuth(pool *pgxpool.Pool, rdb *redis.Client, limiter ratelimit.Limiter, sender auth.CodeSender, appSecret string, admins []string, assets string) *Auth {
+func NewAuth(pool *pgxpool.Pool, rdb *redis.Client, limiter ratelimit.Limiter, sender MailSender, appSecret string, admins []string, assets string) *Auth {
 	return &Auth{pool: pool, rdb: rdb, limiter: limiter, sender: sender, key: appSecret + "|platform-admin-token",
 		secret: appSecret, admins: admins, assets: strings.TrimRight(assets, "/")}
 }
@@ -262,4 +262,9 @@ func (a *Auth) require(next http.Handler) http.Handler {
 	})
 }
 
-var _ auth.CodeSender = (*mail.Sender)(nil)
+// MailSender delivers one email (mail.Sender): platform admins keep their email codes.
+type MailSender interface {
+	Send(ctx context.Context, m mail.Message) error
+}
+
+var _ MailSender = (*mail.Sender)(nil)

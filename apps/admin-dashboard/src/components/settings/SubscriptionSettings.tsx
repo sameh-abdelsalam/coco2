@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Apple, Banknote, BadgeCheck, CalendarClock, Clock, History, ChevronLeft, CreditCard, Phone, Receipt, Smartphone, Wallet, type LucideIcon } from 'lucide-react';
+import { Apple, Banknote, BadgeCheck, CalendarClock, Clock, History, ChevronLeft, Printer, CreditCard, Phone, Receipt, Smartphone, Wallet, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { Card, CardTable } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -11,6 +11,8 @@ import { formatMoney } from '@/lib/money';
 import { formatCairoTime } from '@/lib/order-dates';
 import { isEgyptMobile } from '@/lib/phone';
 import { notify } from '@/lib/notify';
+import { fetchProfile } from '@/lib/api/profile-api';
+import { printSubscriptionInvoice } from '@/lib/print/subscription-invoice';
 
 /** The payment ways (owner 2026-12-07): each opens EasyKash's page on that way alone. */
 const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[] = [
@@ -239,6 +241,16 @@ const HISTORY_STATUS: Record<SubscriptionPayment['status'], { label: string; cls
 
 const WAY_NAMES: Record<string, string> = { card: 'بطاقة بنكية', wallet: 'محفظة إلكترونية', applepay: 'Apple Pay', fawry: 'فوري', aman: 'أمان' };
 
+/** Prints a paid payment's invoice with the store name read now (the profile is small). */
+const printInvoice = async (p: SubscriptionPayment) => {
+  try {
+    const { storeName } = await fetchProfile();
+    await printSubscriptionInvoice({ storeName, amount: p.amount, method: WAY_NAMES[p.method] ?? p.method, ref: p.easykashRef, paidAt: p.paidAt ?? p.createdAt });
+  } catch (e) {
+    notify.error('تعذّر تجهيز الفاتورة', { description: errorMessage(e) });
+  }
+};
+
 /** The store's own payments to CoCo: every attempt, its amount, way and result. */
 const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
   const { data } = useLastSeen('subscription-payments', fetchSubscriptionPayments, again);
@@ -250,7 +262,7 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
         <table className="even-cols w-full text-center table-auto border-collapse">
           <thead>
             <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-medium">
-              {['التاريخ', 'المبلغ', 'طريقة الدفع', 'الحالة', 'رقم العملية'].map((h) => (
+              {['التاريخ', 'المبلغ', 'طريقة الدفع', 'الحالة', 'رقم العملية', 'الفاتورة'].map((h) => (
                 <th key={h} className="py-3 px-1.5 text-center font-medium">
                   {h}
                 </th>
@@ -268,6 +280,20 @@ const PaymentHistory: React.FC<{ again: number }> = ({ again }) => {
                 </td>
                 <td className="py-2.5 px-1.5 tabular-nums" dir="ltr">
                   {p.easykashRef || 'لا يوجد'}
+                </td>
+                <td className="py-2.5 px-1.5">
+                  {p.status === 'paid' ? (
+                    <button
+                      type="button"
+                      onClick={() => void printInvoice(p)}
+                      className="motion-micro inline-flex items-center gap-1 text-[#0B5E3B] hover:text-[#0F9D58] cursor-pointer"
+                    >
+                      <Printer className="size-3.5" />
+                      طباعة
+                    </button>
+                  ) : (
+                    'لا يوجد'
+                  )}
                 </td>
               </tr>
             ))}

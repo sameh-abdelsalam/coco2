@@ -4,6 +4,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { signIn } from '@/lib/api/session';
 import { notify } from '@/lib/notify';
+import { PHONE_ERROR, isEgyptMobile, normalizePhone } from '@/lib/phone';
 import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
 import { BrandLogo } from '@/components/common/BrandLogo';
 
@@ -12,7 +13,7 @@ import { BrandLogo } from '@/components/common/BrandLogo';
  * Built from the shared form pieces so it follows the dashboard's visual system.
  */
 export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -21,14 +22,14 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const list: FieldErrors = {};
-    if (!email.trim()) list.email = 'اكتب البريد الإلكتروني.';
+    if (!isEgyptMobile(normalizePhone(phone))) list.phone = PHONE_ERROR;
     if (!password) list.password = 'اكتب كلمة المرور.';
     setErrors(list);
     if (Object.keys(list).length) return void scrollToFirstError();
     setBusy(true);
     try {
       // On success the page reloads into the dashboard, so the button stays busy (no second sign-in).
-      await signIn(email, password);
+      await signIn(phone, password);
     } catch (err) {
       setBusy(false);
       const message = errorMessage(err);
@@ -54,8 +55,8 @@ export function SignInPage({ onSignUp }: { onSignUp: () => void }) {
           </h1>
           <p className="text-xs text-[#555555]">سجّل الدخول لإدارة متجرك</p>
         </div>
-        <Field label="البريد الإلكتروني" error={errors.email}>
-          <input type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
+        <Field label="رقم الموبايل" error={errors.phone}>
+          <input type="tel" inputMode="numeric" dir="ltr" autoComplete="username" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} />
         </Field>
         <Field label="كلمة المرور" error={errors.password}>
           <input type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />

@@ -28,7 +28,7 @@ func TestMCP(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ai-"+suffix, "المالك", "ai-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ai-"+suffix, "المالك", "", "ai-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestAITokensAdmin(t *testing.T) {
 	suffix := uuid.NewString()[:8]
 	newOwner := func(slug string) auth.User {
 		t.Helper()
-		u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, slug, "المالك", slug+"@example.com", "hash")
+		u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, slug, "المالك", "", slug+"@example.com", "hash")
 		if err != nil {
 			t.Fatal(err)
 		}

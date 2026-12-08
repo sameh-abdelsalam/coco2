@@ -36,12 +36,19 @@ var paymentOptions = map[string]int{"aman": 1, "card": 2, "wallet": 4, "fawry": 
 type Store struct {
 	pool  *pgxpool.Pool
 	price int // EGP a year
-	// onPaid is told about every payment newly marked paid (platform admin email).
-	onPaid func(storeName string, amount float64, method string, until time.Time)
+	// onPaid is told about every payment newly marked paid (platform admin email, owner WhatsApp).
+	onPaid func(Paid)
+}
+
+// Paid is a payment newly marked paid, with the store owner to tell.
+type Paid struct {
+	Store, Method, OwnerName, OwnerPhone string
+	Amount                               float64
+	Until                                time.Time
 }
 
 // OnPaid sets what runs after a payment is newly marked paid.
-func (s *Store) OnPaid(fn func(storeName string, amount float64, method string, until time.Time)) {
+func (s *Store) OnPaid(fn func(Paid)) {
 	s.onPaid = fn
 }
 
@@ -165,7 +172,7 @@ var errUnderpaid = errors.New("billing: amount below the price")
 // MarkPaid marks a pending payment paid and adds one year to the store's subscription. A repeated
 // callback for the same payment changes nothing.
 func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.Piasters, ref, method string) error {
-	var name string
+	var name, ownerName, ownerPhone string
 	var until *time.Time
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var want money.Piasters
@@ -183,11 +190,18 @@ func (s *Store) MarkPaid(ctx context.Context, tid, pid uuid.UUID, amount money.P
 			WHERE tenant_id = $1 AND id = $2`, tid, pid, ref, method); err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + INTERVAL '1 year' WHERE id = $1
-			RETURNING name, paid_until`, tid).Scan(&name, &until)
+		if err := tx.QueryRow(ctx, `UPDATE tenants SET paid_until = GREATEST(COALESCE(paid_until, NOW()), NOW()) + INTERVAL '1 year' WHERE id = $1
+			RETURNING name, paid_until`, tid).Scan(&name, &until); err != nil {
+			return err
+		}
+		// A store with no owner row still gets its payment; only the message is skipped.
+		if err := tx.QueryRow(ctx, `SELECT name, COALESCE(phone, '') FROM users WHERE tenant_id = $1 AND role = 'owner' ORDER BY created_at LIMIT 1`, tid).Scan(&ownerName, &ownerPhone); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		return nil
 	})
 	if err == nil && until != nil && s.onPaid != nil {
-		s.onPaid(name, amount.EGP(), method, *until)
+		s.onPaid(Paid{Store: name, Method: method, OwnerName: ownerName, OwnerPhone: ownerPhone, Amount: amount.EGP(), Until: *until})
 	}
 	return err
 }

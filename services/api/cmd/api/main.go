@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -51,6 +52,7 @@ import (
 	"koko/services/api/internal/platform/objectstore"
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/platformadmin"
+	"koko/services/api/internal/platformwa"
 	"koko/services/api/internal/pricing"
 	"koko/services/api/internal/reports"
 	"koko/services/api/internal/returns"
@@ -108,7 +110,14 @@ func main() {
 	authStore := auth.NewPGStore(pool).WithStoreHost(cfg.StoreHost)
 	limiter := ratelimit.NewRedisLimiter(rdb)
 	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
-	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), cfg.PublicURL)
+	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
+	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
+	// Codes by email until Meta approves the WhatsApp code template (PLATFORM_WA_CODES=on then).
+	var codeMail auth.MailSender
+	if !cfg.PlatformWACodes {
+		codeMail = mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName)
+	}
+	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), platformWA, codeMail)
 	catalogStore := catalog.NewPGStore(pool)
 	catalogHandler := catalog.NewHandler(catalogStore)
 	customersHandler := customers.NewHandler(customers.NewPGStore(pool))
@@ -211,17 +220,28 @@ func main() {
 	mailer := mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName)
 	// Platform admins get an email for every new store, paid subscription and design request.
 	adminMail := adminnotify.New(mailer, cfg.PlatformAdmins, log)
-	authHandler.OnNewStore(func(store, slug, owner, email string) {
-		adminMail.Notify("متجر جديد على المنصة", "المتجر: "+store+" ("+slug+")", "المالك: "+owner+" - "+email)
+	authHandler.OnNewStore(func(store, slug, owner, phone string) {
+		adminMail.Notify("متجر جديد على المنصة", "المتجر: "+store+" ("+slug+")", "المالك: "+owner+" - "+phone)
 	})
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
 	cairo, err := time.LoadLocation("Africa/Cairo")
 	if err != nil {
 		cairo = time.UTC
 	}
-	billingStore.OnPaid(func(store string, amount float64, method string, until time.Time) {
-		adminMail.Notify("اشتراك مدفوع", "المتجر: "+store, fmt.Sprintf("المبلغ: %.2f ج.م - %s", amount, method),
-			"ساري حتى: "+until.In(cairo).Format("2006-01-02"))
+	billingStore.OnPaid(func(p billing.Paid) {
+		adminMail.Notify("اشتراك مدفوع", "المتجر: "+p.Store, fmt.Sprintf("المبلغ: %.2f ج.م - %s", p.Amount, p.Method),
+			"ساري حتى: "+p.Until.In(cairo).Format("2006-01-02"))
+		if platformWA == nil || p.OwnerPhone == "" {
+			return
+		}
+		// The owner's "subscription active" message, off the EasyKash callback's request.
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			if err := platformWA.Paid(ctx, p.OwnerPhone, p.OwnerName, p.Store, strconv.FormatFloat(p.Amount, 'f', -1, 64), platformwa.Day(p.Until)); err != nil {
+				log.Error("subscription paid message", "err", err)
+			}
+		}()
 	})
 	billingHandler := billing.NewHandler(billingStore,
 		billing.EasyKash{APIKey: cfg.EasyKashAPIKey, HMACSecret: cfg.EasyKashHMACSecret}, cfg.PublicURL+"/settings/subscription", log).

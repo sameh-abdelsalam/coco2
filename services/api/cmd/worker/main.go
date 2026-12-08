@@ -12,6 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"koko/services/api/internal/ads"
+	"koko/services/api/internal/billing"
 	"koko/services/api/internal/carriers"
 	carriersall "koko/services/api/internal/carriers/all"
 	"koko/services/api/internal/catalog"
@@ -21,11 +22,13 @@ import (
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/domains"
 	"koko/services/api/internal/integrations"
+	"koko/services/api/internal/mail"
 	"koko/services/api/internal/metachannels"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
 	"koko/services/api/internal/platform/objectstore"
+	"koko/services/api/internal/platformwa"
 	"koko/services/api/internal/settings"
 	"koko/services/api/internal/storefront"
 	"koko/services/api/internal/uploads"
@@ -262,6 +265,12 @@ func main() {
 	lastCartSweep := time.Time{}
 	lastKeysCleanup := time.Time{}
 	lastTierRefresh := time.Time{}
+	// Subscription messages from the platform WhatsApp number (off until PLATFORM_WA_PHONE_ID is set).
+	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
+	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
+	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
+	notices := billing.Notices{WA: platformWA, Mail: mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName), Link: cfg.PublicURL + "/settings/subscription"}
+	lastNotices := time.Time{}
 
 	ticker := time.NewTicker(orders.SweepEvery)
 	defer ticker.Stop()
@@ -289,6 +298,12 @@ func main() {
 					log.Error("customer tier refresh failed", "error", err)
 				} else if n > 0 {
 					log.Info("customer tiers refreshed", "changed", n)
+				}
+			}
+			if platformWA != nil && time.Since(lastNotices) >= billing.NoticesEvery {
+				lastNotices = time.Now()
+				if err := billingStore.SendNotices(ctx, notices, log); err != nil && ctx.Err() == nil {
+					log.Error("subscription notices failed", "error", err)
 				}
 			}
 			if time.Since(lastKeysCleanup) >= time.Hour {
