@@ -164,7 +164,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 		}
 		// The bell tells the merchant about every order from the store.
 		if err := notify.AddInTx(ctx, tx, tid, notify.KindStoreOrder, "طلب جديد من المتجر: "+view.OrderNumber,
-			name+"، "+cart.Totals.Total.Format(), "/orders/"+view.ID); err != nil {
+			name+"، "+cart.Totals.Total.Format(), "/orders/"+view.ID, "order:"+view.ID+":created"); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE storefront_carts SET order_id = $3, order_number = $4, governorate = $5, area = $6,

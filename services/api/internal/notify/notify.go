@@ -5,6 +5,7 @@ package notify
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/events"
 	"koko/services/api/internal/platform/httpx"
 )
 
@@ -23,13 +25,38 @@ const (
 	KindLowStock   = "low_stock"
 	KindOutOfStock = "out_of_stock"
 	KindStoreOrder = "store_order"
+	// Order changes made without a team member: the customer, the carrier, a transfer or the system.
+	KindOrderConfirmed = "order_confirmed"
+	KindOrderCancelled = "order_cancelled"
+	KindOrderDelivered = "order_delivered"
+	KindOrderReturned  = "order_returned"
+	KindOrderFailed    = "order_failed"
+	KindOrderPaid      = "order_paid"
+	KindMessage        = "message" // a customer's chat starts waiting for an answer
+	KindChannel        = "channel" // a Meta channel or message template needs the merchant
+	KindBilling        = "billing" // plan or message balance running out
 )
 
-// AddInTx writes a notification inside the caller's tenant transaction.
-func AddInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind, title, body, link string) error {
-	_, err := tx.Exec(ctx, `INSERT INTO notifications (tenant_id, kind, title, body, link) VALUES ($1, $2, $3, $4, $5)`,
-		tid, kind, title, body, link)
-	return err
+// AddInTx writes a notification inside the caller's tenant transaction and, on commit, sends it to the
+// store's open dashboards (notification.created), so the bell and the toast show it at once. ref names
+// the event: a second notification with the same non-empty ref is dropped (one event, one notification).
+func AddInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind, title, body, link, ref string) error {
+	// The live event must stay under PostgreSQL's 8000-byte NOTIFY limit (a long chat message).
+	if r := []rune(body); len(r) > 300 {
+		body = string(r[:300]) + "..."
+	}
+	var n Notification
+	err := tx.QueryRow(ctx, `INSERT INTO notifications (tenant_id, kind, title, body, link, ref) VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (tenant_id, ref) WHERE ref <> '' DO NOTHING RETURNING id, created_at`,
+		tid, kind, title, body, link, ref).Scan(&n.ID, &n.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	n.Kind, n.Title, n.Body, n.Link = kind, title, body, link
+	return events.Notify(ctx, tx, tid, "notification.created", n)
 }
 
 // Notification is one row of the bell.

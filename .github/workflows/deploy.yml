@@ -159,7 +159,8 @@ jobs:
             && mkdir -p $W/web.new/store/_intro/fonts && cp -f $W/web/store/fonts/* $W/web.new/store/_intro/fonts/
           rm -rf $W/web.old && { [ -d $W/web ] && mv $W/web $W/web.old || true; } && mv $W/web.new $W/web
           echo $SHA > /opt/koko/RELEASE && echo $SHA > $W/web.RELEASE
-          # Restart and check health; a failed start fails the run with the service log.
+          # Restart and check health; a failed start fails the run with the service log. The second API
+          # (koko-api-b, :8081) keeps serving the old release meanwhile, so the site never goes down.
           sudo -n systemctl restart koko-api
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8080/healthz >/dev/null && break; sleep 1; done
           if ! curl -fs http://127.0.0.1:8080/healthz >/dev/null; then
@@ -170,6 +171,11 @@ jobs:
             sudo -n systemctl restart koko-api; sudo -n systemctl restart koko-worker
             echo 'The previous release was put back.'
             exit 1
+          fi
+          if systemctl cat koko-api-b >/dev/null 2>&1; then
+            sudo -n systemctl restart koko-api-b
+            for i in $(seq 1 30); do curl -fs http://127.0.0.1:8081/healthz >/dev/null && break; sleep 1; done
+            curl -fs http://127.0.0.1:8081/healthz >/dev/null || { echo 'koko-api-b did not start'; sudo -n journalctl -u koko-api-b -n 40 --no-pager; exit 1; }
           fi
           sudo -n systemctl restart koko-worker
           sleep 2

@@ -412,13 +412,37 @@ func endpoints(writes bool) []endpoint {
 			return "POST", "/auth/login", map[string]any{"phone": s.phone, "password": "LoadTest-Pass-123"}
 		}})
 		// The WhatsApp confirmation of a new order: queued in the outbox through the engine.
-		eps = append(eps, endpoint{name: "order: send confirmation (outbox)", weight: 2, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+		eps = append(eps, endpoint{name: "order: send confirmation (outbox)", weight: 2, store: true, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
 			id := s.takeNew()
 			if id == "" {
 				return 0, 0, "no new orders left"
 			}
 			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/send_confirmation", map[string]any{}, s, false, rng)
 			return code, took, msg
+		}})
+		// A transfer message from the CoCo Pay phone (same handler as the device; matched to waiting orders).
+		eps = append(eps, endpoint{name: "pay: incoming transfer", weight: 3, call: func(s *store, rng *rand.Rand) (string, string, any) {
+			return "POST", "/admin/transfers/incoming", map[string]any{"channel": "vodafone_cash", "amount": 100 + rng.IntN(900),
+				"reference": fmt.Sprintf("LT%010d", rng.Int64N(1e10)), "from": "VF-Cash", "receivedAt": time.Now().UTC().Format(time.RFC3339),
+				"senderPhone": fmt.Sprintf("010%08d", rng.IntN(100000000))}
+		}})
+		// A shipping company's status push (Bosta), with the store's derived hook secret (carriers/hooks.go).
+		appSecret := os.Getenv("APP_SECRET")
+		eps = append(eps, endpoint{name: "carrier: Bosta push", weight: 3, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			m := hmac.New(sha256.New, []byte(appSecret))
+			m.Write([]byte("carrier-hook|bosta|" + s.id))
+			body := fmt.Appendf(nil, `{"trackingNumber":"LT%09d","state":24,"numberOfAttempts":0}`, rng.IntN(1000000000))
+			req, _ := http.NewRequest("POST", base+"/carrier-hooks/bosta/"+s.id, bytes.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+hex.EncodeToString(m.Sum(nil)))
+			start := time.Now()
+			res, err := c.Do(req)
+			if err != nil {
+				return 0, time.Since(start), err.Error()
+			}
+			b, _ := io.ReadAll(res.Body)
+			res.Body.Close()
+			return res.StatusCode, time.Since(start), strings.TrimSpace(string(b))
 		}})
 		// Meta's webhook during a burst of customer messages: signed with the test app secret.
 		if metaSecret := os.Getenv("META_APP_SECRET"); metaSecret != "" {

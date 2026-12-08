@@ -31,7 +31,7 @@ func (h *Handler) Routes(r chi.Router) {
 
 func actorFrom(r *http.Request) orders.Actor {
 	c, _ := auth.ClaimsFromContext(r.Context())
-	return orders.Actor{Name: c.Name}
+	return orders.Actor{Name: c.Name, Member: true}
 }
 
 // List answers one page of the collections list (tab, filters, search, page; counters, tiles and

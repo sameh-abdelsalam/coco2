@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/notify"
 )
 
 // Sending a queued message as one of the fixed templates (templates.go), or as plain text when the
@@ -178,10 +179,19 @@ func syncTemplates(ctx context.Context, pool interface {
 		if r == "NONE" {
 			r = ""
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO wa_templates (tenant_id, waba_id, name, status, reason, checked_at) VALUES ($1, $2, $3, $4, $5, NOW())
-			ON CONFLICT (tenant_id, waba_id, name) DO UPDATE SET status = EXCLUDED.status, reason = EXCLUDED.reason, checked_at = NOW()`,
-			tid, waba, t.Name, t.Status, r); err != nil {
+		var old string
+		if err := tx.QueryRow(ctx, `WITH old AS (SELECT status FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3)
+			INSERT INTO wa_templates (tenant_id, waba_id, name, status, reason, checked_at) VALUES ($1, $2, $3, $4, $5, NOW())
+			ON CONFLICT (tenant_id, waba_id, name) DO UPDATE SET status = EXCLUDED.status, reason = EXCLUDED.reason, checked_at = NOW()
+			RETURNING COALESCE((SELECT status FROM old), '')`,
+			tid, waba, t.Name, t.Status, r).Scan(&old); err != nil {
 			return err
+		}
+		// A template Meta just refused or paused stops those messages: the merchant hears it once.
+		if old != t.Status && (t.Status == "REJECTED" || t.Status == "PAUSED" || t.Status == "DISABLED") {
+			if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, "أوقفت Meta إحدى رسائل واتساب", strings.TrimSpace(t.Name+" "+r), "/messages/channels", ""); err != nil {
+				return err
+			}
 		}
 	}
 	return tx.Commit(ctx)

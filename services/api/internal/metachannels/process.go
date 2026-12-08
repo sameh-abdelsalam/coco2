@@ -13,6 +13,7 @@ import (
 
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/events"
+	"koko/services/api/internal/notify"
 )
 
 // ProcessBatch is how many webhook bodies one worker pass takes.
@@ -187,9 +188,17 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
 				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END WHERE id = $1`, convID, m.at, m.text)
 		} else {
-			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
+			var unread int
+			var who string
+			err = tx.QueryRow(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
 				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END,
-				last_customer_message_at = GREATEST(COALESCE(last_customer_message_at, $2), $2), unread = unread + 1 WHERE id = $1`, convID, m.at, m.text)
+				last_customer_message_at = GREATEST(COALESCE(last_customer_message_at, $2), $2), unread = unread + 1 WHERE id = $1
+				RETURNING unread, COALESCE(NULLIF(contact_name, ''), contact_phone)`, convID, m.at, m.text).Scan(&unread, &who)
+			// One bell notification when a chat starts waiting, not one per message.
+			// A button tap answers a template (the order confirmation): its own notice says what happened.
+			if err == nil && unread == 1 && m.kind != "button" && m.kind != "interactive" {
+				err = notify.AddInTx(ctx, tx, tid, notify.KindMessage, "رسالة جديدة من "+who, m.text, "/messages", "msg:"+m.messageID)
+			}
 		}
 		if err != nil {
 			return err

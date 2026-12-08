@@ -32,7 +32,7 @@ func (h *Handler) Routes(r chi.Router) {
 
 func actor(r *http.Request) orders.Actor {
 	c, _ := auth.ClaimsFromContext(r.Context())
-	return orders.Actor{Name: c.Name}
+	return orders.Actor{Name: c.Name, Member: true}
 }
 
 func writeError(w http.ResponseWriter, err error) {

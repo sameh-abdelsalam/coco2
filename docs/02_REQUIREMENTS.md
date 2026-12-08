@@ -32,6 +32,7 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 - Global header (`AppHeader`): title and description on the right, global search and notifications on
   the left. The search opens any record by its number (`src/lib/record-numbers.ts`) and searches the
   orders for other text.
+- Notifications (2026-12-08): one source, the server (`internal/notify`). Every event writes one row and streams it live (`notification.created`): the bell reads again and one toast shows it (same kind within seconds merges with a counter). Events: store order; order confirmed, cancelled, failed (no reply, transfer failed, lost), delivered, refused or returned, paid, when the change was not made by a team member (customer on WhatsApp, carrier, transfer, system); low and finished stock; a customer chat that starts waiting; a Meta channel or ad account that needs a new login, a WhatsApp template Meta refused or paused; plan ending in 7 days, tomorrow, ended, not activated. Kinds, icons and toast types: `src/lib/notices.ts`. Every action on a screen still confirms itself with `notify`.
 - Routing: `src/hooks/use-active-page.ts` (URL to page id), `src/lib/page-metadata.ts`
   (`PAGE_METADATA`, `BUILT_PAGES`), `src/components/layout/PageContent.tsx`. `App.tsx` is only the shell.
 - Sidebar: platform name "CoCo Orders" (`platform-brand.tsx`); red counters for waiting work

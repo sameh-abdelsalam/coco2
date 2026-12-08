@@ -14,6 +14,7 @@ import (
 
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/events"
+	"koko/services/api/internal/notify"
 )
 
 // SendBatch is how many replies one sender pass takes.
@@ -134,8 +135,11 @@ func (s *Sender) sendOne(ctx context.Context, tid, msgID uuid.UUID) error {
 	externalID, err := deliver(ctx, o, token)
 	if tokenRevoked(err) {
 		_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-			_, err := tx.Exec(ctx, `UPDATE meta_channels SET status = 'needs_reconnect' WHERE id = $1`, o.channelID)
-			return err
+			tag, err := tx.Exec(ctx, `UPDATE meta_channels SET status = 'needs_reconnect' WHERE id = $1 AND status <> 'needs_reconnect'`, o.channelID)
+			if err != nil || tag.RowsAffected() == 0 {
+				return err
+			}
+			return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط قناة الرسائل", "رفضت Meta الإرسال؛ أعد ربط القناة لتعود الرسائل.", "/messages/channels", "")
 		})
 	}
 	if err != nil {

@@ -189,10 +189,7 @@ func (s *Sender) syncStoreAudiences(ctx context.Context, tid uuid.UUID) (int, er
 	for _, d := range list {
 		people, audID, lookID, fp, syncErr := s.pushAudience(ctx, tid, token, account, d.kind, d.audienceID, d.lookalikeID, d.fingerprint)
 		if tokenRevoked(syncErr) {
-			_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-				_, err := tx.Exec(ctx, `UPDATE meta_ad_links SET status = 'needs_reconnect' WHERE tenant_id = $1`, tid)
-				return err
-			})
+			adsReconnect(ctx, s.pool, tid)
 		}
 		msg := ""
 		if syncErr != nil {
