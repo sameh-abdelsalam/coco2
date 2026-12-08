@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, X } from 'lucide-react';
 import { cn } from 'cn';
@@ -94,12 +93,6 @@ function WizardBody({ request, closing, onClose }: { request: ReturnWizardReques
   const pin = usePinGate();
   const save = () => pin.guard(w.refundChosen, 'رد المبلغ للعميل', (actor) => w.save(actor));
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const title = w.existing ? `تعديل حالة الطلب ${w.existing.orderNumber}` : 'تسجيل رفض أو مرتجع أو استبدال';
 
   return (
@@ -171,7 +164,7 @@ export function ReturnWizardModal({ request, onClose }: { request: ReturnWizardR
   const presence = usePresence(request);
   if (!presence.mounted) return null;
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={onClose}>
       <div data-state={presence.state} className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm" role="presentation">
         <div
           role="dialog"

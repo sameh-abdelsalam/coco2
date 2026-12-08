@@ -3,6 +3,7 @@ package collections
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -51,6 +52,9 @@ func (s *PGStore) Remit(ctx context.Context, tid uuid.UUID, ids []string, arrive
 		seen[id] = struct{}{}
 		unique = append(unique, id)
 	}
+	// One locking order for every remittance: two handovers of the same lines picked in another order
+	// would otherwise wait on each other until PostgreSQL ends one as a deadlock.
+	slices.Sort(unique)
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		return s.remitTx(ctx, tx, tid, unique, arrived, fees, ref, actor, true)
 	})

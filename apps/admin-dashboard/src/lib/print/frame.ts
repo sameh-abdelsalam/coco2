@@ -66,13 +66,19 @@ export function printPdf(pdf: Blob): void {
   frame.setAttribute('aria-hidden', 'true');
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
   frame.src = url;
+  // Removed after a minute whether or not the PDF ever loaded (a frame that never fires onload stayed).
+  const cleanup = () => {
+    if (!frame.isConnected) return;
+    frame.remove();
+    URL.revokeObjectURL(url);
+  };
+  let loaded = false;
   frame.onload = () => {
+    loaded = true;
     frame.contentWindow?.focus();
     frame.contentWindow?.print();
-    setTimeout(() => {
-      frame.remove();
-      URL.revokeObjectURL(url);
-    }, 60000);
+    setTimeout(cleanup, 60000); // counted from the print window, not from the start
   };
+  setTimeout(() => !loaded && cleanup(), 60000);
   document.body.appendChild(frame);
 }
