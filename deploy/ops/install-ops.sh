@@ -19,14 +19,14 @@ grep -E '^MAIL_FROM=' /etc/koko/koko.env >> /etc/koko/ops.env || true
 
 unit() { printf '%s\n' "\$2" > /etc/systemd/system/\$1; }
 unit koko-backup.service '[Unit]
-Description=koko daily backup
+Description=koko backup every 6 hours
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/koko-backup.sh'
 unit koko-backup.timer '[Unit]
-Description=koko daily backup at 03:30 Cairo
+Description=koko backup at 03:30, 09:30, 15:30, 21:30 Cairo
 [Timer]
-OnCalendar=*-*-* 03:30:00 Africa/Cairo
+OnCalendar=*-*-* 03,09,15,21:30:00 Africa/Cairo
 Persistent=true
 [Install]
 WantedBy=timers.target'
