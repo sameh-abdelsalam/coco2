@@ -1,3 +1,4 @@
+import { CatalogTabs } from '@/components/products/CatalogTabs';
 import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
@@ -94,6 +95,7 @@ export const CategoriesManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
+      <CatalogTabs active="categories" />
       <DataTableToolbar
         search={searchQuery}
         onSearchChange={setSearchQuery}

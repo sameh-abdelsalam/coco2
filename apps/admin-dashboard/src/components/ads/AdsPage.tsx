@@ -77,50 +77,50 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
     <div className="space-y-3 pb-8">
       <PageTabs tabs={ADS_TABS} active={page} label="أقسام الإعلانات والتتبع" />
       <div key={page} className="space-y-3">
-      {page === 'performance' && (
-        <>
-          <TrackingOverviewCard t={t} set={set} />
-          <CampaignPerformanceCard t={t} set={set} reloadKey={spentAt} />
-          <CampaignSpendCard onSaved={() => setSpentAt(Date.now())} />
-          <AdReturnsCard t={t} set={set} section={section('spend', ['spend'])} />
-          <AudiencesCard />
-          <OrderSourcesCard />
-          <WeeklyReportCard />
-        </>
-      )}
-      {page === 'links' && <CampaignLinkCard storeLink={address} />}
-      {page === 'platforms' && (
-        <>
-          <PlatformsCard
-            errors={errors}
-            t={t}
-            set={set}
-            openPlatform={openPlatform}
-            onPlatformOpened={() => setParams({}, { replace: true })}
-            sectionOf={section}
-            validate={validatePlatform}
-          />
-        </>
-      )}
-      {page === 'audiences' && (
-        <>
-          <MetaAudiencesCard />
-          <MetaCatalogCard />
-          <ProductFeedCard storeLink={draft.store.link} />
-        </>
-      )}
-      {page === 'events' && (
-        <>
-          <PurchaseMomentCard t={t} set={set} section={section('moment', ['purchaseAt', 'serverSide'])} />
-          <ConversionSignalsCard t={t} set={set} section={section('signals', ['confirmedOrders', 'onlinePaidOrders', 'deliveredOrders'])} />
-          <StoreEventsCard t={t} set={set} section={section('events', ['events'])} />
-          <TrackingHealthCard t={t} onOpenRecentEvents={openRecentEvents} />
-          <IphoneReadinessCard t={t} set={set} storeLink={address} section={section('iphone', ['domainVerified', 'eventsPrioritized'])} />
-          <div id="recent-tracking-events">
-            <RecentEventsCard onFixPlatform={(platform) => navigate(`/ads/platforms?platform=${platform}`)} />
-          </div>
-        </>
-      )}
+        {page === 'performance' && (
+          <>
+            <TrackingOverviewCard t={t} set={set} />
+            <CampaignPerformanceCard t={t} set={set} reloadKey={spentAt} />
+            <CampaignSpendCard onSaved={() => setSpentAt(Date.now())} />
+            <AdReturnsCard t={t} set={set} section={section('spend', ['spend'])} />
+            <AudiencesCard />
+            <OrderSourcesCard />
+            <WeeklyReportCard />
+          </>
+        )}
+        {page === 'links' && <CampaignLinkCard storeLink={address} />}
+        {page === 'platforms' && (
+          <>
+            <PlatformsCard
+              errors={errors}
+              t={t}
+              set={set}
+              openPlatform={openPlatform}
+              onPlatformOpened={() => setParams({}, { replace: true })}
+              sectionOf={section}
+              validate={validatePlatform}
+            />
+          </>
+        )}
+        {page === 'audiences' && (
+          <>
+            <MetaAudiencesCard />
+            <MetaCatalogCard />
+            <ProductFeedCard storeLink={draft.store.link} />
+          </>
+        )}
+        {page === 'events' && (
+          <>
+            <PurchaseMomentCard t={t} set={set} section={section('moment', ['purchaseAt', 'serverSide'])} />
+            <ConversionSignalsCard t={t} set={set} section={section('signals', ['confirmedOrders', 'onlinePaidOrders', 'deliveredOrders'])} />
+            <StoreEventsCard t={t} set={set} section={section('events', ['events'])} />
+            <TrackingHealthCard t={t} onOpenRecentEvents={openRecentEvents} />
+            <IphoneReadinessCard t={t} set={set} storeLink={address} section={section('iphone', ['domainVerified', 'eventsPrioritized'])} />
+            <div id="recent-tracking-events">
+              <RecentEventsCard onFixPlatform={(platform) => navigate(`/ads/platforms?platform=${platform}`)} />
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

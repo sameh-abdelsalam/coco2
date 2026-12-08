@@ -13,8 +13,7 @@ import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
 import { Bullets } from './confirmation/confirmation-parts';
 import { LinkNumberCard } from './confirmation/LinkNumberCard';
 import { OfficialConfirmCard } from './confirmation/OfficialConfirmCard';
-import { ChooseWayCard } from '@/components/common/ChooseWayCard';
-import { CONFIRM_WAYS, type ConfirmWay } from './confirmation/confirm-ways';
+import { WAY_NAMES, type ConfirmWay } from './confirmation/confirm-ways';
 import { ConfirmationMessagesCard } from './confirmation/ConfirmationMessagesCard';
 import { MessageLogCard } from './confirmation/MessageLogCard';
 import { HowItWorksCard, LimitsCard } from './confirmation/HowItWorksCards';
@@ -51,7 +50,7 @@ export const ConfirmationSettings: React.FC<{
   const officialOn = !!official?.channelId;
   // The connected way (from the server) locks the other until it is removed (owner 2026-12-06).
   const live: ConfirmWay | '' = officialOn ? 'official' : wa.linked ? 'quick' : '';
-  const wayName = (w: ConfirmWay) => CONFIRM_WAYS.find((x) => x.id === w)!.title;
+  const wayName = (w: ConfirmWay) => WAY_NAMES[w];
   const [confirmChange, setConfirmChange] = useState(false);
 
   // The number's status is read when the page opens and again after the QR window closes.
@@ -67,15 +66,6 @@ export const ConfirmationSettings: React.FC<{
 
   return (
     <div className="space-y-3">
-      {!way && (
-        <ChooseWayCard
-          title="اختر طريقة التأكيد"
-          description="تُرسل رسائل التأكيد من رقم واتساب رسمي مربوط عبر Meta."
-          ways={CONFIRM_WAYS}
-          active={live || undefined}
-          onPick={(w) => navigate(`/confirmation/${w}`)}
-        />
-      )}
       {way && live && live !== way && <StatusNote tone="waiting" text={`التأكيد يعمل الآن بطريقة «${wayName(live)}». افصلها من صفحتها أولًا لاستخدام هذه الطريقة.`} />}
       {way && live === way && (
         <div className="flex justify-end">

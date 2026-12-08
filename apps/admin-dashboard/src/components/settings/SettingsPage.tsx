@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { CreditCard, ListChecks, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound} from 'lucide-react';
+import { CreditCard, ListChecks, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { SideTabs, type SideTab } from '@/components/common/SideTabs';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import { StoreSettings } from '@/components/settings/StoreSettings';
@@ -49,31 +49,31 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
 
   return (
     <SideTabs base="settings" tabs={SETTINGS_TABS} active={active.id} label="أقسام الإعدادات">
-        {active.id === 'store' && (
-          <StoreSettings
-            errors={errors}
-            s={draft.store}
-            set={(p) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }))}
-            section={partOf('store')}
-            validateInfo={() => show(draft.store.name.trim() ? {} : { storeName: 'اكتب اسم المتجر.' })}
-            validateContact={() => {
-              const e: FieldErrors = {};
-              if (!isMobile(draft.store.phone)) e.phone = PHONE_ERROR;
-              if (!isMobile(draft.store.whatsapp)) e.whatsapp = PHONE_ERROR;
-              if (draft.store.email && !/^\S+@\S+\.\S+$/.test(draft.store.email)) e.email = 'البريد الإلكتروني غير صحيح.';
-              return show(e);
-            }}
-          />
-        )}
-        {active.id === 'order-flow' && (
-          <OrderFlowSettings errors={errors} f={draft.orderFlow} setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))} section={partOf('orderFlow')} />
-        )}
+      {active.id === 'store' && (
+        <StoreSettings
+          errors={errors}
+          s={draft.store}
+          set={(p) => setDraft((d) => ({ ...d, store: { ...d.store, ...p } }))}
+          section={partOf('store')}
+          validateInfo={() => show(draft.store.name.trim() ? {} : { storeName: 'اكتب اسم المتجر.' })}
+          validateContact={() => {
+            const e: FieldErrors = {};
+            if (!isMobile(draft.store.phone)) e.phone = PHONE_ERROR;
+            if (!isMobile(draft.store.whatsapp)) e.whatsapp = PHONE_ERROR;
+            if (draft.store.email && !/^\S+@\S+\.\S+$/.test(draft.store.email)) e.email = 'البريد الإلكتروني غير صحيح.';
+            return show(e);
+          }}
+        />
+      )}
+      {active.id === 'order-flow' && (
+        <OrderFlowSettings errors={errors} f={draft.orderFlow} setF={(p) => setDraft((d) => ({ ...d, orderFlow: { ...d.orderFlow, ...p } }))} section={partOf('orderFlow')} />
+      )}
 
-        {/* Saves itself through its own routes; the page's save button does not apply. */}
-        {active.id === 'manager-approval' && <ManagerApprovalSettings />}
-        {active.id === 'store-connection' && <StoreConnectionSettings />}
-        {active.id === 'subscription' && <SubscriptionSettings storePhone={draft.store.phone || draft.store.whatsapp} />}
-        {active.id === 'profile' && <ProfileSettings />}
+      {/* Saves itself through its own routes; the page's save button does not apply. */}
+      {active.id === 'manager-approval' && <ManagerApprovalSettings />}
+      {active.id === 'store-connection' && <StoreConnectionSettings />}
+      {active.id === 'subscription' && <SubscriptionSettings storePhone={draft.store.phone || draft.store.whatsapp} />}
+      {active.id === 'profile' && <ProfileSettings />}
     </SideTabs>
   );
 };

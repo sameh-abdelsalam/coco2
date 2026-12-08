@@ -54,7 +54,8 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
     );
   }, [editId]);
 
-  if (editId && page === 'missing') return <RecordNotFound message="هذه الصفحة غير موجودة. ربما حُذفت." backLabel="العودة إلى صفحات الهبوط" onBack={() => navigate('/design/landing')} />;
+  if (editId && page === 'missing')
+    return <RecordNotFound message="هذه الصفحة غير موجودة. ربما حُذفت." backLabel="العودة إلى صفحات الهبوط" onBack={() => navigate('/design/landing')} />;
   if (editId && page === null)
     return (
       <div className="flex justify-center py-10">

@@ -38,17 +38,15 @@ const navSections: NavSection[] = [
     items: [
       { id: 'orders', title: 'إدارة الطلبات', url: '/orders', icon: ShoppingBag },
       { id: 'abandoned-carts', title: 'السلات المتروكة', url: '/abandoned-carts', icon: ShoppingCart },
-      { id: 'confirmation', title: 'تأكيد الطلبات التلقائي', url: '/confirmation', icon: MessageSquareCheck },
-      { id: 'messages', title: 'الرسائل', url: '/messages', icon: MessagesSquare },
+      { id: 'confirmation', title: 'تأكيد الطلبات', url: '/confirmation', icon: MessageSquareCheck },
+      { id: 'messages', title: 'رسائل العملاء', url: '/messages', icon: MessagesSquare },
       { id: 'returns', title: 'إدارة المرتجعات', url: '/returns', icon: Undo2 },
       { id: 'damaged', title: 'إدارة التوالف', url: '/damaged', icon: PackageX },
     ],
   },
   {
     label: 'الكتالوج',
-    items: [
-      { id: 'products', title: 'المنتجات والفئات', url: '/products', icon: Package, also: ['categories'] },
-    ],
+    items: [{ id: 'products', title: 'المنتجات والفئات', url: '/products', icon: Package, also: ['categories'] }],
   },
   {
     label: 'العملاء والتسويق',
@@ -59,9 +57,7 @@ const navSections: NavSection[] = [
   },
   {
     label: 'واجهة المتجر',
-    items: [
-      { id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette },
-    ],
+    items: [{ id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette }],
   },
   {
     label: 'الإعلانات',

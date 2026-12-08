@@ -183,10 +183,11 @@ export function PageContent({
     case 'confirmation':
     case 'confirmation/quick':
     case 'confirmation/official':
-      // The quick (Koko Done) way is parked (owner, 2026-12-08): its old address opens the official page.
-      return <ConfirmationPage way={page === 'confirmation' ? undefined : 'official'} />;
+      // One way only (owner, 2026-12-09): every confirmation address opens Meta's official page directly.
+      return <ConfirmationPage way="official" />;
     case 'messages':
     case 'messages/channels':
+    case 'messages/auto-reply':
       return <MessagesPage page={page} />;
     case 'payments':
       return <PaymentAppsPage />;

@@ -1,4 +1,11 @@
 import { todayISO } from '@/lib/order-dates';
+
+/** The day one year before today in Cairo, the oldest day the carts report reads. */
+const yearAgoISO = () => {
+  const d = new Date(`${todayISO()}T00:00:00`);
+  d.setDate(d.getDate() - 365);
+  return d.toLocaleDateString('en-CA');
+};
 import { urlSearch } from '@/lib/record-numbers';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, cartAttention, openedOnAttention } from '@/lib/attention';
@@ -110,7 +117,8 @@ export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
     let ticket = 0;
     const load = () => {
       const mine = ++ticket;
-      const d = statsKey === 'all' ? { from: '2000-01-01', to: todayISO() } : { from: statsKey.split('|')[0], to: statsKey.split('|')[1] };
+      // «الكل» counts the last year: the server reads at most 366 days (a longer range was refused).
+      const d = statsKey === 'all' ? { from: yearAgoISO(), to: todayISO() } : { from: statsKey.split('|')[0], to: statsKey.split('|')[1] };
       fetchCartStats(d.from, d.to)
         .then((st) => alive && mine === ticket && setStatsOf({ key: statsKey, stats: st }))
         .catch((e) => alive && mine === ticket && notify.error('تعذّر تحميل ملخص السلات', { description: errorMessage(e) }));

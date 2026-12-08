@@ -174,7 +174,7 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     description: 'تابع السلات التي لم تكتمل، واسترجعها برسائل واتساب تلقائية.',
   },
   confirmation: {
-    title: 'تأكيد الطلبات التلقائي',
+    title: 'تأكيد الطلبات',
     description: 'ربط واتساب لتأكيد الطلبات، ورسائل التأكيد وقواعده وسجل الإرسال.',
   },
   'confirmation/quick': {
@@ -188,19 +188,23 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     backTo: 'confirmation',
   },
   messages: {
-    title: 'الرسائل',
+    title: 'رسائل العملاء',
     description: 'رسائل العملاء من واتساب وماسنجر وإنستجرام في مكان واحد، والرد عليها.',
   },
   'messages/channels': {
-    title: 'الرسائل',
+    title: 'رسائل العملاء',
     description: 'ربط واتساب وصفحات فيسبوك وحسابات إنستجرام لتصل رسائلها إلى المتجر.',
   },
+  'messages/auto-reply': {
+    title: 'رسائل العملاء',
+    description: 'ردود تلقائية على تعليقات فيسبوك وإنستجرام ومنشوراتهما.',
+  },
   products: {
-    title: 'إدارة المنتجات',
+    title: 'المنتجات والفئات',
     description: 'المنتجات وأسعارها ومتغيراتها ومخزونها.',
   },
   categories: {
-    title: 'إدارة الفئات',
+    title: 'المنتجات والفئات',
     description: 'فئات المنتجات وظهورها في المتجر.',
   },
   customers: {
@@ -250,6 +254,7 @@ export const BUILT_PAGES = [
   'confirmation/official',
   'messages',
   'messages/channels',
+  'messages/auto-reply',
   'shipping',
   'shipping/app',
   'returns',
