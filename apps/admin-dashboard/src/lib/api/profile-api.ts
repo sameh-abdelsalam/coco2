@@ -3,6 +3,7 @@ import { api } from '@/lib/api/client';
 /** The signed-in member's own account card (`GET /auth/profile`), shown in settings only. */
 export interface Profile {
   name: string;
+  phone: string;
   email: string;
   role: 'owner' | 'employee';
   number: string;
@@ -13,12 +14,12 @@ export interface Profile {
 
 export const fetchProfile = () => api<Profile>('GET', '/auth/profile');
 
-/** The sign-in email; the current password is checked on the server. */
+/** The account email (contact and invoices); the current password is checked on the server. */
 export const changeEmail = (currentPassword: string, email: string) => api<{ message: string; email: string }>('POST', '/auth/email/change', { currentPassword, email });
 
 /** A new password with the current one. */
 export const changePassword = (currentPassword: string, newPassword: string) => api<{ message: string }>('POST', '/auth/password/change', { currentPassword, newPassword });
 
-/** Forgot the current password: a 6-digit code to the account's email, then the code with the new password. */
-export const sendResetCode = (email: string) => api<{ message: string }>('POST', '/auth/password/start', { email });
-export const resetWithCode = (email: string, code: string, password: string) => api<{ message: string }>('POST', '/auth/password/reset', { email, code, password });
+/** Forgot the current password: a 6-digit WhatsApp code to the sign-in mobile, then the code with the new password. */
+export const sendResetCode = (phone: string) => api<{ message: string }>('POST', '/auth/password/start', { phone });
+export const resetWithCode = (phone: string, code: string, password: string) => api<{ message: string }>('POST', '/auth/password/reset', { phone, code, password });

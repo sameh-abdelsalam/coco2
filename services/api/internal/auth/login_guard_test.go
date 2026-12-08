@@ -25,11 +25,11 @@ func (l *countLimiter) Clear(_ context.Context, key string) error        { delet
 func TestLoginLocksOnlyTheGuesser(t *testing.T) {
 	store := newMemAuthStore()
 	hash, _ := HashSecret("secret1234")
-	store.users["own@b.co"] = User{ID: uuid.New(), TenantID: uuid.New(), Email: "own@b.co", PasswordHash: hash, Role: "owner", Active: true}
+	store.users["01012345678"] = User{ID: uuid.New(), TenantID: uuid.New(), Phone: "01012345678", PasswordHash: hash, Role: "owner", Active: true}
 	h := NewHandler(store, &countLimiter{n: map[string]int{}}, "0123456789abcdef0123456789abcdef", time.Hour)
 	login := func(addr, password string) int {
 		var buf bytes.Buffer
-		_ = json.NewEncoder(&buf).Encode(map[string]string{"email": "own@b.co", "password": password})
+		_ = json.NewEncoder(&buf).Encode(map[string]string{"phone": "01012345678", "password": password})
 		req := httptest.NewRequest("POST", "/", &buf)
 		req.RemoteAddr = addr
 		rec := httptest.NewRecorder()

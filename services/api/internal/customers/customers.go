@@ -3,40 +3,25 @@ package customers
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/money"
 )
 
 // PhoneError is the one wrong-number message, identical to PHONE_ERROR in the dashboard (src/lib/phone.ts).
-const PhoneError = "رقم الهاتف غير صحيح.\nرقم الهاتف المصري 11 رقمًا ويبدأ بأحد الأرقام 010 أو 011 أو 012 أو 015."
-
-var egyptMobileRe = regexp.MustCompile(`^01[0125]\d{8}$`)
+const PhoneError = egypt.PhoneError
 
 var (
 	ErrNotFound    = errors.New("العميل غير موجود.")
 	ErrPhoneExists = errors.New("رقم الموبايل مسجّل لعميل آخر بالفعل.")
 )
 
-// NormalizePhone keeps digits only and turns Arabic-Indic digits into Latin ones, like phoneDigits in the dashboard.
-func NormalizePhone(p string) string {
-	var b strings.Builder
-	for _, r := range p {
-		switch {
-		case r >= '0' && r <= '9':
-			b.WriteRune(r)
-		case r >= '٠' && r <= '٩':
-			b.WriteRune('0' + (r - '٠'))
-		}
-	}
-	return b.String()
-}
-
-// IsEgyptMobile reports an 11-digit number starting with 010, 011, 012 or 015.
-func IsEgyptMobile(p string) bool {
-	return egyptMobileRe.MatchString(NormalizePhone(p))
-}
+// NormalizePhone and IsEgyptMobile live in platform/egypt (auth needs them too).
+var (
+	NormalizePhone = egypt.NormalizePhone
+	IsEgyptMobile  = egypt.IsMobile
+)
 
 // Customer mirrors the dashboard Customer type field by field.
 type Customer struct {

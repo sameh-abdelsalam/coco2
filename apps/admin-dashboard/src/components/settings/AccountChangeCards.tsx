@@ -13,14 +13,14 @@ const EMPTY = { email: '', emailPassword: '', currentPassword: '', newPassword: 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
 /**
- * Changing the sign-in email (with the current password) and the password (with the current
- * password, or a code emailed through «نسيت كلمة المرور») (owner, 2026-12-03).
+ * Changing the account email (with the current password) and the password (with the current
+ * password, or a WhatsApp code to the sign-in mobile through «نسيت كلمة المرور») (owner, 2026-12-03).
  *
  * Two jobs, two containers, and each one saves itself from inside (owner, 2026-12-04): changing the
  * email and changing the password are different requests to the server, so one button for both
  * would have saved a container the merchant did not touch.
  */
-export const AccountChangeCards: React.FC<{ email: string; onEmailChanged: (email: string) => void }> = ({ email, onEmailChanged }) => {
+export const AccountChangeCards: React.FC<{ phone: string; onEmailChanged: (email: string) => void }> = ({ phone, onEmailChanged }) => {
   const [f, setF] = useState(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState<'email' | 'password' | null>(null);
@@ -45,7 +45,7 @@ export const AccountChangeCards: React.FC<{ email: string; onEmailChanged: (emai
     if (sending) return;
     setSending(true);
     try {
-      const r = await sendResetCode(email);
+      const r = await sendResetCode(phone);
       setByCode(true);
       notify.success('تم إرسال الكود', { description: r.message });
     } catch (e) {
@@ -88,7 +88,7 @@ export const AccountChangeCards: React.FC<{ email: string; onEmailChanged: (emai
     if (busy) return;
     setBusy('password');
     try {
-      if (byCode) await resetWithCode(email, f.code.trim(), f.newPassword);
+      if (byCode) await resetWithCode(phone, f.code.trim(), f.newPassword);
       else await changePassword(f.currentPassword, f.newPassword);
       setF((d) => ({ ...d, currentPassword: '', newPassword: '', confirm: '', code: '' }));
       setByCode(false);
@@ -111,7 +111,7 @@ export const AccountChangeCards: React.FC<{ email: string; onEmailChanged: (emai
 
   return (
     <>
-      <Card icon={Mail} title="تغيير البريد الإلكتروني" description="البريد المستخدم في تسجيل الدخول. يلزم إدخال كلمة المرور الحالية لتأكيد التغيير.">
+      <Card icon={Mail} title="تغيير البريد الإلكتروني" description="بريد التواصل والفواتير. يلزم إدخال كلمة المرور الحالية لتأكيد التغيير.">
         <Field label="البريد الإلكتروني الجديد" error={errors.email}>
           <input type="email" dir="ltr" autoComplete="email" value={f.email} onChange={set('email')} className={cn(inputCls, 'max-w-sm')} />
         </Field>
@@ -134,7 +134,7 @@ export const AccountChangeCards: React.FC<{ email: string; onEmailChanged: (emai
 
       <Card icon={KeyRound} title="تغيير كلمة المرور" description="كلمة المرور الجديدة 8 أحرف على الأقل.">
         {byCode ? (
-          <Field label="كود الاستعادة" hint={`تم إرسال كود من 6 أرقام إلى ${email}.`} error={errors.code}>
+          <Field label="كود الاستعادة" hint="تم إرسال كود من 6 أرقام، وهو صالح لمدة 10 دقائق." error={errors.code}>
             <input inputMode="numeric" dir="ltr" autoComplete="one-time-code" value={f.code} onChange={set('code')} className={cn(inputCls, 'max-w-sm')} />
           </Field>
         ) : (
@@ -142,14 +142,17 @@ export const AccountChangeCards: React.FC<{ email: string; onEmailChanged: (emai
             {pw('currentPassword', 'current-password')}
           </Field>
         )}
-        <button
-          type="button"
-          onClick={() => (byCode ? setByCode(false) : void sendCode())}
-          disabled={sending}
-          className="motion-micro self-start text-xs text-[#0F9D58] hover:text-[#0B5E3B] cursor-pointer disabled:opacity-60"
-        >
-          {byCode ? 'استخدام كلمة المرور الحالية' : sending ? 'جارٍ إرسال الكود...' : 'نسيت كلمة المرور؟ إرسال كود إلى البريد الإلكتروني'}
-        </button>
+        {/* An account with no mobile (made before sign-in by mobile) has nowhere to get a code. */}
+        {phone && (
+          <button
+            type="button"
+            onClick={() => (byCode ? setByCode(false) : void sendCode())}
+            disabled={sending}
+            className="motion-micro self-start text-xs text-[#0F9D58] hover:text-[#0B5E3B] cursor-pointer disabled:opacity-60"
+          >
+            {byCode ? 'استخدام كلمة المرور الحالية' : sending ? 'جارٍ إرسال الكود...' : 'نسيت كلمة المرور؟ إرسال كود'}
+          </button>
+        )}
         <Field label="كلمة المرور الجديدة" error={errors.newPassword}>
           {pw('newPassword', 'new-password')}
         </Field>

@@ -22,8 +22,8 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
-(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `KOKO_DONE` unset), PostgreSQL 18 (migrations up to `0072_design_requests`), Redis 8, Postfix with DKIM
-for the sign-up code email. Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The koko Pay Android app
+(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `KOKO_DONE` unset), PostgreSQL 18 (migrations up to `0081_wa_outbox_due`), Redis 8, Postfix with DKIM
+for the platform emails (sign-up and reset codes go on WhatsApp since 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The koko Pay Android app
 (`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays

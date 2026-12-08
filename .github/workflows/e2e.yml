@@ -32,6 +32,11 @@ jobs:
       SMTP_PORT: "1025"
       WA_ADDR: 127.0.0.1:8090
       WA_TOKEN: e2e-wa-token-0123456789
+      # The platform WhatsApp number talks to e2e/fake-graph.mjs, which keeps the sign-up codes.
+      PLATFORM_WA_PHONE_ID: e2e
+      META_SYSTEM_TOKEN: e2e-meta-token
+      PLATFORM_WA_GRAPH_URL: http://127.0.0.1:8095
+      PLATFORM_WA_CODES: "on"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -47,6 +52,7 @@ jobs:
           docker run -d --name pg -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18
           docker run -d --name redis -p 6379:6379 redis:8
           docker run -d --name mail -p 1025:1025 -p 8025:8025 axllent/mailpit
+          nohup node e2e/fake-graph.mjs >"$RUNNER_TEMP/fake-graph.log" 2>&1 &
           for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
           docker exec pg psql -U postgres -q -c "CREATE ROLE koko_app LOGIN PASSWORD 'koko_app'" -c "CREATE DATABASE koko_e2e OWNER koko_app" -c "CREATE DATABASE koko_wa OWNER koko_app"
           docker exec pg psql -U postgres -d koko_e2e -q -c "CREATE EXTENSION pg_trgm; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext"

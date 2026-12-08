@@ -7,7 +7,6 @@ package team
 import (
 	"errors"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 
@@ -18,6 +17,7 @@ import (
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/httpx"
 )
 
@@ -25,7 +25,7 @@ type Member struct {
 	ID           string     `json:"id"`
 	Number       string     `json:"number"`
 	Name         string     `json:"name"`
-	Email        string     `json:"email"`
+	Phone        string     `json:"phone"` // sign-in mobile (owner 2026-12-08)
 	Role         string     `json:"role"`
 	Active       bool       `json:"active"`
 	Permissions  []string   `json:"permissions"`
@@ -65,7 +65,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
 	out := []Member{}
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `SELECT u.id::text, u.number, u.name, u.email, u.role, u.active, u.permissions,
+		rows, err := tx.Query(r.Context(), `SELECT u.id::text, u.number, u.name, COALESCE(u.phone, ''), u.role, u.active, u.permissions,
 			(SELECT MAX(at) FROM team_activity a WHERE a.tenant_id = u.tenant_id AND a.user_id = u.id)
 			FROM users u WHERE u.tenant_id = $1 AND u.removed_at IS NULL ORDER BY (u.role = 'owner') DESC, u.created_at`, tid)
 		if err != nil {
@@ -74,7 +74,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var m Member
-			if err := rows.Scan(&m.ID, &m.Number, &m.Name, &m.Email, &m.Role, &m.Active, &m.Permissions, &m.LastActivity); err != nil {
+			if err := rows.Scan(&m.ID, &m.Number, &m.Name, &m.Phone, &m.Role, &m.Active, &m.Permissions, &m.LastActivity); err != nil {
 				return err
 			}
 			if m.Role == "owner" {
@@ -99,11 +99,9 @@ func allKeys() []string {
 	return out
 }
 
-var emailRe = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
-
 type memberReq struct {
 	Name        string   `json:"name"`
-	Email       string   `json:"email"`
+	Phone       string   `json:"phone"`
 	Password    string   `json:"password"`
 	Active      *bool    `json:"active"`
 	Permissions []string `json:"permissions"`
@@ -114,8 +112,9 @@ func (req *memberReq) check(withPassword bool) map[string]string {
 	if strings.TrimSpace(req.Name) == "" {
 		f["name"] = "اكتب اسم عضو الفريق."
 	}
-	if !emailRe.MatchString(strings.TrimSpace(req.Email)) {
-		f["email"] = "اكتب بريدًا إلكترونيًا صحيحًا."
+	req.Phone = egypt.SignInPhone(req.Phone)
+	if !egypt.IsMobile(req.Phone) {
+		f["phone"] = egypt.PhoneError
 	}
 	if withPassword && (len(req.Password) < 8 || len(req.Password) > 72) {
 		f["password"] = "كلمة المرور 8 أحرف على الأقل."
@@ -123,7 +122,7 @@ func (req *memberReq) check(withPassword bool) map[string]string {
 	return f
 }
 
-func emailTaken(err error) bool {
+func phoneTaken(err error) bool {
 	var pg *pgconn.PgError
 	return errors.As(err, &pg) && pg.Code == "23505"
 }
@@ -150,13 +149,13 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
 	var m Member
 	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `INSERT INTO users (tenant_id, name, email, password_hash, role, permissions)
-			VALUES ($1, $2, lower($3), $4, 'employee', $5) RETURNING id::text, number, name, email, role, active, permissions`,
-			tid, strings.TrimSpace(req.Name), strings.TrimSpace(req.Email), hash, auth.ValidPermissions(perms)).
-			Scan(&m.ID, &m.Number, &m.Name, &m.Email, &m.Role, &m.Active, &m.Permissions)
+		return tx.QueryRow(r.Context(), `INSERT INTO users (tenant_id, name, phone, password_hash, role, permissions)
+			VALUES ($1, $2, $3, $4, 'employee', $5) RETURNING id::text, number, name, phone, role, active, permissions`,
+			tid, strings.TrimSpace(req.Name), req.Phone, hash, auth.ValidPermissions(perms)).
+			Scan(&m.ID, &m.Number, &m.Name, &m.Phone, &m.Role, &m.Active, &m.Permissions)
 	})
-	if emailTaken(err) {
-		httpx.Error(w, http.StatusConflict, "email_exists", "هذا البريد مستخدم بالفعل.", map[string]string{"email": "هذا البريد مستخدم بالفعل."})
+	if phoneTaken(err) {
+		httpx.Error(w, http.StatusConflict, "phone_exists", "رقم الموبايل مستخدم بالفعل.", map[string]string{"phone": "رقم الموبايل مستخدم بالفعل."})
 		return
 	}
 	if err != nil {
@@ -184,18 +183,18 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	}
 	var role string
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		// The owner's own row keeps the owner's rights: only the name and email change.
-		return tx.QueryRow(r.Context(), `UPDATE users SET name = $3, email = lower($4),
+		// The owner's own row keeps the owner's rights and sign-in mobile: only the name changes.
+		return tx.QueryRow(r.Context(), `UPDATE users SET name = $3, phone = CASE WHEN role = 'owner' THEN phone ELSE $4 END,
 			active = CASE WHEN role = 'owner' THEN true ELSE $5 END,
 			permissions = CASE WHEN role = 'owner' THEN permissions ELSE $6 END
 			WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING role`,
-			tid, id, strings.TrimSpace(req.Name), strings.TrimSpace(req.Email), active, auth.ValidPermissions(req.Permissions)).Scan(&role)
+			tid, id, strings.TrimSpace(req.Name), req.Phone, active, auth.ValidPermissions(req.Permissions)).Scan(&role)
 	})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "not_found", "عضو الفريق غير موجود.", nil)
-	case emailTaken(err):
-		httpx.Error(w, http.StatusConflict, "email_exists", "هذا البريد مستخدم بالفعل.", map[string]string{"email": "هذا البريد مستخدم بالفعل."})
+	case phoneTaken(err):
+		httpx.Error(w, http.StatusConflict, "phone_exists", "رقم الموبايل مستخدم بالفعل.", map[string]string{"phone": "رقم الموبايل مستخدم بالفعل."})
 	case err != nil:
 		httpx.Internal(w)
 	default:
@@ -234,12 +233,12 @@ func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
 }
 
 // remove takes a member off the team for good (review G-6): signed out of every action, hidden from
-// the list, the email freed. The row stays for the logs that name the member. Never the owner.
+// the list, the mobile freed. The row stays for the logs that name the member. Never the owner.
 func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 	var n int64
 	err := db.WithTenantTx(r.Context(), h.pool, auth.TenantID(r), func(tx pgx.Tx) error {
 		tag, err := tx.Exec(r.Context(), `UPDATE users SET removed_at = NOW(), active = false,
-			email = 'removed-' || id::text || '@removed.invalid'
+			phone = NULL, email = NULL
 			WHERE tenant_id = $1 AND id = koko_uuid($2) AND role <> 'owner' AND removed_at IS NULL`, auth.TenantID(r), chi.URLParam(r, "id"))
 		n = tag.RowsAffected()
 		return err

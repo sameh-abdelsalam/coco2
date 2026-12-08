@@ -109,6 +109,20 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Meta prices in US dollars, one place `apps/admin-dashboard/src/lib/meta-prices.ts` with its date (service 0.0036, marketing 0.0644, replies first 1000 a month free; Egypt, from third-party copies of Meta's rate card; check Meta's CSV on update).
 - Limit: the official way sends confirmations and replies only; other kinds fail outside Meta's 24h window; no marketing templates yet.
 
+## Platform WhatsApp number (owner 2026-12-08, built)
+CoCo's own number sends to store owners only (never to customers). Messaging account "CoCo Orders" WABA 1656294519294879 in business 994923433300288, number +20 1554640730, phone id 1575173262340062 (`PLATFORM_WA_PHONE_ID`), Cloud API, sent with `META_SYSTEM_TOKEN` (`internal/platformwa`). Support stays on 01035036657 in the WhatsApp Business app, outside the API.
+
+| Template | Category | Values | Sent |
+|---|---|---|---|
+| `cocoorders_signup_code` | AUTHENTICATION, copy-code | code | sign-up, password reset (to create after Meta's account review; until it is approved codes go by email, then set `PLATFORM_WA_CODES=on`) |
+| `cocoorders_plan_paid` | UTILITY | owner name, store, amount, until | after each paid payment (`cmd/api` OnPaid) |
+| `cocoorders_plan_ending` | UTILITY | owner name, store, date | 7 days and 1 day before the end |
+| `cocoorders_plan_expired` | UTILITY | owner name, store, date | at the end (within a week); a plain notice |
+
+Meta moved `cocoorders_plan_reminder` and `cocoorders_plan_ended` to MARKETING ("renew" or "pay now" wording); the owner deleted both (2026-12-08). Marketing goes by email: the pay reminder (a day after sign-up, never paid) is an email (`billing/pay_email.go`). Keep WhatsApp texts as plain notices of the merchant's own subscription.
+
+All UTILITY ones: header «كوكو أوردرز», footer «فريق كوكو أوردرز», Egyptian wording approved by the owner, one URL button to `/settings/subscription`; dates as «يوم الخميس 2027/12/09» (`platformwa.Day`). Names deleted on 2026-12-08 (`coco_sub_*`, `cocoorders_sub_*`, `cocoorders_subscription_*`, `cocoorders_pay_reminder`, `cocoorders_plan_reminder`, `cocoorders_plan_ended`) are blocked by Meta for 30 days. The system token cannot delete templates (WhatsApp Manager can).
+
 ## Keys and settings (where each lives, how to get it again)
 Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:
 

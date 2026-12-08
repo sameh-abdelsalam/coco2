@@ -25,7 +25,7 @@ func TestOrderEventsReachTheDashboard(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر", "ev-"+suffix, "المالك", "ev-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر", "ev-"+suffix, "المالك", "", "ev-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

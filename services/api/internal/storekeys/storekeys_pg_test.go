@@ -19,7 +19,7 @@ func TestStoreKeyLifecycle(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "keys-"+suffix, "المالك", "keys-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "keys-"+suffix, "المالك", "", "keys-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestStoreBySlug(t *testing.T) {
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
 	slug := "slug-" + suffix
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, slug, "المالك", slug+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, slug, "المالك", "", slug+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

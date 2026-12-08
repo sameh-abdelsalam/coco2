@@ -7,14 +7,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
-
-	"koko/services/api/internal/mail"
 )
 
 func TestJWT(t *testing.T) {
@@ -46,7 +44,7 @@ func TestJWT(t *testing.T) {
 type memAuthStore struct {
 	users     map[string]User
 	slugs     map[string]uuid.UUID
-	lookupErr error // when set, FindUserByEmail fails like a broken database
+	lookupErr error // when set, FindUserByPhone fails like a broken database
 }
 
 func newMemAuthStore() *memAuthStore {
@@ -56,18 +54,27 @@ func newMemAuthStore() *memAuthStore {
 	}
 }
 
-func (s *memAuthStore) RegisterTenantAndOwner(_ context.Context, _, storeSlug, ownerName, email, passwordHash string) (User, error) {
+func (s *memAuthStore) RegisterTenantAndOwner(_ context.Context, _, storeSlug, ownerName, phone, email, passwordHash string) (User, error) {
 	if _, ok := s.slugs[storeSlug]; ok {
 		return User{}, ErrSlugExists
 	}
-	if _, ok := s.users[email]; ok {
-		return User{}, ErrEmailExists
+	if _, ok := s.users[phone]; ok {
+		return User{}, ErrPhoneExists
 	}
 	tid := uuid.New()
 	s.slugs[storeSlug] = tid
-	u := User{ID: uuid.New(), TenantID: tid, Name: ownerName, Email: email, PasswordHash: passwordHash, Role: "owner", Active: true}
-	s.users[email] = u
+	u := User{ID: uuid.New(), TenantID: tid, Name: ownerName, Phone: phone, Email: email, PasswordHash: passwordHash, Role: "owner", Active: true}
+	s.users[phone] = u
 	return u, nil
+}
+
+func (s *memAuthStore) EmailTaken(_ context.Context, email string) (bool, error) {
+	for _, u := range s.users {
+		if strings.EqualFold(u.Email, email) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (s *memAuthStore) SlugTaken(_ context.Context, slug string) (bool, error) {
@@ -75,11 +82,11 @@ func (s *memAuthStore) SlugTaken(_ context.Context, slug string) (bool, error) {
 	return ok, nil
 }
 
-func (s *memAuthStore) FindUserByEmail(_ context.Context, email string) (User, error) {
+func (s *memAuthStore) FindUserByPhone(_ context.Context, phone string) (User, error) {
 	if s.lookupErr != nil {
 		return User{}, s.lookupErr
 	}
-	u, ok := s.users[email]
+	u, ok := s.users[phone]
 	if !ok {
 		return User{}, ErrNotFound
 	}
@@ -95,12 +102,12 @@ func (s *memAuthStore) FindUserByID(_ context.Context, tenantID, userID uuid.UUI
 	return User{}, ErrNotFound
 }
 
-func (s *memAuthStore) CreateEmployee(_ context.Context, tenantID uuid.UUID, name, email, passwordHash string) (User, error) {
-	if _, ok := s.users[email]; ok {
-		return User{}, ErrEmailExists
+func (s *memAuthStore) CreateEmployee(_ context.Context, tenantID uuid.UUID, name, phone, passwordHash string) (User, error) {
+	if _, ok := s.users[phone]; ok {
+		return User{}, ErrPhoneExists
 	}
-	u := User{ID: uuid.New(), TenantID: tenantID, Name: name, Email: email, PasswordHash: passwordHash, Role: "employee", Active: true}
-	s.users[email] = u
+	u := User{ID: uuid.New(), TenantID: tenantID, Name: name, Phone: phone, PasswordHash: passwordHash, Role: "employee", Active: true}
+	s.users[phone] = u
 	return u, nil
 }
 
@@ -119,7 +126,7 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	secret := "0123456789abcdef0123456789abcdef"
 	h := NewHandler(store, nil, secret, time.Hour)
 	outbox := &memSender{}
-	h.EnableSignup(newMemSignupStore(), outbox, "https://example.test")
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
 
 	r := chi.NewRouter()
 	r.Post("/api/v1/auth/signup/start", h.SignupStart)
@@ -149,11 +156,12 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 		return rec
 	}
 
-	// 1. Sign up: details, then the emailed code (a wrong code first)
+	// 1. Sign up: details, then the WhatsApp code (a wrong code first)
 	res := doReq("POST", "/api/v1/auth/signup/start", "", map[string]string{
 		"storeName": "متجر النور",
 		"storeSlug": "alnoor",
 		"name":      "أحمد علي",
+		"phone":     "01012345678",
 		"email":     "owner@alnoor.com",
 		"password":  "secret1234",
 	})
@@ -161,15 +169,19 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 		t.Fatalf("signup start = %d, body = %s", res.Code, res.Body.String())
 	}
 	code := outbox.lastCode(t)
-	if res := doReq("POST", "/api/v1/auth/signup/verify", "", map[string]string{"email": "owner@alnoor.com", "code": "000000x"}); res.Code != http.StatusUnprocessableEntity {
+	if res := doReq("POST", "/api/v1/auth/signup/verify", "", map[string]string{"phone": "01012345678", "code": "000000x"}); res.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("wrong code = %d", res.Code)
 	}
-	res = doReq("POST", "/api/v1/auth/signup/verify", "", map[string]string{"email": "OWNER@alnoor.com", "code": code})
+	res = doReq("POST", "/api/v1/auth/signup/verify", "", map[string]string{"phone": "010 1234 5678", "code": code})
 	if res.Code != http.StatusCreated {
 		t.Fatalf("signup verify = %d, body = %s", res.Code, res.Body.String())
 	}
-	// The same email cannot start again.
-	if res := doReq("POST", "/api/v1/auth/signup/start", "", map[string]string{"storeName": "x", "storeSlug": "other", "name": "x", "email": "owner@alnoor.com", "password": "secret1234"}); res.Code != http.StatusConflict {
+	// A taken email is refused before any code is sent.
+	if res := doReq("POST", "/api/v1/auth/signup/start", "", map[string]string{"storeName": "x", "storeSlug": "other2", "name": "x", "phone": "01099999999", "email": "OWNER@alnoor.com", "password": "secret1234"}); res.Code != http.StatusConflict {
+		t.Fatalf("taken email = %d", res.Code)
+	}
+	// The same number cannot start again.
+	if res := doReq("POST", "/api/v1/auth/signup/start", "", map[string]string{"storeName": "x", "storeSlug": "other", "name": "x", "phone": "01012345678", "email": "x@alnoor.com", "password": "secret1234"}); res.Code != http.StatusConflict {
 		t.Fatalf("second signup = %d", res.Code)
 	}
 	var regResp struct {
@@ -180,13 +192,13 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 
 	// 2. Owner creates a team member
 	if res := doReq("POST", "/api/v1/admin/employees", ownerToken, map[string]string{
-		"name": "سارة", "email": "emp@alnoor.com", "password": "secret1234",
+		"name": "سارة", "phone": "01111111111", "password": "secret1234",
 	}); res.Code != http.StatusCreated {
 		t.Fatalf("create employee = %d", res.Code)
 	}
 
 	// 3. Employee logs in
-	loginRes := doReq("POST", "/api/v1/auth/login", "", map[string]string{"email": "emp@alnoor.com", "password": "secret1234"})
+	loginRes := doReq("POST", "/api/v1/auth/login", "", map[string]string{"phone": "01111111111", "password": "secret1234"})
 	if loginRes.Code != http.StatusOK {
 		t.Fatalf("employee login = %d", loginRes.Code)
 	}
@@ -198,7 +210,7 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 
 	// 4. Employee cannot create employees (403)
 	if res := doReq("POST", "/api/v1/admin/employees", empToken, map[string]string{
-		"name": "x", "email": "x@alnoor.com", "password": "secret1234",
+		"name": "x", "phone": "01222222222", "password": "secret1234",
 	}); res.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 for employee, got %d", res.Code)
 	}
@@ -220,7 +232,7 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	}
 }
 
-// A missing address, a wrong password and a stopped account all answer the same 401 (a missing
+// A missing number, a wrong password and a stopped account all answer the same 401 (a missing
 // one costs the same bcrypt work, audit A15), and a stopped member is signed out on /auth/me too.
 func TestLoginAnswersMissingAndStoppedTheSame(t *testing.T) {
 	store := newMemAuthStore()
@@ -229,27 +241,27 @@ func TestLoginAnswersMissingAndStoppedTheSame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store.users["emp@b.co"] = User{ID: uuid.New(), TenantID: uuid.New(), Name: "سارة", Email: "emp@b.co",
+	store.users["01111111111"] = User{ID: uuid.New(), TenantID: uuid.New(), Name: "سارة", Phone: "01111111111",
 		PasswordHash: hash, Role: "employee", Active: true}
-	stopped := User{ID: uuid.New(), TenantID: uuid.New(), Name: "موقوف", Email: "stopped@b.co",
+	stopped := User{ID: uuid.New(), TenantID: uuid.New(), Name: "موقوف", Phone: "01222222222",
 		PasswordHash: hash, Role: "employee", Active: false}
-	store.users["stopped@b.co"] = stopped
+	store.users["01222222222"] = stopped
 	h := NewHandler(store, nil, secret, time.Hour)
 
-	login := func(email, password string) int {
+	login := func(phone, password string) int {
 		var buf bytes.Buffer
-		_ = json.NewEncoder(&buf).Encode(map[string]string{"email": email, "password": password})
+		_ = json.NewEncoder(&buf).Encode(map[string]string{"phone": phone, "password": password})
 		rec := httptest.NewRecorder()
 		h.Login(rec, httptest.NewRequest("POST", "/", &buf))
 		return rec.Code
 	}
-	if c := login("nobody@b.co", "secret1234"); c != http.StatusUnauthorized {
-		t.Fatalf("unknown email = %d", c)
+	if c := login("01000000000", "secret1234"); c != http.StatusUnauthorized {
+		t.Fatalf("unknown number = %d", c)
 	}
-	if c := login("emp@b.co", "wrong password"); c != http.StatusUnauthorized {
+	if c := login("01111111111", "wrong password"); c != http.StatusUnauthorized {
 		t.Fatalf("wrong password = %d", c)
 	}
-	if c := login("stopped@b.co", "secret1234"); c != http.StatusUnauthorized {
+	if c := login("01222222222", "secret1234"); c != http.StatusUnauthorized {
 		t.Fatalf("stopped account = %d", c)
 	}
 
@@ -272,7 +284,7 @@ func TestSignupStartRefusesBrokenLookup(t *testing.T) {
 	store := newMemAuthStore()
 	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
 	outbox := &memSender{}
-	h.EnableSignup(newMemSignupStore(), outbox, "")
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
 	post := func(fn http.HandlerFunc, body any) int {
 		var buf bytes.Buffer
 		_ = json.NewEncoder(&buf).Encode(body)
@@ -280,13 +292,13 @@ func TestSignupStartRefusesBrokenLookup(t *testing.T) {
 		fn(rec, httptest.NewRequest("POST", "/", &buf))
 		return rec.Code
 	}
-	req := map[string]string{"storeName": "س", "storeSlug": "shop", "name": "س", "email": "a@b.co", "password": "secret1234"}
+	req := map[string]string{"storeName": "س", "storeSlug": "shop", "name": "س", "phone": "01012345678", "email": "a@b.co", "password": "secret1234"}
 	store.lookupErr = errors.New("database down")
 	if c := post(h.SignupStart, req); c != http.StatusInternalServerError {
 		t.Fatalf("broken lookup = %d", c)
 	}
 	if len(outbox.sent) != 0 {
-		t.Fatalf("a code was emailed anyway: %d", len(outbox.sent))
+		t.Fatalf("a code was sent anyway: %d", len(outbox.sent))
 	}
 }
 
@@ -309,30 +321,26 @@ func (s *memSignupStore) Delete(_ context.Context, email string) error {
 	return nil
 }
 
-// memSender keeps sent emails so the test can read the code from them.
-type memSender struct{ sent []mail.Message }
+// memSender keeps the sent codes so the test can read them.
+type memSender struct{ sent []string }
 
-func (m *memSender) Send(_ context.Context, msg mail.Message) error {
-	m.sent = append(m.sent, msg)
+func (m *memSender) SendCode(_ context.Context, _, code string) error {
+	m.sent = append(m.sent, code)
 	return nil
 }
 
 func (m *memSender) lastCode(t *testing.T) string {
 	t.Helper()
 	if len(m.sent) == 0 {
-		t.Fatal("no code email sent")
+		t.Fatal("no code sent")
 	}
-	code := regexp.MustCompile(`\b\d{6}\b`).FindString(m.sent[len(m.sent)-1].Text)
-	if code == "" {
-		t.Fatal("no code in the email")
-	}
-	return code
+	return m.sent[len(m.sent)-1]
 }
 
 func TestSignupWrongCodeLimit(t *testing.T) {
 	h := NewHandler(newMemAuthStore(), nil, "0123456789abcdef0123456789abcdef", time.Hour)
 	outbox := &memSender{}
-	h.EnableSignup(newMemSignupStore(), outbox, "")
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
 	post := func(fn http.HandlerFunc, body any) int {
 		var buf bytes.Buffer
 		_ = json.NewEncoder(&buf).Encode(body)
@@ -340,20 +348,20 @@ func TestSignupWrongCodeLimit(t *testing.T) {
 		fn(rec, httptest.NewRequest("POST", "/", &buf))
 		return rec.Code
 	}
-	if c := post(h.SignupStart, map[string]string{"storeName": "س", "storeSlug": "shop", "name": "س", "email": "a@b.co", "password": "secret1234"}); c != http.StatusOK {
+	if c := post(h.SignupStart, map[string]string{"storeName": "س", "storeSlug": "shop", "name": "س", "phone": "01012345678", "email": "a@b.co", "password": "secret1234"}); c != http.StatusOK {
 		t.Fatalf("start = %d", c)
 	}
 	code := outbox.lastCode(t)
 	for i := 1; i < codeMaxAttempts; i++ {
-		if c := post(h.SignupVerify, map[string]string{"email": "a@b.co", "code": "x"}); c != http.StatusUnprocessableEntity {
+		if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": "x"}); c != http.StatusUnprocessableEntity {
 			t.Fatalf("attempt %d = %d", i, c)
 		}
 	}
-	if c := post(h.SignupVerify, map[string]string{"email": "a@b.co", "code": "x"}); c != http.StatusGone {
+	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": "x"}); c != http.StatusGone {
 		t.Fatalf("last wrong attempt = %d", c)
 	}
 	// After too many wrong codes even the right one is refused until a new code is asked for.
-	if c := post(h.SignupVerify, map[string]string{"email": "a@b.co", "code": code}); c != http.StatusGone {
+	if c := post(h.SignupVerify, map[string]string{"phone": "01012345678", "code": code}); c != http.StatusGone {
 		t.Fatalf("right code after lock = %d", c)
 	}
 }

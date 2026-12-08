@@ -19,7 +19,7 @@ func TestOverview(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "rp-"+suffix, "المالك", "rp-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "rp-"+suffix, "المالك", "", "rp-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestMoney(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "mn-"+suffix, "المالك", "mn-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "mn-"+suffix, "المالك", "", "mn-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestOverviewCarrierHeldUnderEveryLabel(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "cl-"+suffix, "المالك", "cl-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "cl-"+suffix, "المالك", "", "cl-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestOverviewWhatsAppSent(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ws-"+suffix, "المالك", "ws-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ws-"+suffix, "المالك", "", "ws-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

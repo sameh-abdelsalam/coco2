@@ -12,7 +12,7 @@ export interface TeamMember {
   id: string;
   number?: string;
   name: string;
-  email: string;
+  phone: string;
   role: 'owner' | 'employee' | string;
   active: boolean;
   permissions: string[];
@@ -50,7 +50,7 @@ export interface MemberPerformance {
 
 export interface MemberInput {
   name: string;
-  email: string;
+  phone: string;
   password?: string;
   active?: boolean;
   permissions: string[];

@@ -18,6 +18,7 @@ import (
 // Profile is the account card the settings tab shows.
 type Profile struct {
 	Name      string    `json:"name"`
+	Phone     string    `json:"phone"` // sign-in mobile (shown only)
 	Email     string    `json:"email"`
 	Role      string    `json:"role"`
 	Number    string    `json:"number"`
@@ -63,7 +64,7 @@ func (h *Handler) GetProfile(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "الحساب غير موجود.", nil)
 		return
 	}
-	p := Profile{Name: u.Name, Email: u.Email, Role: u.Role, Number: u.Number}
+	p := Profile{Name: u.Name, Phone: u.Phone, Email: u.Email, Role: u.Role, Number: u.Number}
 	if ps, ok := h.store.(ProfileStore); ok {
 		if p.StoreName, p.StoreLink, p.CreatedAt, err = ps.ProfileExtras(r.Context(), tid, uid); err != nil {
 			httpx.Internal(w)

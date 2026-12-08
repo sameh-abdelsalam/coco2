@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { ar, signUp } from './lib';
+import { ar, signUp, uniquePhone } from './lib';
 
-test('a new merchant signs up with the mailed code and reaches the dashboard', async ({ page }) => {
+test('a new merchant signs up with the WhatsApp code and reaches the dashboard', async ({ page }) => {
   await signUp(page);
   await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });
 });
@@ -12,6 +12,7 @@ test('a wrong code is refused and no store is opened', async ({ page }) => {
   await page.locator('input[autocomplete="organization"]').fill('متجر خطأ');
   await page.locator('input[autocapitalize="none"]').fill(`wrong-${Date.now()}`);
   await page.locator('input[autocomplete="name"]').fill('تاجر');
+  await page.locator('input[autocomplete="tel"]').fill(uniquePhone());
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[autocomplete="new-password"]').fill('Strong-pass-123');
   await page.getByRole('button', { name: ar('إرسال كود التأكيد') }).click();
@@ -30,7 +31,7 @@ test('sign out, then sign in again with the same password', async ({ page }) => 
   await page.context().clearCookies();
   await page.evaluate(() => localStorage.clear());
   await page.goto('/');
-  await page.locator('input[type="email"]').fill(owner.email);
+  await page.locator('input[type="tel"]').fill(owner.phone);
   await page.locator('input[type="password"]').fill(owner.password);
   await page.locator('button[type="submit"]').click();
   await expect(page.getByRole('link', { name: ar('الطلبات') }).first()).toBeVisible({ timeout: 20_000 });

@@ -32,7 +32,7 @@ func setup(t *testing.T) fixture {
 	t.Helper()
 	pool := testdb.Open(t)
 	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(context.Background(), "متجر", "rt-"+suffix, "المالك", "rt-"+suffix+"@example.com", "hash")
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(context.Background(), "متجر", "rt-"+suffix, "المالك", "", "rt-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatal(err)
 	}

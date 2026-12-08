@@ -33,7 +33,8 @@ export const ProfileSettings: React.FC = () => {
   const rows: [string, string][] = p
     ? [
         ['الاسم', p.name],
-        ['البريد الإلكتروني', p.email],
+        ['رقم الموبايل', p.phone],
+        ['البريد الإلكتروني', p.email || '-'],
         ['الدور', ROLE_LABEL[p.role] ?? p.role],
         ['رقم الحساب', p.number || '-'],
         ['المتجر', p.storeName || '-'],
@@ -64,7 +65,7 @@ export const ProfileSettings: React.FC = () => {
           </dl>
         )}
       </Card>
-      {p && <AccountChangeCards email={p.email} onEmailChanged={(email) => setP({ ...p, email })} />}
+      {p && <AccountChangeCards phone={p.phone} onEmailChanged={(email) => setP({ ...p, email })} />}
     </>
   );
 };

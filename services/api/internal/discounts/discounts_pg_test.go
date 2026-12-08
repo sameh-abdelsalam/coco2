@@ -21,7 +21,7 @@ func newDiscountTenant(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 	t.Helper()
 	suffix := uuid.NewString()[:8]
 	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(context.Background(), "متجر "+suffix, "disc-"+suffix,
-		"المالك", "disc-"+suffix+"@example.com", "hash")
+		"المالك", "", "disc-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatalf("register tenant: %v", err)
 	}

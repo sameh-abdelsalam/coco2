@@ -21,7 +21,7 @@ func TestRegisterSavesStoreJSONBuiltByTheEncoder(t *testing.T) {
 	ctx := context.Background()
 	suffix := uuid.NewString()[:8]
 	name := "متجر \u0001 \"النور\"\n\\"
-	u, err := s.RegisterTenantAndOwner(ctx, name, "q-"+suffix, "المالك", "owner-"+suffix+"@example.com", "hash")
+	u, err := s.RegisterTenantAndOwner(ctx, name, "q-"+suffix, "المالك", "", "owner-"+suffix+"@example.com", "hash")
 	if err != nil {
 		t.Fatalf("register with a hard name: %v", err)
 	}
