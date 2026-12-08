@@ -77,3 +77,5 @@ A2d/A2e partial sound: incoming webhooks all verified (meta X-Hub-Signature-256 
 - 2026-12-08: A9 deps: govulncheck no vulnerabilities; npm audit --omit=dev 0 in dashboard, storefront, landing; every declared dependency imported.
 - 2026-12-08: A5 koko-pay: device key in flutter_secure_storage (good); receipts (amount, sender phone, reference) in app-private SharedPreferences. FIXED: android:allowBackup=false + fullBackupContent=false (Google backup copied receipts off the phone; a restored secure-storage key cannot be read and breaks sign-in). Not built here (no Flutter SDK check yet).
 - F-C1 P2 FIXED (needs first CI run to confirm): new .github/workflows/koko-pay.yml (analyze, test, debug apk), separate from CI so Deploy never waits on it.
+- 2026-12-08: A5 storefront (Claude): checkout prices only from the catalog (CartItem = ids + quantity), cleanItems caps lines and quantity, refuses negative; checkout locks the cart FOR UPDATE and answers the same order when it already has one (double tap = one order).
+- 2026-12-08: A5 landing: lang=ar dir=rtl, title, description, og tags, robots.txt and sitemap.xml live (200). P3: no rel=canonical.
