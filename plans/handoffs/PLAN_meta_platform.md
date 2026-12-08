@@ -1,11 +1,9 @@
 # PLAN_meta_platform: WhatsApp, Messenger, Instagram, ads, catalog (owner OK 2026-12-05)
 
 Goal (owner 2026-12-05): the best Meta integration in Egypt; every feature useful to the merchant.
-Rule (owner 2026-12-05): every feature works in two ways that run together:
-- Without Meta connect (ours): Koko Done (unofficial WhatsApp, QR), pixel id + token typed by the merchant.
-- With Meta connect (official): Cloud API, Messenger/IG, Marketing API, Catalog API.
-- Official is used when connected, ours stays as fallback; one screen, one setting, the merchant
-  never manages two systems. All 17 App Review permissions stay (owner).
+Rule (owner 2026-12-08, replaces the two-ways rule of 2026-12-05): official Meta only. Koko Done parked
+(`KOKO_DONE`), pixel and channels connect automatically only. All App Review permissions stay.
+Reviewer notes and app state: `docs/16_META_APP_REVIEW.md`.
 
 ## What the merchant gets (owner approved 2026-12-05)
 - Ads: Meta learns on confirmed/delivered buyers; server events (iPhone, blockers); one-click connect; true number per ad (spend, delivered, profit after returns); loss alerts, refusers excluded, lookalike of receivers; advice; campaign links and order sources. CoCo never creates or edits ads.
@@ -122,3 +120,4 @@ C4/C5, K2, C2 AI order (needs AI key on server).
 - 2026-12-06: W1/W2 official WhatsApp confirmation built (worktree D:/koko-wt/waconfirm, branch feat/wa-official-confirm, not committed). Next: commit, PR after feat/ads-section merges.
 - 2026-12-06: choose-a-way pages, fixed messages, per-feature connect (inbox flag), Meta USD prices. Next: commit, PR.
 - 2026-12-06: #78-#81 merged and deployed (ads section, official confirmation, way pages, Meta automatic only, per-row saves). Docs refreshed from code. Next: P5 test store.
+- 2026-12-08: official only (branch feat/official-only): Koko Done parked, server koko-done stopped; Meta pixel only from connect; page webhooks + message_deliveries, message_reads; app domain set; business verified; docs/16 reviewer notes. Next: recovery template (owner design), P5 test store, real WhatsApp connect test.

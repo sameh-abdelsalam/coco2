@@ -32,14 +32,6 @@ import (
 // SendWindow is the oldest last activity a recovery message is still sent for.
 const SendWindow = 3 * 24 * time.Hour
 
-// lowStockMax: a product with this many pieces left or fewer gets the "only N left" line.
-const lowStockMax = 3
-
-const (
-	DefaultFirstRecovery  = "مرحبًا {name}، لاحظنا أنك تركت منتجات في سلتك في {store}. أكمل طلبك من هنا: {link}"
-	DefaultSecondRecovery = "مرحبًا {name}، ما زالت منتجاتك محجوزة لك في {store}. أكمل طلبك الآن: {link}"
-)
-
 // sentColumns are the abandoned_carts columns that record each message.
 var sentColumns = []string{"first_sent_at", "second_sent_at", "third_sent_at"}
 
@@ -54,32 +46,28 @@ type abandonedItem struct {
 // SweepCarts runs the three steps above for every active store. A suspended or maintenance
 // store's link opens nothing (the storefront refuses it, like its store key), so its carts wait
 // and its customers get no messages until the store is active again.
-func (s *Service) SweepCarts(ctx context.Context, storeHost string) error {
-	rows, err := s.pool.Query(ctx, `SELECT id, slug FROM tenants WHERE status = 'active'`)
+func (s *Service) SweepCarts(ctx context.Context) error {
+	rows, err := s.pool.Query(ctx, `SELECT id FROM tenants WHERE status = 'active'`)
 	if err != nil {
 		return err
 	}
-	type tenant struct {
-		id   uuid.UUID
-		slug string
-	}
-	var list []tenant
+	var list []uuid.UUID
 	for rows.Next() {
-		var t tenant
-		if err := rows.Scan(&t.id, &t.slug); err != nil {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
 			rows.Close()
 			return err
 		}
-		list = append(list, t)
+		list = append(list, id)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
 	}
 	var errs []error
-	for _, t := range list {
-		if err := s.sweepTenant(ctx, t.id, "https://"+storeHost+"/store/"+t.slug, time.Now()); err != nil {
-			errs = append(errs, fmt.Errorf("tenant %s: %w", t.id, err))
+	for _, id := range list {
+		if err := s.sweepTenant(ctx, id, time.Now()); err != nil {
+			errs = append(errs, fmt.Errorf("tenant %s: %w", id, err))
 		}
 	}
 	return errors.Join(errs...)
@@ -105,7 +93,7 @@ func recoverySettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (RecoverySe
 	return set.Normalize(), nil
 }
 
-func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, storeLink string, now time.Time) error {
+func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, now time.Time) error {
 	products, categories, err := s.catalogData(ctx, tid)
 	if err != nil {
 		return err
@@ -136,7 +124,7 @@ func (s *Service) sweepTenant(ctx context.Context, tid uuid.UUID, storeLink stri
 			WHERE a.tenant_id = $1 AND c.tenant_id = $1 AND a.cart_id = c.id AND a.status = 'abandoned' AND c.order_id IS NOT NULL`, tid, now); err != nil {
 			return err
 		}
-		return s.sendRecovery(ctx, tx, tid, storeLink, now, set, products, categories)
+		return s.sendRecovery(ctx, tx, tid, now, set, products, categories)
 	})
 }
 

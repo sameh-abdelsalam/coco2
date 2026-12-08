@@ -409,8 +409,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   loads the pixels and sends the events with `koko/tracking.ts`.
 - Order confirmation (side-menu page «تأكيد الطلبات التلقائي» under المبيعات since 2026-12-06,
   `components/confirmation/ConfirmationPage.tsx`, cards in `settings/confirmation/`): `/confirmation`
-  shows the two ways (`ChooseWayCard`); each opens its own page with the header back button:
-  `/confirmation/quick` (الربط السريع: QR from Koko Done, number age, number health) and
+  offers only the official way (`ChooseWayCard`; owner 2026-12-08: Koko Done parked, `/confirmation/quick`
+  opens the official page) with the header back button:
   `/confirmation/official` (الربط المعتمد من Meta: an official number connected there or reused, Meta's
   review of the confirmation template, Meta prices in US dollars from `lib/meta-prices.ts`). Once one
   way is connected the other is locked (also on the server) until «فصل وتغيير الطريقة» on the
@@ -447,8 +447,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 
 - One Go module, two programs: `koko-api` (HTTP) and `koko-worker` (every 15 seconds per store under
   an advisory lock: transfer matching and expiry, reminders, no-reply and auto cancel timers; sends
-  the WhatsApp outbox through Koko Done within daily limits and reads its Redis stream
-  `koko:whatsapp:events`).
+  the WhatsApp outbox through the store's official number; with `KOKO_DONE=on` also through Koko Done
+  within daily limits, reading its Redis stream `koko:whatsapp:events`).
 - Packages in `internal/`: `auth` (sign-up by code, login, permissions, approval context), `team`,
   `managerauth` (authenticator approval gate and audit), `catalog`, `customers`, `discounts`,
   `orders` (engine, ledger, rules, confirmation, transfers, bulk), `integrations` (apps, prices,
@@ -467,7 +467,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   run Go build, vet and tests on PostgreSQL 18 and Redis 8, Koko Done build and vet, and the dashboard
   typecheck and build on every pull request.
 
-Koko Done (`services/koko-done`): one process for every store's WhatsApp number, sessions in
+Koko Done (`services/koko-done`, parked since 2026-12-08: service stopped, API and worker skip it
+unless `KOKO_DONE=on`): one process for every store's WhatsApp number, sessions in
 PostgreSQL, sending with pacing, polls after the confirmation request (a vote becomes the reply 1, 2
 or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 

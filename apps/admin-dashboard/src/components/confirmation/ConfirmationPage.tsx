@@ -26,6 +26,9 @@ export const ConfirmationPage: React.FC<{ way?: ConfirmWay }> = ({ way }) => {
         set={(p) => setDraft((d) => ({ ...d, confirmation: { ...d.confirmation, ...p } }))}
         storeName={draft.store.name}
         section={partOf('confirmation')}
+        wa={draft.waMessages}
+        setWa={(p) => setDraft((d) => ({ ...d, waMessages: { ...d.waMessages, ...p } }))}
+        waSection={partOf('waMessages')}
         way={way}
       />
     </div>

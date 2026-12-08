@@ -22,7 +22,7 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
-(WhatsApp sessions), PostgreSQL 18 (migrations up to `0072_design_requests`), Redis 8, Postfix with DKIM
+(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `KOKO_DONE` unset), PostgreSQL 18 (migrations up to `0072_design_requests`), Redis 8, Postfix with DKIM
 for the sign-up code email. Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The koko Pay Android app
 (`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
 
@@ -128,6 +128,12 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 ## 4. Next steps
 
 The history of finished work is git log. Work in progress: `D:/koko/NOW.md`. Plans: `plans/handoffs/`.
+
+Official Meta only (owner, 2026-12-08): Koko Done parked, Meta pixel and channels automatic only. Left
+before WhatsApp and Meta go live: App Review (20 permissions, screencasts, test store and reviewer
+account; app unpublished); a real Embedded Signup test with a merchant number; marketing templates for
+cart recovery and other messages the store starts (recovery stays off until then; owner decides);
+media in chats; each merchant's Meta payment method. Details: `docs/15` "Left before going live".
 
 Done 2026-12-02 and 2026-12-03 (coco2 #3 to #28, live `019c5c1`; the full list with PR numbers is the
 lane in `NOW.md` and the Progress log of `plans/handoffs/PLAN_production_quality.md`): the production

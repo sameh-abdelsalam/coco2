@@ -18,12 +18,25 @@ func TestTrackingSecrets(t *testing.T) {
 	if !strings.Contains(kept, `"token":"SECRET"`) || strings.Contains(kept, "tokenSaved") {
 		t.Fatalf("kept: %s", kept)
 	}
-	removed := string(mergeTracking(json.RawMessage(`{"meta":{"enabled":true,"id":"1","token":""}}`), stored))
+	stored = json.RawMessage(`{"tiktok":{"enabled":true,"id":"1","token":"SECRET"}}`)
+	removed := string(mergeTracking(json.RawMessage(`{"tiktok":{"enabled":true,"id":"1","token":""}}`), stored))
 	if strings.Contains(removed, "SECRET") {
 		t.Fatalf("removed: %s", removed)
 	}
-	changed := string(mergeTracking(json.RawMessage(`{"meta":{"token":"NEW","tokenSaved":true}}`), stored))
+	changed := string(mergeTracking(json.RawMessage(`{"tiktok":{"token":"NEW","tokenSaved":true}}`), stored))
 	if !strings.Contains(changed, `"token":"NEW"`) {
 		t.Fatalf("changed: %s", changed)
+	}
+}
+
+// Meta's pixel and key are never typed by hand: a save keeps what the automatic connect stored.
+func TestMetaPixelOnlyFromConnect(t *testing.T) {
+	stored := json.RawMessage(`{"meta":{"enabled":true,"id":"1","token":"SECRET","source":"meta"}}`)
+	got := string(mergeTracking(json.RawMessage(`{"meta":{"enabled":false,"id":"999","token":"HAND","source":"x"}}`), stored))
+	if !strings.Contains(got, `"id":"1"`) || !strings.Contains(got, `"token":"SECRET"`) || !strings.Contains(got, `"source":"meta"`) || !strings.Contains(got, `"enabled":false`) {
+		t.Fatalf("got: %s", got)
+	}
+	if got := string(mergeTracking(json.RawMessage(`{"meta":{"id":"999"}}`), nil)); strings.Contains(got, "999") {
+		t.Fatalf("never connected: %s", got)
 	}
 }

@@ -342,20 +342,27 @@ func (s *Store) expireTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, n
 			continue // the order stopped waiting between the search and the lock
 		}
 		t := *st.order.Transfer
-		minutes := t.TimeoutMinutes
-		reason := "لم يصل التحويل في المهلة المحددة"
-		if minutes > 0 {
-			reason = fmt.Sprintf("لم يصل التحويل خلال %d دقيقة", minutes)
-		}
+		// The reason says the amount, the deadline and the reminder, so the merchant acts without
+		// opening the log (owner 2026-12-08).
+		missing := MoneySummary(st.order).PrepaidMissing.Format()
+		reason := fmt.Sprintf("لم يصل التحويل (%s) قبل الموعد %s", missing, waDeadline(st.order, st.loc))
 		if t.State == "checking" && t.Reference != "" {
-			reason = fmt.Sprintf("لم يصل تحويل يطابق رقم العملية %s في المهلة المحددة", t.Reference)
-			if minutes > 0 {
-				reason = fmt.Sprintf("لم يصل تحويل يطابق رقم العملية %s خلال %d دقيقة", t.Reference, minutes)
-			}
+			reason = fmt.Sprintf("لم يصل تحويل يطابق رقم العملية %s (%s) قبل الموعد %s", t.Reference, missing, waDeadline(st.order, st.loc))
+		}
+		if at, err := time.Parse(time.RFC3339, t.RemindedAt); err == nil {
+			reason += "، وأُرسل تذكير " + waTime(at, st.loc)
 		}
 		t.State, t.FailReason = "failed", reason
 		st.order.Transfer = &t
 		st.note("money", "فشل التحويل: "+reason)
+		// The merchant's choice: cancel it, or keep it under «يحتاج إجراء» (the default).
+		if st.settings.WA.NotPaid == "cancel" && st.order.DeliveryStatus == "new" {
+			if err := tryStep(st, func() error {
+				return stepCancel(st, ActionInput{Reason: reason + " (إلغاء تلقائي)", By: "auto"})
+			}, func(string) {}); err != nil {
+				return err
+			}
+		}
 		if _, err := s.finishStep(st); err != nil {
 			return err
 		}

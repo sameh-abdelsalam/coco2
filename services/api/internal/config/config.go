@@ -22,6 +22,9 @@ type Config struct {
 	MailName    string
 	WAAddr      string
 	WAToken     string
+	// KokoDone turns the unofficial WhatsApp service back on (KOKO_DONE=on). Off by default: koko
+	// sends through official Meta numbers only (owner, 2026-12-08); the code is parked, not deleted.
+	KokoDone bool
 	// Meta app (WhatsApp Cloud API, Messenger, Instagram): webhook signature secret and subscription token.
 	MetaAppSecret   string
 	MetaVerifyToken string
@@ -127,6 +130,7 @@ func Load() (Config, error) {
 		MailName:           envOr("MAIL_FROM_NAME", "CoCo Orders"),
 		WAAddr:             envOr("WA_ADDR", "127.0.0.1:8090"),
 		WAToken:            os.Getenv("WA_TOKEN"),
+		KokoDone:           os.Getenv("KOKO_DONE") == "on",
 		MetaAppSecret:      os.Getenv("META_APP_SECRET"),
 		MetaVerifyToken:    os.Getenv("META_VERIFY_TOKEN"),
 		MetaAppID:          os.Getenv("META_APP_ID"),

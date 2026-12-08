@@ -24,7 +24,9 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const [phone, setPhone] = useState(placed?.phone || '');
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [list, setList] = useState<TrackedOrder[] | null>(null);
-  const [loading, setLoading] = useState(!!placed);
+  // A page opened with its order number (after checkout, or from the «تابع طلبك» WhatsApp button)
+  // shows the order at once: the number alone is enough (owner, 2026-12-02).
+  const [loading, setLoading] = useState(!!orderNumber);
   const [error, setError] = useState<string | null>(null);
   // Set when a lookup by the page's order number failed: the customer may try again from the form.
   const [autoFailed, setAutoFailed] = useState(false);
@@ -67,7 +69,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (placed) load(orderNumber, placed.phone);
+    if (orderNumber) load(orderNumber, placed?.phone || '');
     // Only when the page opens for a new number.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderNumber]);

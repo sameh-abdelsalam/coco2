@@ -121,7 +121,7 @@ func TestTransferFailsAfterWaitingTime(t *testing.T) {
 	if got.StatusView != "payment_failed" || got.PaymentStatus != "payment_issue" || got.NeedsActionReason != "فشل التحويل" {
 		t.Fatalf("after waiting time: %s %s %q", got.StatusView, got.PaymentStatus, got.NeedsActionReason)
 	}
-	if got.Transfer.FailReason != "لم يصل التحويل خلال 30 دقيقة" {
+	if r := got.Transfer.FailReason; !strings.HasPrefix(r, "لم يصل التحويل (") || !strings.Contains(r, ") قبل الموعد ") {
 		t.Fatalf("fail reason: %q", got.Transfer.FailReason)
 	}
 	// Remind gives a new waiting time and the order waits again.
@@ -148,7 +148,7 @@ func TestCheckingTransferFailsAfterWaitingTime(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := s.Get(ctx, tid, o.ID)
-	if got.Transfer.State != "failed" || got.Transfer.FailReason != "لم يصل تحويل يطابق رقم العملية IP-777 خلال 30 دقيقة" {
+	if got.Transfer.State != "failed" || !strings.HasPrefix(got.Transfer.FailReason, "لم يصل تحويل يطابق رقم العملية IP-777 (") {
 		t.Fatalf("after waiting time: %s %q", got.Transfer.State, got.Transfer.FailReason)
 	}
 

@@ -6,9 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -105,62 +103,13 @@ func payLink(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (str
 	return payBaseURL + token, nil
 }
 
-// paymentLinkText is the WhatsApp message with the payment page, sent when the order is made.
-// Formatted like the other messages (owner, 2026-11-26): bold headings, one fact per line.
-func paymentLinkText(o FullOrder, storeName, missing, deadline, link string) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "مرحبًا *%s*\n", o.CustomerName)
-	if storeName != "" {
-		fmt.Fprintf(&b, "تم تسجيل طلبك رقم *%s* من *%s*\n\n", o.OrderNumber, storeName)
-	} else {
-		fmt.Fprintf(&b, "تم تسجيل طلبك رقم *%s*\n\n", o.OrderNumber)
-	}
-	fmt.Fprintf(&b, "*المبلغ المطلوب تحويله:* %s\n", missing)
-	if deadline != "" {
-		fmt.Fprintf(&b, "*آخر موعد للتحويل:* %s\n", deadline)
-	}
-	fmt.Fprintf(&b, "\nلإتمام الدفع افتح الرابط:\n%s", shortLink(link))
-	return b.String()
-}
-
-// shortLink drops "https://" so WhatsApp shows the link short (it still opens it).
-func shortLink(link string) string { return strings.TrimPrefix(link, "https://") }
-
-// deadlineText writes a transfer deadline in Cairo time, like "3:45 م".
-func deadlineText(o FullOrder) string {
-	if o.Transfer == nil {
-		return ""
-	}
-	d, err := time.Parse(time.RFC3339, o.Transfer.Deadline)
-	if err != nil {
-		return ""
-	}
-	loc, err := time.LoadLocation("Africa/Cairo")
-	if err != nil {
-		loc = time.FixedZone("EET", 2*60*60)
-	}
-	d = d.In(loc)
-	h, part := d.Hour(), "ص"
-	if h >= 12 {
-		part = "م"
-	}
-	if h = h % 12; h == 0 {
-		h = 12
-	}
-	return fmt.Sprintf("%d:%02d %s", h, d.Minute(), part)
-}
-
 // sendPaymentLink sends the payment page on WhatsApp to a new order that waits for a transfer.
 func sendPaymentLink(s *step) error {
 	o := s.order
 	if o.Transfer == nil || o.Transfer.State != "awaiting" || !s.rules.WhatsAppReady || !hasWhatsApp(o) {
 		return nil
 	}
-	link, err := payLink(s.ctx, s.tx, s.tid, o.ID)
-	if err != nil || link == "" {
-		return err
-	}
-	if err := s.enqueue("payment_link", paymentLinkText(o, s.settings.StoreName, MoneySummary(o).PrepaidMissing.Format(), deadlineText(o), link)); err != nil {
+	if err := s.payMessage("payment_link", "order_confirm_pay"); err != nil {
 		return err
 	}
 	s.note("message", "أُرسل للعميل رابط صفحة الدفع عبر واتساب")

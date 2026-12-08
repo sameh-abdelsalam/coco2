@@ -7,8 +7,8 @@ import { useSectionSaves } from '@/lib/section-save';
 import { Switch } from '@/components/ui/switch';
 import { useCollection } from '@/lib/collection';
 import { recoverySettingsStore, type RecoveryMessage, type RecoverySettings } from '@/lib/abandoned-carts-store';
-import { useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
-import { discountStateOf, discountsStore } from '@/lib/discounts-store';
+import { fetchOfficialConfirm, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
+import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
 import { loadRecoverySettings, saveRecoverySettings } from '@/lib/api/carts-api';
 import { errorMessage } from '@/lib/api/client';
@@ -17,14 +17,15 @@ import { RecoveryOptions } from './RecoveryOptions';
 
 /**
  * Abandoned carts settings: WhatsApp messages on/off, when a cart counts as abandoned, up to three
- * messages (each with its own switch, delay, text and discount code), quiet hours, weekly limit,
- * customers with a low delivery rate and the low-stock line. Saved on the API (`carts-api.ts`);
+ * messages (each with its own switch, delay and discount code; the text is Meta's approved cart
+ * template), quiet hours, weekly limit and customers with a low delivery rate. Saved on the API (`carts-api.ts`);
  * koko-worker sends the messages.
  */
 export const RecoveryMessagesCard: React.FC = () => {
-  const [discounts] = useCollection(discountsStore);
   const [settingsList] = useCollection(recoverySettingsStore);
-  const whatsappConnected = whatsappReady(useWhatsApp());
+  // Sent from the official number chosen for confirmations (or the quick link while it is linked).
+  const quick = whatsappReady(useWhatsApp());
+  const whatsappConnected = !!useLastSeen('wa-official', () => fetchOfficialConfirm()).data?.channelId || quick;
   const saved = settingsList[0];
 
   const [draft, setDraft] = useState<RecoverySettings>(saved);
@@ -41,7 +42,6 @@ export const RecoveryMessagesCard: React.FC = () => {
       alive = false;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const activeCoupons = discounts.filter((d) => discountStateOf(d) === 'active');
 
   const set = (patch: Partial<RecoverySettings>) => setDraft((d) => ({ ...d, ...patch }));
   const setMessage = (index: number, patch: Partial<RecoveryMessage>) => setDraft((d) => ({ ...d, messages: d.messages.map((m, i) => (i === index ? { ...m, ...patch } : m)) }));
@@ -76,7 +76,7 @@ export const RecoveryMessagesCard: React.FC = () => {
         {!whatsappConnected && (
           <div role="note" className="flex items-start gap-2 p-3 rounded-container bg-amber-50 border border-amber-300 text-xs text-amber-900">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>واتساب غير مربوط بعد، لذلك المفاتيح متوقفة. اربط رقم واتساب المتجر ثم عد إلى هنا لتشغيل الرسائل.</span>
+            <span>رسائل الاسترجاع متوقفة الآن: تعمل من رقم واتساب الرسمي المربوط في «تأكيد الطلبات التلقائي».</span>
           </div>
         )}
 
@@ -93,9 +93,9 @@ export const RecoveryMessagesCard: React.FC = () => {
         <SectionActions section={rules} />
       </Card>
 
-      <Card icon={MessageSquareText} title="رسائل الاسترجاع" description="حتى ثلاث رسائل، كل واحدة بعد السابقة، ولكل رسالة توقيتها ونصها وكود الخصم الخاص بها.">
+      <Card icon={MessageSquareText} title="رسائل الاسترجاع" description="حتى ثلاث رسائل، كل واحدة بعد السابقة، ولكل رسالة توقيتها وكود الخصم الخاص بها. نصها ثابت ومعتمد من Meta.">
         {draft.messages.map((m, i) => (
-          <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} coupons={activeCoupons} errors={errors} disabled={!whatsappConnected} />
+          <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} errors={errors} disabled={!whatsappConnected} />
         ))}
         <FieldError message={errors.messages} />
         <SectionActions section={texts} />

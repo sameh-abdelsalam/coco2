@@ -1,34 +1,58 @@
 package orders
 
 import (
-	"strings"
 	"testing"
+	"time"
 
 	"koko/services/api/internal/platform/money"
 )
 
-func TestDefaultMessages(t *testing.T) {
-	o := FullOrder{
-		CustomerName: "أحمد علي", OrderNumber: "OR-10452",
-		Items:               []OrderItem{{Name: "قميص كتان", Variant: "أبيض / L", Quantity: 1}, {Name: "حذاء جلد", Quantity: 2}},
-		ShippingFee:         money.FromEGP(60),
-		Total:               money.FromEGP(1290),
-		CustomerGovernorate: "القاهرة", CustomerArea: "مدينة نصر",
+func TestMessagePieces(t *testing.T) {
+	items := itemTexts([]OrderItem{{Name: "قميص كتان", Variant: "أبيض / L", Quantity: 2, UnitPrice: money.FromEGP(150)}})
+	if len(items) != 1 || items[0] != "قميص كتان (أبيض / L) × 2 — "+money.FromEGP(300).Format() {
+		t.Errorf("items: %q", items)
 	}
-	req := confirmationText(flowSettings{StoreName: "متجر النور"}, o)
-	for _, want := range []string{"مرحبًا *أحمد علي*", "*متجر النور*", "*طلب رقم OR-10452*", "- قميص كتان (أبيض / L) × 1", "- حذاء جلد × 2", "الدفع عند الاستلام", "العنوان: القاهرة، مدينة نصر"} {
-		if !strings.Contains(req, want) {
-			t.Errorf("request misses %q:\n%s", want, req)
+	if FirstName("  أحمد علي ") != "أحمد" || shippingText(0) != "مجاني" {
+		t.Error("first name or free shipping")
+	}
+	o := FullOrder{CustomerGovernorate: "القاهرة", CustomerArea: " مدينة نصر "}
+	if got := addressText(o); got != "القاهرة، مدينة نصر" {
+		t.Errorf("address: %q", got)
+	}
+}
+
+func TestWATimeAndQuiet(t *testing.T) {
+	cairo := time.FixedZone("EET", 2*60*60)
+	if got := waTime(time.Date(2026, 12, 10, 18, 5, 0, 0, time.UTC), cairo); got != "الخميس 10 ديسمبر، 8:05 م" {
+		t.Errorf("waTime: %q", got)
+	}
+	if got := waTime(time.Date(2026, 12, 10, 22, 0, 0, 0, time.UTC), cairo); got != "الجمعة 11 ديسمبر، 12:00 ص" {
+		t.Errorf("midnight: %q", got)
+	}
+	q := &QuietHours{From: 23, To: 9}
+	if !q.quiet(23) || !q.quiet(3) || q.quiet(9) || q.quiet(15) {
+		t.Error("quiet hours across midnight")
+	}
+	var none *QuietHours
+	if none.quiet(3) {
+		t.Error("no quiet hours set")
+	}
+}
+
+func TestWAMessagesValidate(t *testing.T) {
+	ok := WAMessages{Off: []string{"order_shipped"}, ConfirmReminder: ConfirmReminder{Count: 2, AfterHours: 2}, NotPaid: "cancel", Quiet: &QuietHours{From: 23, To: 9}}
+	if msg := ok.Validate(); msg != "" {
+		t.Fatalf("valid refused: %s", msg)
+	}
+	for _, bad := range []WAMessages{
+		{Off: []string{"order_confirm"}},
+		{ConfirmReminder: ConfirmReminder{Count: 3, AfterHours: 2}},
+		{ConfirmReminder: ConfirmReminder{Count: 1, AfterHours: 0.1}},
+		{NotPaid: "later"},
+		{Quiet: &QuietHours{From: 24}},
+	} {
+		if bad.Validate() == "" {
+			t.Errorf("accepted %+v", bad)
 		}
-	}
-	// The answers are the poll sent after the text, not numbers in the message (typing 1/2/3 still works).
-	if strings.Contains(req, "*1*") || !strings.HasSuffix(req, "العنوان: القاهرة، مدينة نصر") {
-		t.Errorf("request still lists the numbers:\n%s", req)
-	}
-	if got := replyAnswer(flowSettings{StoreName: "متجر النور"}, o, ReplyChange); got != "وصلنا طلب التعديل على طلبك *OR-10452*\nسنتواصل معك قريبًا لتعديل الطلب." {
-		t.Errorf("change answer: %q", got)
-	}
-	if got := paymentText(FullOrder{PaymentPlan: "deposit", DepositAmount: money.FromEGP(100)}); !strings.Contains(got, "مقدمًا") {
-		t.Errorf("deposit payment text: %q", got)
 	}
 }

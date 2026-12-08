@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -41,4 +42,29 @@ func FindInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, code string) (Disco
 		return Discount{}, false, nil
 	}
 	return d, err == nil, err
+}
+
+// ActiveCoupon reads a code chosen for a message by its id: the code and its value as the customer
+// reads it ("خصم 10%" or "خصم 50 ج.م"), or ok false when it cannot be used today (stopped, ended,
+// used up, deleted), so the message goes without a code.
+func ActiveCoupon(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id, today string) (code, value string, ok bool, err error) {
+	if id == "" {
+		return "", "", false, nil
+	}
+	d, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM discounts WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id))
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && StateOf(d, today) != "active") {
+		return "", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+	return d.Code, "خصم " + ValueText(d), true, nil
+}
+
+// ValueText is the discount as the customer reads it: "10%" or "50 ج.م".
+func ValueText(d Discount) string {
+	if d.Type == "percent" {
+		return strconv.FormatFloat(d.Value.EGP(), 'f', -1, 64) + "%"
+	}
+	return d.Value.Format()
 }

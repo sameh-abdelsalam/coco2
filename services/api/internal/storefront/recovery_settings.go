@@ -2,16 +2,15 @@ package storefront
 
 import (
 	"fmt"
-	"strings"
 )
 
 // RecoveryMessage is one recovery message. Each can be turned on or off, sent after its own delay
-// (counted from the customer's last activity), with its own text (empty = the default) and its own
-// discount code (empty = none).
+// (counted from the customer's last activity), with its own discount code (empty = none). The text
+// is one of the fixed WhatsApp templates (metachannels/templates.go, cart_reminder_1..3; plan
+// PLAN_wa_messages): Meta approves every business message, so the merchant picks, not writes.
 type RecoveryMessage struct {
 	Enabled      bool   `json:"enabled"`
 	DelayMinutes int    `json:"delayMinutes"`
-	Text         string `json:"text"`
 	CouponID     string `json:"couponId,omitempty"`
 }
 
@@ -36,27 +35,12 @@ type RecoverySettings struct {
 	// SkipLowRate: no messages to customers whose delivery rate is under MinDeliveryRate (%).
 	SkipLowRate     bool `json:"skipLowRate"`
 	MinDeliveryRate int  `json:"minDeliveryRate"`
-	// LowStockLine adds "only N left" when a product in the cart is really running out.
-	LowStockLine bool `json:"lowStockLine"`
 	// WeeklyLimit: at most this many recovery messages to one phone in 7 days (0 = no limit).
 	WeeklyLimit int `json:"weeklyLimit"`
-
-	// Fields saved by the first version (before 2026-11-28); read once and turned into Messages.
-	First      *RecoveryMessage `json:"first,omitempty"`
-	Second     *RecoveryMessage `json:"second,omitempty"`
-	SendCoupon bool             `json:"sendCoupon,omitempty"`
-	CouponID   string           `json:"couponId,omitempty"`
 }
 
 // MaxRecoveryMessages is how many messages one cart can get.
 const MaxRecoveryMessages = 3
-
-// Default texts per message; {name}, {store}, {link} and {coupon} are filled in.
-var defaultRecoveryTexts = []string{
-	DefaultFirstRecovery,
-	DefaultSecondRecovery,
-	"مرحبًا {name}، هذه آخر رسالة عن سلتك في {store}. منتجاتك ما زالت في انتظارك: {link}",
-}
 
 // DefaultRecoverySettings are what a store that never saved any gets: messages off, a cart counts
 // as abandoned after 15 minutes, two messages (30 minutes and a day) and a third one ready but off,
@@ -71,28 +55,14 @@ func DefaultRecoverySettings() RecoverySettings {
 		},
 		QuietHours:      QuietHours{Enabled: true, From: 23, To: 9},
 		MinDeliveryRate: 50,
-		LowStockLine:    true,
 		WeeklyLimit:     3,
 	}
 }
 
-// Normalize fills what an older or partial setting lacks, so the worker and the page always read
-// a complete setting.
+// Normalize fills what a partial setting lacks, so the worker and the page always read a complete
+// setting.
 func (s RecoverySettings) Normalize() RecoverySettings {
 	def := DefaultRecoverySettings()
-	if len(s.Messages) == 0 && (s.First != nil || s.Second != nil) {
-		if s.First != nil {
-			s.Messages = append(s.Messages, RecoveryMessage{Enabled: true, DelayMinutes: s.First.DelayMinutes, Text: s.First.Text})
-		}
-		if s.Second != nil {
-			m := RecoveryMessage{Enabled: true, DelayMinutes: s.Second.DelayMinutes, Text: s.Second.Text}
-			if s.SendCoupon {
-				m.CouponID = s.CouponID
-			}
-			s.Messages = append(s.Messages, m)
-		}
-		s.QuietHours, s.MinDeliveryRate, s.LowStockLine, s.WeeklyLimit = def.QuietHours, def.MinDeliveryRate, def.LowStockLine, def.WeeklyLimit
-	}
 	if len(s.Messages) == 0 {
 		s.Messages = def.Messages
 	}
@@ -105,7 +75,6 @@ func (s RecoverySettings) Normalize() RecoverySettings {
 	if s.AbandonAfterMinutes == 0 {
 		s.AbandonAfterMinutes = def.AbandonAfterMinutes
 	}
-	s.First, s.Second, s.SendCoupon, s.CouponID = nil, nil, false, ""
 	return s
 }
 
@@ -128,11 +97,6 @@ func (s RecoverySettings) Validate() map[string]string {
 		}
 		if m.Enabled {
 			prev = m.DelayMinutes
-		}
-		if len([]rune(m.Text)) > 1000 {
-			f[key+".text"] = "نص الرسالة طويل جدًا (1000 حرف على الأكثر)."
-		} else if strings.TrimSpace(m.Text) != "" && !strings.Contains(m.Text, "{link}") {
-			f[key+".text"] = "أضف {link} إلى النص ليصل العميل إلى سلته."
 		}
 	}
 	if s.QuietHours.From < 0 || s.QuietHours.From > 23 || s.QuietHours.To < 0 || s.QuietHours.To > 23 {

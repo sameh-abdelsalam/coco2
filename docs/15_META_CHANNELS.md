@@ -101,7 +101,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Permission: whatsapp_business_manage_events (App Review). Not built: retry of a failed send, events after Purchase.
 
 ## Order confirmation by the official number (plan W1/W2, built, owner 2026-12-06)
-- Page «تأكيد الطلبات التلقائي» (`/confirmation`): each way has its own page (`/confirmation/quick`, `/confirmation/official`, header back button), chosen on `/confirmation` (`ChooseWayCard`): quick link (QR, Koko Done) or the official Meta number. Once one is connected the other is locked until «فصل وتغيير الطريقة»; the server refuses either way while the other is on (PUT confirmations 409 while QR linked, `whatsapp.Link` 409 while official is on).
+- Page «تأكيد الطلبات التلقائي» (`/confirmation`): offers only the official Meta number (`/confirmation/official`, header back button). Koko Done (quick link) parked 2026-12-08 (owner: official only): not offered, `/confirmation/quick` opens the official page, back on only with `KOKO_DONE=on`. Once one is connected the other is locked until «فصل وتغيير الطريقة»; the server refuses either way while the other is on (PUT confirmations 409 while QR linked, `whatsapp.Link` 409 while official is on).
 - Connect in place: `connect-url?kind=confirm` (same WhatsApp signup); Meta returns to `/messages/channels`, which sends the merchant to `/confirmation/official`. A number already connected can be reused without connecting again.
 - Each feature where it is used: a number connected for confirmations has `meta_channels.inbox = false` (migration 0069) and stays out of the inbox and channel list until connected from the inbox too (then inbox becomes true).
 - `metachannels/confirm.go`: GET/PUT/DELETE `/admin/meta/whatsapp/confirmations`; template `coco_order_confirm` (UTILITY, ar, {{1}} name {{2}} order {{3}} store {{4}} total, buttons confirm/change/cancel) created on first use, status APPROVED/PENDING/REJECTED shown. The worker sends queued confirmations of that store as the template (`deliverOfficial`, 50 a pass) and replies as text; the button payload goes to `orders.CustomerReply`.
@@ -127,6 +127,7 @@ Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.
 Secrets are typed only by the owner into the scripts (input hidden), never in chat or a web field by Claude. The scripts work on Windows PowerShell 5.1 (#63). A backup of `/etc/koko/koko.env` off the server is still to arrange (CLAUDE.md: off-server backups).
 
 ## Left before going live
+- Cart recovery by the official number: needs a marketing template (free text fails outside the 24-hour window); the recovery card stays off with a note until it exists.
 - A real WhatsApp connect test (`assigned_users` with `META_SYSTEM_USER_ID`; if Meta refuses that id, try the app-scoped id `/me` gives for the token).
 - A real comment answered on a reconnected page (pages connected before 2026-12-05 must reconnect for the new permissions).
 - Images and media, a link that opens one chat.

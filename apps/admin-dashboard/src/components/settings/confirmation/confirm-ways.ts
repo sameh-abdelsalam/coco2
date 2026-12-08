@@ -3,8 +3,8 @@ import type { Way } from '@/components/common/ChooseWayCard';
 
 export type ConfirmWay = 'quick' | 'official';
 
-/** The two ways order confirmations are sent. */
-export const CONFIRM_WAYS: Way<ConfirmWay>[] = [
+/** The ways order confirmations are sent; only the official one is offered (owner, 2026-12-08: Koko Done parked, its code kept). */
+const ALL_WAYS: Way<ConfirmWay>[] = [
   {
     id: 'quick',
     icon: QrCode,
@@ -20,3 +20,5 @@ export const CONFIRM_WAYS: Way<ConfirmWay>[] = [
     cons: ['تحاسب Meta على كل رسالة.', 'تبدأ الرسائل بعد موافقة Meta على رسالة التأكيد.'],
   },
 ];
+
+export const CONFIRM_WAYS = ALL_WAYS.filter((w) => w.id === 'official');

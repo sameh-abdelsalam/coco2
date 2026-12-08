@@ -5,19 +5,15 @@ import (
 	"testing"
 )
 
-// A setting saved by the first version (first, second, sendCoupon) is read as messages, and a
-// complete setting always has three messages and a wait.
+// A partial setting is completed to three messages and a wait; a wrong one is refused per field.
 func TestRecoverySettingsNormalize(t *testing.T) {
-	var old RecoverySettings
-	if err := json.Unmarshal([]byte(`{"enabled":true,"first":{"delayMinutes":40,"text":"أ {link}"},"second":{"delayMinutes":300,"text":""},"sendCoupon":true,"couponId":"c1"}`), &old); err != nil {
+	var part RecoverySettings
+	if err := json.Unmarshal([]byte(`{"enabled":true,"messages":[{"enabled":true,"delayMinutes":40},{"enabled":true,"delayMinutes":300,"couponId":"c1"}]}`), &part); err != nil {
 		t.Fatal(err)
 	}
-	n := old.Normalize()
-	if !n.Enabled || len(n.Messages) != 3 || n.Messages[0].DelayMinutes != 40 || !n.Messages[1].Enabled || n.Messages[1].CouponID != "c1" || n.Messages[2].Enabled {
+	n := part.Normalize()
+	if !n.Enabled || len(n.Messages) != 3 || n.Messages[0].DelayMinutes != 40 || n.Messages[1].CouponID != "c1" || n.Messages[2].Enabled || n.AbandonAfterMinutes != 15 {
 		t.Fatalf("normalized: %+v", n)
-	}
-	if n.AbandonAfterMinutes != 15 || n.First != nil || n.CouponID != "" {
-		t.Fatalf("defaults and old fields: %+v", n)
 	}
 	if f := n.Validate(); len(f) != 0 {
 		t.Fatalf("valid setting refused: %v", f)
@@ -25,12 +21,14 @@ func TestRecoverySettingsNormalize(t *testing.T) {
 	bad := DefaultRecoverySettings()
 	bad.AbandonAfterMinutes = 1
 	bad.Messages[1].DelayMinutes = 10
-	bad.Messages[0].Text = "بدون رابط"
 	f := bad.Validate()
-	for _, k := range []string{"abandonAfterMinutes", "messages.1.delayMinutes", "messages.0.text"} {
+	for _, k := range []string{"abandonAfterMinutes", "messages.1.delayMinutes"} {
 		if f[k] == "" {
 			t.Fatalf("missing error %s in %v", k, f)
 		}
+	}
+	if cartTemplate(0, false) != "cart_reminder_1" || cartTemplate(0, true) != "cart_reminder_2" || cartTemplate(2, true) != "cart_reminder_3" {
+		t.Fatal("cart templates")
 	}
 }
 

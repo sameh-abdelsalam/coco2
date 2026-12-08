@@ -1,0 +1,233 @@
+package metachannels
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/db"
+)
+
+// Sending a queued message as one of the fixed templates (templates.go), or as plain text when the
+// customer wrote within the last 24 hours (free, and the store allows it), and keeping Meta's review
+// of each template (wa_templates). Meta is asked again only about templates not approved yet.
+
+// OutboxData is what the order engine writes on a queued message (whatsapp_outbox.data).
+type OutboxData struct {
+	Key    string            `json:"key"`
+	Lines  int               `json:"lines,omitempty"`
+	Values map[string]string `json:"values"`
+}
+
+// freeWindow: Meta lets a business write freely within 24 hours of the customer's last message.
+const freeWindow = 24 * time.Hour
+
+func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, raw []byte) error {
+	if s.systemToken == "" {
+		return &sendError{reason: "الربط المعتمد غير متاح حاليًا"}
+	}
+	var d OutboxData
+	if err := json.Unmarshal(raw, &d); err != nil {
+		return err
+	}
+	c, ok := FindCopy(d.Key, d.Lines)
+	if !ok {
+		return &sendError{reason: "رسالة واتساب غير معروفة: " + d.Key}
+	}
+	var phoneID, waba, status, reason string
+	var free bool
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var channel string
+		if err := tx.QueryRow(ctx, `SELECT id::text, external_id, waba_id FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected'`, tid).
+			Scan(&channel, &phoneID, &waba); err != nil {
+			return err
+		}
+		// Free text inside the customer's 24 hours, when the store allows it (on unless turned off).
+		if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT (wa_messages->>'freeText')::boolean FROM store_settings WHERE tenant_id = $1), true)
+				AND EXISTS (SELECT 1 FROM conversations WHERE tenant_id = $1 AND channel_id = $2::uuid AND contact_external_id = $3 AND last_customer_message_at > $4)`,
+			tid, channel, phone, time.Now().Add(-freeWindow)).Scan(&free); err != nil {
+			return err
+		}
+		err := tx.QueryRow(ctx, `SELECT status, reason FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3`, tid, waba, c.Name).Scan(&status, &reason)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &sendError{reason: "رقم واتساب الرسمي للتأكيد غير مربوط"}
+	}
+	if err != nil {
+		return err
+	}
+	body := map[string]any{"messaging_product": "whatsapp", "to": phone}
+	// Inside the customer's 24 hours a marketing message goes free as an interactive message with the
+	// same text and its link button (utility templates cost nothing there already, so they stay).
+	if free && c.Category == CatMarketing && d.Values["url"] != "" {
+		btn := ""
+		for _, b := range c.Buttons {
+			if b.Kind == BtnURL {
+				btn = b.Text
+			}
+		}
+		body["type"], body["interactive"] = "interactive", map[string]any{
+			"type":   "cta_url",
+			"body":   map[string]string{"text": c.FillText(d.Values)},
+			"action": map[string]any{"name": "cta_url", "parameters": map[string]string{"display_text": btn, "url": d.Values["url"]}},
+		}
+		return graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {s.systemToken}}, body, nil)
+	}
+	if status != "APPROVED" {
+		if err := s.syncTemplates(ctx, tid, waba); err != nil {
+			return err
+		}
+		_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT status, reason FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3`, tid, waba, c.Name).Scan(&status, &reason)
+		})
+	}
+	if status != "APPROVED" {
+		return templateNotReady(c.Name, status, reason)
+	}
+	comps, err := c.SendComponents(d.Values)
+	if err != nil {
+		return &sendError{reason: err.Error()}
+	}
+	body["type"], body["template"] = "template", map[string]any{"name": c.Name, "language": map[string]string{"code": "ar"}, "components": comps}
+	return graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {s.systemToken}}, body, nil)
+}
+
+// templateNotReady is the reason the order shows under «يحتاج إجراء» (final: the merchant sends the
+// message again once Meta approves it).
+func templateNotReady(name, status, reason string) error {
+	final := func(r string) error { return &sendError{reason: r} }
+	switch status {
+	case "REJECTED":
+		if reason != "" {
+			return final(fmt.Sprintf("رفضت Meta الرسالة %s: %s", name, reason))
+		}
+		return final(fmt.Sprintf("رفضت Meta الرسالة %s", name))
+	case "PAUSED", "DISABLED":
+		return final(fmt.Sprintf("أوقفت Meta الرسالة %s بسبب تقييم العملاء", name))
+	case "":
+		return final(fmt.Sprintf("الرسالة %s غير موجودة على حساب واتساب بعد", name))
+	}
+	return final(fmt.Sprintf("الرسالة %s تنتظر موافقة Meta", name))
+}
+
+// syncTemplates reads every template's review from Meta into wa_templates (one paged list call).
+func (s *Sender) syncTemplates(ctx context.Context, tid uuid.UUID, waba string) error {
+	return syncTemplates(ctx, s.pool, s.systemToken, tid, waba)
+}
+
+func syncTemplates(ctx context.Context, pool interface {
+	Begin(context.Context) (pgx.Tx, error)
+}, token string, tid uuid.UUID, waba string) error {
+	type tpl struct {
+		Name   string `json:"name"`
+		Status string `json:"status"`
+		Reason string `json:"rejected_reason"`
+	}
+	var all []tpl
+	after := ""
+	for page := 0; page < 10; page++ {
+		var res struct {
+			Data   []tpl `json:"data"`
+			Paging struct {
+				Cursors struct {
+					After string `json:"after"`
+				} `json:"cursors"`
+				Next string `json:"next"`
+			} `json:"paging"`
+		}
+		q := url.Values{"access_token": {token}, "fields": {"name,status,rejected_reason"}, "limit": {"100"}}
+		if after != "" {
+			q.Set("after", after)
+		}
+		if err := graph(ctx, http.MethodGet, "/"+url.PathEscape(waba)+"/message_templates", q, nil, &res); err != nil {
+			return err
+		}
+		all = append(all, res.Data...)
+		if res.Paging.Next == "" {
+			break
+		}
+		after = res.Paging.Cursors.After
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT set_config('app.current_tenant_id', $1, true)`, tid.String()); err != nil {
+		return err
+	}
+	for _, t := range all {
+		if !strings.HasPrefix(t.Name, "coco_") {
+			continue
+		}
+		r := t.Reason
+		if r == "NONE" {
+			r = ""
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO wa_templates (tenant_id, waba_id, name, status, reason, checked_at) VALUES ($1, $2, $3, $4, $5, NOW())
+			ON CONFLICT (tenant_id, waba_id, name) DO UPDATE SET status = EXCLUDED.status, reason = EXCLUDED.reason, checked_at = NOW()`,
+			tid, waba, t.Name, t.Status, r); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+// ensureTemplates creates on the account every fixed template it does not have yet, then reads
+// their reviews. Meta allows 100 new templates an hour per account; the set is about 50.
+func ensureTemplates(ctx context.Context, h *Handler, tid uuid.UUID, waba string) error {
+	token, base := h.cfg.SystemToken, h.cfg.LinkBase
+	if token == "" || base == "" {
+		return nil
+	}
+	if err := syncTemplates(ctx, h.pool, token, tid, waba); err != nil {
+		return err
+	}
+	have := map[string]bool{}
+	if err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT name FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2`, tid, waba)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var n string
+			if err := rows.Scan(&n); err != nil {
+				return err
+			}
+			have[n] = true
+		}
+		return rows.Err()
+	}); err != nil {
+		return err
+	}
+	var firstErr error
+	create := func(name string, body map[string]any) {
+		if have[name] {
+			return
+		}
+		if err := graph(ctx, http.MethodPost, "/"+url.PathEscape(waba)+"/message_templates", url.Values{"access_token": {token}}, body, nil); err != nil && firstErr == nil {
+			firstErr = fmt.Errorf("%s: %w", name, err)
+		}
+	}
+	for _, c := range Copies() {
+		create(c.Name, c.CreateBody(base))
+	}
+	create(CodeTemplate, CodeCreateBody())
+	if err := syncTemplates(ctx, h.pool, token, tid, waba); err != nil && firstErr == nil {
+		firstErr = err
+	}
+	return firstErr
+}

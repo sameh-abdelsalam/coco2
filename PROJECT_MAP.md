@@ -10,7 +10,7 @@ migration range), the same pull request updates this file. Live work and the nex
 | Part | Stack | What it is | Deployed by |
 | --- | --- | --- | --- |
 | `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 41 packages in `internal/`, 73 migrations | `deploy/deploy-api.sh` (with the dashboard) |
-| `services/koko-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only | `deploy/deploy-koko-done.sh` (never automatic: a restart drops linked numbers) |
+| `services/koko-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only. Parked 2026-12-08 (official only; `KOKO_DONE=on` to use) | `deploy/deploy-koko-done.sh` (never automatic: a restart drops linked numbers) |
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
 | `apps/storefront` | React, Vite | One store build for every merchant at `cocoorders.com/store/<slug>/` (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
 | `apps/landing-site` | React, Vite | Intro site at `cocoorders.com` (`/privacy`, `/terms`, `/refund`) | with the store |
@@ -142,7 +142,7 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
 | A new page | `PAGE_METADATA` in `lib/page-metadata.ts`, route in `PageContent.tsx`, copy an existing module |
 | A new table in the database | next migration in `services/api/migrations`, row security like the others |
 | A new API module | package `internal/<module>`: `handler.go` (routes, JSON), `store.go` or `pgstore.go` (SQL in `db.WithTenantTx`), rules in own files, `*_test.go` beside; mount in `cmd/api/main.go`; document in `docs/03`, `docs/04` |
-| WhatsApp messages | `services/api/internal/whatsapp`, `orders/confirmation.go`, `services/koko-done`; official confirmations `metachannels/confirm.go` (template, one way at a time) |
+| WhatsApp messages | `services/api/internal/whatsapp`, `orders/confirmation.go`, `services/koko-done` (parked, `KOKO_DONE`); official confirmations `metachannels/confirm.go` (template, one way at a time) |
 | Store pages | `apps/storefront/src`, data through `koko/` and `services/` |
 | Server, deploy, backups | `deploy/`, `docs/10_SERVER_ACCESS.md` |
 

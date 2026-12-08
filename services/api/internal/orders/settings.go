@@ -22,6 +22,7 @@ type flowSettings struct {
 	AutoSend        bool
 	ReplyHours      int
 	AutoCancelHours int
+	WA              WAMessages // store_settings.wa_messages
 }
 
 // rawConfirmation holds the confirmation fields the order engine reads (amounts in pounds, as the
@@ -44,8 +45,9 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 	s := defaultFlowSettings()
 	var storeName string
 	var confJSON []byte
-	err := tx.QueryRow(ctx, `SELECT COALESCE(store->>'name', ''), confirmation
-		FROM store_settings WHERE tenant_id = $1`, tid).Scan(&storeName, &confJSON)
+	var waJSON []byte
+	err := tx.QueryRow(ctx, `SELECT COALESCE(store->>'name', ''), confirmation, wa_messages
+		FROM store_settings WHERE tenant_id = $1`, tid).Scan(&storeName, &confJSON, &waJSON)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return s, nil
 	}
@@ -53,6 +55,11 @@ func loadFlowSettings(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (flowSettin
 		return s, err
 	}
 	s.StoreName = storeName
+	if len(waJSON) > 0 {
+		if err := json.Unmarshal(waJSON, &s.WA); err != nil {
+			return s, err
+		}
+	}
 	var c rawConfirmation
 	if len(confJSON) > 0 {
 		if err := json.Unmarshal(confJSON, &c); err != nil {

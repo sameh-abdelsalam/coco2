@@ -61,9 +61,7 @@ export interface RecoveryMessage {
   enabled: boolean;
   /** Minutes after the last activity. */
   delayMinutes: number;
-  /** Empty means the default text is used. */
-  text: string;
-  /** Discount code sent with this message (empty = none). */
+  /** Discount code sent with this message (empty = none); the text is Meta's approved cart template. */
   couponId?: string;
 }
 
@@ -81,8 +79,6 @@ export interface RecoverySettings {
   /** Skip customers whose delivery rate is under minDeliveryRate (%). */
   skipLowRate: boolean;
   minDeliveryRate: number;
-  /** Add "only N left" when a product in the cart is really running out. */
-  lowStockLine: boolean;
   /** At most this many recovery messages to one phone in 7 days (0 = no limit). */
   weeklyLimit: number;
 }
@@ -92,14 +88,13 @@ export const DEFAULT_RECOVERY: RecoverySettings = {
   enabled: false,
   abandonAfterMinutes: 15,
   messages: [
-    { enabled: true, delayMinutes: 30, text: '' },
-    { enabled: true, delayMinutes: 1440, text: '' },
-    { enabled: false, delayMinutes: 2880, text: '' },
+    { enabled: true, delayMinutes: 30 },
+    { enabled: true, delayMinutes: 1440 },
+    { enabled: false, delayMinutes: 2880 },
   ],
   quietHours: { enabled: true, from: 23, to: 9 },
   skipLowRate: false,
   minDeliveryRate: 50,
-  lowStockLine: true,
   weeklyLimit: 3,
 };
 
