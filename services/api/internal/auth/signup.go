@@ -89,9 +89,10 @@ func (s *RedisSignupStore) Delete(ctx context.Context, key string) error {
 	return s.rdb.Del(ctx, signupKey(key)).Err()
 }
 
-// EnableSignup turns on sign-up and password reset by WhatsApp code.
-func (h *Handler) EnableSignup(store SignupStore, sender CodeSender) {
-	h.signups, h.sender = store, sender
+// EnableSignup turns on sign-up and password reset by code: on WhatsApp through sender, or by
+// email when mailer is set (until Meta approves the code template).
+func (h *Handler) EnableSignup(store SignupStore, sender CodeSender, mailer MailSender) {
+	h.signups, h.sender, h.mailer = store, sender, mailer
 }
 
 // codeHash ties a code to its key (the mobile) and the server's secret, so a leaked Redis copy reveals nothing.
@@ -240,14 +241,14 @@ func (h *Handler) SignupStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	if err := h.sender.SendCode(ctx, req.Phone, code); err != nil {
+	if err := h.sendCode(ctx, purposeSignup, req.Phone, req.Email, code); err != nil {
 		// The code itself is never logged.
 		slog.Warn("signup code whatsapp failed", "error", err)
 		_ = h.signups.Delete(ctx, req.Phone)
-		httpx.Error(w, http.StatusBadGateway, "code_failed", "تعذّر إرسال الكود على واتساب. تأكد من الرقم وحاول مرة أخرى.", nil)
+		httpx.Error(w, http.StatusBadGateway, "code_failed", "تعذّر إرسال الكود "+h.codeWhere()+". حاول مرة أخرى.", nil)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم إرسال كود التأكيد على واتساب.", "expiresIn": int(codeTTL.Seconds())})
+	httpx.JSON(w, http.StatusOK, map[string]any{"message": "تم إرسال كود التأكيد " + h.codeWhere() + ".", "expiresIn": int(codeTTL.Seconds())})
 }
 
 type verifyReq struct {

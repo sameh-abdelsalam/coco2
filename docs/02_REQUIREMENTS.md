@@ -39,8 +39,8 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
   only). Pages the member has no permission for are hidden (`PAGE_PERMISSIONS` in `app-sidebar.tsx`);
   the API refuses them anyway.
 - Sign-in and sign-up (`src/components/auth/`, owner 2026-12-08): sign-in by mobile and password; sign-up asks the
-  mobile (`isEgyptMobile`) and the email (required: contact, invoices, EasyKash) and sends a 6-digit code on WhatsApp
-  from the platform number (`SignUpPage`, opened with `?signup=1`). «نسيت كلمة المرور» sends the code to the mobile on
+  mobile (`isEgyptMobile`) and the email (required: contact, invoices, EasyKash) and sends a 6-digit code by email until Meta approves the
+  WhatsApp code template, then on WhatsApp from the platform number (`PLATFORM_WA_CODES=on`) (`SignUpPage`, opened with `?signup=1`). «نسيت كلمة المرور» sends the code to the mobile on
   WhatsApp too; team members sign in by mobile (`TeamMemberPage`; the owner's mobile is not changed there). Checked against the code 2026-12-01:
   the code lasts 10 minutes with 5 tries, a new code replaces the old one, and the store, its owner
   and its settings are created only after the right code, then the owner is signed in. Sign-in stays

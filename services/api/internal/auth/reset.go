@@ -61,7 +61,7 @@ func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة لإرسال الكود. انتظر قليلًا ثم حاول مرة أخرى.", nil)
 		return
 	}
-	ok := map[string]any{"message": "إذا كان للرقم حساب، يصله كود الاستعادة على واتساب خلال دقيقة.", "expiresIn": int(codeTTL.Seconds())}
+	ok := map[string]any{"message": "إذا كان للرقم حساب، يصله كود الاستعادة " + h.codeWhere() + " خلال دقيقة.", "expiresIn": int(codeTTL.Seconds())}
 	ctx := r.Context()
 	u, err := h.store.FindUserByPhone(ctx, phone)
 	if err != nil || !u.Active {
@@ -78,7 +78,7 @@ func (h *Handler) PasswordStart(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	if err := h.sender.SendCode(ctx, phone, code); err != nil {
+	if err := h.sendCode(ctx, purposeReset, phone, u.Email, code); err != nil {
 		slog.Warn("password reset whatsapp failed", "error", err)
 		_ = h.signups.Delete(ctx, resetKey(phone))
 		// The same answer as a number with no account, so a failed send never tells which numbers exist.

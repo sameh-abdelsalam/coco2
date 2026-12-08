@@ -114,7 +114,7 @@ CoCo's own number sends to store owners only (never to customers). Messaging acc
 
 | Template | Category | Values | Sent |
 |---|---|---|---|
-| `cocoorders_signup_code` | AUTHENTICATION, copy-code | code | sign-up, password reset (to create after Meta's account review; until it is approved sign-up cannot work, do not deploy) |
+| `cocoorders_signup_code` | AUTHENTICATION, copy-code | code | sign-up, password reset (to create after Meta's account review; until it is approved codes go by email, then set `PLATFORM_WA_CODES=on`) |
 | `cocoorders_plan_paid` | UTILITY | owner name, store, amount, until | after each paid payment (`cmd/api` OnPaid) |
 | `cocoorders_plan_ending` | UTILITY | owner name, store, date | 7 days and 1 day before the end |
 | `cocoorders_plan_expired` | UTILITY | owner name, store, date | at the end (within a week); a plain notice |

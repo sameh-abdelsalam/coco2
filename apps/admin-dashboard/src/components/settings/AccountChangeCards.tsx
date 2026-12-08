@@ -134,7 +134,7 @@ export const AccountChangeCards: React.FC<{ phone: string; onEmailChanged: (emai
 
       <Card icon={KeyRound} title="تغيير كلمة المرور" description="كلمة المرور الجديدة 8 أحرف على الأقل.">
         {byCode ? (
-          <Field label="كود الاستعادة" hint={`تم إرسال كود من 6 أرقام على واتساب إلى ${phone}.`} error={errors.code}>
+          <Field label="كود الاستعادة" hint="تم إرسال كود من 6 أرقام، وهو صالح لمدة 10 دقائق." error={errors.code}>
             <input inputMode="numeric" dir="ltr" autoComplete="one-time-code" value={f.code} onChange={set('code')} className={cn(inputCls, 'max-w-sm')} />
           </Field>
         ) : (
@@ -150,7 +150,7 @@ export const AccountChangeCards: React.FC<{ phone: string; onEmailChanged: (emai
             disabled={sending}
             className="motion-micro self-start text-xs text-[#0F9D58] hover:text-[#0B5E3B] cursor-pointer disabled:opacity-60"
           >
-            {byCode ? 'استخدام كلمة المرور الحالية' : sending ? 'جارٍ إرسال الكود...' : 'نسيت كلمة المرور؟ إرسال كود على واتساب'}
+            {byCode ? 'استخدام كلمة المرور الحالية' : sending ? 'جارٍ إرسال الكود...' : 'نسيت كلمة المرور؟ إرسال كود'}
           </button>
         )}
         <Field label="كلمة المرور الجديدة" error={errors.newPassword}>

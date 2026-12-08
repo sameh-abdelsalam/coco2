@@ -31,9 +31,10 @@ type Handler struct {
 	secret  string
 	jwtTTL  time.Duration
 
-	// Sign-up and password reset by WhatsApp code (EnableSignup); off until set.
+	// Sign-up and password reset by code (EnableSignup); off until set. mailer set: codes by email.
 	signups SignupStore
 	sender  CodeSender
+	mailer  MailSender
 	// onNewStore is told about every store created by sign-up (platform admin email).
 	onNewStore func(storeName, slug, ownerName, phone string)
 }

@@ -112,7 +112,12 @@ func main() {
 	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
 	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
 	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
-	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), platformWA)
+	// Codes by email until Meta approves the WhatsApp code template (PLATFORM_WA_CODES=on then).
+	var codeMail auth.MailSender
+	if !cfg.PlatformWACodes {
+		codeMail = mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName)
+	}
+	authHandler.EnableSignup(auth.NewRedisSignupStore(rdb), platformWA, codeMail)
 	catalogStore := catalog.NewPGStore(pool)
 	catalogHandler := catalog.NewHandler(catalogStore)
 	customersHandler := customers.NewHandler(customers.NewPGStore(pool))

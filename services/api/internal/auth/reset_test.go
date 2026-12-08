@@ -27,7 +27,7 @@ func TestPasswordReset(t *testing.T) {
 	store.users["01012345678"] = User{ID: uuid.New(), TenantID: uuid.New(), Phone: "01012345678", Active: true}
 	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
 	outbox := &memSender{}
-	h.EnableSignup(newMemSignupStore(), outbox)
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
 	post := func(fn http.HandlerFunc, body any) int {
 		var buf bytes.Buffer
 		_ = json.NewEncoder(&buf).Encode(body)

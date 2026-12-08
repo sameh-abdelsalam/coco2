@@ -126,7 +126,7 @@ func TestAuthHandlersAndRBAC(t *testing.T) {
 	secret := "0123456789abcdef0123456789abcdef"
 	h := NewHandler(store, nil, secret, time.Hour)
 	outbox := &memSender{}
-	h.EnableSignup(newMemSignupStore(), outbox)
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
 
 	r := chi.NewRouter()
 	r.Post("/api/v1/auth/signup/start", h.SignupStart)
@@ -284,7 +284,7 @@ func TestSignupStartRefusesBrokenLookup(t *testing.T) {
 	store := newMemAuthStore()
 	h := NewHandler(store, nil, "0123456789abcdef0123456789abcdef", time.Hour)
 	outbox := &memSender{}
-	h.EnableSignup(newMemSignupStore(), outbox)
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
 	post := func(fn http.HandlerFunc, body any) int {
 		var buf bytes.Buffer
 		_ = json.NewEncoder(&buf).Encode(body)
@@ -340,7 +340,7 @@ func (m *memSender) lastCode(t *testing.T) string {
 func TestSignupWrongCodeLimit(t *testing.T) {
 	h := NewHandler(newMemAuthStore(), nil, "0123456789abcdef0123456789abcdef", time.Hour)
 	outbox := &memSender{}
-	h.EnableSignup(newMemSignupStore(), outbox)
+	h.EnableSignup(newMemSignupStore(), outbox, nil)
 	post := func(fn http.HandlerFunc, body any) int {
 		var buf bytes.Buffer
 		_ = json.NewEncoder(&buf).Encode(body)

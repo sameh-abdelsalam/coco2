@@ -36,6 +36,7 @@ jobs:
       PLATFORM_WA_PHONE_ID: e2e
       META_SYSTEM_TOKEN: e2e-meta-token
       PLATFORM_WA_GRAPH_URL: http://127.0.0.1:8095
+      PLATFORM_WA_CODES: "on"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6

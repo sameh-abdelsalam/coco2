@@ -29,6 +29,8 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
+  // Where the code went, as the API says it (email until Meta approves the WhatsApp code template).
+  const [sentNote, setSentNote] = useState('');
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -41,12 +43,13 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
   const sendCode = async () => {
     setBusy(true);
     try {
-      await startSignup(details);
+      const res = await startSignup(details);
+      setSentNote(res.message);
       setStep('code');
       setCode('');
       setErrors({});
       setWait(RESEND_AFTER);
-      notify.success('تم إرسال كود التأكيد على واتساب', { description: details.phone.trim() });
+      notify.success('تم إرسال كود التأكيد', { description: res.message });
     } catch (err) {
       setErrors(fieldsOf(err));
       setStep('details');
@@ -104,7 +107,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           <h1 className="text-xl font-extrabold">
             <BrandLogo />
           </h1>
-          <p className="text-xs text-[#555555]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب الكود المرسل على واتساب'}</p>
+          <p className="text-xs text-[#555555]">{step === 'details' ? 'أنشئ متجرك الجديد' : 'اكتب كود التأكيد المرسل'}</p>
         </div>
 
         {step === 'details' ? (
@@ -124,7 +127,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
                 <Field label="اسمك" error={errors.name}>
                   <input value={details.name} onChange={set('name')} autoComplete="name" className={inputCls} />
                 </Field>
-                <Field label="رقم الموبايل" hint="يصله كود التأكيد على واتساب، وبه يتم تسجيل الدخول" error={errors.phone}>
+                <Field label="رقم الموبايل" hint="به يتم تسجيل الدخول" error={errors.phone}>
                   <input type="tel" inputMode="numeric" dir="ltr" value={details.phone} onChange={set('phone')} autoComplete="tel" className={inputCls} />
                 </Field>
                 <Field label="البريد الإلكتروني" error={errors.email}>
@@ -143,13 +146,7 @@ export function SignUpPage({ onSignIn }: { onSignIn: () => void }) {
           </>
         ) : (
           <div className="max-w-sm mx-auto space-y-4">
-            <p className="text-xs text-[#555555] text-center">
-              أُرسل كود من 6 أرقام على واتساب إلى{' '}
-              <span dir="ltr" className="font-bold text-[#333333]">
-                {details.phone.trim()}
-              </span>
-              ، وهو صالح لمدة 10 دقائق.
-            </p>
+            <p className="text-xs text-[#555555] text-center">{sentNote} الكود من 6 أرقام وصالح لمدة 10 دقائق.</p>
             <Field label="كود التأكيد" error={errors.code}>
               <input
                 value={code}

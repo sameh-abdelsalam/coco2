@@ -49,7 +49,7 @@ export function ResetPasswordForm({ onDone }: { onDone: () => void }) {
     <form onSubmit={submit} noValidate className="motion-enter w-full max-w-sm bg-white border border-[#C8C8C8] rounded-surface shadow-xs p-6 space-y-4">
       <div className="text-center space-y-1">
         <h1 className="text-xl text-[#333333]">استعادة كلمة المرور</h1>
-        <p className="text-xs text-[#555555]">{sent ? 'اكتب الكود الذي وصل على واتساب وكلمة المرور الجديدة.' : 'اكتب رقم موبايل حسابك ليصلك كود الاستعادة على واتساب.'}</p>
+        <p className="text-xs text-[#555555]">{sent ? 'اكتب الكود الذي وصل وكلمة المرور الجديدة.' : 'اكتب رقم موبايل حسابك ليصلك كود الاستعادة.'}</p>
       </div>
       <Field label="رقم الموبايل" error={errors.phone}>
         <input type="tel" inputMode="numeric" dir="ltr" autoComplete="username" value={phone} disabled={sent} onChange={(e) => setPhone(e.target.value)} className={inputCls} />
