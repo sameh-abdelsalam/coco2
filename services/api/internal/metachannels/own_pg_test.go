@@ -67,6 +67,10 @@ func TestSendTemplateUsesApprovedOwnWording(t *testing.T) {
 	if got := send(); got != "coco_m_order_shipped_v2" {
 		t.Fatalf("approved own wording: sent %q", got)
 	}
+	exec(`UPDATE wa_own_templates SET body = '' WHERE tenant_id = $1`, tid) // deleted wording
+	if got := send(); got != "coco_order_shipped" {
+		t.Fatalf("deleted wording: sent %q", got)
+	}
 	exec(`UPDATE store_settings SET wa_messages = '{"own":[]}' WHERE tenant_id = $1`, tid)
 	if got := send(); got != "coco_order_shipped" {
 		t.Fatalf("not chosen: sent %q", got)

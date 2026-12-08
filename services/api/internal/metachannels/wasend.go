@@ -71,7 +71,7 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 		var text string
 		var version int
 		err = tx.QueryRow(ctx, `SELECT o.body, o.version FROM wa_own_templates o JOIN store_settings s ON s.tenant_id = o.tenant_id
-				WHERE o.tenant_id = $1 AND o.key = $2 AND COALESCE(s.wa_messages->'own', '[]') ? $2`, tid, d.Key).Scan(&text, &version)
+				WHERE o.tenant_id = $1 AND o.key = $2 AND o.body <> '' AND COALESCE(s.wa_messages->'own', '[]') ? $2`, tid, d.Key).Scan(&text, &version)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -217,7 +217,11 @@ func syncTemplates(ctx context.Context, pool interface {
 		}
 		// A template Meta just refused or paused stops those messages: the merchant hears it once.
 		if old != t.Status && (t.Status == "REJECTED" || t.Status == "PAUSED" || t.Status == "DISABLED") {
-			if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, "أوقفت Meta إحدى رسائل واتساب", strings.TrimSpace(t.Name+" "+r), "/messages/channels", ""); err != nil {
+			title := "أوقفت Meta إحدى رسائل واتساب"
+			if strings.HasPrefix(t.Name, "coco_m_") {
+				title = "لم تعتمد Meta رسالة كتبها المتجر، ويُرسل النص الثابت بدلًا منها"
+			}
+			if err := notify.AddInTx(ctx, tx, tid, notify.KindChannel, title, strings.TrimSpace(t.Name+" "+r), "/messages/channels", ""); err != nil {
 				return err
 			}
 		}
