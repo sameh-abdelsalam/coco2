@@ -356,7 +356,7 @@ func endpoints(writes bool) []endpoint {
 	// Every other dashboard page the merchant opens, once each in turn (Meta pages that call Graph are left out).
 	for _, p := range []string{"/admin/ads/events", "/admin/ads/links", "/admin/ads/performance", "/admin/ads/sources", "/admin/ads/spend",
 		"/admin/carrier-shipments", "/admin/carriers", "/admin/carts", "/admin/carts/recovery", "/admin/carts/stats",
-		"/admin/conversations", "/admin/integrations", "/admin/pay-devices", 
+		"/admin/conversations", "/admin/integrations", "/admin/pay-devices",
 		"/admin/reports/insights", "/admin/reports/profit", "/admin/returns/carried", "/admin/settings", "/admin/stock/movements",
 		"/admin/subscription", "/admin/subscription/payments", "/admin/team/members", "/admin/team/performance",
 		"/admin/transfers/incoming", "/admin/webhooks", "/admin/webhooks/deliveries", "/admin/whatsapp/messages", "/auth/me"} {
