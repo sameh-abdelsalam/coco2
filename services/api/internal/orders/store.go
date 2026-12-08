@@ -358,11 +358,21 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 // The count lives in op_counters (kind "OR") and only goes up, so the number of a deleted order is
 // never given again: before, it was the highest existing number + 1, and a refusal case kept
 // pointing at a deleted order's number that a new order had taken (third live review, H-2). The
-// counter starts from the store's highest order, and its row lock makes two orders created at the
+// counter starts from the store's highest order (read once), and its row lock makes two orders created at the
 // same moment get different numbers.
 func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, error) {
 	var n int64
-	err := tx.QueryRow(ctx, `INSERT INTO op_counters (tenant_id, kind, last)
+	// The store's highest order is read only once, when its counter row is first made: reading it on
+	// every order took about a second on a store of 200,000 orders while the counter row stayed locked,
+	// so a busy store's checkouts queued behind each other (load test 2026-12-08).
+	err := tx.QueryRow(ctx, `UPDATE op_counters SET last = last + 1 WHERE tenant_id = $1 AND kind = 'OR' RETURNING last`, tid).Scan(&n)
+	if err == nil {
+		return fmt.Sprintf("OR-%d", n), nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return "", err
+	}
+	err = tx.QueryRow(ctx, `INSERT INTO op_counters (tenant_id, kind, last)
 		VALUES ($1, 'OR', (SELECT COALESCE(MAX(substring(order_number FROM '[0-9]+$')::bigint), 10400) + 1 FROM orders WHERE tenant_id = $1))
 		ON CONFLICT (tenant_id, kind) DO UPDATE SET last = GREATEST(op_counters.last + 1, EXCLUDED.last)
 		RETURNING last`, tid).Scan(&n)
