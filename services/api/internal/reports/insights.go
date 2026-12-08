@@ -211,10 +211,12 @@ func countRows(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]Count
 func (s *Store) customers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Insights) error {
 	c := &out.Customers
 	// A buyer is a phone; returning when the same phone ordered before the period.
-	if err := tx.QueryRow(ctx, `WITH b AS (SELECT DISTINCT customer_phone FROM orders
-			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND customer_phone <> '')
+	// By the phone digits: idx_orders_phone_digits answers each "ordered before" (load test 2026-12-08:
+	// over 30 s on a store of 300,000 orders with the plain phone).
+	if err := tx.QueryRow(ctx, `WITH b AS (SELECT DISTINCT customer_phone_digits AS d FROM orders
+			WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3 AND customer_phone_digits <> '')
 		SELECT COUNT(*), COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM orders p WHERE p.tenant_id = $1
-			AND p.customer_phone = b.customer_phone AND p.created_at < $2)) FROM b`, tid, start, end).Scan(&c.Buyers, &c.Returning); err != nil {
+			AND p.customer_phone_digits = b.d AND p.created_at < $2)) FROM b`, tid, start, end).Scan(&c.Buyers, &c.Returning); err != nil {
 		return err
 	}
 	c.New = c.Buyers - c.Returning
