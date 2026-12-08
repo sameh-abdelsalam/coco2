@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -81,6 +82,9 @@ func (h *Handler) dropOwnOnMeta(ctx context.Context, tid uuid.UUID, waba, key, k
 	return nil
 }
 
+// ownSavesPerHour: wordings a store may send to Meta in an hour.
+const ownSavesPerHour = 5
+
 // saveOwn stores the wording as a new version and sends it to Meta for review.
 func (h *Handler) saveOwn(w http.ResponseWriter, r *http.Request) {
 	ctx, tid, key := r.Context(), auth.TenantID(r), chi.URLParam(r, "key")
@@ -121,6 +125,12 @@ func (h *Handler) saveOwn(w http.ResponseWriter, r *http.Request) {
 	}
 	if prevBody == in.Body {
 		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	// Meta allows about 100 new templates an hour per account and a message with products is 10 of
+	// them, so a store sends at most ownSavesPerHour wordings an hour and the fixed set still fits.
+	if !h.ownSaveAllowed(ctx, tid) {
+		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "عُدّلت رسائل كثيرة خلال الساعة الأخيرة. حاول مرة أخرى بعد ساعة.", nil)
 		return
 	}
 	if err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
@@ -181,4 +191,13 @@ func ownNames(key, body string, version int) []string {
 		out = append(out, c.Name)
 	}
 	return out
+}
+
+// ownSaveAllowed counts one wording save of the store; a limiter error lets it through.
+func (h *Handler) ownSaveAllowed(ctx context.Context, tid uuid.UUID) bool {
+	if h.limit == nil {
+		return true
+	}
+	ok, _, _, err := h.limit.Allow(ctx, "wa:own:"+tid.String(), ownSavesPerHour, time.Hour)
+	return err != nil || ok
 }

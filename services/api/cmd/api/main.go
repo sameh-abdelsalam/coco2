@@ -220,6 +220,7 @@ func main() {
 		log.Error("meta channels", "err", err)
 		os.Exit(1)
 	}
+	metaHandler.WithLimiter(limiter)
 	go hub.Listen(ctx, pool, log)
 	mailer := mail.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.MailFrom, cfg.MailName)
 	// Platform admins get an email for every new store, paid subscription and design request.
