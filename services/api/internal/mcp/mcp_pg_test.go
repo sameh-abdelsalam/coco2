@@ -91,7 +91,9 @@ func TestMCP(t *testing.T) {
 	if res := out["result"].(map[string]any); res["isError"] != false {
 		t.Fatalf("style-only save refused: %v", out)
 	}
-	_, out = rpc(token, "tools/call", map[string]any{"name": "save_design", "arguments": map[string]any{"sections": map[string]string{section: "<h1>{{ store.name }}</h1>"}, "style": "h1{color:#000}"}})
+	if _, out = rpc(token, "tools/call", map[string]any{"name": "save_design", "arguments": map[string]any{"sections": map[string]string{section: "<h1>{{ store.name }}</h1>"}, "style": "h1{color:#000}"}}); out["result"].(map[string]any)["isError"] != false {
+		t.Fatalf("save: %v", out)
+	}
 	_, out = rpc(token, "tools/call", map[string]any{"name": "publish_design", "arguments": map[string]any{}})
 	if res := out["result"].(map[string]any); res["isError"] != false {
 		t.Fatalf("publish: %v", out)
