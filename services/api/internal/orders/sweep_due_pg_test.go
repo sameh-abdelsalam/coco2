@@ -41,7 +41,7 @@ func TestSweepDueList(t *testing.T) {
 	if err := s.Sweep(ctx); err != nil || listed() {
 		t.Fatalf("nothing due: listed %v %v", listed(), err)
 	}
-	// A lost mark: the order is due again but the store is not listed; the full pass finds it.
+	// A lost mark: the order is due again but the store is not listed; the sweep's slice finds it.
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE orders SET transfer = $2 WHERE id = $1::uuid`, o.ID, saved)
 		return err
@@ -51,7 +51,10 @@ func TestSweepDueList(t *testing.T) {
 	if _, err := pool.Exec(ctx, `DELETE FROM orders_sweep_due WHERE tenant_id = $1`, tid); err != nil {
 		t.Fatal(err)
 	}
-	s.lastFullSweep.Store(0)
+	// The slice's cursor just before this store, so the next sweep's slice opens it.
+	if err := pool.QueryRow(ctx, `SELECT COALESCE((SELECT id FROM tenants WHERE id < $1 ORDER BY id DESC LIMIT 1), '00000000-0000-0000-0000-000000000000')`, tid).Scan(&s.sweepCursor); err != nil {
+		t.Fatal(err)
+	}
 	if err := s.Sweep(ctx); err != nil || !listed() {
 		t.Fatalf("full pass: listed %v %v", listed(), err)
 	}

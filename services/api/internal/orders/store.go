@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync/atomic"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,8 +45,9 @@ type Store struct {
 	billing CarrierBilling
 	// pricer prices dashboard orders (internal/pricing; nil until main sets it).
 	pricer Pricer
-	// lastFullSweep is when Sweep last opened every store (unix nanoseconds; 0 = never).
-	lastFullSweep atomic.Int64
+	// sweepCursor is the last store the sweep's slice opened (sweep.go nextSlice).
+	sweepMu     sync.Mutex
+	sweepCursor uuid.UUID
 }
 
 // NewStore returns the orders store. Days are counted in Cairo time.

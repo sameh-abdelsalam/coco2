@@ -1,8 +1,8 @@
 -- Stores whose orders have timed work (owner 2026-12-08: hundreds of thousands of stores). The
 -- worker's sweep reads only these stores every 15 seconds instead of opening every store; an order
 -- that becomes due (orders.sweep_due, 0054) adds its store, and the sweep removes a store once none
--- of its orders is due. A full pass over every store every 10 minutes catches a store whose mark
--- was missed (orders/sweep.go). No merchant data here, so no row security.
+-- of its orders is due. Each sweep also opens the next 2000 stores after a cursor, which catches a
+-- store whose mark was missed (orders/sweep.go). No merchant data here, so no row security.
 CREATE TABLE IF NOT EXISTS orders_sweep_due (
     tenant_id UUID PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
     since TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -22,8 +22,8 @@ $$ LANGUAGE plpgsql;
 DROP TRIGGER IF EXISTS orders_sweep_due_mark ON orders;
 CREATE TRIGGER orders_sweep_due_mark AFTER INSERT OR UPDATE ON orders
     FOR EACH ROW WHEN (NEW.sweep_due) EXECUTE FUNCTION orders_mark_sweep_due();
-
--- The outbox's mark (0081) becomes lock-free the same way; its worker also re-reads every store
+-- The outbox mark (0081) becomes lock-free the same way; its worker also re-checks the next 2000
+-- stores each pass (whatsapp/worker.go).
 -- every 10 minutes (whatsapp/worker.go).
 CREATE OR REPLACE FUNCTION wa_outbox_mark_due() RETURNS trigger AS $$
 BEGIN
