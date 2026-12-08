@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Copy, Eye, EyeOff, Pencil, Plus, Send, Trash2, Check } from 'lucide-react';
 import { ConfirmDialog, DataTableToolbar, EmptyTableRow, StatusNote, TABLE_CARD } from '@/components/data-table';
-import { AiDocsCard } from '@/components/settings/AiDocsCard';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useLastSeen } from '@/lib/last-seen';
+import { AiToolsCard } from '@/components/settings/AiToolsCard';
+import { fetchSubscription } from '@/lib/api/subscription-api';
 import { deleteLandingPage, fetchLandingPages, pageAction, renewPagePreview, type LandingPage, type PageAction } from '@/lib/api/pages-api';
 import { errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
@@ -15,7 +16,7 @@ const btn =
 
 const DONE: Record<PageAction, string> = { publish: 'نُشرت الصفحة', discard: 'حُذفت المسودة', rollback: 'عادت الصفحة إلى نسختها السابقة', hide: 'أُخفيت الصفحة', show: 'ظهرت الصفحة' };
 
-const stateOf = (p: LandingPage) => (!p.published ? (p.hasDraft ? 'مسودة لم تُنشر' : 'مخفية') : p.hasDraft ? 'منشورة، ومسودة تنتظر النشر' : 'منشورة');
+const stateOf = (p: LandingPage) => (!p.published ? (p.hasDraft ? 'لم تُنشر بعد' : 'مخفية') : p.hasDraft ? 'منشورة، وفيها تعديل لم يُنشر' : 'منشورة');
 
 /**
  * Landing pages (owner 2026-12-08): one page per product or campaign at <store>/p/<slug>, designed
@@ -26,6 +27,7 @@ export function LandingPagesPage() {
   const navigate = useNavigate();
   const [again, setAgain] = useState(0);
   const pages = useLastSeen('landing-pages', fetchLandingPages, again);
+  const subscription = useLastSeen('subscription', fetchSubscription);
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState<LandingPage | null>(null);
   const [busy, setBusy] = useState('');
@@ -99,7 +101,7 @@ export function LandingPagesPage() {
                     <div className="flex items-center justify-center gap-1">
                       {p.hasDraft && (
                         <>
-                          <button type="button" className={btn} title="معاينة المسودة" aria-label="معاينة المسودة" onClick={() => void preview(p)}>
+                          <button type="button" className={btn} title="معاينة" aria-label="معاينة" onClick={() => void preview(p)}>
                             <Eye className="w-3.5 h-3.5" />
                           </button>
                           <button type="button" className={btn} title="نشر" aria-label="نشر" disabled={busy === p.id} onClick={() => void act(p, 'publish')}>
@@ -134,8 +136,8 @@ export function LandingPagesPage() {
         </table>
       </div>
 
-      <StatusNote tone="info" text="الصفحة الجديدة أو المعدّلة تُحفظ مسودة لا يراها العملاء. عاينها، ثم انشرها." />
-      <AiDocsCard />
+      <StatusNote tone="info" text="لا يرى العملاء أي صفحة أو تعديل قبل نشره. المعاينة تفتح الصفحة كما ستظهر." />
+      <AiToolsCard subscribed={!!subscription.data?.active} />
 
       <ConfirmDialog
         open={deleting !== null}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ExternalLink, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Field, inputCls } from '@/components/common/form';
 import { CopyField } from '@/components/common/CopyField';
@@ -75,11 +75,20 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
       <ol className="list-decimal pr-5 space-y-1 text-xs text-[#333333]">
         <li>اكتب اسم الأداة واضغط «إنشاء رمز ربط»، وانسخ الرمز.</li>
         <li>في إعدادات الأداة أضف خادم MCP جديدًا بالعنوان التالي، واختر المصادقة بالرمز (Bearer) والصق الرمز.</li>
-        <li>اطلب من الأداة التعديل الذي تريده. تحفظ الأداة التعديل مسودة وتعطيك رابط معاينة، ولا يراه العملاء حتى تنشره من بطاقة «تصميم المتجر».</li>
+        <li>اطلب من الأداة التعديل الذي تريده. تحفظ الأداة التعديل مسودة وتعطيك رابط معاينة، ولا يراه العملاء حتى تنشره من «سجل التعديلات».</li>
         <li>إذا لم تدعم الأداة خوادم MCP، أعطها رابط الدليل والرمز، وستعمل بالطريقة العادية نفسها.</li>
       </ol>
-      <CopyField value={mcpUrl()} label="عنوان خادم MCP" />
-      <CopyField value={docsUrl()} label="دليل أدوات الذكاء الاصطناعي (تقرؤه الأداة)" />
+      <CopyField value={mcpUrl()} label="عنوان الربط (MCP)" />
+      <CopyField value={docsUrl()} label="رابط الدليل" />
+      <a
+        href={docsUrl()}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs border border-[#C8C8C8] text-[#333333] hover:border-[#A8A8A8]"
+      >
+        <ExternalLink className="w-3.5 h-3.5" />
+        فتح الدليل
+      </a>
       {created?.token && (
         <div className="rounded-container border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-900">
           <p>رمز ربط {created.name}. انسخه الآن، فلن يظهر مرة أخرى. من يملك الرمز يستطيع تغيير شكل متجرك فقط.</p>

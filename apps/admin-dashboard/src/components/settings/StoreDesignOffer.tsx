@@ -8,7 +8,6 @@ import { IMAGE_ACCEPT, isAcceptedImage } from '@/lib/images';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
 import { AiToolsCard } from './AiToolsCard';
-import { AiDocsCard } from './AiDocsCard';
 import { DesignHistoryCard } from './DesignHistoryCard';
 import { StyleGiftCard } from './StyleGiftCard';
 import { ApiError, errorMessage } from '@/lib/api/client';
@@ -98,7 +97,6 @@ export const StoreDesignOffer: React.FC = () => {
       <StyleGiftCard subscribed={subscribed} />
       <DesignHistoryCard version={designVersion} onChanged={designChanged} />
       <AiToolsCard subscribed={subscribed} />
-      <AiDocsCard />
 
       {list.length > 0 && (
         <Card icon={ClipboardList} title="طلباتك" description="حالة كل طلب ورد فريق المنصة عليه.">
