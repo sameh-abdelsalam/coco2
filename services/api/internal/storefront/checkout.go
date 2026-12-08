@@ -3,6 +3,7 @@ package storefront
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -10,6 +11,7 @@ import (
 
 	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/notify"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/money"
@@ -63,6 +65,43 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 	if !cfg.Store.Active {
 		return OrderResult{}, ErrStoreClosed
 	}
+	pick := func(c *cartRow) {
+		set := func(dst *string, v *string) {
+			if v != nil {
+				*dst = strings.TrimSpace(*v)
+			}
+		}
+		set(&c.Governorate, in.Governorate)
+		set(&c.Area, in.Area)
+		set(&c.Payment, in.Payment)
+		set(&c.Plan, in.Plan)
+		if c.Payment == "" {
+			c.Payment = CODMethod
+		}
+	}
+	// The cart is priced before the order's transaction opens: pricing reads the catalog, the apps
+	// and the code each with its own connection, and doing that while the transaction held one made
+	// 16 checkouts at once take every connection and stop the whole API (load test 2026-12-08). The
+	// transaction then checks, under the cart's lock, that the cart is still what was priced.
+	var priced cartRow
+	if err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var err error
+		priced, err = loadCart(ctx, tx, tid, cartID, false)
+		return err
+	}); err != nil {
+		return OrderResult{}, err
+	}
+	pick(&priced)
+	var (
+		cart             Cart
+		lines            []Line
+		carrier, payment *integrations.Integration
+	)
+	if priced.OrderNumber == "" {
+		if cart, lines, carrier, payment, err = s.priceCart(ctx, tid, priced); err != nil {
+			return OrderResult{}, err
+		}
+	}
 	var result OrderResult
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		c, err := loadCart(ctx, tx, tid, cartID, true)
@@ -70,24 +109,12 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 			return err
 		}
 		if c.OrderNumber != "" {
-			result, err = s.resultOf(ctx, tx, tid, c.OrderNumber)
+			result, err = s.resultOf(ctx, tx, tid, c.OrderNumber, cfg)
 			return err
 		}
-		pick := func(dst *string, v *string) {
-			if v != nil {
-				*dst = strings.TrimSpace(*v)
-			}
-		}
-		pick(&c.Governorate, in.Governorate)
-		pick(&c.Area, in.Area)
-		pick(&c.Payment, in.Payment)
-		pick(&c.Plan, in.Plan)
-		if c.Payment == "" {
-			c.Payment = CODMethod
-		}
-		cart, lines, carrier, payment, err := s.priceCart(ctx, tid, c)
-		if err != nil {
-			return err
+		pick(&c)
+		if !samePricing(c, priced) {
+			return ErrCartChanged
 		}
 		problems := cart.Problems
 		if len(lines) == 0 {
@@ -180,7 +207,7 @@ func (s *Service) Checkout(ctx context.Context, tid, cartID uuid.UUID, in Checko
 }
 
 // resultOf rebuilds the answer for an order already placed from this cart (a retried checkout).
-func (s *Service) resultOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number string) (OrderResult, error) {
+func (s *Service) resultOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number string, cfg Config) (OrderResult, error) {
 	var id string
 	if err := tx.QueryRow(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1 AND order_number = $2`, tid, number).Scan(&id); err != nil {
 		return OrderResult{}, err
@@ -188,10 +215,6 @@ func (s *Service) resultOf(ctx context.Context, tx pgx.Tx, tid uuid.UUID, number
 	// ViewInTx, not the locking GetInTx: the retry only reads the order to answer again, and a
 	// locked read would block the order's steps for nothing (audit A29's rule).
 	view, err := s.orders.ViewInTx(ctx, tx, tid, id)
-	if err != nil {
-		return OrderResult{}, err
-	}
-	cfg, err := s.Config(ctx, tid)
 	if err != nil {
 		return OrderResult{}, err
 	}
@@ -255,4 +278,13 @@ func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID,
 		}
 	}
 	return false, nil
+}
+
+// ErrCartChanged: the cart was edited (another tab) between pricing and placing the order.
+var ErrCartChanged = errors.New("cart changed")
+
+// samePricing is true when nothing the price depends on changed.
+func samePricing(a, b cartRow) bool {
+	return a.Governorate == b.Governorate && a.Area == b.Area && a.Payment == b.Payment && a.Plan == b.Plan &&
+		a.Coupon == b.Coupon && slices.Equal(a.Items, b.Items)
 }
