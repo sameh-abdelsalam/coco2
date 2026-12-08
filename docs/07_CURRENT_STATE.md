@@ -56,7 +56,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 
 ## 3. Known gaps
 
-- Full review 2 (2026-12-08, `plans/handoffs/PLAN_full_review_2.md`): findings fixed with tests; done 2026-12-08: 30 phones an hour per address on carts, tracking by phone alone removed, backups every 6 hours, two APIs so a deploy never takes the site down; open: the first backup copy to R2 fails once (rclone 1.60, the retry succeeds), the overview report 0.7 s on a store of 300,000 orders under load (the daily tier refresh, 16 s for such a store, runs once a day in the worker).
+- Full review 2 (2026-12-08, closed; PRs #96-#101): readiness. Tested: full Go suite on PostgreSQL (49 packages), dashboard 66 tests, e2e, load test of 1000 stores (store phase 732 requests/s, checkout p95 1.4 s, no timeouts, no full scan of a big table), live smoke after every deploy. Fixed in it: checkout froze the API at 16 checkouts at once (pricing took a second connection inside the transaction), order numbers scanned the whole store, cart phones per address, tracking by phone alone, backups every 6 hours, two APIs behind nginx, notifications from one source. Not tested here: real Meta, carriers and EasyKash (fake or sandbox only), CoCo Pay on a real phone. Left by choice: the window shell repeated in 17 dashboard files (approved UI). open: the first backup copy to R2 fails once (rclone 1.60, the retry succeeds), the overview report 0.7 s on a store of 300,000 orders under load (the daily tier refresh, 16 s for such a store, runs once a day in the worker).
 
 - Linked shipping companies are not connected to the companies' systems (shown as "قريبًا");
   delivery statuses of own couriers and private companies are moved by hand on the order.
@@ -199,7 +199,7 @@ Meta prices in US dollars); each way on its own page with the header back button
 only automatically, one save per platform row, menu items light on sub-pages (#80); the official way
 hides the send-result wait (#81).
 
-Done 2026-12-07, the last full review (#90, live with Koko Done the same day; plan `plans/handoffs/PLAN_full_review.md`, its Progress log has
+Done 2026-12-07, the first full review (#90, live with Koko Done the same day; its plan, now deleted (git history), had
 every step; from now on docs are updated with each change): every doc checked against the code and
 the server, docs renumbered (13 developer guide, 14 rules, 15 Meta), rules only in `CLAUDE.md` and
 `docs/14`, old plans and other tools' rule files deleted. Security: the visitor's address only from
