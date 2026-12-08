@@ -79,3 +79,8 @@ A2d/A2e partial sound: incoming webhooks all verified (meta X-Hub-Signature-256 
 - F-C1 P2 FIXED (needs first CI run to confirm): new .github/workflows/koko-pay.yml (analyze, test, debug apk), separate from CI so Deploy never waits on it.
 - 2026-12-08: A5 storefront (Claude): checkout prices only from the catalog (CartItem = ids + quantity), cleanItems caps lines and quantity, refuses negative; checkout locks the cart FOR UPDATE and answers the same order when it already has one (double tap = one order).
 - 2026-12-08: A5 landing: lang=ar dir=rtl, title, description, og tags, robots.txt and sitemap.xml live (200). P3: no rel=canonical.
+
+## Load test coverage (owner 2026-12-08: "everything, literally")
+- Covered: dashboard lists + search + reports + every other dashboard GET page (30); store pages; cart; cart+checkout; merchant confirm; Meta webhook signed burst.
+- Not yet: carrier hooks + EasyKash callback (need seeded hook secrets / test keys); SSE /events many connections; login (bcrypt cost, limiter); worker throughput (sweep, wa outbox, meta_inbound); edits (products, settings, returns wizard); Meta Graph pages (external, mock only).
+- Runs: 48005231434 (main, 3000 stores), 48006063527 (review/full-2, checkout+confirm+Meta).
