@@ -20,6 +20,7 @@ import { Newsletter } from './components/Newsletter';
 import { Footer } from './components/Footer';
 import { LandingPage } from './components/LandingPage';
 import { HomeSlot } from './components/ThemedHome';
+import { PageSlots, Slot } from './components/PageSlots';
 import { ProductDetailsPage } from './components/product/ProductDetailsPage';
 import { CartPage } from './components/cart/CartPage';
 import { CategoriesPage } from './components/CategoriesPage';
@@ -251,19 +252,27 @@ export default function App() {
           ) : viewMode === 'categories' ? (
             <CategoriesPage onSelectCategory={(id) => navigateToCategoryProducts(id)} onBack={navigateToHome} />
           ) : viewMode === 'category_products' ? (
-            <CategoryProductsPage
-              key={(selectedCategoryId || '') + window.location.search}
-              categoryId={selectedCategoryId || ''}
-              onSelectProduct={(id) => navigateToProductDetails(id)}
-              onBackToCategories={navigateToCategories}
-            />
+            <PageSlots page="category" refId={selectedCategoryId || ''} onSelectProduct={navigateToProductDetails} onOpenCart={navigateToCart}>
+              <Slot id="category_top_template" />
+              <div data-koko-block="category-page">
+                <CategoryProductsPage
+                  key={(selectedCategoryId || '') + window.location.search}
+                  categoryId={selectedCategoryId || ''}
+                  onSelectProduct={(id) => navigateToProductDetails(id)}
+                  onBackToCategories={navigateToCategories}
+                />
+              </div>
+              <Slot id="category_bottom_template" />
+            </PageSlots>
           ) : viewMode === 'product_details' ? (
-            <ProductDetailsPage
-              productId={selectedProductId || ''}
-              onBack={navigateToCategories}
-              onOpenWallet={navigateToCheckout}
-              onSelectProduct={(id) => navigateToProductDetails(id)}
-            />
+            <PageSlots page="product" refId={selectedProductId || ''} onSelectProduct={navigateToProductDetails} onOpenCart={navigateToCart}>
+              <ProductDetailsPage
+                productId={selectedProductId || ''}
+                onBack={navigateToCategories}
+                onOpenWallet={navigateToCheckout}
+                onSelectProduct={(id) => navigateToProductDetails(id)}
+              />
+            </PageSlots>
           ) : viewMode === 'order_success' ? (
             <OrderPage key={currentOrderId || 'track'} orderNumber={currentOrderId || ''} onNavigateHome={navigateToHome} onNavigateProducts={navigateToCategories} />
           ) : viewMode === 'landing' ? (

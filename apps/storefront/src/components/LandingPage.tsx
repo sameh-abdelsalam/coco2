@@ -8,6 +8,7 @@ import { Eye } from 'lucide-react';
 import { koko } from '../koko/client';
 import { withPagePreview } from '../koko/preview';
 import { useThemeActions } from '../koko/theme-actions';
+import { applyLandingSeo } from '../koko/seo';
 import { LandingOrderForm } from './LandingOrderForm';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -15,6 +16,7 @@ interface Page {
   slug: string;
   title: string;
   description: string;
+  productId: string;
   html: string;
   style: string;
   preview?: 'draft' | 'expired';
@@ -46,7 +48,7 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
 
   useEffect(() => {
     if (!page || page === 'missing') return;
-    document.title = page.title;
+    applyLandingSeo(page.title, page.description, page.productId, !!page.preview);
     const el = document.createElement('style');
     el.setAttribute('data-koko-page-style', '');
     el.textContent = page.style; // checked on the server: loads nothing from outside, no scripts

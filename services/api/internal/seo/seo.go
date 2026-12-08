@@ -170,9 +170,9 @@ func (h *Handler) sitemap(w http.ResponseWriter, r *http.Request) {
 	h.storeSitemap(w, r, tid, "https://"+host)
 }
 
-// StorePages are a store's public pages: home, all products, each category and each product.
-// A sitemap file holds at most 50,000 URLs (the protocol's limit), so the two fixed pages, the
-// categories and the 49,000 products below must fit in one file: 998 categories at most.
+// StorePages are a store's public pages: home, all products, each category, each published landing
+// page and each product. A sitemap file holds at most 50,000 URLs (the protocol's limit): 2 fixed
+// pages, 998 categories, 200 landing pages and 48,800 products.
 func StorePages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, base string) ([]urlEntry, error) {
 	out := []urlEntry{{Loc: base + "/"}, {Loc: base + "/products"}}
 	rows, err := tx.Query(ctx, `SELECT slug FROM categories WHERE tenant_id = $1 AND status = 'published' ORDER BY name LIMIT 998`, tid)
@@ -193,8 +193,27 @@ func StorePages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, base string) ([]u
 		return nil, err
 	}
 	rows.Close()
+	// Published landing pages (200 a store at most), so a page made for a campaign is found too.
+	rows, err = tx.Query(ctx, `SELECT slug, updated_at FROM store_pages WHERE tenant_id = $1 AND published AND body <> '' ORDER BY updated_at DESC LIMIT 200`, tid)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var slug string
+		var at time.Time
+		if err := rows.Scan(&slug, &at); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		out = append(out, urlEntry{Loc: base + "/p/" + slug, LastMod: at.UTC().Format("2006-01-02")})
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
 	rows, err = tx.Query(ctx, `SELECT id::text, updated_at FROM products WHERE tenant_id = $1 AND status = 'published'
-		ORDER BY updated_at DESC LIMIT 49000`, tid)
+		ORDER BY updated_at DESC LIMIT 48800`, tid)
 	if err != nil {
 		return nil, err
 	}

@@ -61,10 +61,34 @@ var SectionOrder = []string{"top_template", "slider_template", "categories_templ
 var AddOnSections = map[string]bool{"top_template": true, "after_hero_template": true, "after_best_sellers_template": true,
 	"after_categories_template": true, "after_trending_template": true, "bottom_template": true}
 
-// ReplacesHome says whether a design replaces the built-in home (it has any other section).
+// PageSections are the add-on sections of the other store pages (owner 2026-12-08): each page keeps
+// its built-in look and shows these at fixed places; the page's data-koko-block hooks restyle it.
+var PageSections = map[string][]string{
+	"product":  {"product_top_template", "product_after_details_template", "product_bottom_template"},
+	"category": {"category_top_template", "category_bottom_template"},
+}
+
+// knownSection says whether key is a section of any page.
+func knownSection(key string) bool {
+	for _, s := range SectionOrder {
+		if s == key {
+			return true
+		}
+	}
+	for _, list := range PageSections {
+		for _, s := range list {
+			if s == key {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ReplacesHome says whether a design replaces the built-in home (it has a home section that is not an add-on).
 func ReplacesHome(sections map[string]string) bool {
-	for k, v := range sections {
-		if v != "" && !AddOnSections[k] {
+	for _, k := range SectionOrder {
+		if sections[k] != "" && !AddOnSections[k] {
 			return true
 		}
 	}
@@ -156,6 +180,11 @@ var Contract = Spec{
 		{ID: "after_best_sellers_template", Doc: "إضافة داخل الصفحة الأصلية بعد الأكثر مبيعًا ([data-koko-block=\"best-sellers\"]).", Uses: "أي معرّف"},
 		{ID: "after_categories_template", Doc: "إضافة داخل الصفحة الأصلية بعد منتجات الأقسام ([data-koko-block=\"category-products\"]).", Uses: "أي معرّف"},
 		{ID: "after_trending_template", Doc: "إضافة داخل الصفحة الأصلية بعد الرائج ([data-koko-block=\"trending\"]).", Uses: "أي معرّف"},
+		{ID: "product_top_template", Doc: "صفحة المنتج: فوق المنتج. المعرّف product هو منتج الصفحة.", Uses: "product وأي معرّف"},
+		{ID: "product_after_details_template", Doc: "صفحة المنتج: بعد الصور وزر الشراء ([data-koko-block=\"product-main\"]).", Uses: "product وأي معرّف"},
+		{ID: "product_bottom_template", Doc: "صفحة المنتج: في آخر الصفحة بعد المنتجات المشابهة.", Uses: "product وأي معرّف"},
+		{ID: "category_top_template", Doc: "صفحة القسم: فوق منتجات القسم. المعرّف category هو قسم الصفحة.", Uses: "category وأي معرّف"},
+		{ID: "category_bottom_template", Doc: "صفحة القسم: تحت منتجات القسم.", Uses: "category وأي معرّف"},
 		{ID: "bottom_template", Doc: "إضافة تحت الصفحة الرئيسية الحالية دون استبدالها، مثل بطاقة الموقع أو آراء العملاء.", Uses: "أي معرّف"},
 	},
 	Globals: []Field{

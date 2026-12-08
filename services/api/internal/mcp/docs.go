@@ -64,6 +64,7 @@ func Guide(api string) string {
 	w("- To ADD something (a location card, reviews, a banner) and keep everything the store shows today, use only the add-on sections: `top_template` (above the home), `after_hero_template`, `after_best_sellers_template`, `after_categories_template`, `after_trending_template` (between the built-in blocks) and `bottom_template` (below). The built-in home stays as it is.")
 	w("- To CHANGE a built-in block's look or hide it, write CSS for its hook: `[data-koko-block=\"hero\"]`, `best-sellers`, `marquee`, `category-products`, `trending`, `artist`, `partners` (for example `[data-koko-block=\"artist\"] { display: none; }`). The style you send replaces the whole CSS: read it first with get_design, add your change to it and send it all back.")
 	w("- Any other section (`slider_template` ... `list_template`) REPLACES the whole built-in home with the theme sections. Do it only when the merchant asks for a new home page.")
+	w("- The product page and the category page work the same way: add sections with `product_top_template`, `product_after_details_template`, `product_bottom_template` (`product` is the page's product) and `category_top_template`, `category_bottom_template` (`category` is the page's category); restyle them through `[data-koko-page=\"product_details\"]`, `[data-koko-block=\"product-main\"]`, `product-info`, `related-products`, `category-page`.")
 	w("- `save_design` changes only what you send; send an empty template to remove a section.")
 	w("")
 	w("## Landing pages")
