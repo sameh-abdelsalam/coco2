@@ -148,6 +148,7 @@ erDiagram
 - `0079_message_links`: **`message_links`** (`token` PK, `tenant_id`, `kind` pay, track, store or cart, `ref`; unique `(tenant_id, kind, ref)`; no row security: `/m/<token>` is read before any store is known). The button of every WhatsApp message opens `cocoorders.com/m/<token>`; the address (store domain or slug, pay page) is worked out on tap (`internal/msglinks`).
 - `0080_wa_templates`: `whatsapp_outbox.data` (the template key, product lines and values, `metachannels.OutboxData`), `store_settings.wa_messages` (messages off, free text, confirm reminder, prepaid payment code, not paid, quiet hours), **`wa_templates`** (`(tenant_id, waba_id, name)` PK, `status`, `reason`, `checked_at`; row security): Meta's review of each `coco_<key>[_<lines>]` template on the store's account.
 - `0081_wa_outbox_due`: **`wa_outbox_due`** (`tenant_id` PK, `since`; no row security): stores with messages waiting. A trigger on `whatsapp_outbox` insert adds the store; the worker reads only this list and removes a store once nothing is queued or handed.
+- `0082_orders_sweep_due`: **`orders_sweep_due`** (`tenant_id` PK, `since`; no row security): stores with an order whose `sweep_due` is true, added by a lock-free trigger on `orders`; the worker's sweep reads only these and opens every store once every 10 minutes. `wa_outbox_mark_due` becomes lock-free too (the WhatsApp worker re-lists waiting stores every 10 minutes).
 - Not built: sign-up codes (kept in Redis, below).
 
 ---

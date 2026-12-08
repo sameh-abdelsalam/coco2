@@ -138,8 +138,8 @@ WhatsApp message system (owner, 2026-12-08, plan `plans/handoffs/PLAN_wa_message
 templates for every stage (confirm, reminders, payment, confirmed, cancelled, shipped, delivered, carts
 1-3), `/m/<token>` links, settings on «تأكيد الطلبات التلقائي», a queue that survives restarts
 (`wa_outbox_due`, retries 2-60 min, 6 tries). Next: U8b, merchants' own templates (placeholders, Meta
-review, chosen per step), design agreed, not built. Scale follow-up: `orders.Sweep` still loops over
-every store each `SweepEvery`.
+review, chosen per step), design agreed, not built. The order sweep reads only stores in `orders_sweep_due`
+(0082) and every store once every 10 minutes.
 
 Done 2026-12-02 and 2026-12-03 (coco2 #3 to #28, live `019c5c1`; the full list with PR numbers is the
 lane in `NOW.md` and the Progress log of `plans/handoffs/PLAN_production_quality.md`): the production
