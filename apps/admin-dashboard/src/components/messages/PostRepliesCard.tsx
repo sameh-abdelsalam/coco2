@@ -109,7 +109,8 @@ function PostRow({ post, channelId, open, onToggle, onSaved }: { post: ChannelPo
         <span className="min-w-0 flex-1">
           <span className="block text-sm text-[#333333] truncate">{post.text || 'منشور بدون نص'}</span>
           <span className="block text-xs text-[#737373]">
-            {new Date(post.at).toLocaleDateString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo' })} - {post.rule ? (post.rule.enabled ? 'له رد خاص' : 'الرد متوقف لهذا المنشور') : 'يتبع الرد العام'}
+            {new Date(post.at).toLocaleDateString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo' })} -{' '}
+            {post.rule ? (post.rule.enabled ? 'له رد خاص' : 'الرد متوقف لهذا المنشور') : 'يتبع الرد العام'}
           </span>
         </span>
       </button>

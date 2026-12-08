@@ -2,7 +2,15 @@ import { expect, it } from 'vitest';
 import { mergeLines, type LineDraft } from '@/components/returns/wizard/return-wizard-logic';
 
 const line = (name: string, ordered: number, quantity: number, include = false): LineDraft => ({
-  name, ordered, unitPrice: 100, include, quantity, condition: 'good', newName: name, newVariant: '', newPrice: 100,
+  name,
+  ordered,
+  unitPrice: 100,
+  include,
+  quantity,
+  condition: 'good',
+  newName: name,
+  newVariant: '',
+  newPrice: 100,
 });
 
 // A choice made while the order's other cases load stays; only capped to the pieces still left.
