@@ -57,7 +57,7 @@ const navSections: NavSection[] = [
   },
   {
     label: 'واجهة المتجر',
-    items: [{ id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette }],
+    items: [{ id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette, also: ['landing'] }],
   },
   {
     label: 'الإعلانات',

@@ -30,7 +30,7 @@ export const CartsSummary: React.FC<Props> = ({ stats, period, customRange, onPe
     <Card
       icon={ShoppingCart}
       title="الملخص"
-      description="تُحسب الأرقام من كل السلات التي سُجّلت في الفترة المحددة."
+      description="تُحسب الأرقام من كل السلات التي سُجّلت في الفترة المحددة، و«الكل» يعني آخر 12 شهرًا."
       aside={
         <div className="flex flex-wrap items-center gap-1.5">
           {PERIODS.map((p) => (

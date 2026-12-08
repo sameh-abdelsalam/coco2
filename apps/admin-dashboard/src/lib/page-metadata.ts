@@ -36,12 +36,12 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
   },
   'landing/new': {
     title: 'صفحة هبوط جديدة',
-    description: 'اكتب بيانات الصفحة واختر منتجها، ثم احفظها مسودة وعاينها قبل النشر.',
+    description: 'اكتب بيانات الصفحة واختر منتجها، ثم عاينها وانشرها.',
     backTo: 'design/landing',
   },
   'landing/edit': {
     title: 'تعديل صفحة الهبوط',
-    description: 'كل حفظ مسودة لا يراها العملاء حتى تنشرها.',
+    description: 'عاين التعديل، ثم انشره ليراه العملاء.',
     backTo: 'design/landing',
   },
   design: {
