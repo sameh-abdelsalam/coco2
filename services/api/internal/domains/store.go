@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"koko/services/api/internal/auth"
 )
 
 // Store keeps the domains, the HTTP check answers and the ACME account in PostgreSQL. These are
@@ -19,7 +21,12 @@ import (
 type Store struct {
 	pool *pgxpool.Pool
 	seal *sealer
+	// subBase opens every store at <slug>.<subBase> too; "" turns subdomains off.
+	subBase string
 }
+
+// ServeSubdomains opens every store at <slug>.<base> as well (robots and sitemap).
+func (s *Store) ServeSubdomains(base string) { s.subBase = strings.ToLower(base) }
 
 // NewStore needs APP_SECRET to seal the private keys.
 func NewStore(pool *pgxpool.Pool, appSecret string) (*Store, error) {
@@ -168,6 +175,14 @@ func (s *Store) keyPEM(d row) ([]byte, error) { return s.seal.open(d.Domain, d.K
 // unique index; an OR on 'www.' || d.domain cannot use it and would read every row on each store
 // page. When the exact host and another store's www form both match, the exact one wins.
 func (s *Store) ByHost(ctx context.Context, host string) (uuid.UUID, error) {
+	if slug, ok := auth.SubdomainSlug(host, s.subBase); ok {
+		var tid uuid.UUID
+		err := s.pool.QueryRow(ctx, `SELECT id FROM tenants WHERE slug = $1 AND status = 'active'`, slug).Scan(&tid)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return uuid.Nil, ErrNotFound
+		}
+		return tid, err
+	}
 	bare := host
 	if rest, found := strings.CutPrefix(host, "www."); found {
 		bare = rest

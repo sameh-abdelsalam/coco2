@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"koko/services/api/internal/auth"
 	"koko/services/api/internal/db"
 )
 
@@ -71,9 +72,14 @@ type Store struct {
 	// platformHosts serve every store (cocoorders.com/store/<slug>), so their browser calls are
 	// accepted for any store, on top of the store's own addresses.
 	platformHosts []string
+	// subBase opens every store at <slug>.<subBase> too; "" turns subdomains off.
+	subBase string
 }
 
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+// ServeSubdomains opens every store at <slug>.<base> as well.
+func (s *Store) ServeSubdomains(base string) { s.subBase = strings.ToLower(base) }
 
 // AllowPlatform adds the platform's own store address(es) to every store's allowed addresses.
 func (s *Store) AllowPlatform(hosts ...string) {
@@ -95,6 +101,9 @@ type PublicStore struct {
 // opened at https://<domain>/ (custom domains, migration 0032).
 func (s *Store) ByHost(ctx context.Context, host string) (PublicStore, error) {
 	h := strings.ToLower(strings.TrimSpace(host))
+	if slug, ok := auth.SubdomainSlug(h, s.subBase); ok {
+		return s.BySlug(ctx, slug)
+	}
 	var tid uuid.UUID
 	p := PublicStore{}
 	err := s.pool.QueryRow(ctx, `SELECT t.id, t.name, t.slug FROM store_domains d JOIN tenants t ON t.id = d.tenant_id
@@ -350,6 +359,13 @@ func (s *Store) Verify(ctx context.Context, key string) (Caller, error) {
 			return err
 		}
 		c.Origins = append(c.Origins, s.platformHosts...)
+		if s.subBase != "" {
+			var slug string
+			if err := tx.QueryRow(ctx, `SELECT slug FROM tenants WHERE id = $1`, tid).Scan(&slug); err != nil {
+				return err
+			}
+			c.Origins = append(c.Origins, slug+"."+s.subBase)
+		}
 		// The store's own domain once it works (store_domains, migration 0032); www is allowed with it.
 		var domain string
 		err = tx.QueryRow(ctx, `SELECT domain FROM store_domains WHERE tenant_id = $1 AND status = 'active'`, tid).Scan(&domain)
