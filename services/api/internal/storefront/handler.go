@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"koko/services/api/internal/customers"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/ratelimit"
@@ -254,7 +255,7 @@ func (h *Handler) phoneAllowed(w http.ResponseWriter, r *http.Request, p CartPat
 		return true
 	}
 	base := "sf:cartphone:" + storekeys.TenantID(r).String() + ":" + clientIP(r)
-	if fresh, _, _, err := h.limiter.Allow(r.Context(), base+":"+strings.TrimSpace(*p.Phone), 1, time.Hour); err != nil || !fresh {
+	if fresh, _, _, err := h.limiter.Allow(r.Context(), base+":"+customers.NormalizePhone(*p.Phone), 1, time.Hour); err != nil || !fresh {
 		return true // a phone this address already used, or Redis down: never block a real buyer
 	}
 	if ok, _, retry, err := h.limiter.Allow(r.Context(), base, phonesPerAddress, time.Hour); err == nil && !ok {
