@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { PAGE_METADATA } from '@/lib/page-metadata';
 
 /** Modules whose records open the shared create page in edit mode at /<module>/<id>/edit. */
-const EDIT_ROUTE = /^\/(orders|products|categories|customers|discounts|damaged|team)\/([^/]+)\/edit\/?$/;
+const EDIT_ROUTE = /^\/(orders|products|categories|customers|discounts|damaged|team|landing)\/([^/]+)\/edit\/?$/;
 /** A record's own page: /orders/<id>, /products/<id>, /customers/<id> (not "new"). */
 const DETAILS_ROUTE = /^\/(orders|products|customers)\/(?!new\/?$)([^/]+)\/?$/;
 /** App settings pages of the app-store modules: /payments/<app-id>, /shipping/<app-id>. */

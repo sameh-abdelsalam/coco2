@@ -53,11 +53,13 @@ type Spec struct {
 const SpecVersion = "1"
 
 // SectionOrder is the order the home sections render in.
-var SectionOrder = []string{"top_template", "slider_template", "categories_template", "featured_template", "home_products_grid_template", "list_template", "bottom_template"}
+var SectionOrder = []string{"top_template", "slider_template", "categories_template", "featured_template", "home_products_grid_template", "list_template",
+	"after_hero_template", "after_best_sellers_template", "after_categories_template", "after_trending_template", "bottom_template"}
 
 // AddOnSections are added to the store's built-in home without replacing it (owner 2026-12-08): a
 // design with only these keeps the whole built-in home and shows them above and below it.
-var AddOnSections = map[string]bool{"top_template": true, "bottom_template": true}
+var AddOnSections = map[string]bool{"top_template": true, "after_hero_template": true, "after_best_sellers_template": true,
+	"after_categories_template": true, "after_trending_template": true, "bottom_template": true}
 
 // ReplacesHome says whether a design replaces the built-in home (it has any other section).
 func ReplacesHome(sections map[string]string) bool {
@@ -150,6 +152,10 @@ var Contract = Spec{
 		{ID: "featured_template", Doc: "منتجات مميزة.", Uses: "products, section"},
 		{ID: "home_products_grid_template", Doc: "شبكة المنتجات.", Uses: "products, section"},
 		{ID: "list_template", Doc: "قائمة منتجات إضافية.", Uses: "products, section"},
+		{ID: "after_hero_template", Doc: "إضافة داخل الصفحة الأصلية بعد البنر الرئيسي ([data-koko-block=\"hero\"]).", Uses: "أي معرّف"},
+		{ID: "after_best_sellers_template", Doc: "إضافة داخل الصفحة الأصلية بعد الأكثر مبيعًا ([data-koko-block=\"best-sellers\"]).", Uses: "أي معرّف"},
+		{ID: "after_categories_template", Doc: "إضافة داخل الصفحة الأصلية بعد منتجات الأقسام ([data-koko-block=\"category-products\"]).", Uses: "أي معرّف"},
+		{ID: "after_trending_template", Doc: "إضافة داخل الصفحة الأصلية بعد الرائج ([data-koko-block=\"trending\"]).", Uses: "أي معرّف"},
 		{ID: "bottom_template", Doc: "إضافة تحت الصفحة الرئيسية الحالية دون استبدالها، مثل بطاقة الموقع أو آراء العملاء.", Uses: "أي معرّف"},
 	},
 	Globals: []Field{
@@ -162,6 +168,8 @@ var Contract = Spec{
 		{Name: "theme", Type: "object", Doc: "theme.settings: نفس theme_data."},
 		{Name: "currency", Type: "string", Doc: "ج.م"},
 		{Name: "links", Type: "object", Doc: "روابط المنصة: home, products, cart, checkout, track_order."},
+		{Name: "shipping", Type: "object", Doc: "الشحن: governorates (name, price) والمبلغ للشحن المجاني free_from ورسوم الدفع عند الاستلام cod_fee (فارغان إن لم يُحددا). استخدم | money للمبالغ."},
+		{Name: "payments", Type: "list", Doc: "طرق الدفع: name و pay_on_delivery (الدفع عند الاستلام)."},
 		{Name: "page", Type: "object", Doc: "صفحات الهبوط فقط: slug, title, description."},
 		{Name: "product", Type: "product", Doc: "صفحات الهبوط فقط: منتج الصفحة عندما يحدد التاجر منتجًا (productId)."},
 	},

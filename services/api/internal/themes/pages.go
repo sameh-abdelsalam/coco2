@@ -39,6 +39,7 @@ type Landing struct {
 	Body        string    `json:"body"`
 	Style       string    `json:"style"`
 	Published   bool      `json:"published"`
+	HasLive     bool      `json:"hasLive"` // a published version exists (it can be shown or hidden)
 	HasDraft    bool      `json:"hasDraft"`
 	DraftBody   string    `json:"draftBody,omitempty"`
 	DraftStyle  string    `json:"draftStyle,omitempty"`
@@ -95,7 +96,7 @@ func scanLanding(row pgx.Row) (Landing, error) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return l, ErrPageNotFound
 	}
-	l.ID = id.String()
+	l.ID, l.HasLive = id.String(), l.Body != ""
 	if db_ != nil {
 		l.HasDraft, l.DraftBody = true, *db_
 		if ds != nil {

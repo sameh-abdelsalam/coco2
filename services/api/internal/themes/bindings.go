@@ -44,6 +44,9 @@ type Page struct {
 // esc makes every text from the store's data safe to place in HTML; templates never need escape.
 func esc(s string) string { return html.EscapeString(s) }
 
+// Esc escapes a store value for templates (every string a template gets is escaped).
+func Esc(s string) string { return esc(s) }
+
 func quantity(av string) int {
 	switch av {
 	case "sold_out":

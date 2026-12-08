@@ -36,11 +36,17 @@ export const ThemeStyle: React.FC = () => {
   }, [theme?.style]);
 
   useEffect(() => {
-    if (!theme?.preview) return;
+    if (theme?.preview !== 'draft') return;
     // Room under the page for the banner, so it covers no button.
     document.body.style.paddingBottom = '40px';
+    // The tab says it too, so a preview is never taken for the live store.
+    const title = () => !document.title.startsWith('معاينة | ') && (document.title = 'معاينة | ' + document.title);
+    title();
+    const watch = new MutationObserver(title);
+    watch.observe(document.querySelector('title') || document.head, { childList: true, subtree: true, characterData: true });
     return () => {
       document.body.style.paddingBottom = '';
+      watch.disconnect();
     };
   }, [theme?.preview]);
 

@@ -55,7 +55,8 @@ const CONFIRM: Record<Action, { title: string; description: string; label: strin
  * a draft with a preview link on the store's real data, until the merchant publishes or deletes it.
  * Publishing keeps the replaced design, so one click brings it back.
  */
-export function DesignDraftCard() {
+/** version: re-read when the history card changed the design; onChanged: tell it after an action. */
+export function DesignDraftCard({ version, onChanged }: { version: number; onChanged: () => void }) {
   const [state, setState] = useState<DraftState | null>(null);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<Action | null>(null);
@@ -68,7 +69,7 @@ export function DesignDraftCard() {
       notify.error('تعذّر تحميل حالة التصميم', { description: errorMessage(e) });
     }
   }, []);
-  useEffect(() => void reload(), [reload]);
+  useEffect(() => void reload(), [reload, version]);
 
   const preview = async () => {
     if (!state?.draft) return;
@@ -98,7 +99,7 @@ export function DesignDraftCard() {
       notify.error('تعذّر تنفيذ الإجراء', { description: errorMessage(e) });
     } finally {
       setBusy(false);
-      void reload();
+      onChanged();
     }
   };
 
