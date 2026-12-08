@@ -19,6 +19,7 @@ import { Partners } from './components/Partners';
 import { Newsletter } from './components/Newsletter';
 import { Footer } from './components/Footer';
 import { LandingPage } from './components/LandingPage';
+import { HomeSlot } from './components/ThemedHome';
 import { ProductDetailsPage } from './components/product/ProductDetailsPage';
 import { CartPage } from './components/cart/CartPage';
 import { CategoriesPage } from './components/CategoriesPage';
@@ -279,23 +280,42 @@ export default function App() {
           ) : (
             /* Home: the store theme when it has one, otherwise the built-in home */
             <ThemedHome onSelectProduct={navigateToProductDetails} onOpenCart={navigateToCart}>
-              <Hero onGetStarted={navigateToCategories} onLearnMore={navigateToCategories} />
+              {/* Each built-in block has a hook (data-koko-block) the design CSS can restyle or hide,
+                  and a slot after it where a design adds its own section (owner 2026-12-08). */}
+              <div data-koko-block="hero">
+                <Hero onGetStarted={navigateToCategories} onLearnMore={navigateToCategories} />
+              </div>
+              <HomeSlot id="after_hero_template" />
 
-              <BestSellersSection onBuyItem={navigateToCart} onExploreMore={navigateToCategories} onSelectProduct={navigateToProductDetails} />
+              <div data-koko-block="best-sellers">
+                <BestSellersSection onBuyItem={navigateToCart} onExploreMore={navigateToCategories} onSelectProduct={navigateToProductDetails} />
+              </div>
+              <HomeSlot id="after_best_sellers_template" />
 
-              <CrossedMarqueeDivider />
+              <div data-koko-block="marquee">
+                <CrossedMarqueeDivider />
+              </div>
 
-              {/* Individual Dedicated 4-Product Grid Sections for Each Added Category */}
-              <CategoryProductsSection onSelectCategory={(catId) => navigateToCategoryProducts(catId)} onSelectProduct={(prodId) => navigateToProductDetails(prodId)} />
+              <div data-koko-block="category-products">
+                <CategoryProductsSection onSelectCategory={(catId) => navigateToCategoryProducts(catId)} onSelectProduct={(prodId) => navigateToProductDetails(prodId)} />
+              </div>
+              <HomeSlot id="after_categories_template" />
 
-              <TrendingSection onSeeAll={navigateToCategories} onSelectProduct={(catId) => navigateToCategoryProducts(catId)} />
+              <div data-koko-block="trending">
+                <TrendingSection onSeeAll={navigateToCategories} onSelectProduct={(catId) => navigateToCategoryProducts(catId)} />
+              </div>
+              <HomeSlot id="after_trending_template" />
 
-              <ArtistSection />
+              <div data-koko-block="artist">
+                <ArtistSection />
+              </div>
             </ThemedHome>
           )}
 
           {/* 100% Full-Width Edge-to-Edge Payment & E-Wallet Marquee Ribbon */}
-          <Partners />
+          <div data-koko-block="partners">
+            <Partners />
+          </div>
 
           {/* Footer & Contact Section */}
           <section

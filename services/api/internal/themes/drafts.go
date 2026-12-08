@@ -90,14 +90,23 @@ func (s *Designs) GetDraft(ctx context.Context, tid uuid.UUID) (Draft, error) {
 
 // DraftByToken returns the draft a preview link opens: the token must match and not be expired.
 func (s *Designs) DraftByToken(ctx context.Context, tid uuid.UUID, token string) (Design, error) {
-	d, err := s.GetDraft(ctx, tid)
-	if err != nil {
-		return Design{}, err
-	}
-	if token == "" || d.PreviewToken == "" || subtle.ConstantTimeCompare([]byte(token), []byte(d.PreviewToken)) != 1 || time.Now().After(d.PreviewUntil) {
+	if token == "" {
 		return Design{}, ErrNoDraft
 	}
-	return d.Design, nil
+	d, err := s.GetDraft(ctx, tid)
+	if err != nil && !errors.Is(err, ErrNoDraft) {
+		return Design{}, err
+	}
+	if err == nil && d.PreviewToken != "" && subtle.ConstantTimeCompare([]byte(token), []byte(d.PreviewToken)) == 1 && time.Now().Before(d.PreviewUntil) {
+		return d.Design, nil
+	}
+	// Not the draft: a design history entry's link (it opens that design the same way).
+	var h Design
+	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		h, err = historyByToken(ctx, tx, tid, token)
+		return err
+	})
+	return h, err
 }
 
 // RenewPreview gives the draft a new preview link (the old one stops working).
@@ -120,6 +129,9 @@ func (s *Designs) RenewPreview(ctx context.Context, tid uuid.UUID) (Draft, error
 // keepPrevious copies the live design to 'previous' inside tx. With no live design the store shows
 // its built-in home, so an empty 'previous' is kept: rolling back to it brings the built-in home back.
 func keepPrevious(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
+	if err := beforeChange(ctx, tx, tid); err != nil {
+		return err
+	}
 	_, err := tx.Exec(ctx, `INSERT INTO store_theme_versions (tenant_id, kind, slug, sections, theme_data, style, trusted, saved_at)
 		SELECT t.id, 'previous', COALESCE(s.slug, ''), COALESCE(s.sections, '{}'), COALESCE(s.theme_data, '{}'), COALESCE(s.style, ''),
 			COALESCE(s.trusted, false), COALESCE(s.updated_at, NOW())
@@ -159,8 +171,10 @@ func (s *Designs) Publish(ctx context.Context, tid uuid.UUID) error {
 		if err := moveToLive(ctx, tx, tid, "draft"); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `DELETE FROM store_theme_versions WHERE tenant_id = $1 AND kind = 'draft'`, tid)
-		return err
+		if _, err = tx.Exec(ctx, `DELETE FROM store_theme_versions WHERE tenant_id = $1 AND kind = 'draft'`, tid); err != nil {
+			return err
+		}
+		return snapshotLive(ctx, tx, tid, LabelPublish)
 	})
 }
 
@@ -194,7 +208,10 @@ func (s *Designs) Rollback(ctx context.Context, tid uuid.UUID) error {
 			VALUES ($1, $2, $3, $4, $5, $6, NOW())
 			ON CONFLICT (tenant_id) DO UPDATE SET slug = EXCLUDED.slug, sections = EXCLUDED.sections, theme_data = EXCLUDED.theme_data,
 				style = EXCLUDED.style, trusted = EXCLUDED.trusted, updated_at = NOW()`, tid, slug, sections, data, style, trusted)
-		return err
+		if err != nil {
+			return err
+		}
+		return snapshotLive(ctx, tx, tid, LabelRollback)
 	})
 }
 
@@ -205,8 +222,10 @@ func (s *Designs) ResetToBuiltIn(ctx context.Context, tid uuid.UUID) error {
 		if err := keepPrevious(ctx, tx, tid); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `DELETE FROM store_themes WHERE tenant_id = $1`, tid)
-		return err
+		if _, err := tx.Exec(ctx, `DELETE FROM store_themes WHERE tenant_id = $1`, tid); err != nil {
+			return err
+		}
+		return snapshotLive(ctx, tx, tid, LabelReset)
 	})
 }
 

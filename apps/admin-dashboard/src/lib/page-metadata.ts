@@ -30,6 +30,20 @@ export const PAGE_METADATA: Record<string, PageMeta> = {
     title: 'الإعدادات',
     description: 'إعدادات المتجر والطلبات والدفع والبيانات الشخصية.',
   },
+  landing: {
+    title: 'صفحات الهبوط',
+    description: 'صفحة لكل منتج أو حملة، بتصميم حر وفورم الطلب داخلها، على رابط متجرك.',
+  },
+  'landing/new': {
+    title: 'صفحة هبوط جديدة',
+    description: 'اكتب بيانات الصفحة واختر منتجها، ثم احفظها مسودة وعاينها قبل النشر.',
+    backTo: 'landing',
+  },
+  'landing/edit': {
+    title: 'تعديل صفحة الهبوط',
+    description: 'كل حفظ مسودة لا يراها العملاء حتى تنشرها.',
+    backTo: 'landing',
+  },
   design: {
     title: 'تصميم المتجر',
     description: 'شكل المتجر بالكامل، بالقوالب أو بأي أداة ذكاء اصطناعي، مع معاينة قبل النشر.',
@@ -248,6 +262,9 @@ export const BUILT_PAGES = [
   'team/edit',
   'settings',
   'design',
+  'landing',
+  'landing/new',
+  'landing/edit',
   'ads/performance',
   'ads/links',
   'ads/platforms',

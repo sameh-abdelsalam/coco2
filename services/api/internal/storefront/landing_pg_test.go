@@ -177,3 +177,48 @@ func TestAddOnKeepsBuiltInHome(t *testing.T) {
 		t.Fatalf("a home section did not replace: %+v", h)
 	}
 }
+
+// Every design the store showed is listed with its date, opens through its own preview link, and
+// can be restored; the built-in home before the first change is the first entry.
+func TestDesignHistory(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "hs-"+suffix, "المالك", "", "hs-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid := u.TenantID
+	designs := themes.NewDesigns(pool)
+	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
+	for _, w := range []string{"ONE", "TWO"} {
+		if _, err := designs.SaveDraft(ctx, tid, themes.Design{Slug: "ai", Sections: map[string]string{"list_template": "<h2>" + w + "</h2>"}, ThemeData: map[string]any{}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := designs.Publish(ctx, tid); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list, err := designs.History(ctx, tid)
+	if err != nil || len(list) != 3 || !list[0].Current || !list[2].BuiltIn || list[2].Label != themes.LabelOriginal {
+		t.Fatalf("history: %+v %v", list, err)
+	}
+	link := designs.HistoryPreviewLink(ctx, tid, "cocoorders.com", list[1])
+	token := link[strings.Index(link, "preview=")+len("preview="):]
+	h, _ := svc.HomePreview(ctx, tid, token)
+	if h.Preview != "draft" || !strings.Contains(h.Sections[0].HTML, "ONE") {
+		t.Fatalf("history preview: %+v", h)
+	}
+	if live, _ := svc.Home(ctx, tid); !strings.Contains(live.Sections[0].HTML, "TWO") {
+		t.Fatal("a preview changed the live store")
+	}
+	if err := designs.Restore(ctx, tid, list[2].ID); err != nil {
+		t.Fatal(err)
+	}
+	if live, _ := svc.Home(ctx, tid); live.Themed {
+		t.Fatal("restoring the original did not bring the built-in home back")
+	}
+	if l2, _ := designs.History(ctx, tid); len(l2) != 4 || l2[0].Label != themes.LabelRestore {
+		t.Fatalf("restore not recorded: %+v", l2)
+	}
+}

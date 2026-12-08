@@ -21,6 +21,7 @@ import {
   Activity,
   MessageSquareCheck,
   Palette,
+  PanelsTopLeft,
 } from 'lucide-react';
 
 import { can, currentUser as sessionUser, logOut, useSession } from '@/lib/api/session';
@@ -64,7 +65,10 @@ const navSections: NavSection[] = [
   },
   {
     label: 'واجهة المتجر',
-    items: [{ id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette }],
+    items: [
+      { id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette },
+      { id: 'landing', title: 'صفحات الهبوط', url: '/landing', icon: PanelsTopLeft },
+    ],
   },
   {
     label: 'الإعلانات',
@@ -122,6 +126,7 @@ const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
   ads: 'owner',
   // The store design saves the theme, which only the owner may save.
   design: 'owner',
+  landing: 'owner',
   confirmation: 'owner',
 };
 

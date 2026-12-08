@@ -34,6 +34,8 @@ const PaymentAppSettingsPage = lazy(() => import('@/components/payments/PaymentA
 const ShippingAppSettingsPage = lazy(() => import('@/components/shipping/ShippingAppSettingsPage').then((m) => ({ default: m.ShippingAppSettingsPage })));
 import type { AdsPageId } from '@/components/ads/AdsPage';
 const StoreDesignOffer = lazy(() => import('@/components/settings/StoreDesignOffer').then((m) => ({ default: m.StoreDesignOffer })));
+const LandingPagesPage = lazy(() => import('@/components/landing/LandingPagesPage').then((m) => ({ default: m.LandingPagesPage })));
+const CreateLandingPage = lazy(() => import('@/components/landing/CreateLandingPage').then((m) => ({ default: m.CreateLandingPage })));
 const AdsPage = lazy(() => import('@/components/ads/AdsPage').then((m) => ({ default: m.AdsPage })));
 const ConfirmationPage = lazy(() => import('@/components/confirmation/ConfirmationPage').then((m) => ({ default: m.ConfirmationPage })));
 const MessagesPage = lazy(() => import('@/components/messages/MessagesPage').then((m) => ({ default: m.MessagesPage })));
@@ -165,6 +167,12 @@ export function PageContent({
       return <SettingsPage tab={settingsTab} />;
     case 'design':
       return <StoreDesignOffer />;
+    case 'landing':
+      return <LandingPagesPage />;
+    case 'landing/new':
+      return <CreateLandingPage />;
+    case 'landing/edit':
+      return <CreateLandingPage key={editId} editId={editId} />;
     case 'abandoned-carts':
       return <AbandonedCartsPage />;
     case 'ads/performance':

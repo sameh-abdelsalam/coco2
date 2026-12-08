@@ -196,6 +196,7 @@ func (s *Service) themeBindings(ctx context.Context, tid uuid.UUID, themeData ma
 		p.Slides = append(p.Slides, themes.Slide{Image: str(sl, "image"), MobileImage: str(sl, "mobile_image"), Alt: str(sl, "alt"), URL: str(sl, "url")})
 	}
 	b := themes.Bindings(p)
+	b["shipping"], b["payments"] = shippingBinding(cfg.Shipping), paymentsBinding(cfg.Payments)
 	if productID != "" {
 		// A landing page about one product: product is that product, wherever it sits in the catalog.
 		if pr, ok := findProduct(products, categories, productID); ok {
@@ -216,4 +217,29 @@ func toThemeProduct(pr Product) themes.Product {
 		tp.Variants = append(tp.Variants, tv)
 	}
 	return tp
+}
+
+// shippingBinding is where the store ships and for how much (amounts in pounds, for the money filter).
+func shippingBinding(s ShippingInfo) map[string]any {
+	govs := make([]map[string]any, 0, len(s.Governorates))
+	for _, g := range s.Governorates {
+		govs = append(govs, map[string]any{"name": themes.Esc(g.Name), "price": g.Price.EGP()})
+	}
+	out := map[string]any{"governorates": govs, "free_from": nil, "cod_fee": nil}
+	if s.FreeShippingFrom != nil {
+		out["free_from"] = s.FreeShippingFrom.EGP()
+	}
+	if s.CodFee != nil {
+		out["cod_fee"] = s.CodFee.EGP()
+	}
+	return out
+}
+
+// paymentsBinding is the store's payment methods by name.
+func paymentsBinding(list []PaymentMethod) []map[string]any {
+	out := make([]map[string]any, 0, len(list))
+	for _, m := range list {
+		out = append(out, map[string]any{"name": themes.Esc(m.Name), "pay_on_delivery": m.PayOnDelivery})
+	}
+	return out
 }

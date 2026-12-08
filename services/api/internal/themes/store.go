@@ -94,6 +94,9 @@ func (s *Designs) Save(ctx context.Context, tid uuid.UUID, d Design) error {
 			ON CONFLICT (tenant_id) DO UPDATE SET slug = EXCLUDED.slug, sections = EXCLUDED.sections, theme_data = EXCLUDED.theme_data,
 				style = EXCLUDED.style, trusted = EXCLUDED.trusted, updated_at = NOW()`,
 			tid, d.Slug, string(sections), string(data), d.Style, d.Trusted)
-		return err
+		if err != nil {
+			return err
+		}
+		return snapshotLive(ctx, tx, tid, LabelSave)
 	})
 }

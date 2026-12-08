@@ -28,6 +28,8 @@ func (h *Handler) DraftRoutes(r chi.Router) {
 	r.Delete("/theme/draft", h.discard)
 	r.Post("/theme/rollback", h.rollback)
 	r.Post("/theme/reset", h.reset)
+	r.Get("/theme/history", h.history)
+	r.Post("/theme/history/{id}/restore", h.restore)
 }
 
 type draftView struct {
@@ -102,6 +104,29 @@ func (h *Handler) rollback(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) reset(w http.ResponseWriter, r *http.Request) {
 	h.act(w, h.designs.ResetToBuiltIn(r.Context(), auth.TenantID(r)), "عاد المتجر إلى تصميمه الأصلي")
+}
+
+type historyView struct {
+	HistoryEntry
+	PreviewURL string `json:"previewUrl"`
+}
+
+func (h *Handler) history(w http.ResponseWriter, r *http.Request) {
+	ctx, tid := r.Context(), auth.TenantID(r)
+	list, err := h.designs.History(ctx, tid)
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	out := make([]historyView, 0, len(list))
+	for _, e := range list {
+		out = append(out, historyView{HistoryEntry: e, PreviewURL: h.designs.HistoryPreviewLink(ctx, tid, h.storeHost, e)})
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": out})
+}
+
+func (h *Handler) restore(w http.ResponseWriter, r *http.Request) {
+	h.act(w, h.designs.Restore(r.Context(), auth.TenantID(r), chi.URLParam(r, "id")), "عاد المتجر إلى هذه النسخة")
 }
 
 func (h *Handler) renewPreview(w http.ResponseWriter, r *http.Request) {

@@ -2,11 +2,13 @@
 // so they never leave in a Referer to an outside link. Customers never have one.
 // ?preview=... opens the unpublished store design; ?page_preview=... a landing page's draft.
 function keepToken(param: string, key: string): string {
-  const t = new URLSearchParams(window.location.search).get(param) ?? '';
+  const raw = new URLSearchParams(window.location.search).get(param) ?? '';
+  // The address keeps ?<param>=on so the merchant sees it is a preview; the secret itself is not kept there.
+  const t = raw === 'on' ? '' : raw;
   if (t) {
     sessionStorage.setItem(key, t);
     const u = new URL(window.location.href);
-    u.searchParams.delete(param);
+    u.searchParams.set(param, 'on');
     window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
   }
   return t || sessionStorage.getItem(key) || '';
