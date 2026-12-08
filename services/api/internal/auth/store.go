@@ -109,7 +109,7 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 		Active bool   `json:"active"`
 		Name   string `json:"name"`
 		Link   string `json:"link"`
-	}{true, storeName, storeSlug + "." + s.storeHost})
+	}{true, storeName, "https://" + storeSlug + "." + strings.TrimPrefix(strings.TrimPrefix(s.storeHost, "https://"), "http://")})
 	if err != nil {
 		return User{}, err
 	}

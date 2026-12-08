@@ -72,7 +72,7 @@ func TestDesignDraftPreviewPublishRollback(t *testing.T) {
 	if h, _ := svc.HomePreview(ctx, tid, renewed.PreviewToken); h.Preview != "draft" {
 		t.Fatalf("renewed link: %+v", h)
 	}
-	if !strings.HasSuffix(designs.PreviewLink(ctx, tid, "cocoorders.com", renewed.PreviewToken), "/store/dr-"+suffix+"/?preview="+renewed.PreviewToken) {
+	if !strings.HasSuffix(designs.PreviewLink(ctx, tid, "cocoorders.com", renewed.PreviewToken), "https://dr-"+suffix+".cocoorders.com/?preview="+renewed.PreviewToken) {
 		t.Fatal("preview link")
 	}
 

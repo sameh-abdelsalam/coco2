@@ -84,7 +84,7 @@ func TestMCP(t *testing.T) {
 		t.Fatalf("draft went live: %+v", live)
 	}
 	text := out["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"].(string)
-	if !strings.Contains(text, "/store/ai-"+suffix+"/?preview=") {
+	if !strings.Contains(text, "ai-"+suffix+".cocoorders.com/?preview=") {
 		t.Fatalf("no preview link: %s", text)
 	}
 	_, out = rpc(token, "tools/call", map[string]any{"name": "save_design", "arguments": map[string]any{"style": "body{color:#111}"}})
