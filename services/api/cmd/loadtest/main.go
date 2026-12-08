@@ -311,7 +311,7 @@ func endpoints(writes bool) []endpoint {
 			}
 			_ = json.Unmarshal(b, &cart)
 			in := map[string]any{"customerName": "عميل ضغط", "customerPhone": fmt.Sprintf("010%08d", rng.IntN(100000000)),
-				"governorate": "القاهرة", "area": "مدينة نصر", "address": "شارع تجربة 1", "payment": "cod"}
+				"governorate": "القاهرة", "address": "شارع تجربة 1", "payment": "cod"}
 			code, t2, msg, _ := send(c, base, "POST", "/storefront/carts/"+cmp.Or(cart.ID, cart.Data.ID)+"/checkout", in, s, true, rng)
 			return code, t1 + t2, msg
 		}})
@@ -488,9 +488,34 @@ func giveKeys(c *http.Client, base string, stores []*store, n int) []*store {
 			continue
 		}
 		s.key = body.Secret
+		setUpCheckout(c, base, s)
 		out = append(out, s)
 	}
 	return out
+}
+
+// setUpCheckout gives a store what a customer's order needs, as a merchant would in the dashboard:
+// cash on delivery and a shipping company that ships to Cairo.
+func setUpCheckout(c *http.Client, base string, s *store) {
+	rng := rand.New(rand.NewPCG(1, 1))
+	if code, _, msg, _ := send(c, base, "POST", "/admin/integrations/cod/install", map[string]any{}, s, false, rng); code >= 300 {
+		fmt.Println("cod:", code, msg)
+	}
+	code, _, msg, b := send(c, base, "POST", "/admin/integrations/shipping", map[string]any{"name": "شحن تجربة"}, s, false, rng)
+	var created struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if code != http.StatusCreated || json.Unmarshal(b, &created) != nil {
+		fmt.Println("shipping:", code, msg)
+		return
+	}
+	rates := map[string]any{"القاهرة": map[string]any{"ships": true, "areas": []any{}, "price": 50}}
+	if code, _, msg, _ := send(c, base, "PUT", "/admin/integrations/"+created.Data.ID+"/settings",
+		map[string]any{"enabled": true, "settings": map[string]any{"rates": rates}}, s, false, rng); code >= 300 {
+		fmt.Println("shipping rates:", code, msg)
+	}
 }
 
 func report(eps []endpoint, stats map[string]*stat, dur time.Duration, total int64) {
