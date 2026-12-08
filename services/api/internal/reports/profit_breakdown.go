@@ -56,15 +56,15 @@ const perOrderSQL = `WITH o AS (SELECT id, created_at, delivery_status, shipping
 		COALESCE(SUM(l.fee_piasters), 0) AS fees
 		FROM order_money_ledger l JOIN o ON o.id = l.order_id WHERE l.tenant_id = $1 GROUP BY l.order_id),
 	back AS (SELECT rc.order_id, ri.name, ri.variant, SUM(ri.quantity)::int AS quantity
-		FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id JOIN o ON o.id = rc.order_id
-		WHERE ri.tenant_id = $1 AND rc.type IN ('return', 'exchange') AND ri.condition = 'good' GROUP BY 1, 2, 3),
+		FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
+		WHERE ri.tenant_id = $1 AND rc.order_id = ANY(ARRAY(SELECT id FROM o)) AND rc.type IN ('return', 'exchange') AND ri.condition = 'good' GROUP BY 1, 2, 3),
 	g AS (SELECT i.order_id, SUM(GREATEST(i.quantity - COALESCE(b.quantity, 0), 0) * COALESCE(i.unit_cost_piasters, v.cost_price_piasters, 0)) AS goods
-		FROM order_items i JOIN o ON o.id = i.order_id
+		FROM order_items i
 		LEFT JOIN product_variants v ON v.tenant_id = i.tenant_id AND v.id = i.variant_id
 		LEFT JOIN back b ON b.order_id = i.order_id AND b.name = i.name AND b.variant = i.variant
-		WHERE i.tenant_id = $1 AND o.delivery_status IN ` + keptSQL + ` GROUP BY i.order_id),
-	r AS (SELECT rc.order_id, SUM(rc.shipping_cost_piasters) AS trips FROM return_cases rc JOIN o ON o.id = rc.order_id
-		WHERE rc.tenant_id = $1 GROUP BY rc.order_id),
+		WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o WHERE delivery_status IN ` + keptSQL + `)) GROUP BY i.order_id),
+	r AS (SELECT rc.order_id, SUM(rc.shipping_cost_piasters) AS trips FROM return_cases rc
+		WHERE rc.tenant_id = $1 AND rc.order_id = ANY(ARRAY(SELECT id FROM o)) GROUP BY rc.order_id),
 	po AS (SELECT o.*, COALESCE(l.income, 0) AS income,
 		CASE WHEN o.delivery_status IN ` + shippedSQL + ` THEN COALESCE(o.shipping_cost_piasters, 0) ELSE 0 END AS ship,
 		COALESCE(r.trips, 0) AS trips,
