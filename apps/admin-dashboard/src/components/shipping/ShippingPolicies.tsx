@@ -7,6 +7,7 @@ import { cn } from 'cn';
 import { decimalDigits, SectionActions } from '@/components/common/form';
 import type { Section } from '@/lib/section-save';
 import { type CostPolicy, type CostRule, type ShippingPolicies as Policies } from '@/lib/integrations-store';
+import { formatMoney } from '@/lib/money';
 
 const inputCls =
   'motion-micro h-10 w-full px-3 pl-12 rounded-control border border-[#C8C8C8] bg-white text-sm text-[#333333] placeholder:text-[#737373] focus:outline-none focus:border-[#0F9D58] focus:ring-1 focus:ring-[#0F9D58]';
@@ -69,7 +70,7 @@ export const MoneyInput: React.FC<{ value?: number; onChange: (v?: number) => vo
 
 /** The chosen answer in words, shown on the closed row. */
 const ruleText = (v: CostPolicy) =>
-  v.rule === 'customer_fixed' && v.fixedAmount ? `مبلغ ثابت على العميل: ${v.fixedAmount} ج.م` : (RULES.find((r) => r.id === v.rule)?.label ?? '');
+  v.rule === 'customer_fixed' && v.fixedAmount ? `مبلغ ثابت على العميل: ${formatMoney(v.fixedAmount)}` : (RULES.find((r) => r.id === v.rule)?.label ?? '');
 
 /** One "who pays" question as a row that opens on a tap (owner, 2026-12-01), closed at first with the chosen answer showing. */
 const PolicyChoice: React.FC<{ title: string; hint: string; value: CostPolicy; onChange: (v: CostPolicy) => void }> = ({ title, hint, value, onChange }) => {
