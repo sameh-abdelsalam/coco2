@@ -132,7 +132,7 @@ func (h *Handler) loadAdLink(ctx context.Context, tid uuid.UUID) (l adLink, foun
 	var sealed []byte
 	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT sealed_token, ad_account_id, ad_account_name, pixel_id, status, currency, fx_rate::float8, spend_synced_at
-			FROM meta_ad_links`).Scan(&sealed, &l.accountID, &l.accountName, &l.pixelID, &l.status, &l.currency, &l.fxRate, &l.syncedAt)
+			FROM meta_ad_links WHERE tenant_id = $1`, tid).Scan(&sealed, &l.accountID, &l.accountName, &l.pixelID, &l.status, &l.currency, &l.fxRate, &l.syncedAt)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return l, false, nil
@@ -266,8 +266,8 @@ func (h *Handler) chooseAds(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) disconnectAds(w http.ResponseWriter, r *http.Request) {
 	ctx, tid := r.Context(), auth.TenantID(r)
 	err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		for _, q := range []string{`DELETE FROM meta_ad_links`, `DELETE FROM ad_spend_daily`, `DELETE FROM meta_audiences`} {
-			if _, err := tx.Exec(ctx, q); err != nil {
+		for _, q := range []string{`DELETE FROM meta_ad_links WHERE tenant_id = $1`, `DELETE FROM ad_spend_daily WHERE tenant_id = $1`, `DELETE FROM meta_audiences WHERE tenant_id = $1`} {
+			if _, err := tx.Exec(ctx, q, tid); err != nil {
 				return err
 			}
 		}

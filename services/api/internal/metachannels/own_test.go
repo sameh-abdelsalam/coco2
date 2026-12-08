@@ -1,8 +1,12 @@
 package metachannels
 
 import (
+	"context"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 )
 
 func TestValidateOwn(t *testing.T) {
@@ -48,5 +52,28 @@ func TestOwnCopies(t *testing.T) {
 	one, ok := ownCopy("order_shipped", "طلبك {order} اتشحن تمام.", 1, 5)
 	if !ok || one.Name != "coco_m_order_shipped_v1" || one.Body != "طلبك {{1}} اتشحن تمام." {
 		t.Fatalf("%+v", one)
+	}
+}
+
+type countLimit map[string]int
+
+func (c countLimit) Allow(_ context.Context, key string, limit int, _ time.Duration) (bool, int, time.Duration, error) {
+	c[key]++
+	return c[key] <= limit, 0, 0, nil
+}
+
+func TestOwnSaveLimit(t *testing.T) {
+	h := (&Handler{}).WithLimiter(countLimit{})
+	tid := uuid.New()
+	for i := 0; i < ownSavesPerHour; i++ {
+		if !h.ownSaveAllowed(context.Background(), tid) {
+			t.Fatalf("save %d refused", i+1)
+		}
+	}
+	if h.ownSaveAllowed(context.Background(), tid) {
+		t.Fatal("save over the hourly limit allowed")
+	}
+	if !h.ownSaveAllowed(context.Background(), uuid.New()) {
+		t.Fatal("another store refused")
 	}
 }

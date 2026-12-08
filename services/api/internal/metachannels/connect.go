@@ -50,6 +50,18 @@ type Handler struct {
 	pool *pgxpool.Pool
 	seal *sealer
 	cfg  Config
+	// limit caps saves of the merchant own wording (own_api.go); nil allows all (tests).
+	limit interface {
+		Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, int, time.Duration, error)
+	}
+}
+
+// WithLimiter sets the limiter of the merchant own wording saves.
+func (h *Handler) WithLimiter(l interface {
+	Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, int, time.Duration, error)
+}) *Handler {
+	h.limit = l
+	return h
 }
 
 func NewHandler(pool *pgxpool.Pool, cfg Config) (*Handler, error) {
