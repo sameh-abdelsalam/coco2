@@ -139,8 +139,9 @@ merchant's Meta payment method. Details: `docs/15` "Left before going live".
 WhatsApp message system (owner, 2026-12-08, plan `plans/handoffs/PLAN_wa_messages.md`): fixed Meta
 templates for every stage (confirm, reminders, payment, confirmed, cancelled, shipped, delivered, carts
 1-3), `/m/<token>` links, settings on «تأكيد الطلبات التلقائي», a queue that survives restarts
-(`wa_outbox_due`, retries 2-60 min, 6 tries). Next: U8b, merchants' own templates (placeholders, Meta
-review, chosen per step), design agreed, not built. The order sweep reads only stores in `orders_sweep_due`
+(`wa_outbox_due`, retries 2-60 min, 6 tries). Merchants' own wording (2026-12-08): each
+message can be rewritten with click-to-insert values, sent to Meta as its own template, and chosen per
+message; the fixed text goes until Meta approves. The order sweep reads only stores in `orders_sweep_due`
 (0082) plus the next 2000 stores after a cursor each pass.
 
 Done 2026-12-02 and 2026-12-03 (coco2 #3 to #28, live `019c5c1`; the full list with PR numbers is the

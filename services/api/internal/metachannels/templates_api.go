@@ -27,6 +27,25 @@ type templateView struct {
 	Buttons  []string `json:"buttons"`
 	Status   string   `json:"status"` // APPROVED | PENDING | REJECTED | PAUSED | MISSING ("" without a number)
 	Reason   string   `json:"reason,omitempty"`
+	Slots    []string `json:"slots"`         // the values the merchant may use in their own wording
+	Own      *ownView `json:"own,omitempty"` // the merchant own wording, if written
+}
+
+// ownView is the merchant wording of a message with Meta review of it.
+type ownView struct {
+	Body    string `json:"body"`
+	Preview string `json:"preview"`
+	Status  string `json:"status"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// previewOf is a copy filled with the example values.
+func previewOf(c TplCopy) string {
+	values := map[string]string{}
+	for _, s := range c.Slots {
+		values[s] = example(s)
+	}
+	return c.FillText(values)
 }
 
 const recheckEvery = 2 * time.Minute
@@ -42,12 +61,7 @@ func templateViews() []templateView {
 		if d.Lines {
 			lines = previewLines
 		}
-		c := build(d, lines)
-		values := map[string]string{}
-		for _, s := range c.Slots {
-			values[s] = example(s)
-		}
-		v := templateView{Key: d.Key, Category: d.Category, Preview: c.FillText(values), Buttons: []string{}}
+		v := templateView{Key: d.Key, Category: d.Category, Preview: previewOf(build(d, lines)), Buttons: []string{}, Slots: OwnSlots(d.Key)}
 		for _, b := range d.Buttons {
 			v.Buttons = append(v.Buttons, b.Text)
 		}
@@ -94,6 +108,25 @@ func (h *Handler) templatesState(w http.ResponseWriter, r *http.Request) {
 		_ = syncTemplates(ctx, h.pool, h.cfg.SystemToken, tid, waba) // the last known review is shown if Meta does not answer
 	}
 	views := templateViews()
+	owns, err := loadOwn(ctx, h.pool, tid)
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	ownCopiesOf := map[string][]TplCopy{}
+	for _, o := range owns {
+		cs := ownCopies(o.Key, o.Body, o.Version)
+		if len(cs) == 0 {
+			continue
+		}
+		ownCopiesOf[o.Key] = cs
+		p, _ := ownCopy(o.Key, o.Body, o.Version, previewLines)
+		for i := range views {
+			if views[i].Key == o.Key {
+				views[i].Own = &ownView{Body: o.Body, Preview: previewOf(p)}
+			}
+		}
+	}
 	if waba != "" {
 		have := map[string][2]string{}
 		err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
@@ -125,6 +158,13 @@ func (h *Handler) templatesState(w http.ResponseWriter, r *http.Request) {
 				statuses, reasons = append(statuses, have[c.Name][0]), append(reasons, have[c.Name][1])
 			}
 			views[i].Status, views[i].Reason = reviewOf(statuses, reasons)
+			if views[i].Own != nil {
+				statuses, reasons = nil, nil
+				for _, c := range ownCopiesOf[views[i].Key] {
+					statuses, reasons = append(statuses, have[c.Name][0]), append(reasons, have[c.Name][1])
+				}
+				views[i].Own.Status, views[i].Own.Reason = reviewOf(statuses, reasons)
+			}
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"connected": waba != "", "templates": views})
@@ -171,4 +211,6 @@ func (h *Handler) templatesEnsure(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) templateRoutes(r chi.Router) {
 	r.Get("/meta/whatsapp/templates", h.templatesState)
 	r.Post("/meta/whatsapp/templates", h.templatesEnsure)
+	r.Put("/meta/whatsapp/templates/{key}", h.saveOwn)
+	r.Delete("/meta/whatsapp/templates/{key}", h.deleteOwn)
 }

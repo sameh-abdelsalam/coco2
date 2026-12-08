@@ -140,7 +140,8 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   request is sent as a Meta template with the buttons تأكيد / إلغاء (when the official number is connected
   and auto send is on); a button or the reply 1 / 3 confirms or cancels. Up to 2 reminders before the
   reply deadline (optional deadline line and discount code, quiet hours). A prepaid order gets one
-  message with the payment and is confirmed when it is paid. Then the customer gets confirmed, payment
+  message with the payment and is confirmed when it is paid. The merchant may rewrite any message in their own words
+  (values inserted by a click, same buttons); it goes once Meta approves it and the merchant chose it. Then the customer gets confirmed, payment
   received, cancelled, shipped and delivered messages (each can be turned off). Orders at or above the
   call amount still need a call; optional auto cancel. A message that fails puts the order in
   «يحتاج إجراء» with the reason.
