@@ -2,8 +2,8 @@ import { API_URL, tokenStore } from '@/lib/api/client';
 import { refreshOrder } from '@/lib/api/orders-api';
 import { loadAllData, refreshSideData } from '@/lib/api/sync';
 import { ordersChanged, ordersStore } from '@/lib/orders-store';
-import { notify, openPage } from '@/lib/notify';
 import { announceInboxChange } from '@/lib/api/inbox-api';
+import { noticesChanged, showNotice, type Notice } from '@/lib/notices';
 
 /**
  * The live stream (GET /api/v1/events): new orders and changes made anywhere (another employee,
@@ -19,21 +19,16 @@ interface LiveOrder {
 }
 
 function apply(event: string, data: LiveOrder) {
+  // One source for what the merchant is told: the server's notifications (bell and toast together).
+  if (event === 'notification.created') return showNotice(data as unknown as Notice);
   // A chat message arrived or changed: only the chat screens read again.
   if (event.startsWith('inbox.')) return announceInboxChange((data as unknown as { conversationId?: string }).conversationId);
   // An open orders list reads its page again: the change may move orders between tabs and pages.
   ordersChanged.emit();
   if (event === 'order.deleted') return ordersStore.remove([data.orderId]);
-  const isNew = !ordersStore.get(data.orderId);
   void refreshOrder(data.orderId);
   // A change made elsewhere may also have moved stock, customers, returns or collections.
   refreshSideData(true);
-  if (event === 'order.created' && isNew)
-    notify.info('طلب جديد', {
-      description: `${data.orderNumber}${data.customerName ? ` - ${data.customerName}` : ''}`,
-      group: 'new-order',
-      action: { label: 'فتح الطلب', onClick: () => openPage(`/orders/${data.orderId}`) },
-    });
 }
 
 /** Starts the stream; the returned function stops it (sign out). */
@@ -53,6 +48,7 @@ export function startLiveStream(): () => void {
         if (reconnecting) {
           await loadAllData();
           announceInboxChange(); // messages that came while offline
+          noticesChanged.emit(); // and notifications
         }
         delay = 1000;
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();

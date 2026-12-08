@@ -150,6 +150,7 @@ erDiagram
 - `0081_wa_outbox_due`: **`wa_outbox_due`** (`tenant_id` PK, `since`; no row security): stores with messages waiting. A trigger on `whatsapp_outbox` insert adds the store; the worker reads only this list and removes a store once nothing is queued or handed.
 - `0082_orders_sweep_due`: **`orders_sweep_due`** (`tenant_id` PK, `since`; no row security): stores with an order whose `sweep_due` is true, added by a lock-free trigger on `orders`; the sweep reads these plus the next 2000 stores after a cursor each pass. `wa_outbox_mark_due` becomes lock-free too (the WhatsApp worker re-checks the next 2000 stores each pass).
 - `0083_orders_open_transfer`: partial index `idx_orders_open_transfer` on `orders (tenant_id, created_at)` where the transfer is awaiting, checking or failed: matching a transfer message reads only those orders.
+- `0084_notifications_ref`: `notifications.ref` names the event (`order:<id>:<status>`, `msg:<id>`, `plan:<kind>:<date>`); unique per store when set, so a repeated event adds no second notification.
 - Not built: sign-up codes (kept in Redis, below).
 
 ---
