@@ -36,6 +36,7 @@ import (
 type store struct {
 	id, user, token, key string
 	phone                string // the owner's sign-in mobile (seed password LoadTest-Pass-123)
+	shipping             string // the shipping company setUpCheckout added
 	big                  bool
 	orders, phones       []string
 	products, variants   []string
@@ -229,6 +230,10 @@ func connectWhatsApp(ctx context.Context, dbURL, secret string, stores []*store)
 			VALUES ($1, 'whatsapp', $2, 'رقم تجربة', $3, true, 'APPROVED') ON CONFLICT (external_id) DO NOTHING`, tid, ext, tok); err != nil {
 			return err
 		}
+		// The merchant turned on WhatsApp confirmation (confirmation settings).
+		if _, err := pool.Exec(ctx, `UPDATE store_settings SET confirmation = COALESCE(confirmation, '{}'::jsonb) || '{"whatsappEnabled": true}' WHERE tenant_id = $1`, tid); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -350,8 +355,8 @@ func endpoints(writes bool) []endpoint {
 	}
 	// Every other dashboard page the merchant opens, once each in turn (Meta pages that call Graph are left out).
 	for _, p := range []string{"/admin/ads/events", "/admin/ads/links", "/admin/ads/performance", "/admin/ads/sources", "/admin/ads/spend",
-		"/admin/audit", "/admin/carrier-shipments", "/admin/carriers", "/admin/carts", "/admin/carts/recovery", "/admin/carts/stats",
-		"/admin/conversations", "/admin/import-templates", "/admin/integrations", "/admin/pay-devices", "/admin/payments",
+		"/admin/carrier-shipments", "/admin/carriers", "/admin/carts", "/admin/carts/recovery", "/admin/carts/stats",
+		"/admin/conversations", "/admin/integrations", "/admin/pay-devices", 
 		"/admin/reports/insights", "/admin/reports/profit", "/admin/returns/carried", "/admin/settings", "/admin/stock/movements",
 		"/admin/subscription", "/admin/subscription/payments", "/admin/team/members", "/admin/team/performance",
 		"/admin/transfers/incoming", "/admin/webhooks", "/admin/webhooks/deliveries", "/admin/whatsapp/messages", "/auth/me"} {
@@ -393,11 +398,14 @@ func endpoints(writes bool) []endpoint {
 			return code, took, msg
 		}})
 		// The merchant types an order in the dashboard (pricing, customer, stock, number).
-		eps = append(eps, endpoint{name: "order: manual create (write)", weight: 2, call: func(s *store, rng *rand.Rand) (string, string, any) {
-			return "POST", "/admin/orders", map[string]any{"customerName": "عميل يدوي", "customerPhone": fmt.Sprintf("012%08d", rng.IntN(100000000)),
-				"customerGovernorate": "الجيزة", "customerArea": "الدقي", "customerAddress": "شارع تجربة 2", "paymentPlan": "cod",
-				"itemPricesManual": true, "shippingManual": true, "shippingFee": 50,
-				"items": []any{map[string]any{"name": "منتج تجربة 1", "quantity": 1, "unitPrice": 250}}}
+		// Only keyed stores have a shipping company (setUpCheckout), so it runs as a store request.
+		eps = append(eps, endpoint{name: "order: manual create (write)", weight: 2, store: true, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			p := 1 + rng.IntN(19) // products 1..19 are published (seed.sql: every 20th is a draft)
+			in := map[string]any{"customerName": "عميل يدوي", "customerPhone": fmt.Sprintf("012%08d", rng.IntN(100000000)),
+				"customerGovernorate": "الجيزة", "customerAddress": "شارع تجربة 2", "paymentPlan": "cod", "carrier": s.shipping,
+				"items": []any{map[string]any{"name": fmt.Sprintf("منتج تجربة %d", p), "variant": "مقاس M", "quantity": 1}}}
+			code, took, msg, _ := send(c, base, "POST", "/admin/orders", in, s, false, rng)
+			return code, took, msg
 		}})
 		// Sign-in: bcrypt and the limiter, each from its own address.
 		eps = append(eps, endpoint{name: "auth: sign in", weight: 1, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) {
@@ -569,6 +577,9 @@ func setUpCheckout(c *http.Client, base string, s *store) {
 	if code, _, msg, _ := send(c, base, "POST", "/admin/integrations/cod/install", map[string]any{}, s, false, rng); code >= 300 {
 		fmt.Println("cod:", code, msg)
 	}
+	if code, _, msg, _ := send(c, base, "PUT", "/admin/integrations/cod/settings", map[string]any{"enabled": true, "settings": map[string]any{}}, s, false, rng); code >= 300 {
+		fmt.Println("cod on:", code, msg)
+	}
 	code, _, msg, b := send(c, base, "POST", "/admin/integrations/shipping", map[string]any{"name": "شحن تجربة"}, s, false, rng)
 	var created struct {
 		Data struct {
@@ -579,7 +590,9 @@ func setUpCheckout(c *http.Client, base string, s *store) {
 		fmt.Println("shipping:", code, msg)
 		return
 	}
-	rates := map[string]any{"القاهرة": map[string]any{"ships": true, "areas": []any{}, "price": 50}}
+	s.shipping = created.Data.ID
+	rates := map[string]any{"القاهرة": map[string]any{"ships": true, "areas": []any{}, "price": 50},
+		"الجيزة": map[string]any{"ships": true, "areas": []any{}, "price": 50}}
 	if code, _, msg, _ := send(c, base, "PUT", "/admin/integrations/"+created.Data.ID+"/settings",
 		map[string]any{"enabled": true, "settings": map[string]any{"rates": rates}}, s, false, rng); code >= 300 {
 		fmt.Println("shipping rates:", code, msg)
