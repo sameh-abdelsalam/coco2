@@ -323,6 +323,15 @@ func endpoints(writes bool) []endpoint {
 			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/confirm", map[string]any{}, s, false, rng)
 			return code, took, msg
 		}})
+		// The WhatsApp confirmation of a new order: queued in the outbox through the engine.
+		eps = append(eps, endpoint{name: "order: send confirmation (outbox)", weight: 2, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			id := s.takeNew()
+			if id == "" {
+				return 0, 0, "no new orders left"
+			}
+			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/send_confirmation", map[string]any{}, s, false, rng)
+			return code, took, msg
+		}})
 		// Meta's webhook during a burst of customer messages: signed with the test app secret.
 		if metaSecret := os.Getenv("META_APP_SECRET"); metaSecret != "" {
 			eps = append(eps, endpoint{name: "meta: webhook (signed)", weight: 4, flow: func(c *http.Client, base string, _ *store, rng *rand.Rand) (int, time.Duration, string) {
