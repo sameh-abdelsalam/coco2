@@ -17,6 +17,7 @@ import (
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/settings"
 	"koko/services/api/internal/themes"
 )
@@ -46,10 +47,7 @@ type catalogSnapshot struct {
 }
 
 func NewService(pool *pgxpool.Pool, cat catalog.Store, set *settings.Store, apps *integrations.PGStore, disc *discounts.PGStore, ord *orders.Store) *Service {
-	loc, err := time.LoadLocation("Africa/Cairo")
-	if err != nil {
-		loc = time.UTC
-	}
+	loc := egypt.Cairo
 	return &Service{pool: pool, catalog: cat, settings: set, integrations: apps, discounts: disc, orders: ord, loc: loc,
 		browse: newTTLCache[catalogSnapshot](), configs: newTTLCache[Config]()}
 }

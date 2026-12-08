@@ -229,33 +229,54 @@ func staleSession(ctx context.Context, store any, c Claims, tid uuid.UUID) bool 
 // passwordChangedMsg is the answer to a sign-in made before the last password change.
 const passwordChangedMsg = "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة."
 
+// liveSignIn refuses a sign-in older than the last password change, of a stopped member or of a
+// suspended store, and returns the member's permissions; false means the answer was written.
+func liveSignIn(w http.ResponseWriter, req *http.Request, store PermissionStore) ([]string, bool) {
+	c, _ := ClaimsFromContext(req.Context())
+	if staleSession(req.Context(), store, c, TenantID(req)) {
+		httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
+		return nil, false
+	}
+	uid, _ := uuid.Parse(c.UserID)
+	perms, err := store.PermissionsOf(req.Context(), TenantID(req), uid)
+	switch {
+	case errors.Is(err, ErrStoreSuspended):
+		httpx.Error(w, http.StatusForbidden, "store_suspended", SuspendedMsg, nil)
+	case errors.Is(err, ErrMemberStopped):
+		// A stopped member is signed out at once, not when the token ends (audit A9).
+		httpx.Error(w, http.StatusUnauthorized, "unauthorized", "تم إيقاف حسابك في هذا المتجر.", nil)
+	case err != nil:
+		httpx.Internal(w)
+	default:
+		return perms, true
+	}
+	return nil, false
+}
+
+// RequireLiveSignIn guards the signed-in routes outside /admin (profile, live events): the same
+// sign-in checks as RequirePermissions, with no route permission needed.
+func RequireLiveSignIn(store PermissionStore) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			if _, ok := liveSignIn(w, req, store); ok {
+				next.ServeHTTP(w, req)
+			}
+		})
+	}
+}
+
 // RequirePermissions loads the member's permissions into the request and refuses a route the
 // member may not use. The owner may do everything.
 func RequirePermissions(store PermissionStore) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			c, _ := ClaimsFromContext(req.Context())
-			if staleSession(req.Context(), store, c, TenantID(req)) {
-				httpx.Error(w, http.StatusUnauthorized, "unauthorized", passwordChangedMsg, nil)
+			perms, ok := liveSignIn(w, req, store)
+			if !ok {
 				return
 			}
-			uid, _ := uuid.Parse(c.UserID)
-			perms, err := store.PermissionsOf(req.Context(), TenantID(req), uid)
-			if errors.Is(err, ErrStoreSuspended) {
-				httpx.Error(w, http.StatusForbidden, "store_suspended", SuspendedMsg, nil)
-				return
-			}
-			if err == nil && c.Role == "owner" {
+			if c.Role == "owner" {
 				next.ServeHTTP(w, req)
-				return
-			}
-			if errors.Is(err, ErrMemberStopped) {
-				// A stopped member is signed out at once, not when the token ends (audit A9).
-				httpx.Error(w, http.StatusUnauthorized, "unauthorized", "تم إيقاف حسابك في هذا المتجر.", nil)
-				return
-			}
-			if err != nil {
-				httpx.Internal(w)
 				return
 			}
 			ctx := context.WithValue(req.Context(), permsKey{}, perms)

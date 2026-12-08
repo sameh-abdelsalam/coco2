@@ -3,6 +3,7 @@
 package returns
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -47,6 +48,8 @@ type ReturnCase struct {
 	ExchangeOrderNumber string         `json:"exchangeOrderNumber,omitempty"`
 	// AttentionReason is why the case waits for the merchant (list answers only; never stored).
 	AttentionReason string `json:"attentionReason,omitempty"`
+	// Balance is CustomerBalance, written on every answer; a value sent in is ignored (MarshalJSON).
+	Balance money.Piasters `json:"balance"`
 }
 
 // TypeLabels name the case types (RETURN_TYPES).
@@ -89,6 +92,13 @@ func ItemsValue(items []ReturnItem) money.Piasters {
 // CustomerBalance is positive when the store owes the customer, negative when the customer owes.
 func (c ReturnCase) CustomerBalance() money.Piasters {
 	return c.PaidByCustomer - c.CustomerShare - c.Surcharge
+}
+
+// MarshalJSON writes the balance, so screens show the server's figure and never work it out.
+func (c ReturnCase) MarshalJSON() ([]byte, error) {
+	type plain ReturnCase
+	c.Balance = c.CustomerBalance()
+	return json.Marshal(plain(c))
 }
 
 // DefaultMoneyStatus matches the balance; used when a case is registered or received.

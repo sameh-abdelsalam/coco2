@@ -10,6 +10,7 @@ import (
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/money"
 )
@@ -45,12 +46,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 // cairo is the store's time zone (every koko store is in Egypt).
-var cairo = func() *time.Location {
-	if loc, err := time.LoadLocation("Africa/Cairo"); err == nil {
-		return loc
-	}
-	return time.FixedZone("EET", 2*60*60)
-}()
+var cairo = egypt.Cairo
 
 func (h *Handler) Remit(w http.ResponseWriter, r *http.Request) {
 	var req struct {

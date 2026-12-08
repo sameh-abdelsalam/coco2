@@ -17,7 +17,7 @@ interface Notice {
 
 const ICONS: Record<string, typeof Bell> = { low_stock: PackageMinus, out_of_stock: PackageX, store_order: ShoppingBag };
 const TONES: Record<string, string> = { low_stock: 'text-amber-700 bg-amber-50', out_of_stock: 'text-rose-700 bg-rose-50', store_order: 'text-[#0B5E3B] bg-[#EAF7F0]' };
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 /** The notice's time; a missing or broken date shows nothing instead of breaking the list. */
 const noticeTime = (iso: string) => {
   const d = new Date(iso);

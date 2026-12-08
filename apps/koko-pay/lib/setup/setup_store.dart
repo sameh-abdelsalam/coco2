@@ -70,7 +70,7 @@ class SetupStore extends ChangeNotifier {
       final data = res['data'] as Map? ?? const {};
       final own = res['from'] == 'phone';
       // The merchant started setting up by hand while the answer was on its way: that wins.
-      if (!isEmpty) return push();
+      if (!isEmpty) return await push();
       final p = await SharedPreferences.getInstance();
       if (own) {
         sims = List.unmodifiable(((data['sims'] as List?) ?? const []).map((m) => ChosenSim.fromJson(m as Map)));

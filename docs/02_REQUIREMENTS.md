@@ -44,7 +44,7 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
   WhatsApp too; team members sign in by mobile (`TeamMemberPage`; the owner's mobile is not changed there). Checked against the code 2026-12-01:
   the code lasts 10 minutes with 5 tries, a new code replaces the old one, and the store, its owner
   and its settings are created only after the right code, then the owner is signed in. Sign-in stays
-  for 30 days (`JWT_TTL`) and the dashboard renews it on start and every 6 hours. "Forgot password"
+  for 30 days (`JWT_TTL`) and the dashboard renews it on start and every 6 hours. Every signed-in request, `/auth/me` and the live feed included, ends the sign-in at once when the password was changed after it (also by the owner for a member), the store is suspended or the member stopped (`auth.RequireLiveSignIn`, review 2026-12-08). "Forgot password"
   emails a 6-digit code with the same limits and answers the same whether the email has an account.
 - Leaving and entering (2026-12-01): the user's own sign-out (`logOut` in `lib/api/session.ts`) clears
   the session cookie and opens the dashboard fresh on its home page, so the next sign-in, of the same
@@ -127,7 +127,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   Payment status is computed from the ledger (`src/lib/payment-status.ts`).
 - Steps (`rules.ts`), each in its floating window: confirm, send the WhatsApp confirmation, start
   preparing, hand to a carrier, delivered (full or a lower amount), cancel before shipping, refusal /
-  return / exchange (return window), lost shipment (`LostForm`: who bears it, resend or refund),
+  return / exchange (return window), lost shipment (`LostForm`: who bears it, resend or refund; the carrier's amount is refused unless it is below the goods plus shipping, and a negative shipping cost is refused),
   reopen, confirm a transfer by hand, remind the transfer, switch to cash on delivery, register a
   deposit (تسجيل عربون: a deposit or the whole amount by transfer on a cash-on-delivery order before
   shipping), refund (the full amount owed), carrier compensation.
@@ -327,7 +327,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 ### 1.5 Returns, damaged goods, collections, abandoned carts
 
 - Lists read page by page from the server (2026-11-30, plan phase 4): returns, collections and
-  damaged goods join orders and customers. The server filters, searches, counts every tab, sums the
+  damaged goods join orders and customers. The server filters, searches (a whole mobile or order number goes through the indexes, anything else through the stored search text), counts every tab, sums the
   tiles and sends each row's `attentionReason`; the dashboard no longer loads these lists at sign-in,
   exports page through the server, and the sidebar counters come only from `GET /admin/attention`.
   The return window reads the cases of its order (`?orderId=`); a damaged piece opened from a link
@@ -340,7 +340,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   waive). A new exchange creates a linked replacement order. Return window days in Settings. The
   window's money (shipping cost and the customer's part from the method, what the customer paid
   from the order's ledger, balance, money status, exchange difference) is the server's answer to
-  `POST /admin/returns/quote` (`useServerQuote`, 2026-11-30, plan phase 2); the merchant can type a
+  `POST /admin/returns/quote` (`useServerQuote`, 2026-11-30, plan phase 2); every case answer carries `balance` (the customer's balance, computed by the server); reloading the cases keeps what the merchant already typed in the window; the merchant can type a
   cost, pick who pays, lower what was paid, and the money status is shown, not picked.
 - Damaged goods: loss at purchase cost; sources return, shipping, warehouse; statuses awaiting
   decision, written off, repaired, returned to supplier, compensated.

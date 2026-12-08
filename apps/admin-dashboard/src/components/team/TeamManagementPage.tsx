@@ -100,7 +100,9 @@ export function TeamManagementPage() {
                         <span className={cn('font-bold', m.active ? 'text-[#0B5E3B]' : 'text-[#737373]')}>{m.active ? 'نشط' : 'موقوف'}</span>
                       </td>
                       <td className="py-3 px-2 text-center text-[#555555]">
-                        {m.lastActivity ? new Date(m.lastActivity).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لا يوجد'}
+                        {m.lastActivity
+                          ? new Date(m.lastActivity).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' })
+                          : 'لا يوجد'}
                       </td>
                       <td className="py-3 px-2 text-center">
                         <button

@@ -7,7 +7,11 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -22,17 +26,35 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/auth"
+	"koko/services/api/internal/platform/seal"
 )
 
 type store struct {
 	id, user, token, key string
+	phone                string // the owner's sign-in mobile (seed password LoadTest-Pass-123)
+	shipping             string // the shipping company setUpCheckout added
 	big                  bool
 	orders, phones       []string
 	products, variants   []string
 	orderCount           int
+	mu                   sync.Mutex
+	newOrders            []string // orders still new: each confirm takes one, so the engine moves a real order
+}
+
+// takeNew hands out one new order of the store, never the same one twice.
+func (s *store) takeNew() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.newOrders) == 0 {
+		return ""
+	}
+	id := s.newOrders[len(s.newOrders)-1]
+	s.newOrders = s.newOrders[:len(s.newOrders)-1]
+	return id
 }
 
 type stat struct {
@@ -48,6 +70,8 @@ type endpoint struct {
 	weight int
 	store  bool // a store (customer) request with the store key, not the dashboard
 	call   func(s *store, rng *rand.Rand) (method, path string, body any)
+	// flow, when set, replaces call: several requests timed as one (cart then checkout).
+	flow func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string)
 }
 
 func main() {
@@ -81,17 +105,23 @@ func main() {
 		for _, s := range []*store{stores[0], stores[len(stores)-1]} {
 			fmt.Printf("\nstore with %d orders\n", s.orderCount)
 			for _, e := range eps {
-				if e.store {
+				if e.store || e.flow != nil {
 					continue
 				}
 				method, path, body := e.call(s, rng)
-				code, took, msg := send(client, *base, method, path, body, s, false, rng)
+				code, took, msg, _ := send(client, *base, method, path, body, s, false, rng)
 				fmt.Printf("%-34s %4d %8.0f ms %s\n", e.name, code, float64(took.Microseconds())/1000, msg)
 			}
 		}
 		return
 	}
 	keyed := giveKeys(client, *base, stores, *storeKeys)
+	fakeGraph := os.Getenv("PLATFORM_WA_GRAPH_URL") != ""
+	if fakeGraph {
+		if err := connectWhatsApp(ctx, *dbURL, secret, keyed); err != nil {
+			fmt.Println("whatsapp channels:", err)
+		}
+	}
 
 	var pick []endpoint
 	for _, e := range eps {
@@ -138,8 +168,17 @@ func main() {
 				default:
 					s = small[rng.IntN(len(small))]
 				}
-				method, path, body := e.call(s, rng)
-				code, took, msg := send(client, *base, method, path, body, s, e.store, rng)
+				var code int
+				var took time.Duration
+				var msg, path string
+				if e.flow != nil {
+					code, took, msg = e.flow(client, *base, s, rng)
+				} else {
+					var method string
+					var body any
+					method, path, body = e.call(s, rng)
+					code, took, msg, _ = send(client, *base, method, path, body, s, e.store, rng)
+				}
 				st := stats[e.name]
 				st.mu.Lock()
 				st.took = append(st.took, took)
@@ -157,9 +196,73 @@ func main() {
 	}
 	wg.Wait()
 	report(eps, stats, *dur, total.Load())
+	if fakeGraph {
+		outboxReport(ctx, *dbURL)
+	}
 }
 
-func send(c *http.Client, base, method, path string, body any, s *store, storeReq bool, rng *rand.Rand) (int, time.Duration, string) {
+// connectWhatsApp gives each keyed store an official WhatsApp number for confirmations, as the
+// Meta connect would, so the worker sends confirmations (to the fake Graph) during the run.
+func connectWhatsApp(ctx context.Context, dbURL, secret string, stores []*store) error {
+	pool, err := pgxpool.New(ctx, dbURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	sl, err := seal.New(secret, "koko/metachannels/token/v1") // the same purpose as metachannels/seal.go
+	if err != nil {
+		return err
+	}
+	for _, s := range stores {
+		tid, err := uuid.Parse(s.id)
+		if err != nil {
+			return err
+		}
+		ext := "load-" + s.id[:8]
+		tok, err := sl.Seal(append(tid[:], ext...), []byte("load-token"))
+		if err != nil {
+			return err
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, ext, tid); err != nil {
+			return err
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, name, sealed_token, confirmations)
+			VALUES ($1, 'whatsapp', $2, 'رقم تجربة', $3, true) ON CONFLICT (external_id) DO NOTHING`, tid, ext, tok); err != nil {
+			return err
+		}
+		// The merchant turned on WhatsApp confirmation (confirmation settings).
+		if _, err := pool.Exec(ctx, `UPDATE store_settings SET confirmation = COALESCE(confirmation, '{}'::jsonb) || '{"whatsappEnabled": true}' WHERE tenant_id = $1`, tid); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// outboxReport says how many WhatsApp messages the worker sent during the run and how many wait.
+func outboxReport(ctx context.Context, dbURL string) {
+	pool, err := pgxpool.New(ctx, dbURL)
+	if err != nil {
+		fmt.Println("outbox:", err)
+		return
+	}
+	defer pool.Close()
+	rows, err := pool.Query(ctx, `SELECT status, count(*) FROM whatsapp_outbox GROUP BY 1 ORDER BY 1`)
+	if err != nil {
+		fmt.Println("outbox:", err)
+		return
+	}
+	defer rows.Close()
+	fmt.Println("\nwhatsapp outbox after the run")
+	for rows.Next() {
+		var st string
+		var n int
+		if rows.Scan(&st, &n) == nil {
+			fmt.Printf("%-12s %d\n", st, n)
+		}
+	}
+}
+
+func send(c *http.Client, base, method, path string, body any, s *store, storeReq bool, rng *rand.Rand) (int, time.Duration, string, []byte) {
 	var rd io.Reader
 	if body != nil {
 		b, _ := json.Marshal(body)
@@ -179,7 +282,7 @@ func send(c *http.Client, base, method, path string, body any, s *store, storeRe
 	start := time.Now()
 	res, err := c.Do(req)
 	if err != nil {
-		return 0, time.Since(start), err.Error()
+		return 0, time.Since(start), err.Error(), nil
 	}
 	b, _ := io.ReadAll(res.Body)
 	res.Body.Close()
@@ -191,7 +294,7 @@ func send(c *http.Client, base, method, path string, body any, s *store, storeRe
 			msg = msg[:200]
 		}
 	}
-	return res.StatusCode, took, msg
+	return res.StatusCode, took, msg, b
 }
 
 func endpoints(writes bool) []endpoint {
@@ -202,60 +305,141 @@ func endpoints(writes bool) []endpoint {
 		return list[rng.IntN(len(list))]
 	}
 	eps := []endpoint{
-		{"orders: first page", 20, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/orders?page=1&limit=30", nil }},
-		{"orders: needs action tab", 5, false, func(s *store, _ *rand.Rand) (string, string, any) {
+		{name: "orders: first page", weight: 20, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/orders?page=1&limit=30", nil }},
+		{name: "orders: needs action tab", weight: 5, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders?tab=needs_action&page=1&limit=30", nil
 		}},
-		{"orders: delivered tab, deep page", 4, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "orders: delivered tab, deep page", weight: 4, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			pages := max(1, s.orderCount/60)
 			return "GET", fmt.Sprintf("/admin/orders?tab=delivered&page=%d&limit=30", 1+rng.IntN(pages)), nil
 		}},
-		{"orders: search by phone", 5, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "orders: search by phone", weight: 5, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders?search=" + url.QueryEscape(any1(rng, s.phones)) + "&page=1&limit=30", nil
 		}},
-		{"orders: search by name", 3, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "orders: search by name", weight: 3, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders?search=" + url.QueryEscape(fmt.Sprintf("عميل تجربة %d", 1+rng.IntN(100))) + "&page=1&limit=30", nil
 		}},
-		{"orders: this month", 3, false, func(s *store, _ *rand.Rand) (string, string, any) {
+		{name: "orders: this month", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders?period=month&page=1&limit=30", nil
 		}},
-		{"order: one", 10, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "order: one", weight: 10, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders/" + any1(rng, s.orders), nil
 		}},
-		{"customers: first page", 6, false, func(s *store, _ *rand.Rand) (string, string, any) {
+		{name: "customers: first page", weight: 6, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) {
 			return "GET", "/admin/customers?page=1&limit=30", nil
 		}},
-		{"customers: search", 3, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "customers: search", weight: 3, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/admin/customers?search=" + url.QueryEscape(any1(rng, s.phones)) + "&page=1&limit=30", nil
 		}},
-		{"attention counters", 8, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/attention", nil }},
-		{"reports: overview", 4, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/reports/overview", nil }},
-		{"reports: money", 2, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/reports/money", nil }},
-		{"products: list", 4, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/products", nil }},
-		{"discounts: list", 2, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/discounts", nil }},
-		{"returns: list", 3, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/returns", nil }},
-		{"collections: list", 3, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/collections", nil }},
-		{"damaged: list", 2, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/damaged", nil }},
-		{"notifications", 3, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/notifications", nil }},
-		{"store: config", 5, true, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/config", nil }},
-		{"store: home", 10, true, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/home", nil }},
-		{"store: product list", 20, true, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "attention counters", weight: 8, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/attention", nil }},
+		{name: "reports: overview", weight: 4, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/reports/overview", nil }},
+		{name: "reports: money", weight: 2, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/reports/money", nil }},
+		{name: "products: list", weight: 4, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/products", nil }},
+		{name: "discounts: list", weight: 2, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/discounts", nil }},
+		{name: "returns: list", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/returns", nil }},
+		{name: "collections: list", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/collections", nil }},
+		{name: "damaged: list", weight: 2, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/damaged", nil }},
+		{name: "notifications", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/notifications", nil }},
+		{name: "store: config", weight: 5, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/config", nil }},
+		{name: "store: home", weight: 10, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/home", nil }},
+		{name: "store: product list", weight: 20, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", fmt.Sprintf("/storefront/products?page=%d&limit=24", 1+rng.IntN(5)), nil
 		}},
-		{"store: product search", 5, true, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "store: product search", weight: 5, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/storefront/products?search=" + url.QueryEscape(fmt.Sprintf("منتج تجربة %d", 1+rng.IntN(50))), nil
 		}},
-		{"store: one product", 20, true, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "store: one product", weight: 20, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/storefront/products/" + any1(rng, s.products), nil
 		}},
-		{"store: categories", 5, true, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/categories", nil }},
+		{name: "store: categories", weight: 5, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/categories", nil }},
+	}
+	// Every other dashboard page the merchant opens, once each in turn (Meta pages that call Graph are left out).
+	for _, p := range []string{"/admin/ads/events", "/admin/ads/links", "/admin/ads/performance", "/admin/ads/sources", "/admin/ads/spend",
+		"/admin/carrier-shipments", "/admin/carriers", "/admin/carts", "/admin/carts/recovery", "/admin/carts/stats",
+		"/admin/conversations", "/admin/integrations", "/admin/pay-devices",
+		"/admin/reports/insights", "/admin/reports/profit", "/admin/returns/carried", "/admin/settings", "/admin/stock/movements",
+		"/admin/subscription", "/admin/subscription/payments", "/admin/team/members", "/admin/team/performance",
+		"/admin/transfers/incoming", "/admin/webhooks", "/admin/webhooks/deliveries", "/admin/whatsapp/messages", "/auth/me"} {
+		eps = append(eps, endpoint{name: "page " + p, weight: 1, call: func(*store, *rand.Rand) (string, string, any) { return "GET", p, nil }})
 	}
 	if writes {
-		eps = append(eps, endpoint{"store: new cart (write)", 8, true, func(s *store, rng *rand.Rand) (string, string, any) {
+		eps = append(eps, endpoint{name: "store: new cart (write)", weight: 8, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			i := rng.IntN(max(1, len(s.products)))
 			item := map[string]any{"productId": pickAt(s.products, i), "variantId": pickAt(s.variants, i), "quantity": 1}
 			return "POST", "/storefront/carts", map[string]any{"items": []any{item}}
 		}})
+		// The customer's whole order: a cart, then checkout (order engine, stock, numbers, outbox).
+		eps = append(eps, endpoint{name: "store: order (cart + checkout)", weight: 4, store: true, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			i := rng.IntN(max(1, len(s.products)))
+			item := map[string]any{"productId": pickAt(s.products, i), "variantId": pickAt(s.variants, i), "quantity": 1}
+			code, t1, msg, b := send(c, base, "POST", "/storefront/carts", map[string]any{"items": []any{item}}, s, true, rng)
+			if code != http.StatusCreated {
+				return code, t1, "cart: " + msg
+			}
+			var cart struct {
+				ID   string `json:"id"`
+				Data struct {
+					ID string `json:"id"`
+				} `json:"data"`
+			}
+			_ = json.Unmarshal(b, &cart)
+			in := map[string]any{"customerName": "عميل ضغط", "customerPhone": fmt.Sprintf("010%08d", rng.IntN(100000000)),
+				"governorate": "القاهرة", "address": "شارع تجربة 1", "payment": "cod"}
+			code, t2, msg, _ := send(c, base, "POST", "/storefront/carts/"+cmp.Or(cart.ID, cart.Data.ID)+"/checkout", in, s, true, rng)
+			return code, t1 + t2, msg
+		}})
+		// The merchant moves orders through the engine while customers order: confirm a new order.
+		eps = append(eps, endpoint{name: "order: confirm (engine write)", weight: 3, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			id := s.takeNew()
+			if id == "" {
+				return 0, 0, "no new orders left"
+			}
+			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/confirm", map[string]any{}, s, false, rng)
+			return code, took, msg
+		}})
+		// The merchant types an order in the dashboard (pricing, customer, stock, number).
+		// Only keyed stores have a shipping company (setUpCheckout), so it runs as a store request.
+		eps = append(eps, endpoint{name: "order: manual create (write)", weight: 2, store: true, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			p := 1 + rng.IntN(19) // products 1..19 are published (seed.sql: every 20th is a draft)
+			in := map[string]any{"customerName": "عميل يدوي", "customerPhone": fmt.Sprintf("012%08d", rng.IntN(100000000)),
+				"customerGovernorate": "الجيزة", "customerAddress": "شارع تجربة 2", "paymentPlan": "cod", "carrier": s.shipping,
+				"items": []any{map[string]any{"name": fmt.Sprintf("منتج تجربة %d", p), "variant": "مقاس M", "quantity": 1}}}
+			code, took, msg, _ := send(c, base, "POST", "/admin/orders", in, s, false, rng)
+			return code, took, msg
+		}})
+		// Sign-in: bcrypt and the limiter, each from its own address.
+		eps = append(eps, endpoint{name: "auth: sign in", weight: 1, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) {
+			return "POST", "/auth/login", map[string]any{"phone": s.phone, "password": "LoadTest-Pass-123"}
+		}})
+		// The WhatsApp confirmation of a new order: queued in the outbox through the engine.
+		eps = append(eps, endpoint{name: "order: send confirmation (outbox)", weight: 2, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			id := s.takeNew()
+			if id == "" {
+				return 0, 0, "no new orders left"
+			}
+			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/send_confirmation", map[string]any{}, s, false, rng)
+			return code, took, msg
+		}})
+		// Meta's webhook during a burst of customer messages: signed with the test app secret.
+		if metaSecret := os.Getenv("META_APP_SECRET"); metaSecret != "" {
+			eps = append(eps, endpoint{name: "meta: webhook (signed)", weight: 4, flow: func(c *http.Client, base string, _ *store, rng *rand.Rand) (int, time.Duration, string) {
+				body := fmt.Appendf(nil, `{"object":"whatsapp_business_account","entry":[{"id":"load","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"load-%d"},"messages":[{"from":"2010%08d","id":"wamid.load%d","type":"text","text":{"body":"تمام"}}]}}]}]}`,
+					rng.IntN(1000), rng.IntN(100000000), rng.Int64())
+				mac := hmac.New(sha256.New, []byte(metaSecret))
+				mac.Write(body)
+				req, _ := http.NewRequest("POST", base+"/webhooks/meta", bytes.NewReader(body))
+				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("X-Hub-Signature-256", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+				start := time.Now()
+				res, err := c.Do(req)
+				if err != nil {
+					return 0, time.Since(start), err.Error()
+				}
+				_, _ = io.Copy(io.Discard, res.Body)
+				res.Body.Close()
+				return res.StatusCode, time.Since(start), ""
+			}})
+		}
 	}
 	return eps
 }
@@ -273,15 +457,15 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 		return nil, err
 	}
 	defer pool.Close()
-	rows, err := pool.Query(ctx, `SELECT t.id::text, u.id::text, (SELECT count(*) FROM orders o WHERE o.tenant_id = t.id)
-		FROM tenants t JOIN users u ON u.tenant_id = t.id AND u.role = 'owner' ORDER BY 3 DESC`)
+	rows, err := pool.Query(ctx, `SELECT t.id::text, u.id::text, COALESCE(u.phone, ''), (SELECT count(*) FROM orders o WHERE o.tenant_id = t.id)
+		FROM tenants t JOIN users u ON u.tenant_id = t.id AND u.role = 'owner' ORDER BY 4 DESC`)
 	if err != nil {
 		return nil, err
 	}
 	var out []*store
 	for rows.Next() {
 		s := &store{}
-		if err := rows.Scan(&s.id, &s.user, &s.orderCount); err != nil {
+		if err := rows.Scan(&s.id, &s.user, &s.phone, &s.orderCount); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
@@ -306,6 +490,9 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 			sample = 2000
 		}
 		if s.orders, err = column(ctx, pool, `SELECT id::text FROM orders WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample); err != nil {
+			return nil, err
+		}
+		if s.newOrders, err = column(ctx, pool, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new' AND transfer IS NULL LIMIT $2`, s.id, sample); err != nil {
 			return nil, err
 		}
 		if s.phones, err = column(ctx, pool, `SELECT phone FROM customers WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample); err != nil {
@@ -377,9 +564,39 @@ func giveKeys(c *http.Client, base string, stores []*store, n int) []*store {
 			continue
 		}
 		s.key = body.Secret
+		setUpCheckout(c, base, s)
 		out = append(out, s)
 	}
 	return out
+}
+
+// setUpCheckout gives a store what a customer's order needs, as a merchant would in the dashboard:
+// cash on delivery and a shipping company that ships to Cairo.
+func setUpCheckout(c *http.Client, base string, s *store) {
+	rng := rand.New(rand.NewPCG(1, 1))
+	if code, _, msg, _ := send(c, base, "POST", "/admin/integrations/cod/install", map[string]any{"kind": "payment", "name": "الدفع عند الاستلام", "settings": map[string]any{}}, s, false, rng); code >= 300 {
+		fmt.Println("cod:", code, msg)
+	}
+	if code, _, msg, _ := send(c, base, "PUT", "/admin/integrations/cod/settings", map[string]any{"enabled": true, "settings": map[string]any{}}, s, false, rng); code >= 300 {
+		fmt.Println("cod on:", code, msg)
+	}
+	code, _, msg, b := send(c, base, "POST", "/admin/integrations/shipping", map[string]any{"name": "شحن تجربة"}, s, false, rng)
+	var created struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if code != http.StatusCreated || json.Unmarshal(b, &created) != nil {
+		fmt.Println("shipping:", code, msg)
+		return
+	}
+	s.shipping = created.Data.ID
+	rates := map[string]any{"القاهرة": map[string]any{"ships": true, "areas": []any{}, "price": 50},
+		"الجيزة": map[string]any{"ships": true, "areas": []any{}, "price": 50}}
+	if code, _, msg, _ := send(c, base, "PUT", "/admin/integrations/"+created.Data.ID+"/settings",
+		map[string]any{"enabled": true, "settings": map[string]any{"rates": rates}}, s, false, rng); code >= 300 {
+		fmt.Println("shipping rates:", code, msg)
+	}
 }
 
 func report(eps []endpoint, stats map[string]*stat, dur time.Duration, total int64) {

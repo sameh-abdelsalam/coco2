@@ -1,0 +1,40 @@
+# CoCo Pay (Flutter): analyze, test and build an APK on every change to the app. Its own workflow,
+# so the Deploy workflow (which follows CI) never waits on it.
+name: CoCo Pay
+
+on:
+  pull_request:
+    paths: ["apps/koko-pay/**", ".github/workflows/koko-pay.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/koko-pay/**", ".github/workflows/koko-pay.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: koko-pay-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: CoCo Pay analyze, test, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/koko-pay
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5 # Gradle 8.3 of the app needs Java 17, not the runner default
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.3" # pinned: newer Flutter needs Gradle 9 and AGP 9; upgrade together
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build apk --debug

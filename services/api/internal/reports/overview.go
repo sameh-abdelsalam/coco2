@@ -15,6 +15,7 @@ import (
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/money"
 )
@@ -102,10 +103,7 @@ type Store struct {
 }
 
 func NewStore(pool *pgxpool.Pool) *Store {
-	loc, err := time.LoadLocation("Africa/Cairo")
-	if err != nil {
-		loc = time.FixedZone("EET", 2*3600)
-	}
+	loc := egypt.Cairo
 	return &Store{pool: pool, loc: loc}
 }
 

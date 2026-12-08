@@ -16,7 +16,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Change shared pieces (`src/components/ui|data-table|common/*`, `src/lib/*`) before styling pages one by one; never duplicate one.
 - One job per file; split a file that grows past a few hundred lines by responsibility.
 - Re-read a file right before writing it and edit in place; never write back a stale copy.
-- Docs as you go (owner, 2026-12-07: the full review of 2026-12-07 is the last one): every change updates, in the same pull request, the docs it touches (`docs/02` what the platform does, `docs/03` tables, `docs/04` routes, `docs/07` state and tasks, `PROJECT_MAP.md`), and this file plus `docs/14` when a rule is agreed. Never document what is not implemented.
+- Docs as you go (owner, 2026-12-07; full review 2 from scratch 2026-12-08): every change updates, in the same pull request, the docs it touches (`docs/02` what the platform does, `docs/03` tables, `docs/04` routes, `docs/07` state and tasks, `PROJECT_MAP.md`), and this file plus `docs/14` when a rule is agreed. Never document what is not implemented.
 - koko is independent: take nothing from other projects on this computer. Owner-approved exceptions: the sign-up code email layout (Yalla Orders, koko colors), `apps/storefront` (from `D:/EGY-ORDER/website`, on the koko API only), `apps/landing-site` (from `D:/coodexa/landing-page`).
 - Stack: Go, PostgreSQL, Redis (`docs/01_ARCHITECTURE.md`). Design for large scale from day one: stateless services, tenant-ready data, queues, object storage.
 - Domain: koko lives only on `cocoorders.com` (owner, 2026-11-30); `kokoorders.online` is dropped. Addresses come from `BASE_DOMAIN`, never hard-coded.

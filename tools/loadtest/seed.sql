@@ -30,8 +30,8 @@ FROM generate_series(1, :stores) n;
 INSERT INTO tenants (id, slug, name, created_at)
 SELECT tid, 'load-' || n, 'متجر تجربة ' || n, now() - interval '400 days' FROM seed_t;
 
-INSERT INTO users (tenant_id, name, email, password_hash, role, number)
-SELECT tid, 'مالك المتجر ' || n, 'owner' || n || '@load.test', 'load-test-no-login', 'owner', 'EM-101' FROM seed_t;
+INSERT INTO users (tenant_id, name, email, phone, password_hash, role, number)
+SELECT tid, 'مالك المتجر ' || n, 'owner' || n || '@load.test', '011' || lpad(n::text, 8, '0'), '$2a$10$5fblPs/2fTPt72YsuqJFvugderogbWa22DGw.iGc.vLJgAJISgFoG', 'owner', 'EM-101' FROM seed_t;
 
 INSERT INTO store_settings (tenant_id, store)
 SELECT tid, jsonb_build_object('active', true, 'name', 'متجر تجربة ' || n, 'link', 'koko-load.test/store/load-' || n)

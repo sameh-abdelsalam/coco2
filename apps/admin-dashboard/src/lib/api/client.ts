@@ -79,6 +79,8 @@ export const setApprover = (fn: typeof approver) => {
 
 /** The approval shared by the requests of one batch (undefined: no batch running). */
 let batchApproval: Approval | null | undefined;
+/** The approval window open now, shared by every request that needs the same kind meanwhile. */
+let asking: { kind: ApprovalKind; answer: Promise<string | null> } | null = null;
 
 /**
  * Runs several requests (a delete of many records) under one approval: the window is shown at
@@ -152,7 +154,12 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
       const kind = needed ?? wrong;
       if (!kind) throw e;
       if (batchApproval) batchApproval = null;
-      const value = await approver({ kind, error: wrong ? e.message : undefined });
+      // Requests of one batch that hit the gate together share one window; a new window would cancel the open one.
+      const ask = asking?.kind === kind ? asking.answer : approver({ kind, error: wrong ? e.message : undefined });
+      if (!asking || asking.answer !== ask) asking = { kind, answer: ask };
+      const value = await ask.finally(() => {
+        if (asking?.answer === ask) asking = null;
+      });
       if (!value) throw new ApiError(e.status, 'approval_cancelled', 'أُلغي الإجراء لأنه لم تتم الموافقة عليه.');
       approval = { kind, value };
     }

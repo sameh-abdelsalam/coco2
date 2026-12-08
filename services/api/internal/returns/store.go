@@ -14,6 +14,7 @@ import (
 	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/money"
 )
 
@@ -31,10 +32,7 @@ type Store struct {
 // Days are counted in Cairo time, like the orders store.
 func NewStore(pool *pgxpool.Pool, ordersStore *orders.Store) *Store {
 	ordersStore.SetReturnCases(OpenCaseMoney)
-	loc, err := time.LoadLocation("Africa/Cairo")
-	if err != nil {
-		loc = time.FixedZone("EET", 2*60*60)
-	}
+	loc := egypt.Cairo
 	return &Store{pool: pool, orders: ordersStore, now: time.Now, loc: loc}
 }
 

@@ -88,6 +88,8 @@ export interface ReturnCase {
   customerShare: number;
   /** Money already paid by the customer for the returned pieces (EGP). */
   paidByCustomer: number;
+  /** Store owes the customer when positive, the customer owes when negative (the server's figure). */
+  balance: number;
   status: ReturnStatus;
   moneyStatus: MoneyStatus;
   /** ISO date. */
@@ -110,11 +112,8 @@ export interface ReturnCase {
 
 export const itemsValue = (items: ReturnItem[]) => items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
-/**
- * Net money between the store and the customer: positive means the store owes the
- * customer (refund), negative means the customer owes the store (collect).
- */
-export const customerBalance = (c: Pick<ReturnCase, 'paidByCustomer' | 'customerShare' | 'surcharge'>) => c.paidByCustomer - c.customerShare - (c.surcharge ?? 0);
+/** Net money between the store and the customer, as the server works it out (positive: refund, negative: collect). */
+export const customerBalance = (c: Pick<ReturnCase, 'balance'>) => c.balance;
 
 /**
  * The return cases the dashboard has read: the returns page asks the server for its page

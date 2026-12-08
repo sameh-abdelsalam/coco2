@@ -12,7 +12,17 @@ import { refundCustomer } from '@/lib/order-flow/steps';
 import { refundChannels } from '@/lib/order-flow/payment-options';
 import type { FullOrder } from '@/types';
 import { currentActor } from '@/components/common/PinGate';
-import { WIZARD_STEPS, caseTypeBlocked, daysSinceDelivery, linesFromCase, linesFromOrder, validateStep, type LineDraft, type WizardStepId } from './return-wizard-logic';
+import {
+  WIZARD_STEPS,
+  caseTypeBlocked,
+  daysSinceDelivery,
+  linesFromCase,
+  linesFromOrder,
+  mergeLines,
+  validateStep,
+  type LineDraft,
+  type WizardStepId,
+} from './return-wizard-logic';
 import { settingsStore } from '@/lib/settings-store';
 import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/client';
@@ -136,7 +146,8 @@ export function useReturnWizard(request: ReturnWizardRequest) {
     loadCasesOfOrder(orderId).then(
       () => {
         const o = ordersStore.get(orderId);
-        if (live && o) setLines(linesFromOrder(o, type === 'refusal', returnedOf(o, type)));
+        // Merged, so a choice made while the cases were loading is never wiped.
+        if (live && o) setLines((prev) => mergeLines(linesFromOrder(o, type === 'refusal', returnedOf(o, type)), prev));
       },
       // The pieces already returned could not be read: said, never a silent list (the server still refuses a piece returned twice).
       (e) => {
@@ -241,6 +252,7 @@ export function useReturnWizard(request: ReturnWizardRequest) {
       shippingCost: q?.shippingCost ?? effShipping,
       customerShare: q?.customerShare ?? effShare,
       paidByCustomer: q?.paid ?? effPaid,
+      balance: q?.balance ?? 0, // shown until the server answers with the saved case
       surcharge: q?.surcharge || undefined,
       returnTracking: returnTracking.trim() || undefined,
       status,

@@ -3,12 +3,18 @@ package orders
 import (
 	"fmt"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"koko/services/api/internal/customers"
+	"koko/services/api/internal/platform/egypt"
 )
+
+// orderNumberRe is a whole order number typed in the search box (OR-10234); only the OR prefix,
+// so a carrier tracking number of the same shape still goes through the search text.
+var orderNumberRe = regexp.MustCompile(`^(?i:or)-\d+$`)
 
 // Listing orders: the same tabs and filters the dashboard's orders page sends (orderListQuery in
 // orders-list-config.ts); the server filters, so a filter covers every order of the store, not
@@ -135,7 +141,14 @@ func (p ListParams) whereClause() (string, []any) {
 	if p.Customer != "" {
 		add("("+digits("customer_phone")+" = $%[1]d OR "+digits("customer_alt_phone")+" = $%[1]d)", p.Customer)
 	}
-	if p.Search != "" {
+	if s := strings.TrimSpace(p.Search); egypt.IsMobile(s) && len(egypt.NormalizePhone(s)) == len(s) {
+		// A whole mobile number: the phone indexes, not a LIKE over every order (load test
+		// 2026-12-08: 1 s a search on a store of 300,000 orders under load).
+		// A phone saved with the country code (+20 10...) keeps its 20 in the digits.
+		add("(customer_phone_digits IN ($%[1]d, '2' || $%[1]d) OR customer_alt_phone_digits IN ($%[1]d, '2' || $%[1]d))", s)
+	} else if orderNumberRe.MatchString(s) {
+		add("order_number = $%d", strings.ToUpper(s))
+	} else if p.Search != "" {
 		// One stored lower-case text of number, name, phone, city and tracking (migration 0055).
 		add("search_text LIKE $%d", "%"+escapeLike(strings.ToLower(p.Search))+"%")
 	}

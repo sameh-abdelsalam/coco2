@@ -54,6 +54,16 @@ export const linesFromOrder = (o: FullOrder | undefined, all: boolean, returned?
       newPrice: i.unitPrice,
     }));
 
+/**
+ * The fresh lines (after the order's other cases arrive) keeping what the merchant already chose:
+ * a choice stays, only capped to the pieces still left; a fully returned piece leaves the list.
+ */
+export const mergeLines = (fresh: LineDraft[], prev: LineDraft[]): LineDraft[] =>
+  fresh.map((f) => {
+    const p = prev.find((x) => x.name === f.name && (x.variant ?? '') === (f.variant ?? ''));
+    return p ? { ...p, ordered: f.ordered, quantity: Math.min(p.quantity, f.ordered) } : f;
+  });
+
 export const linesFromCase = (c: ReturnCase): LineDraft[] =>
   c.items.map((i) => ({ ...i, ordered: i.quantity, include: true, newName: i.name, newVariant: i.variant ?? '', newPrice: i.unitPrice }));
 

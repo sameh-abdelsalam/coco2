@@ -141,6 +141,7 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
 | A form's look | `components/common/form.tsx` |
 | A picker (choose one of many) | `components/common/SearchSelect.tsx` (never a native select) |
 | A secret kept in the database | `internal/platform/seal` with its own purpose string |
+| Cairo time on the server | `internal/platform/egypt` (`egypt.Cairo`, embedded time zone data) |
 | A new page | `PAGE_METADATA` in `lib/page-metadata.ts`, route in `PageContent.tsx`, copy an existing module |
 | A new table in the database | next migration in `services/api/migrations`, row security like the others |
 | A new API module | package `internal/<module>`: `handler.go` (routes, JSON), `store.go` or `pgstore.go` (SQL in `db.WithTenantTx`), rules in own files, `*_test.go` beside; mount in `cmd/api/main.go`; document in `docs/03`, `docs/04` |

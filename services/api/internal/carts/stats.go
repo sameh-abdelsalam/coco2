@@ -10,6 +10,7 @@ import (
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/money"
 )
@@ -122,15 +123,17 @@ func (s *Store) Stats(ctx context.Context, tid uuid.UUID, from, to time.Time) (S
 
 // Stats serves GET /admin/carts/stats?from=YYYY-MM-DD&to=YYYY-MM-DD (default: the last 30 days).
 func (h *Handler) Stats(w http.ResponseWriter, r *http.Request) {
-	to := time.Now().UTC().Truncate(24 * time.Hour)
+	// Cairo days (as every report): a cart left after midnight in Egypt counts on that day.
+	now := time.Now().In(egypt.Cairo)
+	to := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, egypt.Cairo)
 	from := to.AddDate(0, 0, -29)
-	if v, err := time.Parse("2006-01-02", r.URL.Query().Get("from")); err == nil {
+	if v, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("from"), egypt.Cairo); err == nil {
 		from = v
 	}
-	if v, err := time.Parse("2006-01-02", r.URL.Query().Get("to")); err == nil {
+	if v, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("to"), egypt.Cairo); err == nil {
 		to = v
 	}
-	if to.Before(from) {
+	if to.Before(from) || from.AddDate(0, 0, 366).Before(to) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "اختر فترة صحيحة.", nil)
 		return
 	}

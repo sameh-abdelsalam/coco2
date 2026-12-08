@@ -81,12 +81,7 @@ func (s *Sender) Ended(ctx context.Context, phone, name, store, date string) err
 
 var weekdays = [...]string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"}
 
-var cairo = func() *time.Location {
-	if l, err := time.LoadLocation("Africa/Cairo"); err == nil {
-		return l
-	}
-	return time.UTC
-}()
+var cairo = egypt.Cairo
 
 // Day writes a date as the messages show it, in Cairo time: "يوم الخميس 2027/12/09".
 func Day(t time.Time) string {

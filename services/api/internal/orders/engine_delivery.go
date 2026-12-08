@@ -260,6 +260,12 @@ func stepLost(s *step, in ActionInput) error {
 		}
 		goodsCost += cost * money.Piasters(it.Quantity)
 	}
+	if in.ShippingCost < 0 {
+		return refuse("تكلفة الشحن لا تكون بالسالب.")
+	}
+	if loss := goodsCost + money.FromEGP(in.ShippingCost); carrierAmount != nil && loss > 0 && *carrierAmount >= loss { // no cost prices: nothing to bound by
+		return refuse("اكتب مبلغًا بين صفر و%s.", loss.Format())
+	}
 	if err := dropPendingCollection(s.ctx, s.tx, s.tid, o.ID); err != nil {
 		return err
 	}

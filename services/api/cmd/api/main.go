@@ -46,6 +46,7 @@ import (
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/paydevices"
 	"koko/services/api/internal/paypage"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
@@ -112,6 +113,7 @@ func main() {
 	limiter := ratelimit.NewRedisLimiter(rdb)
 	authHandler := auth.NewHandler(authStore, limiter, cfg.AppSecret, cfg.JWTTTL)
 	platformwa.SetGraphURL(cfg.PlatformWAGraphURL)
+	metachannels.SetGraphURL(cfg.PlatformWAGraphURL)
 	platformWA := platformwa.New(cfg.PlatformWAPhoneID, cfg.MetaSystemToken)
 	// Codes by email until Meta approves the WhatsApp code template (PLATFORM_WA_CODES=on then).
 	var codeMail auth.MailSender
@@ -226,10 +228,7 @@ func main() {
 		adminMail.Notify("متجر جديد على المنصة", "المتجر: "+store+" ("+slug+")", "المالك: "+owner+" - "+phone)
 	})
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
-	cairo, err := time.LoadLocation("Africa/Cairo")
-	if err != nil {
-		cairo = time.UTC
-	}
+	cairo := egypt.Cairo
 	billingStore.OnPaid(func(p billing.Paid) {
 		adminMail.Notify("اشتراك مدفوع", "المتجر: "+p.Store, fmt.Sprintf("المبلغ: %.2f ج.م - %s", p.Amount, p.Method),
 			"ساري حتى: "+p.Until.In(cairo).Format("2006-01-02"))
@@ -323,21 +322,24 @@ func main() {
 		r.Group(func(r chi.Router) {
 			// A koko Pay phone signs requests with its device key instead of the 24-hour token.
 			r.Use(auth.RequireAuthWith(cfg.AppSecret, payDevices))
-			r.Get("/auth/me", authHandler.Me)
-			r.Get("/auth/profile", authHandler.GetProfile)
-			r.Post("/auth/password/change", authHandler.ChangePassword)
-			r.Post("/auth/email/change", authHandler.ChangeEmail)
-			r.Post("/auth/refresh", authHandler.Refresh)
+			// A sign-in older than a password change, of a stopped member or a suspended store, stops here.
+			live := r.With(auth.RequireLiveSignIn(authStore))
+			live.Get("/auth/me", authHandler.Me)
+			live.Get("/auth/profile", authHandler.GetProfile)
+			live.Post("/auth/password/change", authHandler.ChangePassword)
+			live.Post("/auth/email/change", authHandler.ChangeEmail)
+			r.Post("/auth/refresh", authHandler.Refresh) // checks the same itself
 			// The dashboard reads this stream with fetch (EventSource cannot send the Authorization header).
-			r.Get("/events", func(w http.ResponseWriter, r *http.Request) { hub.ServeSSE(auth.TenantID(r).String(), w, r) })
+			live.Get("/events", func(w http.ResponseWriter, r *http.Request) { hub.ServeSSE(auth.TenantID(r).String(), w, r) })
 
 			r.Route("/admin", func(r chi.Router) {
 				// A write sent again with the same Idempotency-Key gets the first answer back.
 				r.Use(idempotency.Middleware(pool, auth.TenantID))
+				// What each team member may do (auth.Permissions); the owner may do everything. First, so a
+				// member without the permission never reaches (and never uses up) the manager code.
+				r.Use(auth.RequirePermissions(authStore))
 				// Every protected action (managerauth.Protected) stops here until it is approved.
 				r.Use(managerGate.Middleware)
-				// What each team member may do (auth.Permissions); the owner may do everything.
-				r.Use(auth.RequirePermissions(authStore))
 				managerHandler.Routes(r) // has its own owner-only group
 				catalogHandler.Routes(r)
 				customersHandler.Routes(r)

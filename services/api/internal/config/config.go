@@ -39,7 +39,7 @@ type Config struct {
 	MetaSystemUserID string
 	// CoCo's own WhatsApp number that sends merchants their codes and subscription messages (docs/15).
 	PlatformWAPhoneID  string
-	PlatformWAGraphURL string // tests only: a fake Graph API (E2E)
+	PlatformWAGraphURL string // tests only: a fake Graph API for the platform number and store channels (E2E, load test)
 	PlatformWACodes    bool   // PLATFORM_WA_CODES=on: codes on WhatsApp (after Meta approves the template); else by email
 	// EasyKash (the yearly subscription paid to CoCo): API key and HMAC secret from its
 	// integration settings; paying answers "not available" while either is empty.

@@ -274,3 +274,26 @@ func TestDeleteClosesWhatTheOrderOpened(t *testing.T) {
 
 // moneyOf turns piasters written in tests into the money type.
 func moneyOf(p int64) money.Piasters { return money.Piasters(p) }
+
+// The server, not the screen, refuses a carrier share at or above the loss and a negative shipping cost.
+func TestLostRefusesImpossibleAmounts(t *testing.T) {
+	pool := testdb.Open(t)
+	s := NewStore(pool)
+	tid := newTenant(t, pool)
+	addProduct(t, s, tid, "حقيبة", 5)
+	o := newCodOrder(t, s, tid, "حقيبة", 1)
+	run(t, s, tid, o.ID, "confirm", ActionInput{})
+	run(t, s, tid, o.ID, "process", ActionInput{})
+	run(t, s, tid, o.ID, "ship", ActionInput{Carrier: "bosta", CarrierLabel: "بوسطة"})
+	ctx := context.Background()
+	huge := 1e9
+	var se *StepError
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "split", CarrierAmount: &huge, ShippingCost: 50}, owner); !errors.As(err, &se) {
+		t.Fatalf("carrier share above the loss: want a refusal, got %v", err)
+	}
+	if _, err := s.RunAction(ctx, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "store", ShippingCost: -10}, owner); !errors.As(err, &se) {
+		t.Fatalf("negative shipping cost: want a refusal, got %v", err)
+	}
+	small := 10.0
+	run(t, s, tid, o.ID, "lost", ActionInput{Kind: "lost", Bearer: "split", CarrierAmount: &small, ShippingCost: 50})
+}

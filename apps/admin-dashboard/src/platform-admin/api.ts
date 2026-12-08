@@ -25,7 +25,8 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
     res = await fetch(BASE + path, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      // X-Koko-Client: another page cannot add it, so the API refuses a forged write (as the store dashboard).
+      headers: body === undefined ? { 'X-Koko-Client': 'platform' } : { 'Content-Type': 'application/json', 'X-Koko-Client': 'platform' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
