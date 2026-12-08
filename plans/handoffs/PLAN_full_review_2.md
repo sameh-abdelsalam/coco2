@@ -1,6 +1,6 @@
 # PLAN: full review from scratch (owner 2026-12-08, "ابدأ من الأول")
 
-Replaces PLAN_full_review.md (11/24, 2026-12-07); its open units fold in here. Brief: the owner's pasted prompt of 2026-12-08 (discover, audit line by line, fix in small batches, docs, handoff, readiness report). No fixes before the owner approves the map and this plan (Phase 5).
+Replaces PLAN_full_review.md (11/24, 2026-12-07); its open units fold in here. Brief: the owner's pasted prompt of 2026-12-08 (sections 1-18: discover, audit line by line, fix in small batches, docs, handoff, readiness report), "everything from every side, world-class". Owner later the same day: fix directly, no waiting, never stop; ask only for money, real data, risky production, irreversible.
 Where: worktree D:/koko-wt/review2, branch review/full-2. Helpers: OpenCode Go models, read-only, one at a time; Claude checks every finding in the code.
 Finding format: id, file:line, problem, impact, priority (P0 critical / P1 high / P2 medium / P3 low), how to verify.
 
@@ -11,17 +11,23 @@ Finding format: id, file:line, problem, impact, priority (P0 critical / P1 high 
 
 ## Units
 - [x] A0 Worktree, lane, inventory.
-- [ ] A1 Access check: server read (docs/10), CI runs, gh, local PG (tools/testdb.sh), OpenCode Go answering.
+- [x] A1 Access check: server read (docs/10), CI runs, gh, local PG (tools/testdb.sh), OpenCode Go answering.
 - [ ] A2 Backend audit by area, one unit each, findings into `## Findings`: a) auth, managerauth, team, storekeys, platformadmin (sessions, roles, tenant isolation) b) orders, returns, collections, damaged, carriers, pricing (order engine, money, idempotency) c) billing, paypage, paydevices (payments, ledger) d) whatsapp, metachannels, platformwa, msglinks, notify, events, webhooks, ads (Meta, webhooks signature, retries) e) catalog, customers, discounts, carts, storefront, seo, themes, uploads, domains (store, uploads, SSRF) f) reports, attention, numbers, mcp, integrations, importtemplates, settings, config, db, mail (reports correctness, limits, secrets).
-- [ ] A3 Migrations and schema: indexes, constraints, tenant column on every table, slow queries (EXPLAIN on testdb).
+- [x] A3 (RLS done; indexes + EXPLAIN go to A10) Migrations and schema: indexes, constraints, tenant column on every table, slow queries (EXPLAIN on testdb).
 - [ ] A4 Dashboard audit (shared pieces, rules of CLAUDE.md 3-6, dead code, data stores).
 - [ ] A5 Storefront, landing-site, koko-pay audit.
-- [ ] A6 Server audit (read only): services, CPU/RAM/disk, nginx/TLS, ports, logs, backups + restore test status, monitoring, secrets handling, updates.
-- [ ] A7 Real-time and sync: what needs live updates vs polling vs background jobs; ordering, duplicates, reconnect.
+- [x] A6 Server audit (read only): services, CPU/RAM/disk, nginx/TLS, ports, logs, backups + restore test status, monitoring, secrets handling, updates.
+- [x] A7 Real-time and sync: what needs live updates vs polling vs background jobs; ordering, duplicates, reconnect.
 - [ ] A8 Handoff system test: start a task, cut it, new session resumes from NOW.md + handoff-status only; record gaps.
-- [ ] P1 Rank all findings, fix plan in batches; show owner, wait for approval.
+- [ ] A9 Dependencies: go.mod and every package.json (unused, outdated, known vulnerabilities: govulncheck, npm audit), pubspec.
+- [ ] A10 Performance with numbers: EXPLAIN of hot queries on a seeded testdb (orders list, search, reports), API timings before/after, dashboard bundle size; load test workflow result.
+- [ ] A11 CI/CD and environments: workflows, deploy rollback, secrets in CI, migrations on deploy, config/env docs vs code.
+- [ ] A12 Meta and ads correctness: pixel + conversions API events, dedup ids, attribution, abandoned-cart recovery flow end to end.
+- [ ] A13 Cleanup: dead code (Go: staticcheck unused; TS: unused exports/files), duplicates, files over 400 lines split by responsibility.
+- [ ] H1 Handoff system upgrade (prompt sections 7, 12, 17): one central state (NOW.md + handoff-status), decisions log, change log from git, task claim with time and expiry, start protocol checklist; then A8 test (cut mid-task, a fresh session resumes).
+- [ ] P1 Rank all findings; owner decisions only for business/privacy items (F-P1, F-P2).
 - [ ] F1..Fn Fixes, one unit per finding, package tests via tools/test-quiet.sh, docs in the same change.
-- [ ] D1 Docs from code (docs/00-17, README, PROJECT_MAP), merge duplicates (old R1 list, owner approves).
+- [ ] D1 Docs from code (docs/00-17, README, PROJECT_MAP with diagrams, ADR log, security, server, backup/restore, testing), merge duplicates and delete stale ones (old R1 list); CLAUDE.md + docs/14: drop "2026-12-07 is the last review".
 - [ ] Z1 Full suite, load test, /code-review, /ponytail-review, readiness report (tested / failed / not testable, risks, launch recommendation).
 
 ## Findings

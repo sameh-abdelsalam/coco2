@@ -247,6 +247,11 @@ func (a *Auth) require(next http.Handler) http.Handler {
 			httpx.Error(w, http.StatusUnauthorized, "unauthorized", "سجّل الدخول أولًا.", nil)
 			return
 		}
+		// Store pages share the site with this panel, so the cookie alone never proves a write is ours.
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get(auth.ClientHeader) == "" {
+			httpx.Error(w, http.StatusForbidden, "forbidden", "طلب غير مسموح.", nil)
+			return
+		}
 		claims, err := auth.VerifyJWT(a.key, c.Value, time.Now())
 		if err != nil || claims.Role != role || !a.allowed(claims.UserID) {
 			httpx.Error(w, http.StatusUnauthorized, "unauthorized", "انتهت جلسة الدخول، سجّل الدخول مجددًا.", nil)

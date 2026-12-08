@@ -7,8 +7,9 @@ export interface CsvColumn<T> {
   value: (row: T) => string | number;
 }
 
-const escapeCell = (v: string | number) => {
-  const s = String(v ?? '');
+export const escapeCell = (v: string | number) => {
+  // Text a customer typed (a name, an address) must never run as a formula when the CSV opens in Excel.
+  const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v ?? '');
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
