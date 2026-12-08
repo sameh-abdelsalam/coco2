@@ -33,8 +33,7 @@ const ShippingAppsPage = lazy(() => import('@/components/payments/PaymentAppsPag
 const PaymentAppSettingsPage = lazy(() => import('@/components/payments/PaymentAppSettingsPage').then((m) => ({ default: m.PaymentAppSettingsPage })));
 const ShippingAppSettingsPage = lazy(() => import('@/components/shipping/ShippingAppSettingsPage').then((m) => ({ default: m.ShippingAppSettingsPage })));
 import type { AdsPageId } from '@/components/ads/AdsPage';
-const StoreDesignOffer = lazy(() => import('@/components/settings/StoreDesignOffer').then((m) => ({ default: m.StoreDesignOffer })));
-const LandingPagesPage = lazy(() => import('@/components/landing/LandingPagesPage').then((m) => ({ default: m.LandingPagesPage })));
+const StoreDesignPage = lazy(() => import('@/components/settings/StoreDesignPage').then((m) => ({ default: m.StoreDesignPage })));
 const CreateLandingPage = lazy(() => import('@/components/landing/CreateLandingPage').then((m) => ({ default: m.CreateLandingPage })));
 const AdsPage = lazy(() => import('@/components/ads/AdsPage').then((m) => ({ default: m.AdsPage })));
 const ConfirmationPage = lazy(() => import('@/components/confirmation/ConfirmationPage').then((m) => ({ default: m.ConfirmationPage })));
@@ -78,7 +77,7 @@ export function PageContent({
   homeSubTab: HomeSubTab;
   setHomeSubTab: (tab: HomeSubTab) => void;
 }) {
-  const { activePage: page, editId, detailsId, appId, settingsTab } = route;
+  const { activePage: page, editId, detailsId, appId, tab } = route;
 
   if (!BUILT_PAGES.includes(page)) return <NotBuiltPage meta={meta} onNavigate={onNavigate} />;
   // A page the member has no permission for never opens, even from a typed address: home instead.
@@ -161,20 +160,20 @@ export function PageContent({
       return <CollectionsManagementPage />;
     case 'settings':
       // Ads left the settings for their own section (owner, 2026-12-06); old links still land there.
-      if (settingsTab === 'tracking') return <Navigate to="/ads/platforms" replace />;
-      if (settingsTab === 'confirmation') return <Navigate to="/confirmation" replace />;
-      if (settingsTab === 'style') return <Navigate to="/design" replace />;
-      return <SettingsPage tab={settingsTab} />;
+      if (tab === 'tracking') return <Navigate to="/ads/platforms" replace />;
+      if (tab === 'confirmation') return <Navigate to="/confirmation" replace />;
+      if (tab === 'style') return <Navigate to="/design" replace />;
+      return <SettingsPage tab={tab} />;
     case 'design':
-      return <StoreDesignOffer />;
+      return <StoreDesignPage tab={tab} />;
     case 'landing':
-      return <LandingPagesPage />;
+      return <Navigate to="/design/landing" replace />;
     case 'landing/new':
       return <CreateLandingPage />;
     case 'landing/edit':
       return <CreateLandingPage key={editId} editId={editId} />;
     case 'abandoned-carts':
-      return <AbandonedCartsPage />;
+      return <AbandonedCartsPage tab={tab} />;
     case 'ads/performance':
     case 'ads/links':
     case 'ads/platforms':

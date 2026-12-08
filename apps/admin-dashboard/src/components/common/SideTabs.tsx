@@ -1,0 +1,50 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import type { LucideIcon } from 'lucide-react';
+import { cn } from 'cn';
+
+export interface SideTab {
+  id: string;
+  label: string;
+  hint: React.ReactNode;
+  icon: LucideIcon;
+}
+
+/**
+ * A page with an inner side navigation (settings, store design, abandoned carts): the tab is in the
+ * address (/<base>/<tab>), so a tab opens from a link and the back button moves between tabs.
+ */
+export function SideTabs({ base, tabs, active, label, children }: { base: string; tabs: SideTab[]; active: string; label: string; children: React.ReactNode }) {
+  const navigate = useNavigate();
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
+      <nav aria-label={label} className="lg:sticky lg:top-20 bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const sel = t.id === active;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => navigate(`/${base}/${t.id}`)}
+              aria-current={sel ? 'page' : undefined}
+              className={cn(
+                'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
+                sel ? 'bg-[#EAF7F0] text-[#0B5E3B] lg:shadow-[inset_-3px_0_0_#0F9D58]' : 'text-[#333333] hover:bg-[#EAF7F0]',
+              )}
+            >
+              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#0F9D58]' : 'text-[#555555]')} />
+              <span className="min-w-0">
+                <span className="block text-sm font-bold whitespace-nowrap">{t.label}</span>
+                <span className="hidden lg:block text-[11px] text-[#737373] mt-0.5">{t.hint}</span>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+      <div key={active} className="space-y-3 min-w-0">
+        {children}
+      </div>
+    </div>
+  );
+}

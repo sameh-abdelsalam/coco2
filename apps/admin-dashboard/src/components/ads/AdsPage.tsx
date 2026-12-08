@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Megaphone } from 'lucide-react';
+import { Activity, BarChart3, Link2, Megaphone, PlugZap, UsersRound } from 'lucide-react';
+import { PageTabs } from '@/components/common/PageTabs';
 import type { AdPlatform } from '@/lib/settings-store';
 import type { FieldErrors } from '@/components/common/form';
 import type { Tracking } from '@/components/settings/tracking/tracking-config';
@@ -24,6 +25,14 @@ import { CampaignPerformanceCard, CampaignSpendCard } from '@/components/setting
 import { WeeklyReportCard } from '@/components/settings/tracking/WeeklyReportCard';
 import { MetaAudiencesCard } from '@/components/settings/tracking/MetaAudiencesCard';
 import { MetaCatalogCard } from '@/components/settings/tracking/MetaCatalogCard';
+
+const ADS_TABS = [
+  { id: 'performance', to: '/ads/performance', label: 'أداء الإعلانات', icon: BarChart3 },
+  { id: 'links', to: '/ads/links', label: 'روابط الحملات', icon: Link2 },
+  { id: 'platforms', to: '/ads/platforms', label: 'ربط المنصات', icon: PlugZap },
+  { id: 'events', to: '/ads/events', label: 'الأحداث والتتبع', icon: Activity },
+  { id: 'audiences', to: '/ads/audiences', label: 'الجماهير والكتالوج', icon: UsersRound },
+] as const;
 
 /** The pages of the «الإعلانات» section in the side menu (owner, 2026-12-06): everything about ads in one place. */
 export type AdsPageId = 'performance' | 'links' | 'platforms' | 'audiences' | 'events';
@@ -65,7 +74,9 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
   const openPlatform = (params.get('platform') as AdPlatform | null) ?? null;
 
   return (
-    <div key={page} className="space-y-3 pb-8">
+    <div className="space-y-3 pb-8">
+      <PageTabs tabs={ADS_TABS} active={page} label="أقسام الإعلانات والتتبع" />
+      <div key={page} className="space-y-3">
       {page === 'performance' && (
         <>
           <TrackingOverviewCard t={t} set={set} />
@@ -110,6 +121,7 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 };

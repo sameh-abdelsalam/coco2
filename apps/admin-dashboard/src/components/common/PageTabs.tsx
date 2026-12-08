@@ -1,0 +1,44 @@
+import { useNavigate } from 'react-router-dom';
+import type { LucideIcon } from 'lucide-react';
+import { cn } from 'cn';
+
+export interface PageTab {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  /** The tab's own address, so a tab opens from a link and the back button moves between tabs. */
+  to: string;
+}
+
+/**
+ * The parts of one page as browser tabs (owner, 2026-12-09: messages, store design, abandoned carts):
+ * the open tab is white and joins the line under the row, the others sit behind it in light green.
+ */
+export function PageTabs({ tabs, active, label }: { tabs: readonly PageTab[]; active: string; label: string }) {
+  const navigate = useNavigate();
+  return (
+    <nav aria-label={label} className="flex items-end gap-1 border-b border-[#A8A8A8] overflow-x-auto px-1">
+      {tabs.map((t) => {
+        const sel = t.id === active;
+        const Icon = t.icon;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => navigate(t.to)}
+            aria-current={sel ? 'page' : undefined}
+            className={cn(
+              'motion-micro shrink-0 -mb-px inline-flex items-center gap-1.5 px-4 h-10 rounded-t-control border text-sm font-medium cursor-pointer whitespace-nowrap',
+              sel
+                ? 'bg-white text-[#0B5E3B] border-[#A8A8A8] border-b-white'
+                : 'bg-[#F4FBF7] text-[#555555] border-[#C8C8C8] border-b-[#A8A8A8] hover:bg-[#EAF7F0] hover:text-[#333333]',
+            )}
+          >
+            <Icon className={cn('w-4 h-4', sel ? 'text-[#0F9D58]' : 'text-[#737373]')} />
+            {t.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}

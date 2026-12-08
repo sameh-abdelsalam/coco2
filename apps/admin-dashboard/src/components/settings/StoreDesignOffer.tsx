@@ -7,8 +7,6 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { IMAGE_ACCEPT, isAcceptedImage } from '@/lib/images';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
-import { AiToolsCard } from './AiToolsCard';
-import { DesignHistoryCard } from './DesignHistoryCard';
 import { StyleGiftCard } from './StyleGiftCard';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { uploadImage } from '@/lib/api/uploads-api';
@@ -29,8 +27,6 @@ const STATUS: Record<DesignRequest['status'], { label: string; cls: string }> = 
  * subscribed store (owner 2026-12-07). One open request at a time; its status and reply show here.
  */
 export const StoreDesignOffer: React.FC = () => {
-  const [designVersion, setDesignVersion] = useState(0);
-  const designChanged = () => setDesignVersion((v) => v + 1);
   const [again, setAgain] = useState(0);
   const sub = useLastSeen('subscription', fetchSubscription);
   const reqs = useLastSeen('design-requests', fetchDesignRequests, again);
@@ -95,8 +91,6 @@ export const StoreDesignOffer: React.FC = () => {
   return (
     <div className="motion-stagger space-y-3">
       <StyleGiftCard subscribed={subscribed} />
-      <DesignHistoryCard version={designVersion} onChanged={designChanged} />
-      <AiToolsCard subscribed={subscribed} />
 
       {list.length > 0 && (
         <Card icon={ClipboardList} title="طلباتك" description="حالة كل طلب ورد فريق المنصة عليه.">

@@ -10,6 +10,8 @@ export type NavItem = {
   title: string;
   url: string;
   icon: LucideIcon;
+  /** Other pages shown as tabs inside this item's page (products holds categories). */
+  also?: string[];
 };
 
 export type NavSection = {
@@ -27,8 +29,8 @@ export function NavMain({ sections, activeId, onSelect }: { sections: NavSection
           <SidebarGroupLabel className="text-[10px] font-bold text-[#555555] uppercase tracking-wider px-2">{section.label}</SidebarGroupLabel>
           <SidebarMenu className="space-y-0.5">
             {section.items.map((item) => {
-              // A sub-page (orders/new, confirmation/quick) lights its menu item; ads pages are menu items themselves.
-              const isActive = item.id === activeId || activeId.startsWith(item.id + '/');
+              // A sub-page (orders/new, ads/links) or a page shown as its tab (categories) lights its menu item.
+              const isActive = [item.id, ...(item.also ?? [])].some((id) => id === activeId || activeId.startsWith(id + '/'));
               const counter = pendingCounts[item.id];
               const pending = counter?.count ?? 0;
               return (

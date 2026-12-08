@@ -54,7 +54,7 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
     );
   }, [editId]);
 
-  if (editId && page === 'missing') return <RecordNotFound message="هذه الصفحة غير موجودة. ربما حُذفت." backLabel="العودة إلى صفحات الهبوط" onBack={() => navigate('/landing')} />;
+  if (editId && page === 'missing') return <RecordNotFound message="هذه الصفحة غير موجودة. ربما حُذفت." backLabel="العودة إلى صفحات الهبوط" onBack={() => navigate('/design/landing')} />;
   if (editId && page === null)
     return (
       <div className="flex justify-center py-10">
@@ -88,7 +88,7 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
       }
       await pageAction(p.id, 'publish');
       notify.success('نُشرت الصفحة', { description: p.url });
-      navigate('/landing');
+      navigate('/design/landing');
     } catch (e) {
       if (e instanceof ApiError && Object.keys(e.fields).length) {
         setErrors(e.fields);
@@ -147,7 +147,7 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
         saving={saving}
         onSave={() => void save('publish')}
         secondary={{ label: 'معاينة', onClick: () => void save('preview') }}
-        onCancel={() => navigate('/landing')}
+        onCancel={() => navigate('/design/landing')}
       />
     </div>
   );

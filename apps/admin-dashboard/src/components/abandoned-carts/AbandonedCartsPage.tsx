@@ -3,7 +3,8 @@ import { urlSearch } from '@/lib/record-numbers';
 import { AttentionStrip } from '@/components/data-table/attention-strip';
 import { ATTENTION_LABEL, ATTENTION_TAB, cartAttention, openedOnAttention } from '@/lib/attention';
 import React, { useEffect, useState } from 'react';
-import { Download, Trash2 } from 'lucide-react';
+import { BarChart3, Download, Settings, ShoppingCart, Trash2 } from 'lucide-react';
+import { PageTabs } from '@/components/common/PageTabs';
 import type { DateRange } from 'react-day-picker';
 import {
   ConfirmDialog,
@@ -49,7 +50,15 @@ const CARTS_LIST: ServerList<AbandonedCart, CartsPage> = {
   errorTitle: 'تعذّر تحميل السلات',
 };
 
-export const AbandonedCartsPage: React.FC = () => {
+const TABS = [
+  { id: 'carts', to: '/abandoned-carts', label: 'السلات', icon: ShoppingCart },
+  { id: 'reports', to: '/abandoned-carts/reports', label: 'التقارير', icon: BarChart3 },
+  { id: 'settings', to: '/abandoned-carts/settings', label: 'رسائل الاسترجاع', icon: Settings },
+] as const;
+
+/** Abandoned carts as tabs (owner, 2026-12-09): the carts, their reports, and the recovery settings. */
+export const AbandonedCartsPage: React.FC<{ tab?: string }> = ({ tab }) => {
+  const page = TABS.find((t) => t.id === tab)?.id ?? 'carts';
   const [carts] = useCollection(abandonedCartsStore);
 
   const [period, setPeriod] = useState<PeriodId>('all');
@@ -149,87 +158,93 @@ export const AbandonedCartsPage: React.FC = () => {
 
   return (
     <div className="space-y-3 pb-4 w-full max-w-full">
-      <CartsSummary stats={stats} period={period} customRange={customRange} onPeriod={setPeriod} onCustomRange={setCustomRange} />
+      <PageTabs tabs={TABS} active={page} label="أقسام السلات المتروكة" />
+      {page !== 'settings' && <CartsSummary stats={stats} period={period} customRange={customRange} onPeriod={setPeriod} onCustomRange={setCustomRange} />}
 
-      <DataTableToolbar search={searchQuery} onSearchChange={setSearchQuery} searchPlaceholder="ابحث باسم العميل أو رقم الموبايل..." />
+      {page === 'carts' && (
+        <>
+          <DataTableToolbar search={searchQuery} onSearchChange={setSearchQuery} searchPlaceholder="ابحث باسم العميل أو رقم الموبايل..." />
 
-      {/* Status tabs */}
-      <StatusTabs
-        tabs={[
-          { id: 'all' as const, label: 'الكل', count: tabCount('all') },
-          { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: tabCount(ATTENTION_TAB), attention: true },
-          ...CART_STATUSES.map((t) => ({ id: t.id, label: t.label, count: tabCount(t.id) })),
-        ]}
-        value={activeTab}
-        onChange={setActiveTab}
-      />
+          {/* Status tabs */}
+          <StatusTabs
+            tabs={[
+              { id: 'all' as const, label: 'الكل', count: tabCount('all') },
+              { id: ATTENTION_TAB, label: ATTENTION_LABEL, count: tabCount(ATTENTION_TAB), attention: true },
+              ...CART_STATUSES.map((t) => ({ id: t.id, label: t.label, count: tabCount(t.id) })),
+            ]}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
 
-      {/* Carts table */}
-      <div className={TABLE_CARD}>
-        <table className="even-cols w-full text-center table-auto border-collapse">
-          <thead>
-            <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
-              <th className="py-3 px-1 text-center">
-                <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل السلات" />
-              </th>
-              {['العميل', 'الموبايل', 'القيمة', 'وصل إلى', 'المصدر', 'الأولوية', 'آخر نشاط', 'الرسائل', 'الحالة', 'إجراءات'].map((h) => (
-                <th key={h} className="py-3 px-1.5 text-center font-bold leading-tight">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#C8C8C8] text-xs">
-            {list.loading || pageRows.length === 0 ? (
-              <EmptyTableRow
-                colSpan={11}
-                loading={list.loading}
-                failed={list.failed}
-                filtered={activeFilterCount > 0}
-                empty="لا توجد سلات متروكة بعد."
-                noMatch="لا توجد سلات متروكة مطابقة للبحث أو الفلاتر."
-              />
-            ) : (
-              pageRows.map((c) => (
-                <React.Fragment key={c.id}>
-                  <CartRow
-                    c={c}
-                    selected={selection.isSelected(c.id)}
-                    onSelect={() => selection.toggle(c.id)}
-                    expanded={expandedId === c.id}
-                    onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
-                    onDelete={() => setDeleting(c)}
+          {/* Carts table */}
+          <div className={TABLE_CARD}>
+            <table className="even-cols w-full text-center table-auto border-collapse">
+              <thead>
+                <tr className="bg-[#EAF7F0] border-b border-[#A8A8A8] text-[#333333] text-xs font-bold">
+                  <th className="py-3 px-1 text-center">
+                    <SelectionCheckbox state={selection.headerState} onChange={selection.togglePage} label="تحديد كل السلات" />
+                  </th>
+                  {['العميل', 'الموبايل', 'القيمة', 'وصل إلى', 'المصدر', 'الأولوية', 'آخر نشاط', 'الرسائل', 'الحالة', 'إجراءات'].map((h) => (
+                    <th key={h} className="py-3 px-1.5 text-center font-bold leading-tight">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#C8C8C8] text-xs">
+                {list.loading || pageRows.length === 0 ? (
+                  <EmptyTableRow
+                    colSpan={11}
+                    loading={list.loading}
+                    failed={list.failed}
+                    filtered={activeFilterCount > 0}
+                    empty="لا توجد سلات متروكة بعد."
+                    noMatch="لا توجد سلات متروكة مطابقة للبحث أو الفلاتر."
                   />
-                  {activeTab === ATTENTION_TAB && <AttentionStrip reason={cartAttention(c)} colSpan={11} />}
-                </React.Fragment>
-              ))
-            )}
-          </tbody>
-        </table>
-        <TablePagination
-          page={safePage}
-          totalPages={totalPages}
-          onPage={(page) => setPageState({ key: filterKey, page })}
-          shown={pageRows.length}
-          total={list.total}
-          noun="سلة"
-          summaryClassName="text-center sm:text-right"
+                ) : (
+                  pageRows.map((c) => (
+                    <React.Fragment key={c.id}>
+                      <CartRow
+                        c={c}
+                        selected={selection.isSelected(c.id)}
+                        onSelect={() => selection.toggle(c.id)}
+                        expanded={expandedId === c.id}
+                        onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
+                        onDelete={() => setDeleting(c)}
+                      />
+                      {activeTab === ATTENTION_TAB && <AttentionStrip reason={cartAttention(c)} colSpan={11} />}
+                    </React.Fragment>
+                  ))
+                )}
+              </tbody>
+            </table>
+            <TablePagination
+              page={safePage}
+              totalPages={totalPages}
+              onPage={(page) => setPageState({ key: filterKey, page })}
+              shown={pageRows.length}
+              total={list.total}
+              noun="سلة"
+              summaryClassName="text-center sm:text-right"
+            />
+          </div>
+        </>
+      )}
+
+      {page === 'reports' && <CartsInsights stats={stats} />}
+      {page === 'settings' && <RecoveryMessagesCard />}
+
+      {page === 'carts' && (
+        <FloatingActionBar
+          selectedCount={selection.count}
+          onClearSelection={selection.clear}
+          selectionActions={selectionActions}
+          activeFilterCount={activeFilterCount}
+          onClearFilters={handleResetFilters}
+          filterActions={filterActions}
+          filteredCount={list.total}
         />
-      </div>
-
-      <CartsInsights stats={stats} />
-
-      <RecoveryMessagesCard />
-
-      <FloatingActionBar
-        selectedCount={selection.count}
-        onClearSelection={selection.clear}
-        selectionActions={selectionActions}
-        activeFilterCount={activeFilterCount}
-        onClearFilters={handleResetFilters}
-        filterActions={filterActions}
-        filteredCount={list.total}
-      />
+      )}
 
       <ConfirmDialog
         open={confirmBulkDelete}

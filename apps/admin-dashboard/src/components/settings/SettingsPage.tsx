@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { CreditCard, ListChecks, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
-import { cn } from 'cn';
+import { CreditCard, ListChecks, PlugZap, Settings as SettingsIcon, ShieldCheck, Store, UserRound} from 'lucide-react';
+import { SideTabs, type SideTab } from '@/components/common/SideTabs';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import { StoreSettings } from '@/components/settings/StoreSettings';
 import { OrderFlowSettings } from '@/components/settings/OrderFlowSettings';
@@ -11,7 +10,7 @@ import { ManagerApprovalSettings, prefetchApprovalStatus } from '@/components/se
 import { StoreConnectionSettings } from '@/components/settings/store-connection/StoreConnectionSettings';
 import type { FieldErrors } from '@/components/common/form';
 
-export const SETTINGS_TABS: { id: string; label: string; hint: React.ReactNode; icon: LucideIcon }[] = [
+export const SETTINGS_TABS: SideTab[] = [
   { id: 'store', label: 'إعدادات المتجر', hint: 'التشغيل والرابط والبيانات والتواصل', icon: Store },
   { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي وحظر العملاء', icon: ListChecks },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
@@ -31,7 +30,6 @@ const isMobile = (v: string) => !v.trim() || isEgyptMobile(v);
 
 /** Settings with an inner side navigation; the tab comes from the URL (/settings/<tab>). */
 export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
-  const navigate = useNavigate();
   const { draft, setDraft, errors, show, partOf } = useSettingsDraft();
   // The authenticator tab opens with its content at once (no second entrance after loading).
   useEffect(() => {
@@ -50,34 +48,7 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
     );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[16rem_1fr] gap-3 items-start pb-8">
-      {/* Inner side navigation */}
-      <nav aria-label="أقسام الإعدادات" className="lg:sticky lg:top-20 bg-white rounded-surface border border-[#C8C8C8] shadow-xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
-        {SETTINGS_TABS.map((t) => {
-          const Icon = t.icon;
-          const sel = t.id === active.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => navigate(`/settings/${t.id}`)}
-              aria-current={sel ? 'page' : undefined}
-              className={cn(
-                'motion-micro shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-control text-right cursor-pointer',
-                sel ? 'bg-[#EAF7F0] text-[#0B5E3B] lg:shadow-[inset_-3px_0_0_#0F9D58]' : 'text-[#333333] hover:bg-[#EAF7F0]',
-              )}
-            >
-              <Icon className={cn('w-4 h-4 shrink-0', sel ? 'text-[#0F9D58]' : 'text-[#555555]')} />
-              <span className="min-w-0">
-                <span className="block text-sm font-bold whitespace-nowrap">{t.label}</span>
-                <span className="hidden lg:block text-[11px] text-[#737373] mt-0.5">{t.hint}</span>
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-
-      <div key={active.id} className="space-y-3 min-w-0">
+    <SideTabs base="settings" tabs={SETTINGS_TABS} active={active.id} label="أقسام الإعدادات">
         {active.id === 'store' && (
           <StoreSettings
             errors={errors}
@@ -103,7 +74,6 @@ export const SettingsPage: React.FC<{ tab?: string }> = ({ tab }) => {
         {active.id === 'store-connection' && <StoreConnectionSettings />}
         {active.id === 'subscription' && <SubscriptionSettings storePhone={draft.store.phone || draft.store.whatsapp} />}
         {active.id === 'profile' && <ProfileSettings />}
-      </div>
-    </div>
+    </SideTabs>
   );
 };
