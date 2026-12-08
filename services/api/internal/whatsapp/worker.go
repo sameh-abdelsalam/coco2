@@ -52,6 +52,8 @@ type Worker struct {
 	// claimIdle: how long an event stays unacknowledged before this worker claims it back and
 	// tries again. Tests shrink it to recover an event in milliseconds.
 	claimIdle time.Duration
+	// relistCursor is the last store relist checked (Deliver runs on one goroutine).
+	relistCursor uuid.UUID
 }
 
 // NewWorker returns the WhatsApp worker.
@@ -101,6 +103,9 @@ const HourlyLimit = 30
 // messages waiting are read (wa_outbox_due, kept by a trigger), so a pass costs nothing for the
 // stores with nothing to send, however many there are.
 func (w *Worker) Deliver(ctx context.Context) error {
+	if err := w.relist(ctx); err != nil {
+		return err
+	}
 	rows, err := w.pool.Query(ctx, `SELECT tenant_id FROM wa_outbox_due ORDER BY since LIMIT 5000`)
 	if err != nil {
 		return err
@@ -130,9 +135,40 @@ func (w *Worker) Deliver(ctx context.Context) error {
 	return nil
 }
 
+// relistSlice is how many stores each pass re-checks for a waiting message, so every store is checked
+// once in a while (a few minutes per 100,000 stores) and a mark the lock-free trigger missed
+// (migration 0082) is caught without one long scan.
+const relistSlice = 2000
+
+// relist puts on the due list the stores of the next slice that have a message queued or handed.
+func (w *Worker) relist(ctx context.Context) error {
+	rows, err := w.pool.Query(ctx, `SELECT id FROM tenants WHERE id > $1 ORDER BY id LIMIT $2`, w.relistCursor, relistSlice)
+	if err != nil {
+		return err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	w.relistCursor = uuid.Nil
+	if len(ids) == relistSlice {
+		w.relistCursor = ids[len(ids)-1]
+	}
+	for _, tid := range ids {
+		if err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `INSERT INTO wa_outbox_due (tenant_id) SELECT $1::uuid
+				WHERE EXISTS (SELECT 1 FROM whatsapp_outbox WHERE tenant_id = $1 AND status IN ('queued', 'handed')) ON CONFLICT DO NOTHING`, tid)
+			return err
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // clearDue takes the store off the due list when nothing waits any more; one still waiting goes to
 // the end of the list, so a large store never holds the others back. The row is removed before the
-// check, so a message queued meanwhile puts it back through the trigger and is never missed.
+// check, so a message queued meanwhile puts it back through the trigger; a mark missed in a rare race is caught by relist's slices.
 func (w *Worker) clearDue(ctx context.Context, tid uuid.UUID) error {
 	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM wa_outbox_due WHERE tenant_id = $1`, tid); err != nil {
