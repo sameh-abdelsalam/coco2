@@ -22,6 +22,9 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/C
 /** The MCP server's address as the AI tool sees it (absolute, on the platform's domain). */
 const mcpUrl = () => new URL(`${API_URL}/mcp`, window.location.origin).href.replace('://dashboard.', '://');
 
+/** The public guide every AI model can read (services/api internal/mcp docs.go). */
+const docsUrl = () => new URL(`${API_URL}/ai/docs`, window.location.origin).href.replace('://dashboard.', '://');
+
 /**
  * Connect the merchant's own AI tool (ChatGPT, Claude, Gemini...) to the store through koko's MCP
  * server (storefront plan S3c, owner 2026-11-29). The tool can change only the store's look: it
@@ -72,9 +75,11 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
       <ol className="list-decimal pr-5 space-y-1 text-xs text-[#333333]">
         <li>اكتب اسم الأداة واضغط «إنشاء رمز ربط»، وانسخ الرمز.</li>
         <li>في إعدادات الأداة أضف خادم MCP جديدًا بالعنوان التالي، واختر المصادقة بالرمز (Bearer) والصق الرمز.</li>
-        <li>اطلب من الأداة التعديل الذي تريده، وافتح متجرك لترى النتيجة. يمكنك إلغاء الربط في أي وقت من هنا.</li>
+        <li>اطلب من الأداة التعديل الذي تريده. تحفظ الأداة التعديل مسودة وتعطيك رابط معاينة، ولا يراه العملاء حتى تنشره من بطاقة «تصميم المتجر».</li>
+        <li>إذا لم تدعم الأداة خوادم MCP، أعطها رابط الدليل والرمز، وستعمل بالطريقة العادية نفسها.</li>
       </ol>
       <CopyField value={mcpUrl()} label="عنوان خادم MCP" />
+      <CopyField value={docsUrl()} label="دليل أدوات الذكاء الاصطناعي (تقرؤه الأداة)" />
       {created?.token && (
         <div className="rounded-container border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-900">
           <p>رمز ربط {created.name}. انسخه الآن، فلن يظهر مرة أخرى. من يملك الرمز يستطيع تغيير شكل متجرك فقط.</p>

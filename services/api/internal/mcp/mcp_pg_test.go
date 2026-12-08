@@ -67,7 +67,7 @@ func TestMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, out := rpc(token, "tools/list", nil)
-	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 7 {
+	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 9 {
 		t.Fatalf("tools: %v", out)
 	}
 	section := themes.SectionOrder[0]
@@ -79,9 +79,67 @@ func TestMCP(t *testing.T) {
 	if res := out["result"].(map[string]any); res["isError"] != false {
 		t.Fatalf("clean design refused: %v", out)
 	}
+	// save_design keeps a draft: the live store does not change until publish_design.
+	if live, _ := designs.Get(ctx, u.TenantID); len(live.Sections) != 0 {
+		t.Fatalf("draft went live: %+v", live)
+	}
+	text := out["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"].(string)
+	if !strings.Contains(text, "/store/ai-"+suffix+"/?preview=") {
+		t.Fatalf("no preview link: %s", text)
+	}
+	_, out = rpc(token, "tools/call", map[string]any{"name": "save_design", "arguments": map[string]any{"style": "body{color:#111}"}})
+	if res := out["result"].(map[string]any); res["isError"] != false {
+		t.Fatalf("style-only save refused: %v", out)
+	}
+	if _, out = rpc(token, "tools/call", map[string]any{"name": "save_design", "arguments": map[string]any{"sections": map[string]string{section: "<h1>{{ store.name }}</h1>"}, "style": "h1{color:#000}"}}); out["result"].(map[string]any)["isError"] != false {
+		t.Fatalf("save: %v", out)
+	}
+	_, out = rpc(token, "tools/call", map[string]any{"name": "publish_design", "arguments": map[string]any{}})
+	if res := out["result"].(map[string]any); res["isError"] != false {
+		t.Fatalf("publish: %v", out)
+	}
 	d, err := designs.Get(ctx, u.TenantID)
 	if err != nil || !strings.Contains(d.Sections[section], "store.name") || d.Style != "h1{color:#000}" {
-		t.Fatalf("saved design: %+v %v", d, err)
+		t.Fatalf("published design: %+v %v", d, err)
+	}
+	_, out = rpc(token, "tools/call", map[string]any{"name": "publish_design", "arguments": map[string]any{}})
+	if res := out["result"].(map[string]any); res["isError"] != true {
+		t.Fatalf("publish without a draft: %v", out)
+	}
+
+	// The same tools over plain HTTP.
+	rest := func(tok, method, path, body string) (int, map[string]any) {
+		req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var out map[string]any
+		_ = json.NewDecoder(res.Body).Decode(&out)
+		return res.StatusCode, out
+	}
+	if code, _ := rest("", http.MethodGet, "/ai/tools", ""); code != http.StatusUnauthorized {
+		t.Fatalf("rest without token: %d", code)
+	}
+	if code, out := rest(token, http.MethodGet, "/ai/tools", ""); code != http.StatusOK || len(out["tools"].([]any)) != 9 {
+		t.Fatalf("rest list: %d %v", code, out)
+	}
+	if code, _ := rest(token, http.MethodPost, "/ai/tools/nope", "{}"); code != http.StatusNotFound {
+		t.Fatalf("rest unknown tool: %d", code)
+	}
+	if code, out := rest(token, http.MethodPost, "/ai/tools/check_template", `{"template":"<script>x</script>"}`); code != http.StatusUnprocessableEntity || out["error"] == nil {
+		t.Fatalf("rest bad template: %d %v", code, out)
+	}
+	if code, out := rest(token, http.MethodPost, "/ai/tools/save_design", `{"sections":{"`+section+`":"<p>{{ store.name }} rest</p>"}}`); code != http.StatusOK ||
+		!strings.Contains(out["result"].(map[string]any)["previewUrl"].(string), "?preview=") {
+		t.Fatalf("rest save: %d %v", code, out)
+	}
+	if code, out := rest(token, http.MethodPost, "/ai/tools/get_design", ""); code != http.StatusOK || out["result"].(map[string]any)["draft"] == nil {
+		t.Fatalf("rest get: %d %v", code, out)
 	}
 }
 

@@ -193,8 +193,10 @@ func main() {
 	})
 	domainsHandler := domains.NewHandler(domainStore, cfg.DomainTarget)
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
+	// The design CSS and section images may load only from the store host and the image storage.
+	themes.AllowCSSHosts(cfg.StoreHost, cfg.Images.PublicURL)
 	themeDesigns := themes.NewDesigns(pool)
-	themesHandler := themes.NewHandler(themeDesigns)
+	themesHandler := themes.NewHandler(themeDesigns).WithStoreHost(cfg.StoreHost)
 	aiTokens := mcp.NewTokens(pool) // the AI tools a merchant connected
 	storefrontHandler := storefront.NewHandler(storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore).WithThemes(themeDesigns, cfg.StoreHost), limiter)
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
@@ -290,7 +292,9 @@ func main() {
 		adsHandler.PublicRoutes(r)
 		themesHandler.SpecRoute(r) // the theme contract: every identifier a theme can use
 		// The merchant's own AI tool edits the store's look (MCP, its own token; design tools only).
-		mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).WithLimiter(limiter).Routes(r)
+		aiServer := mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).WithLimiter(limiter)
+		aiServer.Routes(r)
+		aiServer.DocsRoutes(r) // the public guide for any AI model: /ai/docs, /ai/llms.txt
 		storefrontHandler.FeedRoute(r, func(ctx context.Context, slug string) (uuid.UUID, string, error) {
 			var id uuid.UUID
 			var name string
@@ -370,6 +374,7 @@ func main() {
 					r.Get("/employees", authHandler.ListEmployees)
 					r.Post("/employees", authHandler.CreateEmployee)
 					settingsHandler.SaveRoute(r)                    // the store's rules are the owner's
+					themesHandler.DraftRoutes(r)                    // drafts: preview link, publish, discard, rollback
 					themesHandler.PutRoute(r)                       // the store design: templates checked before saving
 					whatsappHandler.Routes(r)                       // linking the store's number is the owner's
 					whatsapp.NewLogHandler(pool).Routes(r)          // the message log: every message, its time and status

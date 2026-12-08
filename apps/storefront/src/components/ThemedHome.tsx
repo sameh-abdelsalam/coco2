@@ -7,11 +7,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { koko } from '../koko/client';
 import { addToCart } from '../services/cartService';
 import { useToast } from '../context/ToastContext';
+import { withPreview } from '../koko/preview';
 
 interface Home {
   themed: boolean;
   sections: { id: string; html: string }[];
   style?: string;
+  preview?: 'draft' | 'expired';
 }
 
 export const ThemedHome: React.FC<{
@@ -26,7 +28,7 @@ export const ThemedHome: React.FC<{
 
   useEffect(() => {
     let alive = true;
-    koko.get<Home>('/home').then(
+    koko.get<Home>(withPreview('/home')).then(
       (h) => alive && setHome(h),
       () => alive && setHome({ themed: false, sections: [] }),
     );
@@ -66,7 +68,6 @@ export const ThemedHome: React.FC<{
   if (!home.themed || home.sections.length === 0) return <>{children}</>;
   return (
     <div ref={ref} className="koko-theme">
-      {home.style && <style>{home.style}</style>}
       {home.sections.map((s) => (
         <section key={s.id} data-koko-section={s.id} dangerouslySetInnerHTML={{ __html: s.html }} />
       ))}

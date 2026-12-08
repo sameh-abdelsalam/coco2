@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { track } from './koko/tracking';
 import { ThemedHome } from './components/ThemedHome';
+import { ThemeStyle } from './components/ThemeStyle';
 import { BackgroundGlows } from './components/BackgroundGlows';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -210,15 +211,23 @@ export default function App() {
     <ToastProvider>
       <WebsiteToast />
       <SplashScreen isVisible={isSplashScreenVisible} />
-      <div dir="rtl" className="relative min-h-screen bg-[#131314] text-white selection:bg-[#d8f946] selection:text-black overflow-x-clip">
+      <ThemeStyle />
+      <div
+        dir="rtl"
+        data-koko-store
+        data-koko-page={viewMode}
+        className="relative min-h-screen bg-[#131314] text-white selection:bg-[#d8f946] selection:text-black overflow-x-clip"
+      >
         {/* Ambient background — position:absolute, isolated from scroll compositing */}
         <BackgroundGlows />
 
         {/* Floating Rounded Navbar */}
-        <Navbar onOpenCart={navigateToCart} onNavigateHome={navigateToHome} />
+        <div data-koko-part="header">
+          <Navbar onOpenCart={navigateToCart} onNavigateHome={navigateToHome} />
+        </div>
 
         {/* Dynamic View Rendering */}
-        <main className="relative z-10 flex flex-col w-full">
+        <main data-koko-part="main" className="relative z-10 flex flex-col w-full">
           {viewMode === 'cart' ? (
             <CartPage onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)} onContinueShopping={navigateToCategories} onSelectProduct={navigateToProductDetails} />
           ) : viewMode === 'checkout' ? (
@@ -283,7 +292,9 @@ export default function App() {
 
             <div className="relative z-10 w-full flex flex-col justify-between h-full">
               <Newsletter />
-              <Footer />
+              <div data-koko-part="footer">
+                <Footer />
+              </div>
             </div>
           </section>
         </main>

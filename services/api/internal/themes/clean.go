@@ -2,7 +2,10 @@ package themes
 
 import (
 	"regexp"
+	"strings"
 	"sync"
+
+	xhtml "golang.org/x/net/html"
 
 	"github.com/microcosm-cc/bluemonday"
 )
@@ -13,7 +16,41 @@ import (
 // the template does, no script, event handler, form or javascript: link reaches the page. The
 // bought themes are drawn by the store app itself, not through these templates.
 func Clean(html string) string {
-	return cleanPolicy().Sanitize(html)
+	return localMedia(cleanPolicy().Sanitize(html))
+}
+
+// localMedia drops image addresses outside the platform (src, srcset on img and source): an outside
+// image would tell another site every customer's visit. Links (href) may still point anywhere.
+func localMedia(src string) string {
+	z := xhtml.NewTokenizer(strings.NewReader(src))
+	var b strings.Builder
+	for {
+		tt := z.Next()
+		if tt == xhtml.ErrorToken {
+			return b.String()
+		}
+		t := z.Token()
+		if (tt == xhtml.StartTagToken || tt == xhtml.SelfClosingTagToken) && (t.Data == "img" || t.Data == "source") {
+			kept := t.Attr[:0]
+			for _, a := range t.Attr {
+				if (a.Key == "src" && !cssURLAllowed(strings.TrimSpace(a.Val))) || (a.Key == "srcset" && !srcsetAllowed(a.Val)) {
+					continue
+				}
+				kept = append(kept, a)
+			}
+			t.Attr = kept
+		}
+		b.WriteString(t.String())
+	}
+}
+
+func srcsetAllowed(v string) bool {
+	for _, part := range strings.Split(v, ",") {
+		if f := strings.Fields(part); len(f) > 0 && !cssURLAllowed(f[0]) {
+			return false
+		}
+	}
+	return true
 }
 
 var cleanPolicy = sync.OnceValue(func() *bluemonday.Policy {
@@ -23,10 +60,12 @@ var cleanPolicy = sync.OnceValue(func() *bluemonday.Policy {
 	p.AllowAttrs("class", "id", "title", "role", "dir", "lang", "aria-label", "aria-hidden").Globally()
 	p.AllowDataAttributes()
 	p.AllowAttrs("style").Globally()
-	p.AllowStyles("color", "background-color", "background", "text-align", "font-size", "margin", "padding",
+	p.AllowStyles("color", "background-color", "text-align", "font-size", "margin", "padding",
 		"width", "height", "max-width", "min-height", "display", "gap", "border", "border-radius", "aspect-ratio",
 		"object-fit", "font-weight", "line-height", "flex", "flex-direction", "justify-content", "align-items",
 		"grid-template-columns", "opacity", "transform").Globally()
+	// An inline background may not load an outside image (the CSS file follows the same rule).
+	p.AllowStyles("background", "background-image").MatchingHandler(func(v string) bool { return cssProblem(v) == "" }).Globally()
 	// Icons drawn with SVG, without scripts or links (no <script>, <use> or event attributes).
 	p.AllowElements("svg", "g", "path", "circle", "rect", "line", "polyline", "polygon", "ellipse")
 	p.AllowAttrs("viewbox", "viewBox", "xmlns", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin",

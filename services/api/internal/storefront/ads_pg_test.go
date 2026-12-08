@@ -117,14 +117,20 @@ func TestAdTracking(t *testing.T) {
 		}
 	}
 	mu.Lock()
+	// The worker drains every store's queue; events other tests left in a shared database are not this store's.
 	got := map[string]map[string]any{}
+	sent := 0
 	for _, b := range metaBodies {
 		ev := b["data"].([]any)[0].(map[string]any)
+		if id, _ := ev["event_id"].(string); id != "atc-1" && id != "purchase-"+res.OrderNumber {
+			continue
+		}
+		sent++
 		got[ev["event_name"].(string)] = ev
 	}
 	mu.Unlock()
-	if len(metaBodies) != 2 || got["AddToCart"] == nil || got["Purchase"] == nil {
-		t.Fatalf("meta received %d events: %v", len(metaBodies), got)
+	if sent != 2 || got["AddToCart"] == nil || got["Purchase"] == nil {
+		t.Fatalf("meta received %d events of this store: %v", sent, got)
 	}
 	purchase := got["Purchase"]
 	user := purchase["user_data"].(map[string]any)

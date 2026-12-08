@@ -30,6 +30,7 @@ func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/config", h.config)
 	r.Get("/home", h.home)
+	r.Get("/theme", h.themeStyle) // the design CSS for every page (preview link aware)
 	r.Get("/categories", h.categories)
 	r.Get("/products", h.products)
 	r.Get("/products/{ref}", h.product)

@@ -1,0 +1,223 @@
+package themes
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"koko/services/api/internal/db"
+)
+
+// Drafts (owner 2026-12-08): an AI tool never changes the live store. It saves a draft; the merchant
+// opens it through a secret preview link with the store's real data, then publishes or discards
+// it. Publishing keeps the replaced design as 'previous' so one click brings it back.
+
+// PreviewFor is how long a preview link works after the draft is saved or the link renewed.
+const PreviewFor = 24 * time.Hour
+
+// ErrNoDraft: there is no draft (or no previous design) to act on.
+var ErrNoDraft = errors.New("no draft")
+
+// Draft is a saved draft with its preview link's token.
+type Draft struct {
+	Design
+	PreviewToken string    `json:"previewToken"`
+	PreviewUntil time.Time `json:"previewUntil"`
+	SavedAt      time.Time `json:"savedAt"`
+}
+
+func newPreviewToken() string {
+	b := make([]byte, 24)
+	_, _ = rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+// SaveDraft replaces the store's draft (the caller validated it) with a fresh preview link.
+func (s *Designs) SaveDraft(ctx context.Context, tid uuid.UUID, d Design) (Draft, error) {
+	sections, _ := json.Marshal(d.Sections)
+	data, _ := json.Marshal(d.ThemeData)
+	out := Draft{Design: d, PreviewToken: newPreviewToken()}
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `INSERT INTO store_theme_versions (tenant_id, kind, slug, sections, theme_data, style, trusted, preview_token, preview_until, saved_at)
+			VALUES ($1, 'draft', $2, $3::jsonb, $4::jsonb, $5, $6, $7, NOW() + $8 * INTERVAL '1 second', NOW())
+			ON CONFLICT (tenant_id, kind) DO UPDATE SET slug = EXCLUDED.slug, sections = EXCLUDED.sections, theme_data = EXCLUDED.theme_data,
+				style = EXCLUDED.style, trusted = EXCLUDED.trusted, preview_token = EXCLUDED.preview_token,
+				preview_until = EXCLUDED.preview_until, saved_at = NOW()
+			RETURNING preview_until, saved_at`,
+			tid, d.Slug, string(sections), string(data), d.Style, d.Trusted, out.PreviewToken, PreviewFor.Seconds()).Scan(&out.PreviewUntil, &out.SavedAt)
+	})
+	return out, err
+}
+
+func scanVersion(row pgx.Row) (Draft, error) {
+	d := Draft{Design: Design{Sections: map[string]string{}, ThemeData: map[string]any{}}}
+	var sections, data []byte
+	var until *time.Time
+	err := row.Scan(&d.Slug, &sections, &data, &d.Style, &d.Trusted, &d.PreviewToken, &until, &d.SavedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return d, ErrNoDraft
+	}
+	if err != nil {
+		return d, err
+	}
+	if until != nil {
+		d.PreviewUntil = *until
+	}
+	_ = json.Unmarshal(sections, &d.Sections)
+	_ = json.Unmarshal(data, &d.ThemeData)
+	return d, nil
+}
+
+const versionCols = `slug, sections, theme_data, style, trusted, preview_token, preview_until, saved_at`
+
+// GetDraft returns the store's draft (ErrNoDraft when none).
+func (s *Designs) GetDraft(ctx context.Context, tid uuid.UUID) (Draft, error) {
+	var d Draft
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var err error
+		d, err = scanVersion(tx.QueryRow(ctx, `SELECT `+versionCols+` FROM store_theme_versions WHERE tenant_id = $1 AND kind = 'draft'`, tid))
+		return err
+	})
+	return d, err
+}
+
+// DraftByToken returns the draft a preview link opens: the token must match and not be expired.
+func (s *Designs) DraftByToken(ctx context.Context, tid uuid.UUID, token string) (Design, error) {
+	d, err := s.GetDraft(ctx, tid)
+	if err != nil {
+		return Design{}, err
+	}
+	if token == "" || d.PreviewToken == "" || subtle.ConstantTimeCompare([]byte(token), []byte(d.PreviewToken)) != 1 || time.Now().After(d.PreviewUntil) {
+		return Design{}, ErrNoDraft
+	}
+	return d.Design, nil
+}
+
+// RenewPreview gives the draft a new preview link (the old one stops working).
+func (s *Designs) RenewPreview(ctx context.Context, tid uuid.UUID) (Draft, error) {
+	token := newPreviewToken()
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE store_theme_versions SET preview_token = $2, preview_until = NOW() + $3 * INTERVAL '1 second'
+			WHERE tenant_id = $1 AND kind = 'draft'`, tid, token, PreviewFor.Seconds())
+		if err == nil && tag.RowsAffected() == 0 {
+			return ErrNoDraft
+		}
+		return err
+	})
+	if err != nil {
+		return Draft{}, err
+	}
+	return s.GetDraft(ctx, tid)
+}
+
+// keepPrevious copies the live design (if any) to 'previous' inside tx.
+func keepPrevious(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
+	_, err := tx.Exec(ctx, `INSERT INTO store_theme_versions (tenant_id, kind, slug, sections, theme_data, style, trusted, saved_at)
+		SELECT tenant_id, 'previous', slug, sections, theme_data, style, trusted, updated_at FROM store_themes WHERE tenant_id = $1
+		ON CONFLICT (tenant_id, kind) DO UPDATE SET slug = EXCLUDED.slug, sections = EXCLUDED.sections, theme_data = EXCLUDED.theme_data,
+			style = EXCLUDED.style, trusted = EXCLUDED.trusted, saved_at = EXCLUDED.saved_at`, tid)
+	return err
+}
+
+// moveToLive replaces the live design with the version of the given kind, inside tx.
+func moveToLive(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind string) error {
+	tag, err := tx.Exec(ctx, `INSERT INTO store_themes (tenant_id, slug, sections, theme_data, style, trusted, updated_at)
+		SELECT tenant_id, slug, sections, theme_data, style, trusted, NOW() FROM store_theme_versions WHERE tenant_id = $1 AND kind = $2
+		ON CONFLICT (tenant_id) DO UPDATE SET slug = EXCLUDED.slug, sections = EXCLUDED.sections, theme_data = EXCLUDED.theme_data,
+			style = EXCLUDED.style, trusted = EXCLUDED.trusted, updated_at = NOW()`, tid, kind)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNoDraft
+	}
+	return err
+}
+
+// Publish makes the draft the live design and keeps the replaced one as 'previous'.
+func (s *Designs) Publish(ctx context.Context, tid uuid.UUID) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		// Lock the draft first, so two publishes do not both run.
+		var one int
+		err := tx.QueryRow(ctx, `SELECT 1 FROM store_theme_versions WHERE tenant_id = $1 AND kind = 'draft' FOR UPDATE`, tid).Scan(&one)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoDraft
+		}
+		if err != nil {
+			return err
+		}
+		if err := keepPrevious(ctx, tx, tid); err != nil {
+			return err
+		}
+		if err := moveToLive(ctx, tx, tid, "draft"); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `DELETE FROM store_theme_versions WHERE tenant_id = $1 AND kind = 'draft'`, tid)
+		return err
+	})
+}
+
+// Discard deletes the draft.
+func (s *Designs) Discard(ctx context.Context, tid uuid.UUID) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `DELETE FROM store_theme_versions WHERE tenant_id = $1 AND kind = 'draft'`, tid)
+		return err
+	})
+}
+
+// Rollback swaps the live design and the previous one (a second rollback undoes the first).
+func (s *Designs) Rollback(ctx context.Context, tid uuid.UUID) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		var sections, data []byte
+		var slug, style string
+		var trusted bool
+		var at time.Time
+		err := tx.QueryRow(ctx, `SELECT slug, sections, theme_data, style, trusted, saved_at FROM store_theme_versions
+			WHERE tenant_id = $1 AND kind = 'previous' FOR UPDATE`, tid).Scan(&slug, &sections, &data, &style, &trusted, &at)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoDraft
+		}
+		if err != nil {
+			return err
+		}
+		if err := keepPrevious(ctx, tx, tid); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO store_themes (tenant_id, slug, sections, theme_data, style, trusted, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, NOW())
+			ON CONFLICT (tenant_id) DO UPDATE SET slug = EXCLUDED.slug, sections = EXCLUDED.sections, theme_data = EXCLUDED.theme_data,
+				style = EXCLUDED.style, trusted = EXCLUDED.trusted, updated_at = NOW()`, tid, slug, sections, data, style, trusted)
+		return err
+	})
+}
+
+// HasPrevious says whether a rollback is possible.
+func (s *Designs) HasPrevious(ctx context.Context, tid uuid.UUID) (bool, error) {
+	var ok bool
+	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM store_theme_versions WHERE tenant_id = $1 AND kind = 'previous')`, tid).Scan(&ok)
+	})
+	return ok, err
+}
+
+// StoreLink is the address of the live store ("" when the store is not found).
+func (s *Designs) StoreLink(ctx context.Context, tid uuid.UUID, storeHost string) string {
+	var slug string
+	if err := s.pool.QueryRow(ctx, `SELECT slug FROM tenants WHERE id = $1`, tid).Scan(&slug); err != nil {
+		return ""
+	}
+	return "https://" + storeHost + "/store/" + slug + "/"
+}
+
+// PreviewLink is the address that opens the draft on the store with its real data.
+func (s *Designs) PreviewLink(ctx context.Context, tid uuid.UUID, storeHost, token string) string {
+	link := s.StoreLink(ctx, tid, storeHost)
+	if link == "" || token == "" {
+		return ""
+	}
+	return link + "?preview=" + token
+}
