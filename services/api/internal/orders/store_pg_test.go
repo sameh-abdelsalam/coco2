@@ -186,6 +186,14 @@ func TestListTabsCountsAndPages(t *testing.T) {
 	if p := list("search=" + url.QueryEscape(f.Orders[0].Expected.StatusView)); p.Total != 0 {
 		t.Errorf("search for a status id should match nothing, got %d", p.Total)
 	}
+	// A whole number and a whole mobile take the indexed paths and still find the order.
+	o := first.Orders[0]
+	if p := list("search=" + url.QueryEscape(strings.ToLower(o.OrderNumber))); p.Total != 1 || p.Orders[0].OrderNumber != o.OrderNumber {
+		t.Errorf("search by number %s: got %d", o.OrderNumber, p.Total)
+	}
+	if p := list("search=" + url.QueryEscape(o.CustomerPhone)); p.Total < 1 {
+		t.Errorf("search by phone %s found nothing", o.CustomerPhone)
+	}
 }
 
 func TestCreateNumbersAndValidates(t *testing.T) {
