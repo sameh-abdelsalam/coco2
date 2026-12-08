@@ -89,6 +89,16 @@ func payLink(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (str
 	if payBaseURL == "" {
 		return "", nil
 	}
+	token, err := payCode(ctx, tx, tid, orderID)
+	if err != nil {
+		return "", err
+	}
+	return payBaseURL + token, nil
+}
+
+// payCode is the order's pay page code, made on first use (WhatsApp buttons reach it through a
+// message link, which builds the page address on tap).
+func payCode(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (string, error) {
 	var token string
 	err := tx.QueryRow(ctx, `SELECT token FROM pay_links WHERE tenant_id = $1 AND order_id = koko_uuid($2)`, tid, orderID).Scan(&token)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -97,10 +107,7 @@ func payLink(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string) (str
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO pay_links (tenant_id, order_id, token) VALUES ($1, $2::uuid, $3)`, tid, orderID, token)
 	}
-	if err != nil {
-		return "", err
-	}
-	return payBaseURL + token, nil
+	return token, err
 }
 
 // sendPaymentLink sends the payment page on WhatsApp to a new order that waits for a transfer.

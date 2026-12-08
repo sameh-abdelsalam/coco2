@@ -208,8 +208,8 @@ func restText(due money.Piasters) string {
 // confirmation of a prepaid order, or the transfer reminder (with the merchant's code when set and
 // still usable today).
 func (s *step) payMessage(kind, key string) error {
-	link, err := payLink(s.ctx, s.tx, s.tid, s.order.ID)
-	if err != nil || link == "" {
+	code, err := payCode(s.ctx, s.tx, s.tid, s.order.ID)
+	if err != nil {
 		return err
 	}
 	values := map[string]string{"due": MoneySummary(s.order).PrepaidMissing.Format(), "deadline": waDeadline(s.order, s.loc)}
@@ -218,7 +218,7 @@ func (s *step) payMessage(kind, key string) error {
 			return err
 		}
 	}
-	return s.waQueue(kind, key, values, msglinks.Pay, strings.TrimPrefix(link, payBaseURL))
+	return s.waQueue(kind, key, values, msglinks.Pay, code)
 }
 
 // withCoupon adds the code and its value when the merchant chose one that works today, and returns

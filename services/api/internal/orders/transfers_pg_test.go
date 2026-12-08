@@ -59,8 +59,9 @@ func TestTransferMatchesOnlyExactNumberAndAmount(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := s.Get(ctx, tid, o.ID)
-	if got.Transfer.State != "matched" || got.PaymentStatus != "paid" || got.NeedsActionReason != "بانتظار تأكيدك" {
-		t.Fatalf("after match: %s %s %q", got.Transfer.State, got.PaymentStatus, got.NeedsActionReason)
+	// Paying in full is the confirmation (owner 2026-12-08): no second request, nothing waits for the merchant.
+	if got.Transfer.State != "matched" || got.PaymentStatus != "paid" || got.DeliveryStatus != "confirmed" || got.NeedsActionReason != "" {
+		t.Fatalf("after match: %s %s %s %q", got.Transfer.State, got.PaymentStatus, got.DeliveryStatus, got.NeedsActionReason)
 	}
 	list, _ := s.ListIncomingTransfers(ctx, tid)
 	used := 0

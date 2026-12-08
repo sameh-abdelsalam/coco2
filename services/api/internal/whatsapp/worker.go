@@ -475,7 +475,7 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 		}
 		rows, err := tx.Query(ctx, `UPDATE whatsapp_outbox SET status = 'handed', handed_at = $3, attempts = attempts + 1
 			WHERE id IN (SELECT id FROM whatsapp_outbox WHERE tenant_id = $1 AND (status = 'queued'
-				OR (status = 'handed' AND handed_at < $3 - make_interval(mins => LEAST(power(2, attempts)::int, 60))))
+				OR (status = 'handed' AND handed_at < $3::timestamptz - make_interval(mins => LEAST(power(2, attempts)::int, 60))))
 				ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED)
 			RETURNING id::text, kind, COALESCE(order_id::text, ''), phone, text, data, attempts`, tid, officialBatch, now)
 		if err != nil {
