@@ -14,17 +14,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/money"
 )
 
 // cairo is the store's day boundaries (every koko store is in Egypt), like the orders store: a
 // record dated "today" always means the Cairo day, never the server's UTC day.
-var cairo = func() *time.Location {
-	if loc, err := time.LoadLocation("Africa/Cairo"); err == nil {
-		return loc
-	}
-	return time.FixedZone("EET", 2*60*60)
-}()
+var cairo = egypt.Cairo
 
 // Item is one damaged piece record.
 type Item struct {

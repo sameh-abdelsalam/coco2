@@ -2,6 +2,9 @@ package carts
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
@@ -11,6 +14,7 @@ import (
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/testdb"
 )
 
@@ -66,5 +70,45 @@ func TestStats(t *testing.T) {
 	// A phone typed with Arabic-Indic digits finds the cart, like every phone path.
 	if p := list(url.Values{"search": {"٠١٠٢٢٢٢"}}); p.Total != 1 || len(p.Carts) != 1 {
 		t.Errorf("search by Arabic-digit phone: total %d, rows %d", p.Total, len(p.Carts))
+	}
+}
+
+// A cart left at 01:30 Cairo time counts on that Cairo day, not on the UTC day before it.
+func TestStatsCairoDays(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "sc-"+suffix, "المالك", "", "sc-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 2, 1, 30, 0, 0, egypt.Cairo) // 2026-12-01 23:30 UTC
+	if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO abandoned_carts (tenant_id, customer_name, phone, items, last_activity, status, value, created_at)
+			VALUES ($1, 'أ', '01011111111', '[]', $2, 'abandoned', 1000, $2)`, u.TenantID, at)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	count := func(day string) int {
+		req := httptest.NewRequest(http.MethodGet, "/carts/stats?from="+day+"&to="+day, nil)
+		tok, err := auth.SignJWT("s", auth.Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: "owner"}, time.Hour, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+tok)
+		rec := httptest.NewRecorder()
+		auth.RequireAuth("s")(http.HandlerFunc(NewHandler(NewStore(pool)).Stats)).ServeHTTP(rec, req)
+		var out struct{ Data Stats }
+		if err := json.NewDecoder(rec.Body).Decode(&out); err != nil {
+			t.Fatalf("%d %s", rec.Code, err)
+		}
+		return out.Data.Abandoned
+	}
+	if n := count("2026-12-02"); n != 1 {
+		t.Fatalf("Cairo day 2026-12-02: %d carts, want 1", n)
+	}
+	if n := count("2026-12-01"); n != 0 {
+		t.Fatalf("Cairo day 2026-12-01: %d carts, want 0", n)
 	}
 }

@@ -257,10 +257,7 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 // performance counts each member's actions between from and to (YYYY-MM-DD, Cairo days; default
 // the last 30 days).
 func (h *Handler) performance(w http.ResponseWriter, r *http.Request) {
-	loc, err := time.LoadLocation("Africa/Cairo")
-	if err != nil {
-		loc = time.FixedZone("EET", 2*60*60)
-	}
+	loc := egypt.Cairo
 	now := time.Now().In(loc)
 	from := now.AddDate(0, 0, -30)
 	to := now
@@ -273,7 +270,7 @@ func (h *Handler) performance(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
 	byUser := map[string]*Performance{}
 	order := []string{}
-	err = db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
+	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(), `SELECT u.id::text, u.name, u.number, a.action, COUNT(a.id), MAX(a.at)
 			FROM users u LEFT JOIN team_activity a ON a.tenant_id = u.tenant_id AND a.user_id = u.id AND a.at BETWEEN $2 AND $3
 			WHERE u.tenant_id = $1 GROUP BY u.id, u.name, u.number, a.action ORDER BY u.created_at`, tid, from, to)

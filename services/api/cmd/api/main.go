@@ -46,6 +46,7 @@ import (
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/paydevices"
 	"koko/services/api/internal/paypage"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/idempotency"
 	"koko/services/api/internal/platform/logger"
@@ -226,10 +227,7 @@ func main() {
 		adminMail.Notify("متجر جديد على المنصة", "المتجر: "+store+" ("+slug+")", "المالك: "+owner+" - "+phone)
 	})
 	billingStore := billing.NewStore(pool, cfg.SubscriptionPrice)
-	cairo, err := time.LoadLocation("Africa/Cairo")
-	if err != nil {
-		cairo = time.UTC
-	}
+	cairo := egypt.Cairo
 	billingStore.OnPaid(func(p billing.Paid) {
 		adminMail.Notify("اشتراك مدفوع", "المتجر: "+p.Store, fmt.Sprintf("المبلغ: %.2f ج.م - %s", p.Amount, p.Method),
 			"ساري حتى: "+p.Until.In(cairo).Format("2006-01-02"))

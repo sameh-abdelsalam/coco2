@@ -12,6 +12,7 @@ import (
 	"koko/services/api/internal/discounts"
 	"koko/services/api/internal/integrations"
 	"koko/services/api/internal/orders"
+	"koko/services/api/internal/platform/egypt"
 	"koko/services/api/internal/platform/money"
 	"koko/services/api/internal/returns"
 )
@@ -25,10 +26,7 @@ type OrderPricer struct {
 
 // NewOrderPricer returns the dashboard order pricer; dates (a code's validity) are Cairo dates.
 func NewOrderPricer() *OrderPricer {
-	loc, err := time.LoadLocation("Africa/Cairo")
-	if err != nil {
-		loc = time.FixedZone("EET", 2*60*60)
-	}
+	loc := egypt.Cairo
 	return &OrderPricer{loc: loc, now: time.Now}
 }
 
