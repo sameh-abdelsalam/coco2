@@ -29,7 +29,7 @@
 | `META_SYSTEM_TOKEN`, `META_SYSTEM_USER_ID` | no | empty | CoCo's permanent Meta system user token and its id: sends WhatsApp for connected numbers (`metachannels/send.go`); empty stops WhatsApp sending on the official way |
 | `PLATFORM_WA_PHONE_ID` | no | empty | Phone number id of CoCo's own WhatsApp number (docs/15 "Platform WhatsApp number"), with `META_SYSTEM_TOKEN`: sign-up and reset codes and subscription messages; empty turns them off (sign-up then answers `code_failed`). `PLATFORM_WA_WABA_ID`, `PLATFORM_WA_PIN` sit next to it on the server for reference |
 | `PLATFORM_WA_CODES` | no | off | `on`: sign-up and reset codes on WhatsApp (`cocoorders_signup_code`); off: by email (owner 2026-12-08, until Meta approves that template). Turn on only after approval |
-| `PLATFORM_WA_GRAPH_URL` | no | Meta's | Tests only: the E2E run points the platform number at `e2e/fake-graph.mjs` |
+| `PLATFORM_WA_GRAPH_URL` | no | Meta's | Tests only: the E2E run and the load test point the platform number and the stores' WhatsApp numbers at `e2e/fake-graph.mjs` |
 | `EASYKASH_API_KEY`, `EASYKASH_HMAC_SECRET` | no | empty | EasyKash API key and HMAC secret (integration settings at `easykash.net/seller/cash-api`) for the yearly subscription; Callback URL there: `https://<BASE_DOMAIN>/api/v1/webhooks/easykash`; paying answers "not available" while either is empty |
 | `SUBSCRIPTION_PRICE_EGP` | no | `10000` | Yearly subscription price in EGP while none is set in the platform admin panel |
 | `PLATFORM_ADMIN_EMAILS` | no | empty | Comma-separated emails that may sign in to the platform admin panel (`internal/platformadmin`); empty lets nobody in |

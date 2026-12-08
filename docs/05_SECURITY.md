@@ -15,6 +15,9 @@
   only in memory and gets it again from the cookie on start; it renews it every 6 hours.
 - Every write signed by the cookie must also carry the header `X-Koko-Client` (`middleware.go`):
   another site cannot add a custom header, so a forged form or link never acts as the merchant.
+  The platform admin pages need it too on every write (`platformadmin/auth.go`, review 2026-12-08).
+- A CSV export prefixes a cell that starts with = + - @ or a tab with an apostrophe (`escapeCell`), so a spreadsheet never runs it as a formula.
+- A carrier push older than the last recorded event of its shipment never moves the order back (`carriers/hooks.go`).
 - A password change or reset records `users.password_changed_at` (migration 0053); every token
   issued before it is refused with 401 on admin routes, `/auth/me` and `/auth/refresh`; if that check itself fails, the token is refused too.
 - koko Pay phones do not use the sign-in token: each phone gets its own device key (header
