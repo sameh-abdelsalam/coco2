@@ -420,6 +420,12 @@ func endpoints(writes bool) []endpoint {
 			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/send_confirmation", map[string]any{}, s, false, rng)
 			return code, took, msg
 		}})
+		// A transfer message from the CoCo Pay phone (same handler as the device; matched to waiting orders).
+		eps = append(eps, endpoint{name: "pay: incoming transfer", weight: 3, call: func(s *store, rng *rand.Rand) (string, string, any) {
+			return "POST", "/admin/transfers/incoming", map[string]any{"channel": "vodafone_cash", "amount": 100 + rng.IntN(900),
+				"reference": fmt.Sprintf("LT%010d", rng.Int64N(1e10)), "from": "VF-Cash", "receivedAt": time.Now().UTC().Format(time.RFC3339),
+				"senderPhone": fmt.Sprintf("010%08d", rng.IntN(100000000))}
+		}})
 		// A shipping company's status push (Bosta), with the store's derived hook secret (carriers/hooks.go).
 		appSecret := os.Getenv("APP_SECRET")
 		eps = append(eps, endpoint{name: "carrier: Bosta push", weight: 3, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
