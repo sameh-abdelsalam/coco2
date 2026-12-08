@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"koko/services/api/internal/customers"
+	"koko/services/api/internal/msglinks"
 	"koko/services/api/internal/platform/money"
 )
 
@@ -94,11 +95,7 @@ func stepRemindTransfer(s *step, _ ActionInput) error {
 	t.RemindedAt = s.now.UTC().Format(time.RFC3339)
 	o.Transfer = &t
 	if s.rules.WhatsAppReady && hasWhatsApp(*o) {
-		link, err := payLink(s.ctx, s.tx, s.tid, o.ID)
-		if err != nil {
-			return err
-		}
-		if err := s.enqueue("transfer_reminder", transferReminderText(*o, MoneySummary(*o).PrepaidMissing.Format(), link)); err != nil {
+		if err := s.payMessage("transfer_reminder", "payment_reminder"); err != nil {
 			return err
 		}
 	}
@@ -176,8 +173,12 @@ func startConfirmation(s *step) error {
 	if o.DeliveryStatus != "new" || (o.Confirmation != nil && o.Confirmation.State == "confirmed") {
 		return nil
 	}
-	if MoneySummary(*o).PrepaidMissing > 0 {
+	ms := MoneySummary(*o)
+	if ms.PrepaidMissing > 0 {
 		return nil
+	}
+	if ms.Plan == "wallet" || ms.Plan == "deposit" {
+		return confirmByPayment(s)
 	}
 	if err := s.rateCustomer(); err != nil {
 		return err
@@ -191,7 +192,7 @@ func startConfirmation(s *step) error {
 		s.actor = saved
 		var stepErr *StepError
 		if err == nil {
-			return nil
+			return s.waQueue("reply", "order_confirmed", nil, msglinks.Track, o.OrderNumber)
 		}
 		if !errors.As(err, &stepErr) {
 			return err
@@ -214,6 +215,29 @@ func startConfirmation(s *step) error {
 	o.Confirmation = &conf
 	s.note("message", text)
 	return nil
+}
+
+// confirmByPayment: the customer paid what the order asked in advance, and that is the
+// confirmation (owner 2026-12-08: one message for a prepaid order, no second request after paying).
+// Without enough stock the merchant decides, and the customer gets no "confirmed" message.
+func confirmByPayment(s *step) error {
+	confirmed := false
+	err := tryStep(s, func() error {
+		if err := stepConfirm(s, ActionInput{Channel: "transfer"}); err != nil {
+			return err
+		}
+		confirmed = true
+		return nil
+	}, func(why string) {
+		s.setConfirmation("manual", "وصل المبلغ المطلوب مقدمًا، لكن "+why, nil)
+	})
+	if err != nil || !confirmed {
+		return err
+	}
+	ms := MoneySummary(s.order)
+	return s.waQueue("payment_received", "payment_received", map[string]string{
+		"paid": ms.Transferred.Format(), "rest": restText(ms.DueOnDelivery),
+	}, msglinks.Track, s.order.OrderNumber)
 }
 
 // integrationName is the installed app's name for the activity log, same as getIntegrationName.

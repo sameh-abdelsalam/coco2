@@ -64,9 +64,4 @@ export const sourceLabel = (c: AbandonedCart) => (c.source ? (SOURCE_LABELS[c.so
 /** The follow-up score's color: green worth a call, amber maybe, grey low. */
 export const scoreColor = (score: number) => (score >= 70 ? 'text-[#15803D]' : score >= 40 ? 'text-amber-700' : 'text-[#737373]');
 
-/** Default recovery texts, used when the merchant leaves a message empty. */
-export const DEFAULT_FIRST = 'مرحبًا {name}، لاحظنا أنك تركت منتجات في سلتك في {store}. أكمل طلبك من هنا: {link}';
-export const DEFAULT_SECOND = 'مرحبًا {name}، ما زالت منتجاتك محجوزة لك في {store}. أكمل طلبك الآن: {link}';
-export const DEFAULT_THIRD = 'مرحبًا {name}، هذه آخر رسالة عن سلتك في {store}. منتجاتك ما زالت في انتظارك: {link}';
-export const DEFAULT_TEXTS = [DEFAULT_FIRST, DEFAULT_SECOND, DEFAULT_THIRD];
 export const MESSAGE_TITLES = ['الرسالة الأولى', 'الرسالة الثانية', 'الرسالة الثالثة'];

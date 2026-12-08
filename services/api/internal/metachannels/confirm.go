@@ -3,10 +3,9 @@ package metachannels
 import (
 	"context"
 	"errors"
-	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -15,23 +14,12 @@ import (
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/db"
 	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/money"
 )
 
-// Order confirmation through the official WhatsApp connect (plan W1/W2): the store picks one of its
-// officially connected numbers; CoCo creates the template below on that number's account, and once
-// Meta approves it the confirmation request goes out as that template with three quick-reply
-// buttons. The customer's button comes back on the webhook (parse.go, OnWhatsAppReply).
-
-// ConfirmTemplate is the confirmation request template (utility, Arabic).
-const ConfirmTemplate = "coco_order_confirm"
-
-// The buttons in order; their payloads are the order engine's replies.
-var confirmButtons = []struct{ text, payload string }{
-	{"تأكيد الطلب", "confirm"}, {"تعديل الطلب", "change"}, {"إلغاء الطلب", "cancel"},
-}
-
-const confirmBody = "مرحبًا {{1}}، وصل طلبك رقم {{2}} من {{3}} بإجمالي {{4}}. يرجى اختيار تأكيد الطلب أو تعديله أو إلغاؤه من الأزرار."
+// Order confirmation through the official WhatsApp connect (plan W1/W2, PLAN_wa_messages): the store
+// picks one of its officially connected numbers; CoCo creates every message template (templates.go)
+// on that number's account, and the order steps send them (wasend.go). The customer's button comes
+// back on the webhook (parse.go, OnWhatsAppReply).
 
 type confirmChannel struct {
 	ID   string `json:"id"`
@@ -56,49 +44,14 @@ func quickLinked(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (bool, error) {
 	return state == "connected", err
 }
 
-// templateState reads the template's status from Meta ("" when it does not exist there).
-func templateState(ctx context.Context, token, waba string) (status, reason string, err error) {
-	var res struct {
-		Data []struct {
-			Status string `json:"status"`
-			Reason string `json:"rejected_reason"`
-		} `json:"data"`
-	}
-	err = graph(ctx, http.MethodGet, "/"+url.PathEscape(waba)+"/message_templates", url.Values{
-		"access_token": {token}, "name": {ConfirmTemplate}, "fields": {"status,rejected_reason"},
-	}, nil, &res)
-	if err != nil || len(res.Data) == 0 {
-		return "", "", err
-	}
-	r := res.Data[0].Reason
-	if r == "NONE" {
-		r = ""
-	}
-	return res.Data[0].Status, r, nil
-}
-
-func createTemplate(ctx context.Context, token, waba string) error {
-	buttons := make([]map[string]string, 0, len(confirmButtons))
-	for _, b := range confirmButtons {
-		buttons = append(buttons, map[string]string{"type": "QUICK_REPLY", "text": b.text})
-	}
-	return graph(ctx, http.MethodPost, "/"+url.PathEscape(waba)+"/message_templates", url.Values{"access_token": {token}}, map[string]any{
-		"name": ConfirmTemplate, "language": "ar", "category": "UTILITY",
-		"components": []map[string]any{
-			{"type": "BODY", "text": confirmBody, "example": map[string]any{"body_text": [][]string{{"أحمد", "OR-10001", "متجر المثال", "450 ج.م"}}}},
-			{"type": "BUTTONS", "buttons": buttons},
-		},
-	}, nil)
-}
-
-// confirmState answers the store's official numbers, the one used for confirmations and its
-// template status, read again from Meta while Meta has not decided.
+// confirmState answers the store's official numbers, the one used for confirmations and the review
+// of its confirmation request template, read again from Meta while Meta has not decided.
 func (h *Handler) confirmState(w http.ResponseWriter, r *http.Request) {
 	ctx, tid := r.Context(), auth.TenantID(r)
 	view := confirmView{Channels: []confirmChannel{}}
 	var waba string
 	err := db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id::text, name, confirmations, template_status, template_reason, waba_id FROM meta_channels
+		rows, err := tx.Query(ctx, `SELECT id::text, name, confirmations, waba_id FROM meta_channels
 			WHERE tenant_id = $1 AND kind = 'whatsapp' AND status = 'connected' ORDER BY connected_at`, tid)
 		if err != nil {
 			return err
@@ -107,16 +60,19 @@ func (h *Handler) confirmState(w http.ResponseWriter, r *http.Request) {
 		for rows.Next() {
 			var c confirmChannel
 			var on bool
-			var status, reason, wb string
-			if err := rows.Scan(&c.ID, &c.Name, &on, &status, &reason, &wb); err != nil {
+			var wb string
+			if err := rows.Scan(&c.ID, &c.Name, &on, &wb); err != nil {
 				return err
 			}
 			view.Channels = append(view.Channels, c)
 			if on {
-				view.ChannelID, view.TemplateStatus, view.TemplateReason, waba = c.ID, status, reason, wb
+				view.ChannelID, waba = c.ID, wb
 			}
 		}
 		if err := rows.Err(); err != nil {
+			return err
+		}
+		if view.TemplateStatus, view.TemplateReason, err = mainTemplate(ctx, tx, tid, waba); err != nil {
 			return err
 		}
 		view.QuickLinked, err = quickLinked(ctx, tx, tid)
@@ -127,10 +83,9 @@ func (h *Handler) confirmState(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if view.ChannelID != "" && view.TemplateStatus != "APPROVED" && view.TemplateStatus != "REJECTED" && waba != "" && h.cfg.SystemToken != "" {
-		if status, reason, err := templateState(ctx, h.cfg.SystemToken, waba); err == nil && status != "" {
-			view.TemplateStatus, view.TemplateReason = status, reason
+		if syncTemplates(ctx, h.pool, h.cfg.SystemToken, tid, waba) == nil {
 			_ = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-				_, err := tx.Exec(ctx, `UPDATE meta_channels SET template_status = $2, template_reason = $3 WHERE tenant_id = $1 AND confirmations`, tid, status, reason)
+				view.TemplateStatus, view.TemplateReason, err = mainTemplate(ctx, tx, tid, waba)
 				return err
 			})
 		}
@@ -139,7 +94,7 @@ func (h *Handler) confirmState(w http.ResponseWriter, r *http.Request) {
 }
 
 // useForConfirmations makes one official number send the confirmations: the quick link must be
-// removed first; the template is created on its account when it is not there yet.
+// removed first; the message templates are created on its account in the background.
 func (h *Handler) useForConfirmations(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		ChannelID string `json:"channelId"`
@@ -183,30 +138,24 @@ func (h *Handler) useForConfirmations(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusServiceUnavailable, "not_ready", "الربط المعتمد غير متاح حاليًا.", nil)
 		return
 	}
-	status, reason, err := templateState(ctx, h.cfg.SystemToken, waba)
-	if err == nil && status == "" {
-		if err = createTemplate(ctx, h.cfg.SystemToken, waba); err == nil {
-			status, reason, err = templateState(ctx, h.cfg.SystemToken, waba)
-			if status == "" {
-				status = "PENDING"
-			}
-		}
-	}
-	if err != nil {
-		httpx.Error(w, http.StatusBadGateway, "meta_error", "تعذّر تجهيز رسالة التأكيد في Meta. حاول مرة أخرى.", nil)
-		return
-	}
 	err = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `UPDATE meta_channels SET confirmations = false WHERE tenant_id = $1 AND id <> $2 AND confirmations`, tid, cid); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `UPDATE meta_channels SET confirmations = true, template_status = $3, template_reason = $4 WHERE tenant_id = $1 AND id = $2`, tid, cid, status, reason)
+		_, err := tx.Exec(ctx, `UPDATE meta_channels SET confirmations = true WHERE tenant_id = $1 AND id = $2`, tid, cid)
 		return err
 	})
 	if err != nil {
 		httpx.Internal(w)
 		return
 	}
+	// Every message template is created on the account in the background (about 50 Graph calls);
+	// the page reads their review with confirmState.
+	go func(ctx context.Context) {
+		if err := ensureTemplates(ctx, h, tid, waba); err != nil {
+			slog.Error("whatsapp templates", "tenant", tid, "error", err)
+		}
+	}(context.WithoutCancel(ctx))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -224,6 +173,19 @@ func (h *Handler) stopConfirmations(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// mainTemplate is the review of the confirmation request template, the one every store needs first.
+func mainTemplate(ctx context.Context, tx pgx.Tx, tid uuid.UUID, waba string) (status, reason string, err error) {
+	if waba == "" {
+		return "", "", nil
+	}
+	c, _ := FindCopy("order_confirm", 1)
+	err = tx.QueryRow(ctx, `SELECT status, reason FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3`, tid, waba, c.Name).Scan(&status, &reason)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "PENDING", "", nil
+	}
+	return status, reason, err
+}
+
 // confirmRoutes are mounted with the owner's routes.
 func (h *Handler) confirmRoutes(r chi.Router) {
 	r.Get("/meta/whatsapp/confirmations", h.confirmState)
@@ -231,51 +193,31 @@ func (h *Handler) confirmRoutes(r chi.Router) {
 	r.Delete("/meta/whatsapp/confirmations", h.stopConfirmations)
 }
 
-// SendOutbox sends one outbox message of the store through its official confirmations number:
-// a confirmation request as the approved template (the order's details filled in), anything else
-// as text, which Meta takes only inside the 24 hours after the customer's last message (the
-// answer after a reply). The WhatsApp worker calls it in place of Koko Done.
-func (s *Sender) SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string) error {
-	if s.systemToken == "" {
-		return errors.New("الربط المعتمد غير متاح حاليًا")
+// SendOutbox sends one outbox message of the store through its official confirmations number: an
+// order step's message as its template (data, wasend.go), anything else as text, which Meta takes
+// only inside the 24 hours after the customer's last message. The WhatsApp worker calls it.
+// A failure says whether it passes (Temporary) and the merchant's reason (send_errors.go).
+func (s *Sender) SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string, data []byte) error {
+	return classify(s.sendOutbox(ctx, tid, phone, text, data))
+}
+
+func (s *Sender) sendOutbox(ctx context.Context, tid uuid.UUID, phone, text string, data []byte) error {
+	if len(data) > 0 {
+		return s.sendTemplate(ctx, tid, phone, data)
 	}
-	var phoneID, status string
-	var name, number, store string
-	var total int64
+	if s.systemToken == "" {
+		return &sendError{reason: "الربط المعتمد غير متاح حاليًا"}
+	}
+	var phoneID string
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `SELECT external_id, template_status FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected'`, tid).
-			Scan(&phoneID, &status); err != nil {
-			return err
-		}
-		if kind != "confirmation" || orderID == "" {
-			return nil
-		}
-		return tx.QueryRow(ctx, `SELECT o.customer_name, o.order_number, o.total_piasters, t.name FROM orders o JOIN tenants t ON t.id = o.tenant_id
-			WHERE o.tenant_id = $1 AND o.id::text = $2`, tid, orderID).Scan(&name, &number, &total, &store)
+		return tx.QueryRow(ctx, `SELECT external_id FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected'`, tid).Scan(&phoneID)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return errors.New("رقم الربط المعتمد غير متاح")
+		return &sendError{reason: "رقم واتساب الرسمي للتأكيد غير مربوط"}
 	}
 	if err != nil {
 		return err
 	}
-	body := map[string]any{"messaging_product": "whatsapp", "to": phone}
-	if kind == "confirmation" && orderID != "" {
-		if status != "APPROVED" {
-			return errors.New("رسالة التأكيد لم توافق عليها Meta بعد")
-		}
-		params := []map[string]string{}
-		for _, v := range []string{name, number, store, money.Piasters(total).Format()} {
-			params = append(params, map[string]string{"type": "text", "text": strings.TrimSpace(v)})
-		}
-		components := []map[string]any{{"type": "body", "parameters": params}}
-		for i, b := range confirmButtons {
-			components = append(components, map[string]any{"type": "button", "sub_type": "quick_reply", "index": fmt.Sprint(i),
-				"parameters": []map[string]string{{"type": "payload", "payload": b.payload}}})
-		}
-		body["type"], body["template"] = "template", map[string]any{"name": ConfirmTemplate, "language": map[string]string{"code": "ar"}, "components": components}
-	} else {
-		body["type"], body["text"] = "text", map[string]string{"body": text}
-	}
+	body := map[string]any{"messaging_product": "whatsapp", "to": phone, "type": "text", "text": map[string]string{"body": text}}
 	return graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {s.systemToken}}, body, nil)
 }

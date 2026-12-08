@@ -33,19 +33,22 @@ type Sender interface {
 
 // Official sends one outbox message through the store's official WhatsApp number (metachannels).
 type Official interface {
-	SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string) error
+	// data is the template's values written when the message was queued (empty: text only).
+	SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string, data []byte) error
 }
 
 // Worker delivers the outbox and applies Koko Done's events.
 type Worker struct {
 	// official sends for stores that confirm through the official connect; nil: Koko Done only.
 	official Official
-	pool     *pgxpool.Pool
-	rdb      *redis.Client
-	sender   Sender
-	orders   *orders.Store
-	log      *slog.Logger
-	now      func() time.Time
+	// parked: Koko Done is off (config KOKO_DONE); only the official path sends.
+	parked bool
+	pool   *pgxpool.Pool
+	rdb    *redis.Client
+	sender Sender
+	orders *orders.Store
+	log    *slog.Logger
+	now    func() time.Time
 	// claimIdle: how long an event stays unacknowledged before this worker claims it back and
 	// tries again. Tests shrink it to recover an event in milliseconds.
 	claimIdle time.Duration
@@ -62,9 +65,19 @@ func (w *Worker) WithOfficial(o Official) *Worker {
 	return w
 }
 
+// Park stops handing messages to Koko Done; messages of a store without an official number fail
+// with the reason (failUnsendable).
+func (w *Worker) Park() *Worker {
+	w.parked = true
+	return w
+}
+
 // officialBatch: messages one pass sends for a store through the official connect. Meta paces its
 // own tiers, so Koko Done's warm-up limits do not apply.
 const officialBatch = 50
+
+// officialTries is how many times a message is tried before it fails (waits 2, 4, 8, 16, 32 minutes).
+const officialTries = 6
 
 // DailyLimit is how many messages a number may send today: an old number up to 200 a day, a new one
 // warms up from 20 a day to 200 over its first week (Settings > order confirmation). Every number
@@ -83,10 +96,12 @@ func DailyLimit(numberAge string, connectedSince, now time.Time) int {
 // HourlyLimit applies to every number.
 const HourlyLimit = 30
 
-// Deliver hands each store's queued messages to Koko Done, oldest first, within the limits.
-// Messages over the limit wait and go out later.
+// Deliver sends each store's queued messages, oldest first: through its official number, or handed
+// to Koko Done within the limits (messages over the limit wait and go out later). Only stores with
+// messages waiting are read (wa_outbox_due, kept by a trigger), so a pass costs nothing for the
+// stores with nothing to send, however many there are.
 func (w *Worker) Deliver(ctx context.Context) error {
-	rows, err := w.pool.Query(ctx, `SELECT id FROM tenants`)
+	rows, err := w.pool.Query(ctx, `SELECT tenant_id FROM wa_outbox_due ORDER BY since LIMIT 5000`)
 	if err != nil {
 		return err
 	}
@@ -106,9 +121,27 @@ func (w *Worker) Deliver(ctx context.Context) error {
 	for _, tid := range tenants {
 		if err := w.deliverStore(ctx, tid); err != nil {
 			w.log.Error("whatsapp delivery failed", "tenant", tid, "error", err)
+			continue
+		}
+		if err := w.clearDue(ctx, tid); err != nil {
+			w.log.Error("whatsapp due list", "tenant", tid, "error", err)
 		}
 	}
 	return nil
+}
+
+// clearDue takes the store off the due list when nothing waits any more; one still waiting goes to
+// the end of the list, so a large store never holds the others back. The row is removed before the
+// check, so a message queued meanwhile puts it back through the trigger and is never missed.
+func (w *Worker) clearDue(ctx context.Context, tid uuid.UUID) error {
+	return db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM wa_outbox_due WHERE tenant_id = $1`, tid); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO wa_outbox_due (tenant_id) SELECT $1::uuid
+			WHERE EXISTS (SELECT 1 FROM whatsapp_outbox WHERE tenant_id = $1 AND status IN ('queued', 'handed')) ON CONFLICT DO NOTHING`, tid)
+		return err
+	})
 }
 
 type queued struct {
@@ -121,6 +154,30 @@ type queued struct {
 // stay «waiting» for ever when the result never came).
 const HandedTimeout = 6 * time.Hour
 
+// failUnsendable fails, with the reason on the order, the messages of a store that has no
+// official number while Koko Done is parked: they could never be sent, and the store leaves the
+// due list instead of being read on every pass.
+func (w *Worker) failUnsendable(ctx context.Context, tid uuid.UUID) error {
+	var ids []string
+	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id::text FROM whatsapp_outbox WHERE tenant_id = $1 AND status IN ('queued', 'handed') LIMIT $2`, tid, officialBatch)
+		if err != nil {
+			return err
+		}
+		ids, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := w.Apply(ctx, Event{Type: "failed", Tenant: tid.String(), Ref: id, Error: "رقم واتساب للتأكيد غير مربوط، اربطه من صفحة تأكيد الطلبات التلقائي"}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // deliverStore claims the messages that fit the limits in a short transaction, then sends them with
 // no transaction or lock open (audit A48: up to 30 calls of 10 s each used to run inside one).
 func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
@@ -130,6 +187,9 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		if err != nil || official {
 			return err
 		}
+	}
+	if w.parked {
+		return w.failUnsendable(ctx, tid)
 	}
 	var batch []queued
 	var lost []string // confirmations whose result never came
@@ -218,7 +278,7 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		return err
 	}
 	for _, orderID := range lost {
-		if err := w.orders.MarkSendFailed(ctx, tid, orderID, "لم تصل نتيجة الإرسال من خدمة واتساب"); err != nil {
+		if err := w.orders.MarkSendFailed(ctx, tid, orderID, "confirmation", "لم تصل نتيجة الإرسال من خدمة واتساب"); err != nil {
 			w.log.Error("whatsapp lost result", "tenant", tid, "error", err)
 		}
 	}
@@ -386,8 +446,8 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 		if err != nil {
 			return err
 		}
-		if e.Type == "failed" && kind == "confirmation" && orderID != "" {
-			return w.orders.MarkSendFailed(ctx, tid, orderID, e.Error)
+		if e.Type == "failed" && orderID != "" {
+			return w.orders.MarkSendFailed(ctx, tid, orderID, kind, e.Error)
 		}
 		if e.Type == "sent" && kind == "confirmation" && orderID != "" {
 			return w.orders.MarkSent(ctx, tid, orderID)
@@ -398,9 +458,15 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 
 // deliverOfficial sends the store's queued messages through its official number when the store
 // chose it (one way at a time, so Koko Done is not linked then). It answers false for a store on
-// the quick link. Each result is final at once: Meta answers the send itself.
+// the quick link. A message stays 'handed' until Meta's answer is written, so nothing is lost on a
+// restart: a handed message is taken again after a wait that doubles with each try (2, 4 ... 60
+// minutes), which also retries Meta's passing errors, and after officialTries it fails with a reason.
 func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Time) (bool, error) {
-	type msg struct{ id, kind, orderID, phone, text string }
+	type msg struct {
+		id, kind, orderID, phone, text string
+		data                           []byte
+		tries                          int
+	}
 	var batch []msg
 	official := false
 	err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
@@ -408,15 +474,17 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 			return err
 		}
 		rows, err := tx.Query(ctx, `UPDATE whatsapp_outbox SET status = 'handed', handed_at = $3, attempts = attempts + 1
-			WHERE id IN (SELECT id FROM whatsapp_outbox WHERE tenant_id = $1 AND status = 'queued' ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED)
-			RETURNING id::text, kind, COALESCE(order_id::text, ''), phone, text`, tid, officialBatch, now)
+			WHERE id IN (SELECT id FROM whatsapp_outbox WHERE tenant_id = $1 AND (status = 'queued'
+				OR (status = 'handed' AND handed_at < $3::timestamptz - make_interval(mins => LEAST(power(2, attempts)::int, 60))))
+				ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED)
+			RETURNING id::text, kind, COALESCE(order_id::text, ''), phone, text, data, attempts`, tid, officialBatch, now)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var m msg
-			if err := rows.Scan(&m.id, &m.kind, &m.orderID, &m.phone, &m.text); err != nil {
+			if err := rows.Scan(&m.id, &m.kind, &m.orderID, &m.phone, &m.text, &m.data, &m.tries); err != nil {
 				return err
 			}
 			batch = append(batch, m)
@@ -427,9 +495,15 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 		return official, err
 	}
 	for _, m := range batch {
-		sendErr := w.official.SendOutbox(ctx, tid, m.kind, m.orderID, m.phone, m.text)
 		e := Event{Type: "sent", Tenant: tid.String(), Ref: m.id}
-		if sendErr != nil {
+		if m.tries > officialTries {
+			e.Type, e.Error = "failed", "تعذّر الإرسال بعد عدة محاولات، Meta لا تستقبل الرسائل الآن"
+		} else if sendErr := w.official.SendOutbox(ctx, tid, m.kind, m.orderID, m.phone, m.text, m.data); sendErr != nil {
+			var t interface{ Temporary() bool }
+			if errors.As(sendErr, &t) && t.Temporary() {
+				w.log.Warn("whatsapp official send retried later", "tenant", tid, "try", m.tries, "error", sendErr)
+				continue // stays handed: taken again after its wait
+			}
 			e.Type, e.Error = "failed", sendErr.Error()
 			w.log.Error("whatsapp official send failed", "tenant", tid, "error", sendErr)
 		}

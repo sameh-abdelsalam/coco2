@@ -41,6 +41,7 @@ import (
 	"koko/services/api/internal/managerauth"
 	"koko/services/api/internal/mcp"
 	"koko/services/api/internal/metachannels"
+	"koko/services/api/internal/msglinks"
 	"koko/services/api/internal/notify"
 	"koko/services/api/internal/orders"
 	"koko/services/api/internal/paydevices"
@@ -124,6 +125,7 @@ func main() {
 	discountsStore := discounts.NewPGStore(pool)
 	discountsHandler := discounts.NewHandler(discountsStore)
 	ordersStore := orders.NewStore(pool)
+	orders.SetLinkBase("https://" + cfg.BaseDomain)
 	integrationsStore := integrations.NewPGStore(pool)
 	ordersStore.SetCarrierBilling(integrationsStore) // shipping prices and carrier accounts (O5)
 	ordersStore.SetPayURL(cfg.PayURL)
@@ -143,7 +145,7 @@ func main() {
 	reportsHandler := reports.NewHandler(reports.NewStore(pool))       // home page and reports counted on the server
 	settingsStore := settings.NewStore(pool)
 	settingsHandler := settings.NewHandler(settingsStore)
-	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), pool)
+	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), pool, cfg.KokoDone)
 	// Authenticator approval: a team member's sensitive action needs a code from a linked manager's
 	// authenticator app; with none linked only the owner may do it (no PIN since 2026-11-26).
 	managerStore, err := managerauth.NewStore(pool, cfg.AppSecret)
@@ -209,7 +211,7 @@ func main() {
 	metaHandler, err := metachannels.NewHandler(pool, metachannels.Config{
 		AppID: cfg.MetaAppID, AppSecret: cfg.MetaAppSecret,
 		ConfigPages: cfg.MetaConfigPages, ConfigWhatsApp: cfg.MetaConfigWhatsApp, ConfigAds: cfg.MetaConfigAds,
-		DashboardURL: cfg.PublicURL, ServerSecret: cfg.AppSecret,
+		DashboardURL: cfg.PublicURL, ServerSecret: cfg.AppSecret, LinkBase: "https://" + cfg.BaseDomain,
 		SystemToken: cfg.MetaSystemToken, SystemUserID: cfg.MetaSystemUserID,
 	})
 	if err != nil {
@@ -275,7 +277,8 @@ func main() {
 		httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
-	payPage.PageRoute(r) // the customer's payment page, no login
+	payPage.PageRoute(r)                                                 // the customer's payment page, no login
+	msglinks.NewHandler(pool, cfg.StoreHost, cfg.PayURL).PublicRoutes(r) // WhatsApp template buttons: /m/<token>
 	// Let's Encrypt's check for a store's own domain (nginx sends it here from every domain).
 	domainsHandler.ChallengeRoute(r)
 	domainsHandler.GateRoute(r)                                // old store addresses move to the store's own domain (301)

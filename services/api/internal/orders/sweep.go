@@ -44,6 +44,9 @@ func (s *Store) Sweep(ctx context.Context) error {
 			if err := s.expireTransfers(ctx, tx, tid, now); err != nil {
 				return err
 			}
+			if err := s.remindConfirmations(ctx, tx, tid, now); err != nil {
+				return err
+			}
 			return s.expireConfirmations(ctx, tx, tid, now)
 		})
 		if err != nil {

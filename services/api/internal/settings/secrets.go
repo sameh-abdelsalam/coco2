@@ -56,6 +56,18 @@ func mergeTracking(incoming, stored json.RawMessage) json.RawMessage {
 			}
 		}
 	}
+	// Meta's pixel, key and source come only from the automatic connect (metachannels applyPixel;
+	// owner, 2026-12-06 and 2026-12-08): a settings save never sets them by hand.
+	if m, ok := in["meta"].(map[string]any); ok {
+		o, _ := old["meta"].(map[string]any)
+		for _, k := range []string{"id", "token", "source"} {
+			if v, ok := o[k]; ok {
+				m[k] = v
+			} else {
+				delete(m, k)
+			}
+		}
+	}
 	out, err := json.Marshal(in)
 	if err != nil {
 		return incoming

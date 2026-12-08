@@ -69,9 +69,14 @@ func main() {
 	// Timed order jobs (transfers, reminders, confirmation timers) and WhatsApp delivery every tick;
 	// Koko Done's events (link state, customer replies, results) are read continuously.
 	ordersStore := orders.NewStore(pool)
+	orders.SetLinkBase("https://" + cfg.BaseDomain)
 	wa := whatsapp.NewWorker(pool, rdb, whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), ordersStore, log)
-	host, _ := os.Hostname()
-	go wa.ReadEvents(ctx, "worker-"+host)
+	if cfg.KokoDone {
+		host, _ := os.Hostname()
+		go wa.ReadEvents(ctx, "worker-"+host)
+	} else {
+		wa.Park() // official Meta numbers only (owner, 2026-12-08)
+	}
 	// WhatsApp delivery runs on its own: a slow Koko Done never holds up order timers, transfers,
 	// carts or carriers (audit A48).
 	go func() {
@@ -111,11 +116,11 @@ func main() {
 		os.Exit(1)
 	}
 	// Confirmations through the official connect (plan W1/W2): sent by the WhatsApp worker through
-	// the store's official number, and the customer's button or 1/2/3 moves the order.
+	// the store's official number, and the customer's button (or typing 1 or 3) moves the order.
 	wa.WithOfficial(metaSender)
 	metaSender.OnWhatsAppReply = func(ctx context.Context, tid uuid.UUID, phone, payload, text string) error {
 		reply := orders.Reply(payload)
-		ok := reply == orders.ReplyConfirm || reply == orders.ReplyChange || reply == orders.ReplyCancel
+		ok := reply == orders.ReplyConfirm || reply == orders.ReplyCancel
 		if !ok {
 			reply, ok = orders.ParseReply(text)
 		}
@@ -314,7 +319,7 @@ func main() {
 			}
 			if time.Since(lastCartSweep) >= time.Minute {
 				lastCartSweep = time.Now()
-				if err := shop.SweepCarts(ctx, cfg.StoreHost); err != nil && ctx.Err() == nil {
+				if err := shop.SweepCarts(ctx); err != nil && ctx.Err() == nil {
 					log.Error("cart recovery sweep failed", "error", err)
 				}
 				if err := domainsWorker.RunOnce(ctx); err != nil && ctx.Err() == nil {

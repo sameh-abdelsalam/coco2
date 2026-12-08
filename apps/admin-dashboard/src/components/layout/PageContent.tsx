@@ -172,7 +172,8 @@ export function PageContent({
     case 'confirmation':
     case 'confirmation/quick':
     case 'confirmation/official':
-      return <ConfirmationPage way={page === 'confirmation' ? undefined : (page.split('/')[1] as 'quick' | 'official')} />;
+      // The quick (Koko Done) way is parked (owner, 2026-12-08): its old address opens the official page.
+      return <ConfirmationPage way={page === 'confirmation' ? undefined : 'official'} />;
     case 'messages':
     case 'messages/channels':
       return <MessagesPage page={page} />;

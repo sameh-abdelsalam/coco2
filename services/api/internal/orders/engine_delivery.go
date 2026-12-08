@@ -2,10 +2,11 @@ package orders
 
 import (
 	"fmt"
-	"koko/services/api/internal/customers"
 	"strings"
 
 	"koko/services/api/internal/catalog"
+	"koko/services/api/internal/customers"
+	"koko/services/api/internal/msglinks"
 	"koko/services/api/internal/platform/money"
 )
 
@@ -33,9 +34,10 @@ func stepConfirm(s *step, in ActionInput) error {
 			channel = o.Confirmation.Channel
 		}
 	}
-	// A WhatsApp reply or a trusted customer is an automatic confirmation; anything else is a dashboard user.
+	// A WhatsApp reply, a trusted customer or the money paid in advance is an automatic
+	// confirmation; anything else is a dashboard user.
 	o.ConfirmedBy = "manual"
-	if channel == "whatsapp" || channel == "trusted" {
+	if channel == "whatsapp" || channel == "trusted" || channel == "transfer" {
 		o.ConfirmedBy = "auto"
 	}
 	o.DeliveryStatus = "confirmed"
@@ -138,7 +140,13 @@ func stepShip(s *step, in ActionInput) error {
 		billingText += ". لا يوجد سعر شحن لهذا العنوان عند " + in.CarrierLabel + "، فلم تُحسب تكلفة الشحنة"
 	}
 	s.log("delivery", text+billingText)
-	return nil
+	tracking := o.TrackingNumber
+	if tracking == "" {
+		tracking = "يصلك من شركة الشحن"
+	}
+	return s.waQueue("shipped", "order_shipped", map[string]string{
+		"carrier": in.CarrierLabel, "tracking": tracking, "rest": restText(due),
+	}, msglinks.Track, o.OrderNumber)
 }
 
 // stepDeliver records what the courier collected (less than due only with a reason).
@@ -178,7 +186,7 @@ func stepDeliver(s *step, in ActionInput) error {
 		text += fmt.Sprintf(" (أقل من المطلوب: %s)", reason)
 	}
 	s.log("delivery", text)
-	return nil
+	return s.waQueue("delivered", "order_delivered", nil, msglinks.Store, "")
 }
 
 // stepCancel cancels before shipping. By is "auto" when the system does it.

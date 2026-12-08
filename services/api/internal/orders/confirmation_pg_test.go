@@ -69,25 +69,18 @@ func TestWhatsAppConfirmationReplies(t *testing.T) {
 		t.Fatalf("after reply 3: %s", got.StatusView)
 	}
 
-	c := newCodOrder(t, s, tid, "حقيبة", 1)
-	if _, err := s.CustomerReply(ctx, tid, "201012345678", ReplyChange, ""); err != nil {
-		t.Fatal(err)
+	// Each reply got its answer (confirmed, cancelled), and each request is the confirmation template
+	// with the order's values written for the sender.
+	if n := outboxCount(t, s, tid, "reply"); n != 2 {
+		t.Fatalf("reply answers queued: %d, want 2", n)
 	}
-	got, _ = s.Get(ctx, tid, c.ID)
-	if got.Confirmation.State != "change_requested" || got.NeedsActionReason != "العميل طلب تعديلًا" {
-		t.Fatalf("after reply 2: %s %q", got.Confirmation.State, got.NeedsActionReason)
-	}
-	// Each reply got its answer (confirmed, cancelled, change), and each request carried the poll.
-	if n := outboxCount(t, s, tid, "reply"); n != 3 {
-		t.Fatalf("reply answers queued: %d, want 3", n)
-	}
-	var withPoll int
+	var withData int
 	_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT COUNT(*) FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'confirmation'
-			AND poll->'options'->>0 = 'تأكيد الطلب'`, tid).Scan(&withPoll)
+			AND data->>'key' = 'order_confirm' AND data->'values'->>'item1' LIKE 'حقيبة × 1 — %'`, tid).Scan(&withData)
 	})
-	if withPoll != 3 {
-		t.Fatalf("requests with the poll: %d, want 3", withPoll)
+	if withData != 2 {
+		t.Fatalf("requests with template data: %d, want 2", withData)
 	}
 	// No order waits for this customer any more.
 	if ok, _ := s.CustomerReply(ctx, tid, "201012345678", ReplyConfirm, ""); ok {
@@ -243,11 +236,14 @@ func TestNotLinkedWaitsForMerchant(t *testing.T) {
 }
 
 func TestParseReply(t *testing.T) {
-	cases := map[string]Reply{"1": ReplyConfirm, " ١ ": ReplyConfirm, "2": ReplyChange, "٣": ReplyCancel}
+	cases := map[string]Reply{"1": ReplyConfirm, " ١ ": ReplyConfirm, "٣": ReplyCancel}
 	for in, want := range cases {
 		if got, ok := ParseReply(in); !ok || got != want {
 			t.Errorf("%q: got %q %v", in, got, ok)
 		}
+	}
+	if _, ok := ParseReply("2"); ok {
+		t.Error("2 (change) is no longer a reply")
 	}
 	if _, ok := ParseReply("شكرًا"); ok {
 		t.Error("ordinary text is not a reply")

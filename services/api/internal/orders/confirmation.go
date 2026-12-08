@@ -2,7 +2,6 @@ package orders
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -13,21 +12,24 @@ import (
 
 	"koko/services/api/internal/customers"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/msglinks"
 )
 
 // Confirming new orders on WhatsApp, same as confirmation.ts: the message goes out through the
-// outbox (sent by koko-worker through Koko Done), the customer's reply moves the order, no reply
-// after the reply time needs the merchant, and an optional auto cancel closes unconfirmed orders.
+// outbox (sent by koko-worker through the store's official number), the customer's button moves the
+// order, no reply after the reply time needs the merchant, and an optional auto cancel closes
+// unconfirmed orders.
 
 // whatsappReady: the store's number is linked and confirmation by WhatsApp is on.
 func whatsappReady(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSettings) (bool, error) {
 	if !fs.WhatsAppEnabled {
 		return false, nil
 	}
-	// One way at a time: an official number chosen for confirmations, once Meta approved its
-	// template, or else the quick link (Koko Done).
+	// One way at a time: an official number chosen for confirmations, or else the quick link (Koko
+	// Done, parked). A template Meta has not approved yet fails the send with its reason, so the
+	// merchant sees it on the order instead of a silent manual confirmation.
 	var official bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected' AND template_status = 'APPROVED')`, tid).Scan(&official); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected')`, tid).Scan(&official); err != nil {
 		return false, err
 	}
 	if official {
@@ -59,42 +61,6 @@ func LocalPhone(intl string) string {
 	return d
 }
 
-// confirmationText fills the fixed request message (messages.go); merchants do not edit it (owner 2026-12-06).
-func confirmationText(fs flowSettings, o FullOrder) string {
-	return renderMessage(defaultRequestTemplate, fs.StoreName, o)
-}
-
-// replyAnswer is the message sent after the customer's reply (confirmed, change, cancelled).
-func replyAnswer(fs flowSettings, o FullOrder, reply Reply) string {
-	switch reply {
-	case ReplyConfirm:
-		return renderMessage(defaultConfirmedTemplate, fs.StoreName, o)
-	case ReplyChange:
-		return renderMessage(defaultChangeTemplate, fs.StoreName, o)
-	case ReplyCancel:
-		return renderMessage(defaultCancelledTemplate, fs.StoreName, o)
-	}
-	return ""
-}
-
-// enqueue writes a WhatsApp message to the outbox, sent by koko-worker after this transaction commits.
-func (s *step) enqueue(kind, text string) error { return s.enqueueWithPoll(kind, text, nil) }
-
-// enqueueWithPoll also sends a poll right after the text (the confirmation request's answers).
-func (s *step) enqueueWithPoll(kind, text string, poll *Poll) error {
-	var pollJSON any
-	if poll != nil {
-		raw, err := json.Marshal(poll)
-		if err != nil {
-			return err
-		}
-		pollJSON = string(raw)
-	}
-	_, err := s.tx.Exec(s.ctx, `INSERT INTO whatsapp_outbox (tenant_id, order_id, kind, phone, text, poll)
-		VALUES ($1, $2::uuid, $3, $4, $5, $6::jsonb)`, s.tid, s.order.ID, kind, IntlPhone(s.order.CustomerPhone), text, pollJSON)
-	return err
-}
-
 // setConfirmation changes the confirmation state with a log line, like set() in confirmation.ts.
 func (s *step) setConfirmation(state, text string, edit func(c *ConfirmationCheck)) {
 	c := ConfirmationCheck{Channel: "manual"}
@@ -115,34 +81,32 @@ func stepSendConfirmation(s *step, _ ActionInput) error {
 		s.setConfirmation("send_failed", "تعذّر إرسال رسالة التأكيد: واتساب غير مربوط أو الرقم ليس عليه واتساب", func(c *ConfirmationCheck) { c.Channel = "whatsapp" })
 		return nil
 	}
-	if err := s.enqueueWithPoll("confirmation", confirmationText(s.settings, s.order), &ReplyPoll); err != nil {
+	if err := s.waQueue("confirmation", "order_confirm", nil, "", ""); err != nil {
 		return err
 	}
 	sentAt := s.now.UTC().Format(time.RFC3339)
 	s.setConfirmation("waiting_reply", fmt.Sprintf("رسالة التأكيد في طريقها للإرسال عبر واتساب، ومهلة الرد %d ساعة بعد وصولها", s.settings.ReplyHours),
-		func(c *ConfirmationCheck) { c.Channel, c.SentAt = "whatsapp", sentAt })
+		func(c *ConfirmationCheck) { c.Channel, c.SentAt, c.Reminders = "whatsapp", sentAt, 0 })
 	return nil
 }
 
 // Reply is what the customer answered.
 type Reply string
 
-// The replies; the message asks for 1, 2 or 3.
+// The replies: the message's buttons (their payloads), or typing 1 or 3 (no change option since
+// 2026-12-08: the customer writes to the store for a change).
 const (
 	ReplyConfirm Reply = "confirm"
-	ReplyChange  Reply = "change"
 	ReplyCancel  Reply = "cancel"
 )
 
-// ParseReply reads a customer's text: 1/١ confirm, 2/٢ change, 3/٣ cancel. Any other
-// text is not a reply (it stays a normal chat message for the merchant).
+// ParseReply reads a customer's text: 1/١ confirm, 3/٣ cancel. Any other text is not a reply (it
+// stays a normal chat message for the merchant).
 func ParseReply(text string) (Reply, bool) {
 	t := strings.ToLower(strings.TrimSpace(text))
 	switch t {
 	case "1", "١":
 		return ReplyConfirm, true
-	case "2", "٢":
-		return ReplyChange, true
 	case "3", "٣":
 		return ReplyCancel, true
 	}
@@ -212,14 +176,7 @@ func applyReply(s *step, reply Reply, note string) error {
 		if err != nil || !answered {
 			return err
 		}
-		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyConfirm))
-	case ReplyChange:
-		text := "طلب العميل تعديلًا عبر واتساب"
-		if note != "" {
-			text += ": " + note
-		}
-		s.setConfirmation("change_requested", text, func(c *ConfirmationCheck) { c.CustomerNote = note })
-		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyChange))
+		return s.waQueue("reply", "order_confirmed", nil, msglinks.Track, s.order.OrderNumber)
 	case ReplyCancel:
 		// The customer's own answer cancels the order automatically; if that fails the merchant decides.
 		answered := false
@@ -236,7 +193,7 @@ func applyReply(s *step, reply Reply, note string) error {
 		if err != nil || !answered {
 			return err
 		}
-		return s.enqueue("reply", replyAnswer(s.settings, s.order, ReplyCancel))
+		return s.waQueue("reply", "order_cancelled", nil, msglinks.Store, "")
 	}
 	return nil
 }
@@ -395,11 +352,7 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		if t.RemindedAt != "" || t.RemindAfter <= 0 {
 			continue // the reminder went out or the method never asks for one (re-checked under the lock)
 		}
-		link, err := payLink(ctx, tx, tid, st.order.ID)
-		if err != nil {
-			return err
-		}
-		if err := st.enqueue("transfer_reminder", transferReminderText(st.order, missing.Format(), link)); err != nil {
+		if err := st.payMessage("transfer_reminder", "payment_reminder"); err != nil {
 			return err
 		}
 		t.RemindedAt = now.UTC().Format(time.RFC3339)
@@ -414,21 +367,6 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		}
 	}
 	return nil
-}
-
-func transferReminderText(o FullOrder, missing, link string) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "تذكير بطلبك رقم *%s*\n", o.OrderNumber)
-	fmt.Fprintf(&b, "لم يصل تحويل *%s* بعد.\n", missing)
-	if d := deadlineText(o); d != "" {
-		fmt.Fprintf(&b, "*آخر موعد للتحويل:* %s\n", d)
-	}
-	if link != "" {
-		fmt.Fprintf(&b, "\nلإتمام الدفع افتح الرابط:\n%s", shortLink(link))
-	} else {
-		b.WriteString("\nبعد التحويل أرسل رقم العملية ليتأكد الطلب.")
-	}
-	return b.String()
 }
 
 // MarkSent writes in the order's log that Koko Done really sent the confirmation message (owner's
@@ -448,17 +386,27 @@ func (s *Store) MarkSent(ctx context.Context, tid uuid.UUID, orderID string) err
 	})
 }
 
-// MarkSendFailed records that Koko Done could not deliver the confirmation message.
-func (s *Store) MarkSendFailed(ctx context.Context, tid uuid.UUID, orderID, reason string) error {
+// MarkSendFailed records on the order a WhatsApp message that could not be sent, with the reason
+// (a template Meta has not approved, a number without WhatsApp, no Meta balance, ...). The message
+// the order waits on (the confirmation request, or the pay message of a prepaid order) puts the
+// order under «يحتاج إجراء»; any other is a line in the order's log.
+func (s *Store) MarkSendFailed(ctx context.Context, tid uuid.UUID, orderID, kind, reason string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		st, err := s.beginStep(ctx, tx, tid, orderID, Actor{Name: "النظام"})
 		if err != nil {
 			return err
 		}
-		if st.order.DeliveryStatus != "new" || st.order.Confirmation == nil || st.order.Confirmation.State != "waiting_reply" {
-			return nil
+		o, c := st.order, st.order.Confirmation
+		switch {
+		case kind == "confirmation" && o.DeliveryStatus == "new" && c != nil && c.State == "waiting_reply":
+			st.setConfirmation("send_failed", "تعذّر إرسال رسالة التأكيد عبر واتساب: "+reason, nil)
+		case kind == "payment_link" && o.DeliveryStatus == "new" && MoneySummary(o).PrepaidMissing > 0:
+			st.setConfirmation("send_failed", "تعذّر إرسال رسالة الدفع عبر واتساب: "+reason, func(c *ConfirmationCheck) { c.Channel = "whatsapp" })
+		case kind == "confirmation" || kind == "payment_link":
+			return nil // the order moved on before the result came back
+		default:
+			st.note("message", "تعذّر إرسال رسالة واتساب للعميل: "+reason)
 		}
-		st.setConfirmation("send_failed", "تعذّر إرسال رسالة التأكيد عبر واتساب: "+reason, nil)
 		_, err = s.finishStep(st)
 		return err
 	})

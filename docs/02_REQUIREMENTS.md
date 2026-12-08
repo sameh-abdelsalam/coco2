@@ -136,9 +136,13 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   window, `ApprovalPrompt` and `usePinGate` in `PinGate.tsx`). With no app linked only the owner may
   act. The old owner PIN is gone (2026-11-26).
 - Confirmation (`confirmation.ts`): trusted customers (the tier above) are confirmed at once; otherwise the WhatsApp
-  request is sent (when linked and auto send is on) and followed by a poll (تأكيد / تعديل / إلغاء);
-  a vote or the reply 1, 2, 3 confirms, asks for a change or cancels, and the matching answer is
-  sent. Orders at or above the call amount still need a call; optional auto cancel.
+  request is sent as a Meta template with the buttons تأكيد / إلغاء (when the official number is connected
+  and auto send is on); a button or the reply 1 / 3 confirms or cancels. Up to 2 reminders before the
+  reply deadline (optional deadline line and discount code, quiet hours). A prepaid order gets one
+  message with the payment and is confirmed when it is paid. Then the customer gets confirmed, payment
+  received, cancelled, shipped and delivered messages (each can be turned off). Orders at or above the
+  call amount still need a call; optional auto cancel. A message that fails puts the order in
+  «يحتاج إجراء» with the reason.
 - Wallet transfers (`internal/orders/transfers.go` on the API): the
   customer's transaction number or own mobile is matched with koko Pay's receipts on the exact
   amount; after the waiting time (each method's own, default 10 minutes) the payment fails, with
@@ -416,15 +420,16 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   loads the pixels and sends the events with `koko/tracking.ts`.
 - Order confirmation (side-menu page «تأكيد الطلبات التلقائي» under المبيعات since 2026-12-06,
   `components/confirmation/ConfirmationPage.tsx`, cards in `settings/confirmation/`): `/confirmation`
-  shows the two ways (`ChooseWayCard`); each opens its own page with the header back button:
-  `/confirmation/quick` (الربط السريع: QR from Koko Done, number age, number health) and
+  offers only the official way (`ChooseWayCard`; owner 2026-12-08: Koko Done parked, `/confirmation/quick`
+  opens the official page) with the header back button:
   `/confirmation/official` (الربط المعتمد من Meta: an official number connected there or reused, Meta's
   review of the confirmation template, Meta prices in US dollars from `lib/meta-prices.ts`). Once one
   way is connected the other is locked (also on the server) until «فصل وتغيير الطريقة» on the
   connected way's page. After connecting, that page shows: confirmation on/off and auto send, the
-  fixed messages as WhatsApp previews (not editable; a poll on the quick way, three buttons on the
-  official one), the message log, and the rules (reply time, auto cancel, call amount, trusted rate;
-  the send-result wait only on the quick way).
+  fixed messages with previews and Meta's review (`WAMessagesCards.tsx`: which optional messages go,
+  free text inside 24 hours, a button that sends missing templates for review), the confirm reminder,
+  the prepaid payment (reminder code, cancel or «يحتاج إجراء» when not paid), the message log, and the
+  rules (reply time, auto cancel, call amount, trusted rate).
 - Orders and payment (`OrderFlowSettings`): return window days, customer tiers, the stock alert, and
   the automatic block of numbers with many refusals (`autoBlockRefusals`, 0 = off). The transfer
   waiting time, the deposit rule and the transfer reminder are no longer here: they moved to each
@@ -454,8 +459,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 
 - One Go module, two programs: `koko-api` (HTTP) and `koko-worker` (every 15 seconds per store under
   an advisory lock: transfer matching and expiry, reminders, no-reply and auto cancel timers; sends
-  the WhatsApp outbox through Koko Done within daily limits and reads its Redis stream
-  `koko:whatsapp:events`).
+  the WhatsApp outbox through the store's official number; with `KOKO_DONE=on` also through Koko Done
+  within daily limits, reading its Redis stream `koko:whatsapp:events`).
 - Packages in `internal/`: `auth` (sign-up by code, login, permissions, approval context), `team`,
   `managerauth` (authenticator approval gate and audit), `catalog`, `customers`, `discounts`,
   `orders` (engine, ledger, rules, confirmation, transfers, bulk), `integrations` (apps, prices,
@@ -474,7 +479,8 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   run Go build, vet and tests on PostgreSQL 18 and Redis 8, Koko Done build and vet, and the dashboard
   typecheck and build on every pull request.
 
-Koko Done (`services/koko-done`): one process for every store's WhatsApp number, sessions in
+Koko Done (`services/koko-done`, parked since 2026-12-08: service stopped, API and worker skip it
+unless `KOKO_DONE=on`): one process for every store's WhatsApp number, sessions in
 PostgreSQL, sending with pacing, polls after the confirmation request (a vote becomes the reply 1, 2
 or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 

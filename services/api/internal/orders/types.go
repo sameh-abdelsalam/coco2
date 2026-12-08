@@ -53,6 +53,7 @@ type ConfirmationCheck struct {
 	Channel      string `json:"channel"` // whatsapp | phone | trusted | manual
 	SentAt       string `json:"sentAt,omitempty"`
 	CustomerNote string `json:"customerNote,omitempty"`
+	Reminders    int    `json:"reminders,omitempty"` // confirm reminders sent (wa_messages.confirmReminder)
 }
 
 type LostRecord struct {

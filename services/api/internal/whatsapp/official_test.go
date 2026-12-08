@@ -19,13 +19,22 @@ type fakeOfficial struct {
 	tenant uuid.UUID
 	sent   []string
 	fail   bool
+	busy   bool // Meta answers a passing error
 }
 
-func (f *fakeOfficial) SendOutbox(_ context.Context, tid uuid.UUID, kind, _, phone, _ string) error {
+type busyErr struct{}
+
+func (busyErr) Error() string   { return "busy" }
+func (busyErr) Temporary() bool { return true }
+
+func (f *fakeOfficial) SendOutbox(_ context.Context, tid uuid.UUID, kind, _, phone, _ string, _ []byte) error {
 	if tid != f.tenant {
 		return nil
 	}
 	f.sent = append(f.sent, kind+"|"+phone)
+	if f.busy {
+		return busyErr{}
+	}
 	if f.fail {
 		return errors.New("refused")
 	}
@@ -49,7 +58,7 @@ func TestDeliverOfficial(t *testing.T) {
 	}
 	var ok, bad string
 	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, sealed_token, confirmations, template_status) VALUES ($1, 'whatsapp', $2, '\x00', true, 'APPROVED')`, tid, ext); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO meta_channels (tenant_id, kind, external_id, sealed_token, confirmations) VALUES ($1, 'whatsapp', $2, '\x00', true)`, tid, ext); err != nil {
 			return err
 		}
 		if err := tx.QueryRow(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text) VALUES ($1, 'reply', '201011111111', 'شكرًا') RETURNING id::text`, tid).Scan(&ok); err != nil {
@@ -89,5 +98,68 @@ func TestDeliverOfficial(t *testing.T) {
 	}
 	if status(third) != "failed" {
 		t.Fatalf("refused send: %s", status(third))
+	}
+
+	// The store is on the due list while a message waits, and off it once all are answered.
+	due := func() (d bool) {
+		_ = pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wa_outbox_due WHERE tenant_id = $1)`, tid).Scan(&d)
+		return d
+	}
+	if err := w.clearDue(ctx, tid); err != nil || due() {
+		t.Fatalf("due after all answered: %v %v", due(), err)
+	}
+	// A passing error (Meta busy, a restart before the answer) keeps the message handed; it is taken
+	// again after its wait, and fails with a reason after officialTries.
+	official.fail, official.busy = false, true
+	var fourth string
+	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text) VALUES ($1, 'reply', '201044444444', 'x') RETURNING id::text`, tid).Scan(&fourth)
+	})
+	if !due() {
+		t.Fatal("a new message puts the store on the due list")
+	}
+	age := func() {
+		_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `UPDATE whatsapp_outbox SET handed_at = handed_at - INTERVAL '2 hours' WHERE id = $1::uuid`, fourth)
+			return err
+		})
+	}
+	if err := w.deliverStore(ctx, tid); err != nil || status(fourth) != "handed" {
+		t.Fatalf("busy send: %s %v", status(fourth), err)
+	}
+	if err := w.clearDue(ctx, tid); err != nil || !due() {
+		t.Fatal("a handed message keeps the store due")
+	}
+	sends := len(official.sent)
+	if err := w.deliverStore(ctx, tid); err != nil || len(official.sent) != sends {
+		t.Fatalf("taken again before its wait: %v", err)
+	}
+	official.busy = false
+	age()
+	if err := w.deliverStore(ctx, tid); err != nil || status(fourth) != "sent" {
+		t.Fatalf("retry after the wait: %s %v", status(fourth), err)
+	}
+	official.busy = true
+	var fifth string
+	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text, attempts) VALUES ($1, 'reply', '201055555555', 'x', $2) RETURNING id::text`, tid, officialTries).Scan(&fifth)
+	})
+	if err := w.deliverStore(ctx, tid); err != nil || status(fifth) != "failed" {
+		t.Fatalf("after the last try: %s %v", status(fifth), err)
+	}
+	// Without an official number and with Koko Done parked, a message fails with the reason.
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE meta_channels SET confirmations = false WHERE tenant_id = $1`, tid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var sixth string
+	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `INSERT INTO whatsapp_outbox (tenant_id, kind, phone, text) VALUES ($1, 'reply', '201066666666', 'x') RETURNING id::text`, tid).Scan(&sixth)
+	})
+	w.Park()
+	if err := w.deliverStore(ctx, tid); err != nil || status(sixth) != "failed" {
+		t.Fatalf("parked without a number: %s %v", status(sixth), err)
 	}
 }

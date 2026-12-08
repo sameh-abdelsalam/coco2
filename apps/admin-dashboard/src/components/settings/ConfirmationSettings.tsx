@@ -7,7 +7,8 @@ import { fetchOfficialConfirm, setOfficialConfirm, refreshWhatsApp, unlinkWhatsA
 import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
-import type { StoreSettings } from '@/lib/settings-store';
+import type { StoreSettings, WAMessages } from '@/lib/settings-store';
+import { WAMessagesCards } from './confirmation/WAMessagesCards';
 import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
 import { Bullets } from './confirmation/confirmation-parts';
 import { LinkNumberCard } from './confirmation/LinkNumberCard';
@@ -31,7 +32,11 @@ export const ConfirmationSettings: React.FC<{
   section: SectionOf<Confirmation>;
   /** The way's own page; none is the page that chooses. */
   way?: ConfirmWay;
-}> = ({ c, set, storeName, section, way }) => {
+  /** The customer's WhatsApp messages (official way). */
+  wa: WAMessages;
+  setWa: (p: Partial<WAMessages>) => void;
+  waSection: SectionOf<WAMessages>;
+}> = ({ c, set, storeName, section, way, wa: waMsgs, setWa, waSection }) => {
   const navigate = useNavigate();
   // New orders, read from the server (the dashboard holds only the orders it has read).
   const newOrders = useOrdersMatching('deliveryStatus=new');
@@ -65,7 +70,7 @@ export const ConfirmationSettings: React.FC<{
       {!way && (
         <ChooseWayCard
           title="اختر طريقة التأكيد"
-          description="يعمل التأكيد بطريقة واحدة. بعد ربط طريقة تُقفل الأخرى حتى تُفصل الحالية."
+          description="تُرسل رسائل التأكيد من رقم واتساب رسمي مربوط عبر Meta."
           ways={CONFIRM_WAYS}
           active={live || undefined}
           onPick={(w) => navigate(`/confirmation/${w}`)}
@@ -103,6 +108,7 @@ export const ConfirmationSettings: React.FC<{
             official={live === 'official'}
             section={section('messages', ['whatsappEnabled', 'autoSend'])}
           />
+          {live === 'official' && <WAMessagesCards m={waMsgs} set={setWa} section={waSection} />}
           <MessageLogCard />
           {live === 'quick' && <HowItWorksCard />}
           <ConfirmationRulesCards c={c} set={set} section={section} official={live === 'official'} />

@@ -45,6 +45,7 @@ func TestCartRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := NewService(pool, cat, settings.NewStore(pool), integrations.NewPGStore(pool), disc, orders.NewStore(pool))
+	orders.SetLinkBase("https://cocoorders.com")
 
 	str := func(s string) *string { return &s }
 	items := []CartItem{{ProductID: prod.ID, Quantity: 2}}
@@ -75,7 +76,7 @@ func TestCartRecovery(t *testing.T) {
 	}
 	sweep := func(at time.Time) {
 		t.Helper()
-		if err := svc.sweepTenant(ctx, tid, "https://cocoorders.com/store/rc-"+suffix, at); err != nil {
+		if err := svc.sweepTenant(ctx, tid, at); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -99,7 +100,7 @@ func TestCartRecovery(t *testing.T) {
 	// Turn recovery on (first after 30 minutes, second after 2 hours with the code) and link WhatsApp.
 	exec(`INSERT INTO store_settings (tenant_id, cart_recovery) VALUES ($1, $2::jsonb)
 		ON CONFLICT (tenant_id) DO UPDATE SET cart_recovery = EXCLUDED.cart_recovery`,
-		`{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30,"text":""},{"enabled":true,"delayMinutes":120,"text":"عرض خاص يا {name} {link}","couponId":"`+code.ID+`"},{"enabled":true,"delayMinutes":600,"text":""}],"quietHours":{"enabled":false,"from":23,"to":9},"weeklyLimit":0}`)
+		`{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30},{"enabled":true,"delayMinutes":120,"couponId":"`+code.ID+`"},{"enabled":true,"delayMinutes":600}],"quietHours":{"enabled":false,"from":23,"to":9},"weeklyLimit":0}`)
 	exec(`INSERT INTO whatsapp_links (tenant_id, state, detail, updated_at) VALUES ($1, 'connected', '', NOW())
 		ON CONFLICT (tenant_id) DO UPDATE SET state = 'connected'`)
 
@@ -118,7 +119,8 @@ func TestCartRecovery(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(text, "سارة") || !strings.Contains(text, "https://cocoorders.com/store/rc-"+suffix+"?cart=") || phone != "201012345678" {
+	// The cart template with the product line and the «كمّل طلبك» link behind a message link.
+	if !strings.Contains(text, "سارة") || !strings.Contains(text, "قميص "+suffix+" × 2") || !strings.Contains(text, "https://cocoorders.com/m/") || phone != "201012345678" {
 		t.Fatalf("first message %q to %q", text, phone)
 	}
 
@@ -126,14 +128,18 @@ func TestCartRecovery(t *testing.T) {
 	if messages() != 2 {
 		t.Fatalf("messages after the second delay = %d, want 2", messages())
 	}
-	if n := count(`SELECT COUNT(*) FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'cart_recovery' AND text LIKE 'عرض خاص يا سارة%' AND text LIKE '%` + code.Code + `%10%%'`); n != 1 {
-		t.Fatal("second message lacks the custom text or the discount code")
+	if n := count(`SELECT COUNT(*) FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'cart_recovery' AND data->>'key' = 'cart_reminder_2'
+		AND data->'values'->>'code' = '` + code.Code + `' AND data->'values'->>'discount' = 'خصم 10%'`); n != 1 {
+		t.Fatal("second message lacks the code template or the discount code and its value")
 	}
 
 	// The link in the message reopens the same cart with the customer's details.
-	token := text[strings.Index(text, "?cart=")+len("?cart="):]
-	if i := strings.IndexAny(token, " \n"); i >= 0 {
-		token = token[:i]
+	link := text[strings.Index(text, "/m/")+len("/m/"):]
+	var token string
+	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT ref FROM message_links WHERE token = $1 AND kind = 'cart'`, link).Scan(&token)
+	}); err != nil {
+		t.Fatalf("message link %q: %v", link, err)
 	}
 	restored, err := svc.RestoreCart(ctx, tid, token)
 	if err != nil || restored.ID != withPhone.ID || restored.CustomerPhone != "01012345678" || len(restored.Items) != 1 {
@@ -224,7 +230,7 @@ func newRecoveryStore(t *testing.T) recoveryStore {
 	}
 	f.sweep = func(at time.Time) {
 		t.Helper()
-		if err := svc.sweepTenant(ctx, tid, "https://cocoorders.com/store/rc-"+suffix, at); err != nil {
+		if err := svc.sweepTenant(ctx, tid, at); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -250,11 +256,11 @@ func TestSweepSkipsInactiveStores(t *testing.T) {
 	if _, err := f.svc.CreateCart(ctx, f.tid, CartPatch{Items: &items, Name: strp("سارة"), Phone: strp("01012345678")}); err != nil {
 		t.Fatal(err)
 	}
-	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30,"text":""}],"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":30}],"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
 	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, time.Now().Add(-time.Hour))
 
 	f.exec(`UPDATE tenants SET status = 'suspended' WHERE id = $1`)
-	if err := f.svc.SweepCarts(ctx, "cocoorders.com"); err != nil {
+	if err := f.svc.SweepCarts(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if n := f.count(`SELECT COUNT(*) FROM abandoned_carts WHERE tenant_id = $1`); n != 0 {
@@ -286,8 +292,8 @@ func TestRecoveredAfterSecondMessageOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[
-		{"enabled":false,"delayMinutes":30,"text":""},
-		{"enabled":true,"delayMinutes":120,"text":"ثانيًا يا {name}: {link}"}],"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
+		{"enabled":false,"delayMinutes":30},
+		{"enabled":true,"delayMinutes":120}],"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
 	start := time.Now()
 	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, start.Add(-3*time.Hour))
 
@@ -312,10 +318,9 @@ func TestRecoveredAfterSecondMessageOnly(t *testing.T) {
 	}
 }
 
-// A message whose text promises a code ({coupon}) waits while the code cannot be used, instead
-// of reaching the customer with an empty promise; once the code works, the message goes out with
-// the code in the placeholder's place.
-func TestCouponTemplateWaitsForUsableCode(t *testing.T) {
+// A message whose code cannot be used today (stopped) goes as the plain reminder, without a code;
+// a code that works goes with its value.
+func TestStoppedCodeSendsPlainReminder(t *testing.T) {
 	f := newRecoveryStore(t)
 	ctx := context.Background()
 	suffix := strings.TrimPrefix(f.slug, "rc-")
@@ -329,27 +334,14 @@ func TestCouponTemplateWaitsForUsableCode(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[
-		{"enabled":true,"delayMinutes":30,"text":"خصم {coupon} ينتظرك يا {name}: {link}","couponId":"`+code.ID+`"}],
+		{"enabled":true,"delayMinutes":30,"couponId":"`+code.ID+`"}],
 		"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
 	f.exec(`UPDATE storefront_carts SET updated_at = $2 WHERE tenant_id = $1`, time.Now().Add(-40*time.Minute))
 
-	f.sweep(time.Now()) // the code is stopped: the promise cannot be kept
-	if n := f.messages(); n != 0 {
-		t.Fatalf("a message promising {coupon} went out with no usable code: %d", n)
-	}
-	f.exec(`UPDATE discounts SET active = true WHERE tenant_id = $1 AND id = $2`, code.ID)
-	f.sweep(time.Now()) // the code works now: the same message goes out, still due
-	if n := f.messages(); n != 1 {
-		t.Fatalf("messages once the code works = %d, want 1", n)
-	}
-	var text string
-	if err := db.WithTenantTx(ctx, f.pool, f.tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT text FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'cart_recovery'`, f.tid).Scan(&text)
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(text, code.Code) || strings.Contains(text, "{coupon}") {
-		t.Fatalf("the code was not put in the placeholder's place: %q", text)
+	f.sweep(time.Now())
+	if n := f.count(`SELECT COUNT(*) FROM whatsapp_outbox WHERE tenant_id = $1 AND kind = 'cart_recovery'
+		AND data->>'key' = 'cart_reminder_1' AND NOT (data->'values' ? 'code')`); n != 1 {
+		t.Fatalf("a stopped code: plain reminders = %d, want 1", n)
 	}
 }
 
@@ -367,7 +359,7 @@ func TestSendWindowBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":4320,"text":""}],
+	f.recoveryOn(t, `{"enabled":true,"abandonAfterMinutes":15,"messages":[{"enabled":true,"delayMinutes":4320}],
 		"quietHours":{"enabled":false,"from":0,"to":0},"weeklyLimit":0}`)
 	// Postgres keeps microseconds: the boundary must be exact for both carts.
 	start := time.Now().Truncate(time.Microsecond)

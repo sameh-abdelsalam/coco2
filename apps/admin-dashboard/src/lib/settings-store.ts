@@ -130,6 +130,23 @@ export interface StoreSettings {
   };
   /** Rules of the order flow: the return window, customer tiers and stock. */
   orderFlow: OrderFlowSettings;
+  /** The customer's WhatsApp messages from the official number (orders.WAMessages on the API). */
+  waMessages: WAMessages;
+}
+
+/** Every WhatsApp message the store sends from its official number, as the merchant chose. */
+export interface WAMessages {
+  /** Messages turned off (order_confirmed, payment_received, order_cancelled, order_shipped, order_delivered). */
+  off?: string[];
+  /** Cart and code reminders go as free text inside the customer's 24 hours (default on). */
+  freeText?: boolean;
+  confirmReminder: { count: number; afterHours: number; showDeadline: boolean; discountId?: string };
+  /** A code offered in the transfer reminder. */
+  paymentDiscountId?: string;
+  /** 'cancel' cancels an order whose transfer did not arrive in time; otherwise it waits under «يحتاج إجراء». */
+  notPaid?: '' | 'cancel';
+  /** No confirm reminder between these hours (store time). */
+  quiet?: { from: number; to: number } | null;
 }
 
 export interface OrderFlowSettings {
@@ -187,5 +204,6 @@ export const settingsStore = createCollection<StoreSettings>([
     },
     confirmation: { whatsappEnabled: false, autoSend: true, replyHours: 6, sendResultHours: 6, autoCancelHours: 0 },
     orderFlow: { returnWindowDays: 14, autoBlockRefusals: 3, minDeliveredForTrusted: 3, criticalRefusals30d: 2, rateWindowOrders: 10, rateWindowMonths: 12, lowStockAt: 3 },
+    waMessages: { confirmReminder: { count: 0, afterHours: 2, showDeadline: true } },
   },
 ]);

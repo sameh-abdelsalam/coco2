@@ -63,13 +63,5 @@ export const RecoveryOptions: React.FC<{
         <FieldError message={errors.minDeliveryRate} />
       </label>
     </Collapse>
-
-    <Switch
-      checked={draft.lowStockLine}
-      onChange={(v) => set({ lowStockLine: v })}
-      label="تنبيه الكمية القليلة"
-      description="إذا كان منتج في السلة باقيًا منه 3 قطع أو أقل، يُضاف سطر: باقي عدد قليل فقط. لا يُضاف إلا إذا كان صحيحًا."
-      className={boxCls}
-    />
   </div>
 );

@@ -91,3 +91,25 @@ export async function setOfficialConfirm(channelId: string | null): Promise<stri
     return errorMessage(e);
   }
 }
+
+/** One fixed WhatsApp message on the official number, with Meta's review of it. */
+export interface WATemplate {
+  key: string;
+  category: string;
+  preview: string;
+  buttons: string[];
+  status: '' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'PAUSED' | 'MISSING';
+  reason?: string;
+}
+
+export const fetchWATemplates = () => api<{ connected: boolean; templates: WATemplate[] }>('GET', '/admin/meta/whatsapp/templates');
+
+/** Sends the messages missing on the number to Meta for review again; returns the error message, or undefined. */
+export async function resubmitWATemplates(): Promise<string | undefined> {
+  try {
+    await api('POST', '/admin/meta/whatsapp/templates');
+    return undefined;
+  } catch (e) {
+    return errorMessage(e);
+  }
+}

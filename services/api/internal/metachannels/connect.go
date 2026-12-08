@@ -41,6 +41,8 @@ type Config struct {
 	// merchant's Embedded Signup token ends in 60 days, so CoCo's system user is added to every
 	// connected WhatsApp account and all WhatsApp calls use this token.
 	SystemToken, SystemUserID string
+	// LinkBase is CoCo's address for template link buttons (https://<BASE_DOMAIN>, buttons open /m/<token>).
+	LinkBase string
 }
 
 // Handler connects and lists a store's channels and serves its inbox.
@@ -74,6 +76,7 @@ func (h *Handler) OwnerRoutes(r chi.Router) {
 	r.Put("/meta/catalog", h.chooseCatalog)
 	r.Delete("/meta/catalog", h.unlinkCatalog)
 	h.confirmRoutes(r)
+	h.templateRoutes(r)
 	r.Get("/meta/comment-reply", h.getCommentRule)
 	r.Put("/meta/comment-reply", h.saveCommentRule)
 	r.Get("/meta/channels/{id}/posts", h.listPosts)

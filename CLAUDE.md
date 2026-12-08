@@ -43,7 +43,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Never the word فلوس: say المبلغ / المبالغ, حساب الطلب.
 - No copy may promise that a customer can stop the store's WhatsApp messages.
 - WhatsApp always shows the official `SiWhatsapp` icon (`#25D366`).
-- No emoji anywhere (UI, code, comments, docs, commits); use lucide-react icons.
+- No emoji anywhere (UI, code, comments, docs, commits); use lucide-react icons. Exception (owner, 2026-12-08): the customer's WhatsApp templates (`metachannels/templates.go`) are light Egyptian colloquial and carry the waving hand next to the name in greetings only.
 - Digits are always English (0-9) everywhere; format with `ar-EG-u-nu-latn` or `en-US`, calendars `numerals="latn"`. Arabic digits a customer types are only converted.
 - Names and logo (owner, 2026-12-07): the platform is «كوكو أوردرز» in Arabic and `CoCo Orders` in English; the pay app is «كوكو باي» / `CoCo Pay`. The logo everywhere (dashboard, store, intro site, emails, pay page, CoCo Pay app) is the text logo «كوكو أوردرز» in Thmanyah Sans `ss01`, «كوكو» brand green and «أوردرز» dark (`BrandLogo` in the dashboard, `Logo.tsx` in the intro site). The favicon letter is C.
 - Currency is Egyptian pound shown as `ج.م`. Exception (owner, 2026-12-06): Meta's WhatsApp message prices stay in US dollars as Meta lists them (`lib/meta-prices.ts`).
@@ -78,3 +78,4 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Orders: every status change and amount goes through the server order engine; screens show only allowed next steps; payment statuses come from the ledger. Lifecycle: `docs/11_ORDER_LIFECYCLE.md`.
 - Every record number is two letters, a dash and a running number, given by the API; every number opens its record.
 - Returns are registered only in `ReturnWizardModal`; customer tiers only from SQL `customer_rating`; every order change goes through the order engine on the server.
+- WhatsApp and Meta (owner, 2026-12-08): official Meta ways only. Koko Done is parked, not deleted (`KOKO_DONE=on` and `koko-done.service` turn it back on); the confirmation page offers only the official number; Meta's pixel and the Facebook, Instagram and WhatsApp channels connect only through Meta login / Embedded Signup, never typed by hand.

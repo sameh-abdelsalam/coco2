@@ -15,7 +15,8 @@ problems=()
 up() { "$@" || { sleep 30; "$@"; }; }
 up curl -fs -m 10 -o /dev/null http://127.0.0.1:8080/healthz || problems+=("الـ API لا يستجيب (koko-api)")
 up systemctl is-active --quiet koko-worker || problems+=("خدمة المهام متوقفة (koko-worker)")
-up curl -fs -m 10 -o /dev/null http://127.0.0.1:8090/healthz || problems+=("خدمة واتساب لا تستجيب (koko-done)")
+# koko-done is parked (2026-12-08): checked only while enabled.
+! systemctl -q is-enabled koko-done 2>/dev/null || up curl -fs -m 10 -o /dev/null http://127.0.0.1:8090/healthz || problems+=("خدمة واتساب لا تستجيب (koko-done)")
 systemctl is-active --quiet postgresql@18-main || problems+=("قاعدة البيانات متوقفة (PostgreSQL)")
 systemctl is-active --quiet redis-server || problems+=("Redis متوقف")
 curl -fs -m 15 -o /dev/null https://cocoorders.com/ || problems+=("الموقع لا يفتح من الخارج (cocoorders.com)")

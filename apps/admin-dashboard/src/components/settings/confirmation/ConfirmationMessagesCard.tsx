@@ -26,7 +26,7 @@ export const ConfirmationMessagesCard: React.FC<{
       onChange={(v) => set({ whatsappEnabled: v })}
       disabled={!connected}
       label="تأكيد الطلبات عبر واتساب"
-      description="يصل للعميل الذي يطلب من المتجر رسالة، وبرد واحد (1) يتأكد الطلب."
+      description="يصل للعميل الذي يطلب من المتجر رسالة بتفاصيل طلبه، وبزر «تأكيد الطلب» يتأكد."
       className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
     />
     <Switch
@@ -61,7 +61,7 @@ export const ConfirmationMessagesCard: React.FC<{
         )}
       </Box>
     )}
-    <MessageTemplates storeName={storeName} official={official} />
+    {!official && <MessageTemplates storeName={storeName} official={official} />}
 
     <SectionActions saveLabel="حفظ رسائل التأكيد" section={section} />
   </Card>
