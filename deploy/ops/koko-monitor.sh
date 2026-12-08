@@ -14,6 +14,7 @@ problems=()
 # never sends a false alarm (2026-11-30).
 up() { "$@" || { sleep 30; "$@"; }; }
 up curl -fs -m 10 -o /dev/null http://127.0.0.1:8080/healthz || problems+=("الـ API لا يستجيب (koko-api)")
+up curl -fs -m 10 -o /dev/null http://127.0.0.1:8081/healthz || problems+=("النسخة الثانية من الـ API لا تستجيب (koko-api-b)")
 up systemctl is-active --quiet koko-worker || problems+=("خدمة المهام متوقفة (koko-worker)")
 # koko-done is parked (2026-12-08): checked only while enabled.
 ! systemctl -q is-enabled koko-done 2>/dev/null || up curl -fs -m 10 -o /dev/null http://127.0.0.1:8090/healthz || problems+=("خدمة واتساب لا تستجيب (koko-done)")

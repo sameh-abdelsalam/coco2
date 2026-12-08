@@ -62,11 +62,15 @@ tar -C /var/www/koko/dashboard.new -xzf \$U/dashboard.tgz
 rm -rf /var/www/koko/dashboard.old
 mv /var/www/koko/dashboard /var/www/koko/dashboard.old && mv /var/www/koko/dashboard.new /var/www/koko/dashboard
 echo $SHA > /opt/koko/RELEASE
-sudo -n systemctl enable koko-api koko-worker >/dev/null 2>&1
-sudo -n systemctl restart koko-api
-for i in \$(seq 1 30); do curl -fs http://127.0.0.1:8080/healthz >/dev/null && break; sleep 1; done
-curl -fs http://127.0.0.1:8080/healthz >/dev/null || { echo 'koko-api did not start'; sudo -n journalctl -u koko-api -n 40 --no-pager; exit 1; }
+sudo -n systemctl enable koko-api koko-api-b koko-worker >/dev/null 2>&1
+# One API at a time: nginx sends every request to the one still up, so a deploy never takes the site down.
+for unit in koko-api:8080 koko-api-b:8081; do
+  name=\${unit%%:*}; port=\${unit##*:}
+  sudo -n systemctl restart \$name
+  for i in \$(seq 1 30); do curl -fs http://127.0.0.1:\$port/healthz >/dev/null && break; sleep 1; done
+  curl -fs http://127.0.0.1:\$port/healthz >/dev/null || { echo \$name did not start; sudo -n journalctl -u \$name -n 40 --no-pager; exit 1; }
+done
 sudo -n systemctl restart koko-worker
 sleep 2
 systemctl is-active --quiet koko-worker || { echo 'koko-worker did not start'; sudo -n journalctl -u koko-worker -n 40 --no-pager; exit 1; }
-echo 'koko-api and koko-worker are up, release $SHA'"
+echo 'koko-api, koko-api-b and koko-worker are up, release $SHA'"

@@ -130,6 +130,8 @@ RestrictSUIDSGID=yes
 WantedBy=multi-user.target
 EOF
 done
+# A second API on :8081 behind the same nginx upstream, so a deploy restarts one at a time (no downtime).
+sed -e "s|^Description=koko api|Description=koko api (second, :8081)|" -e "s|^ExecStart=/opt/koko/bin/koko-api|ExecStart=/usr/bin/env APP_ADDR=127.0.0.1:8081 /opt/koko/bin/koko-api|" \n  /etc/systemd/system/koko-api.service > /etc/systemd/system/koko-api-b.service
 systemctl daemon-reload
 
 # --- nginx
@@ -145,7 +147,7 @@ gzip_types text/css application/javascript application/json image/svg+xml text/p
 # limits each store's visitors and each store itself (audit A72).
 limit_req_zone $binary_remote_addr zone=koko_api:20m rate=100r/s;
 limit_req_status 429;
-upstream koko_api { server 127.0.0.1:8080; keepalive 64; }
+upstream koko_api { server 127.0.0.1:8080; server 127.0.0.1:8081; keepalive 64; }
 EOF
 # Behind the Cloudflare proxy the visitor's address comes from CF-Connecting-IP, trusted only from
 # Cloudflare's own ranges; a direct request keeps its own address.
