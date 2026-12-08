@@ -84,3 +84,8 @@ A2d/A2e partial sound: incoming webhooks all verified (meta X-Hub-Signature-256 
 - Covered: dashboard lists + search + reports + every other dashboard GET page (30); store pages; cart; cart+checkout; merchant confirm; Meta webhook signed burst.
 - Not yet: carrier hooks + EasyKash callback (need seeded hook secrets / test keys); SSE /events many connections; login (bcrypt cost, limiter); worker throughput (sweep, wa outbox, meta_inbound); edits (products, settings, returns wizard); Meta Graph pages (external, mock only).
 - Runs: 48005231434 (main, 3000 stores), 48006063527 (review/full-2, checkout+confirm+Meta).
+
+## Stop point (owner 2026-12-08: merge, publish, document, stop; continue later)
+- PR #97 merged when Go API + e2e passed (= deploy). Next session: check deploy green, live-smoke, server schema and logs.
+- Left: load test rerun (COD + WA channel fixes, insights speed), carrier hooks + EasyKash in load test, returns/edits in load test, overview report 0.7 s on big stores, zero-downtime deploy, live feed restart after 403, CoCo Pay CI (Flutter pinned 3.29.3, AGP 8.7.3), A2d/A2f review rest, A13 cleanup, H1 handoff test, Z1 readiness report.
+- Owner decisions: F-P1 cart limit per address, F-P2 phone tracking privacy; backups more often than daily (cost).
