@@ -8,6 +8,7 @@ import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Chips, SectionActions, UnitInput } from '@/components/common/form';
 import { CouponChips } from '@/components/common/CouponChips';
 import { fetchWATemplates, resubmitWATemplates, type WATemplate } from '@/lib/api/whatsapp-api';
+import { OwnWording } from './OwnWording';
 import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
@@ -59,6 +60,8 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
   const state = useLastSeen('wa-templates', () => fetchWATemplates(), again).data;
   const off = new Set(m.off ?? []);
   const toggle = (key: string, on: boolean) => set({ off: on ? [...off].filter((k) => k !== key) : [...off, key] });
+  const own = new Set(m.own ?? []);
+  const choose = (key: string, on: boolean) => set({ own: on ? [...own, key] : [...own].filter((k) => k !== key) });
   const needsReview = state?.templates.some((t) => t.status === 'MISSING' || t.status === 'REJECTED');
   const resubmit = () => {
     setBusy(true);
@@ -70,7 +73,7 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
     });
   };
   return (
-    <Card icon={MessagesSquare} title="رسائل العميل على واتساب" description="رسالة واضحة لكل مرحلة من الطلب، بنص ثابت تعتمده Meta. الأزرار تفتح صفحات المتجر.">
+    <Card icon={MessagesSquare} title="رسائل العميل على واتساب" description="رسالة واضحة لكل مرحلة من الطلب، بنص ثابت أو بأسلوبك بعد موافقة Meta. الأزرار تفتح صفحات المتجر.">
       <Switch
         checked={m.freeText ?? true}
         onChange={(v) => set({ freeText: v })}
@@ -101,6 +104,14 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
                     ))}
                   </div>
                 )}
+                <OwnWording
+                  t={t}
+                  connected={state.connected}
+                  title={TITLES[t.key] ?? t.key}
+                  chosen={own.has(t.key)}
+                  onChoose={(on) => choose(t.key, on)}
+                  onChanged={() => setAgain((n) => n + 1)}
+                />
               </div>
             );
           })}
@@ -111,7 +122,7 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
           )}
         </div>
       )}
-      <SectionActions saveLabel="حفظ الرسائل" section={section('messages', ['off', 'freeText'])} />
+      <SectionActions saveLabel="حفظ الرسائل" section={section('messages', ['off', 'freeText', 'own'])} />
     </Card>
   );
 };

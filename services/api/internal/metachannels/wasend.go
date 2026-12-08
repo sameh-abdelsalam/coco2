@@ -45,6 +45,8 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 	}
 	var phoneID, waba, status, reason string
 	var free, fresh bool
+	var own TplCopy // the merchant's wording; replaces the fixed text once Meta approved it
+	var ownStatus string
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var channel string
 		if err := tx.QueryRow(ctx, `SELECT id::text, external_id, waba_id FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected'`, tid).
@@ -62,7 +64,23 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 				EXISTS (SELECT 1 FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND checked_at > $4)`,
 			tid, waba, c.Name, time.Now().Add(-recheckEvery)).Scan(&status, &fresh)
 		status, reason, _ = strings.Cut(status, "|")
-		return err
+		if err != nil {
+			return err
+		}
+		// The merchant's own wording, when chosen (wa_messages.own), and Meta's review of it.
+		var text string
+		var version int
+		err = tx.QueryRow(ctx, `SELECT o.body, o.version FROM wa_own_templates o JOIN store_settings s ON s.tenant_id = o.tenant_id
+				WHERE o.tenant_id = $1 AND o.key = $2 AND COALESCE(s.wa_messages->'own', '[]') ? $2`, tid, d.Key).Scan(&text, &version)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		own, _ = ownCopy(d.Key, text, version, d.Lines)
+		return tx.QueryRow(ctx, `SELECT COALESCE((SELECT status FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3), '')`,
+			tid, waba, own.Name).Scan(&ownStatus)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return &sendError{reason: "رقم واتساب الرسمي للتأكيد غير مربوط"}
@@ -71,6 +89,10 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 		return err
 	}
 	body := map[string]any{"messaging_product": "whatsapp", "to": phone}
+	text := c // free text needs no review: the merchant's wording goes as soon as it is chosen
+	if own.Name != "" {
+		text = own
+	}
 	// Inside the customer's 24 hours a marketing message goes free as an interactive message with the
 	// same text and its link button (utility templates cost nothing there already, so they stay).
 	if free && c.Category == CatMarketing && d.Values["url"] != "" {
@@ -82,18 +104,24 @@ func (s *Sender) sendTemplate(ctx context.Context, tid uuid.UUID, phone string, 
 		}
 		body["type"], body["interactive"] = "interactive", map[string]any{
 			"type":   "cta_url",
-			"body":   map[string]string{"text": c.FillText(d.Values)},
+			"body":   map[string]string{"text": text.FillText(d.Values)},
 			"action": map[string]any{"name": "cta_url", "parameters": map[string]string{"display_text": btn, "url": d.Values["url"]}},
 		}
 		return graph(ctx, http.MethodPost, "/"+url.PathEscape(phoneID)+"/messages", url.Values{"access_token": {s.systemToken}}, body, nil)
 	}
-	if status != "APPROVED" && !fresh {
+	if (status != "APPROVED" || (own.Name != "" && ownStatus != "APPROVED")) && !fresh {
 		if err := s.syncTemplates(ctx, tid, waba); err != nil {
 			return err
 		}
 		_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+			if own.Name != "" {
+				_ = tx.QueryRow(ctx, `SELECT status FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3`, tid, waba, own.Name).Scan(&ownStatus)
+			}
 			return tx.QueryRow(ctx, `SELECT status, reason FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3`, tid, waba, c.Name).Scan(&status, &reason)
 		})
+	}
+	if own.Name != "" && ownStatus == "APPROVED" {
+		c, status = own, ownStatus
 	}
 	if status != "APPROVED" {
 		return templateNotReady(c.Name, status, reason)
@@ -238,6 +266,15 @@ func ensureTemplates(ctx context.Context, h *Handler, tid uuid.UUID, waba string
 		create(c.Name, c.CreateBody(base))
 	}
 	create(CodeTemplate, CodeCreateBody())
+	owns, err := loadOwn(ctx, h.pool, tid)
+	if err != nil {
+		return err
+	}
+	for _, o := range owns {
+		for _, c := range ownCopies(o.Key, o.Body, o.Version) {
+			create(c.Name, c.CreateBody(base))
+		}
+	}
 	if err := syncTemplates(ctx, h.pool, token, tid, waba); err != nil && firstErr == nil {
 		firstErr = err
 	}

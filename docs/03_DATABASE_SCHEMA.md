@@ -151,6 +151,7 @@ erDiagram
 - `0082_orders_sweep_due`: **`orders_sweep_due`** (`tenant_id` PK, `since`; no row security): stores with an order whose `sweep_due` is true, added by a lock-free trigger on `orders`; the sweep reads these plus the next 2000 stores after a cursor each pass. `wa_outbox_mark_due` becomes lock-free too (the WhatsApp worker re-checks the next 2000 stores each pass).
 - `0083_orders_open_transfer`: partial index `idx_orders_open_transfer` on `orders (tenant_id, created_at)` where the transfer is awaiting, checking or failed: matching a transfer message reads only those orders.
 - `0084_notifications_ref`: `notifications.ref` names the event (`order:<id>:<status>`, `msg:<id>`, `plan:<kind>:<date>`); unique per store when set, so a repeated event adds no second notification.
+- `0085_wa_own_templates`: **`wa_own_templates`** (`(tenant_id, key)` PK, `body` with `{slot}` values and `{items}`, `version`; row security): the merchant own wording of a fixed message, created on Meta as `coco_m_<key>_v<version>[_<lines>]` (same buttons and category); sent instead of the fixed text only when approved and listed in `wa_messages.own`.
 - Not built: sign-up codes (kept in Redis, below).
 
 ---
