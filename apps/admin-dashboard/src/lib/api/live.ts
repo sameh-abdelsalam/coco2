@@ -45,8 +45,10 @@ export function startLiveStream(): () => void {
     while (!controller.signal.aborted) {
       try {
         const res = await fetch(`${API_URL}/events`, { headers: { Authorization: `Bearer ${tokenStore.get() ?? ''}` }, signal: controller.signal });
-        // Signed out, member stopped or store suspended: the other requests sign the user out; no retry.
-        if (res.status === 401 || res.status === 403) return;
+        // Signed out or member stopped: the other requests sign the user out; no retry.
+        if (res.status === 401) return;
+        // Store suspended: ask again once a minute, so a renewed store gets live orders back without a reload.
+        if (res.status === 403) delay = 60000;
         if (!res.ok || !res.body) throw new Error(String(res.status));
         if (reconnecting) {
           await loadAllData();
