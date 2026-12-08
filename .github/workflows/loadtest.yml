@@ -72,7 +72,7 @@ jobs:
             -c shared_preload_libraries=pg_stat_statements,auto_explain -c max_connections=300 \
             -c shared_buffers=2GB -c work_mem=16MB -c maintenance_work_mem=512MB \
             -c auto_explain.log_analyze=on -c auto_explain.log_buffers=on -c auto_explain.log_timing=off \
-            -c auto_explain.log_nested_statements=on
+            -c auto_explain.log_nested_statements=on -c log_lock_waits=on -c deadlock_timeout=1s
           docker run -d --name redis -p 6379:6379 redis:8
           for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
           docker exec pg psql -U postgres -q -c "CREATE ROLE koko_app LOGIN PASSWORD 'koko_app'" -c "CREATE DATABASE koko_load OWNER koko_app"

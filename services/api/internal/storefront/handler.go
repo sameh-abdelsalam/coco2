@@ -78,6 +78,8 @@ func writeError(w http.ResponseWriter, err error) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "غير موجود.", nil)
 	case errors.Is(err, ErrInvalidCart):
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع السلة.", map[string]string{"items": "الكمية من 1 إلى 99 لكل منتج، و50 منتجًا على الأكثر."})
+	case errors.Is(err, ErrCartChanged):
+		httpx.Error(w, http.StatusConflict, "cart_changed", "تغيّرت السلة أثناء إتمام الطلب، راجعها وأكمل الطلب مرة أخرى.", nil)
 	case errors.Is(err, ErrCartOrdered):
 		httpx.Error(w, http.StatusConflict, "cart_ordered", "تم إرسال هذه السلة كطلب بالفعل، ابدأ سلة جديدة.", nil)
 	case errors.Is(err, ErrStoreClosed):

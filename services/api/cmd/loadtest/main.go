@@ -173,6 +173,9 @@ func main() {
 				var msg, path string
 				if e.flow != nil {
 					code, took, msg = e.flow(client, *base, s, rng)
+					if code == 0 && took == 0 {
+						continue // nothing to do for this store (no new orders left): not a request
+					}
 				} else {
 					var method string
 					var body any
@@ -603,6 +606,23 @@ func setUpCheckout(c *http.Client, base string, s *store) {
 	}
 	if code, _, msg, _ := send(c, base, "PUT", "/admin/integrations/cod/settings", map[string]any{"enabled": true, "settings": map[string]any{}}, s, false, rng); code >= 300 {
 		fmt.Println("cod on:", code, msg)
+	}
+	// A later phase reuses the company the first phase added (a second one for the same areas is refused).
+	if _, _, _, b := send(c, base, "GET", "/admin/integrations?kind=shipping", nil, s, false, rng); b != nil {
+		var list struct {
+			Data []struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"data"`
+		}
+		if json.Unmarshal(b, &list) == nil {
+			for _, it := range list.Data {
+				if it.Name == "شحن تجربة" {
+					s.shipping = it.ID
+					return
+				}
+			}
+		}
 	}
 	code, _, msg, b := send(c, base, "POST", "/admin/integrations/shipping", map[string]any{"name": "شحن تجربة"}, s, false, rng)
 	var created struct {
