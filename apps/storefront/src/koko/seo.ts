@@ -138,3 +138,24 @@ export function applyPageSeo(view: StoreView, productId: string | null, category
   setCanonical(url);
   setJsonLd(ld);
 }
+
+/** A landing page's search data: its own title and description, and its product when it has one. */
+export function applyLandingSeo(title: string, description: string, productId: string, preview: boolean) {
+  const cfg = storeConfig();
+  const store = cfg?.store.name || 'المتجر';
+  const url = canonicalHere();
+  const p = productId ? byIdOrSlug(apiProducts(), productId) : undefined;
+  const text = clip(description || p?.storePage?.seoDescription || p?.description || cfg?.store.bio || title);
+  document.title = `${title} | ${store}`;
+  setMeta('name', 'description', text);
+  setMeta('name', 'robots', preview ? 'noindex, nofollow' : 'index, follow');
+  setMeta('property', 'og:title', document.title);
+  setMeta('property', 'og:description', text);
+  setMeta('property', 'og:type', p ? 'product' : 'website');
+  setMeta('property', 'og:url', url);
+  setMeta('property', 'og:image', absolute(p?.image || p?.images[0] || cfg?.store.logo));
+  setMeta('property', 'og:site_name', store);
+  setMeta('property', 'og:locale', 'ar_EG');
+  setCanonical(url);
+  setJsonLd(p ? [productLd(p, url, store)] : []);
+}

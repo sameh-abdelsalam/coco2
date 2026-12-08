@@ -29,13 +29,9 @@ const MaxStyle = 400 << 10
 // Validate checks every template and the CSS; keys are the section ids of the contract.
 func (d Design) Validate(trust Trust) map[string]string {
 	f := map[string]string{}
-	known := map[string]bool{}
-	for _, s := range SectionOrder {
-		known[s] = true
-	}
 	for key, src := range d.Sections {
-		if !known[key] {
-			f["sections."+key] = fmt.Sprintf("قسم غير معروف. الأقسام: %s", strings.Join(SectionOrder, "، "))
+		if !knownSection(key) {
+			f["sections."+key] = fmt.Sprintf("قسم غير معروف. أقسام الصفحة الرئيسية: %s. وأقسام الصفحات الأخرى في get_theme_contract.", strings.Join(SectionOrder, "، "))
 			continue
 		}
 		if err := Check(src, trust); err != nil {

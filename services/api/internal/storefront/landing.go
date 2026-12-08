@@ -19,6 +19,7 @@ type LandingPage struct {
 	Slug        string `json:"slug"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
+	ProductID   string `json:"productId"`
 	HTML        string `json:"html"`
 	Style       string `json:"style"`
 	Preview     string `json:"preview,omitempty"`
@@ -53,7 +54,7 @@ func (s *Service) Landing(ctx context.Context, tid uuid.UUID, slug, preview stri
 		html = "" // a broken page shows empty, never an error trace
 	}
 	// Pages are always written by the merchant or an AI tool.
-	return LandingPage{Slug: l.Slug, Title: l.Title, Description: l.Description, HTML: themes.Clean(html), Style: l.Style, Preview: mode}, nil
+	return LandingPage{Slug: l.Slug, Title: l.Title, Description: l.Description, ProductID: l.ProductID, HTML: themes.Clean(html), Style: l.Style, Preview: mode}, nil
 }
 
 func (h *Handler) landing(w http.ResponseWriter, r *http.Request) {

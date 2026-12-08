@@ -222,3 +222,33 @@ func TestDesignHistory(t *testing.T) {
 		t.Fatalf("restore not recorded: %+v", l2)
 	}
 }
+
+// The product page add-ons render with that product; other pages' sections never reach the home.
+func TestProductPageSections(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ps-"+suffix, "المالك", "", "ps-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	designs := themes.NewDesigns(pool)
+	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
+	d := themes.Design{Slug: "ai", Sections: map[string]string{"product_bottom_template": "<p>PAGE {{ store.name }}</p>"}, ThemeData: map[string]any{}}
+	if f := d.Validate(themes.Untrusted); len(f) > 0 {
+		t.Fatalf("product section refused: %v", f)
+	}
+	if err := designs.Save(ctx, u.TenantID, d); err != nil {
+		t.Fatal(err)
+	}
+	res, err := svc.PageSections(ctx, u.TenantID, "product", "missing", "")
+	if err != nil || len(res.Sections) != 1 || !strings.Contains(res.Sections[0].HTML, "PAGE") {
+		t.Fatalf("product sections: %+v %v", res, err)
+	}
+	if h, _ := svc.Home(ctx, u.TenantID); h.Replace || len(h.Sections) != 0 {
+		t.Fatalf("a product section reached the home: %+v", h)
+	}
+	if res, _ := svc.PageSections(ctx, u.TenantID, "nope", "", ""); len(res.Sections) != 0 {
+		t.Fatal("unknown page")
+	}
+}

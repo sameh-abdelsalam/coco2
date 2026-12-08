@@ -133,6 +133,14 @@ paths:
       parameters:
         - { name: preview, in: query, schema: { type: string }, description: "Design preview token, as on /storefront/home" }
       responses: { "200": { description: "{style, preview?}" } }
+  /storefront/sections:
+    get:
+      summary: The design add-on sections of a product or category page, rendered with its record
+      parameters:
+        - { name: page, in: query, required: true, schema: { type: string, enum: [product, category] } }
+        - { name: ref, in: query, required: true, schema: { type: string } }
+        - { name: preview, in: query, schema: { type: string } }
+      responses: { "200": { description: "{sections: [{id, html}], preview?}" } }
   /storefront/pages/{slug}:
     get:
       summary: A published landing page rendered with the store data (or its draft with a preview token)
