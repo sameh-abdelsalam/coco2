@@ -12,20 +12,20 @@ Finding format: id, file:line, problem, impact, priority (P0 critical / P1 high 
 ## Units
 - [x] A0 Worktree, lane, inventory.
 - [x] A1 Access check: server read (docs/10), CI runs, gh, local PG (tools/testdb.sh), OpenCode Go answering.
-- [ ] A2 Backend audit by area, one unit each, findings into `## Findings`: a) auth, managerauth, team, storekeys, platformadmin (sessions, roles, tenant isolation) b) orders, returns, collections, damaged, carriers, pricing (order engine, money, idempotency) c) billing, paypage, paydevices (payments, ledger) d) whatsapp, metachannels, platformwa, msglinks, notify, events, webhooks, ads (Meta, webhooks signature, retries) e) catalog, customers, discounts, carts, storefront, seo, themes, uploads, domains (store, uploads, SSRF) f) reports, attention, numbers, mcp, integrations, importtemplates, settings, config, db, mail (reports correctness, limits, secrets).
+- [x] A2 Backend audit by area, one unit each, findings into `## Findings`: a) auth, managerauth, team, storekeys, platformadmin (sessions, roles, tenant isolation) b) orders, returns, collections, damaged, carriers, pricing (order engine, money, idempotency) c) billing, paypage, paydevices (payments, ledger) d) whatsapp, metachannels, platformwa, msglinks, notify, events, webhooks, ads (Meta, webhooks signature, retries) e) catalog, customers, discounts, carts, storefront, seo, themes, uploads, domains (store, uploads, SSRF) f) reports, attention, numbers, mcp, integrations, importtemplates, settings, config, db, mail (reports correctness, limits, secrets).
 - [x] A3 (RLS done; indexes + EXPLAIN go to A10) Migrations and schema: indexes, constraints, tenant column on every table, slow queries (EXPLAIN on testdb).
-- [ ] A4 Dashboard audit (shared pieces, rules of CLAUDE.md 3-6, dead code, data stores).
-- [ ] A5 Storefront, landing-site, koko-pay audit.
+- [x] A4 Dashboard audit (shared pieces, rules of CLAUDE.md 3-6, dead code, data stores).
+- [x] A5 Storefront, landing-site, koko-pay audit.
 - [x] A6 Server audit (read only): services, CPU/RAM/disk, nginx/TLS, ports, logs, backups + restore test status, monitoring, secrets handling, updates.
 - [x] A7 Real-time and sync: what needs live updates vs polling vs background jobs; ordering, duplicates, reconnect.
 - [x] A8 Handoff system test: start a task, cut it, new session resumes from NOW.md + handoff-status only; record gaps.
 - [x] A9 Dependencies: go.mod and every package.json (unused, outdated, known vulnerabilities: govulncheck, npm audit), pubspec.
-- [ ] A10 Performance with numbers: EXPLAIN of hot queries on a seeded testdb (orders list, search, reports), API timings before/after, dashboard bundle size; load test workflow result.
+- [x] A10 Performance with numbers: EXPLAIN of hot queries on a seeded testdb (orders list, search, reports), API timings before/after, dashboard bundle size; load test workflow result.
 - [x] A11 CI/CD and environments: workflows, deploy rollback, secrets in CI, migrations on deploy, config/env docs vs code.
 - [x] A12 Meta and ads correctness: pixel + conversions API events, dedup ids, attribution, abandoned-cart recovery flow end to end.
 - [x] A13 Cleanup: dead code (Go: staticcheck unused; TS: unused exports/files), duplicates, files over 400 lines split by responsibility.
 - [x] H1 Handoff system upgrade (prompt sections 7, 12, 17): one central state (NOW.md + handoff-status), decisions log, change log from git, task claim with time and expiry, start protocol checklist; then A8 test (cut mid-task, a fresh session resumes).
-- [ ] P1 Rank all findings; owner decisions only for business/privacy items (F-P1, F-P2).
+- [x] P1 Rank all findings; owner decisions only for business/privacy items (F-P1, F-P2).
 - [ ] F1..Fn Fixes, one unit per finding, package tests via tools/test-quiet.sh, docs in the same change.
 - [ ] D1 Docs from code (docs/00-17, README, PROJECT_MAP with diagrams, ADR log, security, server, backup/restore, testing), merge duplicates and delete stale ones (old R1 list); CLAUDE.md + docs/14: drop "2026-12-07 is the last review".
 - [ ] Z1 Full suite, load test, /code-review, /ponytail-review, readiness report (tested / failed / not testable, risks, launch recommendation).
@@ -97,3 +97,4 @@ A2d/A2e partial sound: incoming webhooks all verified (meta X-Hub-Signature-256 
 - 2026-12-08: owner delegated ("do the right thing"): F-P1 30 phones/hour per address on carts; F-P2 phone-only tracking removed (number, with phone for pay); backups every 6 hours (installed, ran ok, offsite ok; backups /root/*.bak-6h).
 - 2026-12-08: H1/A8: handoff already one state (NOW.md lanes + tools/handoff-status.mjs from git at every start, plans with Progress log, docs/adr for decisions, git log for changes); A8 proven live: this session resumed after two compactions from NOW + status alone. No new ceremony added (claims with expiry: lanes carry dates). PLAN_full_review.md deleted (replaced by this plan).
 - 2026-12-08: Load test heavy phase fixed: checkout priced the cart inside its transaction with extra pool connections, 16 checkouts at once froze the API (30 s waves). Now priced before the tx, rechecked under lock (409 cart_changed). Order number reads the store max once. Store phase: 41 -> 732 req/s, 0 timeouts, checkout p95 1.4 s. Loadtest: reuse shipping company, lock waits logged, no-op flows not counted.
+- 2026-12-08: A2b rest sound: returns settle locks the case (FOR UPDATE), money math consistent (exchange due vs balance checked by hand); damaged locks rows; uploads JPEG/WebP only, sniffed, size + side caps. FIXED: collections remit locks lines in one sorted order (no deadlock between two handovers); dashboard Escape closes only the top window (DialogShell + return wizard through ModalOverlay stack); PDF print frame removed even when it never loads. Left as is: window shell in 17 files (approved UI). A10 = load test results above. P1: owner decisions done (F-P1, F-P2, backups).

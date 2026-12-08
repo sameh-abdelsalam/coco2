@@ -1,4 +1,4 @@
-import React, { useEffect, useId } from 'react';
+import React, { useId } from 'react';
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { cn } from 'cn';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
@@ -10,13 +10,9 @@ import { notify } from '@/lib/notify';
 /* ------------------------------------------------------------------ */
 
 const DialogShell: React.FC<{ onClose: () => void; state: 'open' | 'closed'; labelledBy: string; children: React.ReactNode }> = ({ onClose, state, labelledBy, children }) => {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // Escape through the window stack: only the top window closes (a confirm over a dialog).
   return (
-    <ModalOverlay>
+    <ModalOverlay onClose={onClose}>
       <div
         data-state={state}
         className="motion-backdrop fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-[100] backdrop-blur-sm"
