@@ -420,6 +420,24 @@ func endpoints(writes bool) []endpoint {
 			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/send_confirmation", map[string]any{}, s, false, rng)
 			return code, took, msg
 		}})
+		// A shipping company's status push (Bosta), with the store's derived hook secret (carriers/hooks.go).
+		appSecret := os.Getenv("APP_SECRET")
+		eps = append(eps, endpoint{name: "carrier: Bosta push", weight: 3, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			m := hmac.New(sha256.New, []byte(appSecret))
+			m.Write([]byte("carrier-hook|bosta|" + s.id))
+			body := fmt.Appendf(nil, `{"trackingNumber":"LT%09d","state":24,"numberOfAttempts":0}`, rng.IntN(1000000000))
+			req, _ := http.NewRequest("POST", base+"/carrier-hooks/bosta/"+s.id, bytes.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+hex.EncodeToString(m.Sum(nil)))
+			start := time.Now()
+			res, err := c.Do(req)
+			if err != nil {
+				return 0, time.Since(start), err.Error()
+			}
+			b, _ := io.ReadAll(res.Body)
+			res.Body.Close()
+			return res.StatusCode, time.Since(start), strings.TrimSpace(string(b))
+		}})
 		// Meta's webhook during a burst of customer messages: signed with the test app secret.
 		if metaSecret := os.Getenv("META_APP_SECRET"); metaSecret != "" {
 			eps = append(eps, endpoint{name: "meta: webhook (signed)", weight: 4, flow: func(c *http.Client, base string, _ *store, rng *rand.Rand) (int, time.Duration, string) {
