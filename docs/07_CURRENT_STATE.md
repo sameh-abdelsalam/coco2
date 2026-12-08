@@ -22,8 +22,8 @@ migration `0046` moved the saved store links.
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
-(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `KOKO_DONE` unset), PostgreSQL 18 (migrations up to `0081_wa_outbox_due`), Redis 8, Postfix with DKIM
-for the platform emails (sign-up and reset codes go on WhatsApp since 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The koko Pay Android app
+(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `KOKO_DONE` unset), PostgreSQL 18 (migrations up to `0085_wa_own_templates`), Redis 8, Postfix with DKIM
+for the platform emails (sign-up and reset codes go by email until Meta approves the platform code template and `PLATFORM_WA_CODES=on` is set; checked on the server 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The koko Pay Android app
 (`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays
@@ -222,7 +222,10 @@ Left from the 2026-12-07 review, in this order (each needs the owner's yes or de
    files stay as the rollback copies), the last day's logs in the daily backup; `kokoorders.online` dropped (Cloudflare zone, certificates,
    DKIM keys; hostname now `mail.cocoorders.com`). Cloudflare: merchants' own domains point at
    `stores.cocoorders.com` (`DOMAIN_TARGET`, DNS only), nginx reads `CF-Connecting-IP` from
-   Cloudflare's ranges; then `cocoorders.com`, `www` and `dashboard` are proxied (SSL Full strict).
+   Cloudflare's ranges (`/etc/nginx/conf.d/cloudflare-realip.conf`), SSL mode Full (strict). The proxy was turned
+   on and off again on 2026-12-07 (Cloudflare's edges timed out from an Egyptian line), so every record is DNS
+   only (checked 2026-12-08: answers come from nginx, no `cf-ray`). On 2026-12-08 the edges answered in 60 ms
+   from one Egyptian line. Before turning it on (owner, in Cloudflare): test from mobile and home networks.
    `mail.cocoorders.com` and the SPF record still show the server address (mail needs it).
 3. Sign-in protection part 2 (owner 2026-12-07: later): an email code when wrong tries on one account come from many
    addresses (needs the sign-in page; the logo work is done).
@@ -304,10 +307,7 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
 - Sign-in protection, part 2: when wrong tries on one account come from many addresses, ask for an
   email code with the password. Part 1 (per account and address lock) is built (2026-12-07, docs/05);
   part 2 needs the sign-in page (the logo work is done).
-- Cloudflare in front of the server (the owner plans it, 2026-12-01; not started): nginx must then
-  take the visitor's address from Cloudflare (`set_real_ip_from` with Cloudflare's address ranges and
-  `real_ip_header CF-Connecting-IP` in `deploy/server-setup.sh`), or every sign-in limit and the
-  nginx request limits count all visitors as one and lock everyone out together.
+- Cloudflare proxy: server ready (real visitor address from Cloudflare's ranges); proxy off, see section 4 item 2.
 - Proving the number at checkout (agreed 2026-12-01; owner 2026-12-07: in the plan, a store setting the merchant turns on or off): a code
   sent on WhatsApp before a store order is placed, so a fake order cannot use someone else's
   number. Each linked number sends at most 30 messages an hour and the code would take from the
