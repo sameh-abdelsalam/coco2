@@ -7,6 +7,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"flag"
@@ -33,6 +34,20 @@ type store struct {
 	orders, phones       []string
 	products, variants   []string
 	orderCount           int
+	mu                   sync.Mutex
+	newOrders            []string // orders still new: each confirm takes one, so the engine moves a real order
+}
+
+// takeNew hands out one new order of the store, never the same one twice.
+func (s *store) takeNew() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.newOrders) == 0 {
+		return ""
+	}
+	id := s.newOrders[len(s.newOrders)-1]
+	s.newOrders = s.newOrders[:len(s.newOrders)-1]
+	return id
 }
 
 type stat struct {
@@ -48,6 +63,8 @@ type endpoint struct {
 	weight int
 	store  bool // a store (customer) request with the store key, not the dashboard
 	call   func(s *store, rng *rand.Rand) (method, path string, body any)
+	// flow, when set, replaces call: several requests timed as one (cart then checkout).
+	flow func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string)
 }
 
 func main() {
@@ -81,11 +98,11 @@ func main() {
 		for _, s := range []*store{stores[0], stores[len(stores)-1]} {
 			fmt.Printf("\nstore with %d orders\n", s.orderCount)
 			for _, e := range eps {
-				if e.store {
+				if e.store || e.flow != nil {
 					continue
 				}
 				method, path, body := e.call(s, rng)
-				code, took, msg := send(client, *base, method, path, body, s, false, rng)
+				code, took, msg, _ := send(client, *base, method, path, body, s, false, rng)
 				fmt.Printf("%-34s %4d %8.0f ms %s\n", e.name, code, float64(took.Microseconds())/1000, msg)
 			}
 		}
@@ -138,8 +155,17 @@ func main() {
 				default:
 					s = small[rng.IntN(len(small))]
 				}
-				method, path, body := e.call(s, rng)
-				code, took, msg := send(client, *base, method, path, body, s, e.store, rng)
+				var code int
+				var took time.Duration
+				var msg, path string
+				if e.flow != nil {
+					code, took, msg = e.flow(client, *base, s, rng)
+				} else {
+					var method string
+					var body any
+					method, path, body = e.call(s, rng)
+					code, took, msg, _ = send(client, *base, method, path, body, s, e.store, rng)
+				}
 				st := stats[e.name]
 				st.mu.Lock()
 				st.took = append(st.took, took)
@@ -159,7 +185,7 @@ func main() {
 	report(eps, stats, *dur, total.Load())
 }
 
-func send(c *http.Client, base, method, path string, body any, s *store, storeReq bool, rng *rand.Rand) (int, time.Duration, string) {
+func send(c *http.Client, base, method, path string, body any, s *store, storeReq bool, rng *rand.Rand) (int, time.Duration, string, []byte) {
 	var rd io.Reader
 	if body != nil {
 		b, _ := json.Marshal(body)
@@ -179,7 +205,7 @@ func send(c *http.Client, base, method, path string, body any, s *store, storeRe
 	start := time.Now()
 	res, err := c.Do(req)
 	if err != nil {
-		return 0, time.Since(start), err.Error()
+		return 0, time.Since(start), err.Error(), nil
 	}
 	b, _ := io.ReadAll(res.Body)
 	res.Body.Close()
@@ -191,7 +217,7 @@ func send(c *http.Client, base, method, path string, body any, s *store, storeRe
 			msg = msg[:200]
 		}
 	}
-	return res.StatusCode, took, msg
+	return res.StatusCode, took, msg, b
 }
 
 func endpoints(writes bool) []endpoint {
@@ -202,59 +228,88 @@ func endpoints(writes bool) []endpoint {
 		return list[rng.IntN(len(list))]
 	}
 	eps := []endpoint{
-		{"orders: first page", 20, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/orders?page=1&limit=30", nil }},
-		{"orders: needs action tab", 5, false, func(s *store, _ *rand.Rand) (string, string, any) {
+		{name: "orders: first page", weight: 20, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/orders?page=1&limit=30", nil }},
+		{name: "orders: needs action tab", weight: 5, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders?tab=needs_action&page=1&limit=30", nil
 		}},
-		{"orders: delivered tab, deep page", 4, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "orders: delivered tab, deep page", weight: 4, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			pages := max(1, s.orderCount/60)
 			return "GET", fmt.Sprintf("/admin/orders?tab=delivered&page=%d&limit=30", 1+rng.IntN(pages)), nil
 		}},
-		{"orders: search by phone", 5, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "orders: search by phone", weight: 5, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders?search=" + url.QueryEscape(any1(rng, s.phones)) + "&page=1&limit=30", nil
 		}},
-		{"orders: search by name", 3, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "orders: search by name", weight: 3, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders?search=" + url.QueryEscape(fmt.Sprintf("عميل تجربة %d", 1+rng.IntN(100))) + "&page=1&limit=30", nil
 		}},
-		{"orders: this month", 3, false, func(s *store, _ *rand.Rand) (string, string, any) {
+		{name: "orders: this month", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders?period=month&page=1&limit=30", nil
 		}},
-		{"order: one", 10, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "order: one", weight: 10, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/admin/orders/" + any1(rng, s.orders), nil
 		}},
-		{"customers: first page", 6, false, func(s *store, _ *rand.Rand) (string, string, any) {
+		{name: "customers: first page", weight: 6, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) {
 			return "GET", "/admin/customers?page=1&limit=30", nil
 		}},
-		{"customers: search", 3, false, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "customers: search", weight: 3, store: false, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/admin/customers?search=" + url.QueryEscape(any1(rng, s.phones)) + "&page=1&limit=30", nil
 		}},
-		{"attention counters", 8, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/attention", nil }},
-		{"reports: overview", 4, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/reports/overview", nil }},
-		{"reports: money", 2, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/reports/money", nil }},
-		{"products: list", 4, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/products", nil }},
-		{"discounts: list", 2, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/discounts", nil }},
-		{"returns: list", 3, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/returns", nil }},
-		{"collections: list", 3, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/collections", nil }},
-		{"damaged: list", 2, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/damaged", nil }},
-		{"notifications", 3, false, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/notifications", nil }},
-		{"store: config", 5, true, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/config", nil }},
-		{"store: home", 10, true, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/home", nil }},
-		{"store: product list", 20, true, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "attention counters", weight: 8, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/attention", nil }},
+		{name: "reports: overview", weight: 4, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/reports/overview", nil }},
+		{name: "reports: money", weight: 2, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/reports/money", nil }},
+		{name: "products: list", weight: 4, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/products", nil }},
+		{name: "discounts: list", weight: 2, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/discounts", nil }},
+		{name: "returns: list", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/returns", nil }},
+		{name: "collections: list", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/collections", nil }},
+		{name: "damaged: list", weight: 2, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/damaged", nil }},
+		{name: "notifications", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/notifications", nil }},
+		{name: "store: config", weight: 5, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/config", nil }},
+		{name: "store: home", weight: 10, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/home", nil }},
+		{name: "store: product list", weight: 20, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", fmt.Sprintf("/storefront/products?page=%d&limit=24", 1+rng.IntN(5)), nil
 		}},
-		{"store: product search", 5, true, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "store: product search", weight: 5, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/storefront/products?search=" + url.QueryEscape(fmt.Sprintf("منتج تجربة %d", 1+rng.IntN(50))), nil
 		}},
-		{"store: one product", 20, true, func(s *store, rng *rand.Rand) (string, string, any) {
+		{name: "store: one product", weight: 20, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", "/storefront/products/" + any1(rng, s.products), nil
 		}},
-		{"store: categories", 5, true, func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/categories", nil }},
+		{name: "store: categories", weight: 5, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/categories", nil }},
 	}
 	if writes {
-		eps = append(eps, endpoint{"store: new cart (write)", 8, true, func(s *store, rng *rand.Rand) (string, string, any) {
+		eps = append(eps, endpoint{name: "store: new cart (write)", weight: 8, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			i := rng.IntN(max(1, len(s.products)))
 			item := map[string]any{"productId": pickAt(s.products, i), "variantId": pickAt(s.variants, i), "quantity": 1}
 			return "POST", "/storefront/carts", map[string]any{"items": []any{item}}
+		}})
+		// The customer's whole order: a cart, then checkout (order engine, stock, numbers, outbox).
+		eps = append(eps, endpoint{name: "store: order (cart + checkout)", weight: 4, store: true, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			i := rng.IntN(max(1, len(s.products)))
+			item := map[string]any{"productId": pickAt(s.products, i), "variantId": pickAt(s.variants, i), "quantity": 1}
+			code, t1, msg, b := send(c, base, "POST", "/storefront/carts", map[string]any{"items": []any{item}}, s, true, rng)
+			if code != http.StatusCreated {
+				return code, t1, "cart: " + msg
+			}
+			var cart struct {
+				ID   string `json:"id"`
+				Data struct {
+					ID string `json:"id"`
+				} `json:"data"`
+			}
+			_ = json.Unmarshal(b, &cart)
+			in := map[string]any{"customerName": "عميل ضغط", "customerPhone": fmt.Sprintf("010%08d", rng.IntN(100000000)),
+				"governorate": "القاهرة", "area": "مدينة نصر", "address": "شارع تجربة 1", "payment": "cod"}
+			code, t2, msg, _ := send(c, base, "POST", "/storefront/carts/"+cmp.Or(cart.ID, cart.Data.ID)+"/checkout", in, s, true, rng)
+			return code, t1 + t2, msg
+		}})
+		// The merchant moves orders through the engine while customers order: confirm a new order.
+		eps = append(eps, endpoint{name: "order: confirm (engine write)", weight: 3, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+			id := s.takeNew()
+			if id == "" {
+				return 0, 0, "no new orders left"
+			}
+			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/confirm", map[string]any{}, s, false, rng)
+			return code, took, msg
 		}})
 	}
 	return eps
@@ -306,6 +361,9 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 			sample = 2000
 		}
 		if s.orders, err = column(ctx, pool, `SELECT id::text FROM orders WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample); err != nil {
+			return nil, err
+		}
+		if s.newOrders, err = column(ctx, pool, `SELECT id::text FROM orders WHERE tenant_id = $1 AND delivery_status = 'new' AND transfer IS NULL LIMIT $2`, s.id, sample); err != nil {
 			return nil, err
 		}
 		if s.phones, err = column(ctx, pool, `SELECT phone FROM customers WHERE tenant_id = $1 ORDER BY random() LIMIT $2`, s.id, sample); err != nil {
