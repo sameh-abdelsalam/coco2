@@ -41,6 +41,10 @@ const (
 // store's open dashboards (notification.created), so the bell and the toast show it at once. ref names
 // the event: a second notification with the same non-empty ref is dropped (one event, one notification).
 func AddInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind, title, body, link, ref string) error {
+	// The live event must stay under PostgreSQL's 8000-byte NOTIFY limit (a long chat message).
+	if r := []rune(body); len(r) > 300 {
+		body = string(r[:300]) + "..."
+	}
 	var n Notification
 	err := tx.QueryRow(ctx, `INSERT INTO notifications (tenant_id, kind, title, body, link, ref) VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (tenant_id, ref) WHERE ref <> '' DO NOTHING RETURNING id, created_at`,

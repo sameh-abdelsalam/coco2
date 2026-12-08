@@ -26,21 +26,23 @@ var noticeKinds = map[string]string{
 	"lost":                notify.KindOrderFailed,
 }
 
-// orderNotices adds the bell notifications for one saved step.
-func orderNotices(ctx context.Context, tx pgx.Tx, tid uuid.UUID, actor Actor, before, after FullOrder) error {
-	if actor.Member {
+// orderNotices adds the bell notifications for one saved step. Only a real change makes one (a carrier
+// sending the same status twice changes nothing), so a status that comes back later is told again.
+func orderNotices(ctx context.Context, tx pgx.Tx, tid uuid.UUID, actor Actor, created bool, before, after FullOrder) error {
+	// A new order is announced by its own notice (store_order), never again as a status change.
+	if actor.Member || created {
 		return nil
 	}
 	link := "/orders/" + after.ID
 	body := after.CustomerName
 	if kind, ok := noticeKinds[after.StatusView]; ok && after.StatusView != before.StatusView {
 		title := StatusViewLabels[after.StatusView] + ": " + after.OrderNumber
-		if err := notify.AddInTx(ctx, tx, tid, kind, title, body, link, "order:"+after.ID+":"+after.StatusView); err != nil {
+		if err := notify.AddInTx(ctx, tx, tid, kind, title, body, link, ""); err != nil {
 			return err
 		}
 	}
 	if after.PaymentStatus == "paid" && before.PaymentStatus != "paid" {
-		return notify.AddInTx(ctx, tx, tid, notify.KindOrderPaid, "تم سداد الطلب: "+after.OrderNumber, body, link, "order:"+after.ID+":paid")
+		return notify.AddInTx(ctx, tx, tid, notify.KindOrderPaid, "تم سداد الطلب: "+after.OrderNumber, body, link, "")
 	}
 	return nil
 }

@@ -195,7 +195,8 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 				last_customer_message_at = GREATEST(COALESCE(last_customer_message_at, $2), $2), unread = unread + 1 WHERE id = $1
 				RETURNING unread, COALESCE(NULLIF(contact_name, ''), contact_phone)`, convID, m.at, m.text).Scan(&unread, &who)
 			// One bell notification when a chat starts waiting, not one per message.
-			if err == nil && unread == 1 {
+			// A button tap answers a template (the order confirmation): its own notice says what happened.
+			if err == nil && unread == 1 && m.kind != "button" && m.kind != "interactive" {
 				err = notify.AddInTx(ctx, tx, tid, notify.KindMessage, "رسالة جديدة من "+who, m.text, "/messages", "msg:"+m.messageID)
 			}
 		}

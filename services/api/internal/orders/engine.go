@@ -217,7 +217,7 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 	if err := announce(st.ctx, st.tx, st.tid, event, o, d, text); err != nil {
 		return OrderView{}, err
 	}
-	if err := orderNotices(st.ctx, st.tx, st.tid, st.actor, st.before, WithDerived(o)); err != nil {
+	if err := orderNotices(st.ctx, st.tx, st.tid, st.actor, st.created, st.before, WithDerived(o)); err != nil {
 		return OrderView{}, err
 	}
 	if err := queueWebhooks(st.ctx, st.tx, st.tid, st.before, o, d, st.created); err != nil {
