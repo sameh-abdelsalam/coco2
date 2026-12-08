@@ -336,10 +336,11 @@ func main() {
 			r.Route("/admin", func(r chi.Router) {
 				// A write sent again with the same Idempotency-Key gets the first answer back.
 				r.Use(idempotency.Middleware(pool, auth.TenantID))
+				// What each team member may do (auth.Permissions); the owner may do everything. First, so a
+				// member without the permission never reaches (and never uses up) the manager code.
+				r.Use(auth.RequirePermissions(authStore))
 				// Every protected action (managerauth.Protected) stops here until it is approved.
 				r.Use(managerGate.Middleware)
-				// What each team member may do (auth.Permissions); the owner may do everything.
-				r.Use(auth.RequirePermissions(authStore))
 				managerHandler.Routes(r) // has its own owner-only group
 				catalogHandler.Routes(r)
 				customersHandler.Routes(r)
