@@ -20,6 +20,7 @@ import {
   PlugZap,
   Activity,
   MessageSquareCheck,
+  Palette,
 } from 'lucide-react';
 
 import { can, currentUser as sessionUser, logOut, useSession } from '@/lib/api/session';
@@ -60,6 +61,10 @@ const navSections: NavSection[] = [
       { id: 'customers', title: 'إدارة العملاء', url: '/customers', icon: Users },
       { id: 'discounts', title: 'أكواد الخصم', url: '/discounts', icon: TicketPercent },
     ],
+  },
+  {
+    label: 'واجهة المتجر',
+    items: [{ id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette }],
   },
   {
     label: 'الإعلانات',
@@ -115,6 +120,8 @@ const PAGE_PERMISSIONS: Record<string, string[] | 'owner'> = {
   settings: 'owner',
   // Ads save the store's tracking settings, which only the owner may save.
   ads: 'owner',
+  // The store design saves the theme, which only the owner may save.
+  design: 'owner',
   confirmation: 'owner',
 };
 

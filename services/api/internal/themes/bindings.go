@@ -152,3 +152,6 @@ func Bindings(p Page) map[string]any {
 		"section": map[string]any{},
 	}
 }
+
+// ProductBinding is one product as templates see it (a landing page's product).
+func ProductBinding(p Product, storeURL string) map[string]any { return productMap(p, storeURL) }

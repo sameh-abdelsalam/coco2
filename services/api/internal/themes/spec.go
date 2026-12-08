@@ -53,7 +53,21 @@ type Spec struct {
 const SpecVersion = "1"
 
 // SectionOrder is the order the home sections render in.
-var SectionOrder = []string{"slider_template", "categories_template", "featured_template", "home_products_grid_template", "list_template"}
+var SectionOrder = []string{"top_template", "slider_template", "categories_template", "featured_template", "home_products_grid_template", "list_template", "bottom_template"}
+
+// AddOnSections are added to the store's built-in home without replacing it (owner 2026-12-08): a
+// design with only these keeps the whole built-in home and shows them above and below it.
+var AddOnSections = map[string]bool{"top_template": true, "bottom_template": true}
+
+// ReplacesHome says whether a design replaces the built-in home (it has any other section).
+func ReplacesHome(sections map[string]string) bool {
+	for k, v := range sections {
+		if v != "" && !AddOnSections[k] {
+			return true
+		}
+	}
+	return false
+}
 
 var productFields = []Field{
 	{Name: "id", Type: "string", Doc: "معرّف المنتج الثابت."},
@@ -130,11 +144,13 @@ var Contract = Spec{
 	Version:  SpecVersion,
 	Language: "Liquid (Shopify syntax), rendered on the koko server",
 	Sections: []Section{
-		{ID: "slider_template", Doc: "شرائح أعلى الصفحة.", Uses: "slides, hero_slides"},
+		{ID: "top_template", Doc: "إضافة فوق الصفحة الرئيسية الحالية دون استبدالها (إذا كانت الأقسام top_template و bottom_template وحدها، تبقى الصفحة الأصلية كاملة).", Uses: "أي معرّف"},
+		{ID: "slider_template", Doc: "شرائح أعلى الصفحة. أي قسم من هنا حتى list_template يستبدل الصفحة الرئيسية الأصلية كلها بأقسام الثيم.", Uses: "slides, hero_slides"},
 		{ID: "categories_template", Doc: "الفئات.", Uses: "categories"},
 		{ID: "featured_template", Doc: "منتجات مميزة.", Uses: "products, section"},
 		{ID: "home_products_grid_template", Doc: "شبكة المنتجات.", Uses: "products, section"},
 		{ID: "list_template", Doc: "قائمة منتجات إضافية.", Uses: "products, section"},
+		{ID: "bottom_template", Doc: "إضافة تحت الصفحة الرئيسية الحالية دون استبدالها، مثل بطاقة الموقع أو آراء العملاء.", Uses: "أي معرّف"},
 	},
 	Globals: []Field{
 		{Name: "store", Type: "object", Doc: "بيانات المتجر.", Aliases: []string{"shop"}},
@@ -146,6 +162,8 @@ var Contract = Spec{
 		{Name: "theme", Type: "object", Doc: "theme.settings: نفس theme_data."},
 		{Name: "currency", Type: "string", Doc: "ج.م"},
 		{Name: "links", Type: "object", Doc: "روابط المنصة: home, products, cart, checkout, track_order."},
+		{Name: "page", Type: "object", Doc: "صفحات الهبوط فقط: slug, title, description."},
+		{Name: "product", Type: "product", Doc: "صفحات الهبوط فقط: منتج الصفحة عندما يحدد التاجر منتجًا (productId)."},
 	},
 	Objects: []Object{
 		{Name: "product", Doc: "منتج منشور.", Fields: productFields},
@@ -166,8 +184,9 @@ var Contract = Spec{
 		{Attribute: `data-koko-buy-now="{{ product.id }}"`, Doc: "زر اشتر الآن."},
 		{Attribute: `data-koko-quick-view="{{ product.id }}"`, Doc: "فتح المنتج في نافذة."},
 		{Attribute: `data-koko-carousel`, Doc: "تحويل العنصر إلى عارض شرائح."},
-		{Attribute: `data-koko-tabs`, Doc: "تبويبات."},
-		{Attribute: `data-koko-countdown="2026-12-31T23:59"`, Doc: "عداد تنازلي."},
+		{Attribute: `data-koko-tabs`, Doc: "تبويبات: داخله أزرار data-koko-tab=\"اسم\" وأجزاء data-koko-panel=\"اسم\"؛ الأول مفتوح، والزر المفتوح عليه data-active."},
+		{Attribute: `data-koko-order-form="{{ product.id }}"`, Doc: "فورم الطلب كاملًا داخل الصفحة: الاختيارات والكمية ثم التوصيل والدفع من المنصة. ضعه في عنصر فارغ."},
+		{Attribute: `data-koko-countdown="2026-12-31T23:59"`, Doc: "عداد تنازلي يكتب الوقت الباقي داخل العنصر، وعليه data-ended عند الانتهاء."},
 	},
 	Rules: []string{
 		"القالب يعرض البيانات فقط ولا يغيرها: الأسعار والمخزون والسلة والدفع والطلبات من المنصة دائمًا.",

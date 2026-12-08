@@ -1,16 +1,24 @@
-// The design preview link's token (?preview=...), kept for the whole visit so every page shows the
-// unpublished draft (owner 2026-12-08). Customers never have one.
-export const previewToken = (() => {
-  const t = new URLSearchParams(window.location.search).get('preview') ?? '';
+// Preview links' tokens (owner 2026-12-08), kept for the whole visit and taken out of the address bar
+// so they never leave in a Referer to an outside link. Customers never have one.
+// ?preview=... opens the unpublished store design; ?page_preview=... a landing page's draft.
+function keepToken(param: string, key: string): string {
+  const t = new URLSearchParams(window.location.search).get(param) ?? '';
   if (t) {
-    sessionStorage.setItem('koko-preview', t);
-    // Out of the address bar, so it never leaves in a Referer to an outside link.
+    sessionStorage.setItem(key, t);
     const u = new URL(window.location.href);
-    u.searchParams.delete('preview');
+    u.searchParams.delete(param);
     window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
   }
-  return t || sessionStorage.getItem('koko-preview') || '';
-})();
+  return t || sessionStorage.getItem(key) || '';
+}
 
-/** The path with the preview token added when there is one. */
-export const withPreview = (path: string) => (previewToken ? `${path}${path.includes('?') ? '&' : '?'}preview=${encodeURIComponent(previewToken)}` : path);
+export const previewToken = keepToken('preview', 'koko-preview');
+export const pagePreviewToken = keepToken('page_preview', 'koko-page-preview');
+
+const addParam = (path: string, name: string, token: string) => (token ? `${path}${path.includes('?') ? '&' : '?'}${name}=${encodeURIComponent(token)}` : path);
+
+/** The path with the design preview token added when there is one. */
+export const withPreview = (path: string) => addParam(path, 'preview', previewToken);
+
+/** A landing page's path with its draft preview token (the server reads it as preview). */
+export const withPagePreview = (path: string) => addParam(path, 'preview', pagePreviewToken);

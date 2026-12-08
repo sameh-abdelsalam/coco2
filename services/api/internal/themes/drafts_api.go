@@ -27,6 +27,7 @@ func (h *Handler) DraftRoutes(r chi.Router) {
 	r.Post("/theme/draft/preview", h.renewPreview)
 	r.Delete("/theme/draft", h.discard)
 	r.Post("/theme/rollback", h.rollback)
+	r.Post("/theme/reset", h.reset)
 }
 
 type draftView struct {
@@ -54,6 +55,10 @@ func (h *Handler) draftState(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out["hasPrevious"] = prev
+	if out["hasLive"], err = h.designs.HasLive(ctx, tid); err != nil {
+		httpx.Internal(w)
+		return
+	}
 	httpx.JSON(w, http.StatusOK, out)
 }
 
@@ -93,6 +98,10 @@ func (h *Handler) discard(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) rollback(w http.ResponseWriter, r *http.Request) {
 	h.act(w, h.designs.Rollback(r.Context(), auth.TenantID(r)), "عاد المتجر إلى التصميم السابق")
+}
+
+func (h *Handler) reset(w http.ResponseWriter, r *http.Request) {
+	h.act(w, h.designs.ResetToBuiltIn(r.Context(), auth.TenantID(r)), "عاد المتجر إلى تصميمه الأصلي")
 }
 
 func (h *Handler) renewPreview(w http.ResponseWriter, r *http.Request) {

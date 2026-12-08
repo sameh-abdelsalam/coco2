@@ -2,7 +2,7 @@
 
 import { apiCategories, apiProducts, storeConfig } from './store-data';
 
-export type StoreView = 'home' | 'cart' | 'checkout' | 'categories' | 'category_products' | 'product_details' | 'order_success' | 'not_found';
+export type StoreView = 'home' | 'cart' | 'checkout' | 'categories' | 'category_products' | 'product_details' | 'order_success' | 'not_found' | 'landing';
 
 const VIEW_TITLES: Record<StoreView, string> = {
   home: '',
@@ -13,6 +13,7 @@ const VIEW_TITLES: Record<StoreView, string> = {
   product_details: 'المنتج',
   order_success: 'تتبع الطلب',
   not_found: 'الصفحة غير موجودة',
+  landing: '', // the landing page sets its own title
 };
 
 const byIdOrSlug = <T extends { id: string; slug?: string; name: string }>(list: T[], key: string | null) =>

@@ -18,6 +18,7 @@ import { ArtistSection } from './components/ArtistSection';
 import { Partners } from './components/Partners';
 import { Newsletter } from './components/Newsletter';
 import { Footer } from './components/Footer';
+import { LandingPage } from './components/LandingPage';
 import { ProductDetailsPage } from './components/product/ProductDetailsPage';
 import { CartPage } from './components/cart/CartPage';
 import { CategoriesPage } from './components/CategoriesPage';
@@ -39,6 +40,7 @@ export default function App() {
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
+  const [landingSlug, setLandingSlug] = useState('');
 
   // Activate buttery-smooth scroll on desktop — zero effect on mobile/touch
   useDesktopSmoothScroll();
@@ -135,6 +137,14 @@ export default function App() {
       if (prodId) {
         setSelectedProductId(prodId);
         setViewMode('product_details');
+      } else {
+        setViewMode('not_found');
+      }
+    } else if (path.startsWith('/p/')) {
+      const slug = decodeSegment(path.replace('/p/', ''));
+      if (slug) {
+        setLandingSlug(slug);
+        setViewMode('landing');
       } else {
         setViewMode('not_found');
       }
@@ -255,6 +265,15 @@ export default function App() {
             />
           ) : viewMode === 'order_success' ? (
             <OrderPage key={currentOrderId || 'track'} orderNumber={currentOrderId || ''} onNavigateHome={navigateToHome} onNavigateProducts={navigateToCategories} />
+          ) : viewMode === 'landing' ? (
+            <LandingPage
+              key={landingSlug}
+              slug={landingSlug}
+              onGoHome={navigateToHome}
+              onSelectProduct={navigateToProductDetails}
+              onOpenCart={navigateToCart}
+              onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)}
+            />
           ) : viewMode === 'not_found' ? (
             <NotFoundPage onGoHome={navigateToHome} />
           ) : (

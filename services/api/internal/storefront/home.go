@@ -23,6 +23,9 @@ type HomeSection struct {
 // (the store then shows its built-in home).
 type Home struct {
 	Themed bool `json:"themed"`
+	// Replace: the sections replace the built-in home; false shows top_template and bottom_template
+	// above and below the built-in home (owner 2026-12-08).
+	Replace bool `json:"replace"`
 	// Preview: "draft" when a valid preview link shows the unpublished draft, "expired" when the
 	// link is wrong or old (the live design shows), "" otherwise.
 	Preview   string         `json:"preview,omitempty"`
@@ -80,41 +83,10 @@ func (s *Service) HomePreview(ctx context.Context, tid uuid.UUID, preview string
 	if err != nil || len(d.Sections) == 0 {
 		return out, err
 	}
-	cfg, err := s.PublicConfig(ctx, tid)
+	b, err := s.themeBindings(ctx, tid, d.ThemeData, "")
 	if err != nil {
 		return out, err
 	}
-	// One snapshot feeds the grid, the categories and their product counts, so a count is of
-	// the whole catalog, not of the first 48 products.
-	products, categories, err := s.catalogData(ctx, tid)
-	if err != nil {
-		return out, err
-	}
-	page := listProducts(products, categories, ProductQuery{Limit: 48, Page: 1})
-	cats := publicCategories(categories)
-	link := "https://" + s.storeHost + "/store/" + cfg.Store.Slug
-	p := themes.Page{Store: themes.Store{Name: cfg.Store.Name, Slug: cfg.Store.Slug, URL: link, Logo: cfg.Store.Logo, Bio: cfg.Store.Bio,
-		Announcement: cfg.Store.Announcement, Phone: cfg.Store.Phone, WhatsApp: cfg.Store.WhatsApp}, ThemeData: d.ThemeData}
-	for _, pr := range page.Data {
-		tp := themes.Product{ID: pr.ID, Number: pr.Number, Name: pr.Name, Category: pr.Category, Description: pr.Description, Image: pr.Image,
-			Images: pr.Images, HasVariants: pr.HasVariants}
-		for _, v := range pr.Variants {
-			tv := themes.Variant{ID: v.ID, Name: v.Name, Image: v.Image, Price: v.Price.EGP(), Availability: v.Availability}
-			if v.CompareAtPrice != nil {
-				tv.CompareAt = v.CompareAtPrice.EGP()
-			}
-			tp.Variants = append(tp.Variants, tv)
-		}
-		p.Products = append(p.Products, tp)
-	}
-	counts := categoryCounts(products, categories)
-	for _, c := range cats {
-		p.Categories = append(p.Categories, themes.Category{ID: c.ID, Slug: c.Slug, Name: c.Name, Description: c.Description, Image: c.Image, Products: counts[c.Name]})
-	}
-	for _, sl := range asMaps(d.ThemeData["slides"]) {
-		p.Slides = append(p.Slides, themes.Slide{Image: str(sl, "image"), MobileImage: str(sl, "mobile_image"), Alt: str(sl, "alt"), URL: str(sl, "url")})
-	}
-	b := themes.Bindings(p)
 	settings, _ := d.ThemeData["sections"].(map[string]any)
 	for _, id := range themes.SectionOrder {
 		src := d.Sections[id]
@@ -133,6 +105,7 @@ func (s *Service) HomePreview(ctx context.Context, tid uuid.UUID, preview string
 		out.Sections = append(out.Sections, HomeSection{ID: id, HTML: html})
 	}
 	out.Themed, out.Slug, out.Style, out.ThemeData = true, d.Slug, d.Style, d.ThemeData
+	out.Replace = themes.ReplacesHome(d.Sections)
 	return out, nil
 }
 
@@ -192,4 +165,55 @@ func (h *Handler) themeStyle(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=60") // read on every visit; a publish shows within a minute
 	}
 	httpx.JSON(w, http.StatusOK, st)
+}
+
+// themeBindings is the data every template gets: the store, products, categories, slides and the
+// merchant's settings; with productID, also product (a landing page about that product).
+func (s *Service) themeBindings(ctx context.Context, tid uuid.UUID, themeData map[string]any, productID string) (map[string]any, error) {
+	cfg, err := s.PublicConfig(ctx, tid)
+	if err != nil {
+		return nil, err
+	}
+	// One snapshot feeds the grid, the categories and their product counts, so a count is of
+	// the whole catalog, not of the first 48 products.
+	products, categories, err := s.catalogData(ctx, tid)
+	if err != nil {
+		return nil, err
+	}
+	page := listProducts(products, categories, ProductQuery{Limit: 48, Page: 1})
+	cats := publicCategories(categories)
+	link := "https://" + s.storeHost + "/store/" + cfg.Store.Slug
+	p := themes.Page{Store: themes.Store{Name: cfg.Store.Name, Slug: cfg.Store.Slug, URL: link, Logo: cfg.Store.Logo, Bio: cfg.Store.Bio,
+		Announcement: cfg.Store.Announcement, Phone: cfg.Store.Phone, WhatsApp: cfg.Store.WhatsApp}, ThemeData: themeData}
+	for _, pr := range page.Data {
+		p.Products = append(p.Products, toThemeProduct(pr))
+	}
+	counts := categoryCounts(products, categories)
+	for _, c := range cats {
+		p.Categories = append(p.Categories, themes.Category{ID: c.ID, Slug: c.Slug, Name: c.Name, Description: c.Description, Image: c.Image, Products: counts[c.Name]})
+	}
+	for _, sl := range asMaps(themeData["slides"]) {
+		p.Slides = append(p.Slides, themes.Slide{Image: str(sl, "image"), MobileImage: str(sl, "mobile_image"), Alt: str(sl, "alt"), URL: str(sl, "url")})
+	}
+	b := themes.Bindings(p)
+	if productID != "" {
+		// A landing page about one product: product is that product, wherever it sits in the catalog.
+		if pr, ok := findProduct(products, categories, productID); ok {
+			b["product"] = themes.ProductBinding(toThemeProduct(publicProduct(pr)), link)
+		}
+	}
+	return b, nil
+}
+
+func toThemeProduct(pr Product) themes.Product {
+	tp := themes.Product{ID: pr.ID, Number: pr.Number, Name: pr.Name, Category: pr.Category, Description: pr.Description, Image: pr.Image,
+		Images: pr.Images, HasVariants: pr.HasVariants}
+	for _, v := range pr.Variants {
+		tv := themes.Variant{ID: v.ID, Name: v.Name, Image: v.Image, Price: v.Price.EGP(), Availability: v.Availability}
+		if v.CompareAtPrice != nil {
+			tv.CompareAt = v.CompareAtPrice.EGP()
+		}
+		tp.Variants = append(tp.Variants, tv)
+	}
+	return tp
 }
