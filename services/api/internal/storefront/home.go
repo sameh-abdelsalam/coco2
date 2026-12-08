@@ -188,6 +188,8 @@ func (h *Handler) themeStyle(w http.ResponseWriter, r *http.Request) {
 	if preview != "" {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Robots-Tag", "noindex")
+	} else {
+		w.Header().Set("Cache-Control", "public, max-age=60") // read on every visit; a publish shows within a minute
 	}
 	httpx.JSON(w, http.StatusOK, st)
 }

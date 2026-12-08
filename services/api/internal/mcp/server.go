@@ -89,7 +89,7 @@ var tools = []tool{
 		"sections":  map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
 		"style":     map[string]any{"type": "string"},
 		"themeData": map[string]any{"type": "object"},
-	}, "sections")},
+	})},
 	{"publish_design", "Publishes the draft to the live store. Call it ONLY after the merchant looked at the preview and asked to publish. The replaced design is kept; the merchant can go back to it from the dashboard.", obj(map[string]any{})},
 	{"discard_draft", "Deletes the unpublished draft. The live store does not change.", obj(map[string]any{})},
 	{"list_products", "The store's products (read only): id, number, name, category, first price, image. Use them to place real products in sections.", obj(map[string]any{"search": map[string]any{"type": "string"}})},
@@ -282,8 +282,11 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 		return "ok", false
 	case "save_design":
 		var d themes.Design
-		if err := json.Unmarshal(args, &d); err != nil || len(d.Sections) == 0 {
-			return "أرسل sections بقالب لكل قسم على الأقل.", true
+		if err := json.Unmarshal(args, &d); err != nil || (len(d.Sections) == 0 && strings.TrimSpace(d.Style) == "") {
+			return "أرسل sections أو style على الأقل.", true
+		}
+		if d.Sections == nil {
+			d.Sections = map[string]string{}
 		}
 		d.Trusted, d.Slug = false, "ai"
 		if d.ThemeData == nil {

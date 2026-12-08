@@ -35,6 +35,15 @@ export const ThemeStyle: React.FC = () => {
     return () => el.remove();
   }, [theme?.style]);
 
+  useEffect(() => {
+    if (!theme?.preview) return;
+    // Room under the page for the banner, so it covers no button.
+    document.body.style.paddingBottom = '40px';
+    return () => {
+      document.body.style.paddingBottom = '';
+    };
+  }, [theme?.preview]);
+
   if (!theme?.preview) return null;
   return (
     <div dir="rtl" data-koko-part="preview-banner" className="fixed bottom-0 inset-x-0 z-[100] flex items-center justify-center gap-2 bg-[#0F9D58] px-4 py-2 text-sm text-white">
