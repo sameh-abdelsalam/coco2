@@ -203,7 +203,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 			"protocolVersion": protocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
 			"serverInfo":      map[string]any{"name": "koko-store-design", "version": "1.0.0"},
-			"instructions":    "You edit the look of one koko store. Read get_theme_contract first, then get_design. Write Liquid templates with the contract's identifiers only; check them with check_template; save with save_design. Product data, prices, stock and orders cannot be changed here. Answer the merchant in their language (usually Egyptian Arabic).",
+			"instructions":    "You edit the look of one koko store. Read get_theme_contract first, then get_design. Write Liquid templates with the contract's identifiers only; check them with check_template; save with save_design. The store also has landing pages (its own pages at /p/<slug>, each with an order form): list_pages, get_page, save_page, publish_page; when the merchant says landing page (صفحة هبوط) use these, never the home design. Product data, prices, stock and orders cannot be changed here. Answer the merchant in their language (usually Egyptian Arabic).",
 		}
 	case "ping":
 		res.Result = map[string]any{}
