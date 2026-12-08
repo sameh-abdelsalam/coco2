@@ -19,11 +19,11 @@ Finding format: id, file:line, problem, impact, priority (P0 critical / P1 high 
 - [x] A6 Server audit (read only): services, CPU/RAM/disk, nginx/TLS, ports, logs, backups + restore test status, monitoring, secrets handling, updates.
 - [x] A7 Real-time and sync: what needs live updates vs polling vs background jobs; ordering, duplicates, reconnect.
 - [ ] A8 Handoff system test: start a task, cut it, new session resumes from NOW.md + handoff-status only; record gaps.
-- [ ] A9 Dependencies: go.mod and every package.json (unused, outdated, known vulnerabilities: govulncheck, npm audit), pubspec.
+- [x] A9 Dependencies: go.mod and every package.json (unused, outdated, known vulnerabilities: govulncheck, npm audit), pubspec.
 - [ ] A10 Performance with numbers: EXPLAIN of hot queries on a seeded testdb (orders list, search, reports), API timings before/after, dashboard bundle size; load test workflow result.
-- [ ] A11 CI/CD and environments: workflows, deploy rollback, secrets in CI, migrations on deploy, config/env docs vs code.
-- [ ] A12 Meta and ads correctness: pixel + conversions API events, dedup ids, attribution, abandoned-cart recovery flow end to end.
-- [ ] A13 Cleanup: dead code (Go: staticcheck unused; TS: unused exports/files), duplicates, files over 400 lines split by responsibility.
+- [x] A11 CI/CD and environments: workflows, deploy rollback, secrets in CI, migrations on deploy, config/env docs vs code.
+- [x] A12 Meta and ads correctness: pixel + conversions API events, dedup ids, attribution, abandoned-cart recovery flow end to end.
+- [x] A13 Cleanup: dead code (Go: staticcheck unused; TS: unused exports/files), duplicates, files over 400 lines split by responsibility.
 - [ ] H1 Handoff system upgrade (prompt sections 7, 12, 17): one central state (NOW.md + handoff-status), decisions log, change log from git, task claim with time and expiry, start protocol checklist; then A8 test (cut mid-task, a fresh session resumes).
 - [ ] P1 Rank all findings; owner decisions only for business/privacy items (F-P1, F-P2).
 - [ ] F1..Fn Fixes, one unit per finding, package tests via tools/test-quiet.sh, docs in the same change.
@@ -92,3 +92,5 @@ A2d/A2e partial sound: incoming webhooks all verified (meta X-Hub-Signature-256 
 - 2026-12-09: branch review/full-3 from main. Load test + Bosta pushes + CoCo Pay incoming transfers; live feed retries every minute on 403. Reviewed mcp (hashed tokens, tenant filter, 120/min), mail (no header injection, deadlines): sound. Overview report 0.7 s on 300k store uses index-only scans: kept. Zero-downtime deploy needs a second API instance behind nginx: server change, waits for owner OK.
 - 2026-12-08: P3 checked, no change needed: print frames already removed (afterprint + 60 s), openPage pushState+popstate is how the router listens, 401 signs out only on the API's own code (an nginx 401 must not), landing canonical skipped (one index.html serves /, /privacy, /terms; a fixed canonical would mislabel them). Next: read load run 48070511667, then PR.
 - 2026-12-08: Notifications (owner yes): one source internal/notify (0084 ref dedupe, live notification.created), order notices only without a member (Actor.Member), chats, Meta disconnect/refused template, plan reminders; dashboard bell+toast via src/lib/notices.ts. Insights returns + daily profit by index. Left: per-kind on/off settings card; load run 48073107735; PR.
+- 2026-12-08: A9: govulncheck 0, npm audit 0 (dashboard, store, intro), go.mod tidy. A13: staticcheck U1000 0, tsc noUnusedLocals 0; files over 450 lines: loadtest tool, ui/sidebar (vendor shape), whatsapp/worker (Koko Done parked), integrations/pgstore, metachannels/connect: one job each, left. PR 98 merged.
+- 2026-12-08: A11: 42 config names all in docs/deploy; deploy has upload checksum, lock, rollback, two APIs. A12: pixel and CAPI share event ids (purchase-<number>, eventID on fbq), dedup holds.

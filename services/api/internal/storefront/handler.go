@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -37,9 +38,8 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Get("/carts/{id}", h.getCart)
 	r.Patch("/carts/{id}", h.updateCart)
 	r.With(h.limit("checkout", 20, time.Hour)).Post("/carts/{id}/checkout", h.checkout)
-	// Tracking by order number or by phone (owner, 2026-12-02): generous for people, a stop for
-	// scripts that guess numbers.
-	r.With(h.limit("track", 60, time.Minute)).Get("/orders", h.trackPhone)
+	// Tracking by order number, with the phone when typed (owner, 2026-12-02). A phone alone lists
+	// nothing (F-P2, 2026-12-08): anyone could read another person's orders by typing their number.
 	r.With(h.limit("track", 60, time.Minute)).Get("/orders/{number}", h.trackOrder)
 	r.With(h.limit("track", 60, time.Minute)).Post("/orders/{number}/transfer-reference", h.transferReference)
 }
@@ -142,6 +142,9 @@ func (h *Handler) createCart(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if !h.phoneAllowed(w, r, p) {
+		return
+	}
 	c, err := h.svc.CreateCart(r.Context(), storekeys.TenantID(r), p)
 	if err != nil {
 		writeError(w, err)
@@ -184,6 +187,9 @@ func (h *Handler) updateCart(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
+	if !h.phoneAllowed(w, r, p) {
+		return
+	}
 	c, err := h.svc.UpdateCart(r.Context(), storekeys.TenantID(r), id, p)
 	if err != nil {
 		writeError(w, err)
@@ -220,16 +226,6 @@ func (h *Handler) trackOrder(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, t)
 }
 
-// trackPhone lists the newest orders of a phone.
-func (h *Handler) trackPhone(w http.ResponseWriter, r *http.Request) {
-	list, err := h.svc.TrackPhone(r.Context(), storekeys.TenantID(r), r.URL.Query().Get("phone"))
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"data": list})
-}
-
 func (h *Handler) transferReference(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Phone       string `json:"phone"`
@@ -245,4 +241,26 @@ func (h *Handler) transferReference(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]string{"message": "تم استلام رقم العملية، وجارٍ التحقق من التحويل."})
+}
+
+// phonesPerAddress caps how many different phones one address may put on carts in an hour (F-P1):
+// each phone may later get a recovery message at the store's Meta cost, so a script typing other
+// people's numbers stops here. Mobile carriers share addresses (CGNAT), hence a generous number.
+const phonesPerAddress = 30
+
+// phoneAllowed counts a phone the first time this address uses it in the hour; false answers 429.
+func (h *Handler) phoneAllowed(w http.ResponseWriter, r *http.Request, p CartPatch) bool {
+	if h.limiter == nil || p.Phone == nil || strings.TrimSpace(*p.Phone) == "" {
+		return true
+	}
+	base := "sf:cartphone:" + storekeys.TenantID(r).String() + ":" + clientIP(r)
+	if fresh, _, _, err := h.limiter.Allow(r.Context(), base+":"+strings.TrimSpace(*p.Phone), 1, time.Hour); err != nil || !fresh {
+		return true // a phone this address already used, or Redis down: never block a real buyer
+	}
+	if ok, _, retry, err := h.limiter.Allow(r.Context(), base, phonesPerAddress, time.Hour); err == nil && !ok {
+		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(retry.Seconds()))))
+		httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "محاولات كثيرة، حاول بعد قليل.", nil)
+		return false
+	}
+	return true
 }

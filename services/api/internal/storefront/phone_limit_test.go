@@ -1,0 +1,38 @@
+package storefront
+
+import (
+	"context"
+	"fmt"
+	"net/http/httptest"
+	"testing"
+	"time"
+)
+
+// countLimiter counts in memory, like the Redis limiter without expiry.
+type countLimiter map[string]int
+
+func (c countLimiter) Allow(_ context.Context, key string, limit int, _ time.Duration) (bool, int, time.Duration, error) {
+	c[key]++
+	return c[key] <= limit, limit - c[key], time.Minute, nil
+}
+
+// One address may use 30 different phones an hour; the same phone again never counts twice.
+func TestPhonesPerAddress(t *testing.T) {
+	h := &Handler{limiter: countLimiter{}}
+	try := func(phone string) bool {
+		r := httptest.NewRequest("PATCH", "/carts/x", nil)
+		r.RemoteAddr = "41.1.1.1:5000"
+		return h.phoneAllowed(httptest.NewRecorder(), r, CartPatch{Phone: &phone})
+	}
+	for i := 0; i < phonesPerAddress; i++ {
+		if !try(fmt.Sprintf("0101234%04d", i)) || !try(fmt.Sprintf("0101234%04d", i)) {
+			t.Fatalf("phone %d refused", i)
+		}
+	}
+	if try("01099999999") {
+		t.Fatal("phone 31 from one address must be refused")
+	}
+	if !try("01012340000") {
+		t.Fatal("a phone already used must still pass")
+	}
+}

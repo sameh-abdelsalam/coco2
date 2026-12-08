@@ -500,8 +500,9 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   opens the order's pay page (`/pay/<code>`: amount, numbers, sender number, live state). The order
   page shows the amount and "ادفع الآن" to the same page (`payUrl` only when the order's phone was
   given), then "جاري مراجعة التحويل", "تم تأكيد الدفع" or "لم يصل التحويل" (polling `transferState`). Order page and
-  `/track` by order number OR phone (by phone a list of that phone's orders to pick from; no name or
-  address; the phone shown masked unless searched by it). A build with `VITE_KOKO_STORE_KEY` opens one
+  `/track` by order number, with the phone to open the pay step (no name or address; the phone shown
+  masked unless typed). A phone alone lists nothing (F-P2, 2026-12-08). One visitor address may put 30
+  different phones on carts an hour, so a script cannot fill carts with other people's numbers (F-P1). A build with `VITE_KOKO_STORE_KEY` opens one
   fixed store (local work).
 - The home sections (hero, marquees, partners, gallery) are still fixed BigBoyz design content.
   The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is

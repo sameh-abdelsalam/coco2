@@ -135,39 +135,6 @@ func (s *Service) TrackOrder(ctx context.Context, tid uuid.UUID, number, phone s
 	return t, err
 }
 
-// TrackPhone returns the newest orders of a phone (main or extra number), newest first.
-func (s *Service) TrackPhone(ctx context.Context, tid uuid.UUID, phone string) ([]TrackedOrder, error) {
-	p := customers.NormalizePhone(phone)
-	if !customers.IsEgyptMobile(p) {
-		return nil, ErrNotFound
-	}
-	out := []TrackedOrder{}
-	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id::text FROM orders WHERE tenant_id = $1
-			AND (customer_phone_digits = $2 OR customer_alt_phone_digits = $2)
-			ORDER BY created_at DESC LIMIT 20`, tid, p)
-		if err != nil {
-			return err
-		}
-		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return err
-		}
-		for _, id := range ids {
-			v, err := s.orders.ViewInTx(ctx, tx, tid, id)
-			if err != nil {
-				return err
-			}
-			out = append(out, trackedOf(v, true))
-		}
-		return nil
-	})
-	if err == nil && len(out) == 0 {
-		return nil, ErrNotFound
-	}
-	return out, err
-}
-
 // SubmitTransferReference records the transaction number the customer gave for their transfer;
 // matching then runs at once (the same path as the dashboard and the payment page).
 func (s *Service) SubmitTransferReference(ctx context.Context, tid uuid.UUID, number, phone, reference, senderPhone string) error {

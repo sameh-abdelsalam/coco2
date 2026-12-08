@@ -4,8 +4,7 @@ import { Check, CheckCircle2, Copy, Loader2, PackageSearch, ShoppingBag, Smartph
 import { KokoError } from '../../koko/client';
 import { formatEGP } from '../../koko/money';
 import type { TrackedOrder } from '../../koko/types';
-import { lastOrder, trackByPhone, trackOrder } from '../../services/orderService';
-import { validateEgyptianPhone } from '../../utils/validation';
+import { lastOrder, trackOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
 
 interface OrderPageProps {
@@ -23,7 +22,6 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const [number, setNumber] = useState(orderNumber);
   const [phone, setPhone] = useState(placed?.phone || '');
   const [order, setOrder] = useState<TrackedOrder | null>(null);
-  const [list, setList] = useState<TrackedOrder[] | null>(null);
   // A page opened with its order number (after checkout, or from the «تابع طلبك» WhatsApp button)
   // shows the order at once: the number alone is enough (owner, 2026-12-02).
   const [loading, setLoading] = useState(!!orderNumber);
@@ -38,7 +36,6 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
   const load = useCallback(async (num: string, ph: string, background = false) => {
     try {
       setOrder(await trackOrder(num, ph));
-      setList(null);
       setError(null);
       setAutoFailed(false);
     } catch (err) {
@@ -47,21 +44,6 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
       setAutoFailed(true);
       if (err instanceof KokoError && err.status === 404) setError('لا يوجد طلب بهذا الرقم ورقم الهاتف.');
       else setError(err instanceof Error ? err.message : 'تعذر عرض الطلب الآن.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // Search by phone only: the newest orders of that number, to pick one.
-  const loadByPhone = useCallback(async (ph: string) => {
-    try {
-      setList(await trackByPhone(ph));
-      setOrder(null);
-      setError(null);
-    } catch (err) {
-      setList(null);
-      if (err instanceof KokoError && err.status === 404) setError('لا توجد طلبات على هذا الرقم.');
-      else setError(err instanceof Error ? err.message : 'تعذر عرض الطلبات الآن.');
     } finally {
       setLoading(false);
     }
@@ -89,10 +71,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
       setLoading(true);
       return load(num.toUpperCase(), ph);
     }
-    const check = validateEgyptianPhone(ph);
-    if (!check.isValid) return setError('اكتب رقم الطلب، أو رقم الهاتف المسجل في الطلب.');
-    setLoading(true);
-    loadByPhone(ph);
+    setError('اكتب رقم الطلب كما وصلك في رسالة الواتساب.');
   };
 
   const displayNumber = order?.orderNumber || orderNumber;
@@ -133,7 +112,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
             ? 'حوّل المبلغ المطلوب ثم اكتب رقم العملية لتأكيد الطلب'
             : placed
               ? 'شكراً لتسوقك معنا، سيصلك تأكيد الطلب على الواتساب'
-              : 'اكتب رقم الطلب، أو رقم الهاتف المسجل في الطلب'}
+              : 'اكتب رقم الطلب، ومعه رقم الهاتف لعرض صفحة الدفع'}
         </p>
 
         {displayNumber && (
@@ -181,34 +160,6 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
         )}
 
         {error && <p className="text-xs text-red-400 mb-4">{error}</p>}
-
-        {list && list.length > 0 && (
-          <div className="space-y-2.5 text-right mb-2">
-            <p className="text-xs text-neutral-400">اختر الطلب لعرض تفاصيله:</p>
-            {list.map((o) => (
-              <button
-                key={o.orderNumber}
-                type="button"
-                onClick={() => {
-                  setNumber(o.orderNumber);
-                  setLoading(true);
-                  load(o.orderNumber, phone.trim());
-                }}
-                className="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#121214] border border-white/10 hover:border-[#d8f946]/40 transition-colors cursor-pointer text-right"
-              >
-                <div>
-                  <div className="text-sm font-extrabold text-[#d8f946]" dir="ltr">
-                    {o.orderNumber}
-                  </div>
-                  <div className="text-[11px] text-neutral-400 mt-0.5">
-                    {o.date} · {o.statusLabel}
-                  </div>
-                </div>
-                <div className="text-xs font-bold text-white">{formatEGP(o.total)}</div>
-              </button>
-            ))}
-          </div>
-        )}
 
         {loading ? (
           <div className="py-8 text-center text-sm text-neutral-400">جاري تحميل تفاصيل الطلب...</div>
