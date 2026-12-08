@@ -32,7 +32,7 @@ jobs:
           java-version: "17"
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: "3.29.3" # pinned: newer Flutter needs Gradle 9 and AGP 9; upgrade together
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
