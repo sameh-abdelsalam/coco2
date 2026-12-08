@@ -133,7 +133,7 @@ func (h *Handler) Stats(w http.ResponseWriter, r *http.Request) {
 	if v, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("to"), egypt.Cairo); err == nil {
 		to = v
 	}
-	if to.Before(from) || to.Sub(from) > 366*24*time.Hour {
+	if to.Before(from) || from.AddDate(0, 0, 366).Before(to) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "اختر فترة صحيحة.", nil)
 		return
 	}

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -90,6 +91,9 @@ func (h *Handler) receiveHook(w http.ResponseWriter, r *http.Request) {
 // recordEvent stores a status change once (same status and same attempt count = duplicate), keeps
 // the history, and records the cash collected on delivery. The cash counts as remitted only when
 // the company's statement says so, never here.
+// lateMargin is how far a carrier's clock may lag ours before a push counts as late.
+const lateMargin = 15 * time.Minute
+
 func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, tracking string, ev Event, collected *money.Piasters, push bool) error {
 	return db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
 		var id uuid.UUID
@@ -109,8 +113,9 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 		}
 		var list []Event
 		_ = json.Unmarshal(events, &list)
-		// A push that arrives late, older than the last one recorded (company clock; polls use ours), never moves the status back.
-		if n := len(list); push && n > 0 && !ev.At.IsZero() && ev.At.Before(list[n-1].At) {
+		// A push that arrives late, older than the last one recorded, never moves the status back; the
+		// margin covers the company's clock against ours (polls are stamped by us).
+		if n := len(list); push && n > 0 && !ev.At.IsZero() && ev.At.Before(list[n-1].At.Add(-lateMargin)) {
 			return nil
 		}
 		list = append(list, ev)
