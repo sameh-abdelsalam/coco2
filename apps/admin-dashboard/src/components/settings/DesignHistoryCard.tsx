@@ -76,7 +76,7 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
           headers={['التاريخ', 'التغيير', 'التصميم', 'معاينة', 'الرجوع إليها']}
           rows={list.map((e) => [
             timeFmt.format(new Date(e.at)),
-            LABELS[e.label] ?? e.label,
+            e.label === 'original' && !e.builtIn ? 'التصميم قبل بدء السجل' : (LABELS[e.label] ?? e.label),
             e.current ? 'المنشور الآن' : e.builtIn ? 'التصميم الأصلي للمتجر' : `${e.sections} قسم`,
             <a key="p" href={e.previewUrl} target="_blank" rel="noopener noreferrer" className={iconBtn}>
               <Eye className="w-3.5 h-3.5" />
