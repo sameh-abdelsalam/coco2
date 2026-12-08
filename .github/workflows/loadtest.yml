@@ -50,6 +50,7 @@ jobs:
         shell: bash
     env:
       APP_SECRET: load-test-secret-0123456789abcdef0123456789
+      META_APP_SECRET: load-test-meta-secret
       APP_ENV: production
       APP_ADDR: 127.0.0.1:8095
       BASE_DOMAIN: koko-load.test

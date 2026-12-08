@@ -9,6 +9,9 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -311,6 +314,26 @@ func endpoints(writes bool) []endpoint {
 			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/confirm", map[string]any{}, s, false, rng)
 			return code, took, msg
 		}})
+		// Meta's webhook during a burst of customer messages: signed with the test app secret.
+		if metaSecret := os.Getenv("META_APP_SECRET"); metaSecret != "" {
+			eps = append(eps, endpoint{name: "meta: webhook (signed)", weight: 4, flow: func(c *http.Client, base string, _ *store, rng *rand.Rand) (int, time.Duration, string) {
+				body := fmt.Appendf(nil, `{"object":"whatsapp_business_account","entry":[{"id":"load","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"load-%d"},"messages":[{"from":"2010%08d","id":"wamid.load%d","type":"text","text":{"body":"تمام"}}]}}]}]}`,
+					rng.IntN(1000), rng.IntN(100000000), rng.Int64())
+				mac := hmac.New(sha256.New, []byte(metaSecret))
+				mac.Write(body)
+				req, _ := http.NewRequest("POST", base+"/webhooks/meta", bytes.NewReader(body))
+				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("X-Hub-Signature-256", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+				start := time.Now()
+				res, err := c.Do(req)
+				if err != nil {
+					return 0, time.Since(start), err.Error()
+				}
+				_, _ = io.Copy(io.Discard, res.Body)
+				res.Body.Close()
+				return res.StatusCode, time.Since(start), ""
+			}})
+		}
 	}
 	return eps
 }
