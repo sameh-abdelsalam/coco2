@@ -85,7 +85,7 @@ export function DesignRequestsPage() {
                   <td className="py-2.5 px-1.5">
                     <div className="font-medium">{r.storeName}</div>
                     <a
-                      href={`${window.location.origin}/store/${r.storeSlug}`}
+                      href={`https://${r.storeSlug}.${window.location.host.replace(/^dashboard\./, '')}/`}
                       target="_blank"
                       rel="noreferrer"
                       dir="ltr"

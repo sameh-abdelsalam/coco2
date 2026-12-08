@@ -228,7 +228,7 @@ server {
     location / { return 301 https://$host$request_uri; }
 }
 # Central API (storefronts and integrations use cocoorders.com/api/), koko's intro page at /,
-# and the one platform store for every merchant at /store/<slug>/ (deploy/deploy-storefront.sh).
+# and the store build files under /store/ (every store opens at <slug>.cocoorders.com or its own domain).
 server {
     listen 443 ssl; listen [::]:443 ssl; http2 on;
     server_name cocoorders.com www.cocoorders.com;
@@ -239,26 +239,11 @@ server {
     include /etc/nginx/snippets/koko-api.conf;
     root /var/www/koko/web;
     location ^~ /store/assets/ { expires 1y; add_header Cache-Control "public, immutable"; include /etc/nginx/snippets/koko-headers.conf; }
-    # Store pages ask the API first (internal/domains/gate.go): a store with an active domain answers a
-    # permanent 301 to the same page on its domain (keeps its Google ranking); others get index.html.
-    location ^~ /store/ {
-        # Each store's sitemap at /store/<slug>/sitemap.xml (internal/seo).
-        location ~ ^/store/[a-z0-9-]+/sitemap.xml$ { rewrite ^ /seo/sitemap.xml break; proxy_pass http://koko_api; proxy_set_header Host $host; proxy_set_header X-Original-URI $request_uri; }
-        try_files $uri @store_page;
-        include /etc/nginx/snippets/koko-headers.conf;
-    }
+    # Only the build files: no store opens here (owner, 2026-12-09).
+    location ^~ /store/ { try_files $uri =404; include /etc/nginx/snippets/koko-headers.conf; }
     # robots.txt and the sitemap index of the stores (internal/seo).
     location = /robots.txt { rewrite ^ /seo/robots.txt break; proxy_pass http://koko_api; proxy_set_header Host $host; }
     location = /sitemap.xml { rewrite ^ /seo/sitemap.xml break; proxy_pass http://koko_api; proxy_set_header Host $host; proxy_set_header X-Original-URI $request_uri; }
-    location @store_page {
-        rewrite ^ /store-gate break;
-        proxy_pass http://koko_api;
-        proxy_set_header Host $host;
-        proxy_set_header X-Original-URI $request_uri;
-        proxy_pass_request_body off;
-        proxy_set_header Content-Length "";
-    }
-    location = /_koko_store_index { internal; default_type text/html; alias /var/www/koko/web/store/index.html; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
     location = / { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
     location = /privacy { try_files /privacy.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }
     location = /terms { try_files /terms.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/koko-headers.conf; }

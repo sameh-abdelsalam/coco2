@@ -96,7 +96,7 @@ func (h *Handler) FeedRoute(r chi.Router, lookup StoreBySlug, storeHost string) 
 			http.Error(w, "المتجر غير موجود", http.StatusNotFound)
 			return
 		}
-		body, err := h.svc.Feed(r.Context(), tid, name, "https://"+storeHost+"/store/"+slug)
+		body, err := h.svc.Feed(r.Context(), tid, name, "https://"+slug+"."+storeHost)
 		if err != nil {
 			http.Error(w, "تعذر إنشاء ملف المنتجات", http.StatusInternalServerError)
 			return

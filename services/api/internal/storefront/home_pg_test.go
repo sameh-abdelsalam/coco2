@@ -62,7 +62,7 @@ func TestThemedHome(t *testing.T) {
 		t.Fatalf("home: %+v %v", h, err)
 	}
 	grid := h.Sections[1].HTML
-	if !strings.Contains(grid, "<h2>جديدنا</h2>") || !strings.Contains(grid, "حقيبة "+suffix+" 1,200 ج.م low_stock") || !strings.Contains(grid, "https://cocoorders.com/store/th-"+suffix+"/product/") {
+	if !strings.Contains(grid, "<h2>جديدنا</h2>") || !strings.Contains(grid, "حقيبة "+suffix+" 1,200 ج.م low_stock") || !strings.Contains(grid, "https://th-"+suffix+".cocoorders.com/product/") {
 		t.Fatalf("grid: %s", grid)
 	}
 	if !strings.Contains(h.Sections[0].HTML, `alt="عرض"`) || h.Style != ".x{color:red}" {

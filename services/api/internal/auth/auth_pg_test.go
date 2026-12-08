@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"encoding/json"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -37,7 +36,7 @@ func TestRegisterSavesStoreJSONBuiltByTheEncoder(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &saved); err != nil {
 		t.Fatalf("the saved store is not JSON: %v (%s)", err, raw)
 	}
-	if !saved.Active || saved.Name != name || !strings.HasPrefix(saved.Link, "https://example.test/store/q-"+suffix) {
+	if !saved.Active || saved.Name != name || saved.Link != "https://q-"+suffix+".example.test" {
 		t.Fatalf("saved store = %+v", saved)
 	}
 }

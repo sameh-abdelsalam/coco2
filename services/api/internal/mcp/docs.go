@@ -69,7 +69,7 @@ func Guide(api string) string {
 	w("")
 	w("## Landing pages")
 	w("")
-	w("A landing page is one Liquid template (body) and its CSS (style) at <store>/p/<slug>, for one product or a campaign. Every global of the contract works in it, plus `page` and, when productId is set, `product`.")
+	w("A landing page is one Liquid template (body) and its CSS (style) at <store>/<slug>, for one product or a campaign. Every global of the contract works in it, plus `page` and, when productId is set, `product`.")
 	w("")
 	w("1. `list_products` to find the product id, then `save_page` with slug, title, productId, body and style. It is saved as a draft and returns a preview link (24 hours): give it to the merchant.")
 	w("2. Put the full order form where you want it: `<div data-koko-order-form=\"{{ product.id }}\"></div>` (choices, quantity, delivery and payment are drawn by the platform; style them with `[data-koko-part=\"order-form\"]`).")

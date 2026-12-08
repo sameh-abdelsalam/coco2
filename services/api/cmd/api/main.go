@@ -285,7 +285,6 @@ func main() {
 	msglinks.NewHandler(pool, cfg.StoreHost, cfg.PayURL).PublicRoutes(r) // WhatsApp template buttons: /m/<token>
 	// Let's Encrypt's check for a store's own domain (nginx sends it here from every domain).
 	domainsHandler.ChallengeRoute(r)
-	domainsHandler.GateRoute(r)                                // old store addresses move to the store's own domain (301)
 	seo.NewHandler(pool, domainStore, cfg.StoreHost).Routes(r) // robots.txt and sitemaps of the stores
 
 	r.Route(apiPrefix, func(r chi.Router) {

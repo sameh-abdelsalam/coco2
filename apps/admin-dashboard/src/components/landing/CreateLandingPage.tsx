@@ -106,7 +106,7 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
         <Field label="عنوان الصفحة" error={errors.title}>
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={cn(inputCls, 'max-w-sm')} />
         </Field>
-        <Field label="رابط الصفحة" hint={`تفتح على متجرك في /p/${slug}`} error={errors.slug}>
+        <Field label="رابط الصفحة" hint={`تفتح على متجرك في /${slug}`} error={errors.slug}>
           <input
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}

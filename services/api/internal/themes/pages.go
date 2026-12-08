@@ -15,7 +15,7 @@ import (
 	"koko/services/api/internal/db"
 )
 
-// Landing pages (owner 2026-12-08): one Liquid template and CSS per page, at <store>/p/<slug>.
+// Landing pages (owner 2026-12-08): one Liquid template and CSS per page, at <store>/<slug>.
 // Like the store design, an edit is a draft seen through a secret link until it is published, and
 // publishing keeps the replaced version for one-click rollback.
 
@@ -27,6 +27,11 @@ var (
 	ErrSlugTaken    = errors.New("slug taken")
 	ErrTooManyPages = errors.New("too many pages")
 	pageSlugRe      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+	// reservedPageSlugs are the store's own pages and platform paths: a landing page lives at
+	// <store>/<slug>, so it cannot take one of these names.
+	reservedPageSlugs = map[string]bool{"cart": true, "checkout": true, "products": true, "categories": true, "category": true,
+		"product": true, "track": true, "order-success": true, "fonts": true, "store": true, "assets": true, "api": true,
+		"pay": true, "m": true, "seo": true, "healthz": true, "p": true}
 )
 
 // Landing is a landing page as the merchant edits it.
@@ -64,6 +69,8 @@ func (in LandingInput) Validate() map[string]string {
 	f := map[string]string{}
 	if !pageSlugRe.MatchString(in.Slug) {
 		f["slug"] = "الرابط حروف إنجليزية صغيرة وأرقام وشرطات فقط، حتى 63 حرفًا."
+	} else if reservedPageSlugs[in.Slug] {
+		f["slug"] = "هذا الاسم محجوز لصفحة من صفحات المتجر، اختر اسمًا آخر."
 	}
 	if t := strings.TrimSpace(in.Title); t == "" || len([]rune(t)) > 120 {
 		f["title"] = "العنوان مطلوب، حتى 120 حرفًا."
@@ -248,7 +255,7 @@ func (s *Designs) RenewPagePreview(ctx context.Context, tid uuid.UUID, id string
 	return s.Page(ctx, tid, id)
 }
 
-// PageToShow is what a store visitor sees at /p/<slug>: the live page when published, or the draft
+// PageToShow is what a store visitor sees at /<slug>: the live page when published, or the draft
 // when preview is its valid, unexpired token. preview is "draft", "expired" or "".
 func (s *Designs) PageToShow(ctx context.Context, tid uuid.UUID, slug, preview string) (l Landing, mode string, err error) {
 	err = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
@@ -279,7 +286,7 @@ func (s *Designs) PagePreviewLink(ctx context.Context, tid uuid.UUID, storeHost 
 	if link == "" || !l.HasDraft || l.token == "" {
 		return ""
 	}
-	return link + "p/" + l.Slug + "?page_preview=" + l.token // its own name, so the store design is not taken for an expired preview
+	return link + l.Slug + "?page_preview=" + l.token // its own name, so the store design is not taken for an expired preview
 }
 
 // PageLink is the page's public address.
@@ -288,5 +295,5 @@ func (s *Designs) PageLink(ctx context.Context, tid uuid.UUID, storeHost, slug s
 	if link == "" {
 		return ""
 	}
-	return link + "p/" + slug
+	return link + slug
 }

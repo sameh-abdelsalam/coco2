@@ -142,14 +142,6 @@ export default function App() {
       } else {
         setViewMode('not_found');
       }
-    } else if (path.startsWith('/p/')) {
-      const slug = decodeSegment(path.replace('/p/', ''));
-      if (slug) {
-        setLandingSlug(slug);
-        setViewMode('landing');
-      } else {
-        setViewMode('not_found');
-      }
     } else if (path === '/track') {
       setCurrentOrderId('');
       setViewMode('order_success');
@@ -161,6 +153,10 @@ export default function App() {
       } else {
         setViewMode('not_found');
       }
+    } else if (/^\/[a-z0-9][a-z0-9-]{0,62}\/?$/.test(path)) {
+      // Any other one-part address is a landing page (<store>/<slug>); an unknown one shows not found.
+      setLandingSlug(path.split('/').filter(Boolean)[0]);
+      setViewMode('landing');
     } else {
       setViewMode('not_found');
     }

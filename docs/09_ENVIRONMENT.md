@@ -17,7 +17,7 @@
 | `BASE_DOMAIN` | no | `cocoorders.com` | koko's domain; the addresses below default from it |
 | `PUBLIC_URL` | no | `https://dashboard.<BASE_DOMAIN>` | The dashboard address (used by emails) |
 | `PAY_URL` | no | `https://<BASE_DOMAIN>/pay/` | Where customers open their payment page |
-| `STORE_HOST` | no | `<BASE_DOMAIN>` | Host serving every store at `/store/<slug>` |
+| `STORE_HOST` | no | `<BASE_DOMAIN>` | Every store opens at `<slug>.<STORE_HOST>` |
 | `DOMAIN_TARGET` | no | `stores.<BASE_DOMAIN>` | Host a merchant's own domain points at; kept out of the Cloudflare proxy (DNS only) |
 | `JWT_TTL` | no | `720h` | How long a sign-in lasts (a Go duration) |
 | `SMTP_HOST`, `SMTP_PORT` | no | `127.0.0.1`, `25` | Mail server (the server's Postfix) |

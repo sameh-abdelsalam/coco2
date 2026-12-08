@@ -203,7 +203,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 			"protocolVersion": protocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
 			"serverInfo":      map[string]any{"name": "koko-store-design", "version": "1.0.0"},
-			"instructions":    "You edit the look of one koko store. Read get_theme_contract first, then get_design. Write Liquid templates with the contract's identifiers only; check them with check_template; save with save_design. To show the merchant which pages exist (to pick one to change), call list_all_pages. The store also has landing pages (its own pages at /p/<slug>, each with an order form): list_pages, get_page, save_page, publish_page; when the merchant says landing page (صفحة هبوط) use these, never the home design. Product data, prices, stock and orders cannot be changed here. Answer the merchant in their language (usually Egyptian Arabic).",
+			"instructions":    "You edit the look of one koko store. Read get_theme_contract first, then get_design. Write Liquid templates with the contract's identifiers only; check them with check_template; save with save_design. To show the merchant which pages exist (to pick one to change), call list_all_pages. The store also has landing pages (its own pages at <store>/<slug>, each with an order form): list_pages, get_page, save_page, publish_page; when the merchant says landing page (صفحة هبوط) use these, never the home design. Product data, prices, stock and orders cannot be changed here. Answer the merchant in their language (usually Egyptian Arabic).",
 		}
 	case "ping":
 		res.Result = map[string]any{}
@@ -370,11 +370,14 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 		}
 		return asJSON(list), false
 	case "get_store_link":
+		if link := s.designs.StoreLink(ctx, tid, s.storeHost); link != "" {
+			return link, false
+		}
 		var slug string
 		if err := s.tokens.pool.QueryRow(ctx, `SELECT slug FROM tenants WHERE id = $1`, tid).Scan(&slug); err != nil {
 			return "تعذّر قراءة رابط المتجر.", true
 		}
-		return fmt.Sprintf("https://%s/store/%s/", s.storeHost, slug), false
+		return fmt.Sprintf("https://%s.%s/", slug, s.storeHost), false
 	}
 	return "أداة غير معروفة: " + name, true
 }
