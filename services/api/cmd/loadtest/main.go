@@ -33,6 +33,7 @@ import (
 
 type store struct {
 	id, user, token, key string
+	phone                string // the owner's sign-in mobile (seed password LoadTest-Pass-123)
 	big                  bool
 	orders, phones       []string
 	products, variants   []string
@@ -323,6 +324,17 @@ func endpoints(writes bool) []endpoint {
 			code, took, msg, _ := send(c, base, "POST", "/admin/orders/"+id+"/actions/confirm", map[string]any{}, s, false, rng)
 			return code, took, msg
 		}})
+		// The merchant types an order in the dashboard (pricing, customer, stock, number).
+		eps = append(eps, endpoint{name: "order: manual create (write)", weight: 2, call: func(s *store, rng *rand.Rand) (string, string, any) {
+			return "POST", "/admin/orders", map[string]any{"customerName": "عميل يدوي", "customerPhone": fmt.Sprintf("012%08d", rng.IntN(100000000)),
+				"customerGovernorate": "الجيزة", "customerArea": "الدقي", "customerAddress": "شارع تجربة 2", "paymentPlan": "cod",
+				"itemPricesManual": true, "shippingManual": true, "shippingFee": 50,
+				"items": []any{map[string]any{"name": "منتج تجربة 1", "quantity": 1, "unitPrice": 250}}}
+		}})
+		// Sign-in: bcrypt and the limiter, each from its own address.
+		eps = append(eps, endpoint{name: "auth: sign in", weight: 1, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) {
+			return "POST", "/auth/login", map[string]any{"phone": s.phone, "password": "LoadTest-Pass-123"}
+		}})
 		// The WhatsApp confirmation of a new order: queued in the outbox through the engine.
 		eps = append(eps, endpoint{name: "order: send confirmation (outbox)", weight: 2, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
 			id := s.takeNew()
@@ -369,15 +381,15 @@ func loadStores(ctx context.Context, dbURL, secret string) ([]*store, error) {
 		return nil, err
 	}
 	defer pool.Close()
-	rows, err := pool.Query(ctx, `SELECT t.id::text, u.id::text, (SELECT count(*) FROM orders o WHERE o.tenant_id = t.id)
-		FROM tenants t JOIN users u ON u.tenant_id = t.id AND u.role = 'owner' ORDER BY 3 DESC`)
+	rows, err := pool.Query(ctx, `SELECT t.id::text, u.id::text, COALESCE(u.phone, ''), (SELECT count(*) FROM orders o WHERE o.tenant_id = t.id)
+		FROM tenants t JOIN users u ON u.tenant_id = t.id AND u.role = 'owner' ORDER BY 4 DESC`)
 	if err != nil {
 		return nil, err
 	}
 	var out []*store
 	for rows.Next() {
 		s := &store{}
-		if err := rows.Scan(&s.id, &s.user, &s.orderCount); err != nil {
+		if err := rows.Scan(&s.id, &s.user, &s.phone, &s.orderCount); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
