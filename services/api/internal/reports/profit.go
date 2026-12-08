@@ -135,12 +135,13 @@ func (s *Store) goods(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end 
 	rows, err := tx.Query(ctx, `WITH o AS (`+periodOrdersSQL+`),
 		sold AS (SELECT i.order_id, i.name, i.variant, i.quantity, i.unit_price_piasters AS price,
 			COALESCE(i.unit_cost_piasters, v.cost_price_piasters) AS cost, i.unit_cost_piasters IS NULL AS today
-			FROM order_items i JOIN o ON o.id = i.order_id
+			FROM order_items i
 			LEFT JOIN product_variants v ON v.tenant_id = i.tenant_id AND v.id = i.variant_id
-			WHERE i.tenant_id = $1 AND o.delivery_status IN `+keptSQL+`),
+			-- ANY(ARRAY(...)): the period's orders looked up by index, never every item of the store (load test 2026-12-09).
+			WHERE i.tenant_id = $1 AND i.order_id = ANY(ARRAY(SELECT id FROM o WHERE delivery_status IN `+keptSQL+`))),
 		back AS (SELECT rc.order_id, ri.name, ri.variant, SUM(ri.quantity)::int AS quantity
-			FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id JOIN o ON o.id = rc.order_id
-			WHERE ri.tenant_id = $1 AND rc.type IN ('return', 'exchange') AND ri.condition = 'good'
+			FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
+			WHERE ri.tenant_id = $1 AND rc.order_id = ANY(ARRAY(SELECT id FROM o)) AND rc.type IN ('return', 'exchange') AND ri.condition = 'good'
 			GROUP BY 1, 2, 3),
 		line AS (SELECT s.name, s.price, s.cost, s.today,
 			GREATEST(s.quantity - COALESCE(b.quantity, 0), 0) AS kept
