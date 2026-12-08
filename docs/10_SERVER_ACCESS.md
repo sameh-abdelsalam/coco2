@@ -67,6 +67,7 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
   (any path falls back to `/store/index.html`), `/store/assets/` cached a year, anything else 404.
 - `dashboard.cocoorders.com`: root `/var/www/koko/dashboard`, assets cached a year, `index.html`
   never cached.
+- Site `koko-subdomains` (`deploy/ops/add-subdomains.sh`, 2026-12-09): `*.cocoorders.com` with the wildcard certificate `wild.cocoorders.com` (certbot DNS check, token in `/etc/letsencrypt/cloudflare.ini`, mode 600), serves the store build; exact names (dashboard, www) win over it.
 - Site `koko-domains` (applied 2026-11-28): the default server for any other host, so stores on their
   own domains. Port 80 sends `/.well-known/acme-challenge/` to the API and the rest to https; port 443
   reads the certificate named after the host from `/var/lib/koko/certs` (written by koko-worker,

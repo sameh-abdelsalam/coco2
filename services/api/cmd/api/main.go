@@ -162,7 +162,8 @@ func main() {
 	teamHandler := team.NewHandler(pool)
 	// Any store, in any language, reaches koko with its key (storefront plan S1).
 	storeKeys := storekeys.NewStore(pool)
-	storeKeys.AllowPlatform(cfg.StoreHost) // every store is served at <StoreHost>/store/<slug>
+	storeKeys.AllowPlatform(cfg.StoreHost)    // every store is served at <StoreHost>/store/<slug>
+	storeKeys.ServeSubdomains(cfg.BaseDomain) // and at <slug>.<BaseDomain>
 	storeKeysHandler := storekeys.NewHandler(storeKeys)
 	// The merchant's own domain for the store (custom domains, migration 0031).
 	domainStore, err := domains.NewStore(pool, cfg.AppSecret)
@@ -191,6 +192,7 @@ func main() {
 		return carriers.ShipOrder{ID: o.ID, Number: o.OrderNumber, Name: o.CustomerName, Phone: o.CustomerPhone, Governorate: o.CustomerGovernorate,
 			Area: o.CustomerArea, Address: o.CustomerAddress, Notes: o.Notes, Status: o.DeliveryStatus, Items: o.ItemsCount, COD: o.MoneySummary.DueOnDelivery}, nil
 	})
+	domainStore.ServeSubdomains(cfg.BaseDomain)
 	domainsHandler := domains.NewHandler(domainStore, cfg.DomainTarget)
 	// The stores' door: catalog, carts and orders for any store (storefront plan S2).
 	// The design CSS and section images may load only from the store host and the image storage.

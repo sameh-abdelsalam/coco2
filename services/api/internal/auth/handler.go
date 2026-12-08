@@ -21,6 +21,18 @@ var slugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$`)
 var reservedSlugs = map[string]bool{
 	"assets": true, "images": true, "fonts": true, "icons": true, "static": true,
 	"api": true, "admin": true, "dashboard": true, "pay": true, "store": true, "koko": true,
+	// Platform host names under the base domain, so no store subdomain can take them.
+	"www": true, "mail": true, "stores": true,
+}
+
+// SubdomainSlug reads the store link name from a platform subdomain (<slug>.<base>), an address
+// every store also opens on. ok is false for any other host and for a reserved name.
+func SubdomainSlug(host, base string) (slug string, ok bool) {
+	slug, found := strings.CutSuffix(strings.ToLower(host), "."+strings.ToLower(base))
+	if !found || base == "" || !slugRe.MatchString(slug) || reservedSlugs[slug] {
+		return "", false
+	}
+	return slug, true
 }
 
 // Handler serves the sign-in routes (login, refresh, me), the sign-up code flow, password reset,

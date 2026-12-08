@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Code2, Eye, FileText, Send } from 'lucide-react';
+import { Code2, FileText } from 'lucide-react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -10,7 +10,7 @@ import { Field, FormActions, RecordNotFound, scrollToFirstError, inputCls, type 
 import { useCollection } from '@/lib/collection';
 import { productsStore } from '@/lib/products-store';
 import { ApiError, errorMessage } from '@/lib/api/client';
-import { fetchLandingPage, pageAction, renewPagePreview, saveLandingPage, type LandingPage } from '@/lib/api/pages-api';
+import { fetchLandingPage, pageAction, saveLandingPage, type LandingPage } from '@/lib/api/pages-api';
 import { notify } from '@/lib/notify';
 
 /** A working start for a page written without an AI tool: the product, its gallery and the order form. */
@@ -24,7 +24,7 @@ const STARTER = `<section style="max-width: 720px; margin: 0 auto; padding: 24px
 
 const codeCls = cn(inputCls, 'h-64 py-2 font-mono text-xs leading-relaxed');
 
-/** Create a landing page, or edit one when `editId` is given. Every save is a draft with a preview link. */
+/** Create a landing page, or edit one when `editId` is given: publish it, keep it as a draft, or leave. Preview is in the list. */
 export function CreateLandingPage({ editId }: { editId?: string }) {
   const navigate = useNavigate();
   const [products] = useCollection(productsStore);
@@ -63,7 +63,7 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
     );
   const saved = page && page !== 'missing' ? page : null;
 
-  const save = async () => {
+  const save = async (publish: boolean) => {
     const list: FieldErrors = {};
     if (!title.trim()) list.title = 'اكتب عنوان الصفحة.';
     if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) list.slug = 'الرابط حروف إنجليزية صغيرة وأرقام وشرطات فقط.';
@@ -74,9 +74,11 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
     setSaving(true);
     try {
       const p = await saveLandingPage(saved?.id, { title: title.trim(), slug, description, productId, body, style });
-      setPage(p);
-      notify.success('حُفظت المسودة', { description: 'عاينها، ثم انشرها ليراها العملاء.' });
-      if (!saved) navigate(`/landing/${p.id}/edit`, { replace: true });
+      if (publish) {
+        await pageAction(p.id, 'publish');
+        notify.success('نُشرت الصفحة', { description: p.url });
+      } else notify.success('حُفظت المسودة', { description: 'لا يراها العملاء حتى تُنشر. معاينتها من قائمة صفحات الهبوط.' });
+      navigate('/landing');
     } catch (e) {
       if (e instanceof ApiError && Object.keys(e.fields).length) {
         setErrors(e.fields);
@@ -84,26 +86,6 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
       } else notify.error('تعذّر حفظ الصفحة', { description: errorMessage(e) });
     } finally {
       setSaving(false);
-    }
-  };
-
-  const preview = async () => {
-    if (!saved) return;
-    try {
-      window.open(await renewPagePreview(saved.id), '_blank', 'noopener');
-    } catch (e) {
-      notify.error('تعذّر تجهيز رابط المعاينة', { description: errorMessage(e) });
-    }
-  };
-
-  const publish = async () => {
-    if (!saved) return;
-    try {
-      await pageAction(saved.id, 'publish');
-      notify.success('نُشرت الصفحة', { description: saved.url });
-      setPage(await fetchLandingPage(saved.id));
-    } catch (e) {
-      notify.error('تعذّر نشر الصفحة', { description: errorMessage(e) });
     }
   };
 
@@ -145,33 +127,17 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
         <Field label="التنسيق (CSS، اختياري)" error={errors.style}>
           <textarea value={style} onChange={(e) => setStyle(e.target.value)} dir="ltr" spellCheck={false} className={cn(codeCls, 'h-40')} />
         </Field>
-        {saved?.hasDraft && (
-          <div className="space-y-2">
-            <StatusNote tone="waiting" text="مسودة محفوظة لا يراها العملاء حتى تنشرها." />
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void preview()}
-                className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs border border-[#C8C8C8] bg-white text-[#333333] cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                معاينة
-              </button>
-              <button
-                type="button"
-                onClick={() => void publish()}
-                className="motion-micro motion-press inline-flex items-center gap-1.5 h-10 px-3 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5" />
-                نشر الصفحة
-              </button>
-            </div>
-          </div>
-        )}
+        {saved?.hasDraft && <StatusNote tone="waiting" text="فيها مسودة لم تُنشر بعد. النشر يجعلها ما يراه العملاء." />}
         {saved && !saved.hasDraft && saved.published && <StatusNote tone="success" text={`الصفحة منشورة على ${saved.url}`} />}
       </Card>
 
-      <FormActions saveLabel="حفظ مسودة" saving={saving} onSave={() => void save()} onCancel={() => navigate('/landing')} cancelLabel="رجوع" />
+      <FormActions
+        saveLabel="نشر الصفحة"
+        saving={saving}
+        onSave={() => void save(true)}
+        secondary={{ label: 'حفظ كمسودة', onClick: () => void save(false) }}
+        onCancel={() => navigate('/landing')}
+      />
     </div>
   );
 }
