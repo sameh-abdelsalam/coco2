@@ -118,7 +118,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 // log records the manager whose authenticator code approved it (managerauth gate).
 func (h *Handler) stepActor(w http.ResponseWriter, r *http.Request, needsPin bool) (Actor, bool) {
 	c, _ := auth.ClaimsFromContext(r.Context())
-	a := Actor{Name: c.Name}
+	a := Actor{Name: c.Name, Member: true}
 	if !needsPin {
 		return a, true
 	}

@@ -94,9 +94,9 @@ func warnLowStock(ctx context.Context, tx pgx.Tx, tid, productID uuid.UUID, prod
 	link := "/products/" + productID.String() + "/edit"
 	switch {
 	case after <= 0 && before > 0:
-		return notify.AddInTx(ctx, tx, tid, notify.KindOutOfStock, "نفد المخزون: "+label, "لا توجد قطع متاحة، ولن يظهر للعملاء كمتاح حتى تضيف مخزونًا.", link)
+		return notify.AddInTx(ctx, tx, tid, notify.KindOutOfStock, "نفد المخزون: "+label, "لا توجد قطع متاحة، ولن يظهر للعملاء كمتاح حتى تضيف مخزونًا.", link, "")
 	case limit > 0 && after > 0 && after <= limit && before > limit:
-		return notify.AddInTx(ctx, tx, tid, notify.KindLowStock, "مخزون منخفض: "+label, fmt.Sprintf("المتبقي %d قطع، وحد التنبيه %d.", after, limit), link)
+		return notify.AddInTx(ctx, tx, tid, notify.KindLowStock, "مخزون منخفض: "+label, fmt.Sprintf("المتبقي %d قطع، وحد التنبيه %d.", after, limit), link, "")
 	}
 	return nil
 }

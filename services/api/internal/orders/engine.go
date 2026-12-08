@@ -22,6 +22,9 @@ type Actor struct {
 	Name       string
 	ApprovedBy string
 	Reason     string
+	// Member is true when a signed-in team member did the step: only steps done without one
+	// (customer, carrier, transfer, system) become bell notifications (notices.go).
+	Member bool
 }
 
 // ActionInput carries what a step needs (only the fields of that step are read).
@@ -212,6 +215,9 @@ func (s *Store) finishStep(st *step) (OrderView, error) {
 		text = st.events[n-1].Text
 	}
 	if err := announce(st.ctx, st.tx, st.tid, event, o, d, text); err != nil {
+		return OrderView{}, err
+	}
+	if err := orderNotices(st.ctx, st.tx, st.tid, st.actor, st.before, WithDerived(o)); err != nil {
 		return OrderView{}, err
 	}
 	if err := queueWebhooks(st.ctx, st.tx, st.tid, st.before, o, d, st.created); err != nil {

@@ -9,9 +9,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/db"
+	"koko/services/api/internal/notify"
 	"koko/services/api/internal/platform/httpx"
 )
 
@@ -144,10 +146,7 @@ func (h *Handler) loadAdLink(ctx context.Context, tid uuid.UUID) (l adLink, foun
 
 // markAdsReconnect is called when Meta refuses the token: the card then asks to connect again.
 func (h *Handler) markAdsReconnect(ctx context.Context, tid uuid.UUID) {
-	_ = db.WithTenantTx(ctx, h.pool, tid, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE meta_ad_links SET status = 'needs_reconnect'`)
-		return err
-	})
+	adsReconnect(ctx, h.pool, tid)
 }
 
 type adsView struct {
@@ -305,4 +304,16 @@ func (h *Handler) setRate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// adsReconnect marks the ad account as needing a new Meta login (Meta refused the token) and, the first
+// time only, tells the merchant in the bell.
+func adsReconnect(ctx context.Context, pool *pgxpool.Pool, tid uuid.UUID) {
+	_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE meta_ad_links SET status = 'needs_reconnect' WHERE tenant_id = $1 AND status <> 'needs_reconnect'`, tid)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		return notify.AddInTx(ctx, tx, tid, notify.KindChannel, "انقطع ربط حساب الإعلانات", "رفضت Meta الدخول؛ أعد ربط الحساب لتعود قراءة الإعلانات ومزامنة الجماهير.", "/ads/links", "")
+	})
 }

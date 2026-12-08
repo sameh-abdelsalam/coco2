@@ -170,8 +170,9 @@ func (s *Store) governorates(ctx context.Context, tx pgx.Tx, tid uuid.UUID, star
 }
 
 func (s *Store) returns(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, end time.Time, out *Insights) error {
-	const cases = `FROM return_cases rc JOIN orders o ON o.id = rc.order_id
-		WHERE rc.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3`
+	// ANY(ARRAY(...)): the period's orders by index, then their cases by return_cases_order (load test 2026-12-08).
+	const period = `rc.order_id = ANY(ARRAY(SELECT id FROM orders WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3))`
+	const cases = `FROM return_cases rc WHERE rc.tenant_id = $1 AND ` + period
 	r := &out.Returns
 	if err := tx.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE rc.type = 'refusal'), COUNT(*) FILTER (WHERE rc.type = 'return'),
 		COUNT(*) FILTER (WHERE rc.type = 'exchange'), COUNT(*) FILTER (WHERE rc.fault_by = 'store'), COUNT(*) FILTER (WHERE rc.fault_by = 'customer') `+cases,
@@ -183,12 +184,12 @@ func (s *Store) returns(ctx context.Context, tx pgx.Tx, tid uuid.UUID, start, en
 		return err
 	}
 	if r.Products, err = countRows(ctx, tx, `SELECT ri.name, SUM(ri.quantity)::int FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
-		JOIN orders o ON o.id = rc.order_id WHERE ri.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3
+		WHERE ri.tenant_id = $1 AND `+period+`
 		GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10`, tid, start, end); err != nil {
 		return err
 	}
 	return tx.QueryRow(ctx, `SELECT COALESCE(SUM(ri.quantity), 0)::int FROM return_items ri JOIN return_cases rc ON rc.id = ri.return_case_id
-		JOIN orders o ON o.id = rc.order_id WHERE ri.tenant_id = $1 AND o.created_at >= $2 AND o.created_at < $3 AND ri.condition <> 'good'`,
+		WHERE ri.tenant_id = $1 AND `+period+` AND ri.condition <> 'good'`,
 		tid, start, end).Scan(&r.Damaged)
 }
 

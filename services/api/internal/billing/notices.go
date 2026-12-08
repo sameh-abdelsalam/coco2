@@ -8,7 +8,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"koko/services/api/internal/db"
 	"koko/services/api/internal/mail"
+	"koko/services/api/internal/notify"
 	"koko/services/api/internal/platformwa"
 )
 
@@ -86,6 +88,19 @@ func (s *Store) SendNotices(ctx context.Context, n Notices, log *slog.Logger) er
 		}
 		if tag.RowsAffected() == 0 {
 			continue
+		}
+		// The bell too, so the dashboard says it even when the message or email does not arrive.
+		if err := db.WithTenantTx(ctx, s.pool, x.tid, func(tx pgx.Tx) error {
+			title := map[string]string{"ending7": "ينتهي الاشتراك خلال 7 أيام", "ending1": "ينتهي الاشتراك غدًا",
+				"ended": "انتهى الاشتراك", "pay": "لم يُفعّل الاشتراك بعد"}[x.kind]
+			body := ""
+			if x.kind != "pay" {
+				body = "تاريخ نهاية الفترة " + platformwa.Day(x.periodEnd)
+			}
+			return notify.AddInTx(ctx, tx, x.tid, notify.KindBilling, title, body, "/settings/subscription",
+				"plan:"+x.kind+":"+x.periodEnd.Format("2006-01-02"))
+		}); err != nil {
+			log.Error("subscription bell", "tenant", x.tid, "err", err)
 		}
 		if err := sendNotice(ctx, n, x); err != nil {
 			log.Error("subscription notice", "tenant", x.tid, "kind", x.kind, "err", err)

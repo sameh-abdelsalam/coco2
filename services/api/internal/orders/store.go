@@ -330,7 +330,7 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 	}
 	// Same as the create page: confirm by phone at once when asked (a missing transfer blocks
 	// it), otherwise start the confirmation rules.
-	st, err := s.beginStep(ctx, tx, tid, o.ID, Actor{Name: actor})
+	st, err := s.beginStep(ctx, tx, tid, o.ID, Actor{Name: actor, Member: actor != "المتجر"})
 	if err != nil {
 		return OrderView{}, err
 	}

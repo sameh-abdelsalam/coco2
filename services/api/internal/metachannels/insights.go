@@ -101,10 +101,7 @@ func (s *Sender) syncStoreSpend(ctx context.Context, tid uuid.UUID, now time.Tim
 		}
 		if err := graph(ctx, http.MethodGet, path, q, nil, &res); err != nil {
 			if tokenRevoked(err) {
-				_ = db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-					_, err := tx.Exec(ctx, `UPDATE meta_ad_links SET status = 'needs_reconnect' WHERE tenant_id = $1`, tid)
-					return err
-				})
+				adsReconnect(ctx, s.pool, tid)
 			}
 			return err
 		}
