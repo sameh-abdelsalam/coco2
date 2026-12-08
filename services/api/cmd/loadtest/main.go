@@ -279,6 +279,15 @@ func endpoints(writes bool) []endpoint {
 		}},
 		{name: "store: categories", weight: 5, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/categories", nil }},
 	}
+	// Every other dashboard page the merchant opens, once each in turn (Meta pages that call Graph are left out).
+	for _, p := range []string{"/admin/ads/events", "/admin/ads/links", "/admin/ads/performance", "/admin/ads/sources", "/admin/ads/spend",
+		"/admin/audit", "/admin/carrier-shipments", "/admin/carriers", "/admin/carts", "/admin/carts/recovery", "/admin/carts/stats",
+		"/admin/conversations", "/admin/import-templates", "/admin/integrations", "/admin/pay-devices", "/admin/payments",
+		"/admin/reports/insights", "/admin/reports/profit", "/admin/returns/carried", "/admin/settings", "/admin/stock/movements",
+		"/admin/subscription", "/admin/subscription/payments", "/admin/team/members", "/admin/team/performance",
+		"/admin/transfers/incoming", "/admin/webhooks", "/admin/webhooks/deliveries", "/admin/whatsapp/messages", "/auth/me"} {
+		eps = append(eps, endpoint{name: "page " + p, weight: 1, call: func(*store, *rand.Rand) (string, string, any) { return "GET", p, nil }})
+	}
 	if writes {
 		eps = append(eps, endpoint{name: "store: new cart (write)", weight: 8, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			i := rng.IntN(max(1, len(s.products)))
