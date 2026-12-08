@@ -23,7 +23,7 @@ const REASONS: Record<Movement['reason'], string> = {
   edit: 'تعديل المخزون',
   initial: 'مخزون أول',
 };
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /**
  * The product's stock movement log (owner, 2026-11-29): every piece that left or came back, why,

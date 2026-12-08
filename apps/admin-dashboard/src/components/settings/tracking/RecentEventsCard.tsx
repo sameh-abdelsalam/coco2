@@ -64,7 +64,7 @@ export function RecentEventsCard({ onFixPlatform }: { onFixPlatform: (platform: 
                   {e.event}
                 </span>
                 <span className="font-mono text-[#555555]">{e.orderNumber ?? '-'}</span>
-                <span className="text-[#555555]">{new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                <span className="text-[#555555]">{new Date(e.at).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                 {e.status === 'pending' ? (
                   <span className="inline-flex items-center gap-1 font-bold text-amber-700">
                     <Clock className="w-3.5 h-3.5" />

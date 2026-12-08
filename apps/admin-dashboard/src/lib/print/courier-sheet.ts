@@ -49,7 +49,7 @@ export async function printCourierSheet(orders: FullOrder[], storeName: string, 
     const key = o.carrierLabel || 'بدون مندوب';
     groups.set(key, [...(groups.get(key) ?? []), o]);
   }
-  const today = new Date().toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const today = new Date().toLocaleDateString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const body = [...groups.entries()]
     .map(([carrier, list]) => {
       const total = list.reduce((s, o) => s + amountDue(o), 0);

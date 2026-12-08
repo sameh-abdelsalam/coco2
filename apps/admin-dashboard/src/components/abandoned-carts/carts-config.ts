@@ -42,7 +42,7 @@ export function cartListQuery(f: { tab: string; period: PeriodId; customRange?: 
   return q.toString();
 }
 
-export const activityLabel = (iso: string) => new Date(iso).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+export const activityLabel = (iso: string) => new Date(iso).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
 export const CART_CSV_COLUMNS: CsvColumn<AbandonedCart>[] = [
   { header: 'العميل', value: (c) => c.customerName },

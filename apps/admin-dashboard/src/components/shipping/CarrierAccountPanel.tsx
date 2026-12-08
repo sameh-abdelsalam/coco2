@@ -10,7 +10,7 @@ import { formatMoney } from '@/lib/money';
 import { notify } from '@/lib/notify';
 import { CarrierAccountDialog } from '@/components/shipping/CarrierAccountDialog';
 
-const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /**
  * The store's account with a shipping company, from the saved company (not the page's draft): the

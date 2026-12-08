@@ -17,7 +17,7 @@ export const DOMAIN_STATUS: Record<DomainStatus, { label: string; tone: string; 
   failed: { label: 'لم ينجح بعد', tone: 'text-rose-700 bg-rose-50 border-rose-200', icon: TriangleAlert },
 };
 
-const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }) : '');
 
 /**
  * The store's own domain inside Settings > إعدادات المتجر (custom domains, 2026-11-28): the merchant

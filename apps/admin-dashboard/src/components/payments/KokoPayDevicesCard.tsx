@@ -57,7 +57,7 @@ export function KokoPayDevicesCard() {
     const at = d.health?.lastReceiptAt;
     return at ? formatCairoTime(at, { dateStyle: 'short', timeStyle: 'short' }) : '';
   };
-  const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
+  const seen = (d: PayDevice) => (d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) : 'لم يتصل بعد');
 
   return (
     <Card icon={Smartphone} title="أجهزة CoCo Pay" description="الهواتف التي تقرأ رسائل المحفظة وتؤكد التحويلات تلقائيًا. أوقف أي جهاز فورًا إذا فُقد أو تغيّر من يستخدمه.">

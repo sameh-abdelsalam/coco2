@@ -8,7 +8,7 @@ import { useCollection } from '@/lib/collection';
 import { settingsStore, type AdPlatform } from '@/lib/settings-store';
 
 const NAMES: Record<AdPlatform, string> = { meta: 'ميتا', tiktok: 'تيك توك', google: 'جوجل', snapchat: 'سناب شات' };
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 function Result({ status, error }: { status: string; error?: string }) {
   if (status === 'sent')

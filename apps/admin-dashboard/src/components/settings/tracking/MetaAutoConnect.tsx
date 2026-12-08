@@ -137,7 +137,7 @@ export function MetaAutoConnect() {
                 tone="info"
                 text={
                   data.spendSyncedAt
-                    ? `يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات. آخر قراءة: ${new Date(data.spendSyncedAt).toLocaleString('ar-EG-u-nu-latn')}.`
+                    ? `يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات. آخر قراءة: ${new Date(data.spendSyncedAt).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo' })}.`
                     : 'يُقرأ الإنفاق من Meta كل 6 ساعات إلى جدول أداء الحملات، وتظهر أول قراءة خلال ساعات.'
                 }
               />

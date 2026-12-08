@@ -15,7 +15,7 @@ import { notify } from '@/lib/notify';
 import { CommentReplyCard } from '@/components/messages/CommentReplyCard';
 import { PostRepliesCard } from '@/components/messages/PostRepliesCard';
 
-const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric' });
 
 const CONNECT_OPTIONS = [
   {

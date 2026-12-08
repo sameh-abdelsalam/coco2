@@ -45,7 +45,7 @@ export const fetchWaLog = (tab: WaLogTab, page: number) => api<WaLogPage>('GET',
 
 /** "2026/11/30 14:05" with English digits. */
 export const formatWaTime = (iso?: string) =>
-  iso ? new Date(iso).toLocaleString('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '') : '';
+  iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '') : '';
 
 /** Shows a stored international number (2010...) as the local one (010...). */
 export const localPhone = (p: string) => (p.startsWith('20') ? `0${p.slice(2)}` : p);
