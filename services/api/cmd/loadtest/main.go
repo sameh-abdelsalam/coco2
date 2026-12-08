@@ -412,7 +412,7 @@ func endpoints(writes bool) []endpoint {
 			return "POST", "/auth/login", map[string]any{"phone": s.phone, "password": "LoadTest-Pass-123"}
 		}})
 		// The WhatsApp confirmation of a new order: queued in the outbox through the engine.
-		eps = append(eps, endpoint{name: "order: send confirmation (outbox)", weight: 2, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
+		eps = append(eps, endpoint{name: "order: send confirmation (outbox)", weight: 2, store: true, flow: func(c *http.Client, base string, s *store, rng *rand.Rand) (int, time.Duration, string) {
 			id := s.takeNew()
 			if id == "" {
 				return 0, 0, "no new orders left"

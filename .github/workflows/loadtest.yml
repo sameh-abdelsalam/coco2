@@ -52,6 +52,7 @@ jobs:
       APP_SECRET: load-test-secret-0123456789abcdef0123456789
       META_APP_SECRET: load-test-meta-secret
       PLATFORM_WA_GRAPH_URL: http://127.0.0.1:8096
+      META_SYSTEM_TOKEN: load-test-system-token
       APP_ENV: production
       APP_ADDR: 127.0.0.1:8095
       BASE_DOMAIN: koko-load.test
