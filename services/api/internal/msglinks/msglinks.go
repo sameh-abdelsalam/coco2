@@ -103,7 +103,7 @@ func (h *Handler) Target(ctx context.Context, token string) (string, error) {
 
 // Address builds a link's address from the store's current names.
 func Address(kind, ref, slug, domain, storeHost, payURL string) string {
-	base := "https://" + storeHost + "/store/" + url.PathEscape(slug)
+	base := "https://" + slug + "." + storeHost
 	if domain != "" {
 		base = "https://" + domain
 	}

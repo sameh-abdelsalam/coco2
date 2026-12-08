@@ -4,9 +4,9 @@ import "testing"
 
 func TestAddress(t *testing.T) {
 	cases := []struct{ kind, ref, domain, want string }{
-		{Store, "", "", "https://cocoorders.com/store/noor/"},
+		{Store, "", "", "https://noor.cocoorders.com/"},
 		{Store, "", "noor.com", "https://noor.com/"},
-		{Cart, "abc", "", "https://cocoorders.com/store/noor/?cart=abc"},
+		{Cart, "abc", "", "https://noor.cocoorders.com/?cart=abc"},
 		{Track, "OR-1", "noor.com", "https://noor.com/order-success/OR-1"},
 		{Pay, "7KQ2M9XD", "noor.com", "https://cocoorders.com/pay/7KQ2M9XD"},
 	}

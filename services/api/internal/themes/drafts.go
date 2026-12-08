@@ -247,13 +247,18 @@ func (s *Designs) HasPrevious(ctx context.Context, tid uuid.UUID) (bool, error) 
 	return ok, err
 }
 
-// StoreLink is the address of the live store ("" when the store is not found).
+// StoreLink is the address of the live store: its own domain when active, else <slug>.<storeHost>
+// ("" when the store is not found).
 func (s *Designs) StoreLink(ctx context.Context, tid uuid.UUID, storeHost string) string {
-	var slug string
-	if err := s.pool.QueryRow(ctx, `SELECT slug FROM tenants WHERE id = $1`, tid).Scan(&slug); err != nil {
+	var slug, domain string
+	if err := s.pool.QueryRow(ctx, `SELECT t.slug, COALESCE((SELECT d.domain FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active'), '')
+		FROM tenants t WHERE t.id = $1`, tid).Scan(&slug, &domain); err != nil {
 		return ""
 	}
-	return "https://" + storeHost + "/store/" + slug + "/"
+	if domain != "" {
+		return "https://" + domain + "/"
+	}
+	return "https://" + slug + "." + storeHost + "/"
 }
 
 // PreviewLink is the address that opens the draft on the store with its real data.

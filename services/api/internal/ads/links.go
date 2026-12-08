@@ -155,3 +155,10 @@ func (s *Store) OwnDomain(ctx context.Context, tid uuid.UUID) (string, error) {
 	})
 	return d, err
 }
+
+// Slug is the store's link name, which is also its subdomain.
+func (s *Store) Slug(ctx context.Context, tid uuid.UUID) (string, error) {
+	var slug string
+	err := s.pool.QueryRow(ctx, `SELECT slug FROM tenants WHERE id = $1`, tid).Scan(&slug)
+	return slug, err
+}

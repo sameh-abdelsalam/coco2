@@ -176,7 +176,10 @@ const publicApi = () => (API_URL.startsWith('http') ? API_URL : `${window.locati
 
 export const shortLinkUrl = (code: string) => `${publicApi()}/go/${code}`;
 
-/** The store's link name from its link (cocoorders.com/store/<slug>). */
-export const storeSlug = (storeLink: string) => storeLink.replace(/\/+$/, '').split('/').pop() ?? '';
+/** The store's link name from its link <slug>.<host> (or an older <host>/store/<slug>). */
+export const storeSlug = (storeLink: string) => {
+  const link = storeLink.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  return link.includes('/') ? (link.split('/').pop() ?? '') : link.split('.')[0];
+};
 
 export const feedUrl = (storeLink: string) => `${publicApi()}/feeds/${storeSlug(storeLink)}.xml`;

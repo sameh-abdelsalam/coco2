@@ -19,7 +19,7 @@ const DONE: Record<PageAction, string> = { publish: 'نُشرت الصفحة', d
 const stateOf = (p: LandingPage) => (!p.published ? (p.hasDraft ? 'لم تُنشر بعد' : 'مخفية') : p.hasDraft ? 'منشورة، وفيها تعديل لم يُنشر' : 'منشورة');
 
 /**
- * Landing pages (owner 2026-12-08): one page per product or campaign at <store>/p/<slug>, designed
+ * Landing pages (owner 2026-12-08): one page per product or campaign at <store>/<slug>, designed
  * by any AI tool (or written here), with the order form inside. Every save is a draft seen through
  * its preview link before it is published.
  */
@@ -92,7 +92,7 @@ export function LandingPagesPage() {
                   <td className="py-2 px-1.5">{p.title}</td>
                   <td className="py-2 px-1.5">
                     <button type="button" onClick={() => copy(p.url, p.id)} className="inline-flex items-center gap-1 text-[#0F9D58] cursor-pointer" dir="ltr">
-                      {isCopied(p.id) ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}/p/{p.slug}
+                      {isCopied(p.id) ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}/{p.slug}
                     </button>
                   </td>
                   <td className="py-2 px-1.5">{stateOf(p)}</td>

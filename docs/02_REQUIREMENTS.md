@@ -361,7 +361,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
 ### 1.6 Settings (`src/components/settings/`, data in `src/lib/settings-store.ts`)
 
 Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only):
-- Store (`StoreSettings`): store link (set at sign-up, `cocoorders.com/store/<slug>`), storefront
+- Store (`StoreSettings`): store link (set at sign-up, `<slug>.cocoorders.com`), storefront
   on/off, store info, policies, logo, contact and social, custom domain (`CustomDomainPanel`, see below).
 - Store style (owner 2026-12-07): first a gift card (`StyleGiftCard`, «مجانًا مع أي باقة», both ways), then the AI tools card (connect any AI tool to edit the store's theme,
   `internal/mcp` + `internal/themes`) and «تصميم متجرك» (`StoreDesignOffer`): a subscribed store sends a
@@ -488,7 +488,7 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 
 ## 3. Store and intro page
 
-- `apps/storefront`: one build for every merchant at `/store/<slug>/` (`src/koko/paths.ts`).
+- `apps/storefront`: one build for every merchant at `<slug>.cocoorders.com` or its own domain (`src/koko/paths.ts`).
   The browser tab shows the store name on the home page and "<page> | <store name>" elsewhere (product and category by name, `src/koko/page-title.ts`); the customer payment page shows "صفحة الدفع | <store name>".
   `StoreLoader` gets the store's public key from `GET /api/v1/stores/{slug}`, then loads config,
   categories, products and the visitor's server cart before the pages render. Unknown store: "هذا

@@ -53,7 +53,7 @@ type Store interface {
 // PGStore implements Store on PostgreSQL with tenant RLS.
 type PGStore struct {
 	pool      *pgxpool.Pool
-	storeHost string // a new store's link is <storeHost>/store/<slug>
+	storeHost string // a new store's link is <slug>.<storeHost>
 }
 
 func NewPGStore(pool *pgxpool.Pool) *PGStore {
@@ -109,7 +109,7 @@ func (s *PGStore) RegisterTenantAndOwner(ctx context.Context, storeName, storeSl
 		Active bool   `json:"active"`
 		Name   string `json:"name"`
 		Link   string `json:"link"`
-	}{true, storeName, s.storeHost + "/store/" + storeSlug})
+	}{true, storeName, storeSlug + "." + s.storeHost})
 	if err != nil {
 		return User{}, err
 	}

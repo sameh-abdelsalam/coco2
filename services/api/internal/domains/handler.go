@@ -5,13 +5,11 @@ import (
 	"net"
 	"net/http"
 	"regexp"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"koko/services/api/internal/auth"
 	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/ttlcache"
 )
 
 // Handler serves the store's domain to the dashboard (owner only) and the HTTP check answers.
@@ -19,13 +17,10 @@ type Handler struct {
 	store        *Store
 	resolver     Resolver
 	platformHost string
-	// The active domain of each store link, kept a minute: the gate runs on every store page
-	// opened on the platform address (audit A60).
-	gate *ttlcache.Cache[string]
 }
 
 func NewHandler(store *Store, platformHost string) *Handler {
-	return &Handler{store: store, resolver: net.DefaultResolver, platformHost: platformHost, gate: ttlcache.New[string](time.Minute)}
+	return &Handler{store: store, resolver: net.DefaultResolver, platformHost: platformHost}
 }
 
 // Routes are the owner's: GET, PUT and DELETE /admin/domain.

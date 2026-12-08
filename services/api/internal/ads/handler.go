@@ -245,7 +245,7 @@ func (h *Handler) click(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, target, http.StatusFound)
 }
 
-// ownAddress says whether a link target opens the store itself: the platform host or the store's
+// ownAddress says whether a link target opens the store itself: the platform host, the store's subdomain or its
 // own domain (with or without www). A short link on koko's domain used to send anyone to any site
 // the merchant typed, an open redirect (audit A58).
 func (h *Handler) ownAddress(r *http.Request, target string) (bool, error) {
@@ -259,6 +259,10 @@ func (h *Handler) ownAddress(r *http.Request, target string) (bool, error) {
 	host := strings.ToLower(u.Hostname())
 	if host == strings.ToLower(hostOnly(h.storeHost)) {
 		return true, nil
+	}
+	if slug, ok := auth.SubdomainSlug(host, hostOnly(h.storeHost)); ok {
+		own, err := h.store.Slug(r.Context(), auth.TenantID(r))
+		return own == slug, err
 	}
 	domain, err := h.store.OwnDomain(r.Context(), auth.TenantID(r))
 	if err != nil || domain == "" {

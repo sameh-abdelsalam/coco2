@@ -84,7 +84,7 @@ export function StoresPage() {
                   <td className="py-2.5 px-1.5">
                     <div className="font-medium text-[#333333]">{s.name}</div>
                     <a
-                      href={`${window.location.origin}/store/${s.slug}`}
+                      href={`https://${s.slug}.${window.location.host.replace(/^dashboard\./, '')}/`}
                       target="_blank"
                       rel="noreferrer"
                       dir="ltr"

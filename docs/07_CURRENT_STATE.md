@@ -17,7 +17,7 @@ migration `0046` moved the saved store links.
 | --- | --- | --- |
 | `https://dashboard.cocoorders.com` | Merchant dashboard, on the API (`VITE_API_URL=/api/v1`) | `apps/admin-dashboard` |
 | `https://cocoorders.com/` | Intro site (and `/privacy`, `/terms`, `/refund`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
-| `https://cocoorders.com/store/<slug>/` | The platform store, one build for every merchant | `apps/storefront` |
+| `https://<slug>.cocoorders.com/` or the store domain | The platform store, one build for every merchant | `apps/storefront` |
 | `https://cocoorders.com/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
 | `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
@@ -70,11 +70,10 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 - Custom domains (built 2026-11-28; tried by the owner with a real domain on 2026-11-30: it opens and the old link moves).
   Once the domain works, the dashboard shows it as the store link (Settings > المتجر, campaign links, the Meta domain
   check) through `storeAddress` in `lib/api/domain-api.ts`; the koko link stays the store's id for feeds.
-  Old addresses move (2026-11-29): once a domain is active, every `cocoorders.com/store/<slug>/...` page answers a
-  permanent 301 to the same page on the domain (`internal/domains/gate.go`, nginx `@store_page`), so a store keeps its
-  Google ranking when it moves.
-- Store SEO (2026-11-29): robots.txt and sitemap.xml for every store on its own domain and at
-  `cocoorders.com/store/<slug>/sitemap.xml`, with a sitemap index at `cocoorders.com/sitemap.xml`
+  One address per store (owner, 2026-12-09): `<slug>.cocoorders.com`, or the own domain once active; the old
+  `cocoorders.com/store/<slug>` address is gone (no redirect: no users yet). Landing pages at `<store>/<slug>`.
+- Store SEO (2026-11-29): robots.txt and sitemap.xml for every store on its own host (subdomain or domain),
+  with a sitemap index at `cocoorders.com/sitemap.xml`
   (`internal/seo`, published categories and products only; cart, checkout and tracking kept out). Each
   product has "الظهور في جوجل" (`ProductSeoStep`: title, description, a preview of the result). Every
   store page sets its description, canonical address, link preview tags and structured data (Product

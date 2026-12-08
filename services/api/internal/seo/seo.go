@@ -1,5 +1,5 @@
 // Package seo serves what search engines read about the stores (owner, 2026-11-29): robots.txt
-// and sitemap.xml for every store, on its own domain and at cocoorders.com/store/<slug>/, and a
+// and sitemap.xml for every store, on its own domain or at <slug>.cocoorders.com, and a
 // sitemap index of the platform's stores. The page titles, descriptions and structured data are
 // set by the store itself (apps/storefront/src/koko/seo.ts).
 package seo
@@ -78,15 +78,6 @@ func (h *Handler) host(r *http.Request) string {
 	return host
 }
 
-// slugOf reads /store/<slug>/... from the original request.
-func slugOf(r *http.Request) string {
-	p := strings.TrimPrefix(r.Header.Get("X-Original-URI"), "/store/")
-	if i := strings.IndexByte(p, '/'); i > 0 {
-		return strings.ToLower(p[:i])
-	}
-	return ""
-}
-
 func (h *Handler) robots(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
@@ -137,25 +128,7 @@ func (h *Handler) sitemap(w http.ResponseWriter, r *http.Request) {
 	host := h.host(r)
 	ctx := r.Context()
 	if host == h.platformHost || host == "www."+h.platformHost {
-		slug := slugOf(r)
-		if slug == "" {
-			h.platformIndex(w, r)
-			return
-		}
-		var tid uuid.UUID
-		var hasDomain bool
-		err := h.pool.QueryRow(ctx, `SELECT t.id, EXISTS(SELECT 1 FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active')
-			FROM tenants t WHERE t.slug = $1 AND t.status = 'active'`, slug).Scan(&tid, &hasDomain)
-		if errors.Is(err, pgx.ErrNoRows) || hasDomain {
-			// A store on its own domain lists its pages there; the old address moves with a 301.
-			http.NotFound(w, r)
-			return
-		}
-		if err != nil {
-			http.Error(w, "error", http.StatusInternalServerError)
-			return
-		}
-		h.storeSitemap(w, r, tid, "https://"+h.platformHost+"/store/"+slug)
+		h.platformIndex(w, r)
 		return
 	}
 	tid, err := h.domains.ByHost(ctx, host)
@@ -205,7 +178,7 @@ func StorePages(ctx context.Context, tx pgx.Tx, tid uuid.UUID, base string) ([]u
 			rows.Close()
 			return nil, err
 		}
-		out = append(out, urlEntry{Loc: base + "/p/" + slug, LastMod: at.UTC().Format("2006-01-02")})
+		out = append(out, urlEntry{Loc: base + "/" + slug, LastMod: at.UTC().Format("2006-01-02")})
 	}
 	if err := rows.Err(); err != nil {
 		rows.Close()
@@ -243,7 +216,7 @@ func (h *Handler) storeSitemap(w http.ResponseWriter, r *http.Request, tid uuid.
 	writeXML(w, urlSet{NS: sitemapNS, URLs: urls})
 }
 
-// platformIndex lists the sitemap of every active store still at cocoorders.com/store/<slug>/.
+// platformIndex lists the sitemap of every active store on its subdomain (stores on their own domain list theirs there).
 func (h *Handler) platformIndex(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.pool.Query(r.Context(), `SELECT t.slug FROM tenants t WHERE t.status = 'active' AND t.slug <> ''
 		AND NOT EXISTS (SELECT 1 FROM store_domains d WHERE d.tenant_id = t.id AND d.status = 'active') ORDER BY t.slug LIMIT 49000`)
@@ -259,7 +232,7 @@ func (h *Handler) platformIndex(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "error", http.StatusInternalServerError)
 			return
 		}
-		idx.Sitemaps = append(idx.Sitemaps, urlEntry{Loc: fmt.Sprintf("https://%s/store/%s/sitemap.xml", h.platformHost, slug)})
+		idx.Sitemaps = append(idx.Sitemaps, urlEntry{Loc: fmt.Sprintf("https://%s.%s/sitemap.xml", slug, h.platformHost)})
 	}
 	if err := rows.Err(); err != nil {
 		http.Error(w, "error", http.StatusInternalServerError)
