@@ -8,8 +8,6 @@ import { IMAGE_ACCEPT, isAcceptedImage } from '@/lib/images';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
 import { AiToolsCard } from './AiToolsCard';
-import { AiDocsCard } from './AiDocsCard';
-import { DesignDraftCard } from './DesignDraftCard';
 import { DesignHistoryCard } from './DesignHistoryCard';
 import { StyleGiftCard } from './StyleGiftCard';
 import { ApiError, errorMessage } from '@/lib/api/client';
@@ -97,10 +95,8 @@ export const StoreDesignOffer: React.FC = () => {
   return (
     <div className="motion-stagger space-y-3">
       <StyleGiftCard subscribed={subscribed} />
-      <DesignDraftCard version={designVersion} onChanged={designChanged} />
       <DesignHistoryCard version={designVersion} onChanged={designChanged} />
       <AiToolsCard subscribed={subscribed} />
-      <AiDocsCard />
 
       {list.length > 0 && (
         <Card icon={ClipboardList} title="طلباتك" description="حالة كل طلب ورد فريق المنصة عليه.">

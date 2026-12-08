@@ -10,7 +10,7 @@ import { Field, FormActions, RecordNotFound, scrollToFirstError, inputCls, type 
 import { useCollection } from '@/lib/collection';
 import { productsStore } from '@/lib/products-store';
 import { ApiError, errorMessage } from '@/lib/api/client';
-import { fetchLandingPage, pageAction, saveLandingPage, type LandingPage } from '@/lib/api/pages-api';
+import { fetchLandingPage, pageAction, renewPagePreview, saveLandingPage, type LandingPage } from '@/lib/api/pages-api';
 import { notify } from '@/lib/notify';
 
 /** A working start for a page written without an AI tool: the product, its gallery and the order form. */
@@ -24,7 +24,7 @@ const STARTER = `<section style="max-width: 720px; margin: 0 auto; padding: 24px
 
 const codeCls = cn(inputCls, 'h-64 py-2 font-mono text-xs leading-relaxed');
 
-/** Create a landing page, or edit one when `editId` is given: publish it, keep it as a draft, or leave. Preview is in the list. */
+/** Create a landing page, or edit one when `editId` is given: preview it as customers would see it, publish it, or leave. */
 export function CreateLandingPage({ editId }: { editId?: string }) {
   const navigate = useNavigate();
   const [products] = useCollection(productsStore);
@@ -63,7 +63,8 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
     );
   const saved = page && page !== 'missing' ? page : null;
 
-  const save = async (publish: boolean) => {
+  /** publish: the page goes live. preview: kept unpublished and opened as customers would see it. */
+  const save = async (mode: 'publish' | 'preview') => {
     const list: FieldErrors = {};
     if (!title.trim()) list.title = 'اكتب عنوان الصفحة.';
     if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) list.slug = 'الرابط حروف إنجليزية صغيرة وأرقام وشرطات فقط.';
@@ -71,19 +72,29 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
     if (!body.trim()) list.body = 'قالب الصفحة مطلوب.';
     setErrors(list);
     if (Object.keys(list).length) return scrollToFirstError();
+    // Opened now, inside the click, so the browser does not block it; the address comes after the save.
+    const tab = mode === 'preview' ? window.open('', '_blank') : null;
+    if (tab) tab.opener = null;
     setSaving(true);
     try {
       const p = await saveLandingPage(saved?.id, { title: title.trim(), slug, description, productId, body, style });
-      if (publish) {
-        await pageAction(p.id, 'publish');
-        notify.success('نُشرت الصفحة', { description: p.url });
-      } else notify.success('حُفظت المسودة', { description: 'لا يراها العملاء حتى تُنشر. معاينتها من قائمة صفحات الهبوط.' });
+      if (mode === 'preview') {
+        const url = await renewPagePreview(p.id);
+        if (tab) tab.location.href = url;
+        else window.open(url, '_blank', 'noopener');
+        setPage(p);
+        if (!saved) navigate(`/landing/${p.id}/edit`, { replace: true });
+        return;
+      }
+      await pageAction(p.id, 'publish');
+      notify.success('نُشرت الصفحة', { description: p.url });
       navigate('/landing');
     } catch (e) {
       if (e instanceof ApiError && Object.keys(e.fields).length) {
         setErrors(e.fields);
         scrollToFirstError();
       } else notify.error('تعذّر حفظ الصفحة', { description: errorMessage(e) });
+      tab?.close();
     } finally {
       setSaving(false);
     }
@@ -127,15 +138,15 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
         <Field label="التنسيق (CSS، اختياري)" error={errors.style}>
           <textarea value={style} onChange={(e) => setStyle(e.target.value)} dir="ltr" spellCheck={false} className={cn(codeCls, 'h-40')} />
         </Field>
-        {saved?.hasDraft && <StatusNote tone="waiting" text="فيها مسودة لم تُنشر بعد. النشر يجعلها ما يراه العملاء." />}
+        {saved?.hasDraft && saved.published && <StatusNote tone="waiting" text="فيها تعديل لم يُنشر بعد. العملاء يرون النسخة المنشورة حتى تضغط «نشر الصفحة»." />}
         {saved && !saved.hasDraft && saved.published && <StatusNote tone="success" text={`الصفحة منشورة على ${saved.url}`} />}
       </Card>
 
       <FormActions
         saveLabel="نشر الصفحة"
         saving={saving}
-        onSave={() => void save(true)}
-        secondary={{ label: 'حفظ كمسودة', onClick: () => void save(false) }}
+        onSave={() => void save('publish')}
+        secondary={{ label: 'معاينة', onClick: () => void save('preview') }}
         onCancel={() => navigate('/landing')}
       />
     </div>

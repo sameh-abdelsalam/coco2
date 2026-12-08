@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from 'cn';
 import { notify } from '@/lib/notify';
 import { latinDigits } from '@/lib/csv';
-import { Check, FileText, X } from 'lucide-react';
+import { Check, Eye, X } from 'lucide-react';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import type { Section } from '@/lib/section-save';
 
@@ -116,7 +116,7 @@ export const FormActions: React.FC<{
   note?: string;
   /** There are edits that were not saved yet: says so next to the button (owner, 2026-12-04). */
   dirty?: boolean;
-  /** A second way to save, between cancel and save (a landing page: save as draft). */
+  /** A second action, between cancel and save (a landing page: preview). */
   secondary?: { label: string; onClick: () => void };
 }> = ({ saveLabel, onSave, onCancel, cancelLabel = 'إلغاء', saving, disabled, note, dirty, secondary }) => (
   <div role="toolbar" aria-label="حفظ النموذج" className="flex flex-wrap items-center justify-end gap-2 pt-1">
@@ -140,7 +140,7 @@ export const FormActions: React.FC<{
     )}
     {secondary && (
       <button type="button" onClick={secondary.onClick} disabled={disabled || saving} className={cancelBtnCls}>
-        <FileText className="w-4 h-4" />
+        <Eye className="w-4 h-4" />
         {secondary.label}
       </button>
     )}

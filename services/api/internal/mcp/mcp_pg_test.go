@@ -67,7 +67,7 @@ func TestMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, out := rpc(token, "tools/list", nil)
-	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 15 {
+	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 16 {
 		t.Fatalf("tools: %v", out)
 	}
 	section := themes.SectionOrder[0]
@@ -129,7 +129,7 @@ func TestMCP(t *testing.T) {
 	if code, _ := rest("", http.MethodGet, "/ai/tools", ""); code != http.StatusUnauthorized {
 		t.Fatalf("rest without token: %d", code)
 	}
-	if code, out := rest(token, http.MethodGet, "/ai/tools", ""); code != http.StatusOK || len(out["tools"].([]any)) != 15 {
+	if code, out := rest(token, http.MethodGet, "/ai/tools", ""); code != http.StatusOK || len(out["tools"].([]any)) != 16 {
 		t.Fatalf("rest list: %d %v", code, out)
 	}
 	if code, _ := rest(token, http.MethodPost, "/ai/tools/nope", "{}"); code != http.StatusNotFound {

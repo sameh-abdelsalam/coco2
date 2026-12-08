@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, History, RotateCcw } from 'lucide-react';
+import { Eye, History, RotateCcw, Send, Store, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { ConfirmDialog, DetailsTable } from '@/components/data-table';
+import { ConfirmDialog, DetailsTable, StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
@@ -14,6 +14,11 @@ interface Entry {
   builtIn: boolean;
   current: boolean;
   previewUrl: string;
+}
+
+interface DraftState {
+  draft: { savedAt: string; previewUrl: string; previewUntil: string } | null;
+  hasLive: boolean;
 }
 
 const LABELS: Record<Entry['label'], string> = {
@@ -29,19 +34,41 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/C
 
 const iconBtn =
   'motion-micro motion-press inline-flex items-center gap-1 h-8 px-2 rounded-control text-xs border border-[#C8C8C8] bg-white text-[#333333] cursor-pointer disabled:opacity-50';
+const publishBtn =
+  'motion-micro motion-press inline-flex items-center gap-1 h-8 px-2 rounded-control text-xs bg-[#0F9D58] text-white hover:bg-[#0B5E3B] cursor-pointer disabled:opacity-50';
+
+type Ask = { kind: 'restore'; entry: Entry } | { kind: 'publish' | 'discard' | 'reset' };
+
+const ASK: Record<Ask['kind'], { title: string; label: string; done: string; destructive?: boolean }> = {
+  restore: { title: 'الرجوع إلى هذه النسخة', label: 'الرجوع إلى هذه النسخة', done: 'عاد المتجر إلى هذه النسخة' },
+  publish: { title: 'نشر التصميم الجديد', label: 'نشر التصميم', done: 'نُشر التصميم الجديد على المتجر' },
+  discard: { title: 'حذف التصميم الجديد', label: 'حذف', done: 'حُذف التصميم الجديد', destructive: true },
+  reset: { title: 'الرجوع إلى التصميم الأصلي', label: 'الرجوع إلى التصميم الأصلي', done: 'عاد المتجر إلى تصميمه الأصلي' },
+};
+
+function askText(a: Ask): string {
+  if (a.kind === 'restore') return `يظهر المتجر للعملاء بتصميم ${timeFmt.format(new Date(a.entry.at))} فورًا. يبقى التصميم الحالي في السجل، ويمكن الرجوع إليه.`;
+  if (a.kind === 'publish') return 'يظهر التصميم الجديد لكل العملاء فورًا. يبقى التصميم الحالي في السجل، ويمكن الرجوع إليه.';
+  if (a.kind === 'discard') return 'يُحذف التصميم الجديد ورابط معاينته، ويبقى المتجر كما هو.';
+  return 'يعود المتجر إلى تصميمه الأصلي كاملًا، ويبقى التصميم الحالي في السجل.';
+}
 
 /**
- * Every design the store showed, newest first (owner 2026-12-08): preview any of them on the store
- * with its real data, then go back to it. Going back is itself a new entry, so nothing is lost.
+ * Every design of the store in one table, newest first (owner 2026-12-09): a new design an AI tool
+ * saved waits on top for approval (preview, publish, delete); below it every design the store
+ * showed, each with its preview and a way back. Going back is itself a new entry, so nothing is lost.
  */
 export function DesignHistoryCard({ version, onChanged }: { version: number; onChanged: () => void }) {
   const [list, setList] = useState<Entry[] | null>(null);
-  const [asking, setAsking] = useState<Entry | null>(null);
+  const [state, setState] = useState<DraftState>({ draft: null, hasLive: false });
+  const [asking, setAsking] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async () => {
     try {
-      setList((await api<{ data: Entry[] }>('GET', '/admin/theme/history')).data);
+      const [h, d] = await Promise.all([api<{ data: Entry[] }>('GET', '/admin/theme/history'), api<DraftState>('GET', '/admin/theme/draft')]);
+      setList(h.data);
+      setState(d);
     } catch (e) {
       setList([]);
       notify.error('تعذّر تحميل سجل التعديلات', { description: errorMessage(e) });
@@ -49,59 +76,107 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
   }, []);
   useEffect(() => void reload(), [reload, version]);
 
-  const restore = async (e: Entry) => {
+  const previewDraft = async () => {
+    const d = state.draft;
+    if (!d) return;
+    let url = d.previewUrl;
+    // An expired link is renewed first, so the button always opens the new design.
+    if (new Date(d.previewUntil).getTime() < Date.now()) {
+      try {
+        url = (await api<{ previewUrl: string }>('POST', '/admin/theme/draft/preview')).previewUrl;
+      } catch (e) {
+        return notify.error('تعذّر تجهيز رابط المعاينة', { description: errorMessage(e) });
+      }
+    }
+    window.open(url, '_blank', 'noopener');
+  };
+
+  const run = async (a: Ask) => {
     setAsking(null);
     setBusy(true);
     try {
-      await api('POST', `/admin/theme/history/${e.id}/restore`);
-      notify.success('عاد المتجر إلى هذه النسخة');
+      if (a.kind === 'restore') await api('POST', `/admin/theme/history/${a.entry.id}/restore`);
+      if (a.kind === 'publish') await api('POST', '/admin/theme/draft/publish');
+      if (a.kind === 'discard') await api('DELETE', '/admin/theme/draft');
+      if (a.kind === 'reset') await api('POST', '/admin/theme/reset');
+      notify.success(ASK[a.kind].done);
     } catch (err) {
-      notify.error('تعذّر الرجوع إلى هذه النسخة', { description: errorMessage(err) });
+      notify.error('تعذّر تنفيذ الإجراء', { description: errorMessage(err) });
     } finally {
       setBusy(false);
       onChanged();
     }
   };
 
+  const d = state.draft;
+  const rows = (list ?? []).map((e) => [
+    timeFmt.format(new Date(e.at)),
+    e.label === 'original' && !e.builtIn ? 'التصميم قبل بدء السجل' : (LABELS[e.label] ?? e.label),
+    e.current ? 'المنشور الآن' : e.builtIn ? 'التصميم الأصلي للمتجر' : `${e.sections} قسم`,
+    <a key="p" href={e.previewUrl} target="_blank" rel="noopener noreferrer" className={iconBtn}>
+      <Eye className="w-3.5 h-3.5" />
+      معاينة
+    </a>,
+    e.current ? (
+      <span key="r" className="text-[#737373]">
+        الحالية
+      </span>
+    ) : (
+      <button key="r" type="button" className={iconBtn} disabled={busy} onClick={() => setAsking({ kind: 'restore', entry: e })}>
+        <RotateCcw className="w-3.5 h-3.5" />
+        رجوع
+      </button>
+    ),
+  ]);
+  if (d)
+    rows.unshift([
+      timeFmt.format(new Date(d.savedAt)),
+      'تصميم جديد ينتظر موافقتك',
+      'لا يراه العملاء قبل النشر',
+      <button key="p" type="button" className={iconBtn} disabled={busy} onClick={() => void previewDraft()}>
+        <Eye className="w-3.5 h-3.5" />
+        معاينة
+      </button>,
+      <span key="a" className="inline-flex gap-1">
+        <button type="button" className={publishBtn} disabled={busy} onClick={() => setAsking({ kind: 'publish' })}>
+          <Send className="w-3.5 h-3.5" />
+          نشر
+        </button>
+        <button type="button" className={iconBtn} disabled={busy} onClick={() => setAsking({ kind: 'discard' })}>
+          <Trash2 className="w-3.5 h-3.5" />
+          حذف
+        </button>
+      </span>,
+    ]);
+
   return (
-    <Card icon={History} title="سجل التعديلات" description="كل تصميم ظهر به المتجر وتاريخه. عاين أي نسخة على متجرك قبل الرجوع إليها.">
+    <Card icon={History} title="سجل التعديلات" description="كل تصميم للمتجر وتاريخه. التصميم الجديد ينتظر موافقتك في أول الجدول، وأي نسخة تُعاين قبل الرجوع إليها.">
       {list === null ? (
         <div className="flex justify-center py-3">
           <DotsSpinner />
         </div>
-      ) : list.length === 0 ? (
+      ) : rows.length === 0 ? (
         <p className="text-xs text-[#555555]">لم يتغير تصميم المتجر بعد. يظهر هنا كل تغيير بتاريخه.</p>
       ) : (
-        <DetailsTable
-          headers={['التاريخ', 'التغيير', 'التصميم', 'معاينة', 'الرجوع إليها']}
-          rows={list.map((e) => [
-            timeFmt.format(new Date(e.at)),
-            e.label === 'original' && !e.builtIn ? 'التصميم قبل بدء السجل' : (LABELS[e.label] ?? e.label),
-            e.current ? 'المنشور الآن' : e.builtIn ? 'التصميم الأصلي للمتجر' : `${e.sections} قسم`,
-            <a key="p" href={e.previewUrl} target="_blank" rel="noopener noreferrer" className={iconBtn}>
-              <Eye className="w-3.5 h-3.5" />
-              معاينة
-            </a>,
-            e.current ? (
-              <span key="r" className="text-[#737373]">
-                الحالية
-              </span>
-            ) : (
-              <button key="r" type="button" className={iconBtn} disabled={busy} onClick={() => setAsking(e)}>
-                <RotateCcw className="w-3.5 h-3.5" />
-                رجوع
-              </button>
-            ),
-          ])}
-        />
+        <>
+          {d && <StatusNote tone="waiting" text="يوجد تصميم جديد ينتظر موافقتك. العملاء يرون التصميم الحالي حتى تنشره." />}
+          <DetailsTable headers={['التاريخ', 'التغيير', 'التصميم', 'معاينة', 'الإجراء']} rows={rows} />
+        </>
+      )}
+      {state.hasLive && (
+        <button type="button" className={iconBtn} disabled={busy} onClick={() => setAsking({ kind: 'reset' })}>
+          <Store className="w-3.5 h-3.5" />
+          الرجوع إلى التصميم الأصلي
+        </button>
       )}
       <ConfirmDialog
         open={asking !== null}
-        title="الرجوع إلى هذه النسخة"
-        description={asking ? `يظهر المتجر للعملاء بتصميم ${timeFmt.format(new Date(asking.at))} فورًا. يبقى التصميم الحالي في السجل، ويمكن الرجوع إليه.` : ''}
-        confirmLabel="الرجوع إلى هذه النسخة"
+        title={asking ? ASK[asking.kind].title : ''}
+        description={asking ? askText(asking) : ''}
+        confirmLabel={asking ? ASK[asking.kind].label : ''}
+        destructive={asking ? ASK[asking.kind].destructive : false}
         doneMessage={false}
-        onConfirm={() => asking && void restore(asking)}
+        onConfirm={() => asking && void run(asking)}
         onCancel={() => setAsking(null)}
       />
     </Card>
