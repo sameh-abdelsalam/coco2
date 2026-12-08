@@ -25,8 +25,11 @@ func TestPhonesPerAddress(t *testing.T) {
 		return h.phoneAllowed(httptest.NewRecorder(), r, CartPatch{Phone: &phone})
 	}
 	for i := 0; i < phonesPerAddress; i++ {
-		if !try(fmt.Sprintf("0101234%04d", i)) || !try(fmt.Sprintf("0101234%04d", i)) {
-			t.Fatalf("phone %d refused", i)
+		phone := fmt.Sprintf("0101234%04d", i)
+		for range 2 { // the second use of a phone never counts
+			if !try(phone) {
+				t.Fatalf("phone %d refused", i)
+			}
 		}
 	}
 	if try("01099999999") {
