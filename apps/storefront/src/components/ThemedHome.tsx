@@ -40,7 +40,12 @@ export const ThemedHome: React.FC<{
   if (!home) return null;
   if (!home.themed || home.sections.length === 0) return <>{children}</>;
   const part = (s: { id: string; html: string }) => <section key={s.id} data-koko-section={s.id} dangerouslySetInnerHTML={{ __html: s.html }} />;
-  if (home.replace) return <div ref={ref} className="koko-theme">{home.sections.map(part)}</div>;
+  if (home.replace)
+    return (
+      <div ref={ref} className="koko-theme">
+        {home.sections.map(part)}
+      </div>
+    );
   // Add-ons only: the built-in home stays whole, with the additions above and below it.
   return (
     <div ref={ref} className="koko-theme">

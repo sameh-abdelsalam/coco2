@@ -15,8 +15,7 @@ function keepToken(param: string, key: string): string {
 export const previewToken = keepToken('preview', 'koko-preview');
 export const pagePreviewToken = keepToken('page_preview', 'koko-page-preview');
 
-const addParam = (path: string, name: string, token: string) =>
-  token ? `${path}${path.includes('?') ? '&' : '?'}${name}=${encodeURIComponent(token)}` : path;
+const addParam = (path: string, name: string, token: string) => (token ? `${path}${path.includes('?') ? '&' : '?'}${name}=${encodeURIComponent(token)}` : path);
 
 /** The path with the design preview token added when there is one. */
 export const withPreview = (path: string) => addParam(path, 'preview', previewToken);

@@ -84,7 +84,10 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
         const end = Date.parse(c.getAttribute('data-koko-countdown') || '');
         if (Number.isNaN(end)) return;
         const left = Math.max(0, Math.floor((end - Date.now()) / 1000));
-        const d = Math.floor(left / 86400), h = Math.floor((left % 86400) / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+        const d = Math.floor(left / 86400),
+          h = Math.floor((left % 86400) / 3600),
+          m = Math.floor((left % 3600) / 60),
+          s = left % 60;
         c.textContent = d > 0 ? `${d} يوم ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
         c.toggleAttribute('data-ended', left === 0);
       });

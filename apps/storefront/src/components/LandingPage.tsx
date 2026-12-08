@@ -62,11 +62,13 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
   return (
     <>
       <div ref={ref} className="koko-page" data-koko-landing={page.slug} dangerouslySetInnerHTML={{ __html: page.html }} />
-      {forms.map((node, i) =>
-        createPortal(<LandingOrderForm productId={node.getAttribute('data-koko-order-form') || ''} onOrderCompleted={onOrderCompleted} />, node, String(i)),
-      )}
+      {forms.map((node, i) => createPortal(<LandingOrderForm productId={node.getAttribute('data-koko-order-form') || ''} onOrderCompleted={onOrderCompleted} />, node, String(i)))}
       {page.preview && (
-        <div dir="rtl" data-koko-part="preview-banner" className="fixed bottom-0 inset-x-0 z-[100] flex items-center justify-center gap-2 bg-[#0F9D58] px-4 py-2 text-sm text-white">
+        <div
+          dir="rtl"
+          data-koko-part="preview-banner"
+          className="fixed bottom-0 inset-x-0 z-[100] flex items-center justify-center gap-2 bg-[#0F9D58] px-4 py-2 text-sm text-white"
+        >
           <Eye className="size-4" />
           {page.preview === 'draft' ? 'معاينة صفحة غير منشورة. لا يراها العملاء حتى تُنشر من لوحة التحكم.' : 'انتهى رابط المعاينة. اطلب رابطًا جديدًا من لوحة التحكم.'}
         </div>
