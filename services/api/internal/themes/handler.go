@@ -10,7 +10,10 @@ import (
 )
 
 // Handler serves the theme contract (public) and the store's design (admin).
-type Handler struct{ designs *Designs }
+type Handler struct {
+	designs   *Designs
+	storeHost string
+}
 
 func NewHandler(d *Designs) *Handler { return &Handler{designs: d} }
 

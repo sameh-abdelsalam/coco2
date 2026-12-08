@@ -152,6 +152,7 @@ erDiagram
 - `0083_orders_open_transfer`: partial index `idx_orders_open_transfer` on `orders (tenant_id, created_at)` where the transfer is awaiting, checking or failed: matching a transfer message reads only those orders.
 - `0084_notifications_ref`: `notifications.ref` names the event (`order:<id>:<status>`, `msg:<id>`, `plan:<kind>:<date>`); unique per store when set, so a repeated event adds no second notification.
 - `0085_wa_own_templates`: **`wa_own_templates`** (`(tenant_id, key)` PK, `body` with `{slot}` values and `{items}`, `version`; row security): the merchant own wording of a fixed message, created on Meta as `coco_m_<key>_v<version>[_<lines>]` (same buttons and category); sent instead of the fixed text only when approved and listed in `wa_messages.own`.
+- `0086_theme_drafts`: **`store_theme_versions`** (`(tenant_id, kind)` PK, kind `draft` | `previous`, the design columns of `store_themes`, `preview_token`, `preview_until`, `saved_at`; row security): an AI tool saves a draft opened only by its preview link (24 hours); publishing moves it live and keeps the replaced design as `previous` (rollback swaps them).
 - Not built: sign-up codes (kept in Redis, below).
 
 ---

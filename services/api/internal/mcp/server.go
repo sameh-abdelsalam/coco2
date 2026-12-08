@@ -83,13 +83,15 @@ func obj(props map[string]any, required ...string) map[string]any {
 
 var tools = []tool{
 	{"get_theme_contract", "The theme contract: every section id, every data identifier ({{ product.name }}, {{ product.price | money }}...) and the platform blocks a template can place. Read it before writing templates.", obj(map[string]any{})},
-	{"get_design", "The store's current design: the Liquid template of each home section, the theme settings and the CSS. Empty means the store shows its built-in home.", obj(map[string]any{})},
+	{"get_design", "The store's live design (the Liquid template of each home section, the theme settings and the CSS; empty means the built-in home) and the unpublished draft if there is one, with its preview link.", obj(map[string]any{})},
 	{"check_template", "Checks one Liquid template without saving it: returns ok or the exact problem to fix (unknown identifier, forbidden script, parse error).", obj(map[string]any{"template": map[string]any{"type": "string"}}, "template")},
-	{"save_design", "Checks and saves the store's design. sections maps section ids to Liquid templates; style is the CSS; themeData the theme settings. Nothing is saved if any part fails: the answer lists each problem. Scripts are not allowed; buy buttons and checkout are platform blocks.", obj(map[string]any{
+	{"save_design", "Checks the design and saves it as a DRAFT: customers keep seeing the live design. Returns a preview link (24 hours) that opens the store with the draft and real data; give it to the merchant. sections maps section ids to Liquid templates; style is the CSS (it applies to the home page); themeData the theme settings. Nothing is saved if any part fails: the answer lists each problem. Scripts are not allowed; buy buttons and checkout are platform blocks.", obj(map[string]any{
 		"sections":  map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
 		"style":     map[string]any{"type": "string"},
 		"themeData": map[string]any{"type": "object"},
 	}, "sections")},
+	{"publish_design", "Publishes the draft to the live store. Call it ONLY after the merchant looked at the preview and asked to publish. The replaced design is kept; the merchant can go back to it from the dashboard.", obj(map[string]any{})},
+	{"discard_draft", "Deletes the unpublished draft. The live store does not change.", obj(map[string]any{})},
 	{"list_products", "The store's products (read only): id, number, name, category, first price, image. Use them to place real products in sections.", obj(map[string]any{"search": map[string]any{"type": "string"}})},
 	{"list_categories", "The store's categories (read only): id, name, slug, image.", obj(map[string]any{})},
 	{"get_store_link", "The address of the live store, to look at the result.", obj(map[string]any{})},
@@ -99,34 +101,86 @@ var tools = []tool{
 func (s *Server) Routes(r chi.Router) {
 	r.Post("/mcp", s.handle)
 	r.Get("/mcp", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusMethodNotAllowed) })
+	// The same tools over plain HTTP, for AI tools without MCP: GET /ai/tools lists them,
+	// POST /ai/tools/{name} with the arguments as the JSON body calls one.
+	r.Get("/ai/tools", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.tenantOf(w, r); ok {
+			httpx.JSON(w, http.StatusOK, map[string]any{"tools": tools})
+		}
+	})
+	r.Post("/ai/tools/{name}", s.restCall)
 }
 
-func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
+// restCall runs one tool over plain HTTP: 200 {"result": ...} or 422 {"error": ...}.
+func (s *Server) restCall(w http.ResponseWriter, r *http.Request) {
+	tid, ok := s.tenantOf(w, r)
+	if !ok {
+		return
+	}
+	name := chi.URLParam(r, "name")
+	known := false
+	for _, t := range tools {
+		known = known || t.Name == name
+	}
+	if !known {
+		httpx.Error(w, http.StatusNotFound, "not_found", "أداة غير معروفة: "+name, nil)
+		return
+	}
+	args, err := io.ReadAll(io.LimitReader(r.Body, 2<<20))
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "طلب غير صالح.", nil)
+		return
+	}
+	if len(strings.TrimSpace(string(args))) == 0 {
+		args = []byte("{}")
+	}
+	text, isErr := s.call(r.Context(), tid, name, args)
+	var result any = text
+	if json.Valid([]byte(text)) {
+		result = json.RawMessage(text)
+	}
+	if isErr {
+		httpx.JSON(w, http.StatusUnprocessableEntity, map[string]any{"error": text})
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"result": result})
+}
+
+// tenantOf checks the store's AI token and the per-store call limit; false means it already answered.
+func (s *Server) tenantOf(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
 	if token == "" {
 		writeUnauthorized(w)
-		return
+		return uuid.Nil, false
 	}
 	tid, err := s.tokens.Tenant(r.Context(), token)
 	if errors.Is(err, ErrUnknownToken) {
 		writeUnauthorized(w)
-		return
+		return uuid.Nil, false
 	}
 	if errors.Is(err, ErrNotSubscribed) {
 		httpx.Error(w, http.StatusForbidden, "not_subscribed", notSubscribedMsg, nil)
-		return
+		return uuid.Nil, false
 	}
 	if err != nil {
 		// A failed lookup is not a bad token: the tool stays connected, the platform is not answering.
 		httpx.Internal(w)
-		return
+		return uuid.Nil, false
 	}
 	if s.limiter != nil {
 		// A limiter error lets the call through: Redis trouble must not cut the tools off.
 		if ok, _, _, err := s.limiter.Allow(r.Context(), "mcp:"+tid.String(), callsPerMinute, time.Minute); err == nil && !ok {
 			httpx.Error(w, http.StatusTooManyRequests, "rate_limited", "طلبات كثيرة من أدوات الذكاء الاصطناعي. انتظر دقيقة ثم حاول مجددًا.", nil)
-			return
+			return uuid.Nil, false
 		}
+	}
+	return tid, true
+}
+
+func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
+	tid, ok := s.tenantOf(w, r)
+	if !ok {
+		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 2<<20))
 	if err != nil {
@@ -197,7 +251,26 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 		if err != nil {
 			return "تعذّر قراءة التصميم، حاول مرة أخرى.", true
 		}
-		return asJSON(d), false
+		out := map[string]any{"live": d, "draft": nil}
+		if dr, err := s.designs.GetDraft(ctx, tid); err == nil {
+			out["draft"] = map[string]any{"design": dr.Design, "savedAt": dr.SavedAt, "previewUrl": s.designs.PreviewLink(ctx, tid, s.storeHost, dr.PreviewToken), "previewUntil": dr.PreviewUntil}
+		} else if !errors.Is(err, themes.ErrNoDraft) {
+			return "تعذّر قراءة المسودة، حاول مرة أخرى.", true
+		}
+		return asJSON(out), false
+	case "publish_design":
+		switch err := s.designs.Publish(ctx, tid); {
+		case errors.Is(err, themes.ErrNoDraft):
+			return "لا توجد مسودة. احفظ التصميم أولًا بـ save_design.", true
+		case err != nil:
+			return "تعذّر النشر، حاول مرة أخرى.", true
+		}
+		return "نُشر التصميم على المتجر. التصميم السابق محفوظ، ويمكن للتاجر الرجوع إليه من لوحة التحكم.", false
+	case "discard_draft":
+		if err := s.designs.Discard(ctx, tid); err != nil {
+			return "تعذّر حذف المسودة، حاول مرة أخرى.", true
+		}
+		return "حُذفت المسودة، والمتجر كما هو.", false
 	case "check_template":
 		var a struct {
 			Template string `json:"template"`
@@ -219,10 +292,15 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 		if f := d.Validate(themes.Untrusted); len(f) > 0 {
 			return "لم يُحفظ شيء. أصلح هذه المشكلات ثم أعد الحفظ:\n" + asJSON(f), true
 		}
-		if err := s.designs.Save(ctx, tid, d); err != nil {
+		dr, err := s.designs.SaveDraft(ctx, tid, d)
+		if err != nil {
 			return "تعذّر الحفظ، حاول مرة أخرى.", true
 		}
-		return "تم حفظ التصميم ونشره على المتجر. افتح رابط المتجر من get_store_link لترى النتيجة.", false
+		return asJSON(map[string]any{
+			"saved":      "draft",
+			"previewUrl": s.designs.PreviewLink(ctx, tid, s.storeHost, dr.PreviewToken),
+			"note":       "حُفظت مسودة ولم يتغير المتجر. أرسل رابط المعاينة للتاجر؛ ينشرها من لوحة التحكم أو يطلب منك publish_design.",
+		}), false
 	case "list_products":
 		var a struct {
 			Search string `json:"search"`

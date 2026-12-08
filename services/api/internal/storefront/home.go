@@ -2,6 +2,7 @@ package storefront
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -21,7 +22,10 @@ type HomeSection struct {
 // store's live data, the theme's CSS and settings. Themed is false when the store has no theme
 // (the store then shows its built-in home).
 type Home struct {
-	Themed    bool           `json:"themed"`
+	Themed bool `json:"themed"`
+	// Preview: "draft" when a valid preview link shows the unpublished draft, "expired" when the
+	// link is wrong or old (the live design shows), "" otherwise.
+	Preview   string         `json:"preview,omitempty"`
 	Slug      string         `json:"slug,omitempty"`
 	Sections  []HomeSection  `json:"sections"`
 	Style     string         `json:"style,omitempty"`
@@ -50,13 +54,29 @@ func str(m map[string]any, k string) string {
 	return s
 }
 
-// Home renders the store's home page.
+// Home renders the store's home page with its live design.
 func (s *Service) Home(ctx context.Context, tid uuid.UUID) (Home, error) {
+	return s.HomePreview(ctx, tid, "")
+}
+
+// HomePreview renders the draft when preview is its valid preview token, otherwise the live design.
+func (s *Service) HomePreview(ctx context.Context, tid uuid.UUID, preview string) (Home, error) {
 	out := Home{Sections: []HomeSection{}}
 	if s.designs == nil {
 		return out, nil
 	}
-	d, err := s.designs.Get(ctx, tid)
+	var d themes.Design
+	var err error
+	if preview != "" {
+		d, err = s.designs.DraftByToken(ctx, tid, preview)
+		out.Preview = "draft"
+		if errors.Is(err, themes.ErrNoDraft) {
+			out.Preview = "expired"
+		}
+	}
+	if out.Preview != "draft" {
+		d, err = s.designs.Get(ctx, tid)
+	}
 	if err != nil || len(d.Sections) == 0 {
 		return out, err
 	}
@@ -117,10 +137,57 @@ func (s *Service) Home(ctx context.Context, tid uuid.UUID) (Home, error) {
 }
 
 func (h *Handler) home(w http.ResponseWriter, r *http.Request) {
-	home, err := h.svc.Home(r.Context(), storekeys.TenantID(r))
+	preview := r.URL.Query().Get("preview")
+	home, err := h.svc.HomePreview(r.Context(), storekeys.TenantID(r), preview)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
+	if preview != "" {
+		// A draft is never cached or indexed.
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Robots-Tag", "noindex")
+	}
 	httpx.JSON(w, http.StatusOK, home)
+}
+
+// ThemeStyle is the design's CSS for every store page (the home sections come from /home).
+type ThemeStyle struct {
+	Style   string `json:"style"`
+	Preview string `json:"preview,omitempty"` // as in Home
+}
+
+// StylePreview returns the draft's CSS for a valid preview token, otherwise the live CSS.
+func (s *Service) StylePreview(ctx context.Context, tid uuid.UUID, preview string) (ThemeStyle, error) {
+	out := ThemeStyle{}
+	if s.designs == nil {
+		return out, nil
+	}
+	if preview != "" {
+		d, err := s.designs.DraftByToken(ctx, tid, preview)
+		if err == nil {
+			return ThemeStyle{Style: d.Style, Preview: "draft"}, nil
+		}
+		if !errors.Is(err, themes.ErrNoDraft) {
+			return out, err
+		}
+		out.Preview = "expired"
+	}
+	d, err := s.designs.Get(ctx, tid)
+	out.Style = d.Style
+	return out, err
+}
+
+func (h *Handler) themeStyle(w http.ResponseWriter, r *http.Request) {
+	preview := r.URL.Query().Get("preview")
+	st, err := h.svc.StylePreview(r.Context(), storekeys.TenantID(r), preview)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	if preview != "" {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Robots-Tag", "noindex")
+	}
+	httpx.JSON(w, http.StatusOK, st)
 }

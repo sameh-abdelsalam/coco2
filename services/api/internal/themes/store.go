@@ -44,8 +44,10 @@ func (d Design) Validate(trust Trust) map[string]string {
 	}
 	if len(d.Style) > MaxStyle {
 		f["style"] = "ملف التنسيق أكبر من 400 كيلوبايت."
-	} else if trust == Untrusted && (scriptTag.MatchString(d.Style) || jsURL.MatchString(d.Style) || strings.Contains(strings.ToLower(d.Style), "expression(")) {
-		f["style"] = "ملف التنسيق يحتوي على سكربت غير مسموح."
+	} else if trust == Untrusted {
+		if msg := cssProblem(d.Style); msg != "" {
+			f["style"] = msg
+		}
 	}
 	if raw, _ := json.Marshal(d.ThemeData); len(raw) > 200<<10 {
 		f["themeData"] = "إعدادات الثيم كبيرة جدًا."
@@ -83,6 +85,10 @@ func (s *Designs) Save(ctx context.Context, tid uuid.UUID, d Design) error {
 	sections, _ := json.Marshal(d.Sections)
 	data, _ := json.Marshal(d.ThemeData)
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		// The replaced design stays as 'previous' for one-click rollback.
+		if err := keepPrevious(ctx, tx, tid); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `INSERT INTO store_themes (tenant_id, slug, sections, theme_data, style, trusted, updated_at)
 			VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6, NOW())
 			ON CONFLICT (tenant_id) DO UPDATE SET slug = EXCLUDED.slug, sections = EXCLUDED.sections, theme_data = EXCLUDED.theme_data,
