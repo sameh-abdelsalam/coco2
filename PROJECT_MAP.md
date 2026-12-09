@@ -175,4 +175,4 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
 | `docs/adr/` | Big decisions and why |
 | `docs/11_ORDER_LIFECYCLE.md` | Order statuses, money, refusal, return, exchange |
 | `docs/13_DEVELOPER_GUIDE.md` | Public API, webhooks, MCP for developers |
-| `plans/handoffs/PLAN_*.md` | Long plans with their progress log |
+| `plans/handoffs/PLAN_*.md` | Long work in progress only (none open on 2026-12-09); every open item is in `docs/07` "Open work" |

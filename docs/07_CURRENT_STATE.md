@@ -60,7 +60,6 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 
 - Linked shipping companies are not connected to the companies' systems (shown as "قريبًا");
   delivery statuses of own couriers and private companies are moved by hand on the order.
-- WhatsApp has not been tried with a real linked number yet. Real buttons need the official Cloud API.
 - Ad tracking (built 2026-11-28, `internal/ads`, store `koko/tracking.ts`) is not tried with a
   merchant's real platform keys yet; the event log shows each platform's real answer. The home page
   ad and shipping sub-tabs still show figures from the dashboard data. Settings > التتبع never reads
@@ -113,7 +112,6 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   screen load lazily, and the product pages are read side by side after the first. Every uploaded
   image is already WebP in two sizes (made in the browser, checked by `internal/uploads`). Not measured
   on a real phone yet.
-- The products table does not show draft or published.
 - Themes core (2026-11-28, `internal/themes`): the theme contract (every identifier, served at
   `/api/v1/themes/spec`), Liquid rendered on the server (open-source `osteele/liquid`, with the
   `{% liquid %}` block expanded), the template checker, the store design per store
@@ -122,20 +120,16 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   koko data (test). Not built yet: importing a bundle theme into a store (images still on the other
   platform's servers must move to R2 first), the theme picker in Settings > ستايل المتجر, and the
   MCP server for AI tools (S3c). Without a saved theme the store shows its built-in home.
-- The `owner_pin_hash` column (migration `0001`) is no longer used since the PIN was removed.
-- On very narrow screens the wide tables become crowded (horizontal scrolling is off on purpose).
-- Real shipping prices and the real catalog still come from the owner.
 
 ## 4. Next steps
 
-The history of finished work is git log. Work in progress: `D:/koko/NOW.md`. Plans: `plans/handoffs/`.
+The history of finished work is git log. Work in progress: `D:/koko/NOW.md`. Everything still to do: "Open work" at the end of this section.
 
-Official Meta only (owner, 2026-12-08): Koko Done parked, Meta pixel and channels automatic only. Left
-before WhatsApp and Meta go live: App Review (20 permissions, screencasts, test store and reviewer
-account; app unpublished); a real Embedded Signup test with a merchant number; media in chats; each
-merchant's Meta payment method. Details: `docs/15` "Left before going live".
+Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «الرسائل» > «القنوات» (Embedded Signup, coexistence allowed). Built: docs/15. Order confirmation can use an official number since #79 (one way at a time with Koko Done); cart recovery sends cart_reminder_1..3 by the official number. 2026-12-09: coexistence completed (#126: 6-month history and saved names synced at connect, disconnect asks for a reconnect), customers with only a username (#126), «إنشاء طلب» from a chat (#127), platform-number failures logged (#125). App Review: draft holds whatsapp_business_messaging, whatsapp_business_management, business_management, public_profile; waits for 3 videos and a test store (docs/16). Waiting on the 2,000 tier: the sign-up code template and the platform username (147002). A display-name-only account (WABA 29279970438362663) is registered, its plan templates in review; the platform still sends from 01554640730.
 
-WhatsApp message system (owner, 2026-12-08, plan `plans/handoffs/PLAN_wa_messages.md`): fixed Meta
+Official Meta only (owner, 2026-12-08): Koko Done parked, Meta pixel and channels automatic only. What is left: "Open work".
+
+WhatsApp message system (owner, 2026-12-08): fixed Meta
 templates for every stage (confirm, reminders, payment, confirmed, cancelled, shipped, delivered, carts
 1-3), `/m/<token>` links, settings on «تأكيد الطلبات التلقائي», a queue that survives restarts
 (`wa_outbox_due`, retries 2-60 min, 6 tries). AI design (2026-12-08): any model edits the store look through MCP or plain HTTP with the store token; saves are drafts opened by a 24-hour preview link, published from the dashboard («تصميم المتجر») or on the merchant's request, with one-click rollback; the CSS styles every store page and loads nothing from outside the platform; public guide at cocoorders.com/ai (intro site, drawn from /api/v1/ai/llms.txt). A save changes the current design (never wipes what was not sent); «الرجوع إلى التصميم الأصلي» brings the built-in home back. «تصميم المتجر» has its own side-menu page (`/design`) with the guide card. Additions go between the built-in home blocks without replacing it, and CSS restyles or hides any block. Dashboard tabs (2026-12-09): «تصميم المتجر» (`/design/<tab>`: AI with its history, landing pages, design like a store; tabs ordered setup first, then work, then reports), «رسائل العملاء» (chats, channels, auto-reply), abandoned carts (carts, reports, recovery), «الإعلانات والتتبع», «المنتجات والفئات», shipping (companies, couriers) are top tabs (`PageTabs`); payment and shipping methods switch on and off on their cards; «تأكيد الطلبات» opens Meta's page directly. «سجل التعديلات» is the one design table (2026-12-09): a new AI design waits on top (preview, publish, delete), then every design with its date, preview and restore. AI tool list_all_pages shows the merchant every page to pick. Landing pages (2026-12-08): side-menu page «صفحات الهبوط» (list, create, edit, preview, publish, hide, delete; a starter template with the order form), store page `/p/<slug>` with the in-page order form, AI tools. The product and category pages take AI add-ons and CSS hooks the same way; published landing pages are in the store sitemap with their own title, description, image and product data. Subdomains (2026-12-09): every store also opens at `<slug>.cocoorders.com` (API reads the host, `auth.SubdomainSlug`; server: `deploy/ops/add-subdomains.sh`, wildcard certificate by Cloudflare DNS check); live once the Cloudflare token and the `*` record are in. Search data (2026-12-09): the server writes each store page head (title, description, canonical, Open Graph, JSON-LD) through `GET /seo/page` (nginx `location /` on store hosts, plain file fallback). Next: real reviews (no reviews table yet). Merchants' own wording (2026-12-08): each
@@ -144,7 +138,7 @@ message; the fixed text goes until Meta approves. The order sweep reads only sto
 (0082) plus the next 2000 stores after a cursor each pass.
 
 Done 2026-12-02 and 2026-12-03 (coco2 #3 to #28, live `019c5c1`; the full list with PR numbers is the
-lane in `NOW.md` and the Progress log of `plans/handoffs/PLAN_production_quality.md`): the production
+lane in `NOW.md` and the Progress log of the old production quality plan, in git history): the production
 quality pass over the API, store, dashboard, intro site and koko Pay; koko Pay tied to each store
 (setup on the server, transfers followed, phone health on the dashboard); Thmanyah Sans and the
 tatweel rule everywhere; smooth dashboard (no jumps, fades, instant navigation) and the form layout
@@ -172,7 +166,7 @@ system token, contact names for Messenger and Instagram (#61); secret scripts on
 (#63); keys documented (#64); WhatsApp coexistence, a number that stays on the WhatsApp Business app
 (#65); docs (#66).
 
-Done 2026-12-05 (coco2 #68 to #72, plan `plans/handoffs/PLAN_meta_platform.md`): tokens sent in
+Done 2026-12-05 (coco2 #68 to #72, old Meta plan, in git history): tokens sent in
 headers, never in URLs, and messages marked وصلت / قُرئت / لم تصل (#68); «الربط المعتمد من Meta» for
 ads (then in Settings > tracking, now الإعلانات > ربط المنصات), ad account and pixel from Meta lists, pixel and server key filled by
 themselves (#69, server `META_CONFIG_ADS`); spend, impressions and clicks read from Meta every 6 h into
@@ -237,7 +231,7 @@ Left for Meta and confirmation (2026-12-06): a real test with a real official nu
 approval of `coco_order_confirm`; templates for the other messages on the official way (shipping,
 reminders, cart recovery; today they fail outside Meta's 24 h window) and marketing templates; the
 server still accepts a typed Meta pixel sent outside the dashboard; P5 test store, App Review
-screencasts and submit (`plans/handoffs/PLAN_meta_platform.md`); `whatsapp.Worker.Deliver` still
+screencasts and submit; `whatsapp.Worker.Deliver` still
 walks every store (scale); `TestConnectAdsFillsTrackingAndDisconnectKeepsTyped` fails on the local
 machine only (cipher), passes in CI.
 
@@ -296,23 +290,61 @@ Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details 
 Real-device trials (a linked WhatsApp number, koko Pay on a phone) are done by the owner as features
 land; problems found are reported and fixed then (owner, 2026-11-27).
 
-### Planned work (not started)
+### Open work (the one list, 2026-12-09)
 
-- Meta platform: `plans/handoffs/PLAN_meta_platform.md` (Phase 1 App Review: audiences, catalog, WhatsApp order events, test store, screencasts, submit; Phase 2 after).
+Every plan was merged here on 2026-12-09; the old plan files are in git history. New long work may
+still open a plan (CLAUDE.md), and its open items come back here when it ends.
 
-- Cross-store customer rating: built 2026-12-09 (platform rating, customers settings tab, courier-mistake mark; docs/02). Left: the optional per-store WhatsApp check after a refusal (off by default, needs a Meta template); customer reviews postponed by the owner.
-- Reports review (owner 2026-12-07): every report checked against real orders, profit included.
-- Dropped ideas (owner 2026-12-07): courier app, voice-call confirmation, customer wallet, staff targets, marketplace and dropshipping.
-- Sign-in protection, part 2: when wrong tries on one account come from many addresses, ask for an
-  email code with the password. Part 1 (per account and address lock) is built (2026-12-07, docs/05);
-  part 2 needs the sign-in page (the logo work is done).
-- Cloudflare proxy: server ready (real visitor address from Cloudflare's ranges); proxy off, see section 4 item 2.
-- Proving the number at checkout (agreed 2026-12-01; owner 2026-12-07: in the plan, a store setting the merchant turns on or off): a code
-  sent on WhatsApp before a store order is placed, so a fake order cannot use someone else's
-  number. Each linked number sends at most 30 messages an hour and the code would take from the
-  confirmation messages, so it is meant for new or risky numbers only, not every customer.
-- Fake orders page (asked 2026-12-01, design not agreed yet): mark an order as fake, list such
-  orders on their own page, count them in the customer's file with a warning.
-- Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «الرسائل» > «القنوات» (Embedded Signup, coexistence allowed). Built: docs/15. Order confirmation can use an official number since #79 (one way at a time with Koko Done); cart recovery sends cart_reminder_1..3 by the official number. 2026-12-09: coexistence completed (#126: 6-month history and saved names synced at connect, disconnect asks for a reconnect), customers with only a username (#126), «إنشاء طلب» from a chat (#127), platform-number failures logged (#125). App Review: draft holds whatsapp_business_messaging, whatsapp_business_management, business_management, public_profile; waits for 3 videos and a test store (docs/16). Waiting on the 2,000 tier: the sign-up code template and the platform username (147002). A display-name-only account (WABA 29279970438362663) is registered, its plan templates in review; the platform still sends from 01554640730.
+**Waiting on others**
+- Meta App Review, WhatsApp first: test store and reviewer account, 3 videos, usage text in `docs/16`; then submit. The other 16 permissions after it (manage_events needs a live Click-to-WhatsApp ad).
+- Meta 2,000 tier: sign-up code template on WhatsApp (`PLATFORM_WA_CODES=on`), username CoCo.Orders.
+- Display-name-only account: plan templates in review; a test message, then `PLATFORM_WA_PHONE_ID` switched only with the owner's yes.
+- Meta support case 30329781999958189.
+- Cloudflare token and the `*` record: store subdomains go live.
+- Each merchant: a payment method in Meta for the messages the store starts.
+- Real shipping prices and the real catalog (owner).
 
+**Before going live**
+- Off-server backup of `/etc/koko/koko.env`; monitoring with alerts.
+- A real Embedded Signup with a merchant number; a real comment answered on a reconnected page.
+- Ad tracking tried with a merchant's real keys.
+- Store speed measured on a real phone.
 
+**WhatsApp and messages** (`docs/15`)
+- One thread per customer for every message (confirmation and recovery replies, inbox).
+- Media in and out: images, voice, documents, location (to object storage), product cards.
+- Number health: quality rating, messaging tier, display name status, alert on a drop.
+- Chat linked to the customer: side panel with tier, orders, open order.
+- AI fill for «إنشاء طلب» (the button is built); needs an AI key on the server.
+- Send a product, cart or pay link from the chat.
+- Quick replies, assign a chat to a team member, notes, labels.
+- The ad behind a chat carried to the order and its result.
+- AI answer for comments (AI key); a comment counted as the order's source.
+- WhatsApp check to the customer after a refusal (optional per store, needs a template).
+- Proving the number at checkout by a WhatsApp code (store setting, new or risky numbers only).
+
+**Ads** (`docs/15`)
+- Tracking health (Dataset Quality API); report per ad set, product and governorate with profit after shipping and returns; `net_revenue` on Purchase and ConfirmedOrder for cash on delivery; campaign checks; loss alert (no changes to campaigns); advice from delivered profit; Advantage+ catalog ads and catalog product cards in chats.
+
+**Store and design**
+- Real reviews and rating (no reviews table yet), sold count, shipping price per governorate, active coupons, related products.
+- Importing a bought theme bundle (its images to R2 first).
+- Customer accounts with a code; merchants' own payment gateways (later, a feature of their own).
+
+**Orders, customers, shipping**
+- Fake orders page (design not agreed yet).
+- Products table shows draft or published.
+- Linked shipping companies connected to their systems (now «قريبًا»; statuses moved by hand).
+
+**Security**
+- Sign-in protection part 2: an email code when wrong tries on one account come from many addresses.
+
+**Quality and tests**
+- Reports checked against real orders, profit included.
+- Load: orders counters and search on big stores; database and API pool settings that follow the server size.
+- E2E: sign-up, login, password reset and change, email change; catalog with variants, stock, images, import; store order cash and prepaid, tracking, recovery link, prices from the server; lifecycle amounts against the ledger; exchange; team permissions; customers, discounts, shipping, collections, damaged, carts, payments, ads, webhooks, domain, themes, counters, notifications, WhatsApp settings, settings; isolation on every module, wrong input, double submit, fuzz on orders, broken network.
+- CI gate: required check, a flaky test fails, coverage floor per package; koko Pay Flutter tests.
+- Server calculations (paused by the owner 2026-11-30, continue only when asked): every dashboard figure on the server, no whole-table reads, workers only on due work, retention on growing logs.
+- Narrow screens: wide tables are crowded (no horizontal scroll on purpose).
+
+**Dropped** (owner 2026-12-07): courier app, voice-call confirmation, customer wallet, staff targets, marketplace, dropshipping. Customer reviews postponed.
