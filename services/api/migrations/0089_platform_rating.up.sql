@@ -108,8 +108,10 @@ FROM orders
 WHERE koko_order_outcome(delivery_status) IS NOT NULL AND koko_phone_key(customer_phone) <> ''
 ON CONFLICT (order_id) DO NOTHING;
 
+-- created_at, not NOW(): customers has no block time, and NOW() would make every old block look
+-- like a block in the last 90 days, so old blocks could wrongly turn numbers risky right after deploy.
 INSERT INTO phone_blocks (tenant_id, phone, at)
-SELECT tenant_id, koko_phone_key(phone), NOW() FROM customers WHERE blocked AND koko_phone_key(phone) <> ''
+SELECT tenant_id, koko_phone_key(phone), created_at FROM customers WHERE blocked AND koko_phone_key(phone) <> ''
 ON CONFLICT (phone, tenant_id) DO NOTHING;
 
 -- The platform rating of a number (rules agreed with the owner, 2026-12-09, for the Egyptian

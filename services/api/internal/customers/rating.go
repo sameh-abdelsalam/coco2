@@ -106,6 +106,30 @@ func PlatformRatingOf(ctx context.Context, tx pgx.Tx, phone string) (PlatformRat
 	return r, err
 }
 
+// PlatformRatingsOf rates many phone numbers in one query (the paged customers list), keyed by the
+// phone string passed in, so the list does not run one query per row.
+func PlatformRatingsOf(ctx context.Context, tx pgx.Tx, phones []string) (map[string]PlatformRating, error) {
+	out := make(map[string]PlatformRating, len(phones))
+	if len(phones) == 0 {
+		return out, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT p.phone, r.delivered, r.refused, r.rate, r.stores, r.cancelled_30d, r.tier
+		FROM unnest($1::text[]) AS p(phone), LATERAL platform_rating(p.phone) AS r`, phones)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var ph string
+		var r PlatformRating
+		if err := rows.Scan(&ph, &r.Delivered, &r.Refused, &r.Rate, &r.Stores, &r.Cancelled30d, &r.Tier); err != nil {
+			return nil, err
+		}
+		out[ph] = r
+	}
+	return out, rows.Err()
+}
+
 // What a store does with a number the platform rates risky (Settings «إعدادات العملاء»,
 // orderFlow.platformRisky): only show it (default), treat it as «خطر جدًا» in this store
 // (a call and a deposit before shipping), or block it.

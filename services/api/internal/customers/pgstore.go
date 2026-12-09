@@ -113,11 +113,16 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 		if err := rows.Err(); err != nil {
 			return err
 		}
-		for i := range page.Customers { // one index read per row of the page (at most a page)
-			pl, err := PlatformRatingOf(ctx, tx, page.Customers[i].Phone)
-			if err != nil {
-				return err
-			}
+		phones := make([]string, len(page.Customers))
+		for i := range page.Customers {
+			phones[i] = page.Customers[i].Phone
+		}
+		pls, err := PlatformRatingsOf(ctx, tx, phones) // one query for the whole page
+		if err != nil {
+			return err
+		}
+		for i := range page.Customers {
+			pl := pls[page.Customers[i].Phone]
 			page.Customers[i].Platform = &pl
 		}
 		// Tab counters over all of the store's customers, like the orders tabs (the stored tier makes
