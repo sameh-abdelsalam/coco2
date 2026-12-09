@@ -172,7 +172,7 @@ func (h *Handler) test(w http.ResponseWriter, r *http.Request) {
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
 		env := Envelope{ID: uuid.NewString()}
 		tag, err := tx.Exec(r.Context(), `INSERT INTO webhook_deliveries (id, tenant_id, endpoint_id, event, payload)
-			SELECT $1, $2, e.id, 'ping', jsonb_build_object('id', $1::text, 'event', 'ping', 'createdAt', NOW(), 'data', $4::jsonb)
+			SELECT $1::uuid, $2, e.id, 'ping', jsonb_build_object('id', $1::uuid::text, 'event', 'ping', 'createdAt', NOW(), 'data', $4::jsonb)
 			FROM webhook_endpoints e WHERE e.tenant_id = $2 AND e.id = coco_uuid($3)`, env.ID, tid, id, `{"message": "تجربة من CoCo Orders"}`)
 		if err == nil && tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
