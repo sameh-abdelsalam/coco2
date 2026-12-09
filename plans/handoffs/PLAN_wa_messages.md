@@ -26,7 +26,7 @@ in settings, tied to the order engine. Official number only (Koko Done parked).
 5 payment_reminder_code (marketing; ادفع، انسخ الكود، إلغاء) · 6 order_confirmed (utility; تابع طلبك)
 7 payment_received (utility; تابع طلبك) · 8 order_cancelled (utility; زور المتجر)
 9 order_shipped (utility; تابع طلبك) · 10 order_delivered (utility; زور المتجر)
-11-13 cart_reminder_1..3 (marketing; كمّل طلبك [+ انسخ الكود]) · 14 customer_code (authentication; نسخ الرمز)
+11-13 cart_reminder_1..3 (marketing; كمّل طلبك [+ انسخ الكود])
 Created on the merchant's WABA at connect; status per template shown; a message whose template is not
 approved yet (or any send failure) marks the order «يحتاج إجراء» with the exact reason (template pending at
 Meta, refused with Meta's reason, number has no WhatsApp, no Meta balance).

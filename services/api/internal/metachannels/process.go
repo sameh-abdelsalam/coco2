@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"time"
 
@@ -95,6 +96,11 @@ func saveStatus(ctx context.Context, pool *pgxpool.Pool, u statusUpdate) error {
 	var tid uuid.UUID
 	err := pool.QueryRow(ctx, `SELECT tenant_id FROM meta_channel_routes WHERE external_id = $1`, u.channelExternalID).Scan(&tid)
 	if errors.Is(err, pgx.ErrNoRows) {
+		// No store owns this number: CoCo's own platform number (sign-up codes, subscription
+		// messages). Nothing to update, but a failure must reach the logs with Meta's reason.
+		if u.status == "failed" {
+			slog.Error("platform whatsapp message failed", "phone_id", u.channelExternalID, "message", u.messageID, "reason", u.errText)
+		}
 		return nil
 	}
 	if err != nil {

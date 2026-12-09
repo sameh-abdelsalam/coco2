@@ -21,7 +21,6 @@ const wave = "\U0001F44B"
 const (
 	CatUtility   = "UTILITY"
 	CatMarketing = "MARKETING"
-	CatAuth      = "AUTHENTICATION"
 )
 
 // Button kinds.
@@ -117,9 +116,6 @@ var Templates = []TplDef{
 		Buttons: []TplButton{btnCart, btnCopy}},
 }
 
-// CodeTemplate is the authentication template (Meta writes its text; CoCo sets only the button).
-const CodeTemplate = "coco_customer_code"
-
 // Examples Meta reviews each slot with.
 var slotExamples = map[string]string{
 	"name": "أحمد", "store": "متجر نور", "order": "OR-10234", "shipping": "50 ج.م", "total": "700 ج.م",
@@ -213,18 +209,6 @@ func (c TplCopy) CreateBody(base string) map[string]any {
 		"components": []map[string]any{
 			{"type": "BODY", "text": c.Body, "example": map[string]any{"body_text": [][]string{ex}}},
 			{"type": "BUTTONS", "buttons": buttons},
-		},
-	}
-}
-
-// CodeCreateBody is the authentication template: Meta's fixed text with a copy-code button.
-func CodeCreateBody() map[string]any {
-	return map[string]any{
-		"name": CodeTemplate, "language": "ar", "category": CatAuth,
-		"components": []map[string]any{
-			{"type": "BODY", "add_security_recommendation": true},
-			{"type": "FOOTER", "code_expiration_minutes": 10},
-			{"type": "BUTTONS", "buttons": []map[string]any{{"type": "OTP", "otp_type": "COPY_CODE"}}},
 		},
 	}
 }
