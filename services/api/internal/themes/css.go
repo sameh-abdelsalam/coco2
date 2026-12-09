@@ -14,7 +14,7 @@ import (
 var (
 	cssURL    = regexp.MustCompile(`(?i)url\(\s*(['"]?)([^'")]*)['"]?\s*\)`)
 	cssImport = regexp.MustCompile(`(?i)@import`)
-	cssEscape = regexp.MustCompile(`\\[0-9a-fA-F]{1,6}\s?`)
+	cssEscape = regexp.MustCompile(`\\`) // any escape: \75 rl and u\rl both read as url
 	cssBad    = regexp.MustCompile(`(?i)expression\s*\(|behavior\s*:|-moz-binding|</\s*style`)
 	// image-set("x.png" 1x) and src("x") load an address written as a bare string, without url().
 	cssBareSrc = regexp.MustCompile(`(?i)(image-set|\bsrc)\([^;}]*['"]`)

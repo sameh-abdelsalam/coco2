@@ -175,6 +175,7 @@ func (s *Store) keyPEM(d row) ([]byte, error) { return s.seal.open(d.Domain, d.K
 // unique index; an OR on 'www.' || d.domain cannot use it and would read every row on each store
 // page. When the exact host and another store's www form both match, the exact one wins.
 func (s *Store) ByHost(ctx context.Context, host string) (uuid.UUID, error) {
+	host = auth.CleanHost(host)
 	if slug, ok := auth.SubdomainSlug(host, s.subBase); ok {
 		var tid uuid.UUID
 		err := s.pool.QueryRow(ctx, `SELECT id FROM tenants WHERE slug = $1 AND status = 'active'`, slug).Scan(&tid)

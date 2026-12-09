@@ -122,3 +122,32 @@ func TestStoreBySlug(t *testing.T) {
 		t.Fatalf("platform origin: %+v %v", c, err)
 	}
 }
+
+// The store app asks by-host with whatever the browser has; every shape finds the store, a reserved
+// or missing name finds nothing.
+func TestStoreByHostShapes(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	slug := "host-" + suffix
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, slug, "المالك", "", slug+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	domain := slug + ".example.com"
+	if _, err := pool.Exec(ctx, `INSERT INTO store_domains (tenant_id, domain, status, with_www) VALUES ($1, $2, 'active', true)`, u.TenantID, domain); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(pool)
+	s.ServeSubdomains("cocoorders.com")
+	for _, h := range []string{domain, strings.ToUpper(domain), domain + ".", "www." + domain, slug + ".cocoorders.com", strings.ToUpper(slug) + ".CocoOrders.com.", slug + ".cocoorders.com:443"} {
+		if p, err := s.ByHost(ctx, h); err != nil || p.Slug != slug {
+			t.Errorf("%q: %+v %v", h, p, err)
+		}
+	}
+	for _, h := range []string{"", "cocoorders.com", "www.cocoorders.com", "api.cocoorders.com", "none-" + suffix + ".cocoorders.com", "www.www." + domain, "x" + domain} {
+		if _, err := s.ByHost(ctx, h); !errors.Is(err, ErrStoreNotFound) {
+			t.Errorf("%q must find nothing: %v", h, err)
+		}
+	}
+}

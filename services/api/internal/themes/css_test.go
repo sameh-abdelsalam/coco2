@@ -27,6 +27,9 @@ func TestCSSProblem(t *testing.T) {
 		".a{background:url(//evil.example/x)}",
 		".a{background:url(http://pub-x.r2.dev/a.jpg)}",
 		`.a{background:\75 rl(https://evil.example)}`,
+		`.a{background:u\rl(https://evil.example)}`,
+		`.a{background:u\
+rl(https://evil.example)}`,
 		".a{width:expression(alert(1))}",
 		"</style><script>alert(1)</script>",
 		".a{background:url(data:text/html,x)}",

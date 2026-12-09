@@ -100,14 +100,15 @@ type PublicStore struct {
 // ByHost finds the active store whose own domain is this host (with or without www), for a store
 // opened at https://<domain>/ (custom domains, migration 0032).
 func (s *Store) ByHost(ctx context.Context, host string) (PublicStore, error) {
-	h := strings.ToLower(strings.TrimSpace(host))
+	h := auth.CleanHost(host)
 	if slug, ok := auth.SubdomainSlug(h, s.subBase); ok {
 		return s.BySlug(ctx, slug)
 	}
 	var tid uuid.UUID
 	p := PublicStore{}
 	err := s.pool.QueryRow(ctx, `SELECT t.id, t.name, t.slug FROM store_domains d JOIN tenants t ON t.id = d.tenant_id
-		WHERE d.status = 'active' AND t.status = 'active' AND (d.domain = $1 OR (d.with_www AND 'www.' || d.domain = $1))`, h).Scan(&tid, &p.Name, &p.Slug)
+		WHERE d.status = 'active' AND t.status = 'active' AND (d.domain = $1 OR (d.with_www AND d.domain = $2))
+		ORDER BY d.domain = $1 DESC LIMIT 1`, h, strings.TrimPrefix(h, "www.")).Scan(&tid, &p.Name, &p.Slug)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PublicStore{}, ErrStoreNotFound
 	}

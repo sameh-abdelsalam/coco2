@@ -80,7 +80,7 @@ func (s *Designs) Get(ctx context.Context, tid uuid.UUID) (Design, error) {
 func (s *Designs) Save(ctx context.Context, tid uuid.UUID, d Design) error {
 	sections, _ := json.Marshal(d.Sections)
 	data, _ := json.Marshal(d.ThemeData)
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	return s.designTx(ctx, tid, func(tx pgx.Tx) error {
 		// The replaced design stays as 'previous' for one-click rollback.
 		if err := keepPrevious(ctx, tx, tid); err != nil {
 			return err
@@ -94,5 +94,16 @@ func (s *Designs) Save(ctx context.Context, tid uuid.UUID, d Design) error {
 			return err
 		}
 		return snapshotLive(ctx, tx, tid, LabelSave)
+	})
+}
+
+// designTx runs fn in the store's tx after taking the store's design lock first, so two changes of
+// the live design (save, publish, rollback, restore, reset) never interleave and lose 'previous'.
+func (s *Designs) designTx(ctx context.Context, tid uuid.UUID, fn func(pgx.Tx) error) error {
+	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('theme:' || $1::text))`, tid); err != nil {
+			return err
+		}
+		return fn(tx)
 	})
 }

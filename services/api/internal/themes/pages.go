@@ -157,6 +157,10 @@ func (s *Designs) SavePage(ctx context.Context, tid uuid.UUID, id string, in Lan
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var row pgx.Row
 		if id == "" {
+			// One create at a time per store, so parallel creates cannot pass MaxLandingPages.
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('pages:' || $1::text))`, tid); err != nil {
+				return err
+			}
 			var n int
 			if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM store_pages WHERE tenant_id = $1`, tid).Scan(&n); err != nil {
 				return err
