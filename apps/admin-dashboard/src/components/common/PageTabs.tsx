@@ -13,7 +13,7 @@ export interface PageTab {
 
 /**
  * The parts of one page as browser tabs (owner, 2026-12-09: messages, store design, abandoned carts):
- * the open tab is white and joins the line under the row, the others sit behind it in light green.
+ * the open tab is white and joins the line under the row, the others sit behind it in brand green with white text (owner, 2026-12-09).
  */
 export function PageTabs({ tabs, active, label }: { tabs: readonly PageTab[]; active: string; label: string }) {
   const navigate = useNavigate();
@@ -33,10 +33,10 @@ export function PageTabs({ tabs, active, label }: { tabs: readonly PageTab[]; ac
               'motion-micro shrink-0 -mb-px inline-flex items-center gap-1.5 px-4 h-10 rounded-t-control border text-sm font-medium cursor-pointer whitespace-nowrap',
               sel
                 ? 'bg-white text-[#0B5E3B] border-[#A8A8A8] border-b-white'
-                : 'bg-[#F4FBF7] text-[#555555] border-[#C8C8C8] border-b-[#A8A8A8] hover:bg-[#EAF7F0] hover:text-[#333333]',
+                : 'bg-[#0F9D58] text-white border-[#0F9D58] border-b-[#A8A8A8] hover:bg-[#0B5E3B]',
             )}
           >
-            <Icon className={cn('w-4 h-4', sel ? 'text-[#0F9D58]' : 'text-[#737373]')} />
+            <Icon className={cn('w-4 h-4', sel ? 'text-[#0F9D58]' : 'text-white')} />
             {t.label}
           </button>
         );
