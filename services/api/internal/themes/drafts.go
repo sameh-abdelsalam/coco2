@@ -211,6 +211,9 @@ func (s *Designs) Rollback(ctx context.Context, tid uuid.UUID) error {
 		if err != nil {
 			return err
 		}
+		if err := s.checkStored(ctx, tid, sections, data, style); err != nil {
+			return err
+		}
 		if err := keepPrevious(ctx, tx, tid); err != nil {
 			return err
 		}

@@ -2,6 +2,7 @@ package themes
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -173,4 +174,19 @@ func (s *Designs) CheckPageDraft(ctx context.Context, tid uuid.UUID, l Landing) 
 		return nil
 	}
 	return s.pageChecker(ctx, tid, l)
+}
+
+// checkStored runs Check on a stored design (rollback, history restore) before it goes live again.
+func (s *Designs) checkStored(ctx context.Context, tid uuid.UUID, sections, data []byte, style string) error {
+	d := Design{Style: style}
+	_ = json.Unmarshal(sections, &d.Sections)
+	_ = json.Unmarshal(data, &d.ThemeData)
+	f, err := s.Check(ctx, tid, d)
+	if err != nil {
+		return err
+	}
+	if len(f) > 0 {
+		return &Problems{Fields: f}
+	}
+	return nil
 }
