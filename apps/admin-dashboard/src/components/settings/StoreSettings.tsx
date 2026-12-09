@@ -127,7 +127,7 @@ export const StoreSettings: React.FC<{
             <Info className="w-3.5 h-3.5" />
             {onOwnDomain ? (
               <span>
-                متجرك يفتح على نطاقك الخاص. الرابط الأساسي <span dir="ltr">{s.link}</span> ينتقل إليه تلقائيًا.
+                متجرك يفتح على نطاقك الخاص. الرابط الأساسي <span dir="ltr">{storeAddress(s.link)}</span> ينتقل إليه تلقائيًا.
               </span>
             ) : (
               'يُكتب عنوان المتجر مرة واحدة عند التسجيل ولا يتغيّر.'
