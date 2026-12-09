@@ -61,6 +61,11 @@ func (s *PGStore) Get(ctx context.Context, tid uuid.UUID, id string) (Customer, 
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
 		c, err = scanRated(tx.QueryRow(ctx, `SELECT `+columns+`, `+RatingColumns+` FROM customers c `+RatingSQL+` WHERE c.tenant_id = $1 AND c.id = koko_uuid($2)`, tid, id))
+		if err != nil {
+			return err
+		}
+		pl, err := PlatformRatingOf(ctx, tx, c.Phone)
+		c.Platform = &pl
 		return err
 	})
 	return c, mapErr(err)
@@ -107,6 +112,13 @@ func (s *PGStore) List(ctx context.Context, tid uuid.UUID, p ListParams) (Page, 
 		rows.Close()
 		if err := rows.Err(); err != nil {
 			return err
+		}
+		for i := range page.Customers { // one index read per row of the page (at most a page)
+			pl, err := PlatformRatingOf(ctx, tx, page.Customers[i].Phone)
+			if err != nil {
+				return err
+			}
+			page.Customers[i].Platform = &pl
 		}
 		// Tab counters over all of the store's customers, like the orders tabs (the stored tier makes
 		// them an index count, so they need no cache; audit A42).

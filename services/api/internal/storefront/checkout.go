@@ -269,7 +269,7 @@ func (s *Service) customerBlocked(ctx context.Context, tx pgx.Tx, tid uuid.UUID,
 		return blocked, err
 	}
 	for _, n := range nums {
-		r, err := customers.RatingOf(ctx, tx, tid, n)
+		r, err := customers.RateWithPlatform(ctx, tx, tid, n) // the store may block numbers the platform rates risky
 		if err != nil {
 			return false, err
 		}

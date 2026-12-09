@@ -2,8 +2,10 @@ import { todayISO } from '@/lib/order-dates';
 import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Download, MapPin, Plus, Trash2 } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Download, MapPin, Plus, Settings2, Trash2, UsersRound } from 'lucide-react';
+import { PageTabs } from '@/components/common/PageTabs';
+import { CustomerSettings } from './CustomerSettings';
 import {
   ConfirmDialog,
   DataTableToolbar,
@@ -34,7 +36,7 @@ const CUSTOMERS_LIST: ServerList<Customer, CustomersPage> = {
   errorTitle: 'تعذّر تحميل العملاء',
 };
 
-export const CustomersManagementPage: React.FC = () => {
+const CustomersList: React.FC = () => {
   const navigate = useNavigate();
   const [customers] = useCollection(customersStore);
 
@@ -247,6 +249,23 @@ export const CustomersManagementPage: React.FC = () => {
         }}
         onCancel={() => setDeleting(null)}
       />
+    </div>
+  );
+};
+
+const TABS = [
+  { id: 'list', to: '/customers', label: 'العملاء', icon: UsersRound },
+  { id: 'settings', to: '/customers?view=settings', label: 'إعدادات العملاء', icon: Settings2 },
+] as const;
+
+/** Customers as tabs (owner, 2026-12-09): the list, and every customer rule of the store. */
+export const CustomersManagementPage: React.FC = () => {
+  const [params] = useSearchParams();
+  const tab = params.get('view') === 'settings' ? 'settings' : 'list'; // 'tab' is the list's own status filter;
+  return (
+    <div className="space-y-3">
+      <PageTabs tabs={TABS} active={tab} label="أقسام العملاء" />
+      <div key={tab}>{tab === 'settings' ? <CustomerSettings /> : <CustomersList />}</div>
     </div>
   );
 };

@@ -3,7 +3,7 @@ import { deleteRecords, fetchRecordsPage, saveRecord, type RecordsPageAnswer } f
 import { createSignal } from '@/lib/signal';
 import { api } from '@/lib/api/client';
 import { normalizePhone } from '@/lib/phone';
-import type { CustomerRating } from '@/lib/customer-tier';
+import type { CustomerRating, PlatformRating } from '@/lib/customer-tier';
 
 export interface Customer {
   id: string;
@@ -31,6 +31,8 @@ export interface Customer {
   lastOrderDate?: string;
   /** Delivery rating and tier, decided by the server (customer_rating; `lib/customer-tier.ts`). */
   rating?: CustomerRating;
+  /** How the number did on the whole platform (counts and a tier, never which stores). */
+  platform?: PlatformRating;
 }
 
 /**

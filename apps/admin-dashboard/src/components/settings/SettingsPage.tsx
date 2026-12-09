@@ -12,7 +12,7 @@ import type { FieldErrors } from '@/components/common/form';
 
 export const SETTINGS_TABS: SideTab[] = [
   { id: 'store', label: 'إعدادات المتجر', hint: 'التشغيل والرابط والبيانات والتواصل', icon: Store },
-  { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مهلة التحويل والدفع الجزئي وحظر العملاء', icon: ListChecks },
+  { id: 'order-flow', label: 'الطلبات والدفع', hint: 'مدة المرتجع وتنبيه المخزون', icon: ListChecks },
   { id: 'manager-approval', label: 'تطبيق المصادقة', hint: 'كود الموافقة على العمليات الحساسة وسجلها', icon: ShieldCheck },
   { id: 'store-connection', label: 'ربط المتجر', hint: 'مفاتيح ربط أي متجر بالمنصة وعناوينه', icon: PlugZap },
   { id: 'subscription', label: 'اشتراك المنصة', hint: 'الاشتراك السنوي ودفعه إلكترونيًا', icon: CreditCard },

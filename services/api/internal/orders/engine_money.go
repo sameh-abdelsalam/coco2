@@ -255,20 +255,28 @@ func integrationName(s *step, id string) string {
 // rateCustomer decides the customer's tier for this order now and logs it with what it needs.
 func (s *step) rateCustomer() error {
 	o := &s.order
-	r, err := customers.RatingOf(s.ctx, s.tx, s.tid, o.CustomerPhone)
+	rated, err := customers.RateWithPlatform(s.ctx, s.tx, s.tid, o.CustomerPhone)
 	if err != nil {
 		return err
 	}
-	o.DeliverySuccessRate, o.CustomerTier = r.RateOr(100), r.Tier
-	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET customer_tier = $3, delivery_success_rate = $4 WHERE tenant_id = $1 AND id = koko_uuid($2)`,
-		s.tid, o.ID, r.Tier, o.DeliverySuccessRate); err != nil {
+	r, pl := rated.Store, rated.Platform
+	o.DeliverySuccessRate, o.CustomerTier, o.CustomerPlatformTier = r.RateOr(100), rated.Tier, pl.Tier
+	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET customer_tier = $3, delivery_success_rate = $4, customer_platform_tier = $5 WHERE tenant_id = $1 AND id = koko_uuid($2)`,
+		s.tid, o.ID, rated.Tier, o.DeliverySuccessRate, pl.Tier); err != nil {
 		return err
 	}
-	text := "تقييم العميل: " + customers.TierLabels[r.Tier]
+	text := "تقييم العميل: " + customers.TierLabels[rated.Tier]
 	if r.Rate != nil {
 		text += fmt.Sprintf(" (استلم %d من %d، %d%%)", r.Delivered, r.Delivered+r.Refused, *r.Rate)
 	}
-	s.note("message", text+". المطلوب: "+customers.TierActions[r.Tier])
+	text += "، " + customers.PlatformTierLabels[pl.Tier]
+	if pl.Rate != nil {
+		text += fmt.Sprintf(" (استلم %d من %d)", pl.Delivered, pl.Delivered+pl.Refused)
+	}
+	if rated.Tier != r.Tier {
+		text += "، وطُبّقت قاعدة المتجر للعميل الخطر على المنصة"
+	}
+	s.note("message", text+". المطلوب: "+customers.TierActions[rated.Tier])
 	return nil
 }
 

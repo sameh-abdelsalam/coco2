@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card';
 
 type Confirmation = StoreSettings['confirmation'];
 
-/** Confirmation rules: reply time, auto cancel, phone call, trusted customers. */
+/** Confirmation rules: reply time, auto cancel, phone call. The trust rate moved to the customers settings tab (2026-12-09). */
 // The send-result wait is for the quick link only: Meta answers a send at once (owner 2026-12-06).
 export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partial<Confirmation>) => void; section: SectionOf<Confirmation>; official?: boolean }> = ({
   c,
@@ -49,26 +49,9 @@ export const ConfirmationRulesCards: React.FC<{ c: Confirmation; set: (p: Partia
           <MoneyInput value={c.callAbove} onChange={(v) => set({ callAbove: v })} label="حد المكالمة للطلبات الكبيرة" placeholder="1000" />
           <span className="text-[11px] text-[#737373]">الطلبات بهذه القيمة فأكثر تحتاج مكالمة هاتفية حتى من العميل الموثوق. إذا تُرك فارغًا يكون 1000 ج.م، واكتب 0 لإيقافه.</span>
         </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold text-[#555555]">نسبة الثقة (%)</span>
-          <div className="relative">
-            <input
-              value={c.trustedRate === undefined ? '' : String(c.trustedRate)}
-              onChange={(e) => {
-                const v = latinDigits(e.target.value).replace(/\D/g, '');
-                set({ trustedRate: v === '' ? undefined : Math.min(Number(v), 100) });
-              }}
-              inputMode="numeric"
-              placeholder="90"
-              className={cn(inputCls, 'pl-10')}
-            />
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#555555]">%</span>
-          </div>
-          <span className="text-[11px] text-[#737373]">العميل الذي يستلم طلباته بهذه النسبة فأكثر يكون موثوقًا ويُؤكَّد طلبه تلقائيًا. إذا تُرك فارغًا تكون 90%.</span>
-        </label>
       </div>
 
-      <SectionActions saveLabel="حفظ قواعد التأكيد" section={section('rules', ['replyHours', 'autoCancelHours', 'sendResultHours', 'callAbove', 'trustedRate'])} />
+      <SectionActions saveLabel="حفظ قواعد التأكيد" section={section('rules', ['replyHours', 'autoCancelHours', 'sendResultHours', 'callAbove'])} />
     </Card>
   </>
 );

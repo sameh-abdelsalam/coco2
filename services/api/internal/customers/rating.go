@@ -77,3 +77,81 @@ func (r Rating) RateOr(def int) int {
 	}
 	return *r.Rate
 }
+
+// Platform tiers (owner, 2026-12-09), as platform_rating returns them (migration 0089).
+const (
+	PlatformNew     = "new"
+	PlatformTrusted = "trusted"
+	PlatformGood    = "good"
+	PlatformWatch   = "watch"
+	PlatformRisky   = "risky"
+)
+
+// PlatformRating is how a phone number did with every store on the platform: counts and a tier
+// only, never which stores. Refusals the stores marked as the courier's mistake are left out.
+type PlatformRating struct {
+	Delivered    int    `json:"delivered"`
+	Refused      int    `json:"refused"`
+	Rate         *int   `json:"rate"` // nil when no shipped order
+	Stores       int    `json:"stores"`
+	Cancelled30d int    `json:"cancelled30d"`
+	Tier         string `json:"tier"`
+}
+
+// PlatformRatingOf rates a phone number over all the stores (platform_rating).
+func PlatformRatingOf(ctx context.Context, tx pgx.Tx, phone string) (PlatformRating, error) {
+	var r PlatformRating
+	err := tx.QueryRow(ctx, `SELECT delivered, refused, rate, stores, cancelled_30d, tier FROM platform_rating($1)`, phone).
+		Scan(&r.Delivered, &r.Refused, &r.Rate, &r.Stores, &r.Cancelled30d, &r.Tier)
+	return r, err
+}
+
+// What a store does with a number the platform rates risky (Settings «إعدادات العملاء»,
+// orderFlow.platformRisky): only show it (default), treat it as «خطر جدًا» in this store
+// (a call and a deposit before shipping), or block it.
+const (
+	PlatformRiskyWarn     = "warn"
+	PlatformRiskyCritical = "critical"
+	PlatformRiskyBlock    = "block"
+)
+
+// Rated is a number's tier in this store after the store's platform rule, with both ratings.
+type Rated struct {
+	Store    Rating
+	Platform PlatformRating
+	Tier     string // the tier the order engine and the checkout act on
+}
+
+// RateWithPlatform rates a phone in the store and on the platform, and applies the store's rule
+// for numbers the platform rates risky. A store's own block always wins.
+func RateWithPlatform(ctx context.Context, tx pgx.Tx, tid uuid.UUID, phone string) (Rated, error) {
+	st, err := RatingOf(ctx, tx, tid, phone)
+	if err != nil {
+		return Rated{}, err
+	}
+	pl, err := PlatformRatingOf(ctx, tx, phone)
+	if err != nil {
+		return Rated{}, err
+	}
+	out := Rated{Store: st, Platform: pl, Tier: st.Tier}
+	if pl.Tier != PlatformRisky || st.Tier == TierBlocked {
+		return out, nil
+	}
+	var rule string
+	if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT order_flow->>'platformRisky' FROM store_settings WHERE tenant_id = $1), '')`, tid).Scan(&rule); err != nil {
+		return Rated{}, err
+	}
+	switch rule {
+	case PlatformRiskyBlock:
+		out.Tier = TierBlocked
+	case PlatformRiskyCritical:
+		out.Tier = TierCritical
+	}
+	return out, nil
+}
+
+// PlatformTierLabels are the platform tier names shown to the merchant (customer-tier.ts has the same).
+var PlatformTierLabels = map[string]string{
+	PlatformNew: "جديد على المنصة", PlatformTrusted: "موثوق على المنصة", PlatformGood: "جيد على المنصة",
+	PlatformWatch: "تحت المراقبة على المنصة", PlatformRisky: "خطر على المنصة",
+}

@@ -236,6 +236,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   (`customers.RefreshTiers`). The list's tabs and counters, and the orders filter and flag "محظور",
   read it (load test fixes: customers page 773 to 11 ms, blocked filter 3.8 s to 95 ms on a store with
   200,000 orders); the page rates in full only the 30 rows it shows.
+- Platform rating (owner, 2026-12-09): beside the store's own tier, every customer and order shows how the number did on the whole platform (`platform_rating`, migration 0089): counts and a tier only, never other stores' names or orders. Only shipped outcomes count (delivered, returned and exchanged count as received; refused at the door), newest 20 shipped orders of the last 12 months; orders cancelled before shipping are only a 30-day count. Tiers: risky (3+ refusals at 2+ stores under 50%, or refusals at 2+ stores in 30 days, or blocked by 3+ stores in 90 days; one store alone never makes a number risky), new (nothing shipped), watch (under 70% or a refusal in 30 days), trusted (5+ received from 2+ stores, 85%+, no refusal in 90 days), good. Each store chooses what a platform-risky number means for it (`orderFlow.platformRisky`: warn, the default; critical, call and a deposit; block); its own block always wins. A refused order can be marked the courier's mistake (`POST /admin/orders/{id}/refusal-disputed`), which takes it out of the platform rating. All customer rules sit in Customers > إعدادات العملاء (`/customers?view=settings`). The privacy policy says the shared figures are aggregate. A WhatsApp check to the customer after a refusal is not built (optional per store, off by default; needs a Meta template).
 - Customer tiers (owner, 2026-11-29): one SQL function, `customer_rating` (migration 0034), rates every
   customer live from the orders (the newest `rateWindowOrders` 10 finished orders of the last
   `rateWindowMonths` 12 months; a returned order counts as received and only raises the return rate)
@@ -246,7 +247,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   customers list, its tabs (new tabs خطر جدًا and جدد), the record, the order engine (the tier is logged
   when confirmation starts and kept in `orders.customer_tier`), the store checkout, the orders blocked
   flag and cart recovery all read it; the dashboard only draws it (`lib/customer-tier.ts`, `TierBadge`:
-  "استلم 8 من 10 • 80%"). Settings > الطلبات والدفع > تقييم العملاء holds the numbers.
+  "استلم 8 من 10 • 80%"). Customers > إعدادات العملاء holds the numbers (moved 2026-12-09).
 - Customers: tier tabs, contact
   links (call, WhatsApp), address accordion, orders count, purchases and last order computed from the
   orders. Every saved order saves or updates its customer. Mobile numbers: `isEgyptMobile`, unique.

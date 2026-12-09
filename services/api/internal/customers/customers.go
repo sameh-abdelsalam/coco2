@@ -48,6 +48,8 @@ type Customer struct {
 	LastOrderDate string         `json:"lastOrderDate,omitempty"`
 	// The delivery rating and tier (customer_rating, migration 0034), read with the customer.
 	Rating *Rating `json:"rating,omitempty"`
+	// How the number did on the whole platform (platform_rating, migration 0089): counts and a tier only.
+	Platform *PlatformRating `json:"platform,omitempty"`
 }
 
 // BlockedMessage is what the store shows a blocked number at checkout (neutral, in the store's name).

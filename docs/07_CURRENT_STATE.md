@@ -300,7 +300,7 @@ land; problems found are reported and fixed then (owner, 2026-11-27).
 
 - Meta platform: `plans/handoffs/PLAN_meta_platform.md` (Phase 1 App Review: audiences, catalog, WhatsApp order events, test store, screencasts, submit; Phase 2 after).
 
-- Cross-store customer rating (owner 2026-12-07): one platform rating system with its own rules that every store uses (design with the owner, privacy rules included).
+- Cross-store customer rating: built 2026-12-09 (platform rating, customers settings tab, courier-mistake mark; docs/02). Left: the optional per-store WhatsApp check after a refusal (off by default, needs a Meta template); customer reviews postponed by the owner.
 - Reports review (owner 2026-12-07): every report checked against real orders, profit included.
 - Dropped ideas (owner 2026-12-07): courier app, voice-call confirmation, customer wallet, staff targets, marketplace and dropshipping.
 - Sign-in protection, part 2: when wrong tries on one account come from many addresses, ask for an

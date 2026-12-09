@@ -109,7 +109,7 @@ func TestCustomerTiers(t *testing.T) {
 	}
 	const old = 60 // days: older than the 30-day rule
 
-	// Default settings (nothing saved): autoBlockRefusals 3, trustedRate 90, call above 1000 EGP.
+	// Default settings (nothing saved): autoBlockRefusals 3, trustedRate 85, call above 1000 EGP.
 	setFlow(t, pool, tid, `{}`, `{"callAbove": 1000}`)
 
 	// New customer, first order: new, no percent, no auto-confirm.

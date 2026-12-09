@@ -383,11 +383,11 @@ func nextOrderNumber(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (string, err
 // dashboard shows it in the customer accordion, with the delivery rate and tier of
 // customer_rating (a new customer keeps 100 in deliverySuccessRate, shown as "عميل جديد").
 func fillCustomerRecord(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o *FullOrder) error {
-	rating, err := customers.RatingOf(ctx, tx, tid, o.CustomerPhone)
+	rated, err := customers.RateWithPlatform(ctx, tx, tid, o.CustomerPhone)
 	if err != nil {
 		return err
 	}
-	o.DeliverySuccessRate, o.CustomerTier = rating.RateOr(100), rating.Tier
+	o.DeliverySuccessRate, o.CustomerTier, o.CustomerPlatformTier = rated.Store.RateOr(100), rated.Tier, rated.Platform.Tier
 	var delivered, refused, open int
 	err = tx.QueryRow(ctx, `SELECT delivered_orders, refused_orders, open_orders FROM customers
 		WHERE tenant_id = $1 AND `+samePhone, tid, customers.NormalizePhone(o.CustomerPhone)).Scan(&delivered, &refused, &open)

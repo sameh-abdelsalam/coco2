@@ -21,7 +21,7 @@ const orderColumns = `id::text, order_number, order_date, channel, source, sourc
 	shipping_fee_piasters, previous_due_piasters, discount_code, code_discount_piasters, currency,
 	payment_method, payment_plan, payment_channel, deposit_amount_piasters, delivery_status,
 	COALESCE(confirmed_by, ''), COALESCE(cancelled_by, ''), stock_held, carrier, carrier_label,
-	tracking_number, transfer, confirmation, lost, attribution, notes, customer_tier, pricing`
+	tracking_number, transfer, confirmation, lost, attribution, notes, customer_tier, pricing, customer_platform_tier, refusal_disputed`
 
 func scanOrder(row pgx.Row) (FullOrder, error) {
 	var o FullOrder
@@ -33,7 +33,7 @@ func scanOrder(row pgx.Row) (FullOrder, error) {
 		&o.ShippingFee, &o.PreviousDue, &o.DiscountCode, &o.CodeDiscount, &o.Currency,
 		&o.PaymentMethod, &o.PaymentPlan, &o.PaymentChannel, &o.DepositAmount, &o.DeliveryStatus,
 		&o.ConfirmedBy, &o.CancelledBy, &o.StockHeld, &o.Carrier, &o.CarrierLabel,
-		&o.TrackingNumber, &o.Transfer, &o.Confirmation, &o.Lost, &o.Attribution, &o.Notes, &o.CustomerTier, &o.Pricing)
+		&o.TrackingNumber, &o.Transfer, &o.Confirmation, &o.Lost, &o.Attribution, &o.Notes, &o.CustomerTier, &o.Pricing, &o.CustomerPlatformTier, &o.RefusalDisputed)
 	o.CustomerHasWhatsApp = &hasWhatsApp
 	return o, err
 }
