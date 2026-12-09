@@ -59,7 +59,7 @@ Done's events all the time.
 | `domains` | 1021 | Merchant custom domains: DNS checks, Let's Encrypt |
 | `storekeys` | 695 | Store keys for any website: public `pk_live_` (browser, allowed addresses or the platform host, CORS), secret `sk_live_` shown once, SHA-256 stored, rotate and revoke; `RequireStore` verifies, limits (600/min per visitor address, 30,000/min per store) and caches the verified key 30 s; a key works only while the store is active; `/stores/{slug}`, `/stores/by-host/{host}` lookups |
 | `customers` | 688 | Customers, phone normalizing, tier on the row (`customer_rating`), paged list; platform rating across stores (`rating.go`: `PlatformRatingOf`, `RateWithPlatform` applies the store's `platformRisky` rule; migration 0089) |
-| `themes` | 710 | Theme contract and Liquid rendering |
+| `themes` | 710 | Theme contract and Liquid rendering (bounded: `limits.go`) |
 | `pricing` | 483 | One price calculation for the store checkout and the dashboard |
 | `collections` | 563 | Remittances from carriers and money owed on delivery, paged list |
 | `whatsapp` | 800 | Message outbox and delivery worker (reads only `wa_outbox_due`; official sends retried after 2-60 min, 6 tries; CoCo Done link parked), message log |

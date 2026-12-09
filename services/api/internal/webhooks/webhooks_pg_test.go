@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
@@ -90,5 +91,41 @@ func TestDeliveries(t *testing.T) {
 	}
 	if sent != 1 || pending != 1 || attempts != 1 {
 		t.Fatalf("sent %d pending %d attempts %d", sent, pending, attempts)
+	}
+}
+
+// The dashboard's test button queues a ping for the store's own endpoint and answers 404 for any
+// other id (it answered 500 for every call before the production review of 2026-12-09).
+func TestTestButton(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "wt-"+suffix, "المالك", "", "wt-"+suffix+"@example.com", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.New()
+	if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO webhook_endpoints (id, tenant_id, url, secret_sealed, events) VALUES ($1, $2, 'https://example.com/h', '\x00', '{}')`, id, u.TenantID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	const secret = "0123456789abcdef0123456789abcdef"
+	token, err := auth.SignJWT(secret, auth.Claims{UserID: u.ID.String(), TenantID: u.TenantID.String(), Role: "owner"}, time.Hour, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := chi.NewRouter()
+	r.Use(auth.RequireAuthWith(secret, nil))
+	NewHandler(pool, nil).Routes(r)
+	for path, want := range map[string]int{id.String(): http.StatusAccepted, uuid.NewString(): http.StatusNotFound, "x'--": http.StatusNotFound} {
+		req := httptest.NewRequest(http.MethodPost, "/webhooks/"+path+"/test", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Errorf("%s: %d %s", path, rec.Code, rec.Body)
+		}
 	}
 }

@@ -30,6 +30,9 @@ need `sudo`.
 
 ## The server
 
+Load test (2026-12-09, `tools/loadtest`, `docs/17`): PostgreSQL cluster `18/load` on port 5440 (stopped when not in use: `sudo pg_ctlcluster 18 load start`), files, env and Go in `/opt/coco-loadtest`; the test API runs as `coco-load-api` (systemd-run) on 127.0.0.1:8095.
+
+
 Contabo VPS, Ubuntu 26.04.1 LTS, 96 GB disk (about 8% used, 2026-12-07), 11 GB memory. Wiped on 2026-11-25 at the
 owner's request and set up for CoCo Orders by `deploy/server-setup.sh` (safe to re-run:
 `ssh -F "D:/koko/.access/ssh_config" koko-vps 'sudo bash -s' < deploy/server-setup.sh`). No Go,
@@ -158,6 +161,8 @@ in 30 s?"}
   did not come from a merged pull request is never shipped (the first step of the workflow checks it).
 
 ### Backups and monitoring (`deploy/ops/`, install with `bash deploy/ops/install-ops.sh <email>`)
+
+After renaming or changing a script, install it again (the rename of 2026-12-09 left the units pointing at missing scripts until the production review installed them).
 
 - `coco-backup.sh`, every 6 hours (03:30, 09:30, 15:30, 21:30 Cairo; 2026-12-08): `pg_dump` of the `coco` database (everything, WhatsApp
   sessions included) and the nginx and systemd setup into `/var/backups/coco`, 14 days kept. With the

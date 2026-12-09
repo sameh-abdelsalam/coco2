@@ -64,6 +64,7 @@ func getEngine() *liquid.Engine {
 			}
 			return out
 		})
+		limitEngine(engine)
 	})
 	return engine
 }
@@ -104,7 +105,11 @@ func Check(source string, trust Trust) error {
 			return fmt.Errorf("%w: روابط javascript: وdata:text/html غير مسموحة", ErrInvalid)
 		}
 	}
-	if _, err := getEngine().ParseString(expandLiquid(source)); err != nil {
+	src, err := bound(expandLiquid(source))
+	if err != nil {
+		return err
+	}
+	if _, err := getEngine().ParseString(src); err != nil {
 		return fmt.Errorf("%w: خطأ في صياغة Liquid: %s", ErrInvalid, err.Error())
 	}
 	return nil
@@ -112,9 +117,13 @@ func Check(source string, trust Trust) error {
 
 // Render renders one template with the page's bindings and the section's own settings.
 func Render(source string, b map[string]any, section map[string]any) (string, error) {
-	tpl, err := getEngine().ParseString(expandLiquid(source))
+	src, err := bound(expandLiquid(source))
 	if err != nil {
-		return "", fmt.Errorf("%w: %s", ErrInvalid, err.Error())
+		return "", err
+	}
+	tpl, perr := getEngine().ParseString(src)
+	if perr != nil {
+		return "", fmt.Errorf("%w: %s", ErrInvalid, perr.Error())
 	}
 	local := make(map[string]any, len(b)+1)
 	for k, v := range b {
@@ -123,9 +132,13 @@ func Render(source string, b map[string]any, section map[string]any) (string, er
 	if section != nil {
 		local["section"] = section
 	}
-	out, rerr := tpl.RenderString(local)
-	if rerr != nil {
+	var out strings.Builder
+	cw := &capWriter{w: &out, left: maxOutput}
+	if rerr := tpl.FRender(cw, local); rerr != nil {
 		return "", rerr
 	}
-	return out, nil
+	if cw.over {
+		return "", fmt.Errorf("%w: الصفحة أكبر من %d ميجابايت", errTooBig, maxOutput>>20)
+	}
+	return out.String(), nil
 }

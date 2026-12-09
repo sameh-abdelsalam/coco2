@@ -344,7 +344,7 @@ func endpoints(writes bool) []endpoint {
 		{name: "damaged: list", weight: 2, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/damaged", nil }},
 		{name: "notifications", weight: 3, store: false, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/admin/notifications", nil }},
 		{name: "store: config", weight: 5, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/config", nil }},
-		{name: "store: home", weight: 10, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/home", nil }},
+		{name: "store: home page", weight: 10, store: true, call: func(s *store, _ *rand.Rand) (string, string, any) { return "GET", "/storefront/page?name=home", nil }},
 		{name: "store: product list", weight: 20, store: true, call: func(s *store, rng *rand.Rand) (string, string, any) {
 			return "GET", fmt.Sprintf("/storefront/products?page=%d&limit=24", 1+rng.IntN(5)), nil
 		}},
