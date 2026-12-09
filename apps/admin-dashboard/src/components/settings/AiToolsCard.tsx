@@ -23,7 +23,8 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/C
 const mcpUrl = () => new URL(`${API_URL}/mcp`, window.location.origin).href.replace('://dashboard.', '://');
 
 /** The public guide every AI model can read (services/api internal/mcp docs.go). */
-export const docsUrl = () => new URL(`${API_URL}/ai/docs`, window.location.origin).href.replace('://dashboard.', '://');
+/** The AI guide page on the intro site (cocoorders.com/ai). */
+export const docsUrl = () => `${window.location.origin.replace('://dashboard.', '://')}/ai`;
 
 /**
  * Connect the merchant's own AI tool (ChatGPT, Claude, Gemini...) to the store through koko's MCP

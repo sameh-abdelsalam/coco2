@@ -58,16 +58,10 @@ func Robots(base string) string {
 	return b.String()
 }
 
-// PlatformRobots is the robots.txt of cocoorders.com: the stores are open, the rest is not.
+// PlatformRobots is the robots.txt of cocoorders.com: the intro site and the AI guide are open; the
+// stores live on their own addresses (<slug>.cocoorders.com or their domain), so /store/ is closed.
 func PlatformRobots(host string) string {
-	var b strings.Builder
-	b.WriteString("User-agent: *\nAllow: /$\nAllow: /store/\n")
-	for _, p := range private {
-		b.WriteString("Disallow: /store/*" + p + "\n")
-	}
-	b.WriteString("Disallow: /api/\nDisallow: /pay/\n")
-	b.WriteString("Sitemap: https://" + host + "/sitemap.xml\n")
-	return b.String()
+	return "User-agent: *\nAllow: /\nDisallow: /store/\nDisallow: /api/\nDisallow: /pay/\nSitemap: https://" + host + "/sitemap.xml\n"
 }
 
 func (h *Handler) host(r *http.Request) string {
