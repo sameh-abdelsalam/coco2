@@ -179,7 +179,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
 }
 
 /**
- * Whether the koko Pay app is connected (owner, 2026-11-26), and what that means for this order:
+ * Whether the CoCo Pay app is connected (owner, 2026-11-26), and what that means for this order:
  * connected, the transfer is matched and the payment confirmed automatically; not connected, it is
  * confirmed by hand when it arrives.
  */
@@ -189,12 +189,12 @@ function PayGatewayNote() {
     <div className={cn('rounded-container border p-3 text-xs space-y-1', connected ? 'border-[#0F9D58]/40 bg-[#EAF7F0]' : 'border-amber-300 bg-amber-50')}>
       <div className="flex items-center gap-2 font-bold text-[#333333]">
         <Smartphone size={15} className={connected ? 'text-[#0F9D58]' : 'text-amber-600'} />
-        {connected ? 'تطبيق koko Pay متصل' : 'تطبيق koko Pay غير متصل'}
+        {connected ? 'تطبيق CoCo Pay متصل' : 'تطبيق CoCo Pay غير متصل'}
       </div>
       <p className="text-[#555555]">
         {connected
           ? 'عند وصول التحويل يقرأ التطبيق رسالة الاستلام، ويطابقها النظام بالمبلغ ورقم العملية أو برقم العميل، فيتأكد الدفع تلقائيًا.'
-          : 'لن يتأكد التحويل تلقائيًا. افتح تطبيق koko Pay على هاتف المحفظة، أو أكّد التحويل يدويًا عند وصوله.'}
+          : 'لن يتأكد التحويل تلقائيًا. افتح تطبيق CoCo Pay على هاتف المحفظة، أو أكّد التحويل يدويًا عند وصوله.'}
       </p>
     </div>
   );

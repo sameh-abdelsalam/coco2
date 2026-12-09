@@ -93,7 +93,7 @@ koko moved from `kokoorders.online` to `cocoorders.com`; the old names no longer
 - Backups made before the change: `/etc/koko/koko.env.bak-before-cocoorders`,
   `/etc/opendkim.conf.bak-before-cocoorders`, `/etc/postfix/main.cf.bak-before-cocoorders` and the
   nginx one above.
-What is left (koko Pay build, merchant records, Zoho, dropping the old zone): `07_CURRENT_STATE.md`
+What is left (CoCo Pay build, merchant records, Zoho, dropping the old zone): `07_CURRENT_STATE.md`
 section 9.
 
 ## Releases (what runs now)

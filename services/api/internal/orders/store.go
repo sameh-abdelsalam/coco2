@@ -252,7 +252,7 @@ func (s *Store) CreateInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, req Cr
 		return OrderView{}, &ValidationError{Fields: errs}
 	}
 	// A transaction number the request says already arrived must never confirm two orders
-	// (audit A19): check it against every order of the store and the transfers koko Pay read,
+	// (audit A19): check it against every order of the store and the transfers CoCo Pay read,
 	// like stepConfirmTransfer does.
 	if req.Transfer != nil && req.Transfer.Arrived {
 		ref := strings.TrimSpace(req.Transfer.Reference)

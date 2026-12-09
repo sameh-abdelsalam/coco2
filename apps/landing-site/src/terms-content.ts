@@ -7,7 +7,7 @@ export const termsAr: Policy = {
   updated: 'آخر تحديث: 30 نوفمبر 2026',
   intro: [
     'منصة CoCo Orders تابعة لشركة العرفه للتوريدات العمومية ش م م، سجل تجاري رقم 128314، وعنوانها: قطعة 2/19 المنطقة الصناعية الحرفية ج، مدينة بدر، القاهرة، مصر.',
-    'أهلاً بك في منصة CoCo Orders (cocoorders.com). تُحدد هذه الشروط والأحكام القواعد والضوابط المنظمة لاستخدامك للمنصة، ولوحة تحكم التاجر، والمتاجر الإلكترونية، وتطبيق koko Pay، وكافة الخدمات والواجهات البرمجية التابعة لها.',
+    'أهلاً بك في منصة CoCo Orders (cocoorders.com). تُحدد هذه الشروط والأحكام القواعد والضوابط المنظمة لاستخدامك للمنصة، ولوحة تحكم التاجر، والمتاجر الإلكترونية، وتطبيق CoCo Pay، وكافة الخدمات والواجهات البرمجية التابعة لها.',
     'يُعد تسجيلك لحساب على المنصة أو استخدامك لأي من خدماتها موافقة صريحة وكاملة على هذه الشروط والالتزام بها. إذا كنت لا توافق على هذه الشروط، يرجى التوقف فورًا عن استخدام المنصة.',
   ],
   sections: [
@@ -86,7 +86,7 @@ export const termsAr: Policy = {
       items: [
         {
           label: 'ملكية المنصة:',
-          text: 'كافة حقوق الملكية الفكرية والعلامات التجارية والبرمجيات والتصاميم وقواعد البيانات الخاصة بمنصة CoCo Orders وتطبيق koko Pay هي ملكية حصرية للمنصة ومحمية بموجب القوانين المصرية والمعاهدات الدولية.',
+          text: 'كافة حقوق الملكية الفكرية والعلامات التجارية والبرمجيات والتصاميم وقواعد البيانات الخاصة بمنصة CoCo Orders وتطبيق CoCo Pay هي ملكية حصرية للمنصة ومحمية بموجب القوانين المصرية والمعاهدات الدولية.',
         },
         {
           label: 'محتوى التاجر:',
@@ -134,15 +134,15 @@ export const termsEn: Policy = {
   title: 'Terms and Conditions',
   updated: 'Last updated: November 30, 2026',
   intro: [
-    'Welcome to Koko Orders (cocoorders.com). These Terms and Conditions govern your access to and use of our platform, merchant dashboard, storefronts, the koko Pay app, and all related services and APIs.',
+    'Welcome to CoCo Orders (cocoorders.com). These Terms and Conditions govern your access to and use of our platform, merchant dashboard, storefronts, the CoCo Pay app, and all related services and APIs.',
     'By registering an account or using any of our services, you expressly agree to be bound by these Terms. If you do not agree, please discontinue using the platform immediately.',
   ],
   sections: [
     {
       title: '1. Nature of the Service',
       paragraphs: [
-        'Koko Orders is a Software-as-a-Service (SaaS) e-commerce enablement and order management platform built for merchants in the Arab Republic of Egypt. We provide digital tools for online stores, WhatsApp automated confirmation, mobile wallet transfer verification, shipping logistics, returns, and order balances.',
-        'Koko Orders acts as a technology infrastructure provider. We are not a party to transactions between merchants and their end customers, and we do not own, inspect, or price merchant products.',
+        'CoCo Orders is a Software-as-a-Service (SaaS) e-commerce enablement and order management platform built for merchants in the Arab Republic of Egypt. We provide digital tools for online stores, WhatsApp automated confirmation, mobile wallet transfer verification, shipping logistics, returns, and order balances.',
+        'CoCo Orders acts as a technology infrastructure provider. We are not a party to transactions between merchants and their end customers, and we do not own, inspect, or price merchant products.',
       ],
     },
     {
@@ -176,7 +176,7 @@ export const termsEn: Policy = {
         { label: 'Customer Data Protection:', text: 'Merchants must safeguard customer personal data and must never sell, lease, or misuse it for unsolicited marketing (spam).' },
       ],
       after: [
-        'Koko Orders reserves the right to immediately suspend or terminate any store or account violating these terms, and report such violations to Egyptian authorities when appropriate.',
+        'CoCo Orders reserves the right to immediately suspend or terminate any store or account violating these terms, and report such violations to Egyptian authorities when appropriate.',
       ],
     },
     {
@@ -190,13 +190,13 @@ export const termsEn: Policy = {
         },
         {
           label: 'Payment Security:',
-          text: 'Koko Orders never stores raw payment card numbers or CVV codes on its servers. All transactions are encrypted and transmitted directly to the payment gateway.',
+          text: 'CoCo Orders never stores raw payment card numbers or CVV codes on its servers. All transactions are encrypted and transmitted directly to the payment gateway.',
         },
       ],
     },
     {
       title: '5. Digital Service Delivery',
-      paragraphs: ['Since Koko Orders is a cloud-based Software-as-a-Service (SaaS) platform:'],
+      paragraphs: ['Since CoCo Orders is a cloud-based Software-as-a-Service (SaaS) platform:'],
       items: [
         {
           label: 'Instant Delivery:',
@@ -210,11 +210,11 @@ export const termsEn: Policy = {
       items: [
         {
           label: 'Platform IP:',
-          text: 'All software, trademarks, brand assets, code, designs, and databases related to Koko Orders and the koko Pay app remain the exclusive property of Koko Orders and are protected by law.',
+          text: 'All software, trademarks, brand assets, code, designs, and databases related to CoCo Orders and the CoCo Pay app remain the exclusive property of CoCo Orders and are protected by law.',
         },
         {
           label: 'Merchant Content:',
-          text: 'Merchants retain full ownership of their store content, images, and catalog, granting Koko Orders a limited license necessary to host, operate, and maintain the service.',
+          text: 'Merchants retain full ownership of their store content, images, and catalog, granting CoCo Orders a limited license necessary to host, operate, and maintain the service.',
         },
       ],
     },
@@ -223,7 +223,7 @@ export const termsEn: Policy = {
       items: [
         { text: "The platform is provided on an 'as is' and 'as available' basis, with high standards of reliability, encryption, and daily backups." },
         {
-          text: 'Koko Orders is not liable for indirect damages or lost profits arising from temporary outages in third-party services (such as WhatsApp, telecom networks, shipping couriers, or banking gateways).',
+          text: 'CoCo Orders is not liable for indirect damages or lost profits arising from temporary outages in third-party services (such as WhatsApp, telecom networks, shipping couriers, or banking gateways).',
         },
         { text: 'Merchants remain solely responsible for tax, commercial, and consumer compliance regarding products sold to their customers.' },
       ],
@@ -232,7 +232,7 @@ export const termsEn: Policy = {
       title: '8. Termination and Cancellation',
       paragraphs: [
         'Merchants may cancel their subscription at any time via the dashboard or by contacting support. Refund eligibility is governed by our published Refund and Cancellation Policy.',
-        'Koko Orders may terminate or suspend accounts for non-payment, breach of terms, or verified fraudulent conduct.',
+        'CoCo Orders may terminate or suspend accounts for non-payment, breach of terms, or verified fraudulent conduct.',
       ],
     },
     {

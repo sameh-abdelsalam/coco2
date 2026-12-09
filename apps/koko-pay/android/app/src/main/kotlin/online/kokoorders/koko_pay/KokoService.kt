@@ -19,7 +19,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Keeps koko Pay running for good (owner, 2026-11-26): a foreground service with a permanent
+ * Keeps CoCo Pay running for good (owner, 2026-11-26): a foreground service with a permanent
  * notification that says it is working, and says so when the internet is cut. It restarts after a
  * reboot while the merchant is signed in. Reading receipts will run inside it (phase P4).
  */

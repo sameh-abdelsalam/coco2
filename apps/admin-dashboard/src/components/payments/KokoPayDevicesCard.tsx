@@ -13,7 +13,7 @@ import { notify } from '@/lib/notify';
 import { lastSeen, remember } from '@/lib/last-seen';
 
 /**
- * أجهزة CoCo Pay (in إدارة الدفع, owner 2026-11-26): the phones running the Koko Pay app, which
+ * أجهزة CoCo Pay (in إدارة الدفع, owner 2026-11-26): the phones running the CoCo Pay app, which
  * read the wallet's receipts and confirm transfers, with their numbers (DV-), last contact and
  * state. The owner stops a device at once (lost phone, staff change). Works on the API only.
  */

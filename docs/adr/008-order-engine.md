@@ -9,6 +9,6 @@
   status is computed from those lines, never stored by hand.
 - **Why:** the dashboard used to decide (`engine.ts`), so two screens or a phone and a screen could
   disagree, and a half-done change could leave stock or money wrong. One engine in one transaction
-  makes every path (dashboard, store, koko Pay, carriers, bulk actions) follow the same rules.
+  makes every path (dashboard, store, CoCo Pay, carriers, bulk actions) follow the same rules.
 - **Cost:** every new order action must be added to the engine and its tests, never patched in a
   handler or a screen.

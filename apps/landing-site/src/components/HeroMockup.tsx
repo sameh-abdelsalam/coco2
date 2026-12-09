@@ -1,5 +1,5 @@
 // Illustration beside the hero: a WhatsApp confirmation answered with its «تأكيد الطلب» button and a wallet transfer
-// matched to its order by koko Pay.
+// matched to its order by CoCo Pay.
 import { motion } from 'motion/react';
 import { CheckCircle2, Wallet } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
@@ -45,7 +45,7 @@ export function HeroMockup() {
           </div>
           <div>
             <div className="text-sm text-[#333333]">تحويل مطابق</div>
-            <div className="text-xs text-[#737373]">قرأه تطبيق koko Pay</div>
+            <div className="text-xs text-[#737373]">قرأه تطبيق CoCo Pay</div>
           </div>
         </div>
         <div className="bg-[#F4FBF7] p-3 text-xs leading-relaxed text-[#555555] border border-[#C8C8C8] space-y-1">

@@ -26,7 +26,7 @@ Every feature as the code runs it today, part by part. The live state, gaps and 
 
 ### 1.1 Shell and pages
 
-- Instant navigation (owner, 2026-12-03): page files are preloaded right after the first page and on sidebar hover (`components/layout/page-files.ts`); the `Suspense` boundary sits in `App.tsx` outside the keyed page and navigation is a transition, so the previous page stays until the next is ready. Reports, ad sources, store domain, store connection, webhooks, campaigns, koko Pay devices, team and permissions keep their last answer in memory (`src/lib/last-seen.ts`) and show it at once while reading again.
+- Instant navigation (owner, 2026-12-03): page files are preloaded right after the first page and on sidebar hover (`components/layout/page-files.ts`); the `Suspense` boundary sits in `App.tsx` outside the keyed page and navigation is a transition, so the previous page stays until the next is ready. Reports, ad sources, store domain, store connection, webhooks, campaigns, CoCo Pay devices, team and permissions keep their last answer in memory (`src/lib/last-seen.ts`) and show it at once while reading again.
 - Browser tab (2026-11-28): every page names the tab "CoCo Orders | <page title>" from `PAGE_METADATA`, and the favicon is the intro site's green koko icon (`useDocumentTitle`, `src/hooks/use-document-title.ts`); the sign-in and sign-up screens name it تسجيل الدخول / إنشاء حساب.
 
 - Global header (`AppHeader`): title and description on the right, global search and notifications on
@@ -112,7 +112,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   manual orders ("من أين جاء العميل؟"), payment from the installed apps (cash on delivery, full
   transfer, or الدفع الجزئي with the rest on delivery), shipping from the chosen carrier's
   governorate or area price (or a price the merchant types), discount code, an amount the customer
-  owes from an earlier case (`previousDue`), and the start status. koko Pay's connection is shown
+  owes from an earlier case (`previousDue`), and the start status. CoCo Pay's connection is shown
   in the transfer step. Every amount of a new order is the server's (2026-11-30, plan
   `PLAN_server_calculations_2026-11-30.md` phase 1): the page sends only the choices to
   `POST /admin/orders/quote` (`hooks/use-server-quote.ts`, a moment after each change) and shows the answer;
@@ -146,7 +146,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   call amount still need a call; optional auto cancel. A message that fails puts the order in
   «يحتاج إجراء» with the reason.
 - Wallet transfers (`internal/orders/transfers.go` on the API): the
-  customer's transaction number or own mobile is matched with koko Pay's receipts on the exact
+  customer's transaction number or own mobile is matched with CoCo Pay's receipts on the exact
   amount; after the waiting time (each method's own, default 10 minutes) the payment fails, with
   actions (remind, switch to cash on delivery, confirm by hand, cancel). An automatic reminder can go
   out once after the method's N minutes. The customer gives the number they transferred from, used in
@@ -469,7 +469,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   `managerauth` (authenticator approval gate and audit), `catalog`, `customers`, `discounts`,
   `orders` (engine, ledger, rules, confirmation, transfers, bulk), `integrations` (apps, prices,
   carrier billing), `collections`, `returns`, `damaged`, `carts`, `settings`, `whatsapp`, `events`
-  (LISTEN/NOTIFY to SSE), `paydevices` (koko Pay keys), `paypage`, `numbers`, `storekeys` (store keys,
+  (LISTEN/NOTIFY to SSE), `paydevices` (CoCo Pay keys), `paypage`, `numbers`, `storekeys` (store keys,
   allowed addresses, lookup by link name), `storefront` (config, catalog, carts, checkout, tracking),
   `uploads` (images to R2), `mail`, `config`, `db`, `platform` (money in piasters, httpx, idempotency,
   objectstore, testdb).
@@ -511,9 +511,9 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is
   koko's own fixed template in Liquid, made from this home, rendered by the themes core.
 - `apps/landing-site`: koko's intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only koko's content: features in five groups (`featureGroups` in `content.ts`, owner 2026-12-04, marketing copy; it names official WhatsApp and payment gateways the owner will add before launch), an Arabic header logo «كوكو أوردرز» in `ss01` (`Logo.tsx`), three plans priced in ج.م (290, 590, 990 a month) with a 14-day refund guarantee and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp 01035036657, info@cocoorders.com, facebook.com/CocoOrders; all in `LINKS` of `src/content.ts`). The name is written «CoCo Orders» (owner, 2026-12-02) and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Thmanyah Sans only, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`, applied on the live server 2026-11-30). Run locally with the `landing-site` launch entry (port 3001).
-- Fonts (owner, 2026-12-04): Thmanyah Sans everywhere (dashboard, store, intro page, print frame, payment page, koko Pay) from the owner's official files, 400 and 500 only, `ss01` on titles; the `@dawod/thmanyah-font-web` package and every other font removed. The code email names the font only.
+- Fonts (owner, 2026-12-04): Thmanyah Sans everywhere (dashboard, store, intro page, print frame, payment page, CoCo Pay) from the owner's official files, 400 and 500 only, `ss01` on titles; the `@dawod/thmanyah-font-web` package and every other font removed. The code email names the font only.
 
-## 4. koko Pay (`apps/koko-pay`)
+## 4. CoCo Pay (`apps/koko-pay`)
 
 Android app for automatic payment confirmation: signs in with a dashboard account and keeps a
 revocable device key (`internal/paydevices`, migration `0015`); an always-on service reads new SMS

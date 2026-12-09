@@ -5,7 +5,7 @@ import type { PayDevice } from '@/lib/api/pay-gateway-api';
  * Team management (owner, 2026-11-26; services/api internal/team). Team members with their numbers
  * (EM-101) and permissions, the permissions and ready roles to pick from, a member's password, and
  * the team's performance. The owner may do everything; a member only what is switched on.
- * Koko Pay devices: GET /admin/pay-devices, DELETE stops a device at once (owner).
+ * CoCo Pay devices: GET /admin/pay-devices, DELETE stops a device at once (owner).
  */
 
 export interface TeamMember {

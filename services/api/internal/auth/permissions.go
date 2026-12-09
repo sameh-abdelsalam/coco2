@@ -32,7 +32,7 @@ var Permissions = []Permission{
 	{"orders.edit", "الطلبات", "إنشاء الطلبات وتعديلها", "يضيف طلبًا جديدًا ويعدّل بيانات الطلب قبل شحنه."},
 	{"orders.confirm", "الطلبات", "تأكيد الطلبات وإلغاؤها", "يؤكد الطلب أو يلغيه، ويرسل رسالة التأكيد عبر واتساب."},
 	{"orders.fulfil", "الطلبات", "التجهيز والشحن والتسليم", "ينقل الطلب إلى التجهيز ثم الشحن والتسليم، ويسجل الرفض والفقد."},
-	{"money.transfers", "المبالغ", "تأكيد التحويلات يدويًا", "يؤكد تحويلًا وصل دون Koko Pay، ويذكّر العميل بالدفع."},
+	{"money.transfers", "المبالغ", "تأكيد التحويلات يدويًا", "يؤكد تحويلًا وصل دون CoCo Pay، ويذكّر العميل بالدفع."},
 	{"money.collections", "المبالغ", "التحصيل والتوريد", "يسجل ما ورّدته شركات الشحن والمناديب."},
 	{"returns.view", "المرتجعات والتالف", "عرض المرتجعات والتالف", "يرى حالات الرفض والمرتجع والاستبدال والبضاعة التالفة."},
 	{"returns.manage", "المرتجعات والتالف", "تسجيل المرتجعات واستلامها", "يسجل الحالات ويستلم القطع المرتجعة ويسجل التالف."},
@@ -210,7 +210,7 @@ type passwordClock interface {
 }
 
 // staleSession reports a dashboard sign-in made before the user's last password change: it no longer
-// works (owner, 2026-12-03: a new password signs out every browser). koko Pay phone keys are not
+// works (owner, 2026-12-03: a new password signs out every browser). CoCo Pay phone keys are not
 // sign-ins and keep working, so payments keep being confirmed.
 func staleSession(ctx context.Context, store any, c Claims, tid uuid.UUID) bool {
 	pc, ok := store.(passwordClock)
@@ -280,7 +280,7 @@ func RequirePermissions(store PermissionStore) func(http.Handler) http.Handler {
 				return
 			}
 			ctx := context.WithValue(req.Context(), permsKey{}, perms)
-			// A Koko Pay phone always sends what it read, whoever registered it.
+			// A CoCo Pay phone always sends what it read, whoever registered it.
 			if c.DeviceID != "" && req.Method == http.MethodPost && strings.HasSuffix(req.URL.Path, "/transfers/incoming") {
 				next.ServeHTTP(w, req.WithContext(ctx))
 				return
