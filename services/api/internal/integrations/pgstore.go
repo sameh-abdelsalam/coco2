@@ -176,10 +176,25 @@ func (s *PGStore) Uninstall(ctx context.Context, tid uuid.UUID, id string) (int,
 }
 
 func (s *PGStore) UpdateSettings(ctx context.Context, tid uuid.UUID, id string, enabled bool, settings IntegrationSettings) (Integration, error) {
+	return s.update(ctx, tid, id, enabled, &settings)
+}
+
+// SetEnabled turns a method on or off and keeps its stored settings (owner, 2026-12-09: the card
+// switch), read under the row lock so a settings save made meanwhile is never overwritten.
+func (s *PGStore) SetEnabled(ctx context.Context, tid uuid.UUID, id string, enabled bool) (Integration, error) {
+	return s.update(ctx, tid, id, enabled, nil)
+}
+
+// update saves on/off and the settings; nil settings keeps the stored ones.
+func (s *PGStore) update(ctx context.Context, tid uuid.UUID, id string, enabled bool, settings *IntegrationSettings) (Integration, error) {
 	var it Integration
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		if err := lockTx(ctx, tx, tid, id, &it); err != nil {
 			return err
+		}
+		if settings == nil {
+			cp := it.Settings
+			settings = &cp
 		}
 		// A save that omits billing keeps it while the account is open, as installing again does:
 		// an open company account (balance, amount owed, mode) is never lost to a save that did
@@ -198,7 +213,7 @@ func (s *PGStore) UpdateSettings(ctx context.Context, tid uuid.UUID, id string, 
 			name = strings.TrimSpace(settings.CompanyName)
 		}
 		if it.Kind == "shipping" && enabled {
-			candidate := Integration{ID: it.ID, Kind: it.Kind, Name: name, Installed: it.Installed, Enabled: true, Settings: settings}
+			candidate := Integration{ID: it.ID, Kind: it.Kind, Name: name, Installed: it.Installed, Enabled: true, Settings: *settings}
 			if err := checkCoverage(ctx, tx, tid, candidate); err != nil {
 				return err
 			}

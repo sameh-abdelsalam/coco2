@@ -175,6 +175,13 @@ func TestCompaniesOneMethodPerGovernorate(t *testing.T) {
 	if err != nil || got.Name != "الأمان للشحن" {
 		t.Fatalf("stopped save: %+v %v", got, err)
 	}
+	// The card switch changes only on/off: the stored prices stay, and turning it on still checks coverage.
+	if off, err := s.SetEnabled(ctx, tid, a.ID, false); err != nil || off.Enabled || len(off.Settings.Rates) == 0 || off.Name != "سريع للشحن" {
+		t.Fatalf("switch off: %+v %v", off, err)
+	}
+	if _, err := s.SetEnabled(ctx, tid, a.ID, true); err != nil {
+		t.Fatalf("switch on: %v", err)
+	}
 	apps, _ := s.List(ctx, tid, "shipping")
 	if m := ServingMethod(apps, "الجيزة"); m == nil || m.ID != a.ID {
 		t.Fatalf("الجيزة served by %+v", m)

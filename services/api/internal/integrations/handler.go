@@ -102,18 +102,24 @@ func (h *Handler) Uninstall(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Enabled  bool                `json:"enabled"`
-		Settings IntegrationSettings `json:"settings"`
+		Enabled  bool                 `json:"enabled"`
+		Settings *IntegrationSettings `json:"settings"` // left out: only on/off changes (the card switch)
 	}
 	if err := httpx.DecodeJSON(r, &req, 512<<10); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الإعدادات غير صالحة.", nil)
 		return
 	}
-	if errs := req.Settings.Validate(); len(errs) > 0 {
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع الإعدادات المحددة.", errs)
-		return
+	var it Integration
+	var err error
+	if req.Settings == nil {
+		it, err = h.store.SetEnabled(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Enabled)
+	} else {
+		if errs := req.Settings.Validate(); len(errs) > 0 {
+			httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "راجع الإعدادات المحددة.", errs)
+			return
+		}
+		it, err = h.store.UpdateSettings(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Enabled, *req.Settings)
 	}
-	it, err := h.store.UpdateSettings(r.Context(), tenantFrom(r), chi.URLParam(r, "id"), req.Enabled, req.Settings)
 	var cov *CoverageError
 	if errors.As(err, &cov) {
 		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "بعض المحافظات تشحنها طريقة أخرى. أوقفها هناك أولًا.", coverageErrors(cov))
