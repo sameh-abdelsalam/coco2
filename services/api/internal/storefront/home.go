@@ -2,40 +2,14 @@ package storefront
 
 import (
 	"context"
-	"errors"
-	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/storekeys"
 	"koko/services/api/internal/themes"
 )
 
-// HomeSection is one rendered home section.
-type HomeSection struct {
-	ID   string `json:"id"`
-	HTML string `json:"html"`
-}
-
-// Home is the store's home page from its theme: the sections rendered on the server with the
-// store's live data, the theme's CSS and settings. Themed is false when the store has no theme
-// (the store then shows its built-in home).
-type Home struct {
-	Themed bool `json:"themed"`
-	// Replace: the sections replace the built-in home; false shows top_template and bottom_template
-	// above and below the built-in home (owner 2026-12-08).
-	Replace bool `json:"replace"`
-	// Preview: "draft" when a valid preview link shows the unpublished draft, "expired" when the
-	// link is wrong or old (the live design shows), "" otherwise.
-	Preview   string         `json:"preview,omitempty"`
-	Slug      string         `json:"slug,omitempty"`
-	Sections  []HomeSection  `json:"sections"`
-	Style     string         `json:"style,omitempty"`
-	ThemeData map[string]any `json:"themeData,omitempty"`
-}
-
-// WithThemes gives the service the store designs and the store host (for GET /storefront/home).
+// WithThemes gives the service the store designs and the store host (for the full theme pages).
 func (s *Service) WithThemes(d *themes.Designs, storeHost string) *Service {
 	s.designs, s.storeHost = d, storeHost
 	return s
@@ -57,116 +31,6 @@ func str(m map[string]any, k string) string {
 	return s
 }
 
-// Home renders the store's home page with its live design.
-func (s *Service) Home(ctx context.Context, tid uuid.UUID) (Home, error) {
-	return s.HomePreview(ctx, tid, "")
-}
-
-// HomePreview renders the draft when preview is its valid preview token, otherwise the live design.
-func (s *Service) HomePreview(ctx context.Context, tid uuid.UUID, preview string) (Home, error) {
-	out := Home{Sections: []HomeSection{}}
-	if s.designs == nil {
-		return out, nil
-	}
-	var d themes.Design
-	var err error
-	if preview != "" {
-		d, err = s.designs.DraftByToken(ctx, tid, preview)
-		out.Preview = "draft"
-		if errors.Is(err, themes.ErrNoDraft) {
-			out.Preview = "expired"
-		}
-	}
-	if out.Preview != "draft" {
-		d, err = s.designs.Get(ctx, tid)
-	}
-	if err != nil || len(d.Sections) == 0 {
-		return out, err
-	}
-	b, err := s.themeBindings(ctx, tid, d.ThemeData, "")
-	if err != nil {
-		return out, err
-	}
-	settings, _ := d.ThemeData["sections"].(map[string]any)
-	for _, id := range themes.SectionOrder {
-		src := d.Sections[id]
-		if src == "" {
-			continue
-		}
-		sec, _ := settings[id].(map[string]any)
-		html, err := themes.Render(src, b, sec)
-		if err != nil {
-			// A broken section never takes the page down: it is skipped.
-			continue
-		}
-		if !d.Trusted {
-			html = themes.Clean(html) // written by the merchant or an AI tool (audit A63)
-		}
-		out.Sections = append(out.Sections, HomeSection{ID: id, HTML: html})
-	}
-	out.Themed, out.Slug, out.Style, out.ThemeData = true, d.Slug, d.Style, d.ThemeData
-	out.Replace = themes.ReplacesHome(d.Sections)
-	return out, nil
-}
-
-func (h *Handler) home(w http.ResponseWriter, r *http.Request) {
-	preview := r.URL.Query().Get("preview")
-	home, err := h.svc.HomePreview(r.Context(), storekeys.TenantID(r), preview)
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	if preview != "" {
-		// A draft is never cached or indexed.
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Robots-Tag", "noindex")
-	}
-	httpx.JSON(w, http.StatusOK, home)
-}
-
-// ThemeStyle is the design's CSS for every store page (the home sections come from /home).
-type ThemeStyle struct {
-	Style   string `json:"style"`
-	Preview string `json:"preview,omitempty"` // as in Home
-}
-
-// StylePreview returns the draft's CSS for a valid preview token, otherwise the live CSS.
-func (s *Service) StylePreview(ctx context.Context, tid uuid.UUID, preview string) (ThemeStyle, error) {
-	out := ThemeStyle{}
-	if s.designs == nil {
-		return out, nil
-	}
-	if preview != "" {
-		d, err := s.designs.DraftByToken(ctx, tid, preview)
-		if err == nil {
-			return ThemeStyle{Style: d.Style, Preview: "draft"}, nil
-		}
-		if !errors.Is(err, themes.ErrNoDraft) {
-			return out, err
-		}
-		out.Preview = "expired"
-	}
-	d, err := s.designs.Get(ctx, tid)
-	out.Style = d.Style
-	return out, err
-}
-
-func (h *Handler) themeStyle(w http.ResponseWriter, r *http.Request) {
-	preview := r.URL.Query().Get("preview")
-	st, err := h.svc.StylePreview(r.Context(), storekeys.TenantID(r), preview)
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	if preview != "" {
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Robots-Tag", "noindex")
-	} else {
-		w.Header().Set("Cache-Control", "public, max-age=60") // read on every visit; a publish shows within a minute
-	}
-	httpx.JSON(w, http.StatusOK, st)
-}
-
 // themeBindings is the data every template gets: the store, products, categories, slides and the
 // merchant's settings; with productID, also product (a landing page about that product).
 func (s *Service) themeBindings(ctx context.Context, tid uuid.UUID, themeData map[string]any, productID string) (map[string]any, error) {
@@ -183,6 +47,12 @@ func (s *Service) themeBindings(ctx context.Context, tid uuid.UUID, themeData ma
 	page := listProducts(products, categories, ProductQuery{Limit: 48, Page: 1})
 	cats := publicCategories(categories)
 	link := "https://" + cfg.Store.Slug + "." + s.storeHost
+	if s.designs != nil {
+		// The merchant's own domain when one is active, so theme links stay on it.
+		if own := strings.TrimSuffix(s.designs.StoreLink(ctx, tid, s.storeHost), "/"); own != "" {
+			link = own
+		}
+	}
 	p := themes.Page{Store: themes.Store{Name: cfg.Store.Name, Slug: cfg.Store.Slug, URL: link, Logo: cfg.Store.Logo, Bio: cfg.Store.Bio,
 		Announcement: cfg.Store.Announcement, Phone: cfg.Store.Phone, WhatsApp: cfg.Store.WhatsApp}, ThemeData: themeData}
 	for _, pr := range page.Data {

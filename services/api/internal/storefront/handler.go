@@ -29,10 +29,8 @@ func NewHandler(svc *Service, limiter ratelimit.Limiter) *Handler {
 
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/config", h.config)
-	r.Get("/home", h.home)
-	r.Get("/sections", h.pageSections) // add-on sections of the product and category pages
+	r.Get("/page", h.page) // a page of a full theme (name, ref, q, preview)
 	r.Get("/pages/{slug}", h.landing)  // landing pages (preview link aware)
-	r.Get("/theme", h.themeStyle)      // the design CSS for every page (preview link aware)
 	r.Get("/categories", h.categories)
 	r.Get("/products", h.products)
 	r.Get("/products/{ref}", h.product)

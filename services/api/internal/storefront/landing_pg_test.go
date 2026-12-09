@@ -117,19 +117,19 @@ func TestBuiltInHomeComesBack(t *testing.T) {
 	tid := u.TenantID
 	designs := themes.NewDesigns(pool)
 	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
-	if _, err := designs.SaveDraft(ctx, tid, themes.Design{Slug: "ai", Sections: map[string]string{"list_template": "<h2>AI</h2>"}, ThemeData: map[string]any{}}); err != nil {
+	if _, err := designs.SaveDraft(ctx, tid, fullTheme("<h2>AI</h2>")); err != nil {
 		t.Fatal(err)
 	}
 	if err := designs.Publish(ctx, tid); err != nil {
 		t.Fatal(err)
 	}
-	if h, _ := svc.Home(ctx, tid); !h.Themed {
+	if h := svc.homePage(ctx, tid, ""); !h.Themed {
 		t.Fatal("published design not shown")
 	}
 	if err := designs.Rollback(ctx, tid); err != nil {
 		t.Fatalf("no way back to the built-in home: %v", err)
 	}
-	if h, _ := svc.Home(ctx, tid); h.Themed {
+	if h := svc.homePage(ctx, tid, ""); h.Themed {
 		t.Fatalf("rollback kept the AI design: %+v", h)
 	}
 	if err := designs.Rollback(ctx, tid); err != nil {
@@ -138,43 +138,14 @@ func TestBuiltInHomeComesBack(t *testing.T) {
 	if err := designs.ResetToBuiltIn(ctx, tid); err != nil {
 		t.Fatal(err)
 	}
-	if h, _ := svc.Home(ctx, tid); h.Themed {
+	if h := svc.homePage(ctx, tid, ""); h.Themed {
 		t.Fatal("reset kept the design")
 	}
 	if err := designs.Rollback(ctx, tid); err != nil {
 		t.Fatal(err)
 	}
-	if h, _ := svc.Home(ctx, tid); !h.Themed {
+	if h := svc.homePage(ctx, tid, ""); !h.Themed {
 		t.Fatal("rollback after reset lost the design")
-	}
-}
-
-// An addition (top_template / bottom_template only) keeps the built-in home; any other section replaces it.
-func TestAddOnKeepsBuiltInHome(t *testing.T) {
-	pool := testdb.Open(t)
-	ctx := context.Background()
-	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ao-"+suffix, "المالك", "", "ao-"+suffix+"@example.com", "hash")
-	if err != nil {
-		t.Fatal(err)
-	}
-	designs := themes.NewDesigns(pool)
-	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
-	save := func(sections map[string]string) Home {
-		if err := designs.Save(ctx, u.TenantID, themes.Design{Slug: "ai", Sections: sections, ThemeData: map[string]any{}}); err != nil {
-			t.Fatal(err)
-		}
-		h, err := svc.Home(ctx, u.TenantID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return h
-	}
-	if h := save(map[string]string{"bottom_template": "<div>LOCATION</div>"}); !h.Themed || h.Replace || len(h.Sections) != 1 {
-		t.Fatalf("an addition replaced the home: %+v", h)
-	}
-	if h := save(map[string]string{"bottom_template": "<div>L</div>", "list_template": "<h2>X</h2>"}); !h.Replace {
-		t.Fatalf("a home section did not replace: %+v", h)
 	}
 }
 
@@ -192,7 +163,7 @@ func TestDesignHistory(t *testing.T) {
 	designs := themes.NewDesigns(pool)
 	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
 	for _, w := range []string{"ONE", "TWO"} {
-		if _, err := designs.SaveDraft(ctx, tid, themes.Design{Slug: "ai", Sections: map[string]string{"list_template": "<h2>" + w + "</h2>"}, ThemeData: map[string]any{}}); err != nil {
+		if _, err := designs.SaveDraft(ctx, tid, fullTheme("<h2>" + w + "</h2>")); err != nil {
 			t.Fatal(err)
 		}
 		if err := designs.Publish(ctx, tid); err != nil {
@@ -205,17 +176,17 @@ func TestDesignHistory(t *testing.T) {
 	}
 	link := designs.HistoryPreviewLink(ctx, tid, "cocoorders.com", list[1])
 	token := link[strings.Index(link, "preview=")+len("preview="):]
-	h, _ := svc.HomePreview(ctx, tid, token)
-	if h.Preview != "draft" || !strings.Contains(h.Sections[0].HTML, "ONE") {
+	h := svc.homePage(ctx, tid, token)
+	if h.Preview != "draft" || !strings.Contains(h.HTML, "ONE") {
 		t.Fatalf("history preview: %+v", h)
 	}
-	if live, _ := svc.Home(ctx, tid); !strings.Contains(live.Sections[0].HTML, "TWO") {
+	if live := svc.homePage(ctx, tid, ""); !strings.Contains(live.HTML, "TWO") {
 		t.Fatal("a preview changed the live store")
 	}
 	if err := designs.Restore(ctx, tid, list[2].ID); err != nil {
 		t.Fatal(err)
 	}
-	if live, _ := svc.Home(ctx, tid); live.Themed {
+	if live := svc.homePage(ctx, tid, ""); live.Themed {
 		t.Fatal("restoring the original did not bring the built-in home back")
 	}
 	if l2, _ := designs.History(ctx, tid); len(l2) != 4 || l2[0].Label != themes.LabelRestore {
@@ -223,32 +194,3 @@ func TestDesignHistory(t *testing.T) {
 	}
 }
 
-// The product page add-ons render with that product; other pages' sections never reach the home.
-func TestProductPageSections(t *testing.T) {
-	pool := testdb.Open(t)
-	ctx := context.Background()
-	suffix := uuid.NewString()[:8]
-	u, err := auth.NewPGStore(pool).RegisterTenantAndOwner(ctx, "متجر "+suffix, "ps-"+suffix, "المالك", "", "ps-"+suffix+"@example.com", "hash")
-	if err != nil {
-		t.Fatal(err)
-	}
-	designs := themes.NewDesigns(pool)
-	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
-	d := themes.Design{Slug: "ai", Sections: map[string]string{"product_bottom_template": "<p>PAGE {{ store.name }}</p>"}, ThemeData: map[string]any{}}
-	if f := d.Validate(themes.Untrusted); len(f) > 0 {
-		t.Fatalf("product section refused: %v", f)
-	}
-	if err := designs.Save(ctx, u.TenantID, d); err != nil {
-		t.Fatal(err)
-	}
-	res, err := svc.PageSections(ctx, u.TenantID, "product", "missing", "")
-	if err != nil || len(res.Sections) != 1 || !strings.Contains(res.Sections[0].HTML, "PAGE") {
-		t.Fatalf("product sections: %+v %v", res, err)
-	}
-	if h, _ := svc.Home(ctx, u.TenantID); h.Replace || len(h.Sections) != 0 {
-		t.Fatalf("a product section reached the home: %+v", h)
-	}
-	if res, _ := svc.PageSections(ctx, u.TenantID, "nope", "", ""); len(res.Sections) != 0 {
-		t.Fatal("unknown page")
-	}
-}

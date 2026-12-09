@@ -201,6 +201,8 @@ func main() {
 	themesHandler := themes.NewHandler(themeDesigns).WithStoreHost(cfg.StoreHost)
 	aiTokens := mcp.NewTokens(pool) // the AI tools a merchant connected
 	storefrontSvc := storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore).WithThemes(themeDesigns, cfg.StoreHost)
+	themeDesigns.SetChecker(storefrontSvc.CheckDesign)
+	themeDesigns.SetPageChecker(storefrontSvc.CheckPage)
 	storefrontHandler := storefront.NewHandler(storefrontSvc, limiter)
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
 	var imageStore uploads.Putter
@@ -299,7 +301,7 @@ func main() {
 		adsHandler.PublicRoutes(r)
 		themesHandler.SpecRoute(r) // the theme contract: every identifier a theme can use
 		// The merchant's own AI tool edits the store's look (MCP, its own token; design tools only).
-		aiServer := mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).WithLimiter(limiter)
+		aiServer := mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).WithLimiter(limiter).WithAssets(uploads.NewAssets(imageStore, cfg.Images.PublicURL, pool))
 		aiServer.Routes(r)
 		aiServer.DocsRoutes(r) // the public guide for any AI model: /ai/llms.txt (the page is cocoorders.com/ai)
 		storefrontHandler.FeedRoute(r, func(ctx context.Context, slug string) (uuid.UUID, string, error) {

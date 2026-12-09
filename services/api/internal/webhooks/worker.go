@@ -27,30 +27,7 @@ type Worker struct {
 }
 
 func NewWorker(pool *pgxpool.Pool, sealer *Sealer) *Worker {
-	// The dialer resolves the host itself and connects only to a public address, so a name that
-	// points at a private network is refused even if it changes after the URL was checked.
-	d := &net.Dialer{Timeout: 5 * time.Second}
-	transport := &http.Transport{
-		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			host, port, err := net.SplitHostPort(addr)
-			if err != nil {
-				return nil, err
-			}
-			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-			if err != nil {
-				return nil, err
-			}
-			for _, ip := range ips {
-				if PublicIP(ip.IP) {
-					return d.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
-				}
-			}
-			return nil, errors.New("العنوان يشير إلى شبكة خاصة")
-		},
-		TLSHandshakeTimeout:   5 * time.Second,
-		ResponseHeaderTimeout: 10 * time.Second,
-	}
-	return &Worker{pool: pool, sealer: sealer, checkURL: CheckURL, client: &http.Client{Transport: transport, Timeout: 15 * time.Second,
+	return &Worker{pool: pool, sealer: sealer, checkURL: CheckURL, client: &http.Client{Transport: PublicTransport(), Timeout: 15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
@@ -183,4 +160,30 @@ func (w *Worker) record(ctx context.Context, tid uuid.UUID, d due, code int, sen
 			WHERE tenant_id = $1 AND id = $2`, tid, d.id, status, attempts, code, msg, next)
 		return err
 	})
+}
+
+// PublicTransport connects only to public addresses: the dialer resolves the host itself, so a name
+// that points at a private network is refused even if it changes after the URL was checked.
+func PublicTransport() *http.Transport {
+	d := &net.Dialer{Timeout: 5 * time.Second}
+	return &http.Transport{
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			host, port, err := net.SplitHostPort(addr)
+			if err != nil {
+				return nil, err
+			}
+			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+			if err != nil {
+				return nil, err
+			}
+			for _, ip := range ips {
+				if PublicIP(ip.IP) {
+					return d.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
+				}
+			}
+			return nil, errors.New("العنوان يشير إلى شبكة خاصة")
+		},
+		TLSHandshakeTimeout:   5 * time.Second,
+		ResponseHeaderTimeout: 10 * time.Second,
+	}
 }

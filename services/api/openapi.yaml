@@ -121,26 +121,15 @@ paths:
     get:
       summary: The store's details, style, payment methods, shipping governorates and prices, deposit rule, tracking pixels
       responses: { "200": { description: Config } }
-  /storefront/home:
+  /storefront/page:
     get:
-      summary: The store's home page drawn from its theme (HTML with data-koko-* actions), when a theme is saved
+      summary: One page of the store's full theme rendered in its layout with the store data; themed false shows the built-in design
       parameters:
-        - { name: preview, in: query, schema: { type: string }, description: "Design preview token; shows the unpublished draft (preview: draft) or the live design (preview: expired)" }
-      responses: { "200": { description: Rendered home }, "404": { $ref: "#/components/responses/Problem" } }
-  /storefront/theme:
-    get:
-      summary: The design CSS for every store page
-      parameters:
-        - { name: preview, in: query, schema: { type: string }, description: "Design preview token, as on /storefront/home" }
-      responses: { "200": { description: "{style, preview?}" } }
-  /storefront/sections:
-    get:
-      summary: The design add-on sections of a product or category page, rendered with its record
-      parameters:
-        - { name: page, in: query, required: true, schema: { type: string, enum: [product, category] } }
-        - { name: ref, in: query, required: true, schema: { type: string } }
+        - { name: name, in: query, required: true, schema: { type: string, enum: [home, product, category, products, search, cart, checkout, track, not_found] } }
+        - { name: ref, in: query, schema: { type: string }, description: "Product id, or category id or slug" }
+        - { name: q, in: query, schema: { type: string }, description: "Search words (search page)" }
         - { name: preview, in: query, schema: { type: string } }
-      responses: { "200": { description: "{sections: [{id, html}], preview?}" } }
+      responses: { "200": { description: "{themed, html?, style?, preview?, problem?}" } }
   /storefront/pages/{slug}:
     get:
       summary: A published landing page rendered with the store data (or its draft with a preview token)

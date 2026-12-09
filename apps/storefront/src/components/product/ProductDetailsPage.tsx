@@ -8,7 +8,6 @@ import { track } from '../../koko/tracking';
 import { ProductGallery } from './ProductGallery';
 import { ProductInfoSections } from './ProductInfoSections';
 import { ProductPurchase } from './ProductPurchase';
-import { Slot } from '../PageSlots';
 import { RelatedProducts } from './RelatedProducts';
 import { useVariantChoice } from './use-variant-choice';
 
@@ -53,7 +52,6 @@ const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onO
         {product.category || product.title}
       </div>
 
-      <Slot id="product_top_template" />
 
       {/* Main Upper Grid: Product Gallery & Product Details */}
       <div data-koko-block="product-main" className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start px-3 sm:px-5">
@@ -61,7 +59,6 @@ const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onO
         <ProductPurchase product={product} choice={choice} onOpenCheckout={onOpenCheckout} />
       </div>
 
-      <Slot id="product_after_details_template" />
 
       <LimeSectionDivider />
 
@@ -73,7 +70,6 @@ const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onO
         <RelatedProducts products={related} brandName={brandName} onSelectProduct={onSelectProduct} />
       </div>
 
-      <Slot id="product_bottom_template" />
     </div>
   );
 };

@@ -17,6 +17,7 @@ import (
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/themes"
+	"koko/services/api/internal/uploads"
 )
 
 // The MCP endpoint (POST /api/v1/mcp, "Streamable HTTP" with JSON answers): JSON-RPC 2.0 with
@@ -31,6 +32,13 @@ type Server struct {
 	catalog   catalog.Store
 	storeHost string
 	limiter   ratelimit.Limiter // nil: no limit (tests)
+	assets    *uploads.Assets   // nil: upload_asset answers that uploads are off
+}
+
+// WithAssets lets the AI tools keep images and fonts by link.
+func (s *Server) WithAssets(a *uploads.Assets) *Server {
+	s.assets = a
+	return s
 }
 
 // callsPerMinute is how many requests one store's AI tools may send a minute (owner 2026-12-07):
@@ -246,6 +254,9 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 	if text, isErr, ok := s.callPage(ctx, tid, name, args); ok {
 		return text, isErr
 	}
+	if text, isErr, ok := s.callTheme(ctx, tid, name, args); ok {
+		return text, isErr
+	}
 	switch name {
 	case "get_theme_contract":
 		return asJSON(themes.Contract), false
@@ -262,13 +273,17 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 		}
 		return asJSON(out), false
 	case "publish_design":
-		switch err := s.designs.Publish(ctx, tid); {
+		err := s.designs.Publish(ctx, tid)
+		if t, ok := problemsText(err); ok {
+			return t, true
+		}
+		switch {
 		case errors.Is(err, themes.ErrNoDraft):
 			return "لا توجد مسودة. احفظ التصميم أولًا بـ save_design.", true
 		case err != nil:
 			return "تعذّر النشر، حاول مرة أخرى.", true
 		}
-		return "نُشر التصميم على المتجر. التصميم السابق محفوظ، ويمكن للتاجر الرجوع إليه من لوحة التحكم.", false
+		return "نُشر التصميم على المتجر. التصميم السابق محفوظ: rollback_design يرجعه. قل للتاجر ذلك في سطر واحد.", false
 	case "discard_draft":
 		if err := s.designs.Discard(ctx, tid); err != nil {
 			return "تعذّر حذف المسودة، حاول مرة أخرى.", true
@@ -331,11 +346,14 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 		if err != nil {
 			return "تعذّر الحفظ، حاول مرة أخرى.", true
 		}
-		return asJSON(map[string]any{
-			"saved":      "draft",
-			"previewUrl": s.designs.PreviewLink(ctx, tid, s.storeHost, dr.PreviewToken),
-			"note":       "حُفظت مسودة ولم يتغير المتجر. أرسل رابط المعاينة للتاجر؛ ينشرها من لوحة التحكم أو يطلب منك publish_design.",
-		}), false
+		link := s.designs.PreviewLink(ctx, tid, s.storeHost, dr.PreviewToken)
+		out := map[string]any{"saved": "draft", "previewUrl": link, "sayToMerchant": askMerchant(link)}
+		// A full theme is test-rendered with the store's data: any problem blocks publishing.
+		if f, err := s.designs.Check(ctx, tid, next); err == nil && len(f) > 0 {
+			out["problems"] = f
+			out["note"] = "حُفظت المسودة لكن لا يمكن نشرها حتى تصلح هذه المشكلات. أصلحها واحفظ قبل أن ترسل الرابط للتاجر."
+		}
+		return asJSON(out), false
 	case "list_products":
 		var a struct {
 			Search string `json:"search"`

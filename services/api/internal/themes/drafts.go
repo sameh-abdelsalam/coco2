@@ -165,6 +165,16 @@ func (s *Designs) Publish(ctx context.Context, tid uuid.UUID) error {
 		if err != nil {
 			return err
 		}
+		// All or nothing (owner, 2026-12-09): a draft with any problem is never published.
+		dr, err := scanVersion(tx.QueryRow(ctx, `SELECT `+versionCols+` FROM store_theme_versions WHERE tenant_id = $1 AND kind = 'draft'`, tid))
+		if err != nil {
+			return err
+		}
+		if f, err := s.Check(ctx, tid, dr.Design); err != nil {
+			return err
+		} else if len(f) > 0 {
+			return &Problems{Fields: f}
+		}
 		if err := keepPrevious(ctx, tx, tid); err != nil {
 			return err
 		}

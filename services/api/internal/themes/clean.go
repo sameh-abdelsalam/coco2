@@ -58,6 +58,8 @@ var cleanPolicy = sync.OnceValue(func() *bluemonday.Policy {
 	p.AllowElements("section", "header", "footer", "nav", "main", "article", "aside", "figure", "figcaption",
 		"picture", "source", "button", "label", "small", "mark", "time")
 	p.AllowAttrs("class", "id", "title", "role", "dir", "lang", "aria-label", "aria-hidden").Globally()
+	// bluemonday drops a bare <main> (no attributes) unless told it may have none.
+	p.AllowNoAttrs().OnElements("main")
 	p.AllowDataAttributes()
 	p.AllowAttrs("style").Globally()
 	p.AllowStyles("color", "background-color", "text-align", "font-size", "margin", "padding",

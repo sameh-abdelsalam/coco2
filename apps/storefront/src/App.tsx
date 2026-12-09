@@ -5,8 +5,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { track } from './koko/tracking';
-import { ThemedHome } from './components/ThemedHome';
-import { ThemeStyle } from './components/ThemeStyle';
 import { BackgroundGlows } from './components/BackgroundGlows';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -19,8 +17,8 @@ import { Partners } from './components/Partners';
 import { Newsletter } from './components/Newsletter';
 import { Footer } from './components/Footer';
 import { LandingPage } from './components/LandingPage';
-import { HomeSlot } from './components/ThemedHome';
-import { PageSlots, Slot } from './components/PageSlots';
+import { FullThemePage, type ThemePage } from './components/FullThemePage';
+import { useFullTheme } from './koko/full-theme';
 import { ProductDetailsPage } from './components/product/ProductDetailsPage';
 import { CartPage } from './components/cart/CartPage';
 import { CategoriesPage } from './components/CategoriesPage';
@@ -43,6 +41,9 @@ export default function App() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [landingSlug, setLandingSlug] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  // The store's full theme (owner, 2026-12-09): null while unknown, false shows the built-in design.
+  const [fullTheme, setBuiltIn] = useFullTheme();
 
   // Activate buttery-smooth scroll on desktop — zero effect on mobile/touch
   useDesktopSmoothScroll();
@@ -124,6 +125,9 @@ export default function App() {
       setViewMode('cart');
     } else if (path === '/checkout') {
       setViewMode('checkout');
+    } else if (path === '/search') {
+      setSearchQuery(new URLSearchParams(window.location.search).get('q') || '');
+      setViewMode('search');
     } else if (path === '/products' || path === '/categories') {
       setViewMode('categories');
     } else if (path.startsWith('/category/')) {
@@ -215,11 +219,57 @@ export default function App() {
   const navigateToProductDetails = (prodId: string) => navigateTo(`/product/${encodeURIComponent(prodId)}`);
   const navigateToOrderSuccess = (orderNumber: string) => navigateTo(`/order-success/${encodeURIComponent(orderNumber)}`, { replace: true });
 
+  // The full theme draws every page itself (layout, header and footer included); landing and own
+  // pages come already inside its layout from the server.
+  if (fullTheme === null) return <SplashScreen isVisible />;
+  if (fullTheme) {
+    const THEME_PAGES: Partial<Record<ViewMode, ThemePage>> = {
+      home: 'home',
+      cart: 'cart',
+      checkout: 'checkout',
+      categories: 'products',
+      category_products: 'category',
+      product_details: 'product',
+      order_success: 'track',
+      search: 'search',
+    };
+    const refId = viewMode === 'product_details' ? selectedProductId : viewMode === 'category_products' ? selectedCategoryId : '';
+    return (
+      <ToastProvider>
+        <WebsiteToast />
+        <div data-koko-store data-koko-page={viewMode}>
+          {viewMode === 'landing' ? (
+            <LandingPage
+              key={landingSlug}
+              slug={landingSlug}
+              onGoHome={navigateToHome}
+              onSelectProduct={navigateToProductDetails}
+              onOpenCart={navigateToCart}
+              onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)}
+            />
+          ) : (
+            <FullThemePage
+              key={`${viewMode}:${refId || ''}:${searchQuery}`}
+              page={THEME_PAGES[viewMode] || 'not_found'}
+              refId={refId || ''}
+              query={searchQuery}
+              orderNumber={currentOrderId || ''}
+              onBuiltIn={setBuiltIn}
+              navigateTo={navigateTo}
+              onSelectProduct={navigateToProductDetails}
+              onOpenCart={navigateToCart}
+              onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)}
+            />
+          )}
+        </div>
+      </ToastProvider>
+    );
+  }
+
   return (
     <ToastProvider>
       <WebsiteToast />
       <SplashScreen isVisible={isSplashScreenVisible} />
-      <ThemeStyle />
       <div
         dir="rtl"
         data-koko-store
@@ -245,30 +295,26 @@ export default function App() {
               onContinueShopping={navigateToCategories}
               onSelectProduct={navigateToProductDetails}
             />
-          ) : viewMode === 'categories' ? (
+          ) : viewMode === 'categories' || viewMode === 'search' ? (
             <CategoriesPage onSelectCategory={(id) => navigateToCategoryProducts(id)} onBack={navigateToHome} />
           ) : viewMode === 'category_products' ? (
-            <PageSlots page="category" refId={selectedCategoryId || ''} onSelectProduct={navigateToProductDetails} onOpenCart={navigateToCart}>
-              <Slot id="category_top_template" />
-              <div data-koko-block="category-page">
+            <>
                 <CategoryProductsPage
                   key={(selectedCategoryId || '') + window.location.search}
                   categoryId={selectedCategoryId || ''}
                   onSelectProduct={(id) => navigateToProductDetails(id)}
                   onBackToCategories={navigateToCategories}
                 />
-              </div>
-              <Slot id="category_bottom_template" />
-            </PageSlots>
+            </>
           ) : viewMode === 'product_details' ? (
-            <PageSlots page="product" refId={selectedProductId || ''} onSelectProduct={navigateToProductDetails} onOpenCart={navigateToCart}>
+            <>
               <ProductDetailsPage
                 productId={selectedProductId || ''}
                 onBack={navigateToCategories}
                 onOpenWallet={navigateToCheckout}
                 onSelectProduct={(id) => navigateToProductDetails(id)}
               />
-            </PageSlots>
+            </>
           ) : viewMode === 'order_success' ? (
             <OrderPage key={currentOrderId || 'track'} orderNumber={currentOrderId || ''} onNavigateHome={navigateToHome} onNavigateProducts={navigateToCategories} />
           ) : viewMode === 'landing' ? (
@@ -283,19 +329,15 @@ export default function App() {
           ) : viewMode === 'not_found' ? (
             <NotFoundPage onGoHome={navigateToHome} />
           ) : (
-            /* Home: the store theme when it has one, otherwise the built-in home */
-            <ThemedHome onSelectProduct={navigateToProductDetails} onOpenCart={navigateToCart}>
-              {/* Each built-in block has a hook (data-koko-block) the design CSS can restyle or hide,
-                  and a slot after it where a design adds its own section (owner 2026-12-08). */}
+            /* The built-in home (locked: no design is drawn over it, owner 2026-12-09) */
+            <>
               <div data-koko-block="hero">
                 <Hero onGetStarted={navigateToCategories} onLearnMore={navigateToCategories} />
               </div>
-              <HomeSlot id="after_hero_template" />
 
               <div data-koko-block="best-sellers">
                 <BestSellersSection onBuyItem={navigateToCart} onExploreMore={navigateToCategories} onSelectProduct={navigateToProductDetails} />
               </div>
-              <HomeSlot id="after_best_sellers_template" />
 
               <div data-koko-block="marquee">
                 <CrossedMarqueeDivider />
@@ -304,17 +346,15 @@ export default function App() {
               <div data-koko-block="category-products">
                 <CategoryProductsSection onSelectCategory={(catId) => navigateToCategoryProducts(catId)} onSelectProduct={(prodId) => navigateToProductDetails(prodId)} />
               </div>
-              <HomeSlot id="after_categories_template" />
 
               <div data-koko-block="trending">
                 <TrendingSection onSeeAll={navigateToCategories} onSelectProduct={(catId) => navigateToCategoryProducts(catId)} />
               </div>
-              <HomeSlot id="after_trending_template" />
 
               <div data-koko-block="artist">
                 <ArtistSection />
               </div>
-            </ThemedHome>
+            </>
           )}
 
           {/* 100% Full-Width Edge-to-Edge Payment & E-Wallet Marquee Ribbon */}

@@ -70,7 +70,7 @@ func TestMCP(t *testing.T) {
 	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 16 {
 		t.Fatalf("tools: %v", out)
 	}
-	section := themes.SectionOrder[0]
+	section := "home"
 	_, out = rpc(token, "tools/call", map[string]any{"name": "save_design", "arguments": map[string]any{"sections": map[string]string{section: "<script>alert(1)</script>"}}})
 	if res := out["result"].(map[string]any); res["isError"] != true {
 		t.Fatalf("script accepted: %v", out)
