@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Clock, MessagesSquare, SendHorizontal } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Clock, MessagesSquare, SendHorizontal, ShoppingBag } from 'lucide-react';
 import { cn } from 'cn';
 import { Card } from '@/components/ui/card';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
@@ -12,6 +12,7 @@ import { fetchConversations, fetchThread, inboxChanged, lastInboxChange, markRea
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
+import type { OrderFromChat } from '@/components/orders/use-order-customer';
 
 const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const MAX_REPLY = 1000;
@@ -122,6 +123,12 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const box = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  // A new order starts with this chat's customer; the merchant picks the products and saves.
+  const newOrder = () => {
+    const fromChat: OrderFromChat = { phone: c.phone ?? '', name: c.contactName ?? '', source: c.kind === 'whatsapp' ? 'whatsapp' : 'direct' };
+    navigate('/orders/new', { state: { fromChat } });
+  };
 
   // Opening a chat clears its unread count; the list follows through the live event.
   useEffect(() => {
@@ -179,6 +186,17 @@ const Thread: React.FC<{ conversation: Conversation }> = ({ conversation: c }) =
             </div>
           ))
         )}
+      </div>
+
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={newOrder}
+          className="motion-micro motion-press inline-flex items-center gap-1.5 h-9 px-3 rounded-control text-xs border border-[#0F9D58] text-[#0F9D58] bg-white hover:bg-[#EAF7F0] cursor-pointer"
+        >
+          <ShoppingBag className="w-3.5 h-3.5" />
+          إنشاء طلب
+        </button>
       </div>
 
       {c.canReply ? (
