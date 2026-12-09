@@ -1,11 +1,11 @@
 // The one door to the coco storefront API. Every call carries the store's public key
-// (X-Store-Key); errors come back as KokoError with the API's Arabic message and field errors.
+// (X-Store-Key); errors come back as CocoError with the API's Arabic message and field errors.
 
 const BASE_URL = (import.meta.env.VITE_KOKO_API_URL || '/api/v1').replace(/\/$/, '');
 // A fixed key from the build, or the key found from the store's link name at start-up.
 let storeKey = import.meta.env.VITE_KOKO_STORE_KEY || '';
 
-export class KokoError extends Error {
+export class CocoError extends Error {
   status: number;
   code: string;
   fields: Record<string, string>;
@@ -42,16 +42,16 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?:
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
-      if (i === tries - 1) throw new KokoError(0, 'network', NETWORK_ERROR);
+      if (i === tries - 1) throw new CocoError(0, 'network', NETWORK_ERROR);
       continue;
     }
     if (!RESTARTING.has(res.status)) break;
   }
-  if (!res) throw new KokoError(0, 'network', NETWORK_ERROR);
+  if (!res) throw new CocoError(0, 'network', NETWORK_ERROR);
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new KokoError(res.status, data?.code || 'error', data?.error || 'حدث خطأ غير متوقع، حاول مرة أخرى.', data?.fields || {});
+    throw new CocoError(res.status, data?.code || 'error', data?.error || 'حدث خطأ غير متوقع، حاول مرة أخرى.', data?.fields || {});
   }
   return data as T;
 }
@@ -70,10 +70,10 @@ export async function findStore(slug: string, byHost = false): Promise<{ name: s
   try {
     res = await fetch(`${BASE_URL}/stores/${byHost ? 'by-host/' : ''}${encodeURIComponent(slug)}`);
   } catch {
-    throw new KokoError(0, 'network', NETWORK_ERROR);
+    throw new CocoError(0, 'network', NETWORK_ERROR);
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new KokoError(res.status, data?.code || 'error', data?.error || 'تعذر فتح المتجر.');
+  if (!res.ok) throw new CocoError(res.status, data?.code || 'error', data?.error || 'تعذر فتح المتجر.');
   storeKey = data.publicKey;
   return data;
 }

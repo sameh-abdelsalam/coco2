@@ -14,7 +14,7 @@ import (
 
 // A full theme (owner, 2026-12-09) builds every store page from a blank page: the layout wraps each
 // page between the header and the footer. A design is a full theme when it has a layout. Order math,
-// payment and tracking stay platform blocks the theme places with data-koko-* attributes.
+// payment and tracking stay platform blocks the theme places with data-coco-* attributes.
 
 // FullPages are the templates of a full theme, in the order the contract lists them.
 var FullPages = []string{"layout", "header", "footer", "home", "product", "category", "products", "search", "cart", "checkout", "track", "not_found"}
@@ -26,10 +26,10 @@ var requiredPages = []string{"layout", "home", "product", "category", "cart", "c
 
 // requiredBlocks: the page must place one of these platform blocks, or customers could not order.
 var requiredBlocks = map[string][]string{
-	"product":  {"data-koko-add-to-cart", "data-koko-order-form"},
-	"cart":     {"data-koko-cart"},
-	"checkout": {"data-koko-checkout"},
-	"track":    {"data-koko-track"},
+	"product":  {"data-coco-add-to-cart", "data-coco-order-form"},
+	"cart":     {"data-coco-cart"},
+	"checkout": {"data-coco-checkout"},
+	"track":    {"data-coco-track"},
 }
 
 // IsFull says whether d is a full theme.

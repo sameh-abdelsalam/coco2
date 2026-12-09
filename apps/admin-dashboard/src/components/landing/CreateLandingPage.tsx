@@ -19,7 +19,7 @@ const STARTER = `<section style="max-width: 720px; margin: 0 auto; padding: 24px
   <img src="{{ product.image }}" alt="{{ product.name }}" style="width: 100%; border-radius: 12px" />
   <p>{{ product.description }}</p>
   <p><strong>{{ product.price | money }}</strong></p>
-  <div data-koko-order-form="{{ product.id }}"></div>
+  <div data-coco-order-form="{{ product.id }}"></div>
 </section>`;
 
 const codeCls = cn(inputCls, 'h-64 py-2 font-mono text-xs leading-relaxed');
@@ -132,7 +132,7 @@ export function CreateLandingPage({ editId }: { editId?: string }) {
         </Field>
       </Card>
 
-      <Card icon={Code2} title="تصميم الصفحة" description="تكتبه أداة الذكاء الاصطناعي عادة. يمكن تعديله هنا، وفورم الطلب يضعه السطر data-koko-order-form.">
+      <Card icon={Code2} title="تصميم الصفحة" description="تكتبه أداة الذكاء الاصطناعي عادة. يمكن تعديله هنا، وفورم الطلب يضعه السطر data-coco-order-form.">
         <Field label="قالب الصفحة (Liquid)" error={errors.body}>
           <textarea value={body} onChange={(e) => setBody(e.target.value)} dir="ltr" spellCheck={false} className={codeCls} />
         </Field>

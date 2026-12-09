@@ -14,8 +14,8 @@ function keepToken(param: string, key: string): string {
   return t || sessionStorage.getItem(key) || '';
 }
 
-export const previewToken = keepToken('preview', 'koko-preview');
-export const pagePreviewToken = keepToken('page_preview', 'koko-page-preview');
+export const previewToken = keepToken('preview', 'coco-preview');
+export const pagePreviewToken = keepToken('page_preview', 'coco-page-preview');
 
 const addParam = (path: string, name: string, token: string) => (token ? `${path}${path.includes('?') ? '&' : '?'}${name}=${encodeURIComponent(token)}` : path);
 

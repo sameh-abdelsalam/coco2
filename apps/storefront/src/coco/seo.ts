@@ -31,11 +31,11 @@ function setCanonical(href: string) {
 }
 
 function setJsonLd(data: object[]) {
-  document.head.querySelectorAll('script[data-koko-ld]').forEach((s) => s.remove());
+  document.head.querySelectorAll('script[data-coco-ld]').forEach((s) => s.remove());
   for (const d of data) {
     const s = document.createElement('script');
     s.type = 'application/ld+json';
-    s.dataset.kokoLd = '';
+    s.dataset.cocoLd = '';
     s.textContent = JSON.stringify(d);
     document.head.appendChild(s);
   }

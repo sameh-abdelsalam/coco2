@@ -13,11 +13,11 @@ func fullTheme(home string) themes.Design {
 	return themes.Design{Slug: "ai", ThemeData: map[string]any{}, Sections: map[string]string{
 		"layout":   `<div>{{ content_for_header }}<main>{{ content_for_page }}</main>{{ content_for_footer }}</div>`,
 		"home":     home,
-		"product":  `<h1>{{ product.name }}</h1><button data-koko-add-to-cart="{{ product.id }}">buy</button>`,
+		"product":  `<h1>{{ product.name }}</h1><button data-coco-add-to-cart="{{ product.id }}">buy</button>`,
 		"category": `<h1>{{ category.name }}</h1>`,
-		"cart":     `<div data-koko-cart></div>`,
-		"checkout": `<div data-koko-checkout></div>`,
-		"track":    `<div data-koko-track></div>`,
+		"cart":     `<div data-coco-cart></div>`,
+		"checkout": `<div data-coco-checkout></div>`,
+		"track":    `<div data-coco-track></div>`,
 	}}
 }
 

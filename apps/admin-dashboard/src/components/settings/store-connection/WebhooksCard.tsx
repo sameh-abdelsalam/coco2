@@ -116,7 +116,7 @@ export function WebhooksCard() {
         <>
           {created?.secret && (
             <div className="rounded-container border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-900">
-              <p>المفتاح السري لهذا العنوان. انسخه الآن واحفظه في خادمك، فلن يظهر مرة أخرى. يتحقق به خادمك من توقيع كل طلب (X-Koko-Signature).</p>
+              <p>المفتاح السري لهذا العنوان. انسخه الآن واحفظه في خادمك، فلن يظهر مرة أخرى. يتحقق به خادمك من توقيع كل طلب (X-Coco-Signature).</p>
               <CopyField value={created.secret} label="المفتاح السري" />
             </div>
           )}

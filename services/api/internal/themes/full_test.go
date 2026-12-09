@@ -11,11 +11,11 @@ func fullDesign() Design {
 		"header":   `<header>{{ store.name }}</header>`,
 		"footer":   `<footer>{{ page_name }}</footer>`,
 		"home":     `<h1>home</h1>`,
-		"product":  `<button data-koko-add-to-cart="1">buy</button>`,
+		"product":  `<button data-coco-add-to-cart="1">buy</button>`,
 		"category": `<h1>cat</h1>`,
-		"cart":     `<div data-koko-cart></div>`,
-		"checkout": `<div data-koko-checkout></div>`,
-		"track":    `<div data-koko-track></div>`,
+		"cart":     `<div data-coco-cart></div>`,
+		"checkout": `<div data-coco-checkout></div>`,
+		"track":    `<div data-coco-track></div>`,
 	}, ThemeData: map[string]any{}}
 }
 

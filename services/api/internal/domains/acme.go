@@ -54,7 +54,7 @@ func (a *ACMEIssuer) client(ctx context.Context) (*acme.Client, error) {
 	if dir == "" {
 		dir = LetsEncrypt
 	}
-	c := &acme.Client{Key: key, DirectoryURL: dir, UserAgent: "koko-orders"}
+	c := &acme.Client{Key: key, DirectoryURL: dir, UserAgent: "coco-orders"}
 	acct := &acme.Account{}
 	if a.Email != "" {
 		acct.Contact = []string{"mailto:" + a.Email}

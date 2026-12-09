@@ -1,4 +1,4 @@
-// The order form a landing page places with data-koko-order-form="<product id>" (owner 2026-12-08):
+// The order form a landing page places with data-coco-order-form="<product id>" (owner 2026-12-08):
 // the product's choices and quantity, then the store's own delivery and payment steps, all on the
 // page. Prices, shipping and payment come from the server cart, like every other checkout.
 
@@ -15,7 +15,7 @@ const Form: React.FC<{ product: WebsiteProduct; onOrderCompleted: (n: string) =>
   const choice = useVariantChoice(product);
   const checkout = useCheckout(1, onOrderCompleted);
   return (
-    <div dir="rtl" data-koko-part="order-form" className="w-full text-white">
+    <div dir="rtl" data-coco-part="order-form" className="w-full text-white">
       {checkout.step === 1 && <ProductPurchase product={product} choice={choice} onOpenCheckout={() => checkout.setStep(2)} />}
       {checkout.step === 2 && <DeliveryStep checkout={checkout} />}
       {checkout.step === 3 && <PaymentStep checkout={checkout} />}

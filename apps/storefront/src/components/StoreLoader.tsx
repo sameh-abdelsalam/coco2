@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Store } from 'lucide-react';
-import { findStore, hasStoreKey, KokoError } from '../coco/client';
+import { findStore, hasStoreKey, CocoError } from '../coco/client';
 import { bySlug, onOwnDomain, storeSlug } from '../coco/paths';
 import { loadStoreData, storeConfig } from '../coco/store-data';
 import { restoreCart } from '../services/cartService';
@@ -37,7 +37,7 @@ export const StoreLoader: React.FC<{ children: React.ReactNode }> = ({ children 
       await restoreCart();
       setState({ kind: 'ready' });
     } catch (err) {
-      if (err instanceof KokoError && err.status === 404) return setState({ kind: 'missing' });
+      if (err instanceof CocoError && err.status === 404) return setState({ kind: 'missing' });
       setState({ kind: 'error', message: err instanceof Error ? err.message : 'تعذر تحميل المتجر.' });
     }
   }, []);

@@ -210,7 +210,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		res.Result = map[string]any{
 			"protocolVersion": protocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "koko-store-design", "version": "1.0.0"},
+			"serverInfo":      map[string]any{"name": "coco-store-design", "version": "1.0.0"},
 			"instructions":    "You edit the look of one CoCo Orders store. Read get_theme_contract first, then get_design. Write Liquid templates with the contract's identifiers only; check them with check_template; save with save_design. To show the merchant which pages exist (to pick one to change), call list_all_pages. The store also has landing pages (its own pages at <store>/<slug>, each with an order form): list_pages, get_page, save_page, publish_page; when the merchant says landing page (صفحة هبوط) use these, never the home design. Product data, prices, stock and orders cannot be changed here. Answer the merchant in their language (usually Egyptian Arabic).",
 		}
 	case "ping":

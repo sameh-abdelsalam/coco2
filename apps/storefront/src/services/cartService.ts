@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { storageKey } from '../coco/paths';
-import { coco, KokoError } from '../coco/client';
+import { coco, CocoError } from '../coco/client';
 import { currentAttribution } from '../coco/attribution';
 import { track } from '../coco/tracking';
 import type { Cart, CartPatch, CheckoutInput, OrderResult } from '../coco/types';
@@ -80,7 +80,7 @@ export async function restoreCart(): Promise<void> {
     const c = await coco.get<Cart>(`/carts/${id}`);
     setCart(c.orderNumber ? null : c);
   } catch (err) {
-    if (err instanceof KokoError && err.status === 404) setCart(null);
+    if (err instanceof CocoError && err.status === 404) setCart(null);
   }
 }
 
@@ -92,7 +92,7 @@ async function applyPatch(patch: CartPatch): Promise<Cart> {
       setCart(c);
       return c;
     } catch (err) {
-      if (!(err instanceof KokoError) || (err.status !== 404 && err.code !== 'cart_ordered')) throw err;
+      if (!(err instanceof CocoError) || (err.status !== 404 && err.code !== 'cart_ordered')) throw err;
       setCart(null);
     }
   }
@@ -140,7 +140,7 @@ export const removeLine = (index: number) => setLineQuantity(index, 0);
  *  (a details patch landing after the order made a phantom empty cart). */
 export function checkoutCart(input: CheckoutInput): Promise<OrderResult> {
   return inTurn(() => {
-    if (!cart) throw new KokoError(422, 'validation_failed', 'السلة فارغة.', { products: 'السلة فارغة.' });
+    if (!cart) throw new CocoError(422, 'validation_failed', 'السلة فارغة.', { products: 'السلة فارغة.' });
     return coco.post<OrderResult>(`/carts/${cart.id}/checkout`, input);
   });
 }

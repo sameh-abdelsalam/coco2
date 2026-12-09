@@ -12,7 +12,7 @@ const SessionCookie = "koko_session"
 
 // ClientHeader must come with every write signed by the cookie: another site cannot send a custom
 // header without the API allowing it, so a forged form or link never acts as the merchant.
-const ClientHeader = "X-Koko-Client"
+const ClientHeader = "X-Coco-Client"
 
 func setSession(w http.ResponseWriter, r *http.Request, token string, ttl time.Duration) {
 	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: token, Path: "/api/", MaxAge: int(ttl.Seconds()),

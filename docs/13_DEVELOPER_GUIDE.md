@@ -67,8 +67,8 @@ const order = await Koko.cart.checkout({ customerName: 'منى علي', customer
 (`order.created`)، تغيّر حالة الطلب (`order.status_changed`)، اكتمال الدفع (`payment.confirmed`)،
 تغيّر المخزون (`stock.changed`). يظهر المفتاح السري للعنوان مرة واحدة عند إضافته.
 
-كل إشعار طلب `POST` بجسم `{id, event, createdAt, data}` وثلاث ترويسات: `X-Koko-Event`،
-`X-Koko-Delivery`، و`X-Koko-Signature: t=<وقت>,v1=<توقيع>`. التوقيع هو HMAC-SHA256 للنص
+كل إشعار طلب `POST` بجسم `{id, event, createdAt, data}` وثلاث ترويسات: `X-Coco-Event`،
+`X-Coco-Delivery`، و`X-Coco-Signature: t=<وقت>,v1=<توقيع>`. التوقيع هو HMAC-SHA256 للنص
 `<وقت>.<الجسم>` بالمفتاح السري. أي رد 2xx نجاح، وغيره يُعاد بعد دقيقة، ثم 5 دقائق، ثم 30 دقيقة،
 ثم ساعتين، ثم 6 ساعات. السجل في نفس الصفحة.
 
@@ -153,8 +153,8 @@ Settings > ربط المتجر > إشعارات لأنظمتك: add an `https` a
 (`order.created`, `order.status_changed`, `payment.confirmed`, `stock.changed`). The address's
 secret is shown once, when it is added.
 
-Each delivery is a `POST` with `{id, event, createdAt, data}` and the headers `X-Koko-Event`,
-`X-Koko-Delivery` and `X-Koko-Signature: t=<unix>,v1=<hex>`, where the hex is HMAC-SHA256 of
+Each delivery is a `POST` with `{id, event, createdAt, data}` and the headers `X-Coco-Event`,
+`X-Coco-Delivery` and `X-Coco-Signature: t=<unix>,v1=<hex>`, where the hex is HMAC-SHA256 of
 `<unix>.<raw body>` with the secret. Verify it and reject timestamps older than 5 minutes:
 
 ```js

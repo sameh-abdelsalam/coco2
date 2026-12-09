@@ -15,7 +15,7 @@ them to the API (`POST /admin/transfers/incoming`), which matches them with wait
   bank ones only the amount and number. Templates are edited or deleted in Settings.
 - Each SMS template keeps its network message center; an SMS through another one is sent as
   `suspect` and the API never confirms an order with it (the merchant confirms by hand).
-- The reader runs in an always-on service (`android/.../KokoService.kt`) even when the app is closed;
+- The reader runs in an always-on service (`android/.../CocoService.kt`) even when the app is closed;
   messages wait in a queue and a read receipt is saved before it is sent, so nothing is lost offline.
 - Font: Thmanyah Sans (OTF files in `assets/fonts`); static text uses the tatweel rule in
   `lib/text/tatweel.dart`.

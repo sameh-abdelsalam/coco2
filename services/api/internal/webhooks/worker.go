@@ -127,10 +127,10 @@ func (w *Worker) send(ctx context.Context, d due, now time.Time) (int, error) {
 		return 0, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "koko-webhooks/1")
-	req.Header.Set("X-Koko-Event", d.event)
-	req.Header.Set("X-Koko-Delivery", d.id.String())
-	req.Header.Set("X-Koko-Signature", Sign(d.secret, now, d.payload))
+	req.Header.Set("User-Agent", "coco-webhooks/1")
+	req.Header.Set("X-Coco-Event", d.event)
+	req.Header.Set("X-Coco-Delivery", d.id.String())
+	req.Header.Set("X-Coco-Signature", Sign(d.secret, now, d.payload))
 	res, err := w.client.Do(req)
 	if err != nil {
 		return 0, err

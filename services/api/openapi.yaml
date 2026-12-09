@@ -228,7 +228,7 @@ webhooks:
   order.created:
     post:
       summary: A new order (from the store, the dashboard or an exchange)
-      description: "Body {id, event, createdAt, data: {id, number, channel, deliveryStatus, status, statusLabel, paymentStatus, total, paidAmount, customer, items}}. Headers X-Koko-Event, X-Koko-Delivery and X-Koko-Signature: t=<unix>,v1=<hex HMAC-SHA256 of '<t>.<body>' with the endpoint secret>."
+      description: "Body {id, event, createdAt, data: {id, number, channel, deliveryStatus, status, statusLabel, paymentStatus, total, paidAmount, customer, items}}. Headers X-Coco-Event, X-Coco-Delivery and X-Coco-Signature: t=<unix>,v1=<hex HMAC-SHA256 of '<t>.<body>' with the endpoint secret>."
       responses: { "200": { description: Any 2xx answer; other answers are retried after 1 min, 5 min, 30 min, 2 h, 6 h } }
   order.status_changed:
     post:

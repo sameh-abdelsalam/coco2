@@ -116,7 +116,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   `/api/v1/themes/spec`), Liquid rendered on the server (open-source `osteele/liquid`, with the
   `{% liquid %}` block expanded), the template checker, the store design per store
   (`/admin/theme`) and, since 2026-12-09, full themes: every store page rendered by `/storefront/page`
-  (store `FullThemePage`, `data-koko-*` actions). All 720 home templates of the 144 bought themes check and render with
+  (store `FullThemePage`, `data-coco-*` actions). All 720 home templates of the 144 bought themes check and render with
   CoCo Orders data (test). Not built yet: importing a bundle theme into a store (images still on the other
   platform's servers must move to R2 first), the theme picker in Settings > ستايل المتجر, and the
   MCP server for AI tools (S3c). Without a saved theme the store shows its built-in home.

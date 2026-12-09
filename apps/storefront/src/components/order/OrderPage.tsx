@@ -1,7 +1,7 @@
 import { thumb } from '../../coco/images';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, CheckCircle2, Copy, Loader2, PackageSearch, ShoppingBag, Smartphone, Truck } from 'lucide-react';
-import { KokoError } from '../../coco/client';
+import { CocoError } from '../../coco/client';
 import { formatEGP } from '../../coco/money';
 import type { TrackedOrder } from '../../coco/types';
 import { lastOrder, trackOrder } from '../../services/orderService';
@@ -42,7 +42,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({ orderNumber, onNavigateHom
       if (background) return;
       setOrder(null);
       setAutoFailed(true);
-      if (err instanceof KokoError && err.status === 404) setError('لا يوجد طلب بهذا الرقم ورقم الهاتف.');
+      if (err instanceof CocoError && err.status === 404) setError('لا يوجد طلب بهذا الرقم ورقم الهاتف.');
       else setError(err instanceof Error ? err.message : 'تعذر عرض الطلب الآن.');
     } finally {
       setLoading(false);

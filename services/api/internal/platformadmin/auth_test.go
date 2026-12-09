@@ -42,6 +42,6 @@ func TestWriteNeedsClientHeader(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusForbidden {
-		t.Fatalf("write without X-Koko-Client = %d, want 403", rec.Code)
+		t.Fatalf("write without X-Coco-Client = %d, want 403", rec.Code)
 	}
 }

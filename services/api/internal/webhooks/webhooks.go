@@ -76,7 +76,7 @@ func EnqueueInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, da
 	return nil
 }
 
-// Sign is the X-Koko-Signature header: "t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">".
+// Sign is the X-Coco-Signature header: "t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">".
 // The receiver recomputes it with its secret and rejects old timestamps.
 func Sign(secret string, at time.Time, body []byte) string {
 	t := fmt.Sprint(at.Unix())

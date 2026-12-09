@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
-import { KokoError } from '../../coco/client';
+import { CocoError } from '../../coco/client';
 import { storeConfig } from '../../coco/store-data';
 import type { ApiPaymentMethod, PaymentPlan } from '../../coco/types';
 import { checkoutCart, forgetCart, patchCart, removeLine, setLineQuantity, useCart } from '../../services/cartService';
@@ -216,7 +216,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
       if (result.payUrl) return window.location.assign(result.payUrl);
       onOrderCompleted?.(result.orderNumber);
     } catch (err) {
-      if (err instanceof KokoError && Object.keys(err.fields).length > 0) {
+      if (err instanceof CocoError && Object.keys(err.fields).length > 0) {
         setFieldErrors(err.fields);
         const deliveryError = DELIVERY_FIELDS.find((f) => err.fields[f]);
         if (deliveryError) setStep(2);

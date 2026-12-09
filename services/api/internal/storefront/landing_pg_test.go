@@ -37,7 +37,7 @@ func TestLandingPages(t *testing.T) {
 	designs := themes.NewDesigns(pool)
 	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
 
-	in := themes.LandingInput{Slug: "watch", Title: "ساعة", Body: `<h1>{{ page.title }} V1</h1><div data-koko-order-form="x"></div>`, Style: "h1{color:red}"}
+	in := themes.LandingInput{Slug: "watch", Title: "ساعة", Body: `<h1>{{ page.title }} V1</h1><div data-coco-order-form="x"></div>`, Style: "h1{color:red}"}
 	bad := in
 	bad.Body = `<img src=x onerror="alert(1)"><script>alert(1)</script>`
 	bad.Style = "body{background:url(https://evil.example/x.png)}"
@@ -58,7 +58,7 @@ func TestLandingPages(t *testing.T) {
 	}
 	link := designs.PagePreviewLink(ctx, tid, "cocoorders.com", l)
 	token := link[strings.Index(link, "page_preview=")+len("page_preview="):]
-	if p, err := svc.Landing(ctx, tid, "watch", token); err != nil || p.Preview != "draft" || !strings.Contains(p.HTML, "ساعة V1") || !strings.Contains(p.HTML, "data-koko-order-form") {
+	if p, err := svc.Landing(ctx, tid, "watch", token); err != nil || p.Preview != "draft" || !strings.Contains(p.HTML, "ساعة V1") || !strings.Contains(p.HTML, "data-coco-order-form") {
 		t.Fatalf("preview: %+v %v", p, err)
 	}
 	if _, err := svc.Landing(ctx, other.TenantID, "watch", token); !errors.Is(err, ErrNoPage) {
