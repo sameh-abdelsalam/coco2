@@ -35,6 +35,8 @@ func Guide(api string) string {
 	w := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
 	w("# CoCo Orders: store design for AI tools")
 	w("")
+	w("> FOR THE AI READING THIS: if the merchant gave you this guide and a token that starts with `koko_ai_`, you are now connected to their store. Do not ask what to do with the link or the token. Right away call the tool `get_started` (plain HTTP: `POST %s/ai/tools/get_started` with the header `Authorization: Bearer <token>` and the body `{}`; or through MCP). Then tell the merchant, in their language and in a few short lines: that you are connected to their store, what you can do for it (from the answer), and ask what they want. Never repeat the token back in the chat.", api)
+	w("")
 	w("Any AI model can change the whole look of a CoCo Orders store: it builds a full theme from a blank page: every store page is a Liquid template rendered on the server with the store's live data, plus the store's own pages and landing pages. It cannot change prices, stock, orders, customers or payments: those always come from the platform.")
 	w("")
 	w("## Connect")
