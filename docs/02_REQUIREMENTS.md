@@ -237,7 +237,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   read it (load test fixes: customers page 773 to 11 ms, blocked filter 3.8 s to 95 ms on a store with
   200,000 orders); the page rates in full only the 30 rows it shows.
 - Platform rating (owner, 2026-12-09): beside the store's own tier, every customer and order shows how the number did on the whole platform (`platform_rating`, migration 0089): counts and a tier only, never other stores' names or orders. Only shipped outcomes count (delivered, returned and exchanged count as received; refused at the door), newest 20 shipped orders of the last 12 months; orders cancelled before shipping are only a 30-day count. Tiers: risky (3+ refusals at 2+ stores under 50%, or refusals at 2+ stores in 30 days, or blocked by 3+ stores in 90 days; one store alone never makes a number risky), new (nothing shipped), watch (under 70% or a refusal in 30 days), trusted (5+ received from 2+ stores, 85%+, no refusal in 90 days), good. Each store chooses what a platform-risky number means for it (`orderFlow.platformRisky`: warn, the default; critical, call and a deposit; block); its own block always wins. A refused order can be marked the courier's mistake (`POST /admin/orders/{id}/refusal-disputed`), which takes it out of the platform rating. All customer rules sit in Customers > إعدادات العملاء (`/customers?view=settings`). The privacy policy says the shared figures are aggregate. A WhatsApp check to the customer after a refusal is not built (optional per store, off by default; needs a Meta template).
-- Customer tiers (owner, 2026-11-29): one SQL function, `customer_rating` (migration 0034), rates every
+- Customer tiers (owner, 2026-11-29): one SQL function, `customer_rating` (migration 0034, changed in 0054 and 0089), rates every
   customer live from the orders (the newest `rateWindowOrders` 10 finished orders of the last
   `rateWindowMonths` 12 months; a returned order counts as received and only raises the return rate)
   and decides the tier: new (عميل جديد, no percent), trusted (موثوق: 3+ received and the trust rate,
@@ -258,6 +258,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   in the last day (`PhoneWarnings`) but lets the merchant save.
 - Discount codes: percent or fixed, minimum products value, maximum uses, period, on/off; applied
   on the create-order page and in the store cart (checked by the server).
+- Messages «الرسائل» (`/messages`, details `docs/15`): tab «المحادثات» (permission inbox.reply) holds every chat of the store's WhatsApp, Messenger and Instagram channels, newest first, unread counts, text replies inside Meta's window (WhatsApp 24 hours; Messenger and Instagram 7 days by a person), sent / delivered / read marks; «إنشاء طلب» opens a new order filled with the chat's number, name and source. Tab «القنوات» (owner): connect WhatsApp (Embedded Signup; a number can stay on the WhatsApp Business app, its saved names and 6 months of chats come once) and Facebook with Instagram, and the comment auto-answer. A customer known only by a WhatsApp username shows by that name and is answered the same way. Text only: images and other media are not shown.
 
 ### 1.4 Payments, shipping and team
 

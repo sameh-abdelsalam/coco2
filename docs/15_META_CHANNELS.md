@@ -1,6 +1,6 @@
-# 17. Meta channels: unified inbox
+# 15. Meta channels: inbox, WhatsApp, ads
 
-State 2026-12-07 (main #89): live on the server. Built: migrations 0059-0069 (inbox, ads, comments, audiences, catalog, WhatsApp order events, official confirmation), `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Also built: delivered / read marks, ads connect and spend, comment auto-answer, 7-day reply. Not built: images and other media, filling the order from the chat text (AI). What is next: `plans/handoffs/PLAN_meta_platform.md`.
+State 2026-12-09 (main #128): live. Migrations 0059-0069, 0079-0081, 0085, 0090; package `internal/metachannels`, platform number `internal/platformwa`; dashboard «الرسائل» (`components/messages/`), «تأكيد الطلبات التلقائي», «الإعلانات». Not built: images and other media (a non-text message is kept with its kind only), filling the order from the chat text (AI). Tables: `docs/03`; routes: `docs/04` section 6.
 
 Owner agreed the feature 2026-12-05 (plan and progress: `plans/handoffs/PLAN_meta_platform.md`). Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 994923433300288, business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
@@ -8,8 +8,6 @@ Owner agreed the feature 2026-12-05 (plan and progress: `plans/handoffs/PLAN_met
 ## What the merchant gets
 - Page «الرسائل», tab «القنوات» (owner only, owner 2026-12-05: a module's settings live in its own page): «ربط واتساب» (Embedded Signup) and «ربط فيسبوك وإنستجرام» (one Facebook login brings each chosen page and its Instagram account). Any number of channels per store.
 - Page «الرسائل», tab «المحادثات» (permission inbox.reply): every chat of every channel, newest first, channel mark, unread count; open and reply with text; outside the 24-hour window the reply box is replaced by a note. «إنشاء طلب» (owner 2026-12-09) opens /orders/new with the chat's number, name and source (WhatsApp) filled through the route state; a known number fills the rest; the merchant picks the products and saves.
-- Not built yet: in a chat, «إنشاء طلب» where AI reads the chat and fills the order create form; the merchant reviews and
-  saves; saving goes through the order engine like any order.
 
 ## Pieces (Go, inside `services/api`, modular monolith, ADR 007)
 - Package `internal/metachannels`:
@@ -26,9 +24,7 @@ Owner agreed the feature 2026-12-05 (plan and progress: `plans/handoffs/PLAN_met
     (unique on channel message id, so a retried webhook never doubles), publishes a live event.
   - `send.go`: replies go to `meta_outbox`; the worker sends through Graph API with the channel
     token, retries with backoff. Graph token in the Authorization header, never the URL. Status webhooks (`parseStatuses`, `saveStatus`): WhatsApp per message (sent, delivered, read, failed with an Arabic reason), Messenger by watermark, Instagram up to the read message; a status never moves back.
-  - `extract.go` (not built): «إنشاء طلب» sends the last messages to the AI model, gets JSON (name, phone,
-    governorate, address, product names + quantities); phone through `isEgyptMobile`, products matched
-    to the store catalog; returns a draft only, never saves.
+  - Not built (AI fill): the last messages to an AI model, back a draft (name, phone, address, products matched to the catalog), never saved by itself.
 - Dashboard: `src/components/messages/` (`MessagesPage` with tabs, `ConversationsView`, `ChannelsView`), data through `src/lib/api/inbox-api.ts`; live event `inbox.message` reloads the chat screens.
 
 ## Connect flow (built)
@@ -41,27 +37,17 @@ Owner agreed the feature 2026-12-05 (plan and progress: `plans/handoffs/PLAN_met
 ## Sending (built)
 Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: WhatsApp `POST /{phone_id}/messages`, Messenger/Instagram `POST /me/messages` with the page token (WhatsApp with the system token; its failure never asks the merchant to reconnect); claimed in one short transaction (5-minute lease, no lock held while Meta answers), each send recorded on its own; retries 30 s, 1, 2, 4 min, then `failed` with a reason; Meta code 190 marks the channel `needs_reconnect`.
 
-## Tables (tenant_id + RLS on all, migration 0059+)
-- `meta_channels`: id, tenant_id, kind (whatsapp | messenger | instagram), external_id (page id /
-  phone number id / IG id, unique), name, sealed_token, status, connected_at.
-- `meta_inbound`: id, received_at, body jsonb, processed_at, error. Not tenant data until mapped;
-  kept 7 days.
-- `conversations`: id, tenant_id, channel_id, contact_external_id, contact_name, contact_phone,
-  last_message_at, last_customer_message_at (24-hour window), unread, customer_id (nullable).
-- `messages`: id, tenant_id, conversation_id, external_id (unique per channel), direction, kind,
-  text, media_key (object storage), status, created_at. Index (tenant_id, conversation_id, created_at).
-- `meta_outbox`: id, tenant_id, conversation_id, payload, attempts, next_try_at, sent_at, error.
+## Tables (columns in `docs/03`)
+`meta_channel_routes` (id to store, no RLS: the webhook reads it before a store is known; `waba_id`), `meta_inbound` (raw webhook bodies, no RLS, 7 days), and with tenant_id + RLS: `meta_channels`, `conversations`, `messages`, `meta_outbox`, `wa_contacts`, `wa_templates`, `wa_own_templates`, `meta_comment_*`, `meta_ad_links`, `ad_spend_daily`, `meta_audiences`, `meta_wa_order_events`.
 
 ## Scale and safety
 - Server load (2026-12-05): the list reads `conversations.last_text`; filed webhook bodies are deleted after 7 days by the worker once a day (`Cleanup`); every change (new, sent, failed, read) is one live event with its `conversationId`, and a dashboard reads again only the list and the open chat it concerns. shortcut: the open chat reads its newest 200 messages again on its own events; fetch only newer ones when chats grow long.
 - Meta loops (spend, audiences, WhatsApp order events; `tenants.go` `forTenants`): 8 stores at a time; audiences open only stores whose `ads_linked_tenants.audiences_due_at` is past (kept by trigger `trg_meta_audiences_due`, migration 0068); order events only stores in `wa_click_tenants` (ad chat in the last 8 days); a list with the same `fingerprint` as its last push is not sent. shortcut: a store's list is read whole into memory (1M customers about 100 MB); stream it if stores grow that big.
 - Webhook does no work besides the signature check and one insert; the worker scales by more
   workers (`SKIP LOCKED`).
-- Media downloaded by the worker to object storage (R2), never served from Meta links.
 - Per-tenant isolation by RLS like every table; the webhook maps tenants only from `meta_channels`.
 - A token Meta revokes marks the channel `status = needs_reconnect` and the tab «القنوات» asks to
   reconnect.
-- `meta_inbound` rows are deleted 7 days after processing (worker, daily); the chat list reads `conversations.last_text`; live events name their chat, so only the open chat reloads (migration 0061, #60).
 
 ## Reply window (plan C3, built)
 
@@ -108,12 +94,12 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Message system (plan PLAN_wa_messages, owner 2026-12-08): fixed templates for every store in light Egyptian copy (the waving hand only in greetings), `coco_<key>` plus `_<lines>` copies for 1-10 product lines: order_confirm, order_confirm_pay (prepaid: one message, paying confirms), confirm_reminder (`_code`, `_short`), payment_reminder (`_code`), order_confirmed, payment_received, order_cancelled, order_shipped, order_delivered, cart_reminder_1..3. Codes show their value and a copy button. Link buttons open `https://<BASE_DOMAIN>/m/<token>` (`internal/msglinks`, migration 0079), resolved on tap to the store's current domain or slug, so links never break. Settings on the «تأكيد الطلبات التلقائي» page (`WAMessagesCards.tsx`: messages and their Meta review, confirm reminder, prepaid payment); cart messages on «السلات المتروكة».
 - Free text: a marketing message (cart, code) inside the customer's 24 hours goes as plain text with a link button at no marketing cost when `wa_messages.freeText` is on (default on).
 - Queue (2026-12-08): the worker reads only stores in `wa_outbox_due` (trigger on insert, migration 0081). A message stays `handed` until Meta's answer is saved, so a restart loses nothing; a handed message is taken again after 2, 4 ... 60 minutes (also Meta's passing errors: busy, throttled, network), and fails after 6 tries. Final errors carry the merchant's reason (`send_errors.go`); a failed confirmation or prepaid payment message puts the order in «يحتاج إجراء». Delivery is at least once: a crash between Meta's accept and the save can send one message twice.
-- Messages are fixed (owner): shown as previews with Meta's review; merchants turn the optional ones off (order_confirmed, payment_received, order_cancelled, order_shipped, order_delivered) and pick codes. Own templates per merchant (U8b): not built.
+- Messages are fixed (owner): shown as previews with Meta's review; merchants turn the optional ones off (order_confirmed, payment_received, order_cancelled, order_shipped, order_delivered) and pick codes. Own wording per merchant (migration 0085, `wa_own_templates`): PUT/DELETE `/meta/whatsapp/templates/{key}`, sent to Meta as a new version and used once approved and chosen.
 - Meta prices in US dollars, one place `apps/admin-dashboard/src/lib/meta-prices.ts` with its date (service 0.0036, marketing 0.0644, replies first 1000 a month free; Egypt, from third-party copies of Meta's rate card; check Meta's CSV on update).
 - Limit: text messages (replies) fail outside Meta's 24h window (code 131047, shown with the reason). A payment problem on the account (131042) is shown as such. A failure on CoCo's own platform number (no store owns it) is logged with Meta's reason (`platform whatsapp message failed`); Meta's raw answers stay in `meta_inbound`.
 
 ## Platform WhatsApp number (owner 2026-12-08, built)
-CoCo's own number sends to store owners only (never to customers). Messaging account "CoCo Orders" WABA 1656294519294879 in business 994923433300288, number +20 1554640730, phone id 1575173262340062 (`PLATFORM_WA_PHONE_ID`), Cloud API, sent with `META_SYSTEM_TOKEN` (`internal/platformwa`). Support stays on 01035036657 in the WhatsApp Business app, outside the API.
+CoCo's own number sends to store owners only (never to customers). Messaging account "CoCo Orders" WABA 1656294519294879 in business 994923433300288, number +20 1554640730, phone id 1575173262340062 (`PLATFORM_WA_PHONE_ID`), Cloud API, sent with `META_SYSTEM_TOKEN` (`internal/platformwa`). Support stays on 01035036657 in the WhatsApp Business app, outside the API. A second account, display name only (no visible number, 2026-12-09): WABA 29279970438362663, phone id 1441013915766829, registered (PIN in `/etc/koko/wa-display-name.pin`), the three plan templates copied and in review; not used until the owner switches `PLATFORM_WA_PHONE_ID`.
 
 | Template | Category | Values | Sent |
 |---|---|---|---|
@@ -139,16 +125,18 @@ Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.
 | `META_APP_SECRET` | yes | Meta app > Settings > Basic > App secret | shown again there any time (Facebook password); put it back with `tools/set-meta-secret.ps1` |
 | `META_VERIFY_TOKEN` | yes | made by `tools/set-meta-secret.ps1` | `set-meta-secret.ps1 -ShowToken` reads it from the server; or make a new one and paste it again in the 3 webhook settings of the Meta app |
 | `META_SYSTEM_TOKEN` | yes | System user `cocoplatform` > إنشاء رمز (never expires; whatsapp_business_messaging, whatsapp_business_management, business_management) | Meta never shows it again: make a new one the same way and run `tools/set-meta-system-token.ps1` (set 2026-12-05, checked: Graph `/me` = cocoplatform, 3 permissions granted) |
+| `PLATFORM_WA_PHONE_ID` 1575173262340062 | no | CoCo's own number (section Platform WhatsApp number) | in this file |
+| `PLATFORM_WA_CODES` | no | `on` sends sign-up codes on WhatsApp once the auth template is approved; unset = email | in this file |
+| `PLATFORM_WA_GRAPH_URL` | no | tests only (fake Graph address); unset in production | - |
 | `APP_SECRET` (koko's own) | yes | server only | seals every channel token: if it changes, every store must connect its channels again |
 
 Secrets are typed only by the owner into the scripts (input hidden), never in chat or a web field by Claude. The scripts work on Windows PowerShell 5.1 (#63). A backup of `/etc/koko/koko.env` off the server is still to arrange (CLAUDE.md: off-server backups).
 
 ## Left before going live
-- Cart recovery by the official number: needs a marketing template (free text fails outside the 24-hour window); the recovery card stays off with a note until it exists.
 - A real WhatsApp connect test (`assigned_users` with `META_SYSTEM_USER_ID`; if Meta refuses that id, try the app-scoped id `/me` gives for the token).
 - A real comment answered on a reconnected page (pages connected before 2026-12-05 must reconnect for the new permissions).
 - Images and media, a link that opens one chat.
-- Message templates (messages the store starts outside the 24-hour window): postponed, owner still deciding (2026-12-05).
 - Each merchant: number on the WhatsApp Business Platform, and a payment method in Meta for messages the store starts.
 - «إنشاء طلب»: AI provider and its key (owner picks).
-- App Review: 20 permissions, each mapped to its screen in `PLAN_meta_platform.md` (Phase 1); a screencast per permission; Meta reviews the whole app each time. App still unpublished, review not submitted (checked 2026-12-05).
+- App Review: WhatsApp first (4 permissions, `docs/16`), the other 16 later; app unpublished, not submitted (2026-12-09).
+- 2,000 tier: then the sign-up code template and the CoCo.Orders username.
