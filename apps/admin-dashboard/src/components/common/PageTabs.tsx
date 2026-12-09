@@ -31,9 +31,7 @@ export function PageTabs({ tabs, active, label }: { tabs: readonly PageTab[]; ac
             aria-current={sel ? 'page' : undefined}
             className={cn(
               'motion-micro shrink-0 -mb-px inline-flex items-center gap-1.5 px-4 h-10 rounded-t-control border text-sm font-medium cursor-pointer whitespace-nowrap',
-              sel
-                ? 'bg-white text-[#0B5E3B] border-[#A8A8A8] border-b-white'
-                : 'bg-[#0F9D58] text-white border-[#0F9D58] border-b-[#A8A8A8] hover:bg-[#0B5E3B]',
+              sel ? 'bg-white text-[#0B5E3B] border-[#A8A8A8] border-b-white' : 'bg-[#0F9D58] text-white border-[#0F9D58] border-b-[#A8A8A8] hover:bg-[#0B5E3B]',
             )}
           >
             <Icon className={cn('w-4 h-4', sel ? 'text-[#0F9D58]' : 'text-white')} />
