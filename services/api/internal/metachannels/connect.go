@@ -212,6 +212,7 @@ func (h *Handler) finishConnect(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errTakenByOther):
 		httpx.Error(w, http.StatusConflict, "taken", "هذه القناة مربوطة بمتجر آخر على المنصة.", nil)
 	case err != nil:
+		slog.Error("meta connect", "tenant", tid, "kind", kind, "error", err)
 		httpx.Error(w, http.StatusBadGateway, "meta_failed", "تعذّر إكمال الربط مع ميتا. حاول مرة أخرى.", nil)
 	default:
 		w.WriteHeader(http.StatusNoContent)
