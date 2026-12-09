@@ -4,7 +4,8 @@ import { Activity, BarChart3, Link2, Megaphone, PlugZap, UsersRound } from 'luci
 import { PageTabs } from '@/components/common/PageTabs';
 import type { AdPlatform } from '@/lib/settings-store';
 import type { FieldErrors } from '@/components/common/form';
-import type { Tracking } from '@/components/settings/tracking/tracking-config';
+import { isConnected, PLATFORMS, type Tracking } from '@/components/settings/tracking/tracking-config';
+import { NeedsConnection } from '@/components/common/NeedsConnection';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import { currentUser } from '@/lib/api/session';
 import { storeAddress, useStoreDomain } from '@/lib/api/domain-api';
@@ -111,11 +112,18 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
         )}
         {page === 'events' && (
           <>
-            <PurchaseMomentCard t={t} set={set} section={section('moment', ['purchaseAt', 'serverSide'])} />
-            <ConversionSignalsCard t={t} set={set} section={section('signals', ['confirmedOrders', 'onlinePaidOrders', 'deliveredOrders'])} />
-            <StoreEventsCard t={t} set={set} section={section('events', ['events'])} />
+            <NeedsConnection
+              ok={PLATFORMS.some((p) => isConnected(t[p.key]))}
+              reason="إعدادات الأحداث مقفولة لأنه لا توجد منصة إعلانات مربوطة. اربط منصة واحدة على الأقل من «ربط المنصات»."
+            >
+              <PurchaseMomentCard t={t} set={set} section={section('moment', ['purchaseAt', 'serverSide'])} />
+              <ConversionSignalsCard t={t} set={set} section={section('signals', ['confirmedOrders', 'onlinePaidOrders', 'deliveredOrders'])} />
+              <StoreEventsCard t={t} set={set} section={section('events', ['events'])} />
+            </NeedsConnection>
             <TrackingHealthCard t={t} onOpenRecentEvents={openRecentEvents} />
-            <IphoneReadinessCard t={t} set={set} storeLink={address} section={section('iphone', ['domainVerified', 'eventsPrioritized'])} />
+            <NeedsConnection ok={PLATFORMS.some((p) => isConnected(t[p.key]))} reason="تجهيز الآيفون مقفول حتى تُربط منصة إعلانات.">
+              <IphoneReadinessCard t={t} set={set} storeLink={address} section={section('iphone', ['domainVerified', 'eventsPrioritized'])} />
+            </NeedsConnection>
             <div id="recent-tracking-events">
               <RecentEventsCard onFixPlatform={(platform) => navigate(`/ads/platforms?platform=${platform}`)} />
             </div>
