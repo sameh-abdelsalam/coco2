@@ -111,7 +111,7 @@ func TestStoreAPIOverHTTP(t *testing.T) {
 	if c := call("GET", "/products/"+prod.ID, secret, "", nil, nil); c != http.StatusOK {
 		t.Fatalf("one product = %d", c)
 	}
-	for _, path := range []string{"/config", "/home", "/categories"} {
+	for _, path := range []string{"/config", "/page?name=home", "/categories"} {
 		if c := call("GET", path, secret, "", nil, nil); c != http.StatusOK {
 			t.Fatalf("%s = %d", path, c)
 		}

@@ -67,7 +67,7 @@ func TestMCP(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, out := rpc(token, "tools/list", nil)
-	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 16 {
+	if tools := out["result"].(map[string]any)["tools"].([]any); len(tools) != 20 {
 		t.Fatalf("tools: %v", out)
 	}
 	section := "home"
