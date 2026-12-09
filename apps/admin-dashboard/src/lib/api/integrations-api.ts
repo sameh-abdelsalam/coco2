@@ -77,12 +77,6 @@ export function installApp(app: Integration): Promise<Result> {
   });
 }
 
-export function uninstallApp(app: Integration): Promise<Result> {
-  return attempt(async () => {
-    for (const a of partsOf(app).filter((x) => x.installed)) await api('POST', `/admin/integrations/${a.id}/uninstall`, {});
-  });
-}
-
 /**
  * Saves an app's on/off and settings. A shipping method that would serve a governorate another
  * enabled method serves is refused, with the message under that governorate (`rate:<name>`).
@@ -106,4 +100,18 @@ export async function addShippingCompany(name: string): Promise<{ id?: string; e
 /** Deletes a shipping company that has no orders being prepared or on their way. */
 export function deleteShippingCompany(app: Integration): Promise<Result> {
   return attempt(() => api('DELETE', `/admin/integrations/${app.id}`));
+}
+
+/**
+ * Turns a method on or off from its card (owner, 2026-12-09: no install step). On a method never set
+ * up installs it (it starts on); otherwise the stored settings are kept and only on/off changes.
+ */
+export function setAppEnabled(app: Integration, enabled: boolean): Promise<Result> {
+  return attempt(async () => {
+    for (const a of partsOf(app)) {
+      if (!a.installed) {
+        if (enabled) await api('POST', `/admin/integrations/${a.id}/install`, { kind: a.kind, name: a.name, settings: a.settings });
+      } else await api('PUT', `/admin/integrations/${a.id}/settings`, { enabled, settings: a.settings });
+    }
+  });
 }

@@ -8,8 +8,8 @@ const EDIT_ROUTE = /^\/(orders|products|categories|customers|discounts|damaged|t
 const DETAILS_ROUTE = /^\/(orders|products|customers)\/(?!new\/?$)([^/]+)\/?$/;
 /** App settings pages of the app-store modules: /payments/<app-id>, /shipping/<app-id>. */
 const APP_ROUTE = /^\/(payments|shipping)\/([^/]+)\/?$/;
-/** Settings tabs: /settings/<tab>. */
-const SETTINGS_ROUTE = /^\/settings(?:\/([^/]+))?\/?$/;
+/** Pages with tabs in the address: /settings/<tab>, /design/<tab>, /abandoned-carts/<tab>. */
+const TAB_ROUTE = /^\/(settings|design|abandoned-carts)(?:\/([^/]+))?\/?$/;
 
 /**
  * Reads the current URL into a page id (a PAGE_METADATA key such as "orders", "orders/new",
@@ -21,13 +21,13 @@ export function useActivePage() {
   const editMatch = location.pathname.match(EDIT_ROUTE);
   const appMatch = location.pathname.match(APP_ROUTE);
   const detailsMatch = location.pathname.match(DETAILS_ROUTE);
-  const settingsMatch = location.pathname.match(SETTINGS_ROUTE);
+  const tabMatch = location.pathname.match(TAB_ROUTE);
 
   const activePage = useMemo(() => {
     if (editMatch) return `${editMatch[1]}/edit`;
     if (appMatch) return `${appMatch[1]}/app`;
     if (detailsMatch) return `${detailsMatch[1]}/details`;
-    if (settingsMatch) return 'settings';
+    if (tabMatch) return tabMatch[1];
     const path = location.pathname.replace(/^\//, '');
     if (!path || path === 'dashboard' || path === 'home') return 'home';
     if (path === 'ads' || path === 'ads/') return 'ads/platforms';
@@ -46,7 +46,7 @@ export function useActivePage() {
     detailsId: detailsMatch?.[2],
     /** App id on a payment or shipping app settings page. */
     appId: appMatch?.[2],
-    /** Tab on the settings page. */
-    settingsTab: settingsMatch?.[1],
+    /** Side tab on a tabbed page (settings, design, abandoned carts). */
+    tab: tabMatch?.[2],
   };
 }

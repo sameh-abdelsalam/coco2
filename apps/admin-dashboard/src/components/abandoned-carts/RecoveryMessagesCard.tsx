@@ -76,7 +76,7 @@ export const RecoveryMessagesCard: React.FC = () => {
         {!whatsappConnected && (
           <div role="note" className="flex items-start gap-2 p-3 rounded-container bg-amber-50 border border-amber-300 text-xs text-amber-900">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>رسائل الاسترجاع متوقفة الآن: تعمل من رقم واتساب الرسمي المربوط في «تأكيد الطلبات التلقائي».</span>
+            <span>رسائل الاسترجاع متوقفة الآن: تعمل من رقم واتساب الرسمي المربوط في «تأكيد الطلبات».</span>
           </div>
         )}
 

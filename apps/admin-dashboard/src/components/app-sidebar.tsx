@@ -4,7 +4,6 @@ import {
   ShoppingBag,
   ShoppingCart,
   Package,
-  LayoutGrid,
   Users,
   TicketPercent,
   CreditCard,
@@ -14,14 +13,10 @@ import {
   HandCoins,
   Settings,
   UsersRound,
+  Megaphone,
   MessagesSquare,
-  BarChart3,
-  Link2,
-  PlugZap,
-  Activity,
   MessageSquareCheck,
   Palette,
-  PanelsTopLeft,
 } from 'lucide-react';
 
 import { can, currentUser as sessionUser, logOut, useSession } from '@/lib/api/session';
@@ -43,18 +38,15 @@ const navSections: NavSection[] = [
     items: [
       { id: 'orders', title: 'إدارة الطلبات', url: '/orders', icon: ShoppingBag },
       { id: 'abandoned-carts', title: 'السلات المتروكة', url: '/abandoned-carts', icon: ShoppingCart },
-      { id: 'confirmation', title: 'تأكيد الطلبات التلقائي', url: '/confirmation', icon: MessageSquareCheck },
-      { id: 'messages', title: 'الرسائل', url: '/messages', icon: MessagesSquare },
+      { id: 'confirmation', title: 'تأكيد الطلبات', url: '/confirmation', icon: MessageSquareCheck },
+      { id: 'messages', title: 'رسائل العملاء', url: '/messages', icon: MessagesSquare },
       { id: 'returns', title: 'إدارة المرتجعات', url: '/returns', icon: Undo2 },
       { id: 'damaged', title: 'إدارة التوالف', url: '/damaged', icon: PackageX },
     ],
   },
   {
     label: 'الكتالوج',
-    items: [
-      { id: 'products', title: 'إدارة المنتجات', url: '/products', icon: Package },
-      { id: 'categories', title: 'إدارة الفئات', url: '/categories', icon: LayoutGrid },
-    ],
+    items: [{ id: 'products', title: 'المنتجات والفئات', url: '/products', icon: Package, also: ['categories'] }],
   },
   {
     label: 'العملاء والتسويق',
@@ -65,20 +57,11 @@ const navSections: NavSection[] = [
   },
   {
     label: 'واجهة المتجر',
-    items: [
-      { id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette },
-      { id: 'landing', title: 'صفحات الهبوط', url: '/landing', icon: PanelsTopLeft },
-    ],
+    items: [{ id: 'design', title: 'تصميم المتجر', url: '/design', icon: Palette, also: ['landing'] }],
   },
   {
     label: 'الإعلانات',
-    items: [
-      { id: 'ads/platforms', title: 'ربط المنصات', url: '/ads/platforms', icon: PlugZap },
-      { id: 'ads/events', title: 'الأحداث والتتبع', url: '/ads/events', icon: Activity },
-      { id: 'ads/audiences', title: 'الجماهير والكتالوج', url: '/ads/audiences', icon: UsersRound },
-      { id: 'ads/links', title: 'روابط الحملات', url: '/ads/links', icon: Link2 },
-      { id: 'ads/performance', title: 'أداء الإعلانات', url: '/ads/performance', icon: BarChart3 },
-    ],
+    items: [{ id: 'ads', title: 'الإعلانات والتتبع', url: '/ads/performance', icon: Megaphone }],
   },
   {
     label: 'الدفع والشحن',

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Megaphone } from 'lucide-react';
+import { Activity, BarChart3, Link2, Megaphone, PlugZap, UsersRound } from 'lucide-react';
+import { PageTabs } from '@/components/common/PageTabs';
 import type { AdPlatform } from '@/lib/settings-store';
 import type { FieldErrors } from '@/components/common/form';
 import type { Tracking } from '@/components/settings/tracking/tracking-config';
@@ -24,6 +25,14 @@ import { CampaignPerformanceCard, CampaignSpendCard } from '@/components/setting
 import { WeeklyReportCard } from '@/components/settings/tracking/WeeklyReportCard';
 import { MetaAudiencesCard } from '@/components/settings/tracking/MetaAudiencesCard';
 import { MetaCatalogCard } from '@/components/settings/tracking/MetaCatalogCard';
+
+const ADS_TABS = [
+  { id: 'platforms', to: '/ads/platforms', label: 'ربط المنصات', icon: PlugZap },
+  { id: 'events', to: '/ads/events', label: 'الأحداث والتتبع', icon: Activity },
+  { id: 'audiences', to: '/ads/audiences', label: 'الجماهير والكتالوج', icon: UsersRound },
+  { id: 'links', to: '/ads/links', label: 'روابط الحملات', icon: Link2 },
+  { id: 'performance', to: '/ads/performance', label: 'أداء الإعلانات', icon: BarChart3 },
+] as const;
 
 /** The pages of the «الإعلانات» section in the side menu (owner, 2026-12-06): everything about ads in one place. */
 export type AdsPageId = 'performance' | 'links' | 'platforms' | 'audiences' | 'events';
@@ -65,51 +74,54 @@ export const AdsPage: React.FC<{ page: AdsPageId }> = ({ page }) => {
   const openPlatform = (params.get('platform') as AdPlatform | null) ?? null;
 
   return (
-    <div key={page} className="space-y-3 pb-8">
-      {page === 'performance' && (
-        <>
-          <TrackingOverviewCard t={t} set={set} />
-          <CampaignPerformanceCard t={t} set={set} reloadKey={spentAt} />
-          <CampaignSpendCard onSaved={() => setSpentAt(Date.now())} />
-          <AdReturnsCard t={t} set={set} section={section('spend', ['spend'])} />
-          <AudiencesCard />
-          <OrderSourcesCard />
-          <WeeklyReportCard />
-        </>
-      )}
-      {page === 'links' && <CampaignLinkCard storeLink={address} />}
-      {page === 'platforms' && (
-        <>
-          <PlatformsCard
-            errors={errors}
-            t={t}
-            set={set}
-            openPlatform={openPlatform}
-            onPlatformOpened={() => setParams({}, { replace: true })}
-            sectionOf={section}
-            validate={validatePlatform}
-          />
-        </>
-      )}
-      {page === 'audiences' && (
-        <>
-          <MetaAudiencesCard />
-          <MetaCatalogCard />
-          <ProductFeedCard storeLink={draft.store.link} />
-        </>
-      )}
-      {page === 'events' && (
-        <>
-          <PurchaseMomentCard t={t} set={set} section={section('moment', ['purchaseAt', 'serverSide'])} />
-          <ConversionSignalsCard t={t} set={set} section={section('signals', ['confirmedOrders', 'onlinePaidOrders', 'deliveredOrders'])} />
-          <StoreEventsCard t={t} set={set} section={section('events', ['events'])} />
-          <TrackingHealthCard t={t} onOpenRecentEvents={openRecentEvents} />
-          <IphoneReadinessCard t={t} set={set} storeLink={address} section={section('iphone', ['domainVerified', 'eventsPrioritized'])} />
-          <div id="recent-tracking-events">
-            <RecentEventsCard onFixPlatform={(platform) => navigate(`/ads/platforms?platform=${platform}`)} />
-          </div>
-        </>
-      )}
+    <div className="space-y-3 pb-8">
+      <PageTabs tabs={ADS_TABS} active={page} label="أقسام الإعلانات والتتبع" />
+      <div key={page} className="space-y-3">
+        {page === 'performance' && (
+          <>
+            <TrackingOverviewCard t={t} set={set} />
+            <CampaignPerformanceCard t={t} set={set} reloadKey={spentAt} />
+            <CampaignSpendCard onSaved={() => setSpentAt(Date.now())} />
+            <AdReturnsCard t={t} set={set} section={section('spend', ['spend'])} />
+            <AudiencesCard />
+            <OrderSourcesCard />
+            <WeeklyReportCard />
+          </>
+        )}
+        {page === 'links' && <CampaignLinkCard storeLink={address} />}
+        {page === 'platforms' && (
+          <>
+            <PlatformsCard
+              errors={errors}
+              t={t}
+              set={set}
+              openPlatform={openPlatform}
+              onPlatformOpened={() => setParams({}, { replace: true })}
+              sectionOf={section}
+              validate={validatePlatform}
+            />
+          </>
+        )}
+        {page === 'audiences' && (
+          <>
+            <MetaAudiencesCard />
+            <MetaCatalogCard />
+            <ProductFeedCard storeLink={draft.store.link} />
+          </>
+        )}
+        {page === 'events' && (
+          <>
+            <PurchaseMomentCard t={t} set={set} section={section('moment', ['purchaseAt', 'serverSide'])} />
+            <ConversionSignalsCard t={t} set={set} section={section('signals', ['confirmedOrders', 'onlinePaidOrders', 'deliveredOrders'])} />
+            <StoreEventsCard t={t} set={set} section={section('events', ['events'])} />
+            <TrackingHealthCard t={t} onOpenRecentEvents={openRecentEvents} />
+            <IphoneReadinessCard t={t} set={set} storeLink={address} section={section('iphone', ['domainVerified', 'eventsPrioritized'])} />
+            <div id="recent-tracking-events">
+              <RecentEventsCard onFixPlatform={(platform) => navigate(`/ads/platforms?platform=${platform}`)} />
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 };
