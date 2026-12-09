@@ -7,9 +7,11 @@ import { useLocation } from 'react-router-dom';
  * Resets the page viewport and content area without changing the sidebar's own scroll position.
  */
 export function ScrollToTop() {
-  const { pathname, search, hash } = useLocation();
+  const { pathname, search, hash, state } = useLocation();
 
   useEffect(() => {
+    // A top tab (PageTabs) switches part of the same page: the page stays where it is.
+    if ((state as { tab?: boolean } | null)?.tab) return;
     // If there is an intentional hash anchor, scroll to that anchor if it exists
     if (hash) {
       const element = document.getElementById(hash.replace('#', ''));

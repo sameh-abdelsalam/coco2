@@ -1,3 +1,4 @@
+import { startTransition } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
@@ -25,7 +26,8 @@ export function PageTabs({ tabs, active, label }: { tabs: readonly PageTab[]; ac
           <button
             key={t.id}
             type="button"
-            onClick={() => navigate(t.to)}
+            // A tab keeps the page where it is (no jump to the top) and swaps as a transition, without a blank frame.
+            onClick={() => !sel && startTransition(() => void navigate(t.to, { state: { tab: true } }))}
             aria-current={sel ? 'page' : undefined}
             className={cn(
               'motion-micro shrink-0 -mb-px inline-flex items-center gap-1.5 px-4 h-10 rounded-t-control border text-sm font-medium cursor-pointer whitespace-nowrap',
