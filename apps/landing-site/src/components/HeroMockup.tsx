@@ -1,4 +1,4 @@
-// Illustration beside the hero: a WhatsApp confirmation answered with "1" and a wallet transfer
+// Illustration beside the hero: a WhatsApp confirmation answered with its «تأكيد الطلب» button and a wallet transfer
 // matched to its order by koko Pay.
 import { motion } from 'motion/react';
 import { CheckCircle2, Wallet } from 'lucide-react';
@@ -22,11 +22,13 @@ export function HeroMockup() {
         <div className="space-y-3">
           <div className="bg-[#F3F4F6] p-3 text-xs text-[#555555] leading-relaxed w-5/6">
             مرحبًا أحمد، تم تسجيل طلبك OR-10401 بمبلغ 850 ج.م.
-            <br />
-            للتأكيد أرسل 1، وللإلغاء أرسل 2.
+            <div className="mt-2 grid grid-cols-2 gap-1.5 text-center text-[#0F9D58]">
+              <span className="bg-white py-1.5">تأكيد الطلب</span>
+              <span className="bg-white py-1.5">إلغاء الطلب</span>
+            </div>
           </div>
           <div className="flex justify-end">
-            <div className="bg-[#D9F2E4] px-4 py-2 text-sm text-[#333333]">1</div>
+            <div className="bg-[#D9F2E4] px-4 py-2 text-sm text-[#333333]">تأكيد الطلب</div>
           </div>
         </div>
       </motion.div>

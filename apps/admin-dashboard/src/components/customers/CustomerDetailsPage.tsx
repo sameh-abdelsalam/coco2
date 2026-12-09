@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Contact, Pencil, Phone, ShoppingBag, Star, Trash2, UserRound } from 'lucide-react';
 import { SiWhatsapp } from 'react-icons/si';
-import { AccordionFields, ConfirmDialog, DetailsTable } from '@/components/data-table';
+import { AccordionFields, ConfirmDialog, DetailsTable, StatusNote } from '@/components/data-table';
 import { OrderLink } from '@/components/data-table/record-no';
 import { RecordNotFound } from '@/components/common/form';
 import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn, detailsSecondaryBtn } from '@/components/common/details-header';
@@ -83,12 +83,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
             { label: 'طلبات مفتوحة', value: String(c.openOrders ?? 0) },
           ]}
         />
-        {isCustomerBlocked(c) && (
-          <div className="flex items-center gap-2 rounded-container bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs font-bold text-rose-700">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            {blockedText(c)}
-          </div>
-        )}
+        {isCustomerBlocked(c) && <StatusNote tone="danger" icon={AlertTriangle} text={blockedText(c)} />}
       </DetailsHeader>
 
       <div className="space-y-3">
