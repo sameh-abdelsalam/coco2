@@ -129,7 +129,7 @@ func TestMCP(t *testing.T) {
 	if code, _ := rest("", http.MethodGet, "/ai/tools", ""); code != http.StatusUnauthorized {
 		t.Fatalf("rest without token: %d", code)
 	}
-	if code, out := rest(token, http.MethodGet, "/ai/tools", ""); code != http.StatusOK || len(out["tools"].([]any)) != 16 {
+	if code, out := rest(token, http.MethodGet, "/ai/tools", ""); code != http.StatusOK || len(out["tools"].([]any)) != 20 {
 		t.Fatalf("rest list: %d %v", code, out)
 	}
 	if code, _ := rest(token, http.MethodPost, "/ai/tools/nope", "{}"); code != http.StatusNotFound {
