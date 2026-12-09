@@ -77,7 +77,7 @@ export const refundEn: Policy = {
   title: 'Refund and Cancellation Policy',
   updated: 'Last updated: November 30, 2026',
   intro: [
-    'Koko Orders (cocoorders.com) is committed to fairness, transparency, and consumer protection in accordance with Egyptian Consumer Protection Law No. 181 of 2018 and electronic payment gateway (EasyKash) standards.',
+    'CoCo Orders (cocoorders.com) is committed to fairness, transparency, and consumer protection in accordance with Egyptian Consumer Protection Law No. 181 of 2018 and electronic payment gateway (EasyKash) standards.',
     'This policy explains your rights to cancel your subscription, request a refund, and the applicable timeframes and procedures.',
   ],
   sections: [

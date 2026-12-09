@@ -1,4 +1,4 @@
-# koko Pay
+# CoCo Pay
 
 The Android app that confirms wallet transfers for a koko store. It runs on the store's phone, reads
 the payment SMS and notifications of the senders the merchant chose (Vodafone Cash, InstaPay...),
@@ -9,7 +9,7 @@ them to the API (`POST /admin/transfers/incoming`), which matches them with wait
 - Its setup (wallet SIMs, senders, templates) is saved on the server and restored on a reinstall or a
   second phone (`/admin/pay-devices/me/setup`); a sent transfer is followed until it is matched
   (`/me/receipts`); the phone reports its health every 15 minutes and on every receipt (`/me/health`), shown on the dashboard's
-  koko Pay devices card.
+  CoCo Pay devices card.
 - A template reads only messages with the same whole wording; offers and balance messages can be
   marked "not a transfer" and are skipped. Wallet templates need the sender's mobile, InstaPay and
   bank ones only the amount and number. Templates are edited or deleted in Settings.

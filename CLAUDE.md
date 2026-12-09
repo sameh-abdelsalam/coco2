@@ -39,7 +39,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 
 ## 2. Language and copy
 
-- UI copy is simple Modern Standard Arabic, neutral and formal, never first person (no حصّلنا، علينا، لنا); messages sent to the customer in the store's name are the only exception. The koko Pay intro screens are short Egyptian colloquial lines.
+- UI copy is simple Modern Standard Arabic, neutral and formal, never first person (no حصّلنا، علينا، لنا); messages sent to the customer in the store's name are the only exception. The CoCo Pay intro screens are short Egyptian colloquial lines.
 - Never the word فلوس: say المبلغ / المبالغ, حساب الطلب.
 - No copy may promise that a customer can stop the store's WhatsApp messages.
 - WhatsApp always shows the official `SiWhatsapp` icon (`#25D366`).
@@ -51,7 +51,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 
 ## 3. Visual system (details: `docs/14` section 3)
 
-- Thmanyah Sans is the only font, everywhere (owner, 2026-12-04): the owner's official files, two weights only, Regular 400 (text) and Medium 500 (everything heavier), titles `h1`-`h6` and the side menu with `ss01` (الحروف المرسلة), side menu text Medium 500. Dashboard, store and intro site: `src/assets/fonts/thmanyah-sans/` + `src/fonts.css`; pay page: served by the API (`internal/paypage/fonts`); koko Pay: `assets/fonts/*.otf`. No font package, CDN or other font.
+- Thmanyah Sans is the only font, everywhere (owner, 2026-12-04): the owner's official files, two weights only, Regular 400 (text) and Medium 500 (everything heavier), titles `h1`-`h6` and the side menu with `ss01` (الحروف المرسلة), side menu text Medium 500. Dashboard, store and intro site: `src/assets/fonts/thmanyah-sans/` + `src/fonts.css`; pay page: served by the API (`internal/paypage/fonts`); CoCo Pay: `assets/fonts/*.otf`. No font package, CDN or other font.
 - Tailwind's own text sizes; secondary text `#555555`, muted `#737373`.
 - Colors: page and surfaces white with `shadow-xs`, borders `#C8C8C8` / strong `#A8A8A8`, text `#333333`, brand green `#0F9D58` (hover `#0B5E3B`), light greens `#EAF7F0` / `#F4FBF7` / `#D9F2E4`, success `#16A34A`/`#15803D`/`#DCFCE7`, attention amber.
 - Every corner 7px through the radius tokens; only the floating bottom bar of a table uses `rounded-bar` (24px). Never `rounded-[Npx]` or raw `border-radius`.

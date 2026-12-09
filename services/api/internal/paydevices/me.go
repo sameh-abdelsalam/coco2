@@ -175,7 +175,7 @@ func device(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	c, _ := auth.ClaimsFromContext(r.Context())
 	did, err := uuid.Parse(c.DeviceID)
 	if c.DeviceID == "" || err != nil {
-		httpx.Error(w, http.StatusForbidden, "forbidden", "هذا المسار لتطبيق koko Pay فقط.", nil)
+		httpx.Error(w, http.StatusForbidden, "forbidden", "هذا المسار لتطبيق CoCo Pay فقط.", nil)
 		return uuid.Nil, false
 	}
 	return did, true

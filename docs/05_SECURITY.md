@@ -20,7 +20,7 @@
 - A carrier push older than the last recorded event of its shipment never moves the order back (`carriers/hooks.go`).
 - A password change or reset records `users.password_changed_at` (migration 0053); every token
   issued before it is refused with 401 on admin routes, `/auth/me` and `/auth/refresh`; if that check itself fails, the token is refused too.
-- koko Pay phones do not use the sign-in token: each phone gets its own device key (header
+- CoCo Pay phones do not use the sign-in token: each phone gets its own device key (header
   `Authorization: Device <key>`, `internal/paydevices`); a stopped phone gets `401 device_revoked`. A device key of the owner acts with the owner's rights (owner's choice, 2026-12-07).
 ```mermaid
 sequenceDiagram

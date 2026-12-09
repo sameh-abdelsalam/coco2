@@ -11,7 +11,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * The phone side of koko Pay (channel "koko/device"): the SIM cards of the phone and the senders in
+ * The phone side of CoCo Pay (channel "koko/device"): the SIM cards of the phone and the senders in
  * the SMS inbox. Permissions are asked from Dart (permission_handler) before these are called; a
  * missing permission answers an empty list.
  */

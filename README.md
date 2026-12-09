@@ -48,4 +48,4 @@ The repository is `sameh-abdelsalam/coco2`, public since 2026-12-02 so CI minute
 private `sameh-abdelsalam/koko` is disconnected). `.gitignore` keeps
 out `.access/`, env files, `node_modules`, builds, `.tools/`, the generated graph (except
 `GRAPH_REPORT.md`). Everything else is in git, the font files too: Thmanyah Sans in each web app's `src/assets/fonts/`,
-the pay page's in `services/api/internal/paypage/fonts`, koko Pay's in `apps/koko-pay/assets/fonts`. Changes enter `main` only through pull requests (`.githooks/pre-push`).
+the pay page's in `services/api/internal/paypage/fonts`, CoCo Pay's in `apps/koko-pay/assets/fonts`. Changes enter `main` only through pull requests (`.githooks/pre-push`).

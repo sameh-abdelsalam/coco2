@@ -1,9 +1,9 @@
 -- A number for every record (owner, 2026-11-26), in the one system: two letters per kind, a dash
 -- and a running number per store, never "#".
 --   OR orders (10401...)        CU customers      RF refusal cases   RT return cases
---   EX exchange cases           DM damaged/lost   CL remittances     TR transfers (koko Pay)
+--   EX exchange cases           DM damaged/lost   CL remittances     TR transfers (CoCo Pay)
 --   SH shipping companies       PR products       CA categories      DC discount codes
---   AC abandoned carts          EM employees      DV koko Pay phones
+--   AC abandoned carts          EM employees      DV CoCo Pay phones
 -- New rows get their number from a trigger (assign_number), so every way of adding a record is
 -- covered; CL and TR are given by the API (internal/numbers). Small lists start at 101, others at 1001.
 
