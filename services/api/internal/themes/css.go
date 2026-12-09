@@ -16,6 +16,8 @@ var (
 	cssImport = regexp.MustCompile(`(?i)@import`)
 	cssEscape = regexp.MustCompile(`\\[0-9a-fA-F]{1,6}\s?`)
 	cssBad    = regexp.MustCompile(`(?i)expression\s*\(|behavior\s*:|-moz-binding|</\s*style`)
+	// image-set("x.png" 1x) and src("x") load an address written as a bare string, without url().
+	cssBareSrc = regexp.MustCompile(`(?i)(image-set|\bsrc)\([^;}]*['"]`)
 )
 
 // allowedHosts are the hosts CSS may load from (the store host and the image storage); set once at start.
@@ -49,6 +51,9 @@ func cssProblem(css string) string {
 		if !cssURLAllowed(strings.TrimSpace(m[2])) {
 			return "رابط غير مسموح في ملف التنسيق: " + m[2] + ". الصور والخطوط من مكتبة صور المتجر أو مضمّنة (data:image) فقط."
 		}
+	}
+	if cssBareSrc.MatchString(cssURL.ReplaceAllString(css, "")) {
+		return "داخل image-set() أو src() اكتب كل صورة بصيغة url()."
 	}
 	// A url( the pattern above could not read (broken quotes) is refused too.
 	if strings.Count(strings.ToLower(css), "url(") != len(cssURL.FindAllString(css, -1)) {
