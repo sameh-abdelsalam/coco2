@@ -1,13 +1,13 @@
 # 17. Meta channels: unified inbox
 
-State 2026-12-07 (main #89): live on the server. Built: migrations 0059-0069 (inbox, ads, comments, audiences, catalog, WhatsApp order events, official confirmation), `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Also built: delivered / read marks, ads connect and spend, comment auto-answer, 7-day reply. Not built: images and other media, «إنشاء طلب» (AI). What is next: `plans/handoffs/PLAN_meta_platform.md`.
+State 2026-12-07 (main #89): live on the server. Built: migrations 0059-0069 (inbox, ads, comments, audiences, catalog, WhatsApp order events, official confirmation), `internal/metachannels` (webhook, worker `Process`, connect flow, inbox API, sender `SendDue`), dashboard page «الرسائل» (`components/messages/`). Also built: delivered / read marks, ads connect and spend, comment auto-answer, 7-day reply. Not built: images and other media, filling the order from the chat text (AI). What is next: `plans/handoffs/PLAN_meta_platform.md`.
 
 Owner agreed the feature 2026-12-05 (plan and progress: `plans/handoffs/PLAN_meta_platform.md`). Meta app: CoCo Orders, id 1806502307135730, Tech Provider, business portfolio
 994923433300288, business verified 2026-12-05, app unpublished (only people with a role on the app reach the inbox until App Review).
 
 ## What the merchant gets
 - Page «الرسائل», tab «القنوات» (owner only, owner 2026-12-05: a module's settings live in its own page): «ربط واتساب» (Embedded Signup) and «ربط فيسبوك وإنستجرام» (one Facebook login brings each chosen page and its Instagram account). Any number of channels per store.
-- Page «الرسائل», tab «المحادثات» (permission inbox.reply): every chat of every channel, newest first, channel mark, unread count; open and reply with text; outside the 24-hour window the reply box is replaced by a note.
+- Page «الرسائل», tab «المحادثات» (permission inbox.reply): every chat of every channel, newest first, channel mark, unread count; open and reply with text; outside the 24-hour window the reply box is replaced by a note. «إنشاء طلب» (owner 2026-12-09) opens /orders/new with the chat's number, name and source (WhatsApp) filled through the route state; a known number fills the rest; the merchant picks the products and saves.
 - Not built yet: in a chat, «إنشاء طلب» where AI reads the chat and fills the order create form; the merchant reviews and
   saves; saving goes through the order engine like any order.
 
