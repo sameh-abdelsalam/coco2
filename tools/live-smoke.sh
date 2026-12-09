@@ -19,7 +19,10 @@ check "intro page" "https://$D/" 200
 check "privacy page" "https://$D/privacy" 200
 check "dashboard" "https://dashboard.$D/" 200 '<div id="root"'
 check "dashboard API health" "https://dashboard.$D/healthz" 200
-check "store" "https://$D/store/" 200
+# Stores live on their own subdomain (2026-12-09); the old /store/ address is closed. The test store has its head written by the server.
+check "store on its subdomain" "https://test.$D/" 200 "<link rel=\"canonical\""
+check "old store address closed" "https://$D/store/" 404
+check "AI guide page" "https://$D/ai" 200
 check "pay page font Regular" "https://$D/pay/fonts/thmanyahsans-Regular.woff2" 200 wOF2
 check "pay page font Medium" "https://$D/pay/fonts/thmanyahsans-Medium.woff2" 200 wOF2
 check "pay page" "https://$D/pay/not-a-real-token" 200
