@@ -269,7 +269,6 @@ func ensureTemplates(ctx context.Context, h *Handler, tid uuid.UUID, waba string
 	for _, c := range Copies() {
 		create(c.Name, c.CreateBody(base))
 	}
-	create(CodeTemplate, CodeCreateBody())
 	owns, err := loadOwn(ctx, h.pool, tid)
 	if err != nil {
 		return err
