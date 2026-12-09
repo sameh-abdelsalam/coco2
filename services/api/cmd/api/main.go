@@ -200,7 +200,8 @@ func main() {
 	themeDesigns := themes.NewDesigns(pool)
 	themesHandler := themes.NewHandler(themeDesigns).WithStoreHost(cfg.StoreHost)
 	aiTokens := mcp.NewTokens(pool) // the AI tools a merchant connected
-	storefrontHandler := storefront.NewHandler(storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore).WithThemes(themeDesigns, cfg.StoreHost), limiter)
+	storefrontSvc := storefront.NewService(pool, catalogStore, settingsStore, integrationsStore, discountsStore, ordersStore).WithThemes(themeDesigns, cfg.StoreHost)
+	storefrontHandler := storefront.NewHandler(storefrontSvc, limiter)
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
 	var imageStore uploads.Putter
 	if cfg.Images.Ready() {
@@ -285,7 +286,12 @@ func main() {
 	msglinks.NewHandler(pool, cfg.StoreHost, cfg.PayURL).PublicRoutes(r) // WhatsApp template buttons: /m/<token>
 	// Let's Encrypt's check for a store's own domain (nginx sends it here from every domain).
 	domainsHandler.ChallengeRoute(r)
-	seo.NewHandler(pool, domainStore, cfg.StoreHost).Routes(r) // robots.txt and sitemaps of the stores
+	// robots.txt, sitemaps, and every store page with its search data in the head (nginx: deploy/ops/add-subdomains.sh)
+	storeIndex := os.Getenv("STORE_INDEX_FILE")
+	if storeIndex == "" {
+		storeIndex = "/var/www/koko/web/store/index.html"
+	}
+	seo.NewHandler(pool, domainStore, cfg.StoreHost).WithPages(storefrontSvc, storeIndex).Routes(r)
 
 	r.Route(apiPrefix, func(r chi.Router) {
 		payPage.Routes(r)
