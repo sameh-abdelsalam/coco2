@@ -14,6 +14,7 @@ func TestCSSProblem(t *testing.T) {
 		".y{background:url(data:image/png;base64,AAAA)}",
 		"@font-face{font-family:A;src:url(https://cocoorders.com/f.woff2)}",
 		"@media (max-width:600px){.z{display:none}}",
+		".i{background-image:image-set(url(/a.png) 1x, url('/b.png') 2x)}",
 	}
 	for _, c := range ok {
 		if p := cssProblem(c); p != "" {
@@ -30,6 +31,9 @@ func TestCSSProblem(t *testing.T) {
 		"</style><script>alert(1)</script>",
 		".a{background:url(data:text/html,x)}",
 		".a{background:url('https://evil.example/x)}",
+		`.a{background-image:image-set("https://evil.example/a" 1x)}`,
+		`.a{background-image:-webkit-image-set(url(/a.png) 1x, "https://evil.example/b" 2x)}`,
+		`@font-face{font-family:A;src:src("https://evil.example/f.woff2")}`,
 	}
 	for _, c := range bad {
 		if cssProblem(c) == "" {
