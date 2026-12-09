@@ -11,7 +11,7 @@ import (
 
 // Event is what the API reads from the Redis stream. Types:
 // connected, disconnected, logged_out, qr_success, message (customer wrote), sent, failed,
-// restarted (Koko Done started again; its in-memory queue for that store is empty).
+// restarted (CoCo Done started again; its in-memory queue for that store is empty).
 type Event struct {
 	Type    string `json:"type"`
 	Tenant  string `json:"tenant"`

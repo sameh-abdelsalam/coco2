@@ -87,7 +87,7 @@ func moveStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, items []StockItem,
 			continue
 		}
 		if _, err := tx.Exec(ctx, `UPDATE product_variants SET stock = GREATEST(stock + $3, 0)
-			WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id, sign*it.Quantity); err != nil {
+			WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id, sign*it.Quantity); err != nil {
 			return err
 		}
 		// The real change (never below zero), so the log matches the stock.

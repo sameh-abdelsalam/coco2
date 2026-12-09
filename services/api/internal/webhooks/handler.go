@@ -148,7 +148,7 @@ var errTooMany = errors.New("too many endpoints")
 func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 	tid := auth.TenantID(r)
 	err := db.WithTenantTx(r.Context(), h.pool, tid, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `DELETE FROM webhook_endpoints WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, chi.URLParam(r, "id"))
+		tag, err := tx.Exec(r.Context(), `DELETE FROM webhook_endpoints WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, chi.URLParam(r, "id"))
 		if err == nil && tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}
@@ -173,7 +173,7 @@ func (h *Handler) test(w http.ResponseWriter, r *http.Request) {
 		env := Envelope{ID: uuid.NewString()}
 		tag, err := tx.Exec(r.Context(), `INSERT INTO webhook_deliveries (id, tenant_id, endpoint_id, event, payload)
 			SELECT $1, $2, e.id, 'ping', jsonb_build_object('id', $1::text, 'event', 'ping', 'createdAt', NOW(), 'data', $4::jsonb)
-			FROM webhook_endpoints e WHERE e.tenant_id = $2 AND e.id = koko_uuid($3)`, env.ID, tid, id, `{"message": "تجربة من CoCo Orders"}`)
+			FROM webhook_endpoints e WHERE e.tenant_id = $2 AND e.id = coco_uuid($3)`, env.ID, tid, id, `{"message": "تجربة من CoCo Orders"}`)
 		if err == nil && tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}

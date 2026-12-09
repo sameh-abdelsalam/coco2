@@ -1,4 +1,4 @@
-# koko: e-commerce platform for merchants in Egypt
+# coco: e-commerce platform for merchants in Egypt
 
 Multi-tenant platform (Arabic, right-to-left, prices in ج.م): a merchant dashboard, one store for every
 merchant, an order engine with WhatsApp confirmation and automatic wallet payment confirmation. Live at
@@ -13,7 +13,7 @@ merchant, an order engine with WhatsApp confirmation and automatic wallet paymen
 ## Layout
 
 ```
-koko/
+coco/
 ├── apps/
 │   ├── admin-dashboard/   Merchant dashboard (React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui)
 │   ├── storefront/        The platform store, one build for every merchant (React 19, Vite)
@@ -21,8 +21,8 @@ koko/
 │   ├── coco-pay/          Android app that confirms wallet payments (Flutter)
 │   └── coco-js/           coco.js: connects any website to a CoCo Orders store
 ├── services/
-│   ├── api/               Go API (koko-api) and background worker (koko-worker), migrations
-│   └── koko-done/         WhatsApp service (Go, whatsmeow)
+│   ├── api/               Go API (coco-api) and background worker (coco-worker), migrations
+│   └── coco-done/         WhatsApp service (Go, whatsmeow)
 ├── deploy/                Server setup and deploy scripts
 ├── tools/                 Local test database, local API, code map launcher
 ├── docs/                  Rules, state, architecture, contracts, server, lifecycle
@@ -34,7 +34,7 @@ koko/
 
 ```
 bash tools/testdb.sh start          # PostgreSQL on 5433, Redis on 6380
-bash tools/dev-api.sh               # API on 8080 (or the koko-api launch config)
+bash tools/dev-api.sh               # API on 8080 (or the coco-api launch config)
 npm --prefix apps/admin-dashboard run dev   # dashboard on the local API (proxied /api/v1)
 ```
 

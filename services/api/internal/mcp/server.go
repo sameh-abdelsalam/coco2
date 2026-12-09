@@ -238,7 +238,7 @@ func writeRPC(w http.ResponseWriter, res rpcResponse) {
 
 // writeUnauthorized asks for the store's AI token; the body is JSON because the tool reads it.
 func writeUnauthorized(w http.ResponseWriter) {
-	w.Header().Set("WWW-Authenticate", `Bearer realm="koko"`)
+	w.Header().Set("WWW-Authenticate", `Bearer realm="coco"`)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnauthorized)
 	_, _ = io.WriteString(w, `{"error":"اربط الأداة من الإعدادات > ستايل المتجر وانسخ رمز الربط."}`)

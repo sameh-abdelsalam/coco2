@@ -15,8 +15,8 @@ export const API_URL = String(import.meta.env.VITE_API_URL || '/api/v1').replace
 let memoryToken: string | null = null;
 try {
   // A token saved by an older version moves to memory once and leaves the browser's storage.
-  memoryToken = localStorage.getItem('koko.token');
-  localStorage.removeItem('koko.token');
+  memoryToken = localStorage.getItem('coco.token');
+  localStorage.removeItem('coco.token');
 } catch {
   // Blocked storage: nothing to move.
 }

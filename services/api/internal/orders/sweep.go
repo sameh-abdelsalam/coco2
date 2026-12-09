@@ -16,7 +16,7 @@ import (
 // was open: match waiting transfers with the phone's messages and fail the ones past their waiting
 // time, send automatic transfer reminders, and handle WhatsApp reply times, reminders and the
 // optional auto cancel.
-// Run by koko-worker. It reads the stores listed in orders_sweep_due (migration 0082, kept by a
+// Run by coco-worker. It reads the stores listed in orders_sweep_due (migration 0082, kept by a
 // trigger) and the next sweepSlice stores after a cursor, so every store is opened once in a while
 // (about 12 minutes per 100,000 stores) without one long pass; that catches a mark the lock-free
 // trigger missed. Each store is locked for the sweep, so several workers never do a store twice.
@@ -129,5 +129,5 @@ func (s *Store) clearSweepDue(ctx context.Context, tid uuid.UUID) error {
 	})
 }
 
-// SweepEvery is how often koko-worker sweeps (the dashboard's watcher ran every 15 seconds).
+// SweepEvery is how often coco-worker sweeps (the dashboard's watcher ran every 15 seconds).
 const SweepEvery = 15 * time.Second

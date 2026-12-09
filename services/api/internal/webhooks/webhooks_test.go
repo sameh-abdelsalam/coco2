@@ -21,7 +21,7 @@ func TestSignAndCheckURL(t *testing.T) {
 			t.Errorf("accepted %s", bad)
 		}
 	}
-	if err := CheckURL("https://shop.example.com/koko/webhook"); err != nil {
+	if err := CheckURL("https://shop.example.com/coco/webhook"); err != nil {
 		t.Fatalf("refused a public https address: %v", err)
 	}
 	if Backoff(1) != time.Minute || Backoff(9) != 6*time.Hour {

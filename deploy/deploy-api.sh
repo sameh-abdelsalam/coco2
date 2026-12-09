@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the koko API, the worker and the dashboard from one commit on this machine, upload them to
+# Build the coco API, the worker and the dashboard from one commit on this machine, upload them to
 # the server and restart. Run from D:/koko with Git Bash:  bash deploy/deploy-api.sh [commit]
 # The commit defaults to HEAD; it is built from a clean copy, so uncommitted work is never shipped.
 # The API runs the database migrations itself when it starts. The previous binaries are kept as
@@ -28,8 +28,8 @@ git worktree add --detach "$SRC" "$REF" >/dev/null
 trap 'git worktree remove --force "$SRC" >/dev/null 2>&1 || true; rmdir "$LOCK" 2>/dev/null || true' EXIT
 
 echo "Building API and worker ($SHA)"
-(cd "$SRC/services/api" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$OUT/koko-api" ./cmd/api \
-  && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$OUT/koko-worker" ./cmd/worker)
+(cd "$SRC/services/api" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$OUT/coco-api" ./cmd/api \
+  && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$OUT/coco-worker" ./cmd/worker)
 
 echo "Building dashboard"
 # Given through a file: Git Bash would turn an environment value starting with / into a Windows path.
@@ -42,35 +42,35 @@ echo "Uploading"
 # Its own upload folder (2026-12-02: this script and the GitHub deploy wrote the same file names at
 # once and broke the API), and nothing is switched unless every file arrived exactly as built.
 RUN="hand-$SHA-$(date +%s)"
-"${SSH[@]}" "mkdir -p /tmp/koko-deploy-$RUN"
-for f in koko-api koko-worker dashboard.tgz; do "${SSH[@]}" "cat > /tmp/koko-deploy-$RUN/$f" < ".build/$f"; done
-SUMS="$(cd .build && sha256sum koko-api koko-worker dashboard.tgz | awk '{printf "%s ", $1}')"
-REMOTE="$("${SSH[@]}" "cd /tmp/koko-deploy-$RUN && sha256sum koko-api koko-worker dashboard.tgz" | awk '{printf "%s ", $1}')"
+"${SSH[@]}" "mkdir -p /tmp/coco-deploy-$RUN"
+for f in coco-api coco-worker dashboard.tgz; do "${SSH[@]}" "cat > /tmp/coco-deploy-$RUN/$f" < ".build/$f"; done
+SUMS="$(cd .build && sha256sum coco-api coco-worker dashboard.tgz | awk '{printf "%s ", $1}')"
+REMOTE="$("${SSH[@]}" "cd /tmp/coco-deploy-$RUN && sha256sum coco-api coco-worker dashboard.tgz" | awk '{printf "%s ", $1}')"
 [ "$SUMS" = "$REMOTE" ] || { echo "Upload does not match the build, nothing was switched"; exit 1; }
 
 echo "Switching to the new release"
 "${SSH[@]}" "set -e
 # One switch at a time on the server, whoever deploys (this script or the GitHub deploy).
-exec 9>/tmp/koko-deploy.lock
+exec 9>/tmp/coco-deploy.lock
 flock -w 900 9
-U=/tmp/koko-deploy-$RUN
+U=/tmp/coco-deploy-$RUN
 trap 'rm -rf \$U' EXIT
-cd /opt/koko/bin
-for b in koko-api koko-worker; do install -m 755 \$U/\$b \$b.new; [ -f \$b ] && mv -f \$b \$b.old; mv \$b.new \$b; done
-rm -rf /var/www/koko/dashboard.new && mkdir -p /var/www/koko/dashboard.new
-tar -C /var/www/koko/dashboard.new -xzf \$U/dashboard.tgz
-rm -rf /var/www/koko/dashboard.old
-mv /var/www/koko/dashboard /var/www/koko/dashboard.old && mv /var/www/koko/dashboard.new /var/www/koko/dashboard
-echo $SHA > /opt/koko/RELEASE
-sudo -n systemctl enable koko-api koko-api-b koko-worker >/dev/null 2>&1
+cd /opt/coco/bin
+for b in coco-api coco-worker; do install -m 755 \$U/\$b \$b.new; [ -f \$b ] && mv -f \$b \$b.old; mv \$b.new \$b; done
+rm -rf /var/www/coco/dashboard.new && mkdir -p /var/www/coco/dashboard.new
+tar -C /var/www/coco/dashboard.new -xzf \$U/dashboard.tgz
+rm -rf /var/www/coco/dashboard.old
+mv /var/www/coco/dashboard /var/www/coco/dashboard.old && mv /var/www/coco/dashboard.new /var/www/coco/dashboard
+echo $SHA > /opt/coco/RELEASE
+sudo -n systemctl enable coco-api coco-api-b coco-worker >/dev/null 2>&1
 # One API at a time: nginx sends every request to the one still up, so a deploy never takes the site down.
-for unit in koko-api:8080 koko-api-b:8081; do
+for unit in coco-api:8080 coco-api-b:8081; do
   name=\${unit%%:*}; port=\${unit##*:}
   sudo -n systemctl restart \$name
   for i in \$(seq 1 30); do curl -fs http://127.0.0.1:\$port/healthz >/dev/null && break; sleep 1; done
   curl -fs http://127.0.0.1:\$port/healthz >/dev/null || { echo \$name did not start; sudo -n journalctl -u \$name -n 40 --no-pager; exit 1; }
 done
-sudo -n systemctl restart koko-worker
+sudo -n systemctl restart coco-worker
 sleep 2
-systemctl is-active --quiet koko-worker || { echo 'koko-worker did not start'; sudo -n journalctl -u koko-worker -n 40 --no-pager; exit 1; }
-echo 'koko-api, koko-api-b and koko-worker are up, release $SHA'"
+systemctl is-active --quiet coco-worker || { echo 'coco-worker did not start'; sudo -n journalctl -u coco-worker -n 40 --no-pager; exit 1; }
+echo 'coco-api, coco-api-b and coco-worker are up, release $SHA'"

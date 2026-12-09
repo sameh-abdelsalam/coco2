@@ -1,5 +1,5 @@
 // Package carts serves the abandoned carts page: carts a visitor filled in the store and left
-// without ordering. koko-worker registers them from the store carts (storefront.SweepCarts); the dashboard lists and deletes
+// without ordering. coco-worker registers them from the store carts (storefront.SweepCarts); the dashboard lists and deletes
 // them, and keeps the WhatsApp recovery setting. Same fields as AbandonedCart in abandoned-carts-store.ts.
 package carts
 

@@ -51,7 +51,7 @@ func ActiveCoupon(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id, today strin
 	if id == "" {
 		return "", "", false, nil
 	}
-	d, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM discounts WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id))
+	d, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM discounts WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id))
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && StateOf(d, today) != "active") {
 		return "", "", false, nil
 	}

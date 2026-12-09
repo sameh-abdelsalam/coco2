@@ -190,7 +190,7 @@ func (s *Store) ForOrder(ctx context.Context, tid uuid.UUID, orderID string) ([]
 	var list []ReturnCase
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
-		list, err = queryCases(ctx, tx, `tenant_id = $1 AND order_id = koko_uuid($2)`, tid, orderID)
+		list, err = queryCases(ctx, tx, `tenant_id = $1 AND order_id = coco_uuid($2)`, tid, orderID)
 		return err
 	})
 	return list, err

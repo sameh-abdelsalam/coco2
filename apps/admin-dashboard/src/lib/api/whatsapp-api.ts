@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { api, errorMessage } from '@/lib/api/client';
 
 /**
- * The store's WhatsApp number (Settings > تأكيد الطلبات). The API passes these to Koko Done, the
+ * The store's WhatsApp number (Settings > تأكيد الطلبات). The API passes these to CoCo Done, the
  * WhatsApp service on the server: link returns a QR text to scan (it changes about every 20 s and
  * lasts up to 50 s, so the screen asks again while it is open) or `linked` once the phone scanned
  * it; status says whether the number is linked and connected now, its number and how many
@@ -44,7 +44,7 @@ export async function refreshWhatsApp(): Promise<WhatsAppStatus> {
     const res = await api<{ data: Partial<WhatsAppStatus> }>('GET', '/admin/whatsapp/status');
     setStatus({ ...NOT_LINKED, ...res.data });
   } catch {
-    // Koko Done unreachable or not the owner: keep showing the last known status.
+    // CoCo Done unreachable or not the owner: keep showing the last known status.
   }
   return status;
 }

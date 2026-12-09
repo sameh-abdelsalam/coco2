@@ -19,7 +19,7 @@ func TestLoad(t *testing.T) {
 	t.Run("short secret rejected outside development", func(t *testing.T) {
 		t.Setenv("APP_ENV", "production")
 		t.Setenv("APP_SECRET", "short")
-		t.Setenv("DATABASE_URL", "postgres://localhost/koko")
+		t.Setenv("DATABASE_URL", "postgres://localhost/coco")
 		t.Setenv("REDIS_URL", "redis://localhost:6379/0")
 		_, err := Load()
 		if err == nil || !strings.Contains(err.Error(), "32 characters") {
@@ -30,7 +30,7 @@ func TestLoad(t *testing.T) {
 	t.Run("valid production config", func(t *testing.T) {
 		t.Setenv("APP_ENV", "production")
 		t.Setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
-		t.Setenv("DATABASE_URL", "postgres://user:pass@localhost/koko")
+		t.Setenv("DATABASE_URL", "postgres://user:pass@localhost/coco")
 		t.Setenv("REDIS_URL", "redis://:secret@localhost:6379/0")
 		cfg, err := Load()
 		if err != nil {
@@ -48,7 +48,7 @@ func TestLoad(t *testing.T) {
 // The public addresses follow BASE_DOMAIN (cocoorders.com by default).
 func TestBaseDomain(t *testing.T) {
 	t.Setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
-	t.Setenv("DATABASE_URL", "postgres://localhost/koko")
+	t.Setenv("DATABASE_URL", "postgres://localhost/coco")
 	t.Setenv("REDIS_URL", "redis://localhost:6379/0")
 	t.Setenv("BASE_DOMAIN", "Example.com")
 	cfg, err := Load()

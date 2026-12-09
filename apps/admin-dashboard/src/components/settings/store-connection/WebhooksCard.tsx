@@ -160,7 +160,7 @@ export function WebhooksCard() {
                 value={url}
                 onChange={(e) => (setUrl(e.target.value), setError(''))}
                 dir="ltr"
-                placeholder="https://example.com/koko/webhook"
+                placeholder="https://example.com/coco/webhook"
                 className={cn(inputCls, 'text-left')}
               />
             </Field>

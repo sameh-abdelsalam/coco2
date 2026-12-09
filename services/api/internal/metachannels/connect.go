@@ -102,7 +102,7 @@ func (h *Handler) redirectURI() string { return h.cfg.DashboardURL + "/messages/
 const stateTTL = 15 * time.Minute
 
 func (h *Handler) sign(payload string) string {
-	m := hmac.New(sha256.New, []byte("koko/metachannels/state/v1|"+h.cfg.ServerSecret))
+	m := hmac.New(sha256.New, []byte("coco/metachannels/state/v1|"+h.cfg.ServerSecret))
 	m.Write([]byte(payload))
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }

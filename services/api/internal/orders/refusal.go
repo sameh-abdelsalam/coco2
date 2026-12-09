@@ -26,7 +26,7 @@ func (s *Store) DisputeRefusal(ctx context.Context, tid uuid.UUID, orderID strin
 		if st.order.RefusalDisputed == disputed {
 			return &StepError{Message: "لم يتغير شيء."}
 		}
-		if _, err := tx.Exec(ctx, `UPDATE orders SET refusal_disputed = $3 WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, orderID, disputed); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE orders SET refusal_disputed = $3 WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, orderID, disputed); err != nil {
 			return err
 		}
 		st.order.RefusalDisputed = disputed

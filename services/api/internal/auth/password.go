@@ -23,7 +23,7 @@ func VerifySecret(hash, plain string) bool {
 
 // loginDummyHash makes a missing address in Login cost the same bcrypt work as a wrong password
 // (audit A15), so the answer time never tells which addresses have an account.
-var loginDummyHash = mustHashSecret("koko login timing")
+var loginDummyHash = mustHashSecret("coco login timing")
 
 func mustHashSecret(plain string) string {
 	h, err := HashSecret(plain)

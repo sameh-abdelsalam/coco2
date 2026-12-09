@@ -3,7 +3,7 @@
 # deploy/deploy-storefront.sh, which stay for deploying by hand.
 #
 # The font (Thmanyah Sans) comes from the npm package @dawod/thmanyah-font-web inside each build;
-# the copies of the live release's fonts/ folders below only carry files an older release had. Koko Done (WhatsApp) is not deployed here; it keeps its own script so
+# the copies of the live release's fonts/ folders below only carry files an older release had. CoCo Done (WhatsApp) is not deployed here; it keeps its own script so
 # linked numbers are never restarted by a routine release.
 #
 # Repository secrets (set by the owner, never committed):
@@ -65,8 +65,8 @@ jobs:
         env: { GOOS: linux, GOARCH: amd64, CGO_ENABLED: '0' }
         run: |
           mkdir -p "$GITHUB_WORKSPACE/out"
-          go build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/out/koko-api" ./cmd/api
-          go build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/out/koko-worker" ./cmd/worker
+          go build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/out/coco-api" ./cmd/api
+          go build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/out/coco-worker" ./cmd/worker
 
       - name: Build dashboard
         working-directory: apps/admin-dashboard
@@ -82,12 +82,12 @@ jobs:
       - name: Build store
         working-directory: apps/storefront
         run: |
-          printf 'VITE_KOKO_API_URL=/api/v1\nKOKO_STORE_BASE=/store/\n' > .env.production.local
+          printf 'VITE_COCO_API_URL=/api/v1\nCOCO_STORE_BASE=/store/\n' > .env.production.local
           npm install --no-audit --no-fund
           npm run build
           mkdir -p "$RUNNER_TEMP/web/store"
           cp -r dist/. "$RUNNER_TEMP/web/store/"
-          # coco.js for websites outside koko (storefront plan S6), at /store/coco.js.
+          # coco.js for websites outside coco (storefront plan S6), at /store/coco.js.
           cp "$GITHUB_WORKSPACE/apps/coco-js/coco.js" "$RUNNER_TEMP/web/store/coco.js"
 
       # The intro site (apps/landing-site): its files under /store/_intro/ (served by the /store/
@@ -115,7 +115,7 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
-          printf 'Host koko\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n' \
+          printf 'Host coco\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n' \
             '${{ secrets.DEPLOY_HOST }}' '${{ secrets.DEPLOY_USER }}' > ~/.ssh/config
 
       # Each run uploads under its own names (2026-12-02: a run and a deploy by hand wrote the same
@@ -124,27 +124,27 @@ jobs:
         env:
           RUN: gh-${{ github.run_id }}
         run: |
-          ssh koko "mkdir -p /tmp/koko-deploy-$RUN"
-          for f in koko-api koko-worker dashboard.tgz platform.tgz web.tgz; do ssh koko "cat > /tmp/koko-deploy-$RUN/$f" < out/$f; done
-          (cd out && sha256sum koko-api koko-worker dashboard.tgz platform.tgz web.tgz) | ssh koko "cd /tmp/koko-deploy-$RUN && sha256sum -c --quiet -"
+          ssh coco "mkdir -p /tmp/coco-deploy-$RUN"
+          for f in coco-api coco-worker dashboard.tgz platform.tgz web.tgz; do ssh coco "cat > /tmp/coco-deploy-$RUN/$f" < out/$f; done
+          (cd out && sha256sum coco-api coco-worker dashboard.tgz platform.tgz web.tgz) | ssh coco "cd /tmp/coco-deploy-$RUN && sha256sum -c --quiet -"
 
       - name: Switch to the new release
         env:
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           RUN: gh-${{ github.run_id }}
         run: |
-          ssh koko "SHA=${SHA:0:7} RUN=$RUN bash -s" <<'REMOTE'
+          ssh coco "SHA=${SHA:0:7} RUN=$RUN bash -s" <<'REMOTE'
           set -e
           # One switch at a time on the server, whoever deploys (this run or deploy/deploy-api.sh).
-          exec 9>/tmp/koko-deploy.lock
+          exec 9>/tmp/coco-deploy.lock
           flock -w 900 9
-          U=/tmp/koko-deploy-$RUN
+          U=/tmp/coco-deploy-$RUN
           trap 'rm -rf $U' EXIT
-          W=/var/www/koko
+          W=/var/www/coco
           # API and worker; the previous binaries stay as .old.
-          cd /opt/koko/bin
-          for b in koko-api koko-worker; do install -m 755 $U/$b $b.new; [ -f $b ] && mv -f $b $b.old; mv $b.new $b; done
-          # Platform admin panel (nginx: /etc/nginx/snippets/koko-platform.conf, outside git).
+          cd /opt/coco/bin
+          for b in coco-api coco-worker; do install -m 755 $U/$b $b.new; [ -f $b ] && mv -f $b $b.old; mv $b.new $b; done
+          # Platform admin panel (nginx: /etc/nginx/snippets/coco-platform.conf, outside git).
           rm -rf $W/platform.new && mkdir -p $W/platform.new && tar -C $W/platform.new -xzf $U/platform.tgz
           rm -rf $W/platform.old && { [ -d $W/platform ] && mv $W/platform $W/platform.old || true; } && mv $W/platform.new $W/platform
           # Dashboard, with the fonts of the live release.
@@ -158,28 +158,28 @@ jobs:
           [ -d $W/web/store/fonts ] && cp -r $W/web/store/fonts $W/web.new/store/ \
             && mkdir -p $W/web.new/store/_intro/fonts && cp -f $W/web/store/fonts/* $W/web.new/store/_intro/fonts/
           rm -rf $W/web.old && { [ -d $W/web ] && mv $W/web $W/web.old || true; } && mv $W/web.new $W/web
-          echo $SHA > /opt/koko/RELEASE && echo $SHA > $W/web.RELEASE
+          echo $SHA > /opt/coco/RELEASE && echo $SHA > $W/web.RELEASE
           # Restart and check health; a failed start fails the run with the service log. The second API
-          # (koko-api-b, :8081) keeps serving the old release meanwhile, so the site never goes down.
-          sudo -n systemctl restart koko-api
+          # (coco-api-b, :8081) keeps serving the old release meanwhile, so the site never goes down.
+          sudo -n systemctl restart coco-api
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8080/healthz >/dev/null && break; sleep 1; done
           if ! curl -fs http://127.0.0.1:8080/healthz >/dev/null; then
-            echo 'koko-api did not start'; sudo -n journalctl -u koko-api -n 40 --no-pager
+            echo 'coco-api did not start'; sudo -n journalctl -u coco-api -n 40 --no-pager
             # Put the previous binaries back so the store keeps working (audit A68).
-            cd /opt/koko/bin
-            for b in koko-api koko-worker; do [ -f $b.old ] && mv -f $b.old $b; done
-            sudo -n systemctl restart koko-api; sudo -n systemctl restart koko-worker
+            cd /opt/coco/bin
+            for b in coco-api coco-worker; do [ -f $b.old ] && mv -f $b.old $b; done
+            sudo -n systemctl restart coco-api; sudo -n systemctl restart coco-worker
             echo 'The previous release was put back.'
             exit 1
           fi
-          if systemctl cat koko-api-b >/dev/null 2>&1; then
-            sudo -n systemctl restart koko-api-b
+          if systemctl cat coco-api-b >/dev/null 2>&1; then
+            sudo -n systemctl restart coco-api-b
             for i in $(seq 1 30); do curl -fs http://127.0.0.1:8081/healthz >/dev/null && break; sleep 1; done
-            curl -fs http://127.0.0.1:8081/healthz >/dev/null || { echo 'koko-api-b did not start'; sudo -n journalctl -u koko-api-b -n 40 --no-pager; exit 1; }
+            curl -fs http://127.0.0.1:8081/healthz >/dev/null || { echo 'coco-api-b did not start'; sudo -n journalctl -u coco-api-b -n 40 --no-pager; exit 1; }
           fi
-          sudo -n systemctl restart koko-worker
+          sudo -n systemctl restart coco-worker
           sleep 2
-          systemctl is-active --quiet koko-worker || { echo 'koko-worker did not start'; sudo -n journalctl -u koko-worker -n 40 --no-pager; exit 1; }
+          systemctl is-active --quiet coco-worker || { echo 'coco-worker did not start'; sudo -n journalctl -u coco-worker -n 40 --no-pager; exit 1; }
           echo "Release $SHA is live"
           REMOTE
 

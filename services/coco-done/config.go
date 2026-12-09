@@ -22,7 +22,7 @@ func loadConfig() config {
 		Token:        env("WA_TOKEN", ""),
 		DatabaseURL:  env("DATABASE_URL", ""),
 		RedisURL:     env("REDIS_URL", ""),
-		EventsStream: env("WA_EVENTS_STREAM", "koko:whatsapp:events"),
+		EventsStream: env("WA_EVENTS_STREAM", "coco:whatsapp:events"),
 		MinGap:       seconds("WA_MIN_GAP_SECONDS", 4),
 		MaxGap:       seconds("WA_MAX_GAP_SECONDS", 12),
 	}

@@ -70,7 +70,7 @@ func (s *PGStore) Get(ctx context.Context, tid uuid.UUID, id string) (Discount, 
 	var d Discount
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
-		d, err = scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM discounts WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id))
+		d, err = scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM discounts WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id))
 		return err
 	})
 	return d, mapErr(err)
@@ -95,7 +95,7 @@ func (s *PGStore) Update(ctx context.Context, tid uuid.UUID, id string, d Discou
 		d, err = scan(tx.QueryRow(ctx,
 			`UPDATE discounts SET code = $3, type = $4, value = $5, min_subtotal_piasters = $6, max_uses = $7,
 			   active = $8, starts_at = NULLIF($9, '')::date, ends_at = NULLIF($10, '')::date
-			 WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING `+columns,
+			 WHERE tenant_id = $1 AND id = coco_uuid($2) RETURNING `+columns,
 			tid, id, NormalizeCode(d.Code), d.Type, int64(d.Value), minSubtotalArg(d), d.MaxUses, d.Active, d.StartsAt, d.EndsAt))
 		return err
 	})
@@ -107,7 +107,7 @@ func (s *PGStore) Toggle(ctx context.Context, tid uuid.UUID, id string) (Discoun
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
 		d, err = scan(tx.QueryRow(ctx,
-			`UPDATE discounts SET active = NOT active WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING `+columns, tid, id))
+			`UPDATE discounts SET active = NOT active WHERE tenant_id = $1 AND id = coco_uuid($2) RETURNING `+columns, tid, id))
 		return err
 	})
 	return d, mapErr(err)
@@ -115,7 +115,7 @@ func (s *PGStore) Toggle(ctx context.Context, tid uuid.UUID, id string) (Discoun
 
 func (s *PGStore) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	return mapErr(db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM discounts WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id)
+		tag, err := tx.Exec(ctx, `DELETE FROM discounts WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id)
 		if err == nil && tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}

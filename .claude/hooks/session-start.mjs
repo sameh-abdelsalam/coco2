@@ -26,7 +26,7 @@ if (!existsSync(nowPath) && template) copyFileSync(template, nowPath);
 const now = existsSync(nowPath) ? readFileSync(nowPath, 'utf8').split(/\r?\n/).slice(0, 120).join('\n') : '(NOW.md missing)';
 
 const lines = [
-  `koko start: the baton is ${nowPath.replace(/\\/g, '/')} (shown below). Continue from it; do not review the project again.`,
+  `coco start: the baton is ${nowPath.replace(/\\/g, '/')} (shown below). Continue from it; do not review the project again.`,
   '- The whole project in one page: PROJECT_MAP.md. Rules: CLAUDE.md. Read only the files your step needs.',
   '- Taking over a lane: continue its "Next" step in its worktree. A new task: add a lane first (worktree, branch, files).',
   '- After every finished step update your lane in NOW.md (done, exact next step) before going on.',

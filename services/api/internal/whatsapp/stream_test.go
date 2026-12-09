@@ -45,7 +45,7 @@ func TestReadEventsRecoversUnacknowledgedEvents(t *testing.T) {
 	_ = rdb.Del(ctx, Stream).Err()
 	_ = rdb.XGroupDestroy(ctx, Stream, group).Err()
 
-	// Koko Done publishes the link success exactly as the real service does.
+	// CoCo Done publishes the link success exactly as the real service does.
 	data, err := json.Marshal(Event{Type: "connected", Tenant: tid.String()})
 	if err != nil {
 		t.Fatal(err)

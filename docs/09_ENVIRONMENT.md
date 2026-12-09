@@ -1,11 +1,11 @@
 # 09. Environment variables
 
 > Every setting the services read, from the code (`services/api/internal/config/config.go`,
-> `services/koko-done/config.go`, the apps' `import.meta.env`), checked 2026-12-07. On the server they
-> live in `/etc/koko/koko.env` (`10_SERVER_ACCESS.md`). A value that cannot be read (a word where a
+> `services/coco-done/config.go`, the apps' `import.meta.env`), checked 2026-12-07. On the server they
+> live in `/etc/coco/coco.env` (`10_SERVER_ACCESS.md`). A value that cannot be read (a word where a
 > number belongs) stops the API at start, together with the missing required ones.
 
-## API and worker (`koko-api`, `koko-worker`)
+## API and worker (`coco-api`, `coco-worker`)
 
 | Name | Required | Default | What it is |
 | --- | --- | --- | --- |
@@ -22,8 +22,8 @@
 | `JWT_TTL` | no | `720h` | How long a sign-in lasts (a Go duration) |
 | `SMTP_HOST`, `SMTP_PORT` | no | `127.0.0.1`, `25` | Mail server (the server's Postfix) |
 | `MAIL_FROM`, `MAIL_FROM_NAME` | no | `no-reply@<BASE_DOMAIN>`, `CoCo Orders` | Sender of the code emails |
-| `WA_ADDR`, `WA_TOKEN` | no | `127.0.0.1:8090`, empty | Address and shared key of Koko Done (WhatsApp) |
-| `KOKO_DONE` | no | empty (off) | `on` turns Koko Done back on (quick link, sending, its events); off since 2026-12-08: official Meta only |
+| `WA_ADDR`, `WA_TOKEN` | no | `127.0.0.1:8090`, empty | Address and shared key of CoCo Done (WhatsApp) |
+| `COCO_DONE` | no | empty (off) | `on` turns CoCo Done back on (quick link, sending, its events); off since 2026-12-08: official Meta only |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN` | no | empty | Meta app secret (checks `X-Hub-Signature-256` on `/api/v1/webhooks/meta`) and the subscription token set in the Meta app; empty refuses every Meta call |
 | `META_APP_ID`, `META_CONFIG_PAGES`, `META_CONFIG_WHATSAPP`, `META_CONFIG_ADS` | no | empty | Meta app id and its two Facebook Login for Business configuration ids (pages + Instagram; WhatsApp Embedded Signup) for the «ربط» buttons in «الرسائل»; any empty one answers "not available" |
 | `META_SYSTEM_TOKEN`, `META_SYSTEM_USER_ID` | no | empty | CoCo's permanent Meta system user token and its id: sends WhatsApp for connected numbers (`metachannels/send.go`); empty stops WhatsApp sending on the official way |
@@ -33,16 +33,16 @@
 | `EASYKASH_API_KEY`, `EASYKASH_HMAC_SECRET` | no | empty | EasyKash API key and HMAC secret (integration settings at `easykash.net/seller/cash-api`) for the yearly subscription; Callback URL there: `https://<BASE_DOMAIN>/api/v1/webhooks/easykash`; paying answers "not available" while either is empty |
 | `SUBSCRIPTION_PRICE_EGP` | no | `10000` | Yearly subscription price in EGP while none is set in the platform admin panel |
 | `PLATFORM_ADMIN_EMAILS` | no | empty | Comma-separated emails that may sign in to the platform admin panel (`internal/platformadmin`); empty lets nobody in |
-| `CERT_DIR` | no | `/var/lib/koko/certs` | Where the worker writes custom domains' certificates for nginx |
+| `CERT_DIR` | no | `/var/lib/coco/certs` | Where the worker writes custom domains' certificates for nginx |
 | `ACME_DIRECTORY`, `ACME_EMAIL` | no | Let's Encrypt, empty | Certificate authority and its contact email for custom domains |
 | `R2_ENDPOINT`, `R2_IMAGES_ACCESS_KEY_ID`, `R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET`, `R2_IMAGES_PUBLIC_URL` | no | empty | Cloudflare R2 bucket for product and category images; uploads answer "not set up" until all five are set |
 
 Tests only: `TEST_DATABASE_URL`, `TEST_REDIS_URL` (the database tests skip without them; CI sets them).
 
-## Koko Done (`services/koko-done`)
+## CoCo Done (`services/coco-done`)
 
 `WA_ADDR` (default `127.0.0.1:8090`), `WA_TOKEN`, `DATABASE_URL`, `REDIS_URL`, and `WA_EVENTS_STREAM`
-(default `koko:whatsapp:events`). `deploy/deploy-koko-done.sh` adds `WA_TOKEN` and `WA_ADDR` to the
+(default `coco:whatsapp:events`). `deploy/deploy-coco-done.sh` adds `WA_TOKEN` and `WA_ADDR` to the
 settings file when they are missing.
 
 ## Web apps (build time)
@@ -50,10 +50,10 @@ settings file when they are missing.
 | App | Name | What it is |
 | --- | --- | --- |
 | Dashboard | `VITE_API_URL` | API address (`/api/v1` in production) |
-| Store | `VITE_KOKO_API_URL` | API address (`/api/v1` in production) |
-| Store | `KOKO_STORE_BASE` | Path the store is served under (`/store/`) |
-| Store | `VITE_KOKO_STORE_KEY` | Local work only: a store key, so the store opens without a link name |
+| Store | `VITE_COCO_API_URL` | API address (`/api/v1` in production) |
+| Store | `COCO_STORE_BASE` | Path the store is served under (`/store/`) |
+| Store | `VITE_COCO_STORE_KEY` | Local work only: a store key, so the store opens without a link name |
 
 ## Server extras (`deploy/ops`)
 
-`/etc/koko/ops.env` holds `ALERT_EMAIL`, where the monitor sends its alerts.
+`/etc/coco/ops.env` holds `ALERT_EMAIL`, where the monitor sends its alerts.

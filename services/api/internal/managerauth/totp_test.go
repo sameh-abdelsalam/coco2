@@ -31,7 +31,7 @@ func TestKeyIsRFC6238(t *testing.T) {
 	if len(secret) != 32 { // 20 bytes in base32
 		t.Fatalf("secret length %d, want 32 base32 characters (20 bytes)", len(secret))
 	}
-	for _, want := range []string{"otpauth://totp/", "issuer=koko", "period=30", "digits=6", "algorithm=SHA1"} {
+	for _, want := range []string{"otpauth://totp/", "issuer=coco", "period=30", "digits=6", "algorithm=SHA1"} {
 		if !strings.Contains(uri, want) {
 			t.Errorf("uri %q lacks %q", uri, want)
 		}

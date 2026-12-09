@@ -50,7 +50,7 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 		byID[list[i].ID] = &list[i]
 	}
 	rows, err := tx.Query(ctx, `SELECT order_id::text, name, variant, quantity, unit_price_piasters, image, COALESCE(variant_id::text, '')
-		FROM order_items WHERE order_id = ANY(koko_uuids($1)) ORDER BY order_id, position`, ids)
+		FROM order_items WHERE order_id = ANY(coco_uuids($1)) ORDER BY order_id, position`, ids)
 	if err != nil {
 		return err
 	}
@@ -66,7 +66,7 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 	rows.Close()
 
 	rows, err = tx.Query(ctx, `SELECT order_id::text, id::text, at, kind, amount_piasters, fee_piasters, channel,
-		reference, actor_by, note FROM order_money_ledger WHERE order_id = ANY(koko_uuids($1)) ORDER BY at, id`, ids)
+		reference, actor_by, note FROM order_money_ledger WHERE order_id = ANY(coco_uuids($1)) ORDER BY at, id`, ids)
 	if err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 	rows.Close()
 
 	rows, err = tx.Query(ctx, `SELECT order_id::text, at, kind, text FROM order_history
-		WHERE order_id = ANY(koko_uuids($1)) ORDER BY at, id`, ids)
+		WHERE order_id = ANY(coco_uuids($1)) ORDER BY at, id`, ids)
 	if err != nil {
 		return err
 	}
@@ -104,7 +104,7 @@ func loadChildren(ctx context.Context, tx pgx.Tx, list []FullOrder) error {
 
 // loadOrder reads one full order; lock takes a row lock so a change cannot race another one.
 func loadOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, lock bool) (FullOrder, error) {
-	q := `SELECT ` + orderColumns + ` FROM orders WHERE tenant_id = $1 AND id = koko_uuid($2)`
+	q := `SELECT ` + orderColumns + ` FROM orders WHERE tenant_id = $1 AND id = coco_uuid($2)`
 	if lock {
 		q += ` FOR UPDATE`
 	}
@@ -168,7 +168,7 @@ func updateOrder(ctx context.Context, tx pgx.Tx, tid uuid.UUID, o FullOrder, d d
 		carrier=$31, carrier_label=$32, tracking_number=$33, transfer=$34, confirmation=$35, lost=$36,
 		attribution=$37, notes=$38, status_view=$39, payment_status=$40, paid_amount_piasters=$41,
 		needs_action_reason=$42, waits_for_transfer=$43, pricing=$44
-		WHERE tenant_id = $1 AND id = koko_uuid($2)`,
+		WHERE tenant_id = $1 AND id = coco_uuid($2)`,
 		tid, o.ID, o.Channel, o.Source, o.SourceLabel, o.SourceColor,
 		o.CustomerName, o.CustomerPhone, o.CustomerAltPhone, o.CustomerCity, o.CustomerGovernorate,
 		o.CustomerArea, o.CustomerAddress, hasWhatsAppValue(o), o.DeliverySuccessRate,
@@ -214,7 +214,7 @@ func replaceItems(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string,
 			items[i].VariantID = id
 		}
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM order_items WHERE tenant_id = $1 AND order_id = koko_uuid($2)`, tid, orderID); err != nil {
+	if _, err := tx.Exec(ctx, `DELETE FROM order_items WHERE tenant_id = $1 AND order_id = coco_uuid($2)`, tid, orderID); err != nil {
 		return err
 	}
 	for i, it := range items {

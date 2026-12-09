@@ -173,7 +173,7 @@ func (s *Store) Get(ctx context.Context, tid uuid.UUID, id string) (Item, error)
 	var d Item
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
-		d, err = scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id))
+		d, err = scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id))
 		return err
 	})
 	return d, err

@@ -419,7 +419,7 @@ func (s *Store) Settle(ctx context.Context, tid uuid.UUID, id string, req Settle
 // Delete removes a case. Stock that already came back stays; the order keeps its log.
 func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM return_cases WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id)
+		tag, err := tx.Exec(ctx, `DELETE FROM return_cases WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id)
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrNotFound
 		}

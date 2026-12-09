@@ -103,7 +103,7 @@ func TestLateReplyAfterManualConfirmDoesNothing(t *testing.T) {
 	// merchant confirms by hand and lets it in.
 	replied := make(chan struct{})
 	err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, o.ID); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM orders WHERE tenant_id = $1 AND id = coco_uuid($2) FOR UPDATE`, tid, o.ID); err != nil {
 			return err
 		}
 		go func() {
@@ -118,7 +118,7 @@ func TestLateReplyAfterManualConfirmDoesNothing(t *testing.T) {
 		}()
 		time.Sleep(100 * time.Millisecond) // let the reply reach the lock
 		_, err := tx.Exec(ctx, `UPDATE orders SET delivery_status = 'confirmed', confirmed_by = 'manual',
-			confirmation = jsonb_set(confirmation, '{state}', '"confirmed"') WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, o.ID)
+			confirmation = jsonb_set(confirmation, '{state}', '"confirmed"') WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, o.ID)
 		return err
 	})
 	if err != nil {

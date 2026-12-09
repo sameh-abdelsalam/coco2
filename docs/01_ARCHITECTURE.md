@@ -71,7 +71,7 @@ flowchart LR
     Phone["CoCo Pay phone"] --> Nginx
     OwnSite["Merchant's own site
 (X-Store-Key)"] --> Nginx
-    Nginx -->|/api/, /pay/| API["koko-api (Go, chi)"]
+    Nginx -->|/api/, /pay/| API["coco-api (Go, chi)"]
     Nginx -->|static files| Web["Built web apps"]
     API --> PG[("PostgreSQL 18
 row-level security")]
@@ -79,14 +79,14 @@ row-level security")]
 rate limits, codes")]
     API --> R2[("Cloudflare R2
 images")]
-    Worker["koko-worker
+    Worker["coco-worker
 timers, outboxes, matching"] --> PG
-    Worker -->|send| Done["koko-done
+    Worker -->|send| Done["coco-done
 WhatsApp"]
     Done -->|replies stream| Redis
     Redis --> Worker
     Worker -->|webhooks, carriers, ads| Outside["Outside services"]
-    PG -->|NOTIFY koko_events| API
+    PG -->|NOTIFY coco_events| API
     API -->|SSE live events| Browser
 ```
 
@@ -95,14 +95,14 @@ WhatsApp"]
 | --- | --- |
 | Storefronts on the Storefront API | One platform store (`apps/storefront`) for every merchant at `<slug>.cocoorders.com` (2026-12-09; was `cocoorders.com/store/<slug>`); any other site connects with store keys (`X-Store-Key`, allowed addresses) |
 | Cloudflare edge | Not in front yet; nginx serves everything. Product images are in Cloudflare R2 |
-| API gateway (Go) | `koko-api` with chi, behind nginx (rate limits, uploads, SSE) |
+| API gateway (Go) | `coco-api` with chi, behind nginx (rate limits, uploads, SSE) |
 | Storefront, admin and ledger services | Packages in one Go binary with clear boundaries (`services/api/internal/*`); the money ledger is per order, in piasters |
 | Real-time engine (Centrifugo) | SSE from the API itself, fed by PostgreSQL `LISTEN/NOTIFY` so every API server sees every change |
-| Background workers (Asynq, Redis Streams) | `koko-worker` with timers over PostgreSQL rows and an outbox; Redis stream only for WhatsApp events |
+| Background workers (Asynq, Redis Streams) | `coco-worker` with timers over PostgreSQL rows and an outbox; Redis stream only for WhatsApp events |
 | Redis atomic inventory (Lua) | Stock held in PostgreSQL with row locks (see ADR-005) |
 | Redis sessions and rate limits | Stateless JWT (30 days, `JWT_TTL`; the dashboard renews it every 6 hours and on start, kept in an HttpOnly cookie); rate limits and pending sign-ups and resets in Redis (counted in memory while Redis is down) |
 | PostgreSQL with RLS | PostgreSQL 18, every tenant table with forced row-level security |
-| WhatsApp | Koko Done (ADR-006) |
+| WhatsApp | CoCo Done (ADR-006) |
 | Meta (official WhatsApp, Messenger, Instagram, ads) | `internal/metachannels`: signed webhook into `meta_inbound`, the worker processes it and sends through outboxes with CoCo's system token (`15_META_CHANNELS.md`) |
 | Platform subscription | `internal/billing` with EasyKash (signed callback, a payment counted once); CoCo's own admin panel `internal/platformadmin` |
 
@@ -147,9 +147,9 @@ through merged pull requests) are in `adr/`.
 * **Update 2026-11-26 (owner):** CoCo Orders' main store is the owner's store in `apps/storefront`. Ready-made themes return: the 144 themes in `themes-bundle/` were bought with permission and become CoCo Orders store themes, each one a design on top of the same storefront API (a merchant picks a theme; hand-made designs stay available on request).
 * **Now (2026-11-27):** every merchant's store is the one platform store at `<slug>.cocoorders.com` (2026-12-09; was `cocoorders.com/store/<slug>`) (replaces the 2026-11-24 "starter store" note). Merchants will shape it through themes they can fully edit (Liquid), and any own site connects with store keys.
 
-### ADR-006: WhatsApp service (Koko Done)
+### ADR-006: WhatsApp service (CoCo Done)
 * **Status:** confirmed by the owner (2026-11-25).
-* **Decision:** a separate Go service `koko-done` built on whatsmeow (WhatsApp Web multi-device protocol, no browser). It holds every store's session, sends with anti-ban pacing and publishes replies to a Redis stream; the API decides what to send and what a reply means.
+* **Decision:** a separate Go service `coco-done` built on whatsmeow (WhatsApp Web multi-device protocol, no browser). It holds every store's session, sends with anti-ban pacing and publishes replies to a Redis stream; the API decides what to send and what a reply means.
 * **Justification:** same language as the backend, a few MB per session so thousands fit on one server, sessions stored in PostgreSQL. Unofficial access can still get a number banned, so it is built so a store can later move to the official WhatsApp Cloud API without changing the API.
 
 ### ADR-004: Financial Ledger & Accounting System

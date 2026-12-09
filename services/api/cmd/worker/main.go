@@ -42,7 +42,7 @@ func main() {
 		panic(err)
 	}
 	log := logger.New(cfg.AppEnv)
-	log.Info("starting koko-worker", "config", cfg.String())
+	log.Info("starting coco-worker", "config", cfg.String())
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -67,17 +67,17 @@ func main() {
 	}
 
 	// Timed order jobs (transfers, reminders, confirmation timers) and WhatsApp delivery every tick;
-	// Koko Done's events (link state, customer replies, results) are read continuously.
+	// CoCo Done's events (link state, customer replies, results) are read continuously.
 	ordersStore := orders.NewStore(pool)
 	orders.SetLinkBase("https://" + cfg.BaseDomain)
 	wa := whatsapp.NewWorker(pool, rdb, whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), ordersStore, log)
-	if cfg.KokoDone {
+	if cfg.CoCoDone {
 		host, _ := os.Hostname()
 		go wa.ReadEvents(ctx, "worker-"+host)
 	} else {
 		wa.Park() // official Meta numbers only (owner, 2026-12-08)
 	}
-	// WhatsApp delivery runs on its own: a slow Koko Done never holds up order timers, transfers,
+	// WhatsApp delivery runs on its own: a slow CoCo Done never holds up order timers, transfers,
 	// carts or carriers (audit A48).
 	go func() {
 		t := time.NewTicker(orders.SweepEvery)
@@ -283,7 +283,7 @@ func main() {
 	for {
 		select {
 		case <-ctx.Done():
-			log.Info("shutting down koko-worker")
+			log.Info("shutting down coco-worker")
 			return
 		case <-ticker.C:
 			if err := ordersStore.Sweep(ctx); err != nil && ctx.Err() == nil {

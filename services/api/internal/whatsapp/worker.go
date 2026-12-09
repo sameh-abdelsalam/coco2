@@ -18,15 +18,15 @@ import (
 	"coco/services/api/internal/orders"
 )
 
-// The koko-worker side of WhatsApp: hand queued messages to Koko Done within the number's daily
-// limit, and read Koko Done's events (link state, customer replies, delivery results).
+// The coco-worker side of WhatsApp: hand queued messages to CoCo Done within the number's daily
+// limit, and read CoCo Done's events (link state, customer replies, delivery results).
 
-// Stream is the Redis stream Koko Done publishes to.
-const Stream = "koko:whatsapp:events"
+// Stream is the Redis stream CoCo Done publishes to.
+const Stream = "coco:whatsapp:events"
 
-const group = "koko-worker"
+const group = "coco-worker"
 
-// Sender hands a message to Koko Done (Client implements it).
+// Sender hands a message to CoCo Done (Client implements it).
 type Sender interface {
 	SendMessage(ctx context.Context, tenant, phone, text, ref string, poll json.RawMessage) error
 }
@@ -37,11 +37,11 @@ type Official interface {
 	SendOutbox(ctx context.Context, tid uuid.UUID, kind, orderID, phone, text string, data []byte) error
 }
 
-// Worker delivers the outbox and applies Koko Done's events.
+// Worker delivers the outbox and applies CoCo Done's events.
 type Worker struct {
-	// official sends for stores that confirm through the official connect; nil: Koko Done only.
+	// official sends for stores that confirm through the official connect; nil: CoCo Done only.
 	official Official
-	// parked: Koko Done is off (config KOKO_DONE); only the official path sends.
+	// parked: CoCo Done is off (config COCO_DONE); only the official path sends.
 	parked bool
 	pool   *pgxpool.Pool
 	rdb    *redis.Client
@@ -67,7 +67,7 @@ func (w *Worker) WithOfficial(o Official) *Worker {
 	return w
 }
 
-// Park stops handing messages to Koko Done; messages of a store without an official number fail
+// Park stops handing messages to CoCo Done; messages of a store without an official number fail
 // with the reason (failUnsendable).
 func (w *Worker) Park() *Worker {
 	w.parked = true
@@ -75,7 +75,7 @@ func (w *Worker) Park() *Worker {
 }
 
 // officialBatch: messages one pass sends for a store through the official connect. Meta paces its
-// own tiers, so Koko Done's warm-up limits do not apply.
+// own tiers, so CoCo Done's warm-up limits do not apply.
 const officialBatch = 50
 
 // officialTries is how many times a message is tried before it fails (waits 2, 4, 8, 16, 32 minutes).
@@ -99,7 +99,7 @@ func DailyLimit(numberAge string, connectedSince, now time.Time) int {
 const HourlyLimit = 30
 
 // Deliver sends each store's queued messages, oldest first: through its official number, or handed
-// to Koko Done within the limits (messages over the limit wait and go out later). Only stores with
+// to CoCo Done within the limits (messages over the limit wait and go out later). Only stores with
 // messages waiting are read (wa_outbox_due, kept by a trigger), so a pass costs nothing for the
 // stores with nothing to send, however many there are.
 func (w *Worker) Deliver(ctx context.Context) error {
@@ -185,13 +185,13 @@ type queued struct {
 	poll            json.RawMessage // empty when the message has no poll
 }
 
-// HandedTimeout (6 hours, longer than any queue Koko Done keeps) is how long a message handed to Koko Done may wait for its sent or failed result;
+// HandedTimeout (6 hours, longer than any queue CoCo Done keeps) is how long a message handed to CoCo Done may wait for its sent or failed result;
 // after it, it is marked failed so the merchant sees it and can send again (audit A48: it used to
 // stay «waiting» for ever when the result never came).
 const HandedTimeout = 6 * time.Hour
 
 // failUnsendable fails, with the reason on the order, the messages of a store that has no
-// official number while Koko Done is parked: they could never be sent, and the store leaves the
+// official number while CoCo Done is parked: they could never be sent, and the store leaves the
 // due list instead of being read on every pass.
 func (w *Worker) failUnsendable(ctx context.Context, tid uuid.UUID) error {
 	var ids []string
@@ -319,9 +319,9 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 		}
 	}
 	for i, q := range batch {
-		// Koko Done queues and paces the sending itself; the outbox id comes back on the result event.
+		// CoCo Done queues and paces the sending itself; the outbox id comes back on the result event.
 		if err := w.sender.SendMessage(ctx, tid.String(), q.phone, q.text, q.id, q.poll); err != nil {
-			// Koko Done unreachable (or the worker is shutting down): this message and the rest go
+			// CoCo Done unreachable (or the worker is shutting down): this message and the rest go
 			// back to the queue for the next tick. The requeue must run on the context that cannot
 			// be canceled: a shutdown may be the very thing that failed the send, and a requeue lost
 			// to it would leave the batch handed for ever, later marked failed with its
@@ -335,7 +335,7 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 			nc := context.WithoutCancel(ctx)
 			return db.WithTenantTx(nc, w.pool, tid, func(tx pgx.Tx) error {
 				_, err := tx.Exec(nc, `UPDATE whatsapp_outbox SET status = 'queued', handed_at = NULL, error = $3
-					WHERE tenant_id = $1 AND status = 'handed' AND id = ANY(koko_uuids($2))`, tid, rest, sendErr.Error())
+					WHERE tenant_id = $1 AND status = 'handed' AND id = ANY(coco_uuids($2))`, tid, rest, sendErr.Error())
 				return err
 			})
 		}
@@ -343,7 +343,7 @@ func (w *Worker) deliverStore(ctx context.Context, tid uuid.UUID) error {
 	return nil
 }
 
-// Event is one message of Koko Done's stream (services/koko-done/events.go).
+// Event is one message of CoCo Done's stream (services/coco-done/events.go).
 type Event struct {
 	Type   string `json:"type"` // connected, disconnected, logged_out, banned, qr_success, message, sent, failed, restarted
 	Tenant string `json:"tenant"`
@@ -351,11 +351,11 @@ type Event struct {
 	Text   string `json:"text"`
 	Ref    string `json:"ref"`
 	Error  string `json:"error"`
-	At     string `json:"at"` // when Koko Done published it (RFC 3339)
+	At     string `json:"at"` // when CoCo Done published it (RFC 3339)
 }
 
 // maxEventTries: after this many failed deliveries an event is dropped with a log, so an event
-// that can never be applied (for example one for a store deleted between Koko Done publishing it
+// that can never be applied (for example one for a store deleted between CoCo Done publishing it
 // and the worker reading it) cannot loop for ever.
 const maxEventTries = 10
 
@@ -431,7 +431,7 @@ func (w *Worker) claimPending(ctx context.Context, consumer string) {
 	}
 }
 
-// Apply handles one Koko Done event.
+// Apply handles one CoCo Done event.
 func (w *Worker) Apply(ctx context.Context, e Event) error {
 	tid, err := uuid.Parse(e.Tenant)
 	if err != nil {
@@ -439,7 +439,7 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 	}
 	switch e.Type {
 	case "restarted":
-		// Koko Done lost its in-memory queue: what it was handed before it started goes back to
+		// CoCo Done lost its in-memory queue: what it was handed before it started goes back to
 		// the queue. Only before that moment, so a message handed to the new process is not sent twice.
 		at, err := time.Parse(time.RFC3339Nano, e.At)
 		if err != nil {
@@ -473,7 +473,7 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 		status := e.Type
 		var orderID, kind string
 		err := db.WithTenantTx(ctx, w.pool, tid, func(tx pgx.Tx) error {
-			return tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = $3, error = $4, done_at = NOW() WHERE tenant_id = $1 AND id = koko_uuid($2)
+			return tx.QueryRow(ctx, `UPDATE whatsapp_outbox SET status = $3, error = $4, done_at = NOW() WHERE tenant_id = $1 AND id = coco_uuid($2)
 				RETURNING COALESCE(order_id::text, ''), kind`, tid, e.Ref, status, e.Error).Scan(&orderID, &kind)
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -493,7 +493,7 @@ func (w *Worker) Apply(ctx context.Context, e Event) error {
 }
 
 // deliverOfficial sends the store's queued messages through its official number when the store
-// chose it (one way at a time, so Koko Done is not linked then). It answers false for a store on
+// chose it (one way at a time, so CoCo Done is not linked then). It answers false for a store on
 // the quick link. A message stays 'handed' until Meta's answer is written, so nothing is lost on a
 // restart: a handed message is taken again after a wait that doubles with each try (2, 4 ... 60
 // minutes), which also retries Meta's passing errors, and after officialTries it fails with a reason.
@@ -543,7 +543,7 @@ func (w *Worker) deliverOfficial(ctx context.Context, tid uuid.UUID, now time.Ti
 			e.Type, e.Error = "failed", sendErr.Error()
 			w.log.Error("whatsapp official send failed", "tenant", tid, "error", sendErr)
 		}
-		// The same result path as Koko Done's events: the outbox row and the order's mark.
+		// The same result path as CoCo Done's events: the outbox row and the order's mark.
 		if err := w.Apply(context.WithoutCancel(ctx), e); err != nil {
 			return true, err
 		}

@@ -3,7 +3,7 @@ package seal
 import "testing"
 
 func TestRoundTripAndBind(t *testing.T) {
-	s, err := New("secret", "koko/test/v1")
+	s, err := New("secret", "coco/test/v1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -17,7 +17,7 @@ func TestRoundTripAndBind(t *testing.T) {
 	if _, err := s.Open([]byte("b"), enc); err == nil {
 		t.Fatal("opened under another bind")
 	}
-	other, _ := New("secret", "koko/other/v1")
+	other, _ := New("secret", "coco/other/v1")
 	if _, err := other.Open([]byte("a"), enc); err == nil {
 		t.Fatal("opened with another purpose")
 	}

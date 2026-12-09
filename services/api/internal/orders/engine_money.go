@@ -261,7 +261,7 @@ func (s *step) rateCustomer() error {
 	}
 	r, pl := rated.Store, rated.Platform
 	o.DeliverySuccessRate, o.CustomerTier, o.CustomerPlatformTier = r.RateOr(100), rated.Tier, pl.Tier
-	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET customer_tier = $3, delivery_success_rate = $4, customer_platform_tier = $5 WHERE tenant_id = $1 AND id = koko_uuid($2)`,
+	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET customer_tier = $3, delivery_success_rate = $4, customer_platform_tier = $5 WHERE tenant_id = $1 AND id = coco_uuid($2)`,
 		s.tid, o.ID, rated.Tier, o.DeliverySuccessRate, pl.Tier); err != nil {
 		return err
 	}

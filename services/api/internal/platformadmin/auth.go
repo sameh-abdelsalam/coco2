@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	cookieName  = "koko_platform"
+	cookieName  = "coco_platform"
 	cookiePath  = "/api/v1/platform"
 	sessionTTL  = 12 * time.Hour
 	codeTTL     = 10 * time.Minute
@@ -182,7 +182,7 @@ func (a *Auth) setPassword(w http.ResponseWriter, r *http.Request) {
 }
 
 // dummyHash makes a missing admin cost the same bcrypt work as a wrong password.
-var dummyHash, _ = auth.HashSecret("koko platform timing")
+var dummyHash, _ = auth.HashSecret("coco platform timing")
 
 func (a *Auth) login(w http.ResponseWriter, r *http.Request) {
 	var req struct {

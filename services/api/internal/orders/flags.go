@@ -58,7 +58,7 @@ func loadFlags(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []string) (map
 	}
 	rows, err := tx.Query(ctx, `SELECT o.id::text, array_agg(o2.order_number ORDER BY o2.created_at)
 		FROM orders o JOIN orders o2 ON `+duplicateJoin+`
-		WHERE o.tenant_id = $1 AND o.id = ANY(koko_uuids($2)) GROUP BY o.id`, tid, ids)
+		WHERE o.tenant_id = $1 AND o.id = ANY(coco_uuids($2)) GROUP BY o.id`, tid, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func loadFlags(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []string) (map
 
 	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (o.id) o.id::text, c.blocked, c.blocked_reason, c.refused_orders
 		FROM orders o CROSS JOIN LATERAL `+phoneCustomers+` c
-		WHERE o.tenant_id = $1 AND o.id = ANY(koko_uuids($2)) ORDER BY o.id, c.blocked DESC`, tid, ids)
+		WHERE o.tenant_id = $1 AND o.id = ANY(coco_uuids($2)) ORDER BY o.id, c.blocked DESC`, tid, ids)
 	if err != nil {
 		return nil, err
 	}

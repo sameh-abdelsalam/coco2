@@ -1,6 +1,6 @@
 // The full privacy policy of CoCo Orders, Arabic and English. Every statement matches what the
 // platform does today (store, dashboard, API, CoCo Pay, WhatsApp, ad events, backups). The Google
-// section keeps the OAuth app name "koko backup" exactly as registered with Google.
+// section keeps the OAuth app name "coco backup" exactly as registered with Google.
 
 export type PolicyItem = { label?: string; text: string };
 export type PolicySection = { title: string; paragraphs?: string[]; items?: PolicyItem[]; after?: string[] };
@@ -215,6 +215,6 @@ export const privacyEn: Policy = {
 export const googleDataSection: PolicySection = {
   title: 'Google user data (koko backup)',
   paragraphs: [
-    'The "koko backup" application is used only by the owner of the CoCo Orders platform to store encrypted database backups in the owner\'s own Google Drive. It requests the drive.file scope, so it can only see and manage the files it creates. It does not read, use, share or transfer any other Google Drive content or any other Google user data, and the data is never used for advertising. CoCo Orders\' use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.',
+    'The "coco backup" application is used only by the owner of the CoCo Orders platform to store encrypted database backups in the owner\'s own Google Drive. It requests the drive.file scope, so it can only see and manage the files it creates. It does not read, use, share or transfer any other Google Drive content or any other Google user data, and the data is never used for advertising. CoCo Orders\' use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.',
   ],
 };

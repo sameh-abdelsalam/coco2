@@ -16,7 +16,7 @@ import (
 type Handler struct {
 	client *Client
 	pool   *pgxpool.Pool
-	on     bool // Koko Done on (config KOKO_DONE); off: no quick link, status says not linked
+	on     bool // CoCo Done on (config COCO_DONE); off: no quick link, status says not linked
 }
 
 // NewHandler returns the WhatsApp link handler; the pool lets it refuse the quick link while the
@@ -38,7 +38,7 @@ const parked = "الربط السريع متوقف. يعمل واتساب بال
 
 func (h *Handler) Link(w http.ResponseWriter, r *http.Request) {
 	if !h.on {
-		httpx.Error(w, http.StatusGone, "koko_done_parked", parked, nil)
+		httpx.Error(w, http.StatusGone, "coco_done_parked", parked, nil)
 		return
 	}
 	ctx, tid := r.Context(), auth.TenantID(r)
@@ -77,7 +77,7 @@ func (h *Handler) Status(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Unlink(w http.ResponseWriter, r *http.Request) {
 	if !h.on {
-		httpx.Error(w, http.StatusGone, "koko_done_parked", parked, nil)
+		httpx.Error(w, http.StatusGone, "coco_done_parked", parked, nil)
 		return
 	}
 	if err := h.client.Unlink(r.Context(), auth.TenantID(r).String()); err != nil {

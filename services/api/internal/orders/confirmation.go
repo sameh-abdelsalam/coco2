@@ -16,7 +16,7 @@ import (
 )
 
 // Confirming new orders on WhatsApp, same as confirmation.ts: the message goes out through the
-// outbox (sent by koko-worker through the store's official number), the customer's button moves the
+// outbox (sent by coco-worker through the store's official number), the customer's button moves the
 // order, no reply after the reply time needs the merchant, and an optional auto cancel closes
 // unconfirmed orders.
 
@@ -25,7 +25,7 @@ func whatsappReady(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSetting
 	if !fs.WhatsAppEnabled {
 		return false, nil
 	}
-	// One way at a time: an official number chosen for confirmations, or else the quick link (Koko
+	// One way at a time: an official number chosen for confirmations, or else the quick link (CoCo
 	// Done, parked). A template Meta has not approved yet fails the send with its reason, so the
 	// merchant sees it on the order instead of a silent manual confirmation.
 	var official bool
@@ -213,7 +213,7 @@ func tryStep(s *step, run func() error, onRefused func(why string)) error {
 // reply time starts then, not when the message was queued (audit A47: with at most 30 messages an
 // hour per number, a busy store's messages waited for hours and orders were marked «لم يرد العميل»
 // or cancelled before the customer received anything). queued is true while it still waits to be
-// sent; once handed to Koko Done it counts from then (or from when it was sent). A failed
+// sent; once handed to CoCo Done it counts from then (or from when it was sent). A failed
 // message, or one from before the send time was kept, counts from queuedAt.
 func confirmationDelivered(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderID string, queuedAt time.Time) (start time.Time, queued bool, err error) {
 	var status string
@@ -369,7 +369,7 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 	return nil
 }
 
-// MarkSent writes in the order's log that Koko Done really sent the confirmation message (owner's
+// MarkSent writes in the order's log that CoCo Done really sent the confirmation message (owner's
 // review F-4: the log says "sent" only on WhatsApp's own answer, never when the message is queued).
 func (s *Store) MarkSent(ctx context.Context, tid uuid.UUID, orderID string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {

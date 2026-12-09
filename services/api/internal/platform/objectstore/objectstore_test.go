@@ -36,7 +36,7 @@ func TestPutAndDeleteOnR2(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := "test/" + uuid.NewString() + ".txt"
-	if err := c.Put(context.Background(), key, "text/plain", "no-store", []byte("koko")); err != nil {
+	if err := c.Put(context.Background(), key, "text/plain", "no-store", []byte("coco")); err != nil {
 		t.Fatal(err)
 	}
 	res, err := http.Get(strings.TrimRight(public, "/") + "/" + key)

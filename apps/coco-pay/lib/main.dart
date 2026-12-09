@@ -20,7 +20,7 @@ import 'widgets/coco_sheet.dart';
 import 'widgets/offline_banner.dart';
 
 /// CoCo Pay: reads wallet receipts on the merchant's phone and confirms transfers automatically.
-/// Plan: plans/handoffs/PLAN_koko_pay_app_2026-11-26.md.
+/// Plan: plans/handoffs/PLAN_coco_pay_app_2026-11-26.md.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // The status bar and the bottom system bar are see-through, so they take the color of the screen

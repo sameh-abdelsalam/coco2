@@ -123,7 +123,7 @@ func TestEditSnapshotWaitsForAStockMove(t *testing.T) {
 	// edit (which sends the same absolute 10) must log +2 over 8, not "no change" over a stale 10.
 	edited := make(chan error, 1)
 	err = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM product_variants WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, variantID); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM product_variants WHERE tenant_id = $1 AND id = coco_uuid($2) FOR UPDATE`, tid, variantID); err != nil {
 			return err
 		}
 		edit := p
@@ -132,7 +132,7 @@ func TestEditSnapshotWaitsForAStockMove(t *testing.T) {
 			edited <- err
 		}()
 		time.Sleep(150 * time.Millisecond)
-		_, err := tx.Exec(ctx, `UPDATE product_variants SET stock = 8 WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, variantID)
+		_, err := tx.Exec(ctx, `UPDATE product_variants SET stock = 8 WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, variantID)
 		return err
 	})
 	if err != nil {

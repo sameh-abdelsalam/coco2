@@ -1,4 +1,4 @@
-// Koko Done (koko-done): the WhatsApp service. One process that keeps every merchant's WhatsApp session (whatsmeow, no browser),
+// CoCo Done (coco-done): the WhatsApp service. One process that keeps every merchant's WhatsApp session (whatsmeow, no browser),
 // sends order messages with anti-ban pacing, and publishes customer replies to Redis for the API.
 // Internal only: it listens on localhost and every request needs WA_TOKEN.
 package main
@@ -32,7 +32,7 @@ func main() {
 	db.SetMaxIdleConns(10)
 	db.SetConnMaxIdleTime(5 * time.Minute)
 
-	store.DeviceProps.Os = proto.String("Koko Done")
+	store.DeviceProps.Os = proto.String("CoCo Done")
 	container := sqlstore.NewWithDB(db, "postgres", waLog.Stdout("store", "WARN", false))
 	must(container.Upgrade(ctx), "upgrade whatsmeow tables")
 
@@ -49,7 +49,7 @@ func main() {
 
 	srv := &http.Server{Addr: cfg.Addr, Handler: newAPI(cfg, mgr), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
-		log.Printf("koko-done listening on %s", cfg.Addr)
+		log.Printf("coco-done listening on %s", cfg.Addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("http: %v", err)
 		}
@@ -60,7 +60,7 @@ func main() {
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)
 	mgr.closeAll()
-	log.Print("koko-done stopped")
+	log.Print("coco-done stopped")
 }
 
 func must(err error, what string) {

@@ -292,7 +292,7 @@ func (s *Store) QueueTest(ctx context.Context, tid uuid.UUID, platform string) e
 			only.Snapchat = cfg.Snapchat
 		}
 		ev := Event{Name: ViewContent, EventID: "test-" + uuid.NewString(), Time: time.Now(), Value: 1, Currency: "EGP",
-			Items: []Item{{ID: "test", Name: "منتج تجريبي", Price: 1, Quantity: 1}}, User: User{ExternalIDHash: Hash("koko-test")}}
+			Items: []Item{{ID: "test", Name: "منتج تجريبي", Price: 1, Quantity: 1}}, User: User{ExternalIDHash: Hash("coco-test")}}
 		if err := Enqueue(ctx, tx, tid, only, ev); err != nil {
 			return err
 		}

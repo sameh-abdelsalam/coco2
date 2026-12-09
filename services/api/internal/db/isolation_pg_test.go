@@ -57,14 +57,14 @@ func TestTenantsCannotSeeEachOther(t *testing.T) {
 	insert(b, "#ISO-B")
 
 	if _, err := pool.Exec(ctx, `DO $$ BEGIN
-		IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'koko_rls_probe') THEN CREATE ROLE koko_rls_probe NOSUPERUSER; END IF;
-		END $$; GRANT SELECT ON orders TO koko_rls_probe`); err != nil {
+		IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'coco_rls_probe') THEN CREATE ROLE coco_rls_probe NOSUPERUSER; END IF;
+		END $$; GRANT SELECT ON orders TO coco_rls_probe`); err != nil {
 		t.Fatal(err)
 	}
 	seen := func(tid uuid.UUID) []string {
 		var out []string
 		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-			if _, err := tx.Exec(ctx, `SET LOCAL ROLE koko_rls_probe`); err != nil {
+			if _, err := tx.Exec(ctx, `SET LOCAL ROLE coco_rls_probe`); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx, `SELECT set_config('app.current_tenant_id', $1, true)`, tid.String()); err != nil {

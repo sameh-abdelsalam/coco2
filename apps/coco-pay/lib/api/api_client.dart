@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// The CoCo Orders API (services/api), the same one the dashboard uses. Change it with
-/// `--dart-define=KOKO_API=http://10.0.2.2:8080/api/v1` for a local API on the Android emulator.
-const apiBase = String.fromEnvironment('KOKO_API', defaultValue: 'https://dashboard.cocoorders.com/api/v1');
+/// `--dart-define=COCO_API=http://10.0.2.2:8080/api/v1` for a local API on the Android emulator.
+const apiBase = String.fromEnvironment('COCO_API', defaultValue: 'https://dashboard.cocoorders.com/api/v1');
 
 /// This app's version, sent with the phone's report (keep it equal to pubspec.yaml).
 const appVersion = '0.1.0';

@@ -3,7 +3,7 @@
 # (no Windows service, no admin rights, localhost only).
 # Usage from D:/koko:  bash tools/testdb.sh start | stop | status
 # Redis is a community Windows build (redis-windows on GitHub), for local use only.
-# Then, in services/api:  TEST_DATABASE_URL=postgres://koko@localhost:5433/koko_test?sslmode=disable go test -p 1 ./...
+# Then, in services/api:  TEST_DATABASE_URL=postgres://coco@localhost:5433/coco_test?sslmode=disable go test -p 1 ./...
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PG="$ROOT/.tools/postgres/bin"
@@ -17,14 +17,14 @@ case "${1:-status}" in
   start)
     if [ ! -d "$DATA" ]; then
       # Trust on localhost only: a throwaway test database with no password.
-      "$PG/initdb" -D "$DATA" -U koko -A trust -E UTF8 --locale=C >/dev/null
+      "$PG/initdb" -D "$DATA" -U coco -A trust -E UTF8 --locale=C >/dev/null
     fi
     if ! "$PG/pg_ctl" -D "$DATA" status >/dev/null 2>&1; then
       "$PG/pg_ctl" -D "$DATA" -l "$LOG" -o "-p $PORT -c listen_addresses=localhost" -w start >/dev/null
     fi
-    "$PG/psql" -h localhost -p $PORT -U koko -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='koko_test'" | grep -q 1 \
-      || "$PG/psql" -h localhost -p $PORT -U koko -d postgres -qc "CREATE DATABASE koko_test"
-    echo "PostgreSQL ready: postgres://koko@localhost:$PORT/koko_test?sslmode=disable"
+    "$PG/psql" -h localhost -p $PORT -U coco -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='coco_test'" | grep -q 1 \
+      || "$PG/psql" -h localhost -p $PORT -U coco -d postgres -qc "CREATE DATABASE coco_test"
+    echo "PostgreSQL ready: postgres://coco@localhost:$PORT/coco_test?sslmode=disable"
     if [ -x "$REDIS/redis-server.exe" ] && ! "$REDIS/redis-cli.exe" -p $REDIS_PORT ping >/dev/null 2>&1; then
       (cd "$REDIS" && nohup ./redis-server.exe --port $REDIS_PORT --bind 127.0.0.1 --save "" --appendonly no >"$ROOT/.tools/redis.log" 2>&1 &)
       sleep 1

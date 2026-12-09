@@ -27,7 +27,7 @@ func stockHeld(d Item) int {
 // passes a zero old, Delete a zero new, and the reference (which record, which change) goes to
 // the stock log. The same product takes one movement for the difference; a changed product
 // releases the old hold and takes the new one. A product missing from the catalog is skipped,
-// like every stock move in koko.
+// like every stock move in coco.
 func syncStock(ctx context.Context, tx pgx.Tx, tid uuid.UUID, old, saved Item, reference string) error {
 	oldHeld, savedHeld := stockHeld(old), stockHeld(saved)
 	ref := catalog.StockRef{Reason: catalog.ReasonEdit, Reference: reference}

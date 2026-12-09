@@ -143,7 +143,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, d Item) (I
 	d.Variant = strings.TrimSpace(d.Variant)
 	var saved Item
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		old, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, id))
+		old, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = coco_uuid($2) FOR UPDATE`, tid, id))
 		if err != nil {
 			return err
 		}
@@ -153,7 +153,7 @@ func (s *Store) Update(ctx context.Context, tid uuid.UUID, id string, d Item) (I
 		}
 		saved, err = scan(tx.QueryRow(ctx, `UPDATE damaged_items SET product_name=$3, variant=$4, quantity=$5,
 			unit_cost_piasters=$6, source=$7, reason=$8, item_date=$9, status=$10
-			WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING `+columns,
+			WHERE tenant_id = $1 AND id = coco_uuid($2) RETURNING `+columns,
 			tid, id, strings.TrimSpace(d.ProductName), d.Variant, d.Quantity, d.UnitCost, d.Source, d.Reason, d.Date, d.Status))
 		if err != nil {
 			return err
@@ -170,11 +170,11 @@ func (s *Store) SetStatus(ctx context.Context, tid uuid.UUID, id, status string)
 	}
 	var saved Item
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		old, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, id))
+		old, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = coco_uuid($2) FOR UPDATE`, tid, id))
 		if err != nil {
 			return err
 		}
-		saved, err = scan(tx.QueryRow(ctx, `UPDATE damaged_items SET status = $3 WHERE tenant_id = $1 AND id = koko_uuid($2) RETURNING `+columns, tid, id, status))
+		saved, err = scan(tx.QueryRow(ctx, `UPDATE damaged_items SET status = $3 WHERE tenant_id = $1 AND id = coco_uuid($2) RETURNING `+columns, tid, id, status))
 		if err != nil {
 			return err
 		}
@@ -191,11 +191,11 @@ func (s *Store) SetStatus(ctx context.Context, tid uuid.UUID, id, status string)
 // Delete removes a record and releases whatever it held.
 func (s *Store) Delete(ctx context.Context, tid uuid.UUID, id string) error {
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
-		old, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`, tid, id))
+		old, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM damaged_items WHERE tenant_id = $1 AND id = coco_uuid($2) FOR UPDATE`, tid, id))
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM damaged_items WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, id); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM damaged_items WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, id); err != nil {
 			return err
 		}
 		return syncStock(ctx, tx, tid, old, Item{}, "حذف "+old.Number)

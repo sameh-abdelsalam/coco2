@@ -1,9 +1,9 @@
 // The one door to the coco storefront API. Every call carries the store's public key
 // (X-Store-Key); errors come back as CocoError with the API's Arabic message and field errors.
 
-const BASE_URL = (import.meta.env.VITE_KOKO_API_URL || '/api/v1').replace(/\/$/, '');
+const BASE_URL = (import.meta.env.VITE_COCO_API_URL || '/api/v1').replace(/\/$/, '');
 // A fixed key from the build, or the key found from the store's link name at start-up.
-let storeKey = import.meta.env.VITE_KOKO_STORE_KEY || '';
+let storeKey = import.meta.env.VITE_COCO_STORE_KEY || '';
 
 export class CocoError extends Error {
   status: number;
