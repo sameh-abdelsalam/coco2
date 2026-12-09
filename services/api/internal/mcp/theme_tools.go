@@ -73,6 +73,8 @@ func (s *Server) callTheme(ctx context.Context, tid uuid.UUID, name string, args
 		switch err := s.designs.Rollback(ctx, tid); {
 		case errors.Is(err, themes.ErrNoDraft):
 			return "لا يوجد تصميم سابق للرجوع إليه.", true, true
+		case errors.As(err, new(*themes.Problems)):
+			return problemsText(err), true, true
 		case err != nil:
 			return "تعذّر الرجوع، حاول مرة أخرى.", true, true
 		}
