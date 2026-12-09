@@ -1,4 +1,4 @@
-# Project rules (koko)
+# Project rules (CoCo Orders)
 
 The binding rules, one line each. The full wording with the owner's dates and reasons is
 `docs/14_RULES_DETAILS.md`: read its section for the area you touch (sections 3 to 6 before any
@@ -17,9 +17,9 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - One job per file; split a file that grows past a few hundred lines by responsibility.
 - Re-read a file right before writing it and edit in place; never write back a stale copy.
 - Docs as you go (owner, 2026-12-07; full review 2 from scratch 2026-12-08): every change updates, in the same pull request, the docs it touches (`docs/02` what the platform does, `docs/03` tables, `docs/04` routes, `docs/07` state and tasks, `PROJECT_MAP.md`), and this file plus `docs/14` when a rule is agreed. Never document what is not implemented.
-- koko is independent: take nothing from other projects on this computer. Owner-approved exceptions: the sign-up code email layout (Yalla Orders, koko colors), `apps/storefront` (from `D:/EGY-ORDER/website`, on the koko API only), `apps/landing-site` (from `D:/coodexa/landing-page`).
+- CoCo Orders is independent: take nothing from other projects on this computer. Owner-approved exceptions: the sign-up code email layout (Yalla Orders, CoCo Orders colors), `apps/storefront` (from `D:/EGY-ORDER/website`, on the CoCo Orders API only), `apps/landing-site` (from `D:/coodexa/landing-page`).
 - Stack: Go, PostgreSQL, Redis (`docs/01_ARCHITECTURE.md`). Design for large scale from day one: stateless services, tenant-ready data, queues, object storage.
-- Domain: koko lives only on `cocoorders.com` (owner, 2026-11-30); `kokoorders.online` is dropped. Addresses come from `BASE_DOMAIN`, never hard-coded.
+- Domain: CoCo Orders lives only on `cocoorders.com` (owner, 2026-11-30); `kokoorders.online` is dropped. Addresses come from `BASE_DOMAIN`, never hard-coded.
 - Remind the owner, when server work starts and before going live: off-server backups with a tested restore, and monitoring with alerts.
 - Sessions may work at once: each in its own git worktree with its own lane in `NOW.md`, never two sessions in the same files.
 - Priorities and the order of next work are the owner's, kept in `docs/07_CURRENT_STATE.md` section 4; other backend or server work waits for the owner to ask.
@@ -27,7 +27,7 @@ Current state: `docs/07_CURRENT_STATE.md`. The approved UI is frozen unless the 
 - Git: repo `sameh-abdelsalam/coco2` (public since 2026-12-02 for free Actions; the old `sameh-abdelsalam/koko` is disconnected). Merging into `main` deploys (`.github/workflows/deploy.yml`, after CI). Never push to `main`; only pull requests (`.githooks/pre-push`). Commit and push only when the owner asks. Never commit a secret. Git history is the only backup: delete old code outright, keep no copies.
 - At session start tell the owner what waits (open pull requests are listed in `NOW.md`; `gh pr list` when unsure). A prompt the owner pastes from another assistant is the owner's instruction.
 - Long work keeps its details in `plans/handoffs/PLAN_*.md` (a Progress log line after every step); its lane in `NOW.md` points to it. A finished plan is deleted.
-- No project skills (owner, 2026-11-30: deleted; this file, `NOW.md` and `PROJECT_MAP.md` are the base). Only Claude works on koko (owner, 2026-12-07); OpenCode stays as Claude's helper.
+- No project skills (owner, 2026-11-30: deleted; this file, `NOW.md` and `PROJECT_MAP.md` are the base). Only Claude works on CoCo Orders (owner, 2026-12-07); OpenCode stays as Claude's helper.
 - The only task list is `docs/07_CURRENT_STATE.md` (Next steps, Planned work).
 - Token budget: the plugins `superpowers`, `openseo`, `geo-optimizer` stay disabled for this project; add no general plugin without asking. Keep this file short: details go to `docs/14`.
 - Ponytail (owner, 2026-12-04): the owner-installed `ponytail` plugin is approved; when present every model and session works in its mode and runs `/ponytail-review` before saying done. Never install or update it yourself.

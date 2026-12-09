@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/notify"
+	"coco/services/api/internal/notify"
 )
 
 // noticeKinds maps a status the order moved to into the bell's kind. Only changes that happen

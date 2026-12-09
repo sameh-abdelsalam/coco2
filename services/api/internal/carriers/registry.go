@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Registry holds the companies koko can connect. A company appears in the dashboard only once its
+// Registry holds the companies CoCo Orders can connect. A company appears in the dashboard only once its
 // adapter is registered here (CLAUDE.md: no company card before its API really works).
 type Registry struct {
 	mu   sync.RWMutex

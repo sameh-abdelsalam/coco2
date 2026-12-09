@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/testdb"
-	"koko/services/api/migrations"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/testdb"
+	"coco/services/api/migrations"
 )
 
 // Every migration must apply on a real PostgreSQL, roll back cleanly and apply again.

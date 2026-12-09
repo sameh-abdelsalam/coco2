@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // Every billing mode charges a shipment the right way, movements are logged, a settings save

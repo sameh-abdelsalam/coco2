@@ -270,7 +270,7 @@ export const integrationsStore = createCollection<Integration>(structuredClone(C
 /**
  * Shipping companies the merchant adds (owner, 2026-11-28): any number of them, each with its own
  * prices, policies and account. The first one keeps the old id `private_company`; the others get
- * `co_<random>` from the API. Linked company cards were removed: a company whose API koko
+ * `co_<random>` from the API. Linked company cards were removed: a company whose API CoCo Orders
  * connects gets its own plan.
  */
 export const isCompany = (id: string) => id === 'private_company' || id.startsWith('co_');

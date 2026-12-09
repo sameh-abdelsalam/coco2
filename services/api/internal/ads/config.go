@@ -1,4 +1,4 @@
-// Package ads is koko's ad tracking (owner, 2026-11-28): store events and order
+// Package ads is CoCo Orders' ad tracking (owner, 2026-11-28): store events and order
 // signals queued per ad platform, sent from the server by koko-worker with retries, a log of every
 // answer, campaign performance, short campaign links and product feeds. Platforms are reached
 // through their open conversion protocols (Meta Conversions API, TikTok Events API, Snapchat

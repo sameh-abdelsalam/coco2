@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/themes"
-	"koko/services/api/internal/uploads"
+	"coco/services/api/internal/themes"
+	"coco/services/api/internal/uploads"
 )
 
 // Full-theme tools (owner, 2026-12-09): the AI publishes and rolls back itself, gives the merchant the
@@ -54,7 +54,7 @@ func (s *Server) startGuide(ctx context.Context, tid uuid.UUID) map[string]any {
 		"suggest": []string{
 			"صفحة هبوط لأكثر منتج مبيعًا بفورم الطلب مباشرة.",
 			"شريط عرض أعلى المتجر بعرض أو شحن مجاني.",
-			"عداد تنازلي لعرض محدود (data-koko-countdown).",
+			"عداد تنازلي لعرض محدود (data-coco-countdown).",
 			"صفحة أسئلة شائعة عن الشحن والدفع والاسترجاع.",
 			"صفحة من نحن تبني ثقة الزبون.",
 			"زر واتساب واضح للتواصل.",

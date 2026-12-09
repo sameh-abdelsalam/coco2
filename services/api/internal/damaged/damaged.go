@@ -13,12 +13,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/money"
 )
 
-// cairo is the store's day boundaries (every koko store is in Egypt), like the orders store: a
+// cairo is the store's day boundaries (every CoCo Orders store is in Egypt), like the orders store: a
 // record dated "today" always means the Cairo day, never the server's UTC day.
 var cairo = egypt.Cairo
 

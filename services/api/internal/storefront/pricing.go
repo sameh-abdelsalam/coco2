@@ -1,11 +1,11 @@
 package storefront
 
 import (
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/pricing"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/pricing"
 )
 
 // The server prices every store order itself: a store only says what the customer chose, never an

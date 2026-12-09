@@ -1,5 +1,5 @@
-import { apiProducts } from '../koko/store-data';
-import { thumb } from '../koko/images';
+import { apiProducts } from '../coco/store-data';
+import { thumb } from '../coco/images';
 import React from 'react';
 
 interface NftCardItem {

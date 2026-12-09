@@ -3,7 +3,7 @@ package integrations
 import (
 	"testing"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 func ptr(v money.Piasters) *money.Piasters { return &v }

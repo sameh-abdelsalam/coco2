@@ -2,7 +2,7 @@ import { api, API_URL, ApiError } from '@/lib/api/client';
 
 /**
  * Store connection (services/api internal/storekeys, storefront plan S1): the keys any store uses
- * to reach koko, and the web addresses allowed to use the public key from a browser. Owner only.
+ * to reach CoCo Orders, and the web addresses allowed to use the public key from a browser. Owner only.
  */
 
 export interface StoreKey {

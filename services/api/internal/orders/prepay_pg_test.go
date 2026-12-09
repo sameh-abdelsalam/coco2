@@ -6,8 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // The merchant records a deposit agreed with a cash on delivery customer (owner, 2026-12-02): when

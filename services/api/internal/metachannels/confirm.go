@@ -11,9 +11,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // Order confirmation through the official WhatsApp connect (plan W1/W2, PLAN_wa_messages): the store

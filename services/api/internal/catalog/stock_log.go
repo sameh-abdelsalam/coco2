@@ -12,11 +12,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/notify"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/webhooks"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/notify"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/webhooks"
 )
 
 // The stock movement log and the low-stock alert (owner, 2026-11-29). Every change of a

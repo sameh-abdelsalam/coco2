@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // A new password makes every sign-in issued before it stale, and a sign-in after it works.

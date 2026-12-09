@@ -8,14 +8,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/testdb"
-	"koko/services/api/internal/settings"
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/testdb"
+	"coco/services/api/internal/settings"
+	"coco/services/api/internal/themes"
 )
 
 // A landing page: unsafe templates are refused; a new page is hidden until published; the draft shows
@@ -37,7 +37,7 @@ func TestLandingPages(t *testing.T) {
 	designs := themes.NewDesigns(pool)
 	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
 
-	in := themes.LandingInput{Slug: "watch", Title: "ساعة", Body: `<h1>{{ page.title }} V1</h1><div data-koko-order-form="x"></div>`, Style: "h1{color:red}"}
+	in := themes.LandingInput{Slug: "watch", Title: "ساعة", Body: `<h1>{{ page.title }} V1</h1><div data-coco-order-form="x"></div>`, Style: "h1{color:red}"}
 	bad := in
 	bad.Body = `<img src=x onerror="alert(1)"><script>alert(1)</script>`
 	bad.Style = "body{background:url(https://evil.example/x.png)}"
@@ -58,7 +58,7 @@ func TestLandingPages(t *testing.T) {
 	}
 	link := designs.PagePreviewLink(ctx, tid, "cocoorders.com", l)
 	token := link[strings.Index(link, "page_preview=")+len("page_preview="):]
-	if p, err := svc.Landing(ctx, tid, "watch", token); err != nil || p.Preview != "draft" || !strings.Contains(p.HTML, "ساعة V1") || !strings.Contains(p.HTML, "data-koko-order-form") {
+	if p, err := svc.Landing(ctx, tid, "watch", token); err != nil || p.Preview != "draft" || !strings.Contains(p.HTML, "ساعة V1") || !strings.Contains(p.HTML, "data-coco-order-form") {
 		t.Fatalf("preview: %+v %v", p, err)
 	}
 	if _, err := svc.Landing(ctx, other.TenantID, "watch", token); !errors.Is(err, ErrNoPage) {

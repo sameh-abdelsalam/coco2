@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/testdb"
 
 	"github.com/jackc/pgx/v5"
 )

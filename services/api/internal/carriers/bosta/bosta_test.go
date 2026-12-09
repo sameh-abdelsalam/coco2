@@ -9,7 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"koko/services/api/internal/carriers"
+	"coco/services/api/internal/carriers"
 )
 
 // A local server plays Bosta with the answers its OpenAPI file shows.

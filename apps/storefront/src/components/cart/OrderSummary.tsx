@@ -1,6 +1,6 @@
 import React from 'react';
-import { formatEGP } from '../../koko/money';
-import type { Cart } from '../../koko/types';
+import { formatEGP } from '../../coco/money';
+import type { Cart } from '../../coco/types';
 
 interface OrderSummaryProps {
   cart: Cart;

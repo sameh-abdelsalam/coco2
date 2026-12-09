@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/money"
 )
 
 // The order's state in the customer's words (the store shows it on "track my order"); internal

@@ -41,11 +41,11 @@ the carrier triggers it, and the activity log records who did it.
 **Order source:** two fields. The channel (store or manual from the dashboard) and the ad source used by ad
 tracking (Meta, TikTok, Google, Snapchat, WhatsApp, direct). Store orders get it automatically from the store's
 tracking (ad click ids and UTM of the visit that led to the order); for manual orders the user picks it. The
-source column and ad tracking read the same fields. koko is a full ad-tracking platform for merchants (every
+source column and ad tracking read the same fields. CoCo Orders is a full ad-tracking platform for merchants (every
 platform's features, results by source, help improving them), not only an order system.
 
 **The store:** every merchant has a store on koko. There are no ready-made or automatic themes: a store's style is
-made by hand by the koko team on the merchant's request.
+made by hand by the CoCo Orders team on the merchant's request.
 
 ## 3. Payment
 

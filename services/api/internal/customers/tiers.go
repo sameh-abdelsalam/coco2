@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // RefreshTiersEvery is how often the worker refreshes the tiers kept on the customer rows.

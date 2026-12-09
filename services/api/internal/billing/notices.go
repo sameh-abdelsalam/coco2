@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/mail"
-	"koko/services/api/internal/notify"
-	"koko/services/api/internal/platformwa"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/mail"
+	"coco/services/api/internal/notify"
+	"coco/services/api/internal/platformwa"
 )
 
 // NoticesEvery is how often the worker looks for subscription messages due.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/platform/money"
 )
 
 // CreateRequest is a new order: from the dashboard's create-order page, a store checkout, or an

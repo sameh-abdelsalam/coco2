@@ -76,7 +76,7 @@ func EnqueueInTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, event string, da
 	return nil
 }
 
-// Sign is the X-Koko-Signature header: "t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">".
+// Sign is the X-Coco-Signature header: "t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">".
 // The receiver recomputes it with its secret and rejects old timestamps.
 func Sign(secret string, at time.Time, body []byte) string {
 	t := fmt.Sprint(at.Unix())
@@ -95,10 +95,10 @@ func NewSecret() (string, error) {
 	return "whsec_" + hex.EncodeToString(b), nil
 }
 
-// ErrBadURL is an address koko will not call.
+// ErrBadURL is an address CoCo Orders will not call.
 var ErrBadURL = errors.New("bad url")
 
-// CheckURL accepts only https addresses on public hosts, so a webhook can never reach koko's own
+// CheckURL accepts only https addresses on public hosts, so a webhook can never reach CoCo Orders' own
 // servers or a private network (the worker checks the resolved address again before each call).
 func CheckURL(raw string) error {
 	u, err := url.Parse(strings.TrimSpace(raw))

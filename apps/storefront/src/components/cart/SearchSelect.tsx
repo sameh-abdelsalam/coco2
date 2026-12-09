@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, MapPin } from 'lucide-react';
-import { formatEGP } from '../../koko/money';
+import { formatEGP } from '../../coco/money';
 
 export interface SearchOption {
   name: string;

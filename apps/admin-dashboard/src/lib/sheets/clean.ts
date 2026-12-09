@@ -71,7 +71,7 @@ const GOV_ALIASES: Record<string, string[]> = {
   'جنوب سيناء': ['south sinai', 'شرم الشيخ', 'sharm el sheikh'],
 };
 
-/** Any spelling of a governorate -> its name in koko's list, or undefined. */
+/** Any spelling of a governorate -> its name in CoCo Orders' list, or undefined. */
 export function cleanGovernorate(v: string): string | undefined {
   const want = normArabic(v);
   if (!want) return undefined;

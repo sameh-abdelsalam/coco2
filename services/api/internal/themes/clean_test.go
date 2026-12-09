@@ -7,7 +7,7 @@ import (
 
 func TestCleanStripsScripts(t *testing.T) {
 	AllowCSSHosts("cdn.example") // the image storage
-	in := `<section class="hero" data-koko-add="p1"><a href="jav&#x61;script:alert(1)">x</a>` +
+	in := `<section class="hero" data-coco-add="p1"><a href="jav&#x61;script:alert(1)">x</a>` +
 		`<img src="https://cdn.example/a.jpg" onerror="alert(1)" alt="a"><script>alert(1)</script>` +
 		`<svg onload="alert(1)" viewBox="0 0 24 24"><path d="M1 1"/></svg><form action="https://evil"><input></form><h2 style="color:red">عرض</h2></section>`
 	out := Clean(in)
@@ -16,7 +16,7 @@ func TestCleanStripsScripts(t *testing.T) {
 			t.Errorf("%q left in %s", bad, out)
 		}
 	}
-	for _, keep := range []string{`class="hero"`, `data-koko-add="p1"`, `src="https://cdn.example/a.jpg"`, "عرض", "color: red", `<path d="M1 1"`} {
+	for _, keep := range []string{`class="hero"`, `data-coco-add="p1"`, `src="https://cdn.example/a.jpg"`, "عرض", "color: red", `<path d="M1 1"`} {
 		if !strings.Contains(out, keep) {
 			t.Errorf("%q missing from %s", keep, out)
 		}

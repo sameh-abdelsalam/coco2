@@ -7,8 +7,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // CodeHeader carries the manager's authenticator code with a protected request.

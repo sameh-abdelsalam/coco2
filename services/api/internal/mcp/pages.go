@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/themes"
 )
 
 // Landing page tools (owner 2026-12-08). A save is always a draft with a preview link; the merchant
@@ -20,7 +20,7 @@ func init() {
 		tool{"list_all_pages", "Every page of the store the merchant can change: the templates of the full theme and every own or landing page. Call it first when the merchant asks what pages exist or which page to edit, and show them the list in their language.", obj(map[string]any{})},
 		tool{"list_pages", "The store's landing pages: id, slug, title, productId, published, hasDraft, url, previewUrl.", obj(map[string]any{})},
 		tool{"get_page", "One landing page with its live template (body), CSS (style) and its draft if any.", id},
-		tool{"save_page", "Creates a landing page (no id) or updates one (id) and saves its template as a DRAFT with a 24-hour preview link; customers see nothing until it is published. slug: lowercase English letters, digits and dashes (the page lives at <store>/<slug>). body: one Liquid template with every global of the theme contract, plus page (slug, title, description) and, when productId is set, product (that product). Put the order form with <div data-koko-order-form=\"{{ product.id }}\"></div>. style: the page CSS. Nothing is saved if any part fails.", obj(map[string]any{
+		tool{"save_page", "Creates a landing page (no id) or updates one (id) and saves its template as a DRAFT with a 24-hour preview link; customers see nothing until it is published. slug: lowercase English letters, digits and dashes (the page lives at <store>/<slug>). body: one Liquid template with every global of the theme contract, plus page (slug, title, description) and, when productId is set, product (that product). Put the order form with <div data-coco-order-form=\"{{ product.id }}\"></div>. style: the page CSS. Nothing is saved if any part fails.", obj(map[string]any{
 			"id": str, "slug": str, "title": str, "description": str, "productId": str, "body": str, "style": str,
 		}, "slug", "title", "body")},
 		tool{"publish_page", "Publishes the page's draft. Call it ONLY after the merchant looked at the preview and asked to publish. The replaced version is kept for rollback.", id},

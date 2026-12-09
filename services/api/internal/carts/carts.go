@@ -16,11 +16,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/storefront"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/storefront"
 )
 
 // Cart is one abandoned cart; items are kept as the store front saved them (prices in pounds).

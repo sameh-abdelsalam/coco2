@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/customers"
+	"coco/services/api/internal/customers"
 )
 
 // Order flags (owner, 2026-11-28): another order from the same mobile within a day (a likely

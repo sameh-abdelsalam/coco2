@@ -1,6 +1,6 @@
 package catalog
 
-import "koko/services/api/internal/platform/money"
+import "coco/services/api/internal/platform/money"
 
 const (
 	Uncategorized = "بدون تصنيف"

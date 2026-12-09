@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/auth"
+	"coco/services/api/internal/auth"
 )
 
 // Store keeps the domains, the HTTP check answers and the ACME account in PostgreSQL. These are

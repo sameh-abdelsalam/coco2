@@ -20,8 +20,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/domains"
-	"koko/services/api/internal/storefront"
+	"coco/services/api/internal/domains"
+	"coco/services/api/internal/storefront"
 )
 
 // PageData is what a store page head is written from (storefront.Service).
@@ -281,7 +281,7 @@ func Inject(index string, hd Head) string {
 	meta("property", "og:locale", "ar_EG")
 	for _, ld := range hd.LD {
 		j, _ := json.Marshal(ld) // Marshal escapes < and >, so the text cannot end the script
-		b.WriteString(`<script type="application/ld+json" data-koko-ld>` + string(j) + "</script>\n")
+		b.WriteString(`<script type="application/ld+json" data-coco-ld>` + string(j) + "</script>\n")
 	}
 	out := strings.Join(kept, "\n")
 	return strings.Replace(out, "</head>", b.String()+"</head>", 1)

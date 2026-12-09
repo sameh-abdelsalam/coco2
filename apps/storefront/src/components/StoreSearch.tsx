@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Search } from 'lucide-react';
-import { appPath } from '../koko/paths';
+import { appPath } from '../coco/paths';
 import { ALL_PRODUCTS } from '../services/categoryService';
 
 /**

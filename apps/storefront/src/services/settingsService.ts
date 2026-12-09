@@ -1,6 +1,6 @@
-// The store's own details from Settings in the koko dashboard (GET /storefront/config).
+// The store's own details from Settings in the coco dashboard (GET /storefront/config).
 
-import { storeConfig } from '../koko/store-data';
+import { storeConfig } from '../coco/store-data';
 import { latinDigits } from '../utils/latin-digits';
 
 export interface WebsiteStoreSettings {

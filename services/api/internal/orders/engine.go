@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // The engine is the only code that moves an order between statuses or records money for it,

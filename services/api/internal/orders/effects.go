@@ -7,9 +7,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/platform/money"
 )
 
 // Side effects of order steps on other records (collections, customers, damaged goods, carrier

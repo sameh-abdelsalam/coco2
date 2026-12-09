@@ -6,9 +6,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/events"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/webhooks"
+	"coco/services/api/internal/events"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/webhooks"
 )
 
 // Live events for the dashboard (GET /api/v1/events), sent when the order's transaction commits.

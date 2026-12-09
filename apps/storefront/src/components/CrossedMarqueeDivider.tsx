@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { storeLines } from '../koko/store-lines';
+import { storeLines } from '../coco/store-lines';
 
 export const CrossedMarqueeDivider: React.FC = () => {
   const ITEMS_TOP = storeLines();

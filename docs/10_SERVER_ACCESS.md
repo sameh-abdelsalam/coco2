@@ -31,7 +31,7 @@ need `sudo`.
 ## The server
 
 Contabo VPS, Ubuntu 26.04.1 LTS, 96 GB disk (about 8% used, 2026-12-07), 11 GB memory. Wiped on 2026-11-25 at the
-owner's request and set up for koko by `deploy/server-setup.sh` (safe to re-run:
+owner's request and set up for CoCo Orders by `deploy/server-setup.sh` (safe to re-run:
 `ssh -F "D:/koko/.access/ssh_config" koko-vps 'sudo bash -s' < deploy/server-setup.sh`). No Go,
 Node.js or PHP on it: everything is built on the developer machine and uploaded.
 
@@ -78,7 +78,7 @@ variable it may hold is in `09_ENVIRONMENT.md` (checked against the server 2026-
 - Server name (checked 2026-12-05): the machine's hostname is still `mail.kokoorders.online` (shows in logs only). Reverse DNS and mail use `mail.cocoorders.com`; renaming the host touches Postfix, so it waits for the owner's yes with the old domain removal below.
 ### Domain move (2026-11-30, owner's go-ahead)
 
-koko moved from `kokoorders.online` to `cocoorders.com`; the old names no longer answer (they fall to
+CoCo Orders moved from `kokoorders.online` to `cocoorders.com`; the old names no longer answer (they fall to
 `koko-domains`, which has no certificate for them). What changed on the server:
 - Certbot (webroot `/var/www/html`): certificates `cocoorders.com` (with www) and
   `dashboard.cocoorders.com`. The old `kokoorders.online` and `dashboard.kokoorders.online`
@@ -183,7 +183,7 @@ in 30 s?"}
   not limited: the store loads ad pixels and themes) and a `Permissions-Policy` turning off camera,
   microphone, location, payment and USB. SSH: the stray `PermitRootLogin yes` line in
   `sshd_config` is commented; the effective value (`sshd -T`) is `no` from `sshd_config.d/00-koko.conf`.
-- Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d koko /var/backups/koko/koko-db-<stamp>.dump`
+- Restore by hand: `sudo -u postgres pg_restore --clean --if-exists -d CoCo Orders /var/backups/koko/koko-db-<stamp>.dump`
   (stop `koko-api`, `koko-worker` and `koko-done` first).
 
 ## Accounts

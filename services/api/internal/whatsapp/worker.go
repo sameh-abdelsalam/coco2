@@ -14,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/orders"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/orders"
 )
 
 // The koko-worker side of WhatsApp: hand queued messages to Koko Done within the number's daily

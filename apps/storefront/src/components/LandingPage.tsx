@@ -6,10 +6,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
-import { koko } from '../koko/client';
-import { withPagePreview } from '../koko/preview';
-import { useThemeActions } from '../koko/theme-actions';
-import { applyLandingSeo } from '../koko/seo';
+import { coco } from '../coco/client';
+import { withPagePreview } from '../coco/preview';
+import { useThemeActions } from '../coco/theme-actions';
+import { applyLandingSeo } from '../coco/seo';
 import { LandingOrderForm } from './LandingOrderForm';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -38,7 +38,7 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
 
   useEffect(() => {
     let alive = true;
-    koko.get<Page>(withPagePreview(`/pages/${encodeURIComponent(slug)}`)).then(
+    coco.get<Page>(withPagePreview(`/pages/${encodeURIComponent(slug)}`)).then(
       (p) => alive && setPage(p),
       () => alive && setPage('missing'),
     );
@@ -51,10 +51,10 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
     if (!page || page === 'missing') return;
     applyLandingSeo(page.title, page.description, page.productId, !!page.preview);
     const el = document.createElement('style');
-    el.setAttribute('data-koko-page-style', '');
+    el.setAttribute('data-coco-page-style', '');
     el.textContent = page.style; // checked on the server: loads nothing from outside, no scripts
     document.head.appendChild(el);
-    setForms(Array.from(ref.current?.querySelectorAll<HTMLElement>('[data-koko-order-form]') || []));
+    setForms(Array.from(ref.current?.querySelectorAll<HTMLElement>('[data-coco-order-form]') || []));
     return () => el.remove();
   }, [page]);
 
@@ -64,12 +64,12 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
   if (page === 'missing') return <NotFoundPage onGoHome={onGoHome} />;
   return (
     <>
-      <div ref={ref} className="koko-page" data-koko-landing={page.slug} dangerouslySetInnerHTML={{ __html: page.html }} />
-      {forms.map((node, i) => createPortal(<LandingOrderForm productId={node.getAttribute('data-koko-order-form') || ''} onOrderCompleted={onOrderCompleted} />, node, String(i)))}
+      <div ref={ref} className="coco-page" data-coco-landing={page.slug} dangerouslySetInnerHTML={{ __html: page.html }} />
+      {forms.map((node, i) => createPortal(<LandingOrderForm productId={node.getAttribute('data-coco-order-form') || ''} onOrderCompleted={onOrderCompleted} />, node, String(i)))}
       {page.preview === 'draft' && (
         <div
           dir="rtl"
-          data-koko-part="preview-banner"
+          data-coco-part="preview-banner"
           className="fixed bottom-0 inset-x-0 z-[100] flex items-center justify-center gap-2 bg-[#0F9D58] px-4 py-2 text-sm text-white"
         >
           <Eye className="size-4" />

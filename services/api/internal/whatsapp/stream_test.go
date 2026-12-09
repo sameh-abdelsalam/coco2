@@ -12,10 +12,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // An event some worker read but never acknowledged (it died between the read and the ack) must be

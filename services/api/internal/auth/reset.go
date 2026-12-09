@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // Password reset (owner's review F-18): POST /auth/password/start sends a 6-digit code by WhatsApp to

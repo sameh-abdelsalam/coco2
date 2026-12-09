@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // Click answers ErrNotFound only for a missing code or link; a database failure surfaces as itself,

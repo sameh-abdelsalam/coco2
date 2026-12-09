@@ -165,7 +165,7 @@
 - newAPI
 - TestCompaniesOneMethodPerGovernorate
 - Handler
-- koko.js
+- coco.js
 - dots_spinner.dart
 - Capabilities
 - Sealer
@@ -246,7 +246,7 @@
 - reset.sh
 - test-quiet.sh
 - testdb.sh
-- koko/services/api
+- coco/services/api
 - koko/services/koko-done
 
 ## God Nodes (most connected - your core abstractions)
@@ -379,7 +379,7 @@ Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib
 
 ### Community 20 - "07. Current state"
 Cohesion: 0.17
-Nodes (11): 07. Current state, 1. What is live now, 2. Parts of the system, 4. Backend (`services/api`), 5. Store and intro page, 6. CoCo Pay (`apps/koko-pay`), 7. Run, check and deploy, 8. Known gaps (checked 2026-11-28) (+3 more)
+Nodes (11): 07. Current state, 1. What is live now, 2. Parts of the system, 4. Backend (`services/api`), 5. Store and intro page, 6. CoCo Pay (`apps/coco-pay`), 7. Run, check and deploy, 8. Known gaps (checked 2026-11-28) (+3 more)
 
 ### Community 21 - "formatMoney"
 Cohesion: 0.05
@@ -853,7 +853,7 @@ Nodes (7): apiError, auth(), fail(), newAPI(), reply(), normalizePhone(), TestNo
 Cohesion: 0.26
 Nodes (10): TestCompaniesOneMethodPerGovernorate(), Conflicts(), numberOrder(), Serves(), ServingMethod(), company(), TestOldOverlapDoesNotBlockTheServingMethod(), TestOneMethodPerGovernorate() (+2 more)
 
-### Community 151 - "koko.js"
+### Community 151 - "coco.js"
 Cohesion: 0.36
 Nodes (10): attribution(), call(), captureAttribution(), cartId(), cookie(), KokoError(), load(), save() (+2 more)
 

@@ -5,7 +5,7 @@ package metachannels
 import (
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/seal"
+	"coco/services/api/internal/platform/seal"
 )
 
 // sealer encrypts a channel's access token at rest (platform/seal), bound to its store and channel

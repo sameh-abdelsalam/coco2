@@ -1,4 +1,4 @@
-import { thumb } from '../koko/images';
+import { thumb } from '../coco/images';
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Filter, Search, ShoppingBag, Eye, SlidersHorizontal, RotateCcw } from 'lucide-react';
 import { getWebsiteCategoryById, productsOfCategory } from '../services/categoryService';

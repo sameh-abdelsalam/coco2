@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"koko/services/api/internal/carriers"
+	"coco/services/api/internal/carriers"
 )
 
 func TestAdapterAgainstLocalShipBlu(t *testing.T) {

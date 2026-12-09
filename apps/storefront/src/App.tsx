@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { track } from './koko/tracking';
+import { track } from './coco/tracking';
 import { BackgroundGlows } from './components/BackgroundGlows';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -18,7 +18,7 @@ import { Newsletter } from './components/Newsletter';
 import { Footer } from './components/Footer';
 import { LandingPage } from './components/LandingPage';
 import { FullThemePage, type ThemePage } from './components/FullThemePage';
-import { useFullTheme } from './koko/full-theme';
+import { useFullTheme } from './coco/full-theme';
 import { ProductDetailsPage } from './components/product/ProductDetailsPage';
 import { CartPage } from './components/cart/CartPage';
 import { CategoriesPage } from './components/CategoriesPage';
@@ -29,9 +29,9 @@ import { ToastProvider } from './context/ToastContext';
 import { WebsiteToast } from './components/WebsiteToast';
 import { SplashScreen } from './components/SplashScreen';
 import { useDesktopSmoothScroll, forceScrollToTop } from './utils/useSmoothScroll';
-import { appPath, routePath } from './koko/paths';
-import { storePageTitle, type StoreView } from './koko/page-title';
-import { applyPageSeo } from './koko/seo';
+import { appPath, routePath } from './coco/paths';
+import { storePageTitle, type StoreView } from './coco/page-title';
+import { applyPageSeo } from './coco/seo';
 
 type ViewMode = StoreView;
 
@@ -237,7 +237,7 @@ export default function App() {
     return (
       <ToastProvider>
         <WebsiteToast />
-        <div data-koko-store data-koko-page={viewMode}>
+        <div data-coco-store data-coco-page={viewMode}>
           {viewMode === 'landing' ? (
             <LandingPage
               key={landingSlug}
@@ -272,20 +272,20 @@ export default function App() {
       <SplashScreen isVisible={isSplashScreenVisible} />
       <div
         dir="rtl"
-        data-koko-store
-        data-koko-page={viewMode}
+        data-coco-store
+        data-coco-page={viewMode}
         className="relative min-h-screen bg-[#131314] text-white selection:bg-[#d8f946] selection:text-black overflow-x-clip"
       >
         {/* Ambient background — position:absolute, isolated from scroll compositing */}
         <BackgroundGlows />
 
         {/* Floating Rounded Navbar */}
-        <div data-koko-part="header">
+        <div data-coco-part="header">
           <Navbar onOpenCart={navigateToCart} onNavigateHome={navigateToHome} />
         </div>
 
         {/* Dynamic View Rendering */}
-        <main data-koko-part="main" className="relative z-10 flex flex-col w-full">
+        <main data-coco-part="main" className="relative z-10 flex flex-col w-full">
           {viewMode === 'cart' ? (
             <CartPage onOrderCompleted={(orderId) => navigateToOrderSuccess(orderId)} onContinueShopping={navigateToCategories} onSelectProduct={navigateToProductDetails} />
           ) : viewMode === 'checkout' ? (
@@ -331,34 +331,34 @@ export default function App() {
           ) : (
             /* The built-in home (locked: no design is drawn over it, owner 2026-12-09) */
             <>
-              <div data-koko-block="hero">
+              <div data-coco-block="hero">
                 <Hero onGetStarted={navigateToCategories} onLearnMore={navigateToCategories} />
               </div>
 
-              <div data-koko-block="best-sellers">
+              <div data-coco-block="best-sellers">
                 <BestSellersSection onBuyItem={navigateToCart} onExploreMore={navigateToCategories} onSelectProduct={navigateToProductDetails} />
               </div>
 
-              <div data-koko-block="marquee">
+              <div data-coco-block="marquee">
                 <CrossedMarqueeDivider />
               </div>
 
-              <div data-koko-block="category-products">
+              <div data-coco-block="category-products">
                 <CategoryProductsSection onSelectCategory={(catId) => navigateToCategoryProducts(catId)} onSelectProduct={(prodId) => navigateToProductDetails(prodId)} />
               </div>
 
-              <div data-koko-block="trending">
+              <div data-coco-block="trending">
                 <TrendingSection onSeeAll={navigateToCategories} onSelectProduct={(catId) => navigateToCategoryProducts(catId)} />
               </div>
 
-              <div data-koko-block="artist">
+              <div data-coco-block="artist">
                 <ArtistSection />
               </div>
             </>
           )}
 
           {/* 100% Full-Width Edge-to-Edge Payment & E-Wallet Marquee Ribbon */}
-          <div data-koko-block="partners">
+          <div data-coco-block="partners">
             <Partners />
           </div>
 
@@ -376,7 +376,7 @@ export default function App() {
 
             <div className="relative z-10 w-full flex flex-col justify-between h-full">
               <Newsletter />
-              <div data-koko-part="footer">
+              <div data-coco-part="footer">
                 <Footer />
               </div>
             </div>

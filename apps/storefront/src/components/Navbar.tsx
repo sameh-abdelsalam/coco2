@@ -1,4 +1,4 @@
-import { appPath, routePath } from '../koko/paths';
+import { appPath, routePath } from '../coco/paths';
 import { StoreSearch } from './StoreSearch';
 import React, { useState, useEffect } from 'react';
 import { Menu, X, ShoppingBag, Home, Flame, LayoutGrid, Info, PhoneCall } from 'lucide-react';

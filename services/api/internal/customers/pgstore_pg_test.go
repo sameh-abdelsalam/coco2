@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // The order counters belong to the orders (the engine and the returns keep them), so a client

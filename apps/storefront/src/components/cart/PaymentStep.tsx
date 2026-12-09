@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, ArrowRight, CheckCircle2, Smartphone, Tag, TicketPercent, Truck } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
-import { formatEGP } from '../../koko/money';
+import { formatEGP } from '../../coco/money';
 import { OrderSummary } from './OrderSummary';
 import type { Checkout } from './use-checkout';
 

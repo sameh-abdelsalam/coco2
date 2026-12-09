@@ -10,10 +10,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/numbers"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/numbers"
+	"coco/services/api/internal/platform/money"
 )
 
 // Wallet transfers, same as transfers.ts and expireTransfers in engine.ts: the customer writes the

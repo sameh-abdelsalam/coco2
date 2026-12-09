@@ -12,11 +12,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/money"
 )
 
 // ErrNotFound is returned when the order does not exist for this store.

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 // The Go rules must give, for each of the 38 sample orders, exactly what the dashboard engine

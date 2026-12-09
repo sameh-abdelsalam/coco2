@@ -1,8 +1,8 @@
-// Package themes is koko's theme layer (owner, 2026-11-28; storefront plan
+// Package themes is CoCo Orders' theme layer (owner, 2026-11-28; storefront plan
 // S3b and S3c): one fixed, documented set of identifiers for everything a theme can show, Liquid
 // templates rendered on the server with the store's live data, and a checker that refuses unsafe
 // or broken templates before they are saved. Every theme (the bought themes, a merchant's AI tool,
-// the koko team) talks to the store only through these identifiers; data and money stay with the
+// the CoCo Orders team) talks to the store only through these identifiers; data and money stay with the
 // platform.
 package themes
 
@@ -128,19 +128,19 @@ var storeFields = []Field{
 // Contract is the theme contract.
 var Contract = Spec{
 	Version:  SpecVersion,
-	Language: "Liquid (Shopify syntax), rendered on the koko server",
+	Language: "Liquid (Shopify syntax), rendered on the CoCo Orders server",
 	Sections: []Section{
 		{ID: "layout", Doc: "مطلوب. إطار كل صفحة: ضع {{ content_for_header }} و{{ content_for_page }} و{{ content_for_footer }} حيث تريد. وجوده يجعل التصميم ثيمًا كاملًا.", Uses: "page_name وأي معرّف"},
 		{ID: "header", Doc: "رأس المتجر في كل صفحة (القائمة، الشعار، السلة).", Uses: "أي معرّف"},
 		{ID: "footer", Doc: "ذيل المتجر في كل صفحة.", Uses: "أي معرّف"},
 		{ID: "home", Doc: "مطلوب. الصفحة الرئيسية.", Uses: "products, categories, slides"},
-		{ID: "product", Doc: "مطلوب. صفحة المنتج، وفيها زر الإضافة للسلة data-koko-add-to-cart أو فورم الطلب data-koko-order-form.", Uses: "product"},
+		{ID: "product", Doc: "مطلوب. صفحة المنتج، وفيها زر الإضافة للسلة data-coco-add-to-cart أو فورم الطلب data-coco-order-form.", Uses: "product"},
 		{ID: "category", Doc: "مطلوب. صفحة القسم.", Uses: "category, products"},
 		{ID: "products", Doc: "كل المنتجات (/products).", Uses: "products, categories"},
 		{ID: "search", Doc: "نتائج البحث (/search?q=).", Uses: "results, search_query"},
-		{ID: "cart", Doc: "مطلوب. السلة: ضع <div data-koko-cart></div> حيث تظهر سلة المنصة.", Uses: "أي معرّف"},
-		{ID: "checkout", Doc: "مطلوب. إتمام الطلب: ضع <div data-koko-checkout></div>.", Uses: "أي معرّف"},
-		{ID: "track", Doc: "مطلوب. تتبع الطلب: ضع <div data-koko-track></div>.", Uses: "أي معرّف"},
+		{ID: "cart", Doc: "مطلوب. السلة: ضع <div data-coco-cart></div> حيث تظهر سلة المنصة.", Uses: "أي معرّف"},
+		{ID: "checkout", Doc: "مطلوب. إتمام الطلب: ضع <div data-coco-checkout></div>.", Uses: "أي معرّف"},
+		{ID: "track", Doc: "مطلوب. تتبع الطلب: ضع <div data-coco-track></div>.", Uses: "أي معرّف"},
 		{ID: "not_found", Doc: "صفحة غير موجودة.", Uses: "أي معرّف"},
 	},
 	Globals: []Field{
@@ -179,17 +179,17 @@ var Contract = Spec{
 	},
 	Tags: []string{"if", "elsif", "else", "unless", "case", "when", "for", "break", "continue", "assign", "capture", "comment", "raw", "liquid", "cycle", "increment", "decrement"},
 	Actions: []Action{
-		{Attribute: `data-koko-add-to-cart="{{ product.id }}"`, Doc: "زر إضافة للسلة (مع data-koko-variant اختياري)."},
-		{Attribute: `data-koko-buy-now="{{ product.id }}"`, Doc: "زر اشتر الآن."},
-		{Attribute: `data-koko-quick-view="{{ product.id }}"`, Doc: "فتح المنتج في نافذة."},
-		{Attribute: `data-koko-carousel`, Doc: "تحويل العنصر إلى عارض شرائح."},
-		{Attribute: `data-koko-tabs`, Doc: "تبويبات: داخله أزرار data-koko-tab=\"اسم\" وأجزاء data-koko-panel=\"اسم\"؛ الأول مفتوح، والزر المفتوح عليه data-active."},
-		{Attribute: `data-koko-order-form="{{ product.id }}"`, Doc: "فورم الطلب كاملًا داخل الصفحة: الاختيارات والكمية ثم التوصيل والدفع من المنصة. ضعه في عنصر فارغ."},
-		{Attribute: `data-koko-countdown="2026-12-31T23:59"`, Doc: "عداد تنازلي يكتب الوقت الباقي داخل العنصر، وعليه data-ended عند الانتهاء."},
+		{Attribute: `data-coco-add-to-cart="{{ product.id }}"`, Doc: "زر إضافة للسلة (مع data-coco-variant اختياري)."},
+		{Attribute: `data-coco-buy-now="{{ product.id }}"`, Doc: "زر اشتر الآن."},
+		{Attribute: `data-coco-quick-view="{{ product.id }}"`, Doc: "فتح المنتج في نافذة."},
+		{Attribute: `data-coco-carousel`, Doc: "تحويل العنصر إلى عارض شرائح."},
+		{Attribute: `data-coco-tabs`, Doc: "تبويبات: داخله أزرار data-coco-tab=\"اسم\" وأجزاء data-coco-panel=\"اسم\"؛ الأول مفتوح، والزر المفتوح عليه data-active."},
+		{Attribute: `data-coco-order-form="{{ product.id }}"`, Doc: "فورم الطلب كاملًا داخل الصفحة: الاختيارات والكمية ثم التوصيل والدفع من المنصة. ضعه في عنصر فارغ."},
+		{Attribute: `data-coco-countdown="2026-12-31T23:59"`, Doc: "عداد تنازلي يكتب الوقت الباقي داخل العنصر، وعليه data-ended عند الانتهاء."},
 	},
 	Rules: []string{
 		"القالب يعرض البيانات فقط ولا يغيرها: الأسعار والمخزون والسلة والدفع والطلبات من المنصة دائمًا.",
-		"لا سكربتات في قوالب التجار أو أدوات الذكاء الاصطناعي: لا <script> ولا on...= ولا javascript:. التفاعل عبر data-koko-*.",
+		"لا سكربتات في قوالب التجار أو أدوات الذكاء الاصطناعي: لا <script> ولا on...= ولا javascript:. التفاعل عبر data-coco-*.",
 		"كل نص من بيانات المتجر يصل إلى القالب آمنًا (HTML مُهرَّب)، فلا يحتاج القالب إلى escape.",
 		"حجم القالب 200 كيلوبايت على الأكثر، وكل قالب يُفحص قبل الحفظ ويعيد رسالة خطأ واضحة.",
 		"المعرّفات تُضاف ولا تُحذف ولا يتغير اسمها أبدًا داخل الإصدار نفسه.",

@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // Wrong-code lock, per store and manager: 5 wrong codes lock a manager for 10 minutes.

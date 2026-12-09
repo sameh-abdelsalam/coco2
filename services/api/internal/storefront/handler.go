@@ -10,11 +10,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/ratelimit"
-	"koko/services/api/internal/storekeys"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/ratelimit"
+	"coco/services/api/internal/storekeys"
 )
 
 // Handler serves /api/v1/storefront/* behind storekeys.RequireStore.

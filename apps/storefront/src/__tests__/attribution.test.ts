@@ -11,7 +11,7 @@ vi.stubGlobal('localStorage', {
   setItem: (k: string, v: string) => void store.set(k, v),
 });
 
-const { captureAttribution, currentAttribution } = await import('../koko/attribution');
+const { captureAttribution, currentAttribution } = await import('../coco/attribution');
 const open = (query: string, referrer = '') => {
   page.href = `https://cocoorders.com/sam${query}`;
   doc.referrer = referrer;

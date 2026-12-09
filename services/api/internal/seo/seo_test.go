@@ -11,7 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/domains"
+	"coco/services/api/internal/domains"
 )
 
 func TestRobots(t *testing.T) {

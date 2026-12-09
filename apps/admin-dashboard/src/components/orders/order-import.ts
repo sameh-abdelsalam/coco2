@@ -166,7 +166,7 @@ export const ORDER_IMPORT: ImportSpec<ImportedOrder> = {
     ['محمد أحمد', '01012345678', 'القاهرة', '', 'مدينة نصر، شارع عباس العقاد، عمارة 5', 'محفظة جلد', '', '1', '', '', '', '1'],
     ['سارة علي', '01198765432', 'الإسكندرية', '', 'سموحة، شارع فوزي معاذ', 'محفظة جلد', '', '1', '280', '70', 'الاتصال بعد الخامسة', '2'],
   ],
-  templateName: 'koko-orders-template.csv',
+  templateName: 'coco-orders-template.csv',
   read,
   save: async (o) => {
     try {

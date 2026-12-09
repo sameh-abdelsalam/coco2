@@ -19,10 +19,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/mail"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/ratelimit"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/mail"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/ratelimit"
 )
 
 const (

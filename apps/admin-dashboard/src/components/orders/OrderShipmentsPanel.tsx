@@ -38,7 +38,7 @@ const when = (s: string) => formatCairoTime(s, { dateStyle: 'short', timeStyle: 
 
 /**
  * The order's shipments at connected shipping companies (fixes plan step 17): status kept current
- * by the company's pushes and koko's own polling, attempts and the company's reason, the company's
+ * by the company's pushes and CoCo Orders' own polling, attempts and the company's reason, the company's
  * waybill, and cancel where the company allows it. Hidden when the order has none.
  */
 export function OrderShipmentsPanel({ orderId }: { orderId: string }) {

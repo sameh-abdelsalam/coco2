@@ -1,17 +1,17 @@
 package billing
 
 import (
+	"coco/services/api/internal/platform/money"
 	"context"
 	"fmt"
-	"koko/services/api/internal/platform/money"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // The panel sees a paid store across row security with its owner and last payment, finds it by

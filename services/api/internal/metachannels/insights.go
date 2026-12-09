@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // Spend from Meta (plan A3): once a day the worker reads each connected ad account's spend per

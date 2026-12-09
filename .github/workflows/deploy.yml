@@ -87,8 +87,8 @@ jobs:
           npm run build
           mkdir -p "$RUNNER_TEMP/web/store"
           cp -r dist/. "$RUNNER_TEMP/web/store/"
-          # koko.js for websites outside koko (storefront plan S6), at /store/koko.js.
-          cp "$GITHUB_WORKSPACE/apps/koko-js/koko.js" "$RUNNER_TEMP/web/store/koko.js"
+          # coco.js for websites outside koko (storefront plan S6), at /store/coco.js.
+          cp "$GITHUB_WORKSPACE/apps/coco-js/coco.js" "$RUNNER_TEMP/web/store/coco.js"
 
       # The intro site (apps/landing-site): its files under /store/_intro/ (served by the /store/
       # block of nginx), its one page at /, /privacy, /terms, /refund and /data-deletion (nginx serves web/index.html and

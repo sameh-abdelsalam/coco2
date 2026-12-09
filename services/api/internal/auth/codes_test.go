@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"koko/services/api/internal/mail"
+	"coco/services/api/internal/mail"
 )
 
 type memMail struct{ sent []mail.Message }

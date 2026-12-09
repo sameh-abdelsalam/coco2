@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"html/template"
 
-	"koko/services/api/internal/mail"
+	"coco/services/api/internal/mail"
 )
 
 // payReminderHTML: the pay reminder goes by email, not WhatsApp (owner 2026-12-08: Meta counts it as

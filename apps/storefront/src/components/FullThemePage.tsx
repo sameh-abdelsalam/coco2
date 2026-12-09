@@ -7,10 +7,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
-import { koko } from '../koko/client';
-import { withPreview } from '../koko/preview';
-import { appPath } from '../koko/paths';
-import { useThemeActions } from '../koko/theme-actions';
+import { coco } from '../coco/client';
+import { withPreview } from '../coco/preview';
+import { appPath } from '../coco/paths';
+import { useThemeActions } from '../coco/theme-actions';
 import { CartPage } from './cart/CartPage';
 import { OrderPage } from './order/OrderPage';
 import { LandingOrderForm } from './LandingOrderForm';
@@ -37,7 +37,7 @@ interface Props {
   onOrderCompleted: (orderNumber: string) => void;
 }
 
-const BLOCKS = '[data-koko-cart],[data-koko-checkout],[data-koko-track],[data-koko-order-form]';
+const BLOCKS = '[data-coco-cart],[data-coco-checkout],[data-coco-track],[data-coco-order-form]';
 
 export const FullThemePage: React.FC<Props> = (p) => {
   const [res, setRes] = useState<Result | null>(null);
@@ -48,7 +48,7 @@ export const FullThemePage: React.FC<Props> = (p) => {
   useEffect(() => {
     let alive = true;
     const qs = new URLSearchParams({ name: page, ref: refId, q: query }).toString();
-    koko.get<Result>(withPreview(`/page?${qs}`)).then(
+    coco.get<Result>(withPreview(`/page?${qs}`)).then(
       (r) => {
         if (!alive) return;
         if (!r.themed && !r.problem) onBuiltIn();
@@ -64,7 +64,7 @@ export const FullThemePage: React.FC<Props> = (p) => {
   useEffect(() => {
     if (!res?.themed) return;
     const el = document.createElement('style');
-    el.setAttribute('data-koko-theme-style', '');
+    el.setAttribute('data-coco-theme-style', '');
     el.textContent = res.style || ''; // checked on the server: loads nothing from outside, no scripts
     document.head.appendChild(el);
     setBlocks(Array.from(ref.current?.querySelectorAll<HTMLElement>(BLOCKS) || []));
@@ -93,29 +93,29 @@ export const FullThemePage: React.FC<Props> = (p) => {
   if (!res) return null;
   if (!res.themed)
     return (
-      <div dir="rtl" data-koko-part="preview-problem" className="p-6 text-sm">
+      <div dir="rtl" data-coco-part="preview-problem" className="p-6 text-sm">
         تعذّر عرض هذه الصفحة في المسودة: {res.problem}
       </div>
     );
   const block = (node: HTMLElement) => {
-    if (node.hasAttribute('data-koko-cart'))
+    if (node.hasAttribute('data-coco-cart'))
       return <CartPage onOrderCompleted={p.onOrderCompleted} onContinueShopping={() => navigateTo('/products')} onSelectProduct={p.onSelectProduct} />;
-    if (node.hasAttribute('data-koko-checkout'))
+    if (node.hasAttribute('data-coco-checkout'))
       return <CartPage initialStep={2} onOrderCompleted={p.onOrderCompleted} onContinueShopping={() => navigateTo('/products')} onSelectProduct={p.onSelectProduct} />;
-    if (node.hasAttribute('data-koko-track'))
+    if (node.hasAttribute('data-coco-track'))
       return <OrderPage orderNumber={p.orderNumber || ''} onNavigateHome={() => navigateTo('/')} onNavigateProducts={() => navigateTo('/products')} />;
-    return <LandingOrderForm productId={node.getAttribute('data-koko-order-form') || ''} onOrderCompleted={p.onOrderCompleted} />;
+    return <LandingOrderForm productId={node.getAttribute('data-coco-order-form') || ''} onOrderCompleted={p.onOrderCompleted} />;
   };
   return (
     <>
-      <div ref={ref} dir="rtl" className="koko-theme" data-koko-theme-page={page} dangerouslySetInnerHTML={{ __html: res.html || '' }} />
+      <div ref={ref} dir="rtl" className="coco-theme" data-coco-theme-page={page} dangerouslySetInnerHTML={{ __html: res.html || '' }} />
       {blocks.map((node, i) => (
         <React.Fragment key={i}>
           {createPortal(
             <div
-              data-koko-part={node
+              data-coco-part={node
                 .getAttributeNames()
-                .find((n) => n.startsWith('data-koko-'))
+                .find((n) => n.startsWith('data-coco-'))
                 ?.slice(10)}
             >
               {block(node)}
@@ -127,7 +127,7 @@ export const FullThemePage: React.FC<Props> = (p) => {
       {res.preview === 'draft' && (
         <div
           dir="rtl"
-          data-koko-part="preview-banner"
+          data-coco-part="preview-banner"
           className="fixed bottom-0 inset-x-0 z-[100] flex items-center justify-center gap-2 bg-[#0F9D58] px-4 py-2 text-sm text-white"
         >
           <Eye className="size-4" />

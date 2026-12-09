@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { StoreLoader } from './components/StoreLoader.tsx';
-// Thmanyah Sans, the one font of koko (owner, 2026-12-04), from the owner's official files: 400 and 500, ss01 on titles.
+// Thmanyah Sans, the one font of coco (owner, 2026-12-04), from the owner's official files: 400 and 500, ss01 on titles.
 import './fonts.css';
 import './index.css';
 

@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // The merchant's side of drafts (owner routes): see the draft and its preview link, publish it,

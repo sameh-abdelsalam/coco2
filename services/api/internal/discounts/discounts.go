@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"regexp"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 var (

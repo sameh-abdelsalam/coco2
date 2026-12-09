@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/testdb"
 )
 
 type fakeOfficial struct {
@@ -69,14 +69,14 @@ func TestDeliverOfficial(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	koko := &fakeSender{tenant: tid.String()}
+	sender := &fakeSender{tenant: tid.String()}
 	official := &fakeOfficial{tenant: tid}
-	w := NewWorker(pool, nil, koko, orders.NewStore(pool), slog.Default()).WithOfficial(official)
+	w := NewWorker(pool, nil, sender, orders.NewStore(pool), slog.Default()).WithOfficial(official)
 	if err := w.deliverStore(ctx, tid); err != nil {
 		t.Fatal(err)
 	}
-	if len(koko.sent) != 0 || len(official.sent) != 2 {
-		t.Fatalf("koko %v official %v", koko.sent, official.sent)
+	if len(sender.sent) != 0 || len(official.sent) != 2 {
+		t.Fatalf("sender %v official %v", sender.sent, official.sent)
 	}
 	status := func(id string) (s string) {
 		_ = db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {

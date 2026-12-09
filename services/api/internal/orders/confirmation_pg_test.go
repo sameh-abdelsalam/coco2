@@ -8,9 +8,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/testdb"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/testdb"
 )
 
 // linkWhatsApp marks the store's number linked and sets the confirmation settings (JSON as the dashboard saves it).

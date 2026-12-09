@@ -1,4 +1,4 @@
-// Command loadtest sends many requests at once to a koko API filled by tools/loadtest/seed.sql and
+// Command loadtest sends many requests at once to a CoCo Orders API filled by tools/loadtest/seed.sql and
 // reports how fast each endpoint answers (owner, 2026-11-30). It is a test tool only: it signs
 // owner tokens with the test server's APP_SECRET and must never be pointed at the live platform.
 //
@@ -29,8 +29,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/seal"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/seal"
 )
 
 type store struct {

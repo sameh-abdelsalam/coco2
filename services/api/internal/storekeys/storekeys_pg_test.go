@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // The public key is made on first view and recognized; rotating stops the old one; a secret key is

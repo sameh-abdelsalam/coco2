@@ -4,8 +4,8 @@ import (
 	"sort"
 	"strings"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/platform/money"
 )
 
 // What a store may show of the catalog. Purchase cost, exact stock and hidden or draft records

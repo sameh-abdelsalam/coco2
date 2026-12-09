@@ -1,6 +1,6 @@
 package orders
 
-import "koko/services/api/internal/platform/money"
+import "coco/services/api/internal/platform/money"
 
 // derivedRow holds the fields stored next to each order so lists and tabs can filter in SQL.
 // They are recomputed and written in the same transaction as every change to the order.

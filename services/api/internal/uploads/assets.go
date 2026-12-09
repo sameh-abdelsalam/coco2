@@ -20,8 +20,8 @@ import (
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/webp"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/webhooks"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/webhooks"
 )
 
 // Design assets (owner, 2026-12-09): an AI tool gives a link to any image or font its design needs;

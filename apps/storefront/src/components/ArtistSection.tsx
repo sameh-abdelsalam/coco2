@@ -1,6 +1,6 @@
 import React from 'react';
 import { Store } from 'lucide-react';
-import { storeConfig } from '../koko/store-data';
+import { storeConfig } from '../coco/store-data';
 
 /**
  * "من نحن": the store's own description from its settings (owner's review F-13: never a demo

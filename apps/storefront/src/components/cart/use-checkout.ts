@@ -3,14 +3,14 @@
 
 import { useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
-import { KokoError } from '../../koko/client';
-import { storeConfig } from '../../koko/store-data';
-import type { ApiPaymentMethod, PaymentPlan } from '../../koko/types';
+import { CocoError } from '../../coco/client';
+import { storeConfig } from '../../coco/store-data';
+import type { ApiPaymentMethod, PaymentPlan } from '../../coco/types';
 import { checkoutCart, forgetCart, patchCart, removeLine, setLineQuantity, useCart } from '../../services/cartService';
 import { rememberOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
 import { validateEgyptianPhone } from '../../utils/validation';
-import { track, trackPurchase } from '../../koko/tracking';
+import { track, trackPurchase } from '../../coco/tracking';
 
 export type Step = 1 | 2 | 3;
 
@@ -216,7 +216,7 @@ export function useCheckout(initialStep: Step, onOrderCompleted?: (orderNumber: 
       if (result.payUrl) return window.location.assign(result.payUrl);
       onOrderCompleted?.(result.orderNumber);
     } catch (err) {
-      if (err instanceof KokoError && Object.keys(err.fields).length > 0) {
+      if (err instanceof CocoError && Object.keys(err.fields).length > 0) {
         setFieldErrors(err.fields);
         const deliveryError = DELIVERY_FIELDS.find((f) => err.fields[f]);
         if (deliveryError) setStep(2);

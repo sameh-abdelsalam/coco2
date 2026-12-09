@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ArrowLeft, CreditCard, MapPin, ShoppingBag } from 'lucide-react';
-import { appPath } from '../../koko/paths';
+import { appPath } from '../../coco/paths';
 import { forceScrollToTop } from '../../utils/useSmoothScroll';
 import { CartItemsStep } from './CartItemsStep';
 import { DeliveryStep } from './DeliveryStep';

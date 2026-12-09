@@ -11,10 +11,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
 )
 
 // Abandoned carts and their WhatsApp recovery messages (owner, 2026-11-28).

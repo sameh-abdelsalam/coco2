@@ -55,7 +55,7 @@ func TestCheck(t *testing.T) {
 	if err := Check(`<button onclick="x()">x</button>`, Trusted); err != nil {
 		t.Fatalf("trusted theme refused: %v", err)
 	}
-	if err := Check(`<a data-koko-add-to-cart="{{ product.id }}">{{ product.name }}</a>`, Untrusted); err != nil {
+	if err := Check(`<a data-coco-add-to-cart="{{ product.id }}">{{ product.name }}</a>`, Untrusted); err != nil {
 		t.Fatalf("safe template refused: %v", err)
 	}
 }

@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/themes"
 )
 
 // The public guide for any AI model (owner 2026-12-08): how to connect, the safe workflow (draft,
@@ -113,7 +113,7 @@ func Guide(api string) string {
 	w("## Example")
 	w("")
 	w("```json")
-	w(`{"sections": {"layout": "<div dir=\"rtl\" class=\"shell\">{{ content_for_header }}<main>{{ content_for_page }}</main>{{ content_for_footer }}</div>", "header": "<header><a href=\"/\">{{ store.name }}</a> <a href=\"/cart\">السلة</a></header>", "home": "<h2>{{ section.title }}</h2><div class=\"grid\">{%% for product in products %%}<a href=\"{{ product.url }}\"><img src=\"{{ product.image }}\" alt=\"{{ product.name }}\"><span>{{ product.name }}</span><b>{{ product.sale_price | money }}</b></a>{%% endfor %%}</div>", "product": "<h1>{{ product.name }}</h1><div data-koko-order-form=\"{{ product.id }}\"></div>", "category": "<h1>{{ category.name }}</h1>", "cart": "<div data-koko-cart></div>", "checkout": "<div data-koko-checkout></div>", "track": "<div data-koko-track></div>"}, "style": ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}", "themeData": {"sections": {"home": {"title": "وصل حديثًا"}}}}`)
+	w(`{"sections": {"layout": "<div dir=\"rtl\" class=\"shell\">{{ content_for_header }}<main>{{ content_for_page }}</main>{{ content_for_footer }}</div>", "header": "<header><a href=\"/\">{{ store.name }}</a> <a href=\"/cart\">السلة</a></header>", "home": "<h2>{{ section.title }}</h2><div class=\"grid\">{%% for product in products %%}<a href=\"{{ product.url }}\"><img src=\"{{ product.image }}\" alt=\"{{ product.name }}\"><span>{{ product.name }}</span><b>{{ product.sale_price | money }}</b></a>{%% endfor %%}</div>", "product": "<h1>{{ product.name }}</h1><div data-coco-order-form=\"{{ product.id }}\"></div>", "category": "<h1>{{ category.name }}</h1>", "cart": "<div data-coco-cart></div>", "checkout": "<div data-coco-checkout></div>", "track": "<div data-coco-track></div>"}, "style": ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}", "themeData": {"sections": {"home": {"title": "وصل حديثًا"}}}}`)
 	w("```")
 	return b.String()
 }

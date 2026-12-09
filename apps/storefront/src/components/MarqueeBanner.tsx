@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { storeLines } from '../koko/store-lines';
+import { storeLines } from '../coco/store-lines';
 
 export const MarqueeBanner: React.FC = () => {
   const MARQUEE_ITEMS = storeLines();

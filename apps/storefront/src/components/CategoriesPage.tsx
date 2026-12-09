@@ -1,4 +1,4 @@
-import { thumb } from '../koko/images';
+import { thumb } from '../coco/images';
 import React, { useEffect } from 'react';
 import { ArrowUpRight, Layers } from 'lucide-react';
 import { getLiveWebsiteCategories } from '../services/categoryService';

@@ -1,4 +1,4 @@
-import { thumb } from '../../koko/images';
+import { thumb } from '../../coco/images';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SectionBackgroundTitle } from '../SectionBackgroundTitle';

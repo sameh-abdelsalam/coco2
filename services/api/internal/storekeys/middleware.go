@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/ratelimit"
-	"koko/services/api/internal/platform/ttlcache"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/ratelimit"
+	"coco/services/api/internal/platform/ttlcache"
 )
 
 // HeaderKey is the header every store request carries.

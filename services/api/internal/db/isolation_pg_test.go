@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // Row-level security must be forced on every tenant table, so even the role that owns the

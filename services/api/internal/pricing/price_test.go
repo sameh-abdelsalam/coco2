@@ -3,9 +3,9 @@ package pricing
 import (
 	"testing"
 
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/money"
 )
 
 func ptr(v money.Piasters) *money.Piasters { return &v }

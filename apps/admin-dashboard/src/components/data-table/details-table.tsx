@@ -50,5 +50,5 @@ const cellCls = 'px-2 py-1.5 align-middle border-l border-[#C8C8C8] last:border-
 
 /** The muted text shown in a cell that has no value. */
 // «لا يوجد», not «غير متوفر»: an empty cell means there is nothing (no channel, no reference), not
-// that koko failed to find a value (third live review, G-9 and G-13).
+// that CoCo Orders failed to find a value (third live review, G-9 and G-13).
 export const NotAvailable = () => <span className="text-[#737373]">لا يوجد</span>;

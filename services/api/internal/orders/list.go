@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/platform/egypt"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/platform/egypt"
 )
 
 // orderNumberRe is a whole order number typed in the search box (OR-10234); only the OR prefix,

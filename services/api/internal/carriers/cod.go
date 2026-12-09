@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 // Receivable is a shipment's cash on delivery waiting to be matched with a company's statement.

@@ -6,8 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // The kept tab counters (migration 0055) always equal a real count, after inserts, status changes,

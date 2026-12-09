@@ -71,7 +71,7 @@ func getEngine() *liquid.Engine {
 // MaxTemplate is the largest template accepted.
 const MaxTemplate = 200 << 10
 
-// Trust says who wrote a template: koko's own vetted themes may keep their inline handlers;
+// Trust says who wrote a template: CoCo Orders' own vetted themes may keep their inline handlers;
 // merchants and AI tools may not.
 type Trust int
 
@@ -97,9 +97,9 @@ func Check(source string, trust Trust) error {
 	if trust == Untrusted {
 		switch {
 		case scriptTag.MatchString(source):
-			return fmt.Errorf("%w: الوسوم script وiframe وobject وembed وbase وmeta غير مسموحة. استخدم data-koko-* للتفاعل", ErrInvalid)
+			return fmt.Errorf("%w: الوسوم script وiframe وobject وembed وbase وmeta غير مسموحة. استخدم data-coco-* للتفاعل", ErrInvalid)
 		case inlineOn.MatchString(source):
-			return fmt.Errorf("%w: السمات on...= (مثل onclick) غير مسموحة. استخدم data-koko-* للتفاعل", ErrInvalid)
+			return fmt.Errorf("%w: السمات on...= (مثل onclick) غير مسموحة. استخدم data-coco-* للتفاعل", ErrInvalid)
 		case jsURL.MatchString(source) || dataHTML.MatchString(source):
 			return fmt.Errorf("%w: روابط javascript: وdata:text/html غير مسموحة", ErrInvalid)
 		}

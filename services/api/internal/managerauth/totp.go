@@ -9,7 +9,7 @@ import (
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 
-	"koko/services/api/internal/platform/seal"
+	"coco/services/api/internal/platform/seal"
 )
 
 // RFC 6238 settings every authenticator app understands: a 20-byte secret, 6 digits every

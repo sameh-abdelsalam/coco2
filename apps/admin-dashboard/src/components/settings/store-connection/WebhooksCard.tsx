@@ -48,7 +48,7 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/C
 
 /**
  * Webhooks out (storefront plan S6, owner 2026-11-29): addresses on the store's own systems that
- * koko calls when an order is created, changes status, is fully paid, or when stock changes.
+ * CoCo Orders calls when an order is created, changes status, is fully paid, or when stock changes.
  * Each call is signed with the address's secret (shown once) and retried; the log shows each one.
  */
 export function WebhooksCard() {
@@ -116,7 +116,7 @@ export function WebhooksCard() {
         <>
           {created?.secret && (
             <div className="rounded-container border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-900">
-              <p>المفتاح السري لهذا العنوان. انسخه الآن واحفظه في خادمك، فلن يظهر مرة أخرى. يتحقق به خادمك من توقيع كل طلب (X-Koko-Signature).</p>
+              <p>المفتاح السري لهذا العنوان. انسخه الآن واحفظه في خادمك، فلن يظهر مرة أخرى. يتحقق به خادمك من توقيع كل طلب (X-Coco-Signature).</p>
               <CopyField value={created.secret} label="المفتاح السري" />
             </div>
           )}

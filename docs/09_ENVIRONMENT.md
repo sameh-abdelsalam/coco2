@@ -14,7 +14,7 @@
 | `REDIS_URL` | yes | none | Redis connection |
 | `APP_ENV` | no | `development` | `production` on the server |
 | `APP_ADDR` | no | `127.0.0.1:8080` | Where the API listens |
-| `BASE_DOMAIN` | no | `cocoorders.com` | koko's domain; the addresses below default from it |
+| `BASE_DOMAIN` | no | `cocoorders.com` | CoCo Orders' domain; the addresses below default from it |
 | `PUBLIC_URL` | no | `https://dashboard.<BASE_DOMAIN>` | The dashboard address (used by emails) |
 | `PAY_URL` | no | `https://<BASE_DOMAIN>/pay/` | Where customers open their payment page |
 | `STORE_HOST` | no | `<BASE_DOMAIN>` | Every store opens at `<slug>.<STORE_HOST>` |

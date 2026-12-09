@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/money"
 )
 
 // PhoneError is the one wrong-number message, identical to PHONE_ERROR in the dashboard (src/lib/phone.ts).

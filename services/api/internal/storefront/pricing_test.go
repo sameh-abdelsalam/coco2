@@ -3,11 +3,11 @@ package storefront
 import (
 	"testing"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/money"
 )
 
 func p(v money.Piasters) *money.Piasters { return &v }

@@ -10,8 +10,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/billing"
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/billing"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // Handler serves /api/v1/platform/*.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // Every answer carries the server's balance; a balance sent back in is accepted and never trusted.

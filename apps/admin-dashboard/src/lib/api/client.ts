@@ -1,5 +1,5 @@
 /**
- * The one way the dashboard talks to the koko API (services/api). The dashboard always runs on
+ * The one way the dashboard talks to the CoCo Orders API (services/api). The dashboard always runs on
  * the API; there is no sample-data mode (owner, 2026-11-28). VITE_API_URL may point elsewhere
  * (for example http://localhost:8080/api/v1); by default it is /api/v1 on the same host.
  */
@@ -101,8 +101,8 @@ const APPROVAL_NEEDED: Record<string, ApprovalKind> = { manager_code_required: '
 const APPROVAL_WRONG: Record<string, ApprovalKind> = { manager_code_wrong: 'code', manager_code_reused: 'code' };
 
 async function send<T>(method: string, path: string, body: unknown, approval: Approval | null | undefined, signal?: AbortSignal, readOnly = false): Promise<T> {
-  // X-Koko-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
-  const headers: Record<string, string> = { Accept: 'application/json', 'X-Koko-Client': 'dashboard' };
+  // X-Coco-Client: a write signed by the session cookie must carry it (services/api auth/cookie.go).
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Coco-Client': 'dashboard' };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   // Files go as multipart form data; the browser sets that content type with its boundary.

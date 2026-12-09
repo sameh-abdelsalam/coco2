@@ -8,9 +8,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // Order steps against a real PostgreSQL. Skipped without TEST_DATABASE_URL.

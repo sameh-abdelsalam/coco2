@@ -3,7 +3,7 @@ package storefront
 import (
 	"testing"
 
-	"koko/services/api/internal/integrations"
+	"coco/services/api/internal/integrations"
 )
 
 // A transfer method is offered only with a wallet number or address to transfer to; cash on

@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/themes"
 )
 
 // WithThemes gives the service the store designs and the store host (for the full theme pages).

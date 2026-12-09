@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Store events and order signals, with koko's own names (each platform's name is in send.go).
+// Store events and order signals, with CoCo Orders' own names (each platform's name is in send.go).
 const (
 	PageView         = "PageView"
 	ViewContent      = "ViewContent"

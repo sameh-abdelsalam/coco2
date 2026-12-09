@@ -1,15 +1,15 @@
 package billing
 
 import (
+	"coco/services/api/internal/platform/money"
 	"context"
 	"errors"
-	"koko/services/api/internal/platform/money"
 	"testing"
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // Only the newest payment keeps the page waiting; EasyKash is asked about it once a minute at most;

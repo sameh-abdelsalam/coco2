@@ -10,12 +10,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/money"
 )
 
 // Store saves return cases and keeps the original order, the stock, damaged goods, the customer

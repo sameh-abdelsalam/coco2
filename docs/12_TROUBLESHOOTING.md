@@ -41,7 +41,7 @@ place and `systemctl restart koko-api koko-worker`. Migrations are never undone 
 - Daily backup 03:30 Cairo into `/var/backups/koko` (14 days), and an encrypted copy in Cloudflare R2
   (rclone remote `koko-offsite`, 30 days). A restore test runs every Friday from the R2 copy.
 - Restore, with the owner's yes: stop `koko-api`, `koko-worker` and `koko-done`, then
-  `sudo -u postgres pg_restore --clean --if-exists -d koko /var/backups/koko/koko-db-<stamp>.dump`,
+  `sudo -u postgres pg_restore --clean --if-exists -d CoCo Orders /var/backups/koko/koko-db-<stamp>.dump`,
   then start them again. From R2: copy the file down with `rclone copy koko-offsite:<file> .` first.
 - The restored data is usable only with the same `APP_SECRET` (it opens the saved secrets); it is in
   the encrypted off-server copy of the settings file.

@@ -18,8 +18,8 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // A new store is created only after its owner proves the mobile with a 6-digit code sent by WhatsApp

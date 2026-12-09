@@ -189,7 +189,7 @@ func (w *Worker) syncFiles(ctx context.Context) error {
 }
 
 // writeFile replaces a file in one step (nginx never reads half a certificate); readable by the
-// group, so nginx can read it when it shares the koko group.
+// group, so nginx can read it when it shares the CoCo Orders group.
 func writeFile(path string, data []byte) error {
 	if old, err := os.ReadFile(path); err == nil && string(old) == string(data) {
 		return nil

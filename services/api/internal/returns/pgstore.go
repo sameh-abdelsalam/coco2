@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/orders"
+	"coco/services/api/internal/orders"
 )
 
 // Reading and writing cases inside the caller's tenant transaction.

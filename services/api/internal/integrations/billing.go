@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 // How a store pays a shipping company (owner, 2026-11-28). The dashboard mirrors these rules in

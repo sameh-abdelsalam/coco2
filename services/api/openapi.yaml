@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: koko storefront API
+  title: CoCo Orders storefront API
   version: "1.0"
   description: |
-    The public API every koko store uses: koko's own store, a theme, or any website built in any
+    The public API every CoCo Orders store uses: CoCo Orders' own store, a theme, or any website built in any
     language (storefront plan S6). Amounts are in Egyptian pounds (EGP). Errors are
     `{"error": "<Arabic message>", "code": "...", "fields": {"<field>": "<message>"}}`.
     The developer guide is docs/15_DEVELOPER_GUIDE.md. Every route below is checked against the
@@ -157,7 +157,7 @@ paths:
       responses: { "200": { description: Product }, "404": { $ref: "#/components/responses/Problem" } }
   /storefront/events:
     post:
-      summary: A store event (PageView, ViewContent, AddToCart, InitiateCheckout, AddPaymentInfo); koko forwards it from the server to the ad platforms
+      summary: A store event (PageView, ViewContent, AddToCart, InitiateCheckout, AddPaymentInfo); CoCo Orders forwards it from the server to the ad platforms
       requestBody:
         content:
           application/json:
@@ -228,7 +228,7 @@ webhooks:
   order.created:
     post:
       summary: A new order (from the store, the dashboard or an exchange)
-      description: "Body {id, event, createdAt, data: {id, number, channel, deliveryStatus, status, statusLabel, paymentStatus, total, paidAmount, customer, items}}. Headers X-Koko-Event, X-Koko-Delivery and X-Koko-Signature: t=<unix>,v1=<hex HMAC-SHA256 of '<t>.<body>' with the endpoint secret>."
+      description: "Body {id, event, createdAt, data: {id, number, channel, deliveryStatus, status, statusLabel, paymentStatus, total, paidAmount, customer, items}}. Headers X-Coco-Event, X-Coco-Delivery and X-Coco-Signature: t=<unix>,v1=<hex HMAC-SHA256 of '<t>.<body>' with the endpoint secret>."
       responses: { "200": { description: Any 2xx answer; other answers are retried after 1 min, 5 min, 30 min, 2 h, 6 h } }
   order.status_changed:
     post:

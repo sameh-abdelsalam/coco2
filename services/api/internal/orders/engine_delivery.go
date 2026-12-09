@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/msglinks"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/msglinks"
+	"coco/services/api/internal/platform/money"
 )
 
 // Delivery steps, same as the delivery section of engine.ts.

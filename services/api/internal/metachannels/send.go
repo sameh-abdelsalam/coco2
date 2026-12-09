@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/events"
-	"koko/services/api/internal/notify"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/events"
+	"coco/services/api/internal/notify"
 )
 
 // SendBatch is how many replies one sender pass takes.

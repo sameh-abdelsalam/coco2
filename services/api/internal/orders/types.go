@@ -1,6 +1,6 @@
 package orders
 
-import "koko/services/api/internal/platform/money"
+import "coco/services/api/internal/platform/money"
 
 type OrderItem struct {
 	Name      string         `json:"name"`

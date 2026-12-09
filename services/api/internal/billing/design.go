@@ -11,9 +11,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // «تصميم متجرك» (owner 2026-12-07): a subscribed store sends a store it likes (a link and up to 5
@@ -181,7 +181,7 @@ func (h *Handler) createDesignRequest(w http.ResponseWriter, r *http.Request) {
 		fields["images"] = "ارفع من صورة واحدة إلى 5 صور."
 	}
 	for _, img := range req.Images {
-		// Only images uploaded to koko's own storage (POST /admin/uploads/images).
+		// Only images uploaded to CoCo Orders' own storage (POST /admin/uploads/images).
 		if h.imagesURL == "" || !strings.HasPrefix(img, h.imagesURL+"/") || len(img) > 500 {
 			fields["images"] = "ارفع الصور من هذه الصفحة."
 		}

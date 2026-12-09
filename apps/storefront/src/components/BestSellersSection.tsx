@@ -1,4 +1,4 @@
-import { thumb } from '../koko/images';
+import { thumb } from '../coco/images';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Heart, ShoppingBag, Eye, ArrowRight, ChevronRight, ChevronLeft } from 'lucide-react';
 import { getLiveWebsiteProducts, getLiveWebsiteProductById } from '../services/productService';

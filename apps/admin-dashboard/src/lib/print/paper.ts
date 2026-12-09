@@ -42,7 +42,7 @@ export const SHEET_PAPERS: PaperDef<SheetPaper>[] = [
   { id: 'roll_80', label: 'رول إيصالات 80 مم', hint: 'كشف مختصر لطابعة الكاشير.', page: '80mm auto', width: 80, height: 0, perPage: 1 },
 ];
 
-const KEY = 'koko_print_papers';
+const KEY = 'coco_print_papers';
 
 export interface PrintPrefs {
   waybill: WaybillPaper;

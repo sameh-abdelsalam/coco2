@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"koko/services/api/migrations"
+	"coco/services/api/migrations"
 )
 
 func TestLoadMigrations(t *testing.T) {

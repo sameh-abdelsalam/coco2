@@ -71,7 +71,7 @@ export function useStoreDomain() {
 
 /**
  * The address customers use (without https): the store's own domain once it works, otherwise the
- * koko link. The koko link itself stays the store's id (feeds, slug) and moves to the domain by 301.
+ * CoCo Orders link. The CoCo Orders link itself stays the store's id (feeds, slug) and moves to the domain by 301.
  */
 /** The store's address without the scheme (the saved link carries https://; callers add it once). */
 export const storeAddress = (link: string, domain?: StoreDomain | null) => (domain?.status === 'active' ? domain.domain : link.replace(/^https?:\/\//, ''));

@@ -13,9 +13,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/ratelimit"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/ratelimit"
 )
 
 //go:embed page.html

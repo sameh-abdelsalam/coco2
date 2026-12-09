@@ -1,6 +1,6 @@
 # 05. Security
 
-> How koko protects accounts, stores' data and secrets, as the code does it today (checked against
+> How CoCo Orders protects accounts, stores' data and secrets, as the code does it today (checked against
 > the code 2026-12-07). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
 
 ## 1. Sign-in and sessions (`services/api/internal/auth`)
@@ -13,7 +13,7 @@
 - The dashboard keeps the token in the cookie `koko_session` (`cookie.go`): `HttpOnly` (page scripts
   cannot read it), `SameSite=Strict`, `Secure` over HTTPS, path `/api/`. The dashboard holds the token
   only in memory and gets it again from the cookie on start; it renews it every 6 hours.
-- Every write signed by the cookie must also carry the header `X-Koko-Client` (`middleware.go`):
+- Every write signed by the cookie must also carry the header `X-Coco-Client` (`middleware.go`):
   another site cannot add a custom header, so a forged form or link never acts as the merchant.
   The platform admin pages need it too on every write (`platformadmin/auth.go`, review 2026-12-08).
 - A CSV export prefixes a cell that starts with = + - @ or a tab with an apostrophe (`escapeCell`), so a spreadsheet never runs it as a formula.
@@ -30,7 +30,7 @@ sequenceDiagram
     D->>A: POST /auth/login (email, password)
     A->>P: user row, bcrypt check
     A-->>D: koko_session cookie (HttpOnly, Strict) + token in memory
-    D->>A: admin call (cookie, X-Koko-Client on writes)
+    D->>A: admin call (cookie, X-Coco-Client on writes)
     A->>A: verify JWT, refuse if older than password_changed_at
     A->>A: RequirePermissions for the route
     A->>P: WithTenantTx (app.current_tenant_id), row-level security

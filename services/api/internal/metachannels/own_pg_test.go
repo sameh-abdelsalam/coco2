@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // The merchant's own wording goes only once Meta approved it and the merchant chose it; until then

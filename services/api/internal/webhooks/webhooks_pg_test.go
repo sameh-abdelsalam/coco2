@@ -15,9 +15,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // A queued event reaches the store's endpoint signed with its secret; an endpoint that does not
@@ -34,7 +34,7 @@ func TestDeliveries(t *testing.T) {
 	var got []string
 	ok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		sig := r.Header.Get("X-Koko-Signature")
+		sig := r.Header.Get("X-Coco-Signature")
 		parts := strings.SplitN(strings.TrimPrefix(sig, "t="), ",v1=", 2)
 		mac := hmac.New(sha256.New, []byte("whsec_test"))
 		mac.Write([]byte(parts[0] + "."))
@@ -43,7 +43,7 @@ func TestDeliveries(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		got = append(got, r.Header.Get("X-Koko-Event"))
+		got = append(got, r.Header.Get("X-Coco-Event"))
 	}))
 	defer ok.Close()
 	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusInternalServerError) }))

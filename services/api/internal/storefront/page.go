@@ -7,9 +7,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/storekeys"
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/storekeys"
+	"coco/services/api/internal/themes"
 )
 
 // PageResult is one store page of a full theme, rendered on the server inside the theme's layout.

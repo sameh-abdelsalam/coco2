@@ -1,11 +1,11 @@
 // Orders after checkout: the customer's tracking view and the transfer's transaction number.
 // The last order placed in this browser is kept with its phone, so the order page opens at once.
 
-import { storageKey } from '../koko/paths';
-import { koko } from '../koko/client';
-import type { OrderResult, TrackedOrder } from '../koko/types';
+import { storageKey } from '../coco/paths';
+import { coco } from '../coco/client';
+import type { OrderResult, TrackedOrder } from '../coco/types';
 
-const LAST_ORDER_KEY = storageKey('koko_last_order');
+const LAST_ORDER_KEY = storageKey('coco_last_order');
 
 export interface PlacedOrder {
   result: OrderResult;
@@ -32,4 +32,4 @@ export function lastOrder(orderNumber: string): PlacedOrder | null {
   }
 }
 
-export const trackOrder = (orderNumber: string, phone: string) => koko.get<TrackedOrder>(`/orders/${encodeURIComponent(orderNumber)}?phone=${encodeURIComponent(phone)}`);
+export const trackOrder = (orderNumber: string, phone: string) => coco.get<TrackedOrder>(`/orders/${encodeURIComponent(orderNumber)}?phone=${encodeURIComponent(phone)}`);
