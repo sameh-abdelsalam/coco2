@@ -9,10 +9,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // Tests against a real PostgreSQL (GitHub Actions). Skipped without TEST_DATABASE_URL.

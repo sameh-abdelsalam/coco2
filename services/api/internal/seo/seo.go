@@ -18,8 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/domains"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/domains"
 )
 
 // HostLookup finds the store whose active custom domain is a host.

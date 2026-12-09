@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/msglinks"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/msglinks"
 )
 
 // Confirming new orders on WhatsApp, same as confirmation.ts: the message goes out through the

@@ -20,8 +20,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/domains"
-	"koko/services/api/internal/storefront"
+	"coco/services/api/internal/domains"
+	"coco/services/api/internal/storefront"
 )
 
 // PageData is what a store page head is written from (storefront.Service).

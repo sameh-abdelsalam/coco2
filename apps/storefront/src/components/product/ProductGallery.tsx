@@ -1,4 +1,4 @@
-import { thumb } from '../../koko/images';
+import { thumb } from '../../coco/images';
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { WebsiteProduct } from '../../services/productService';

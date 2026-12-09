@@ -1,4 +1,4 @@
-// Package storekeys connects any store, written in any language, to koko (storefront plan S1).
+// Package storekeys connects any store, written in any language, to CoCo Orders (storefront plan S1).
 // A store calls the storefront API with a key in the X-Store-Key header:
 //   - the public key (pk_live_...) is safe in a browser; browsers may use it only from the store's
 //     allowed web addresses (CORS);
@@ -22,8 +22,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
 )
 
 // Kind of a key: public (browser) or secret (store server).

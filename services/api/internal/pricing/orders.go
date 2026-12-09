@@ -8,13 +8,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/returns"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/returns"
 )
 
 // OrderPricer prices orders typed in the dashboard (orders.Pricer). It reads everything inside the

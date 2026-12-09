@@ -1,12 +1,12 @@
-// Published categories from the koko catalog, with the real count of their products.
+// Published categories from the coco catalog, with the real count of their products.
 
-import { apiCategories } from '../koko/store-data';
+import { apiCategories } from '../coco/store-data';
 import { getLiveWebsiteProducts } from './productService';
 
 export interface WebsiteCategory {
   id: string;
   name: string;
-  /** Short label shown above the name (the category name; koko has no second name). */
+  /** Short label shown above the name (the category name; coco has no second name). */
   tag: string;
   itemsCount: string;
   image: string;

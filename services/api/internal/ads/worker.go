@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // MaxAttempts: an event that still fails after this many tries is marked failed with its reason.

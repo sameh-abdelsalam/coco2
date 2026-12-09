@@ -3,7 +3,7 @@ package auth
 import (
 	"strings"
 
-	"koko/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/egypt"
 )
 
 // PhoneError is the one wrong-number message (egypt.PhoneError).

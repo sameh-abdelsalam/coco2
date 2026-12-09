@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* koko colors: brand green #0F9D58, hover and green text #0B5E3B, light green #EAF7F0. */
+/* CoCo Orders colors: brand green #0F9D58, hover and green text #0B5E3B, light green #EAF7F0. */
 @theme {
   --color-brand: #0f9d58;
   --color-brand-dark: #0b5e3b;

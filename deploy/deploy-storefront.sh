@@ -29,7 +29,7 @@ printf 'VITE_KOKO_API_URL=/api/v1\nKOKO_STORE_BASE=/store/\n' >"$SRC/apps/storef
 grep -rq "Program Files" "$SRC/apps/storefront/dist" && { echo "Build has a Windows path in it, stopping"; exit 1; }
 rm -rf .build/web && mkdir -p .build/web/store
 cp -r "$SRC/apps/storefront/dist/." .build/web/store/
-cp "$SRC/apps/koko-js/koko.js" .build/web/store/koko.js
+cp "$SRC/apps/coco-js/coco.js" .build/web/store/coco.js
 (cd "$SRC/apps/landing-site" && npm ci --silent && npm run build --silent)
 mkdir -p .build/web/store/_intro
 cp -r "$SRC/apps/landing-site/dist/." .build/web/store/_intro/

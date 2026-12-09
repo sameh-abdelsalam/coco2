@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { track } from './koko/tracking';
+import { track } from './coco/tracking';
 import { BackgroundGlows } from './components/BackgroundGlows';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -18,7 +18,7 @@ import { Newsletter } from './components/Newsletter';
 import { Footer } from './components/Footer';
 import { LandingPage } from './components/LandingPage';
 import { FullThemePage, type ThemePage } from './components/FullThemePage';
-import { useFullTheme } from './koko/full-theme';
+import { useFullTheme } from './coco/full-theme';
 import { ProductDetailsPage } from './components/product/ProductDetailsPage';
 import { CartPage } from './components/cart/CartPage';
 import { CategoriesPage } from './components/CategoriesPage';
@@ -29,9 +29,9 @@ import { ToastProvider } from './context/ToastContext';
 import { WebsiteToast } from './components/WebsiteToast';
 import { SplashScreen } from './components/SplashScreen';
 import { useDesktopSmoothScroll, forceScrollToTop } from './utils/useSmoothScroll';
-import { appPath, routePath } from './koko/paths';
-import { storePageTitle, type StoreView } from './koko/page-title';
-import { applyPageSeo } from './koko/seo';
+import { appPath, routePath } from './coco/paths';
+import { storePageTitle, type StoreView } from './coco/page-title';
+import { applyPageSeo } from './coco/seo';
 
 type ViewMode = StoreView;
 

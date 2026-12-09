@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/themes"
 )
 
 // fullTheme is a complete full theme whose home page is home (tests only).

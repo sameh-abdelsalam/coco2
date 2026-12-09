@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // The damaged goods list is filtered, counted, summed and paged on the server; the tab counters

@@ -1,4 +1,4 @@
-// koko intro site shell: the landing page at / and policy pages (/privacy, /terms, /refund, /data-deletion) and the AI guide (/ai).
+// CoCo Orders intro site shell: the landing page at / and policy pages (/privacy, /terms, /refund, /data-deletion) and the AI guide (/ai).
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { Navbar } from './components/Navbar';

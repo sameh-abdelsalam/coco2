@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/seal"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/seal"
 )
 
 // Sealer encrypts a merchant's company credentials at rest (platform/seal), bound to its store,

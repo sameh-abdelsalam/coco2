@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 // stub is a fake company: webhooks=true plays a webhook company, false a polling-only one.

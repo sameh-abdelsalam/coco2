@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 func TestMessagePieces(t *testing.T) {

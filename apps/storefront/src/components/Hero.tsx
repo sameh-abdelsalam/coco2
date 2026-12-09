@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { HeroNftGallery } from './HeroNftGallery';
 import { MarqueeBanner } from './MarqueeBanner';
-import { storeConfig } from '../koko/store-data';
+import { storeConfig } from '../coco/store-data';
 
 interface HeroProps {
   onGetStarted: () => void;

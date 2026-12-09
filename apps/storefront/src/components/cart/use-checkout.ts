@@ -3,14 +3,14 @@
 
 import { useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
-import { KokoError } from '../../koko/client';
-import { storeConfig } from '../../koko/store-data';
-import type { ApiPaymentMethod, PaymentPlan } from '../../koko/types';
+import { KokoError } from '../../coco/client';
+import { storeConfig } from '../../coco/store-data';
+import type { ApiPaymentMethod, PaymentPlan } from '../../coco/types';
 import { checkoutCart, forgetCart, patchCart, removeLine, setLineQuantity, useCart } from '../../services/cartService';
 import { rememberOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
 import { validateEgyptianPhone } from '../../utils/validation';
-import { track, trackPurchase } from '../../koko/tracking';
+import { track, trackPurchase } from '../../coco/tracking';
 
 export type Step = 1 | 2 | 3;
 

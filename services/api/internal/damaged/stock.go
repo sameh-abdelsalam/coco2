@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/catalog"
+	"coco/services/api/internal/catalog"
 )
 
 // The record's hold on the stock. A piece damaged in the warehouse leaves the stock (owner,

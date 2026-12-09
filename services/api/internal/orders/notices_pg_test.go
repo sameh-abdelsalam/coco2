@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/testdb"
 )
 
 func noticeCount(t *testing.T, s *Store, tid uuid.UUID, kind string) int {

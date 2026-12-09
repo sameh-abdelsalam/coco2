@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // Team permissions (owner, 2026-11-26): the store owner can do everything; each team member does

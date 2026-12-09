@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/money"
 )
 
 // The money of a refusal, return or exchange is computed here, never taken from the return window

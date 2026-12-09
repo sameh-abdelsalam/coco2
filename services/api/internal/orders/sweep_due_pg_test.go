@@ -6,8 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // The sweep's list (orders_sweep_due): an order with timed work lists its store, the sweep takes the

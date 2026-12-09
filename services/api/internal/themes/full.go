@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // A full theme (owner, 2026-12-09) builds every store page from a blank page: the layout wraps each

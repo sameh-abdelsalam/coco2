@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/themes"
 )
 
 // The public guide for any AI model (owner 2026-12-08): how to connect, the safe workflow (draft,

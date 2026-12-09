@@ -1,4 +1,4 @@
-import { thumb } from '../koko/images';
+import { thumb } from '../coco/images';
 import React, { useMemo } from 'react';
 import { ShoppingBag, Eye, ArrowLeft, Layers } from 'lucide-react';
 import { getLiveWebsiteCategories, productsOfCategory } from '../services/categoryService';

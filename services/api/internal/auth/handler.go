@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/ratelimit"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/ratelimit"
 )
 
 var slugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$`)

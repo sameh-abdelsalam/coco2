@@ -8,11 +8,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/money"
 )
 
 // Insights is every side of the store for the orders of a period (owner, 2026-12-04): how

@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
 )
 
 // RecordActivity notes that a team member did something to an order (Team > performance counts

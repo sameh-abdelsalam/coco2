@@ -1,5 +1,5 @@
-// Every text and link on the koko intro site. Copy is Modern Standard Arabic, English digits only,
-// and describes only what koko does today.
+// Every text and link on the CoCo Orders intro site. Copy is Modern Standard Arabic, English digits only,
+// and describes only what CoCo Orders does today.
 import type { ComponentType } from 'react';
 import {
   Banknote,

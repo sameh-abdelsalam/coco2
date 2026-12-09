@@ -128,7 +128,7 @@ Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.
 | `PLATFORM_WA_PHONE_ID` 1575173262340062 | no | CoCo's own number (section Platform WhatsApp number) | in this file |
 | `PLATFORM_WA_CODES` | no | `on` sends sign-up codes on WhatsApp once the auth template is approved; unset = email | in this file |
 | `PLATFORM_WA_GRAPH_URL` | no | tests only (fake Graph address); unset in production | - |
-| `APP_SECRET` (koko's own) | yes | server only | seals every channel token: if it changes, every store must connect its channels again |
+| `APP_SECRET` (CoCo Orders' own) | yes | server only | seals every channel token: if it changes, every store must connect its channels again |
 
 Secrets are typed only by the owner into the scripts (input hidden), never in chat or a web field by Claude. The scripts work on Windows PowerShell 5.1 (#63). A backup of `/etc/koko/koko.env` off the server is still to arrange (CLAUDE.md: off-server backups).
 

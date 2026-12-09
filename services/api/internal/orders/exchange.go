@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/webhooks"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/webhooks"
 )
 
 // Orders created from a return case, same as buildExchangeOrder and resendLostOrder in

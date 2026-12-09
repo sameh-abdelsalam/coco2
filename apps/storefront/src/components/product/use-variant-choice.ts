@@ -1,4 +1,4 @@
-// Which variant the customer picked on the product page. koko variant names are "main / sub",
+// Which variant the customer picked on the product page. coco variant names are "main / sub",
 // so the page shows up to two rows of choices: the main ones, then the sub ones of that main.
 // The page remounts per product (key on ProductView), so the choice is only initialized at mount.
 

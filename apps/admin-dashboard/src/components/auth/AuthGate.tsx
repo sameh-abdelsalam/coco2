@@ -21,7 +21,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // koko's intro page links to the dashboard with ?signup=1 to open the sign-up screen first.
+  // CoCo Orders' intro page links to the dashboard with ?signup=1 to open the sign-up screen first.
   const [signingUp, setSigningUp] = useState(() => new URLSearchParams(window.location.search).has('signup'));
   const signedIn = session.status === 'signedIn';
   // Before the dashboard opens, the tab names the sign-in or sign-up screen; App.tsx names every page after that.

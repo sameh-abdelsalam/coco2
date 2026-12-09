@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"koko/services/api/internal/mail"
+	"coco/services/api/internal/mail"
 )
 
 // Sender delivers one email (mail.Sender).

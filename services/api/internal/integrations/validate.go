@@ -3,8 +3,8 @@ package integrations
 import (
 	"strings"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/platform/money"
 )
 
 // The server checks every saved payment or shipping setting (2026-12-01 review): before, only the
@@ -17,7 +17,7 @@ var (
 	pickupModes = map[string]bool{"none": true, "per_visit": true, "per_shipment": true}
 )
 
-// ValidKind reports whether an app kind is one koko has.
+// ValidKind reports whether an app kind is one CoCo Orders has.
 func ValidKind(kind string) bool { return appKinds[kind] }
 
 func negative(p *money.Piasters) bool { return p != nil && *p < 0 }

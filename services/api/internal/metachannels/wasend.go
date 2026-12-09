@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/notify"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/notify"
 )
 
 // Sending a queued message as one of the fixed templates (templates.go), or as plain text when the

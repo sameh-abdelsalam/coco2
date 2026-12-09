@@ -3,7 +3,7 @@ package collections
 import (
 	"testing"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 func TestSplitRemittance(t *testing.T) {

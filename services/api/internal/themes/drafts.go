@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // Drafts (owner 2026-12-08): an AI tool never changes the live store. It saves a draft; the merchant

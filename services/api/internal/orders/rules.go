@@ -1,8 +1,8 @@
 package orders
 
 import (
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/platform/money"
 )
 
 // ConfirmationLabels are the confirmation states, same as CONFIRMATION_LABELS in confirmation.ts.

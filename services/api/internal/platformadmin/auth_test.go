@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"koko/services/api/internal/auth"
+	"coco/services/api/internal/auth"
 )
 
 // A merchant token, even one carrying an admin email and role, never opens the panel: panel tokens

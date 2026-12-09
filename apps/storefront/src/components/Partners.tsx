@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { storeConfig } from '../koko/store-data';
+import { storeConfig } from '../coco/store-data';
 
 export const Partners: React.FC = () => {
   // Only the payment methods the store really installed (owner's review F-24).

@@ -9,13 +9,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/notify"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/pricing"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/notify"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/pricing"
 )
 
 // CheckoutInput is what the customer types at checkout. Governorate, area, payment and plan may

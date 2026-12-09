@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // PGStore keeps customers in PostgreSQL inside the tenant's transaction.

@@ -1,6 +1,6 @@
 # 05. Security
 
-> How koko protects accounts, stores' data and secrets, as the code does it today (checked against
+> How CoCo Orders protects accounts, stores' data and secrets, as the code does it today (checked against
 > the code 2026-12-07). Server setup details: `10_SERVER_ACCESS.md`. Settings: `09_ENVIRONMENT.md`.
 
 ## 1. Sign-in and sessions (`services/api/internal/auth`)

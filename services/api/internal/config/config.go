@@ -22,7 +22,7 @@ type Config struct {
 	MailName    string
 	WAAddr      string
 	WAToken     string
-	// KokoDone turns the unofficial WhatsApp service back on (KOKO_DONE=on). Off by default: koko
+	// KokoDone turns the unofficial WhatsApp service back on (KOKO_DONE=on). Off by default: CoCo Orders
 	// sends through official Meta numbers only (owner, 2026-12-08); the code is parked, not deleted.
 	KokoDone bool
 	// Meta app (WhatsApp Cloud API, Messenger, Instagram): webhook signature secret and subscription token.
@@ -51,7 +51,7 @@ type Config struct {
 	// comma separated); empty lets nobody in.
 	PlatformAdmins []string
 	JWTTTL         time.Duration
-	// BaseDomain is koko's own domain (BASE_DOMAIN): the intro page and every store at its root,
+	// BaseDomain is CoCo Orders' own domain (BASE_DOMAIN): the intro page and every store at its root,
 	// the dashboard at dashboard.<domain>. The addresses below default from it.
 	BaseDomain string
 	// PublicURL is the dashboard's public address (fonts used by emails).

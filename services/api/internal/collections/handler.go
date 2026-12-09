@@ -8,11 +8,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/money"
 )
 
 type Handler struct {
@@ -45,7 +45,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, page)
 }
 
-// cairo is the store's time zone (every koko store is in Egypt).
+// cairo is the store's time zone (every CoCo Orders store is in Egypt).
 var cairo = egypt.Cairo
 
 func (h *Handler) Remit(w http.ResponseWriter, r *http.Request) {

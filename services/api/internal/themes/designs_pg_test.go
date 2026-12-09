@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/testdb"
 )
 
 func newStore(t *testing.T, pool *pgxpool.Pool) uuid.UUID {

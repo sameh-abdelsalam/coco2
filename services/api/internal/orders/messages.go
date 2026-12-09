@@ -3,7 +3,7 @@ package orders
 import (
 	"strings"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 // Text pieces of the order messages (wamessages.go).

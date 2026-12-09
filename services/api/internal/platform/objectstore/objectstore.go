@@ -1,6 +1,6 @@
-// Package objectstore writes files to S3-compatible object storage (Cloudflare R2 for koko). It
+// Package objectstore writes files to S3-compatible object storage (Cloudflare R2 for CoCo Orders). It
 // signs requests itself with AWS Signature Version 4, so the API needs no SDK and stays a single
-// static binary. Only what koko needs: put and delete one object.
+// static binary. Only what CoCo Orders needs: put and delete one object.
 package objectstore
 
 import (

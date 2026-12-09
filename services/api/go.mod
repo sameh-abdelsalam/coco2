@@ -1,4 +1,4 @@
-module koko/services/api
+module coco/services/api
 
 go 1.27.4
 

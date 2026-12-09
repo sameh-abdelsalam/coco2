@@ -95,10 +95,10 @@ func NewSecret() (string, error) {
 	return "whsec_" + hex.EncodeToString(b), nil
 }
 
-// ErrBadURL is an address koko will not call.
+// ErrBadURL is an address CoCo Orders will not call.
 var ErrBadURL = errors.New("bad url")
 
-// CheckURL accepts only https addresses on public hosts, so a webhook can never reach koko's own
+// CheckURL accepts only https addresses on public hosts, so a webhook can never reach CoCo Orders' own
 // servers or a private network (the worker checks the resolved address again before each call).
 func CheckURL(raw string) error {
 	u, err := url.Parse(strings.TrimSpace(raw))

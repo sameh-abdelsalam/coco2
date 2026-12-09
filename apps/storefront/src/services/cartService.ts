@@ -1,15 +1,15 @@
-// The cart lives on the koko server (storefront_carts), so the merchant sees abandoned carts and
+// The cart lives on the coco server (storefront_carts), so the merchant sees abandoned carts and
 // the server prices everything. The browser keeps only the cart id.
 
 import { useSyncExternalStore } from 'react';
-import { storageKey } from '../koko/paths';
-import { koko, KokoError } from '../koko/client';
-import { currentAttribution } from '../koko/attribution';
-import { track } from '../koko/tracking';
-import type { Cart, CartPatch, CheckoutInput, OrderResult } from '../koko/types';
+import { storageKey } from '../coco/paths';
+import { coco, KokoError } from '../coco/client';
+import { currentAttribution } from '../coco/attribution';
+import { track } from '../coco/tracking';
+import type { Cart, CartPatch, CheckoutInput, OrderResult } from '../coco/types';
 
 // One cart per store: every store shares the platform domain's storage.
-const CART_ID_KEY = storageKey('koko_cart_id');
+const CART_ID_KEY = storageKey('coco_cart_id');
 
 let cart: Cart | null = null;
 const listeners = new Set<() => void>();
@@ -60,7 +60,7 @@ export async function restoreCart(): Promise<void> {
     url.searchParams.delete('cart');
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
     try {
-      const c = await koko.get<Cart>(`/carts/restore/${encodeURIComponent(token)}`);
+      const c = await coco.get<Cart>(`/carts/restore/${encodeURIComponent(token)}`);
       if (!c.orderNumber) {
         setCart(c);
         return;
@@ -77,7 +77,7 @@ export async function restoreCart(): Promise<void> {
   }
   if (!id) return;
   try {
-    const c = await koko.get<Cart>(`/carts/${id}`);
+    const c = await coco.get<Cart>(`/carts/${id}`);
     setCart(c.orderNumber ? null : c);
   } catch (err) {
     if (err instanceof KokoError && err.status === 404) setCart(null);
@@ -88,7 +88,7 @@ export async function restoreCart(): Promise<void> {
 async function applyPatch(patch: CartPatch): Promise<Cart> {
   if (cart) {
     try {
-      const c = await koko.patch<Cart>(`/carts/${cart.id}`, patch);
+      const c = await coco.patch<Cart>(`/carts/${cart.id}`, patch);
       setCart(c);
       return c;
     } catch (err) {
@@ -96,7 +96,7 @@ async function applyPatch(patch: CartPatch): Promise<Cart> {
       setCart(null);
     }
   }
-  const c = await koko.post<Cart>('/carts', { ...patch, attribution: currentAttribution() });
+  const c = await coco.post<Cart>('/carts', { ...patch, attribution: currentAttribution() });
   setCart(c);
   return c;
 }
@@ -141,7 +141,7 @@ export const removeLine = (index: number) => setLineQuantity(index, 0);
 export function checkoutCart(input: CheckoutInput): Promise<OrderResult> {
   return inTurn(() => {
     if (!cart) throw new KokoError(422, 'validation_failed', 'السلة فارغة.', { products: 'السلة فارغة.' });
-    return koko.post<OrderResult>(`/carts/${cart.id}/checkout`, input);
+    return coco.post<OrderResult>(`/carts/${cart.id}/checkout`, input);
   });
 }
 

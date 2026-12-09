@@ -11,9 +11,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/money"
 )
 
 // Handler serves the dashboard's ad tracking routes and the public short links.
@@ -246,7 +246,7 @@ func (h *Handler) click(w http.ResponseWriter, r *http.Request) {
 }
 
 // ownAddress says whether a link target opens the store itself: the platform host, the store's subdomain or its
-// own domain (with or without www). A short link on koko's domain used to send anyone to any site
+// own domain (with or without www). A short link on CoCo Orders' domain used to send anyone to any site
 // the merchant typed, an open redirect (audit A58).
 func (h *Handler) ownAddress(r *http.Request, target string) (bool, error) {
 	if h.storeHost == "" {

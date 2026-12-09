@@ -8,7 +8,7 @@ Server details and deploy commands: `10_SERVER_ACCESS.md`. History: git log.
 
 ## 1. What is live now
 
-Domain (owner, 2026-11-30): koko is on `cocoorders.com` only (registered at LCN, DNS on Cloudflare,
+Domain (owner, 2026-11-30): CoCo Orders is on `cocoorders.com` only (registered at LCN, DNS on Cloudflare,
 records DNS only). `kokoorders.online` is dropped with no redirects. The API reads `BASE_DOMAIN`
 (default `cocoorders.com`) and builds the store host, dashboard address, pay links and sender from it;
 migration `0046` moved the saved store links.
@@ -24,7 +24,7 @@ migration `0046` moved the saved store links.
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
 (WhatsApp sessions; parked 2026-12-08: stopped and disabled, `KOKO_DONE` unset), PostgreSQL 18 (migrations up to `0085_wa_own_templates`), Redis 8, Postfix with DKIM
 for the platform emails (sign-up and reset codes go by email until Meta approves the platform code template and `PLATFORM_WA_CODES=on` is set; checked on the server 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The CoCo Pay Android app
-(`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة CoCo Pay).
+(`apps/coco-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة CoCo Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays
 manual); the database is backed up daily and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
@@ -68,7 +68,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   counts from the customers list counters, and an audience's customers are read only on download.
 - Custom domains (built 2026-11-28; tried by the owner with a real domain on 2026-11-30: it opens and the old link moves).
   Once the domain works, the dashboard shows it as the store link (Settings > المتجر, campaign links, the Meta domain
-  check) through `storeAddress` in `lib/api/domain-api.ts`; the koko link stays the store's id for feeds.
+  check) through `storeAddress` in `lib/api/domain-api.ts`; the CoCo Orders link stays the store's id for feeds.
   One address per store (owner, 2026-12-09): `<slug>.cocoorders.com`, or the own domain once active; the old
   `cocoorders.com/store/<slug>` address is gone (no redirect: no users yet). Landing pages at `<store>/<slug>`.
 - Store SEO (2026-11-29): robots.txt and sitemap.xml for every store on its own host (subdomain or domain),
@@ -85,14 +85,14 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   and shipments, carriers, each day (CSV) and the best sellers. Sub-tabs: overview, التقارير, ad tracking
   (the real event log), shipping (carriers table). The fake figures, the fake WhatsApp send window, the
   fake waybill window and the fixed store name were deleted; buttons open the real screens.
-- The merchant's own AI tool (storefront plan S3c, 2026-11-29): koko's MCP server at `/api/v1/mcp`
+- The merchant's own AI tool (storefront plan S3c, 2026-11-29): CoCo Orders' MCP server at `/api/v1/mcp`
   (`internal/mcp`, JSON-RPC over HTTP, migration `0037`). Settings > ستايل المتجر > "عدّل متجرك بأداة
   الذكاء الاصطناعي" makes a token (kept hashed, shown once) and shows the address. Tools: theme
   contract, read the design, check a template, save a checked design (no scripts), list products and
   categories (read only), the store link. No tool touches prices, stock, orders, customers or money.
   Not built yet: a draft with a preview and a version history (a save publishes at once).
-- Connecting any store (storefront plan S6, 2026-11-29): `koko.js` (`apps/koko-js`, served at
-  `/store/koko.js`: visit source, events, cart and checkout in a few calls), the OpenAPI file
+- Connecting any store (storefront plan S6, 2026-11-29): `coco.js` (`apps/coco-js`, served at
+  `/store/coco.js`: visit source, events, cart and checkout in a few calls), the OpenAPI file
   `services/api/openapi.yaml` (every public route, checked by `TestOpenAPICoversStorefrontRoutes`), the
   developer guide `docs/13_DEVELOPER_GUIDE.md` (Arabic and English: keys, five calls, errors, limits,
   webhooks, curl, JavaScript, PHP), and webhooks out (`internal/webhooks`, migration `0036`: order
@@ -117,7 +117,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   `{% liquid %}` block expanded), the template checker, the store design per store
   (`/admin/theme`) and, since 2026-12-09, full themes: every store page rendered by `/storefront/page`
   (store `FullThemePage`, `data-koko-*` actions). All 720 home templates of the 144 bought themes check and render with
-  koko data (test). Not built yet: importing a bundle theme into a store (images still on the other
+  CoCo Orders data (test). Not built yet: importing a bundle theme into a store (images still on the other
   platform's servers must move to R2 first), the theme picker in Settings > ستايل المتجر, and the
   MCP server for AI tools (S3c). Without a saved theme the store shows its built-in home.
 

@@ -1,5 +1,5 @@
 /**
- * The one way the dashboard talks to the koko API (services/api). The dashboard always runs on
+ * The one way the dashboard talks to the CoCo Orders API (services/api). The dashboard always runs on
  * the API; there is no sample-data mode (owner, 2026-11-28). VITE_API_URL may point elsewhere
  * (for example http://localhost:8080/api/v1); by default it is /api/v1 on the same host.
  */

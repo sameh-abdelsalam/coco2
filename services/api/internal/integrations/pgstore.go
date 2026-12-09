@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/money"
 )
 
 var ErrNotFound = errors.New("التطبيق غير موجود.")

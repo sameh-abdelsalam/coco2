@@ -7,10 +7,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
-import { koko } from '../koko/client';
-import { withPreview } from '../koko/preview';
-import { appPath } from '../koko/paths';
-import { useThemeActions } from '../koko/theme-actions';
+import { coco } from '../coco/client';
+import { withPreview } from '../coco/preview';
+import { appPath } from '../coco/paths';
+import { useThemeActions } from '../coco/theme-actions';
 import { CartPage } from './cart/CartPage';
 import { OrderPage } from './order/OrderPage';
 import { LandingOrderForm } from './LandingOrderForm';
@@ -48,7 +48,7 @@ export const FullThemePage: React.FC<Props> = (p) => {
   useEffect(() => {
     let alive = true;
     const qs = new URLSearchParams({ name: page, ref: refId, q: query }).toString();
-    koko.get<Result>(withPreview(`/page?${qs}`)).then(
+    coco.get<Result>(withPreview(`/page?${qs}`)).then(
       (r) => {
         if (!alive) return;
         if (!r.themed && !r.problem) onBuiltIn();

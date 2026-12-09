@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // DisputeRefusal marks a refused order as the courier's mistake, or takes the mark back (owner,

@@ -3,7 +3,7 @@ package webhooks
 import (
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/seal"
+	"coco/services/api/internal/platform/seal"
 )
 
 // Sealer keeps endpoint secrets encrypted, each bound to its store and endpoint.

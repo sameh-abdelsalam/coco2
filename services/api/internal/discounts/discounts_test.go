@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 func TestDiscountStateAndAmount(t *testing.T) {

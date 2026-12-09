@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/testdb"
+	"coco/services/api/internal/platform/testdb"
 )
 
 // Coexistence: a saved name names the synced chat; old chats come in quietly (no unread, no bell);

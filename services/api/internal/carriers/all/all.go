@@ -1,14 +1,14 @@
-// Package all lists every shipping company koko can connect, in one place for the API and the
+// Package all lists every shipping company CoCo Orders can connect, in one place for the API and the
 // worker. A company is added here once its adapter exists (shown for the owner's live trials).
 package all
 
 import (
-	"koko/services/api/internal/carriers"
-	"koko/services/api/internal/carriers/aramex"
-	"koko/services/api/internal/carriers/bosta"
-	"koko/services/api/internal/carriers/mylerz"
-	"koko/services/api/internal/carriers/shipblu"
-	"koko/services/api/internal/carriers/turbo"
+	"coco/services/api/internal/carriers"
+	"coco/services/api/internal/carriers/aramex"
+	"coco/services/api/internal/carriers/bosta"
+	"coco/services/api/internal/carriers/mylerz"
+	"coco/services/api/internal/carriers/shipblu"
+	"coco/services/api/internal/carriers/turbo"
 )
 
 func Registry() *carriers.Registry {

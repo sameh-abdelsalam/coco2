@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // Landing pages (owner 2026-12-08): one Liquid template and CSS per page, at <store>/<slug>.

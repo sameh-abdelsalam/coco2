@@ -8,9 +8,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/platform/money"
 	"errors"
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/platform/money"
 )
 
 // Steps other modules run on an order inside their own transaction (collections, returns), so the

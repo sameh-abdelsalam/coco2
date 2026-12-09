@@ -6,7 +6,7 @@ import type { DateRange } from 'react-day-picker';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-/** date-fns' short Arabic month names end in a tatweel (U+0640); koko never shows one. */
+/** date-fns' short Arabic month names end in a tatweel (U+0640); CoCo Orders never shows one. */
 const formatDay = (d: Date, pattern: string) => format(d, pattern, { locale: arSA }).replace(/\u0640/g, '');
 
 export function formatDateRange(r: DateRange | undefined, pattern = 'd MMM') {

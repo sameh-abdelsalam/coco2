@@ -13,13 +13,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/settings"
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/settings"
+	"coco/services/api/internal/themes"
 )
 
 // ErrNotFound is a product, cart or order the store asked for that does not exist (or is hidden).

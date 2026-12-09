@@ -6,10 +6,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye } from 'lucide-react';
-import { koko } from '../koko/client';
-import { withPagePreview } from '../koko/preview';
-import { useThemeActions } from '../koko/theme-actions';
-import { applyLandingSeo } from '../koko/seo';
+import { coco } from '../coco/client';
+import { withPagePreview } from '../coco/preview';
+import { useThemeActions } from '../coco/theme-actions';
+import { applyLandingSeo } from '../coco/seo';
 import { LandingOrderForm } from './LandingOrderForm';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -38,7 +38,7 @@ export const LandingPage: React.FC<Props> = ({ slug, onGoHome, onSelectProduct, 
 
   useEffect(() => {
     let alive = true;
-    koko.get<Page>(withPagePreview(`/pages/${encodeURIComponent(slug)}`)).then(
+    coco.get<Page>(withPagePreview(`/pages/${encodeURIComponent(slug)}`)).then(
       (p) => alive && setPage(p),
       () => alive && setPage('missing'),
     );

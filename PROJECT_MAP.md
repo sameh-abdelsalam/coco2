@@ -1,4 +1,4 @@
-# koko project map
+# CoCo Orders project map
 
 Read from the code on 2026-12-07 (`main` at `9769d39`). This is the one map of the whole project:
 read it instead of exploring the tree. When a part changes shape (a new package, folder, service or
@@ -14,8 +14,8 @@ migration range), the same pull request updates this file. Live work and the nex
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
 | `apps/storefront` | React, Vite | One store build for every merchant at `<slug>.cocoorders.com` or its own domain (2026-12-09) (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
 | `apps/landing-site` | React, Vite | Intro site at `cocoorders.com` (`/privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai` the AI design guide) | with the store |
-| `apps/koko-pay` | Flutter | Android app that reads wallet SMS and confirms transfers; saves its setup on the server, follows each transfer until matched, reports its health | built by hand (`flutter build apk --release`, install with adb) |
-| `apps/koko-js` | plain JS | `koko.js`: connects any website to a koko store with one line | with the store |
+| `apps/coco-pay` | Flutter | Android app that reads wallet SMS and confirms transfers; saves its setup on the server, follows each transfer until matched, reports its health | built by hand (`flutter build apk --release`, install with adb) |
+| `apps/coco-js` | plain JS | `coco.js`: connects any website to a CoCo Orders store with one line | with the store |
 | `deploy/` | bash, systemd, nginx | Server setup, one deploy script per part, `ops/` backup, Friday restore test, 5-minute monitor | |
 | `tools/` | bash, python | `testdb.sh` (local PostgreSQL 5433 and Redis 6380), `dev-api.sh`, `test-quiet.sh`, `loadtest/`, `live-smoke.sh` (read-only check of the live site, run after every deploy), `graphify.py` | |
 | `e2e/` | Playwright | End-to-end tests on the real API, worker, PostgreSQL, Redis and dashboard (`.github/workflows/e2e.yml`, every PR): accounts, orders, returns, reports match real orders, money races, random money walks, store isolation, wrong input, every page opens | CI only |
@@ -125,8 +125,8 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
 ## 5. Store (`apps/storefront/src`)
 
 `App.tsx` routes; `components/` (home sections, `FullThemePage` (full AI theme), `StoreSearch`, `cart/`, `order/`,
-`product/`); `services/` (cart, category, order, product, settings) call the koko storefront API;
-`koko/` holds the koko wiring (`client.ts`, `store-data.ts`, `tracking.ts`, `seo.ts`, `page-title.ts`,
+`product/`); `services/` (cart, category, order, product, settings) call the CoCo Orders storefront API;
+`koko/` holds the CoCo Orders wiring (`client.ts`, `store-data.ts`, `tracking.ts`, `seo.ts`, `page-title.ts`,
 `paths.ts`, `money.ts`).
 
 ## 6. Where to change what

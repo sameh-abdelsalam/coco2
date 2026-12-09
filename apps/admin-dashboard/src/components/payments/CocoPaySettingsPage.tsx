@@ -7,7 +7,7 @@ import { usePayGateway } from '@/lib/api/pay-gateway-api';
 import { TRANSFER_IDS, isTransferId, phoneReady, phoneWarnings } from '@/lib/coco-pay';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { RecordNotFound } from '@/components/common/form';
-import { KokoPayDevicesCard } from '@/components/payments/KokoPayDevicesCard';
+import { CocoPayDevicesCard } from '@/components/payments/CocoPayDevicesCard';
 import { TransferChannelCard } from '@/components/payments/TransferChannelCard';
 
 /** What stops CoCo Pay confirming transfers, shown while it is on (nothing until the phones are read). */
@@ -49,7 +49,7 @@ export const CocoPaySettingsPage: React.FC = () => {
           <DotsSpinner />
         </div>
       )}
-      <KokoPayDevicesCard />
+      <CocoPayDevicesCard />
     </div>
   );
 };

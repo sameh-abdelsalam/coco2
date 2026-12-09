@@ -1,4 +1,4 @@
-// Package mcp is koko's MCP server (storefront plan S3c, owner 2026-11-29): the merchant connects
+// Package mcp is CoCo Orders' MCP server (storefront plan S3c, owner 2026-11-29): the merchant connects
 // the AI tool they already use, and asks it in plain words to change the store's look. The tools
 // read the theme contract, the store's design and its products and categories, check templates and
 // save a checked design. Prices, stock, orders, customers and money have no tool.
@@ -19,8 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // Token is a connected AI tool (the token itself is shown once, when it is made).

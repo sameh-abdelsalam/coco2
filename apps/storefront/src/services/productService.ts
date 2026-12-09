@@ -1,13 +1,13 @@
-// Products as the store's pages show them, mapped from the koko catalog (store-data.ts).
+// Products as the store's pages show them, mapped from the coco catalog (store-data.ts).
 // Only real data: no ratings, no invented colors, sizes or old prices.
 
-import { apiProducts, storeConfig } from '../koko/store-data';
-import { formatEGP } from '../koko/money';
-import type { ApiProduct, ApiVariant, Availability } from '../koko/types';
+import { apiProducts, storeConfig } from '../coco/store-data';
+import { formatEGP } from '../coco/money';
+import type { ApiProduct, ApiVariant, Availability } from '../coco/types';
 
 export interface ProductVariant {
   id: string;
-  /** First part of the koko variant name ("main / sub"). */
+  /** First part of the coco variant name ("main / sub"). */
   main: string;
   /** Second part, empty when the variant has no sub variant. */
   sub: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatEGP } from '../koko/money';
+import { formatEGP } from '../coco/money';
 import { latinDigits } from '../utils/latin-digits';
 import { validateEgyptianPhone } from '../utils/validation';
 

@@ -132,7 +132,7 @@ ADR-001 to ADR-006 are below; later ones (modular monolith, order engine, money 
 through merged pull requests) are in `adr/`.
 
 ### ADR-001: Backend Technology Selection
-* **Status:** confirmed by the owner (2026-11-24). koko is an independent project; decisions are never taken from any other project.
+* **Status:** confirmed by the owner (2026-11-24). CoCo Orders is an independent project; decisions are never taken from any other project.
 * **Decision:** Go (Golang) as the primary backend language.
 * **Justification:** Single static binary deployment, negligible RAM consumption (30–60 MB vs 1–2 GB in Node/Java), native Concurrency via lightweight Goroutines (2KB per connection), and extreme CPU efficiency for raw JSON serialization and network I/O.
 
@@ -143,8 +143,8 @@ through merged pull requests) are in `adr/`.
 ### ADR-003: Storefront Isolation (Pure Headless Strategy)
 * **Decision:** Storefronts are 100% decoupled from the backend and from each other.
 * **Justification:** Merchants have complete creative freedom (3D Canvas, WebGL, custom video feeds). High traffic on one store (e.g. Black Friday) has zero blast radius on other merchants.
-* **Update 2026-11-25 (owner):** koko is both the system and the store. There are no ready-made or automatic themes: each merchant's store style is made by hand by the koko team on request, on top of the central API. Store orders carry the ad source automatically from the store's tracking. This replaces the starter-store note below.
-* **Update 2026-11-26 (owner):** koko's main store is the owner's store in `apps/storefront`. Ready-made themes return: the 144 themes in `themes-bundle/` were bought with permission and become koko store themes, each one a design on top of the same storefront API (a merchant picks a theme; hand-made designs stay available on request).
+* **Update 2026-11-25 (owner):** CoCo Orders is both the system and the store. There are no ready-made or automatic themes: each merchant's store style is made by hand by the CoCo Orders team on request, on top of the central API. Store orders carry the ad source automatically from the store's tracking. This replaces the starter-store note below.
+* **Update 2026-11-26 (owner):** CoCo Orders' main store is the owner's store in `apps/storefront`. Ready-made themes return: the 144 themes in `themes-bundle/` were bought with permission and become CoCo Orders store themes, each one a design on top of the same storefront API (a merchant picks a theme; hand-made designs stay available on request).
 * **Now (2026-11-27):** every merchant's store is the one platform store at `<slug>.cocoorders.com` (2026-12-09; was `cocoorders.com/store/<slug>`) (replaces the 2026-11-24 "starter store" note). Merchants will shape it through themes they can fully edit (Liquid), and any own site connects with store keys.
 
 ### ADR-006: WhatsApp service (Koko Done)

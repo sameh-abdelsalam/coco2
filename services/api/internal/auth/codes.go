@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"koko/services/api/internal/mail"
+	"coco/services/api/internal/mail"
 )
 
 // MailSender delivers the code emails (mail.Sender).

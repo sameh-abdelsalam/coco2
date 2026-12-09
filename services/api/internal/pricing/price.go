@@ -7,10 +7,10 @@ package pricing
 import (
 	"strings"
 
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/money"
 )
 
 // CODMethod is the id of the cash-on-delivery payment app.

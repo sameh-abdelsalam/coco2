@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/notify"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/notify"
 )
 
 // saveAppData files the coexistence webhooks that are not messages (docs/15): names saved on the

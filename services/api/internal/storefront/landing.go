@@ -8,9 +8,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/storekeys"
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/storekeys"
+	"coco/services/api/internal/themes"
 )
 
 // LandingPage is a landing page rendered on the server with the store's live data (owner 2026-12-08).

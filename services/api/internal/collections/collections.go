@@ -1,6 +1,6 @@
 package collections
 
-import "koko/services/api/internal/platform/money"
+import "coco/services/api/internal/platform/money"
 
 type CollectionItem struct {
 	ID            string         `json:"id"`

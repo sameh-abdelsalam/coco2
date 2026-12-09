@@ -1,4 +1,4 @@
-# 15. Developer guide: connect any store to koko
+# 15. Developer guide: connect any store to CoCo Orders
 
 دليل المطور: ربط أي متجر بمنصة CoCo Orders. The Arabic part is first; the English part follows with the
 same content. The full list of routes is `services/api/openapi.yaml` (OpenAPI 3.1: generate a
@@ -28,7 +28,7 @@ client in any language from it).
 ### أسهل طريقة: سطر واحد
 
 ```html
-<script src="https://cocoorders.com/store/koko.js" data-key="pk_live_..." async></script>
+<script src="https://cocoorders.com/store/coco.js" data-key="pk_live_..." async></script>
 ```
 
 يسجل مصدر الزيارة (حملات الإعلانات وأرقام النقر)، ويرسل أحداث المتجر لمنصات الإعلانات من خادم
@@ -41,7 +41,7 @@ const order = await Koko.cart.checkout({ customerName: 'منى علي', customer
 // order.orderNumber = "OR-10401"، order.next = "confirmation" أو "transfer"
 ```
 
-### طلب كامل في خمس خطوات (بدون koko.js)
+### طلب كامل في خمس خطوات (بدون coco.js)
 
 1. `GET /api/v1/storefront/config`: المتجر، طرق الدفع، المحافظات وأسعار شحنها.
 2. `GET /api/v1/storefront/products`: المنتجات (صفحة بعد صفحة).
@@ -78,7 +78,7 @@ const order = await Koko.cart.checkout({ customerName: 'منى علي', customer
 
 ### What you get
 
-Any website or app, in any language, can show the store's products and take orders through koko;
+Any website or app, in any language, can show the store's products and take orders through CoCo Orders;
 its orders go through the same WhatsApp confirmation, transfer matching, shipping and returns.
 Prices and totals are always computed by the server; a price sent by the website is never used.
 
@@ -96,11 +96,11 @@ Send the key in the `X-Store-Key` header.
 ### The easiest way: one line
 
 ```html
-<script src="https://cocoorders.com/store/koko.js" data-key="pk_live_..." async></script>
+<script src="https://cocoorders.com/store/coco.js" data-key="pk_live_..." async></script>
 ```
 
 It records where the visit came from (campaign fields and ad click ids), sends the store's events
-to the ad platforms from koko's server, and gives you the cart and the order (see the Arabic part
+to the ad platforms from CoCo Orders' server, and gives you the cart and the order (see the Arabic part
 for the three calls).
 
 ### A full order in five calls
@@ -128,7 +128,7 @@ const api = (path, body, method = body ? 'POST' : 'GET') =>
 ```
 
 ```php
-function koko($method, $path, $body = null) {
+function CoCo Orders($method, $path, $body = null) {
   $ch = curl_init("https://cocoorders.com/api/v1/storefront$path");
   curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => ['X-Store-Key: ' . getenv('KOKO_SECRET_KEY'), 'Content-Type: application/json'],

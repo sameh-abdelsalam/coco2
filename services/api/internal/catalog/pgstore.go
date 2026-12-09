@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
 )
 
 // ErrDuplicate is returned when a category name/slug, product code or SKU is already used in the store.

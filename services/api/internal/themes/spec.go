@@ -1,8 +1,8 @@
-// Package themes is koko's theme layer (owner, 2026-11-28; storefront plan
+// Package themes is CoCo Orders' theme layer (owner, 2026-11-28; storefront plan
 // S3b and S3c): one fixed, documented set of identifiers for everything a theme can show, Liquid
 // templates rendered on the server with the store's live data, and a checker that refuses unsafe
 // or broken templates before they are saved. Every theme (the bought themes, a merchant's AI tool,
-// the koko team) talks to the store only through these identifiers; data and money stay with the
+// the CoCo Orders team) talks to the store only through these identifiers; data and money stay with the
 // platform.
 package themes
 
@@ -128,7 +128,7 @@ var storeFields = []Field{
 // Contract is the theme contract.
 var Contract = Spec{
 	Version:  SpecVersion,
-	Language: "Liquid (Shopify syntax), rendered on the koko server",
+	Language: "Liquid (Shopify syntax), rendered on the CoCo Orders server",
 	Sections: []Section{
 		{ID: "layout", Doc: "مطلوب. إطار كل صفحة: ضع {{ content_for_header }} و{{ content_for_page }} و{{ content_for_footer }} حيث تريد. وجوده يجعل التصميم ثيمًا كاملًا.", Uses: "page_name وأي معرّف"},
 		{ID: "header", Doc: "رأس المتجر في كل صفحة (القائمة، الشعار، السلة).", Uses: "أي معرّف"},

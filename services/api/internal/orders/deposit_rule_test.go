@@ -3,7 +3,7 @@ package orders
 import (
 	"testing"
 
-	"koko/services/api/internal/customers"
+	"coco/services/api/internal/customers"
 )
 
 // The screen never offers a step the engine refuses: a critical customer's confirmed order shows

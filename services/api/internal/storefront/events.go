@@ -12,10 +12,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/ads"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/storekeys"
+	"coco/services/api/internal/ads"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/storekeys"
 )
 
 // StoreEvent is what a store sends to POST /storefront/events (plan A2): one event with the id its

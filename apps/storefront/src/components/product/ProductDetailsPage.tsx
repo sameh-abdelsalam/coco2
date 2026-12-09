@@ -4,7 +4,7 @@ import { NotFoundPage } from '../NotFoundPage';
 import { getLiveWebsiteProductById, getRelatedProducts, WebsiteProduct } from '../../services/productService';
 import { getLiveStoreSettings } from '../../services/settingsService';
 import { forceScrollToTop } from '../../utils/useSmoothScroll';
-import { track } from '../../koko/tracking';
+import { track } from '../../coco/tracking';
 import { ProductGallery } from './ProductGallery';
 import { ProductInfoSections } from './ProductInfoSections';
 import { ProductPurchase } from './ProductPurchase';

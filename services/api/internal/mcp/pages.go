@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/themes"
 )
 
 // Landing page tools (owner 2026-12-08). A save is always a draft with a preview link; the merchant

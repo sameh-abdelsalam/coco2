@@ -1,6 +1,6 @@
 package mcp
 
-import "koko/services/api/internal/themes"
+import "coco/services/api/internal/themes"
 
 // themeGuide writes how to build a full theme and the design guide every connected AI reads
 // (owner, 2026-12-09): the workflow with the merchant, the theme's parts, the design-taste rules

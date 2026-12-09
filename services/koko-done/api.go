@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Internal HTTP API used only by the koko API (localhost, bearer token).
+// Internal HTTP API used only by the CoCo Orders API (localhost, bearer token).
 //
 //	GET    /healthz                       -> 200 "ok" (no token)
 //	POST   /v1/stores/{tenant}/link       -> {"qr": "..."} or {"linked": true}

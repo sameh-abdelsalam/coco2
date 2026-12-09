@@ -8,11 +8,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/money"
 )
 
 // Count is one row of a breakdown: a name, how many carts, how many came back, and their value.

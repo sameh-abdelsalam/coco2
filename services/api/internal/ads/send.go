@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// eventNames maps koko's events to each platform's names. A missing name is not sent to that
+// eventNames maps CoCo Orders' events to each platform's names. A missing name is not sent to that
 // platform (for example TikTok has no server page view).
 var eventNames = map[string]map[string]string{
 	"meta": {PageView: "PageView", ViewContent: "ViewContent", AddToCart: "AddToCart", InitiateCheckout: "InitiateCheckout",
@@ -29,7 +29,7 @@ var eventNames = map[string]map[string]string{
 
 func supports(platform, name string) bool { return eventNames[platform][name] != "" }
 
-// PlatformName is the name the platform receives for a koko event.
+// PlatformName is the name the platform receives for a CoCo Orders event.
 func PlatformName(platform, name string) string { return eventNames[platform][name] }
 
 // Sender posts one event to a platform and returns the platform's error in its own words.

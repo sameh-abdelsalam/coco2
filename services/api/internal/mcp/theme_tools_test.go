@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/themes"
 )
 
 func TestProblemsTextAndAsk(t *testing.T) {

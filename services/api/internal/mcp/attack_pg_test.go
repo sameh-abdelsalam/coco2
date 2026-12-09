@@ -14,10 +14,10 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/platform/testdb"
-	"koko/services/api/internal/themes"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/platform/testdb"
+	"coco/services/api/internal/themes"
 )
 
 type countLimiter struct{ n, max int32 }

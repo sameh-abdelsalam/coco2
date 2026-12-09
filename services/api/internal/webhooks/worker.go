@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
+	"coco/services/api/internal/db"
 )
 
 // Worker sends the due deliveries of every store; koko-worker calls RunOnce every few seconds.
@@ -22,7 +22,7 @@ type Worker struct {
 	pool   *pgxpool.Pool
 	sealer *Sealer
 	client *http.Client
-	// checkURL refuses addresses koko will not call (CheckURL); tests replace it to reach a local server.
+	// checkURL refuses addresses CoCo Orders will not call (CheckURL); tests replace it to reach a local server.
 	checkURL func(string) error
 }
 

@@ -12,9 +12,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/domains"
-	"koko/services/api/internal/storefront"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/domains"
+	"coco/services/api/internal/storefront"
 )
 
 type fakePages struct{}

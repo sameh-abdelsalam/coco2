@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/platform/httpx"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/platform/httpx"
 )
 
 // Handler serves the orders admin API (docs/04_API_CONTRACTS.md, section 3.1).

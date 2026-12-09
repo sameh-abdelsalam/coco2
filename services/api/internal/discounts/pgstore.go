@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/money"
 )
 
 // PGStore keeps discount codes in PostgreSQL. The value column holds hundredths, like Discount.Value.

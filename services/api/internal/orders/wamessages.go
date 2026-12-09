@@ -10,10 +10,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/metachannels"
-	"koko/services/api/internal/msglinks"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/metachannels"
+	"coco/services/api/internal/msglinks"
+	"coco/services/api/internal/platform/money"
 )
 
 // The WhatsApp message of each order step (plan PLAN_wa_messages): one of the fixed templates

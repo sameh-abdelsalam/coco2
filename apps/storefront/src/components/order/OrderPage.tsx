@@ -1,9 +1,9 @@
-import { thumb } from '../../koko/images';
+import { thumb } from '../../coco/images';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, CheckCircle2, Copy, Loader2, PackageSearch, ShoppingBag, Smartphone, Truck } from 'lucide-react';
-import { KokoError } from '../../koko/client';
-import { formatEGP } from '../../koko/money';
-import type { TrackedOrder } from '../../koko/types';
+import { KokoError } from '../../coco/client';
+import { formatEGP } from '../../coco/money';
+import type { TrackedOrder } from '../../coco/types';
 import { lastOrder, trackOrder } from '../../services/orderService';
 import { latinDigits } from '../../utils/latin-digits';
 

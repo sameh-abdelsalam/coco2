@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 var PaymentStatusLabels = map[string]string{

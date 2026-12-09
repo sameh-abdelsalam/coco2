@@ -1,4 +1,4 @@
-import { appPath, asset } from '../koko/paths';
+import { appPath, asset } from '../coco/paths';
 import React from 'react';
 import { Instagram, Facebook, Phone } from 'lucide-react';
 import { getLiveStoreSettings, whatsappLink } from '../services/settingsService';

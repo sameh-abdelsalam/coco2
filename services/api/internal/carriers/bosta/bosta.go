@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"koko/services/api/internal/carriers"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/carriers"
+	"coco/services/api/internal/platform/money"
 )
 
 const prodBase = "https://app.bosta.co/api/v2"

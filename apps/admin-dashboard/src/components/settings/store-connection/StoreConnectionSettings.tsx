@@ -17,7 +17,7 @@ const btnCls =
   'motion-micro motion-press h-9 px-3 inline-flex items-center gap-2 rounded-control border border-[#A8A8A8] bg-white text-[#333333] text-xs font-bold cursor-pointer disabled:opacity-60';
 
 /**
- * Settings > ربط المتجر (storefront plan S1, owner only): the keys any store uses to reach koko,
+ * Settings > ربط المتجر (storefront plan S1, owner only): the keys any store uses to reach CoCo Orders,
  * the web addresses allowed to use the public key from a browser, and a test that calls the
  * storefront door with the key exactly as a store would. Saves itself through its own routes.
  */

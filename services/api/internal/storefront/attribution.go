@@ -3,7 +3,7 @@ package storefront
 import (
 	"strings"
 
-	"koko/services/api/internal/orders"
+	"coco/services/api/internal/orders"
 )
 
 // Attribution is where a visit came from, as the store reads it from the landing page address and

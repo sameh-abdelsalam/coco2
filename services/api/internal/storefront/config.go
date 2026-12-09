@@ -1,17 +1,17 @@
 package storefront
 
 import (
+	"coco/services/api/internal/ads"
 	"encoding/json"
-	"koko/services/api/internal/ads"
 	"sort"
 	"strings"
 
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/egypt"
-	"koko/services/api/internal/platform/money"
-	"koko/services/api/internal/pricing"
-	"koko/services/api/internal/settings"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/egypt"
+	"coco/services/api/internal/platform/money"
+	"coco/services/api/internal/pricing"
+	"coco/services/api/internal/settings"
 )
 
 // Config is what a store needs to draw itself and its checkout: the store's details and style,

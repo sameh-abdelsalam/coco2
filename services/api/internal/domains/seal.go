@@ -1,6 +1,6 @@
 package domains
 
-import "koko/services/api/internal/platform/seal"
+import "coco/services/api/internal/platform/seal"
 
 // sealer encrypts certificates' private keys kept in the database (platform/seal).
 type sealer struct{ s *seal.Sealer }

@@ -1,7 +1,7 @@
-import { thumb } from '../../koko/images';
+import { thumb } from '../../coco/images';
 import React from 'react';
 import { AlertCircle, ArrowLeft, Minus, Plus, Trash2 } from 'lucide-react';
-import { formatEGP } from '../../koko/money';
+import { formatEGP } from '../../coco/money';
 import type { Checkout } from './use-checkout';
 
 interface CartItemsStepProps {

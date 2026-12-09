@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"koko/services/api/internal/themes"
-	"koko/services/api/internal/uploads"
+	"coco/services/api/internal/themes"
+	"coco/services/api/internal/uploads"
 )
 
 // Full-theme tools (owner, 2026-12-09): the AI publishes and rolls back itself, gives the merchant the

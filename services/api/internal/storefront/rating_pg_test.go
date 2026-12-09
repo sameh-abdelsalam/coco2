@@ -8,14 +8,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/integrations"
-	"koko/services/api/internal/orders"
-	"koko/services/api/internal/platform/testdb"
-	"koko/services/api/internal/settings"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/integrations"
+	"coco/services/api/internal/orders"
+	"coco/services/api/internal/platform/testdb"
+	"coco/services/api/internal/settings"
 )
 
 // The store reads the same customer tier as the dashboard (customer_rating): a number whose

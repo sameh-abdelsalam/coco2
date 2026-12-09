@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/auth"
-	"koko/services/api/internal/db"
-	"koko/services/api/internal/platform/httpx"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/auth"
+	"coco/services/api/internal/db"
+	"coco/services/api/internal/platform/httpx"
+	"coco/services/api/internal/platform/money"
 )
 
 // Profit is the store's profit and loss for the orders created in a period (owner, 2026-12-04):

@@ -11,8 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"koko/services/api/internal/db"
-	"koko/services/api/migrations"
+	"coco/services/api/internal/db"
+	"coco/services/api/migrations"
 )
 
 // URL returns the test database address, or skips the test when there is none.

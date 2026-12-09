@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"koko/services/api/internal/customers"
+	"coco/services/api/internal/customers"
 )
 
 // Listing abandoned carts page by page (owner, 2026-11-29: big lists on the server), with the

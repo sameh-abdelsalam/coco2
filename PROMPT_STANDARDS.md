@@ -1,10 +1,10 @@
-# Prompt: bring koko to international engineering standards
+# Prompt: bring CoCo Orders to international engineering standards
 
 Paste this to a fresh session (or a review session). It follows `CLAUDE.md`; where they differ, `CLAUDE.md` wins.
 
 ---
 
-Review the whole koko project from the real code, line by line, and bring every part to the standard of a
+Review the whole CoCo Orders project from the real code, line by line, and bring every part to the standard of a
 mature product company. Work in your own worktree with a lane in `NOW.md` and a plan in
 `plans/handoffs/PLAN_standards.md` (one unit per area below, a Progress log line after each). Show the owner
 the plan and every large deletion or restructure before doing it. Commit and push only when the owner asks.

@@ -3,7 +3,7 @@ package integrations
 import (
 	"testing"
 
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/platform/money"
 )
 
 func company(id, number, name string, govs map[string]int64) Integration {

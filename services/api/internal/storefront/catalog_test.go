@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"koko/services/api/internal/catalog"
+	"coco/services/api/internal/catalog"
 )
 
 // Three visible products (a draft and a hidden category's product are invisible) and one hidden

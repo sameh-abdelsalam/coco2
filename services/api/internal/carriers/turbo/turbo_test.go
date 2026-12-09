@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"koko/services/api/internal/carriers"
+	"coco/services/api/internal/carriers"
 )
 
 func TestAdapterAgainstLocalTurbo(t *testing.T) {

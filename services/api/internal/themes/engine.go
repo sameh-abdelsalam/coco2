@@ -71,7 +71,7 @@ func getEngine() *liquid.Engine {
 // MaxTemplate is the largest template accepted.
 const MaxTemplate = 200 << 10
 
-// Trust says who wrote a template: koko's own vetted themes may keep their inline handlers;
+// Trust says who wrote a template: CoCo Orders' own vetted themes may keep their inline handlers;
 // merchants and AI tools may not.
 type Trust int
 

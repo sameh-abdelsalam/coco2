@@ -8,9 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/customers"
-	"koko/services/api/internal/msglinks"
-	"koko/services/api/internal/platform/money"
+	"coco/services/api/internal/customers"
+	"coco/services/api/internal/msglinks"
+	"coco/services/api/internal/platform/money"
 )
 
 // Money steps, same as the money section of engine.ts.

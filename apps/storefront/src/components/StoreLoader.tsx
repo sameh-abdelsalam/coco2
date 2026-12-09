@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Store } from 'lucide-react';
-import { findStore, hasStoreKey, KokoError } from '../koko/client';
-import { bySlug, onOwnDomain, storeSlug } from '../koko/paths';
-import { loadStoreData, storeConfig } from '../koko/store-data';
+import { findStore, hasStoreKey, KokoError } from '../coco/client';
+import { bySlug, onOwnDomain, storeSlug } from '../coco/paths';
+import { loadStoreData, storeConfig } from '../coco/store-data';
 import { restoreCart } from '../services/cartService';
-import { captureAttribution } from '../koko/attribution';
-import { initTracking } from '../koko/tracking';
+import { captureAttribution } from '../coco/attribution';
+import { initTracking } from '../coco/tracking';
 import { SplashScreen } from './SplashScreen';
 
 type State = { kind: 'loading' } | { kind: 'ready' } | { kind: 'missing' } | { kind: 'closed'; name: string } | { kind: 'error'; message: string };

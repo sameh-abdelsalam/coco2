@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"koko/services/api/internal/catalog"
-	"koko/services/api/internal/discounts"
-	"koko/services/api/internal/msglinks"
-	"koko/services/api/internal/orders"
+	"coco/services/api/internal/catalog"
+	"coco/services/api/internal/discounts"
+	"coco/services/api/internal/msglinks"
+	"coco/services/api/internal/orders"
 )
 
 // Sending the recovery messages (step 3 of SweepCarts in recovery.go): the due messages as the
