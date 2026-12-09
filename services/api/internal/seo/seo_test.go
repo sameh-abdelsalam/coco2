@@ -22,7 +22,7 @@ func TestRobots(t *testing.T) {
 		}
 	}
 	got = PlatformRobots("cocoorders.com")
-	for _, want := range []string{"Disallow: /store/\n", "Disallow: /api/", "Sitemap: https://cocoorders.com/sitemap.xml"} {
+	for _, want := range []string{"Disallow: /store/\n", "Allow: /store/_intro/\n", "Allow: /api/v1/ai/llms.txt\n", "Disallow: /api/", "Sitemap: https://cocoorders.com/sitemap.xml"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("platform robots missing %q:\n%s", want, got)
 		}
