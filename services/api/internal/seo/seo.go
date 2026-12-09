@@ -61,7 +61,8 @@ func Robots(base string) string {
 // PlatformRobots is the robots.txt of cocoorders.com: the intro site and the AI guide are open; the
 // stores live on their own addresses (<slug>.cocoorders.com or their domain), so /store/ is closed.
 func PlatformRobots(host string) string {
-	return "User-agent: *\nAllow: /\nDisallow: /store/\nDisallow: /api/\nDisallow: /pay/\nSitemap: https://" + host + "/sitemap.xml\n"
+	// The intro site's own files (/store/_intro/) and the guide text the /ai page draws stay open.
+	return "User-agent: *\nAllow: /\nAllow: /store/_intro/\nAllow: /api/v1/ai/llms.txt\nDisallow: /store/\nDisallow: /api/\nDisallow: /pay/\nSitemap: https://" + host + "/sitemap.xml\n"
 }
 
 func (h *Handler) host(r *http.Request) string {
