@@ -115,7 +115,7 @@ func (s *Tokens) AdminRoutes(r chi.Router) {
 			httpx.Internal(w)
 			return
 		}
-		token := "koko_ai_" + hex.EncodeToString(b)
+		token := "coco_ai_" + hex.EncodeToString(b)
 		t := Token{Name: strings.TrimSpace(req.Name), Token: token, TokenEnd: token[len(token)-4:]}
 		if err := s.pool.QueryRow(r.Context(), `INSERT INTO ai_tool_tokens (tenant_id, name, token_hash, token_end) VALUES ($1, $2, $3, $4) RETURNING id::text, created_at`,
 			auth.TenantID(r), t.Name, hashToken(token), t.TokenEnd).Scan(&t.ID, &t.CreatedAt); err != nil {
