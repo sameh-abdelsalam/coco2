@@ -13,7 +13,7 @@ migration range), the same pull request updates this file. Live work and the nex
 | `services/koko-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only. Parked 2026-12-08 (official only; `KOKO_DONE=on` to use) | `deploy/deploy-koko-done.sh` (never automatic: a restart drops linked numbers) |
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
 | `apps/storefront` | React, Vite | One store build for every merchant at `<slug>.cocoorders.com` or its own domain (2026-12-09) (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
-| `apps/landing-site` | React, Vite | Intro site at `cocoorders.com` (`/privacy`, `/terms`, `/refund`) | with the store |
+| `apps/landing-site` | React, Vite | Intro site at `cocoorders.com` (`/privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai` the AI design guide) | with the store |
 | `apps/koko-pay` | Flutter | Android app that reads wallet SMS and confirms transfers; saves its setup on the server, follows each transfer until matched, reports its health | built by hand (`flutter build apk --release`, install with adb) |
 | `apps/koko-js` | plain JS | `koko.js`: connects any website to a koko store with one line | with the store |
 | `deploy/` | bash, systemd, nginx | Server setup, one deploy script per part, `ops/` backup, Friday restore test, 5-minute monitor | |

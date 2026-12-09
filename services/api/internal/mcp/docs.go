@@ -3,7 +3,7 @@ package mcp
 import (
 	"encoding/json"
 	"fmt"
-	"html"
+
 	"net/http"
 	"strings"
 
@@ -15,7 +15,7 @@ import (
 // The public guide for any AI model (owner 2026-12-08): how to connect, the safe workflow (draft,
 // preview, publish), every tool and every identifier of the theme contract. It is written from the
 // same tool list and contract the server uses, so it cannot drift from what the server accepts.
-// GET /ai/docs (HTML for people and browsing models) and GET /ai/llms.txt (Markdown for models).
+// GET /ai/llms.txt (Markdown); people read it at cocoorders.com/ai (the intro site draws this text).
 
 // DocsRoutes are public (no token).
 func (s *Server) DocsRoutes(r chi.Router) {
@@ -23,11 +23,6 @@ func (s *Server) DocsRoutes(r chi.Router) {
 		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 		_, _ = w.Write([]byte(Guide(s.base())))
-	})
-	r.Get("/ai/docs", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "public, max-age=3600")
-		_, _ = w.Write([]byte(guideHTML(Guide(s.base()))))
 	})
 }
 
@@ -158,13 +153,4 @@ func field(f themes.Field) string {
 		s += " Also: `" + strings.Join(f.Aliases, "`, `") + "`."
 	}
 	return s
-}
-
-// guideHTML shows the Markdown as a readable page (the text stays exact for models that read HTML).
-func guideHTML(md string) string {
-	return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
-		`<title>CoCo Orders: store design for AI tools</title><link rel="alternate" type="text/markdown" href="llms.txt">` +
-		`<style>body{margin:0;background:#fff;color:#333;font:15px/1.7 system-ui,sans-serif}main{max-width:860px;margin:0 auto;padding:24px}` +
-		`pre{white-space:pre-wrap;word-wrap:break-word;font:inherit;unicode-bidi:plaintext}</style></head>` +
-		`<body><main><pre>` + html.EscapeString(md) + `</pre></main></body></html>`
 }

@@ -295,7 +295,7 @@ func main() {
 		// The merchant's own AI tool edits the store's look (MCP, its own token; design tools only).
 		aiServer := mcp.NewServer(aiTokens, themeDesigns, catalogStore, cfg.StoreHost).WithLimiter(limiter)
 		aiServer.Routes(r)
-		aiServer.DocsRoutes(r) // the public guide for any AI model: /ai/docs, /ai/llms.txt
+		aiServer.DocsRoutes(r) // the public guide for any AI model: /ai/llms.txt (the page is cocoorders.com/ai)
 		storefrontHandler.FeedRoute(r, func(ctx context.Context, slug string) (uuid.UUID, string, error) {
 			var id uuid.UUID
 			var name string
