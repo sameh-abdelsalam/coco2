@@ -248,6 +248,7 @@ server {
     location = /privacy { try_files /privacy.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
     location = /terms { try_files /terms.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
     location = /refund { try_files /refund.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
+    location = /ai { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
     location = /data-deletion { try_files /data-deletion.html /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
     location = /ai { try_files /index.html =404; add_header Cache-Control "no-cache"; include /etc/nginx/snippets/coco-headers.conf; }
     # The platform admin panel at a secret path, kept on the server only, never in git:

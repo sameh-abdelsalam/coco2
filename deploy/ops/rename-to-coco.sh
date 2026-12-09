@@ -61,7 +61,7 @@ sudo -u postgres psql -q -c "ALTER DATABASE koko RENAME TO coco"
 sudo -u postgres psql -q -c "ALTER ROLE koko RENAME TO coco"
 usermod -l coco -d /opt/coco koko
 groupmod -n coco koko
-chown -R coco:coco /opt/coco /var/lib/coco /var/log/coco
+chown -R coco:coco /var/lib/coco /var/log/coco  # /opt/coco stays deploy-owned: releases are installed by deploy
 chown root:coco /etc/coco /etc/coco/coco.env
 # Old units and nginx files out of the way, so nothing koko starts again.
 for f in /etc/systemd/system/koko-*; do systemctl disable "$(basename $f)" >/dev/null 2>&1 || true; mv "$f" "$OLD/"; done
