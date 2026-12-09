@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Calculator, Compass, CreditCard, FileText, History, Package, Pencil, Printer, Star, Trash2, Truck, UserRound } from 'lucide-react';
 import { formatMoney } from '@/lib/money';
-import { AccordionFields, ActionResultDialog, ConfirmDialog, textColorOf, type ActionResult } from '@/components/data-table';
+import { AccordionFields, ActionResultDialog, ConfirmDialog, StatusNote, textColorOf, type ActionResult } from '@/components/data-table';
 import { RecordNotFound } from '@/components/common/form';
 import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
 import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
@@ -126,12 +126,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
           ]}
         />
 
-        {actionReason && (
-          <div className="flex items-center gap-2 rounded-container bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs font-bold text-rose-700">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            يحتاج إجراء: {actionReason}
-          </div>
-        )}
+        {actionReason && <StatusNote tone="danger" icon={AlertTriangle} text={`يحتاج إجراء: ${actionReason}`} />}
       </DetailsHeader>
 
       {/* Every section full width, one under the other (owner, 2026-11-30). */}
