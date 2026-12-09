@@ -1,7 +1,7 @@
 // Package seo serves what search engines read about the stores (owner, 2026-11-29): robots.txt
 // and sitemap.xml for every store, on its own domain or at <slug>.cocoorders.com, and a
 // sitemap index of the platform's stores. The page titles, descriptions and structured data are
-// set by the store itself (apps/storefront/src/koko/seo.ts).
+// written into each store page by the server (page.go) and set again by the store app (src/koko/seo.ts).
 package seo
 
 import (
@@ -32,16 +32,21 @@ type Handler struct {
 	pool         *pgxpool.Pool
 	domains      HostLookup
 	platformHost string
+	pages        PageData // store pages with their head written (WithPages)
+	index        *indexFile
 }
 
 func NewHandler(pool *pgxpool.Pool, domains HostLookup, platformHost string) *Handler {
 	return &Handler{pool: pool, domains: domains, platformHost: platformHost}
 }
 
-// Routes: GET /seo/robots.txt and GET /seo/sitemap.xml.
+// Routes: GET /seo/robots.txt, GET /seo/sitemap.xml and, with WithPages, GET /seo/page.
 func (h *Handler) Routes(r chi.Router) {
 	r.Get("/seo/robots.txt", h.robots)
 	r.Get("/seo/sitemap.xml", h.sitemap)
+	if h.pages != nil {
+		r.Get("/seo/page", h.page) // a store page with its search and share data (page.go)
+	}
 }
 
 // Pages a search engine never needs (the cart, checkout and order tracking).
