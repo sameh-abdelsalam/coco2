@@ -104,14 +104,14 @@ export function deleteShippingCompany(app: Integration): Promise<Result> {
 
 /**
  * Turns a method on or off from its card (owner, 2026-12-09: no install step). On a method never set
- * up installs it (it starts on); otherwise the stored settings are kept and only on/off changes.
+ * up installs it (it starts on); otherwise only on/off is sent and the server keeps the stored settings.
  */
 export function setAppEnabled(app: Integration, enabled: boolean): Promise<Result> {
   return attempt(async () => {
     for (const a of partsOf(app)) {
       if (!a.installed) {
         if (enabled) await api('POST', `/admin/integrations/${a.id}/install`, { kind: a.kind, name: a.name, settings: a.settings });
-      } else await api('PUT', `/admin/integrations/${a.id}/settings`, { enabled, settings: a.settings });
+      } else await api('PUT', `/admin/integrations/${a.id}/settings`, { enabled }); // settings left out: the server keeps the stored ones
     }
   });
 }
