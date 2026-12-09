@@ -15,7 +15,7 @@ import (
 // The kinds and their letters.
 const (
 	Remittance = "CL" // money handed over by a carrier or courier
-	Transfer   = "TR" // a wallet transfer read by koko Pay
+	Transfer   = "TR" // a wallet transfer read by CoCo Pay
 )
 
 // Next returns the next number of a kind for the store, inside the caller's transaction (the

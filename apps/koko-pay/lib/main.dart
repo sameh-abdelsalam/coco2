@@ -19,7 +19,7 @@ import 'widgets/floating_nav.dart';
 import 'widgets/koko_sheet.dart';
 import 'widgets/offline_banner.dart';
 
-/// koko Pay: reads wallet receipts on the merchant's phone and confirms transfers automatically.
+/// CoCo Pay: reads wallet receipts on the merchant's phone and confirms transfers automatically.
 /// Plan: plans/handoffs/PLAN_koko_pay_app_2026-11-26.md.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

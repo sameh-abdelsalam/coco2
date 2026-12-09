@@ -334,7 +334,7 @@ func main() {
 		})
 
 		r.Group(func(r chi.Router) {
-			// A koko Pay phone signs requests with its device key instead of the 24-hour token.
+			// A CoCo Pay phone signs requests with its device key instead of the 24-hour token.
 			r.Use(auth.RequireAuthWith(cfg.AppSecret, payDevices))
 			// A sign-in older than a password change, of a stopped member or a suspended store, stops here.
 			live := r.With(auth.RequireLiveSignIn(authStore))
@@ -374,7 +374,7 @@ func main() {
 				notify.NewHandler(pool).Routes(r)       // the bell: low stock, finished stock, store orders
 				catalog.MovementsRoute(r, catalogStore) // the stock movement log
 				settingsHandler.Routes(r)
-				payDevicesHandler.Routes(r) // koko Pay phones: register, list, revoke (owner)
+				payDevicesHandler.Routes(r) // CoCo Pay phones: register, list, revoke (owner)
 				uploadsHandler.Routes(r)    // product and category images (catalog.manage)
 				metaHandler.InboxRoutes(r)  // WhatsApp, Messenger and Instagram chats (inbox.reply)
 

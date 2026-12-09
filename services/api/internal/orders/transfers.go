@@ -28,7 +28,7 @@ type IncomingTransfer struct {
 	Reference  string         `json:"reference"`
 	From       string         `json:"from"`
 	ReceivedAt time.Time      `json:"receivedAt"`
-	// Number is the TR- number of a transfer read by koko Pay (internal/numbers).
+	// Number is the TR- number of a transfer read by CoCo Pay (internal/numbers).
 	Number string `json:"number,omitempty"`
 	// SenderPhone is the number the receipt says the money came from (01...), when the template reads it.
 	SenderPhone string  `json:"senderPhone,omitempty"`
@@ -321,7 +321,7 @@ func (s *Store) applyMatch(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderI
 }
 
 // expireTransfers fails transfers that passed their waiting time: still awaiting, or with a
-// transaction number the customer wrote that no received transfer matched (koko Pay matches by
+// transaction number the customer wrote that no received transfer matched (CoCo Pay matches by
 // itself, so nobody reviews it by hand; owner, 2026-11-30, third live review H-4). A failed transfer
 // is still matched if the money arrives later (matchTransfers).
 func (s *Store) expireTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUID, now time.Time) error {

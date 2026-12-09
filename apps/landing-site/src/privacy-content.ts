@@ -1,5 +1,5 @@
 // The full privacy policy of CoCo Orders, Arabic and English. Every statement matches what the
-// platform does today (store, dashboard, API, koko Pay, WhatsApp, ad events, backups). The Google
+// platform does today (store, dashboard, API, CoCo Pay, WhatsApp, ad events, backups). The Google
 // section keeps the OAuth app name "koko backup" exactly as registered with Google.
 
 export type PolicyItem = { label?: string; text: string };
@@ -13,7 +13,7 @@ export const privacyAr: Policy = {
   updated: 'آخر تحديث: 9 ديسمبر 2026',
   intro: [
     'منصة CoCo Orders تابعة لشركة العرفه للتوريدات العمومية ش م م، سجل تجاري رقم 128314، وعنوانها: قطعة 2/19 المنطقة الصناعية الحرفية ج، مدينة بدر، القاهرة، مصر.',
-    'CoCo Orders منصة على cocoorders.com تتيح للتجار في مصر فتح متجر إلكتروني وإدارة الطلبات والتأكيد والتحويلات والشحن والمرتجعات. تشمل المنصة موقعها، ولوحة تحكم التاجر، ومتاجر التجار، وتطبيق koko Pay على Android.',
+    'CoCo Orders منصة على cocoorders.com تتيح للتجار في مصر فتح متجر إلكتروني وإدارة الطلبات والتأكيد والتحويلات والشحن والمرتجعات. تشمل المنصة موقعها، ولوحة تحكم التاجر، ومتاجر التجار، وتطبيق CoCo Pay على Android.',
     'توضح هذه السياسة البيانات التي تتعامل معها المنصة، وسبب ذلك، ومع من تُشارك، وكيف تُحمى، وما حقوق كل شخص في بياناته. تتعامل المنصة مع بيانات عملاء كل متجر نيابة عن التاجر صاحب المتجر، ولا تستخدمها لأي غرض آخر.',
   ],
   sections: [
@@ -26,7 +26,7 @@ export const privacyAr: Policy = {
         { label: 'بيانات الدفع:', text: 'رقم عملية التحويل وقيمتها ورقم المحول، لمطابقة التحويل مع الطلب. لا تحفظ المنصة أرقام بطاقات بنكية.' },
         { label: 'رسائل واتساب:', text: 'رسائل تأكيد الطلب ورسائل التذكير التي تُرسل باسم المتجر من رقمه المربوط، ورد العميل عليها.' },
         {
-          label: 'تطبيق koko Pay:',
+          label: 'تطبيق CoCo Pay:',
           text: 'يقرأ التطبيق على هاتف التاجر رسائل SMS والإشعارات الواردة من المرسلين الذين يختارهم التاجر فقط (مثل رسائل المحافظ)، ويتجاهل كل رسالة أخرى دون قراءتها أو حفظها. ولا يرسل للمنصة إلا بيانات التحويل: المبلغ، ورقم العملية، ورقم المحول، والوقت.',
         },
         {
@@ -111,7 +111,7 @@ export const privacyEn: Policy = {
   title: 'Privacy Policy',
   updated: 'Last updated: December 9, 2026',
   intro: [
-    "Koko Orders (CoCo Orders) is a platform at cocoorders.com that lets merchants in Egypt open an online store and manage orders, confirmation, wallet transfers, shipping and returns. It includes this website, the merchant dashboard, the merchants' stores and the koko Pay Android app.",
+    "CoCo Orders (CoCo Orders) is a platform at cocoorders.com that lets merchants in Egypt open an online store and manage orders, confirmation, wallet transfers, shipping and returns. It includes this website, the merchant dashboard, the merchants' stores and the CoCo Pay Android app.",
     "This policy explains what data the platform handles, why, who it is shared with, how it is protected, and the rights of each person. The platform handles each store's customer data on behalf of the merchant who owns the store and for no other purpose.",
   ],
   sections: [
@@ -130,7 +130,7 @@ export const privacyEn: Policy = {
         { label: 'Payment data:', text: 'transfer transaction number, amount and sender number, to match the transfer to its order. No bank card numbers are stored.' },
         { label: 'WhatsApp messages:', text: "order confirmation and reminder messages sent in the store's name from its linked number, and the customer's replies." },
         {
-          label: 'koko Pay app:',
+          label: 'CoCo Pay app:',
           text: "on the merchant's phone, the app reads SMS messages and notifications only from the senders the merchant chooses (such as wallet messages) and ignores every other message without reading or keeping it. It sends the platform only transfer details: amount, transaction number, sender number and time.",
         },
         {
@@ -215,6 +215,6 @@ export const privacyEn: Policy = {
 export const googleDataSection: PolicySection = {
   title: 'Google user data (koko backup)',
   paragraphs: [
-    'The "koko backup" application is used only by the owner of the Koko Orders platform to store encrypted database backups in the owner\'s own Google Drive. It requests the drive.file scope, so it can only see and manage the files it creates. It does not read, use, share or transfer any other Google Drive content or any other Google user data, and the data is never used for advertising. Koko Orders\' use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.',
+    'The "koko backup" application is used only by the owner of the CoCo Orders platform to store encrypted database backups in the owner\'s own Google Drive. It requests the drive.file scope, so it can only see and manage the files it creates. It does not read, use, share or transfer any other Google Drive content or any other Google user data, and the data is never used for advertising. CoCo Orders\' use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.',
   ],
 };

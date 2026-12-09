@@ -1,4 +1,4 @@
--- koko Pay phones (the payment confirmation app). A phone signs in once with the dashboard account
+-- CoCo Pay phones (the payment confirmation app). A phone signs in once with the dashboard account
 -- and gets its own device key, which does not expire like the 24-hour sign-in token, so the app keeps
 -- running for good. Only the SHA-256 of the key's secret is stored; the owner can revoke a phone.
 CREATE TABLE IF NOT EXISTS pay_devices (

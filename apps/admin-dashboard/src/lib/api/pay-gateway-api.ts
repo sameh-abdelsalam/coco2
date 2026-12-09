@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api/client';
 
 /**
- * Whether the koko Pay app (the payment confirmation app on the merchant's phone) is connected:
+ * Whether the CoCo Pay app (the payment confirmation app on the merchant's phone) is connected:
  * a phone registered to the store, not revoked, and seen by the API in the last 20 minutes (the
  * app checks in every 15 minutes and on every transfer). While connected, a wallet transfer is matched automatically by the
  * transaction number or by the customer's own number and the exact amount.
@@ -85,7 +85,7 @@ async function refresh() {
   }
 }
 
-/** The koko Pay connection; checked again every 30 seconds while a screen uses it. */
+/** The CoCo Pay connection; checked again every 30 seconds while a screen uses it. */
 export function usePayGateway(): PayGateway {
   useEffect(() => {
     void refresh();

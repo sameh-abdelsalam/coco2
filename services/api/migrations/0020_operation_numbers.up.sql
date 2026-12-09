@@ -1,6 +1,6 @@
 -- One numbering system for every operation (owner, 2026-11-26): two letters per kind and a running
 -- number per store, never "#". Orders are OR-10401 (0018); return, refusal and exchange cases are
--- RT-1001, remittances from carriers and couriers CL-1001, and transfers read by koko Pay TR-1001.
+-- RT-1001, remittances from carriers and couriers CL-1001, and transfers read by CoCo Pay TR-1001.
 -- op_counters keeps the last number of each kind per store (internal/numbers).
 CREATE TABLE IF NOT EXISTS op_counters (
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

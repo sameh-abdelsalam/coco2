@@ -23,8 +23,8 @@ migration `0046` moved the saved store links.
 
 Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
 (WhatsApp sessions; parked 2026-12-08: stopped and disabled, `KOKO_DONE` unset), PostgreSQL 18 (migrations up to `0085_wa_own_templates`), Redis 8, Postfix with DKIM
-for the platform emails (sign-up and reset codes go by email until Meta approves the platform code template and `PLATFORM_WA_CODES=on` is set; checked on the server 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The koko Pay Android app
-(`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة Koko Pay).
+for the platform emails (sign-up and reset codes go by email until Meta approves the platform code template and `PLATFORM_WA_CODES=on` is set; checked on the server 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The CoCo Pay Android app
+(`apps/koko-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة CoCo Pay).
 
 Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays
 manual); the database is backed up daily and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
@@ -139,7 +139,7 @@ message; the fixed text goes until Meta approves. The order sweep reads only sto
 
 Done 2026-12-02 and 2026-12-03 (coco2 #3 to #28, live `019c5c1`; the full list with PR numbers is the
 lane in `NOW.md` and the Progress log of the old production quality plan, in git history): the production
-quality pass over the API, store, dashboard, intro site and koko Pay; koko Pay tied to each store
+quality pass over the API, store, dashboard, intro site and CoCo Pay; CoCo Pay tied to each store
 (setup on the server, transfers followed, phone health on the dashboard); Thmanyah Sans and the
 tatweel rule everywhere; smooth dashboard (no jumps, fades, instant navigation) and the form layout
 rule; the personal data settings tab; purpose-clear code emails; a password change signs out
@@ -152,7 +152,7 @@ to the piaster, 12 orders delivered in parallel keep stock and amounts exact, fu
 (orders, customers, returns, reports), wrong input and double submit never a server error (#45). Full
 run 2026-12-04 on main: CI, E2E (20/20) and Load test all green.
 
-Done 2026-12-04 (coco2 #46 to #50): docs after the tests (#46); koko Pay trusted receipts (#47:
+Done 2026-12-04 (coco2 #46 to #50): docs after the tests (#46); CoCo Pay trusted receipts (#47:
 whole-wording templates, a suspect SMS never confirms by itself); dashboard unit and component tests
 T01-T03 (#48); CoCo Pay app fixes, one-hour transfer wait and late reminder (#49); one optional
 payment gateway, CoCo Pay, beside cash on delivery (#50).
@@ -237,30 +237,30 @@ machine only (cipher), passes in CI.
 
 
 Known open from testing (2026-12-04): no E2E for a network drop while saving from a dashboard screen;
-koko Pay Flutter changes untested (no Flutter on the work machine); on very big stores under load the
+CoCo Pay Flutter changes untested (no Flutter on the work machine); on very big stores under load the
 orders tab counters and orders search are still slow (to be measured again).
 
 Left from the quality pass (plan units): an external uptime check (the owner creates the
 account), I01/I02 documents checked against the code, P01/P02 load test and server sizing, a release
-signing key for koko Pay.
+signing key for CoCo Pay.
 
 Left, in this order:
 
 0. The owner's list from 2026-12-01 (details in `NOW.md`; the review and the order page done 2026-12-02): finish the payments, shipping and
-   collections review (dashboard pages, carrier adapters and hooks, pay page, koko Pay phones,
+   collections review (dashboard pages, carrier adapters and hooks, pay page, CoCo Pay phones,
    server logs, speed); a complete order details page with every money line and detail; the fake
    orders page once its design is agreed.
 1. (Done 2026-12-01: GitHub Actions run again; CI checks every pull request and a merge into main
    deploys by itself, so no deploy by hand.)
 2. Owner trials: a real custom domain, ad tracking with a merchant's real keys, printing on real
-   printers, confirmation and cart recovery on a linked WhatsApp number, koko Pay on a phone, the
+   printers, confirmation and cart recovery on a linked WhatsApp number, CoCo Pay on a phone, the
    store on a real 4G phone (goal under 2.5 s), an AI tool connected through MCP, a real Bosta account.
    Not reproduced in code, left for a live check: the shipping deduction gap (F-10) and lists
    needing a reload (F-17, G-7).
 3. MCP: a draft with a preview link and a version history (today a save publishes at once).
 4. Server calculations plan, phase 4 part 3 onward (paused by the owner).
 5. Postponed by the owner: order assignment to team members, customer accounts on the stores, the
-   fake orders page, the other shipping companies (waiting for their API documents), koko Pay as its
+   fake orders page, the other shipping companies (waiting for their API documents), CoCo Pay as its
    own review (release signing key, which notifications count as receipts). Dropped (owner
    2026-12-07): CoCo ready-made themes (a merchant edits the theme with AI, or the platform team
    builds and uploads one), the WooCommerce and Shopify plugins.
@@ -270,7 +270,7 @@ Left, in this order:
 Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details in
 `10_SERVER_ACCESS.md` "Domain move"):
 
-1. koko Pay: built on 2026-12-03 for `https://dashboard.cocoorders.com/api/v1` and installed on the
+1. CoCo Pay: built on 2026-12-03 for `https://dashboard.cocoorders.com/api/v1` and installed on the
    owner's phone (debug-signed). Other phones need the new build. Keep the Android package id
    `online.kokoorders.koko_pay`.
 2. Merchant domain `masrypay.online`: its `www` record at Hostinger is a CNAME to `kokoorders.online`
@@ -287,7 +287,7 @@ Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details 
    deploy; they equal the `BASE_DOMAIN` defaults and can be removed.
 7. The owner also has `cocoorders.co.uk` at LCN, unused.
 
-Real-device trials (a linked WhatsApp number, koko Pay on a phone) are done by the owner as features
+Real-device trials (a linked WhatsApp number, CoCo Pay on a phone) are done by the owner as features
 land; problems found are reported and fixed then (owner, 2026-11-27).
 
 ### Open work (the one list, 2026-12-09)
@@ -343,7 +343,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Reports checked against real orders, profit included.
 - Load: orders counters and search on big stores; database and API pool settings that follow the server size.
 - E2E: sign-up, login, password reset and change, email change; catalog with variants, stock, images, import; store order cash and prepaid, tracking, recovery link, prices from the server; lifecycle amounts against the ledger; exchange; team permissions; customers, discounts, shipping, collections, damaged, carts, payments, ads, webhooks, domain, themes, counters, notifications, WhatsApp settings, settings; isolation on every module, wrong input, double submit, fuzz on orders, broken network.
-- CI gate: required check, a flaky test fails, coverage floor per package; koko Pay Flutter tests.
+- CI gate: required check, a flaky test fails, coverage floor per package; CoCo Pay Flutter tests.
 - Server calculations (paused by the owner 2026-11-30, continue only when asked): every dashboard figure on the server, no whole-table reads, workers only on due work, retention on growing logs.
 - Narrow screens: wide tables are crowded (no horizontal scroll on purpose).
 

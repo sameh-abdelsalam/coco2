@@ -1,4 +1,4 @@
-// Package paydevices gives each koko Pay phone (the payment confirmation app) its own device key.
+// Package paydevices gives each CoCo Pay phone (the payment confirmation app) its own device key.
 // The phone signs in once with the dashboard account, then registers and keeps the key; unlike the
 // 24-hour sign-in token the key does not expire, so the app keeps running for good, and the owner
 // can revoke a phone at any time. A request with "Authorization: Device <key>" acts as the user who

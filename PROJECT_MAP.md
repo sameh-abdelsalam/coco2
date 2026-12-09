@@ -32,7 +32,7 @@ Browser / store / phone --HTTPS--> nginx --> koko-api on 127.0.0.1 (chi)
   /api/v1 public                 signup, login, logout, password reset, store lookup, ad links and
                                  feed, carrier pushes, MCP, theme spec
   /api/v1/storefront/*           store key (X-Store-Key) + rate limit -> internal/storefront
-  /api/v1 signed in              "Bearer <JWT>" or "Device <key>" (koko Pay)
+  /api/v1 signed in              "Bearer <JWT>" or "Device <key>" (CoCo Pay)
      /auth/me, /auth/refresh, /events (live stream)
      /admin/*                    idempotency -> manager approval -> team permission -> handler
   handler (internal/<area>) -> store (pgx SQL, row security per store) -> PostgreSQL
@@ -74,7 +74,7 @@ Done's events all the time.
 | `db` | 205 | Pool, per-store transactions (`WithTenantTx` sets the RLS tenant), migrations applied under an advisory lock (`MigrateUp`/`MigrateDown`); tests force row security on every tenant table |
 | `team` | 318 | Team members and permissions (owner only): list, create, update (the owner's row keeps its rights), password, remove (row kept for logs, email freed), performance per member from `team_activity` (Cairo days) |
 | `seo` | 250 | robots.txt and sitemap.xml per store |
-| `paydevices` | 472 | koko Pay phone keys; each phone's setup (SIMs, senders, templates), health report and receipt status (`me.go`, `/admin/pay-devices/me/*`) |
+| `paydevices` | 472 | CoCo Pay phone keys; each phone's setup (SIMs, senders, templates), health report and receipt status (`me.go`, `/admin/pay-devices/me/*`) |
 | `events` | 160 | Live stream: `Notify` inside the transaction (delivered on commit), every server LISTENs, `Hub.ServeSSE` fans out per store with a 25 s heartbeat |
 | `settings` | 191 | Store settings as the dashboard's JSON sections, one row per store (`store_settings`); read for every member, saved by the owner, sections sent replace, missing ones stay; ad-platform keys (`secrets.go`) are masked on read and merged on save, never returned |
 | `config` | 191 | Environment variables (names only in the repo); every public address derives from `BASE_DOMAIN`; an unreadable value refuses the start |

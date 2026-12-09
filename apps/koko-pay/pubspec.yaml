@@ -1,5 +1,5 @@
 name: koko_pay
-description: koko Pay - reads wallet receipts on the merchant's phone and confirms transfers automatically.
+description: CoCo Pay - reads wallet receipts on the merchant's phone and confirms transfers automatically.
 publish_to: 'none'
 version: 0.1.0+1
 

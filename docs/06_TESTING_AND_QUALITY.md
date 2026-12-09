@@ -22,7 +22,7 @@ amounts exact, store isolation, wrong input and double submit never a server err
   flight at once, every query slower than a set time logged with its plan (`cmd/loadtest`).
 - After every deploy, `deploy.yml` job `live-check` runs `tools/live-smoke.sh`, a read-only check of the
   live site.
-- koko Pay: `flutter analyze` and `flutter test` in `apps/koko-pay` (not in CI; Flutter is not on the
+- CoCo Pay: `flutter analyze` and `flutter test` in `apps/koko-pay` (not in CI; Flutter is not on the
   work machine).
 
 ## 3. Locally
@@ -34,4 +34,4 @@ after `bash tools/testdb.sh start`; without it they are skipped.
 ## 4. Not in place yet
 
 - No linter for the frontend (no ESLint) and no coverage report; Go has `staticcheck` since 2026-12-07. `/code-review` reviews a change only when run (before every merge); a linter would check every change by itself.
-- koko Pay and `apps/koko-js` have no CI job.
+- CoCo Pay and `apps/koko-js` have no CI job.

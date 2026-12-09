@@ -26,7 +26,7 @@ func ClaimsFromContext(ctx context.Context) (Claims, bool) {
 // is no longer active; the phone then has to sign in again.
 var ErrDeviceRevoked = errors.New("device revoked")
 
-// DeviceVerifier checks a koko Pay device key (paydevices.Store) and returns its user's claims.
+// DeviceVerifier checks a CoCo Pay device key (paydevices.Store) and returns its user's claims.
 type DeviceVerifier interface {
 	VerifyDevice(ctx context.Context, key string) (Claims, error)
 }
@@ -34,7 +34,7 @@ type DeviceVerifier interface {
 // RequireAuth validates the Bearer JWT and attaches Claims to the request context.
 func RequireAuth(secret string) func(http.Handler) http.Handler { return RequireAuthWith(secret, nil) }
 
-// RequireAuthWith also accepts "Authorization: Device <key>" from a koko Pay phone when devices is set.
+// RequireAuthWith also accepts "Authorization: Device <key>" from a CoCo Pay phone when devices is set.
 func RequireAuthWith(secret string, devices DeviceVerifier) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

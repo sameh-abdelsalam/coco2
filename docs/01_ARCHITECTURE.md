@@ -68,7 +68,7 @@ flowchart LR
     Browser["Dashboard, store, intro site
 (browsers)"] --> Nginx["nginx
 (TLS, headers, rate limit)"]
-    Phone["koko Pay phone"] --> Nginx
+    Phone["CoCo Pay phone"] --> Nginx
     OwnSite["Merchant's own site
 (X-Store-Key)"] --> Nginx
     Nginx -->|/api/, /pay/| API["koko-api (Go, chi)"]
