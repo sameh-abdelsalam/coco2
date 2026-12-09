@@ -194,12 +194,10 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 			return err
 		}
 		if m.fromBusiness || m.history {
-			// The store's own message, or an old chat synced from the app: placed in time, no unread, no bell.
-			// A synced customer message still opens Meta's 24-hour reply window if it is recent.
+			// The store's own message, or an old chat synced from the app: placed in time, no unread, no
+			// bell, and no reply window (Meta opens it only for messages received through the Cloud API).
 			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
-				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END,
-				last_customer_message_at = CASE WHEN $4 THEN GREATEST(COALESCE(last_customer_message_at, $2), $2) ELSE last_customer_message_at END
-				WHERE id = $1`, convID, m.at, m.text, !m.fromBusiness)
+				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END WHERE id = $1`, convID, m.at, m.text)
 		} else {
 			var unread int
 			var who string
