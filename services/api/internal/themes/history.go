@@ -121,7 +121,7 @@ func (s *Designs) Restore(ctx context.Context, tid uuid.UUID, id string) error {
 	if err != nil {
 		return ErrNoDraft
 	}
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	return s.designTx(ctx, tid, func(tx pgx.Tx) error {
 		var sections, data []byte
 		var slug, style string
 		var trusted bool

@@ -155,7 +155,7 @@ func moveToLive(ctx context.Context, tx pgx.Tx, tid uuid.UUID, kind string) erro
 
 // Publish makes the draft the live design and keeps the replaced one as 'previous'.
 func (s *Designs) Publish(ctx context.Context, tid uuid.UUID) error {
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	return s.designTx(ctx, tid, func(tx pgx.Tx) error {
 		// Lock the draft first, so two publishes do not both run.
 		var one int
 		err := tx.QueryRow(ctx, `SELECT 1 FROM store_theme_versions WHERE tenant_id = $1 AND kind = 'draft' FOR UPDATE`, tid).Scan(&one)
@@ -188,7 +188,7 @@ func (s *Designs) Discard(ctx context.Context, tid uuid.UUID) error {
 
 // Rollback swaps the live design and the previous one (a second rollback undoes the first).
 func (s *Designs) Rollback(ctx context.Context, tid uuid.UUID) error {
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	return s.designTx(ctx, tid, func(tx pgx.Tx) error {
 		var sections, data []byte
 		var slug, style string
 		var trusted bool
@@ -218,7 +218,7 @@ func (s *Designs) Rollback(ctx context.Context, tid uuid.UUID) error {
 // ResetToBuiltIn removes the live design so the store shows its built-in home; the removed design is
 // kept as 'previous' (rollback brings it back).
 func (s *Designs) ResetToBuiltIn(ctx context.Context, tid uuid.UUID) error {
-	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
+	return s.designTx(ctx, tid, func(tx pgx.Tx) error {
 		if err := keepPrevious(ctx, tx, tid); err != nil {
 			return err
 		}

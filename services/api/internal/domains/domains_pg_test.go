@@ -265,3 +265,32 @@ func TestWWWPickedUpWhenRecordAppears(t *testing.T) {
 		t.Fatalf("www host: %v %v", got, err)
 	}
 }
+
+// Every shape a host arrives in (case, port, the DNS root dot, spaces) finds the same store, on its
+// own domain and on its platform subdomain; reserved and missing names find nothing.
+func TestByHostShapes(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	a := register(t, ctx, pool, "hs", suffix)
+	s := newTestStore(t, pool)
+	s.ServeSubdomains("cocoorders.com")
+	domain := "shapes-" + suffix + ".example.com"
+	if _, err := s.set(ctx, a, domain, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE store_domains SET status = 'active' WHERE tenant_id = $1`, a); err != nil {
+		t.Fatal(err)
+	}
+	sub := "hs" + suffix + ".cocoorders.com"
+	for _, h := range []string{domain, strings.ToUpper(domain), domain + ".", domain + ":443", " " + domain + " ", "www." + domain, "WWW." + domain + ".", sub, strings.ToUpper(sub), sub + ".", sub + ":8080"} {
+		if tid, err := s.ByHost(ctx, h); err != nil || tid != a {
+			t.Errorf("%q: %v %v", h, tid, err)
+		}
+	}
+	for _, h := range []string{"", ".", "cocoorders.com", "www.cocoorders.com", "dashboard.cocoorders.com", "api.cocoorders.com", "nobody-" + suffix + ".cocoorders.com", "x.hs" + suffix + ".cocoorders.com", "hs" + suffix + ".cocoorders.com.evil.example", "evil" + domain, "www.www." + domain} {
+		if _, err := s.ByHost(ctx, h); !errors.Is(err, ErrNotFound) {
+			t.Errorf("%q must find nothing: %v", h, err)
+		}
+	}
+}

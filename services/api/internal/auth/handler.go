@@ -25,10 +25,20 @@ var reservedSlugs = map[string]bool{
 	"www": true, "mail": true, "stores": true,
 }
 
+// CleanHost is a host as typed or sent (any case, spaces, a port, the DNS root dot) in the one form
+// every lookup compares: lower case, no port, no trailing dot.
+func CleanHost(host string) string {
+	h := strings.ToLower(strings.TrimSpace(host))
+	if i := strings.LastIndexByte(h, ':'); i >= 0 && strings.Count(h, ":") == 1 {
+		h = h[:i]
+	}
+	return strings.TrimSuffix(h, ".")
+}
+
 // SubdomainSlug reads the store link name from a platform subdomain (<slug>.<base>), an address
 // every store also opens on. ok is false for any other host and for a reserved name.
 func SubdomainSlug(host, base string) (slug string, ok bool) {
-	slug, found := strings.CutSuffix(strings.ToLower(host), "."+strings.ToLower(base))
+	slug, found := strings.CutSuffix(CleanHost(host), "."+strings.ToLower(base))
 	if !found || base == "" || !slugRe.MatchString(slug) || reservedSlugs[slug] {
 		return "", false
 	}
