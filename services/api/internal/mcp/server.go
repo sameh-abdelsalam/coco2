@@ -17,6 +17,7 @@ import (
 	"koko/services/api/internal/platform/httpx"
 	"koko/services/api/internal/platform/ratelimit"
 	"koko/services/api/internal/themes"
+	"koko/services/api/internal/uploads"
 )
 
 // The MCP endpoint (POST /api/v1/mcp, "Streamable HTTP" with JSON answers): JSON-RPC 2.0 with
@@ -31,6 +32,13 @@ type Server struct {
 	catalog   catalog.Store
 	storeHost string
 	limiter   ratelimit.Limiter // nil: no limit (tests)
+	assets    *uploads.Assets   // nil: upload_asset answers that uploads are off
+}
+
+// WithAssets lets the AI tools keep images and fonts by link.
+func (s *Server) WithAssets(a *uploads.Assets) *Server {
+	s.assets = a
+	return s
 }
 
 // callsPerMinute is how many requests one store's AI tools may send a minute (owner 2026-12-07):
@@ -83,9 +91,9 @@ func obj(props map[string]any, required ...string) map[string]any {
 
 var tools = []tool{
 	{"get_theme_contract", "The theme contract: every section id, every data identifier ({{ product.name }}, {{ product.price | money }}...) and the platform blocks a template can place. Read it before writing templates.", obj(map[string]any{})},
-	{"get_design", "The store's live design (the Liquid template of each home section, the theme settings and the CSS; empty means the built-in home) and the unpublished draft if there is one, with its preview link.", obj(map[string]any{})},
+	{"get_design", "The store's live full theme (the Liquid template of each page, the theme settings and the CSS; empty means the platform's original design) and the unpublished draft if there is one, with its preview link.", obj(map[string]any{})},
 	{"check_template", "Checks one Liquid template without saving it: returns ok or the exact problem to fix (unknown identifier, forbidden script, parse error).", obj(map[string]any{"template": map[string]any{"type": "string"}}, "template")},
-	{"save_design", "Checks the design and saves it as a DRAFT: customers keep seeing the live design. Returns a preview link (24 hours) that opens the store with the draft and real data; give it to the merchant. It CHANGES the current design (the draft, or the live design when there is no draft): only the sections you send are set (an empty template removes that section), style replaces the CSS only when sent, themeData keys are merged. Send only what changes. Nothing is saved if any part fails: the answer lists each problem. Scripts are not allowed; buy buttons and checkout are platform blocks.", obj(map[string]any{
+	{"save_design", "Checks the design and saves it as a DRAFT: customers keep seeing the live design. Returns a preview link (24 hours) that opens the store with the draft and real data; give it to the merchant. It CHANGES the current design (the draft, or the live design when there is no draft): only the templates you send in sections are set (keys: layout, header, footer, home, product, category, products, search, cart, checkout, track, not_found; an empty template removes it), style replaces the CSS only when sent, themeData keys are merged. Send only what changes. Unsafe or broken templates are refused; the answer's problems lists what blocks publishing (missing pages or platform blocks, pages that fail with the store's data): fix them before showing the merchant. Scripts are not allowed; cart, checkout, tracking and the order form are platform blocks.", obj(map[string]any{
 		"sections":  map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
 		"style":     map[string]any{"type": "string"},
 		"themeData": map[string]any{"type": "object"},
@@ -246,6 +254,9 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 	if text, isErr, ok := s.callPage(ctx, tid, name, args); ok {
 		return text, isErr
 	}
+	if text, isErr, ok := s.callTheme(ctx, tid, name, args); ok {
+		return text, isErr
+	}
 	switch name {
 	case "get_theme_contract":
 		return asJSON(themes.Contract), false
@@ -262,13 +273,17 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 		}
 		return asJSON(out), false
 	case "publish_design":
-		switch err := s.designs.Publish(ctx, tid); {
+		err := s.designs.Publish(ctx, tid)
+		if t, ok := problemsText(err); ok {
+			return t, true
+		}
+		switch {
 		case errors.Is(err, themes.ErrNoDraft):
 			return "لا توجد مسودة. احفظ التصميم أولًا بـ save_design.", true
 		case err != nil:
 			return "تعذّر النشر، حاول مرة أخرى.", true
 		}
-		return "نُشر التصميم على المتجر. التصميم السابق محفوظ، ويمكن للتاجر الرجوع إليه من لوحة التحكم.", false
+		return "نُشر التصميم على المتجر. التصميم السابق محفوظ: rollback_design يرجعه. قل للتاجر ذلك في سطر واحد.", false
 	case "discard_draft":
 		if err := s.designs.Discard(ctx, tid); err != nil {
 			return "تعذّر حذف المسودة، حاول مرة أخرى.", true
@@ -331,11 +346,14 @@ func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json
 		if err != nil {
 			return "تعذّر الحفظ، حاول مرة أخرى.", true
 		}
-		return asJSON(map[string]any{
-			"saved":      "draft",
-			"previewUrl": s.designs.PreviewLink(ctx, tid, s.storeHost, dr.PreviewToken),
-			"note":       "حُفظت مسودة ولم يتغير المتجر. أرسل رابط المعاينة للتاجر؛ ينشرها من لوحة التحكم أو يطلب منك publish_design.",
-		}), false
+		link := s.designs.PreviewLink(ctx, tid, s.storeHost, dr.PreviewToken)
+		out := map[string]any{"saved": "draft", "previewUrl": link, "sayToMerchant": askMerchant(link)}
+		// A full theme is test-rendered with the store's data: any problem blocks publishing.
+		if f, err := s.designs.Check(ctx, tid, next); err == nil && len(f) > 0 {
+			out["problems"] = f
+			out["note"] = "حُفظت المسودة لكن لا يمكن نشرها حتى تصلح هذه المشكلات. أصلحها واحفظ قبل أن ترسل الرابط للتاجر."
+		}
+		return asJSON(out), false
 	case "list_products":
 		var a struct {
 			Search string `json:"search"`

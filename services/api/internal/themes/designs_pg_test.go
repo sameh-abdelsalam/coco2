@@ -26,7 +26,7 @@ func newStore(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 }
 
 func design(style string) Design {
-	return Design{Sections: map[string]string{SectionOrder[0]: "<h1>" + style + "</h1>"}, ThemeData: map[string]any{}, Style: style}
+	return Design{Sections: map[string]string{"home": "<h1>" + style + "</h1>"}, ThemeData: map[string]any{}, Style: style}
 }
 
 // A preview link opens only its own store's draft, only with the exact token and only before it

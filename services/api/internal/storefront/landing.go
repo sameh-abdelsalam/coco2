@@ -23,6 +23,10 @@ type LandingPage struct {
 	HTML        string `json:"html"`
 	Style       string `json:"style"`
 	Preview     string `json:"preview,omitempty"`
+	// Themed: the page sits inside the store's full theme layout (header and footer included).
+	Themed bool `json:"themed"`
+	// Problem: why a draft could not render (preview links only).
+	Problem string `json:"problem,omitempty"`
 }
 
 // ErrNoPage: no published page at this address (and no valid preview link).
@@ -49,12 +53,47 @@ func (s *Service) Landing(ctx context.Context, tid uuid.UUID, slug, preview stri
 		return LandingPage{}, err
 	}
 	b["page"] = map[string]any{"slug": l.Slug, "title": l.Title, "description": l.Description}
-	html, err := themes.Render(l.Body, b, nil)
+	out := LandingPage{Slug: l.Slug, Title: l.Title, Description: l.Description, ProductID: l.ProductID, Style: l.Style, Preview: mode}
+	out.HTML, out.Themed, err = renderOwnPage(d, l.Body, b)
 	if err != nil {
-		html = "" // a broken page shows empty, never an error trace
+		if mode == "draft" {
+			out.Problem = err.Error()
+			return out, nil
+		}
+		// A live page that fails is not shown (owner, 2026-12-09); the store app falls back.
+		return LandingPage{Preview: mode}, ErrNoPage
 	}
-	// Pages are always written by the merchant or an AI tool.
-	return LandingPage{Slug: l.Slug, Title: l.Title, Description: l.Description, ProductID: l.ProductID, HTML: themes.Clean(html), Style: l.Style, Preview: mode}, nil
+	if out.Themed {
+		out.Style = d.Style + "\n" + l.Style
+	}
+	return out, nil
+}
+
+// renderOwnPage renders a landing or own page: inside the full theme's layout when the store has a
+// working one, else alone. Pages are always written by the merchant or an AI tool, so always cleaned.
+func renderOwnPage(d themes.Design, body string, b map[string]any) (string, bool, error) {
+	if d.IsFull() && !d.Broken {
+		d.Trusted = false
+		html, err := themes.InLayout(d, body, b)
+		return html, true, err
+	}
+	html, err := themes.Render(body, b, nil)
+	return themes.Clean(html), false, err
+}
+
+// CheckPage test-renders a page draft with the store's real data (the pages' publish check).
+func (s *Service) CheckPage(ctx context.Context, tid uuid.UUID, l themes.Landing) error {
+	d, err := s.designs.Get(ctx, tid)
+	if err != nil {
+		return err
+	}
+	b, err := s.themeBindings(ctx, tid, d.ThemeData, l.ProductID)
+	if err != nil {
+		return err
+	}
+	b["page"] = map[string]any{"slug": l.Slug, "title": l.Title, "description": l.Description}
+	_, _, err = renderOwnPage(d, l.DraftBody, b)
+	return err
 }
 
 func (h *Handler) landing(w http.ResponseWriter, r *http.Request) {

@@ -76,11 +76,19 @@ func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 		httpx.Internal(w)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"previewUrl": h.designs.PreviewLink(ctx, tid, h.storeHost, dr.PreviewToken), "message": "حُفظت المسودة"})
+	problems, err := h.designs.Check(ctx, tid, d)
+	if err != nil {
+		httpx.Internal(w)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"previewUrl": h.designs.PreviewLink(ctx, tid, h.storeHost, dr.PreviewToken), "message": "حُفظت المسودة", "problems": problems})
 }
 
 func (h *Handler) act(w http.ResponseWriter, err error, done string) {
+	var p *Problems
 	switch {
+	case errors.As(err, &p):
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "لم يُنشر التصميم: فيه مشاكل يجب إصلاحها أولًا، والمتجر باقٍ على تصميمه الحالي.", p.Fields)
 	case errors.Is(err, ErrNoDraft):
 		httpx.Error(w, http.StatusNotFound, "not_found", "لا توجد نسخة لهذا الإجراء.", nil)
 	case err != nil:

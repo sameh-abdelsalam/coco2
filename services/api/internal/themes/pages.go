@@ -208,6 +208,19 @@ func (s *Designs) pageExec(ctx context.Context, tid uuid.UUID, id, sql string) e
 
 // PublishPage makes the draft live (keeping the replaced version) and the page visible.
 func (s *Designs) PublishPage(ctx context.Context, tid uuid.UUID, id string) error {
+	// All or nothing (owner, 2026-12-09): a draft that fails its test render is never published.
+	// shortcut: the draft may change between this check and the update below; check inside one tx if AI tools start racing saves.
+	if s.pageChecker != nil {
+		l, err := s.Page(ctx, tid, id)
+		if err != nil {
+			return err
+		}
+		if l.HasDraft {
+			if err := s.pageChecker(ctx, tid, l); err != nil {
+				return &Problems{Fields: map[string]string{"body": "فشل عرض الصفحة ببيانات المتجر: " + err.Error()}}
+			}
+		}
+	}
 	return s.pageExec(ctx, tid, id, `UPDATE store_pages SET
 		prev_body = CASE WHEN body <> '' THEN body ELSE prev_body END, prev_style = CASE WHEN body <> '' THEN style ELSE prev_style END,
 		body = draft_body, style = COALESCE(draft_style, ''), draft_body = NULL, draft_style = NULL, published = true, updated_at = NOW()

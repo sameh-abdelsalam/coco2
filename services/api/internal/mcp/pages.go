@@ -17,7 +17,7 @@ func init() {
 	str := map[string]any{"type": "string"}
 	id := obj(map[string]any{"id": str}, "id")
 	tools = append(tools,
-		tool{"list_all_pages", "Every page of the store the merchant can choose to change: the store pages (home, product page, category page) with the sections that can be added to each, and every landing page. Call it first when the merchant asks what pages exist or which page to edit, and show them the list in their language.", obj(map[string]any{})},
+		tool{"list_all_pages", "Every page of the store the merchant can change: the templates of the full theme and every own or landing page. Call it first when the merchant asks what pages exist or which page to edit, and show them the list in their language.", obj(map[string]any{})},
 		tool{"list_pages", "The store's landing pages: id, slug, title, productId, published, hasDraft, url, previewUrl.", obj(map[string]any{})},
 		tool{"get_page", "One landing page with its live template (body), CSS (style) and its draft if any.", id},
 		tool{"save_page", "Creates a landing page (no id) or updates one (id) and saves its template as a DRAFT with a 24-hour preview link; customers see nothing until it is published. slug: lowercase English letters, digits and dashes (the page lives at <store>/<slug>). body: one Liquid template with every global of the theme contract, plus page (slug, title, description) and, when productId is set, product (that product). Put the order form with <div data-koko-order-form=\"{{ product.id }}\"></div>. style: the page CSS. Nothing is saved if any part fails.", obj(map[string]any{
@@ -69,20 +69,11 @@ func (s *Server) callPage(ctx context.Context, tid uuid.UUID, name string, args 
 		for _, l := range list {
 			landing = append(landing, s.pageView(ctx, tid, l))
 		}
-		home := make([]string, 0, len(themes.AddOnSections))
-		for _, k := range themes.SectionOrder {
-			if themes.AddOnSections[k] {
-				home = append(home, k)
-			}
-		}
 		return asJSON(map[string]any{
-			"storePages": []map[string]any{
-				{"page": "home", "name": "الصفحة الرئيسية", "edit": "save_design", "addOnSections": home},
-				{"page": "product", "name": "صفحة المنتج", "edit": "save_design", "addOnSections": themes.PageSections["product"]},
-				{"page": "category", "name": "صفحة القسم", "edit": "save_design", "addOnSections": themes.PageSections["category"]},
-			},
-			"landingPages": landing,
-			"landingEdit":  "get_page, save_page, publish_page",
+			"themeTemplates": themes.FullPages,
+			"themeEdit":      "get_design, save_design, publish_design, rollback_design",
+			"ownPages":       landing,
+			"ownPagesEdit":   "get_page, save_page, publish_page, rollback_page, delete_page",
 		}), false, true
 	case "list_pages":
 		list, err := s.designs.Pages(ctx, tid)
@@ -109,10 +100,17 @@ func (s *Server) callPage(ctx context.Context, tid uuid.UUID, name string, args 
 			return done(err, "")
 		}
 		v := s.pageView(ctx, tid, l)
-		v["note"] = "حُفظت مسودة ولم يرها العملاء. أرسل رابط المعاينة للتاجر؛ ينشرها من لوحة التحكم أو يطلب منك publish_page."
+		v["sayToMerchant"] = askMerchant(s.designs.PagePreviewLink(ctx, tid, s.storeHost, l))
+		if err := s.designs.CheckPageDraft(ctx, tid, l); err != nil {
+			v["problem"] = "حُفظت المسودة لكن لا يمكن نشرها: " + err.Error() + ". أصلحها واحفظ قبل أن ترسل الرابط للتاجر."
+		}
 		return asJSON(v), false, true
 	case "publish_page":
-		return done(s.designs.PublishPage(ctx, tid, a.ID), "نُشرت الصفحة. النسخة السابقة محفوظة للرجوع إليها.")
+		err := s.designs.PublishPage(ctx, tid, a.ID)
+		if t, ok := problemsText(err); ok {
+			return t, true, true
+		}
+		return done(err, "نُشرت الصفحة. النسخة السابقة محفوظة: rollback_page يرجعها. قل للتاجر ذلك في سطر واحد.")
 	case "discard_page_draft":
 		return done(s.designs.DiscardPageDraft(ctx, tid, a.ID), "حُذفت المسودة، والصفحة المنشورة كما هي.")
 	case "delete_page":

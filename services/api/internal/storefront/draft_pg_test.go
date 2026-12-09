@@ -33,15 +33,9 @@ func TestDesignDraftPreviewPublishRollback(t *testing.T) {
 	designs := themes.NewDesigns(pool)
 	svc := NewService(pool, cat, settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
 	design := func(word string) themes.Design {
-		return themes.Design{Slug: "ai", Sections: map[string]string{"list_template": "<h2>" + word + "</h2>"}, ThemeData: map[string]any{}}
+		return fullTheme("<h2>" + word + "</h2>")
 	}
-	html := func(h Home) string {
-		var b strings.Builder
-		for _, s := range h.Sections {
-			b.WriteString(s.HTML)
-		}
-		return b.String()
-	}
+	html := func(h PageResult) string { return h.HTML }
 	if err := designs.Save(ctx, tid, design("OLD")); err != nil {
 		t.Fatal(err)
 	}
@@ -49,27 +43,27 @@ func TestDesignDraftPreviewPublishRollback(t *testing.T) {
 	if err != nil || len(dr.PreviewToken) < 20 {
 		t.Fatalf("draft %+v %v", dr, err)
 	}
-	if h, _ := svc.Home(ctx, tid); !strings.Contains(html(h), "OLD") || h.Preview != "" {
+	if h := svc.homePage(ctx, tid, ""); !strings.Contains(html(h), "OLD") || h.Preview != "" {
 		t.Fatalf("customers see the draft: %+v", h)
 	}
-	if h, _ := svc.HomePreview(ctx, tid, dr.PreviewToken); !strings.Contains(html(h), "NEW") || h.Preview != "draft" {
+	if h := svc.homePage(ctx, tid, dr.PreviewToken); !strings.Contains(html(h), "NEW") || h.Preview != "draft" {
 		t.Fatalf("preview: %+v", h)
 	}
-	if h, _ := svc.HomePreview(ctx, tid, "wrong"); !strings.Contains(html(h), "OLD") || h.Preview != "expired" {
+	if h := svc.homePage(ctx, tid, "wrong"); !strings.Contains(html(h), "OLD") || h.Preview != "expired" {
 		t.Fatalf("wrong link: %+v", h)
 	}
 	// An expired link shows the live design.
 	if _, err := pool.Exec(ctx, `UPDATE store_theme_versions SET preview_until = NOW() - INTERVAL '1 minute' WHERE tenant_id = $1`, tid); err != nil {
 		t.Fatal(err)
 	}
-	if h, _ := svc.HomePreview(ctx, tid, dr.PreviewToken); h.Preview != "expired" {
+	if h := svc.homePage(ctx, tid, dr.PreviewToken); h.Preview != "expired" {
 		t.Fatalf("expired link: %+v", h)
 	}
 	renewed, err := designs.RenewPreview(ctx, tid)
 	if err != nil || renewed.PreviewToken == dr.PreviewToken {
 		t.Fatalf("renew: %v", err)
 	}
-	if h, _ := svc.HomePreview(ctx, tid, renewed.PreviewToken); h.Preview != "draft" {
+	if h := svc.homePage(ctx, tid, renewed.PreviewToken); h.Preview != "draft" {
 		t.Fatalf("renewed link: %+v", h)
 	}
 	if !strings.HasSuffix(designs.PreviewLink(ctx, tid, "cocoorders.com", renewed.PreviewToken), "https://dr-"+suffix+".cocoorders.com/?preview="+renewed.PreviewToken) {
@@ -79,7 +73,7 @@ func TestDesignDraftPreviewPublishRollback(t *testing.T) {
 	if err := designs.Publish(ctx, tid); err != nil {
 		t.Fatal(err)
 	}
-	if h, _ := svc.Home(ctx, tid); !strings.Contains(html(h), "NEW") {
+	if h := svc.homePage(ctx, tid, ""); !strings.Contains(html(h), "NEW") {
 		t.Fatalf("published: %+v", h)
 	}
 	if _, err := designs.GetDraft(ctx, tid); !errors.Is(err, themes.ErrNoDraft) {
@@ -94,13 +88,13 @@ func TestDesignDraftPreviewPublishRollback(t *testing.T) {
 	if err := designs.Rollback(ctx, tid); err != nil {
 		t.Fatal(err)
 	}
-	if h, _ := svc.Home(ctx, tid); !strings.Contains(html(h), "OLD") {
+	if h := svc.homePage(ctx, tid, ""); !strings.Contains(html(h), "OLD") {
 		t.Fatalf("rollback: %+v", h)
 	}
 	if err := designs.Rollback(ctx, tid); err != nil { // a second rollback undoes the first
 		t.Fatal(err)
 	}
-	if h, _ := svc.Home(ctx, tid); !strings.Contains(html(h), "NEW") {
+	if h := svc.homePage(ctx, tid, ""); !strings.Contains(html(h), "NEW") {
 		t.Fatalf("second rollback: %+v", h)
 	}
 	if _, err := designs.SaveDraft(ctx, tid, design("TMP")); err != nil {

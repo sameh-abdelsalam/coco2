@@ -27,7 +27,7 @@ const mcpUrl = () => new URL(`${API_URL}/mcp`, window.location.origin).href.repl
 export const docsUrl = () => `${window.location.origin.replace('://dashboard.', '://')}/ai`;
 
 /**
- * Connect the merchant's own AI tool (ChatGPT, Claude, Gemini...) to the store through koko's MCP
+ * Connect the merchant's own AI tool (ChatGPT, Claude, Gemini...) to the store through the CoCo Orders MCP
  * server (storefront plan S3c, owner 2026-11-29). The tool can change only the store's look: it
  * reads the products and categories but has no tool for prices, stock, orders, customers or money.
  * Part of the yearly subscription (owner 2026-12-07): without one, no new tool can be connected.
@@ -71,16 +71,26 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
     <Card
       icon={Sparkles}
       title="صمّم متجرك وصفحات الهبوط بأداة الذكاء الاصطناعي التي تستخدمها"
-      description="ربط واحد يشمل تصميم المتجر كله وكل صفحات الهبوط. اربط ChatGPT أو Claude أو Gemini بمتجرك، ثم اطلب منه بكلامك العادي: «خلّي المتجر أسود في دهبي» أو «اعمل صفحة هبوط للمنتج ده». الأداة تغيّر الشكل والصفحات فقط، ولا تستطيع تغيير الأسعار أو المخزون أو الطلبات أو العملاء."
+      description="ربط واحد يبني تصميم المتجر كله من البداية، ويضيف الصفحات وصفحات الهبوط ويعدّلها. اطلب بكلامك العادي: «اعمل المتجر أسود في ذهبي» أو «أضف صفحة من نحن». الأداة تغيّر الشكل والصفحات فقط، ولا تستطيع تغيير الأسعار أو المخزون أو الطلبات أو العملاء."
     >
-      <ol className="list-decimal pr-5 space-y-1 text-xs text-[#333333]">
-        <li>اكتب اسم الأداة واضغط «إنشاء رمز ربط»، وانسخ الرمز.</li>
-        <li>في إعدادات الأداة أضف خادم MCP جديدًا بالعنوان التالي، واختر المصادقة بالرمز (Bearer) والصق الرمز.</li>
-        <li>اطلب من الأداة التعديل الذي تريده. تحفظ الأداة التعديل مسودة وتعطيك رابط معاينة، ولا يراه العملاء حتى تنشره من «سجل التعديلات».</li>
-        <li>إذا لم تدعم الأداة خوادم MCP، أعطها رابط الدليل والرمز، وستعمل بالطريقة العادية نفسها.</li>
-      </ol>
-      <CopyField value={mcpUrl()} label="عنوان الربط (MCP)" />
-      <CopyField value={docsUrl()} label="رابط الدليل" />
+      <p className="text-xs text-[#333333]">أنشئ رمز ربط أولًا، ثم اختر الطريقة التي تناسب الأداة التي تستخدمها. الطريقتان تعطيان الأداة الصلاحيات نفسها.</p>
+      <div className="space-y-3">
+        <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2 text-xs text-[#333333]">
+          <p className="font-medium">تطبيق ChatGPT أو Claude أو Gemini</p>
+          <p className="text-[#555555]">
+            من إعدادات التطبيق أضف رابط ربط جديدًا (MCP) بالعنوان التالي، واختر المصادقة بالرمز (Bearer) والصق الرمز. بعدها اطلب ما تريده بكلامك العادي.
+          </p>
+          <CopyField value={mcpUrl()} label="عنوان الربط" />
+        </div>
+        <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2 text-xs text-[#333333]">
+          <p className="font-medium">برامج المبرمجين (Claude Code وCursor وCodex وغيرها)</p>
+          <p className="text-[#555555]">أعطِ البرنامج رابط الدليل والرمز، فيقرأ الدليل ويعمل على متجرك مباشرة.</p>
+          <CopyField value={docsUrl()} label="رابط الدليل" />
+        </div>
+      </div>
+      <p className="text-xs text-[#555555]">
+        بعد كل تعديل تعطيك الأداة رابط معاينة، ولا يرى العملاء شيئًا حتى توافق على النشر. وإذا ظهرت مشكلة في التصميم المنشور، يعود المتجر كله إلى تصميمه الأصلي تلقائيًا.
+      </p>
       <a
         href={docsUrl()}
         target="_blank"

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -21,6 +20,8 @@ type Design struct {
 	ThemeData map[string]any    `json:"themeData"`
 	Style     string            `json:"style"`
 	Trusted   bool              `json:"trusted"`
+	// Broken: the live full theme failed to render; the store shows its built-in design.
+	Broken bool `json:"-"`
 }
 
 // MaxStyle is the largest CSS accepted.
@@ -31,7 +32,7 @@ func (d Design) Validate(trust Trust) map[string]string {
 	f := map[string]string{}
 	for key, src := range d.Sections {
 		if !knownSection(key) {
-			f["sections."+key] = fmt.Sprintf("قسم غير معروف. أقسام الصفحة الرئيسية: %s. وأقسام الصفحات الأخرى في get_theme_contract.", strings.Join(SectionOrder, "، "))
+			f["sections."+key] = "قالب غير معروف. قوالب الثيم: " + strings.Join(FullPages, "، ") + "."
 			continue
 		}
 		if err := Check(src, trust); err != nil {
@@ -52,7 +53,12 @@ func (d Design) Validate(trust Trust) map[string]string {
 }
 
 // Designs reads and saves designs.
-type Designs struct{ pool *pgxpool.Pool }
+type Designs struct {
+	pool    *pgxpool.Pool
+	checker Checker
+	// pageChecker test-renders a landing or own page draft before it is published.
+	pageChecker func(ctx context.Context, tid uuid.UUID, l Landing) error
+}
 
 func NewDesigns(pool *pgxpool.Pool) *Designs { return &Designs{pool: pool} }
 
@@ -61,8 +67,8 @@ func (s *Designs) Get(ctx context.Context, tid uuid.UUID) (Design, error) {
 	d := Design{Sections: map[string]string{}, ThemeData: map[string]any{}}
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var sections, data []byte
-		err := tx.QueryRow(ctx, `SELECT slug, sections, theme_data, style, trusted FROM store_themes WHERE tenant_id = $1`, tid).
-			Scan(&d.Slug, &sections, &data, &d.Style, &d.Trusted)
+		err := tx.QueryRow(ctx, `SELECT slug, sections, theme_data, style, trusted, COALESCE(broken_at >= updated_at, false) FROM store_themes WHERE tenant_id = $1`, tid).
+			Scan(&d.Slug, &sections, &data, &d.Style, &d.Trusted, &d.Broken)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

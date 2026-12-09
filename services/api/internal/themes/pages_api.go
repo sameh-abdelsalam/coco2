@@ -49,7 +49,10 @@ func (h *Handler) View(r *http.Request, l Landing) PageView {
 
 // PageError writes a page store error.
 func PageError(w http.ResponseWriter, err error) {
+	var p *Problems
 	switch {
+	case errors.As(err, &p):
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_failed", "لم تُنشر الصفحة: فيها مشكلة يجب إصلاحها أولًا، والصفحة باقية كما هي.", p.Fields)
 	case errors.Is(err, ErrPageNotFound):
 		httpx.Error(w, http.StatusNotFound, "not_found", "الصفحة غير موجودة أو لا يوجد ما ينطبق عليه الإجراء.", nil)
 	case errors.Is(err, ErrSlugTaken):

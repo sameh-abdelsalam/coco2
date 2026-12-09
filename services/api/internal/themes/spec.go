@@ -52,48 +52,8 @@ type Spec struct {
 // SpecVersion changes only by adding identifiers; an identifier is never renamed or removed.
 const SpecVersion = "1"
 
-// SectionOrder is the order the home sections render in.
-var SectionOrder = []string{"top_template", "slider_template", "categories_template", "featured_template", "home_products_grid_template", "list_template",
-	"after_hero_template", "after_best_sellers_template", "after_categories_template", "after_trending_template", "bottom_template"}
-
-// AddOnSections are added to the store's built-in home without replacing it (owner 2026-12-08): a
-// design with only these keeps the whole built-in home and shows them above and below it.
-var AddOnSections = map[string]bool{"top_template": true, "after_hero_template": true, "after_best_sellers_template": true,
-	"after_categories_template": true, "after_trending_template": true, "bottom_template": true}
-
-// PageSections are the add-on sections of the other store pages (owner 2026-12-08): each page keeps
-// its built-in look and shows these at fixed places; the page's data-koko-block hooks restyle it.
-var PageSections = map[string][]string{
-	"product":  {"product_top_template", "product_after_details_template", "product_bottom_template"},
-	"category": {"category_top_template", "category_bottom_template"},
-}
-
-// knownSection says whether key is a section of any page.
-func knownSection(key string) bool {
-	for _, s := range SectionOrder {
-		if s == key {
-			return true
-		}
-	}
-	for _, list := range PageSections {
-		for _, s := range list {
-			if s == key {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// ReplacesHome says whether a design replaces the built-in home (it has a home section that is not an add-on).
-func ReplacesHome(sections map[string]string) bool {
-	for _, k := range SectionOrder {
-		if sections[k] != "" && !AddOnSections[k] {
-			return true
-		}
-	}
-	return false
-}
+// knownSection says whether key is a template of a full theme.
+func knownSection(key string) bool { return isFullPage(key) }
 
 var productFields = []Field{
 	{Name: "id", Type: "string", Doc: "معرّف المنتج الثابت."},
@@ -170,24 +130,26 @@ var Contract = Spec{
 	Version:  SpecVersion,
 	Language: "Liquid (Shopify syntax), rendered on the koko server",
 	Sections: []Section{
-		{ID: "top_template", Doc: "إضافة فوق الصفحة الرئيسية الحالية دون استبدالها (إذا كانت الأقسام top_template و bottom_template وحدها، تبقى الصفحة الأصلية كاملة).", Uses: "أي معرّف"},
-		{ID: "slider_template", Doc: "شرائح أعلى الصفحة. أي قسم من هنا حتى list_template يستبدل الصفحة الرئيسية الأصلية كلها بأقسام الثيم.", Uses: "slides, hero_slides"},
-		{ID: "categories_template", Doc: "الفئات.", Uses: "categories"},
-		{ID: "featured_template", Doc: "منتجات مميزة.", Uses: "products, section"},
-		{ID: "home_products_grid_template", Doc: "شبكة المنتجات.", Uses: "products, section"},
-		{ID: "list_template", Doc: "قائمة منتجات إضافية.", Uses: "products, section"},
-		{ID: "after_hero_template", Doc: "إضافة داخل الصفحة الأصلية بعد البنر الرئيسي ([data-koko-block=\"hero\"]).", Uses: "أي معرّف"},
-		{ID: "after_best_sellers_template", Doc: "إضافة داخل الصفحة الأصلية بعد الأكثر مبيعًا ([data-koko-block=\"best-sellers\"]).", Uses: "أي معرّف"},
-		{ID: "after_categories_template", Doc: "إضافة داخل الصفحة الأصلية بعد منتجات الأقسام ([data-koko-block=\"category-products\"]).", Uses: "أي معرّف"},
-		{ID: "after_trending_template", Doc: "إضافة داخل الصفحة الأصلية بعد الرائج ([data-koko-block=\"trending\"]).", Uses: "أي معرّف"},
-		{ID: "product_top_template", Doc: "صفحة المنتج: فوق المنتج. المعرّف product هو منتج الصفحة.", Uses: "product وأي معرّف"},
-		{ID: "product_after_details_template", Doc: "صفحة المنتج: بعد الصور وزر الشراء ([data-koko-block=\"product-main\"]).", Uses: "product وأي معرّف"},
-		{ID: "product_bottom_template", Doc: "صفحة المنتج: في آخر الصفحة بعد المنتجات المشابهة.", Uses: "product وأي معرّف"},
-		{ID: "category_top_template", Doc: "صفحة القسم: فوق منتجات القسم. المعرّف category هو قسم الصفحة.", Uses: "category وأي معرّف"},
-		{ID: "category_bottom_template", Doc: "صفحة القسم: تحت منتجات القسم.", Uses: "category وأي معرّف"},
-		{ID: "bottom_template", Doc: "إضافة تحت الصفحة الرئيسية الحالية دون استبدالها، مثل بطاقة الموقع أو آراء العملاء.", Uses: "أي معرّف"},
+		{ID: "layout", Doc: "مطلوب. إطار كل صفحة: ضع {{ content_for_header }} و{{ content_for_page }} و{{ content_for_footer }} حيث تريد. وجوده يجعل التصميم ثيمًا كاملًا.", Uses: "page_name وأي معرّف"},
+		{ID: "header", Doc: "رأس المتجر في كل صفحة (القائمة، الشعار، السلة).", Uses: "أي معرّف"},
+		{ID: "footer", Doc: "ذيل المتجر في كل صفحة.", Uses: "أي معرّف"},
+		{ID: "home", Doc: "مطلوب. الصفحة الرئيسية.", Uses: "products, categories, slides"},
+		{ID: "product", Doc: "مطلوب. صفحة المنتج، وفيها زر الإضافة للسلة data-koko-add-to-cart أو فورم الطلب data-koko-order-form.", Uses: "product"},
+		{ID: "category", Doc: "مطلوب. صفحة القسم.", Uses: "category, products"},
+		{ID: "products", Doc: "كل المنتجات (/products).", Uses: "products, categories"},
+		{ID: "search", Doc: "نتائج البحث (/search?q=).", Uses: "results, search_query"},
+		{ID: "cart", Doc: "مطلوب. السلة: ضع <div data-koko-cart></div> حيث تظهر سلة المنصة.", Uses: "أي معرّف"},
+		{ID: "checkout", Doc: "مطلوب. إتمام الطلب: ضع <div data-koko-checkout></div>.", Uses: "أي معرّف"},
+		{ID: "track", Doc: "مطلوب. تتبع الطلب: ضع <div data-koko-track></div>.", Uses: "أي معرّف"},
+		{ID: "not_found", Doc: "صفحة غير موجودة.", Uses: "أي معرّف"},
 	},
 	Globals: []Field{
+		{Name: "content_for_page", Type: "string", Doc: "في layout فقط: محتوى الصفحة."},
+		{Name: "content_for_header", Type: "string", Doc: "في layout فقط: قالب header بعد عرضه."},
+		{Name: "content_for_footer", Type: "string", Doc: "في layout فقط: قالب footer بعد عرضه."},
+		{Name: "page_name", Type: "string", Doc: "اسم الصفحة المعروضة (home, product, ...، أو page لصفحات التاجر)."},
+		{Name: "results", Type: "list<product>", Doc: "في صفحة search: المنتجات المطابقة."},
+		{Name: "search_query", Type: "string", Doc: "في صفحة search: كلمات البحث."},
 		{Name: "store", Type: "object", Doc: "بيانات المتجر.", Aliases: []string{"shop"}},
 		{Name: "products", Type: "list<product>", Doc: "منتجات القسم (المنشورة فقط)."},
 		{Name: "categories", Type: "list<category>", Doc: "الفئات المنشورة."},

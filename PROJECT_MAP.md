@@ -124,7 +124,7 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
 
 ## 5. Store (`apps/storefront/src`)
 
-`App.tsx` routes; `components/` (home sections, `ThemedHome`, `StoreSearch`, `cart/`, `order/`,
+`App.tsx` routes; `components/` (home sections, `FullThemePage` (full AI theme), `StoreSearch`, `cart/`, `order/`,
 `product/`); `services/` (cart, category, order, product, settings) call the koko storefront API;
 `koko/` holds the koko wiring (`client.ts`, `store-data.ts`, `tracking.ts`, `seo.ts`, `page-title.ts`,
 `paths.ts`, `money.ts`).

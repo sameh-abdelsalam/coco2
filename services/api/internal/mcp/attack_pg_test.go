@@ -86,7 +86,7 @@ func TestAIToolsAttacks(t *testing.T) {
 		t.Fatalf("store A's page changed: %+v %v", got, err)
 	}
 
-	section := themes.SectionOrder[0]
+	section := "home"
 	evilCSS := []string{
 		"@import 'https://evil.example/x.css';",
 		"@IMPORT url(/a.css);",
