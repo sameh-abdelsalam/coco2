@@ -137,3 +137,22 @@ func TestParseStatuses(t *testing.T) {
 		t.Fatalf("messenger: %+v %v", got, err)
 	}
 }
+
+// A customer who shows only a username comes with a BSUID and no number; the chat keys on the BSUID
+// and the reply goes to "recipient".
+func TestParseWhatsAppUsernameCustomer(t *testing.T) {
+	body := `{"object":"whatsapp_business_account","entry":[{"id":"waba","changes":[{"field":"messages","value":{
+		"metadata":{"phone_number_id":"PN1"},
+		"contacts":[{"user_id":"EG.1349","profile":{"name":"","username":"mona"}}],
+		"messages":[{"from_user_id":"EG.1349","id":"wamid.9","timestamp":"1764900100","type":"text","text":{"body":"سلام"}}]}}]}]}`
+	got, err := parseWebhook([]byte(body))
+	if err != nil || len(got) != 1 {
+		t.Fatalf("%v %d", err, len(got))
+	}
+	if g := got[0]; g.contactID != "EG.1349" || g.contactPhone != "" || g.contactName != "@mona" || g.fromBusiness {
+		t.Fatalf("%+v", g)
+	}
+	if waRecipientKey("EG.1349") != "recipient" || waRecipientKey("201001234567") != "to" {
+		t.Fatal("recipient key")
+	}
+}

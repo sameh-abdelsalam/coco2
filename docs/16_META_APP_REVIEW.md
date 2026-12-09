@@ -11,7 +11,7 @@ App Review. Test account: `<reviewer email>` / `<password>` on https://dashboard
 - App Review draft holds the 20 permissions, not submitted; app unpublished.
 - Webhooks: page `messages, message_echoes, feed, message_deliveries, message_reads` (last two added
   2026-12-08); instagram `messages, messaging_seen, comments`; whatsapp_business_account `messages,
-  smb_message_echoes`; catalog. Callback `https://cocoorders.com/api/v1/webhooks/meta`.
+  smb_message_echoes` (to add for coexistence: `history, smb_app_state_sync, account_update`); catalog. Callback `https://cocoorders.com/api/v1/webhooks/meta`.
 
 ## General note for the reviewer (paste once)
 CoCo Orders is an order-management platform for small online stores in Egypt. A store owner signs in
