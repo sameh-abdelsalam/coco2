@@ -87,7 +87,9 @@ func RenderPage(d Design, page string, b map[string]any) (string, error) {
 
 // InLayout renders a page of the merchant's own (a landing or own page template) inside the full
 // theme's layout, with page_name "page".
-func InLayout(d Design, body string, b map[string]any) (string, error) { return renderIn(d, "page", body, b) }
+func InLayout(d Design, body string, b map[string]any) (string, error) {
+	return renderIn(d, "page", body, b)
+}
 
 func renderIn(d Design, page, src string, b map[string]any) (string, error) {
 	local := make(map[string]any, len(b)+4)
@@ -161,7 +163,9 @@ func (s *Designs) MarkBroken(ctx context.Context, tid uuid.UUID) error {
 }
 
 // SetPageChecker gives the store's test render of a page draft to PublishPage.
-func (s *Designs) SetPageChecker(c func(ctx context.Context, tid uuid.UUID, l Landing) error) { s.pageChecker = c }
+func (s *Designs) SetPageChecker(c func(ctx context.Context, tid uuid.UUID, l Landing) error) {
+	s.pageChecker = c
+}
 
 // CheckPageDraft test-renders a page draft (nil without a checker or a draft).
 func (s *Designs) CheckPageDraft(ctx context.Context, tid uuid.UUID, l Landing) error {

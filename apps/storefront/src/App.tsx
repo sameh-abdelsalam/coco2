@@ -299,12 +299,12 @@ export default function App() {
             <CategoriesPage onSelectCategory={(id) => navigateToCategoryProducts(id)} onBack={navigateToHome} />
           ) : viewMode === 'category_products' ? (
             <>
-                <CategoryProductsPage
-                  key={(selectedCategoryId || '') + window.location.search}
-                  categoryId={selectedCategoryId || ''}
-                  onSelectProduct={(id) => navigateToProductDetails(id)}
-                  onBackToCategories={navigateToCategories}
-                />
+              <CategoryProductsPage
+                key={(selectedCategoryId || '') + window.location.search}
+                categoryId={selectedCategoryId || ''}
+                onSelectProduct={(id) => navigateToProductDetails(id)}
+                onBackToCategories={navigateToCategories}
+              />
             </>
           ) : viewMode === 'product_details' ? (
             <>

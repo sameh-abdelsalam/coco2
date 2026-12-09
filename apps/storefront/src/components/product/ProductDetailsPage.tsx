@@ -52,13 +52,11 @@ const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onO
         {product.category || product.title}
       </div>
 
-
       {/* Main Upper Grid: Product Gallery & Product Details */}
       <div data-koko-block="product-main" className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start px-3 sm:px-5">
         <ProductGallery product={product} variantImage={choice.variant?.image} soldOut={!choice.buyable} />
         <ProductPurchase product={product} choice={choice} onOpenCheckout={onOpenCheckout} />
       </div>
-
 
       <LimeSectionDivider />
 
@@ -69,7 +67,6 @@ const ProductView: React.FC<ProductViewProps> = ({ product, onSelectProduct, onO
       <div data-koko-block="related-products">
         <RelatedProducts products={related} brandName={brandName} onSelectProduct={onSelectProduct} />
       </div>
-
     </div>
   );
 };

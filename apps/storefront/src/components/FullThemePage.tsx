@@ -110,7 +110,19 @@ export const FullThemePage: React.FC<Props> = (p) => {
     <>
       <div ref={ref} dir="rtl" className="koko-theme" data-koko-theme-page={page} dangerouslySetInnerHTML={{ __html: res.html || '' }} />
       {blocks.map((node, i) => (
-        <React.Fragment key={i}>{createPortal(<div data-koko-part={node.getAttributeNames().find((n) => n.startsWith('data-koko-'))?.slice(10)}>{block(node)}</div>, node)}</React.Fragment>
+        <React.Fragment key={i}>
+          {createPortal(
+            <div
+              data-koko-part={node
+                .getAttributeNames()
+                .find((n) => n.startsWith('data-koko-'))
+                ?.slice(10)}
+            >
+              {block(node)}
+            </div>,
+            node,
+          )}
+        </React.Fragment>
       ))}
       {res.preview === 'draft' && (
         <div

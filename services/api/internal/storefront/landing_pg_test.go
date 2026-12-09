@@ -163,7 +163,7 @@ func TestDesignHistory(t *testing.T) {
 	designs := themes.NewDesigns(pool)
 	svc := NewService(pool, catalog.NewPGStore(pool), settings.NewStore(pool), integrations.NewPGStore(pool), discounts.NewPGStore(pool), orders.NewStore(pool)).WithThemes(designs, "cocoorders.com")
 	for _, w := range []string{"ONE", "TWO"} {
-		if _, err := designs.SaveDraft(ctx, tid, fullTheme("<h2>" + w + "</h2>")); err != nil {
+		if _, err := designs.SaveDraft(ctx, tid, fullTheme("<h2>"+w+"</h2>")); err != nil {
 			t.Fatal(err)
 		}
 		if err := designs.Publish(ctx, tid); err != nil {
@@ -193,4 +193,3 @@ func TestDesignHistory(t *testing.T) {
 		t.Fatalf("restore not recorded: %+v", l2)
 	}
 }
-
