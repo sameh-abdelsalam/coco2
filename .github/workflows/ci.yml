@@ -40,7 +40,7 @@ jobs:
               - "services/api/**"
             done:
               - *ci
-              - "services/koko-done/**"
+              - "services/coco-done/**"
             dashboard:
               - *ci
               - "apps/admin-dashboard/**"
@@ -60,12 +60,12 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_USER: koko
-          POSTGRES_PASSWORD: koko
-          POSTGRES_DB: koko_test
+          POSTGRES_USER: coco
+          POSTGRES_PASSWORD: coco
+          POSTGRES_DB: coco_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U koko -d koko_test"
+          --health-cmd "pg_isready -U coco -d coco_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
         image: redis:8
@@ -74,7 +74,7 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      TEST_DATABASE_URL: postgres://koko:koko@localhost:5432/koko_test?sslmode=disable
+      TEST_DATABASE_URL: postgres://coco:coco@localhost:5432/coco_test?sslmode=disable
       TEST_REDIS_URL: redis://localhost:6379/0
     defaults:
       run:
@@ -96,20 +96,20 @@ jobs:
       - name: Known vulnerabilities (govulncheck)
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
-  koko-done:
-    name: Go Koko Done
+  coco-done:
+    name: Go CoCo Done
     needs: changes
     if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.done == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/koko-done
+        working-directory: services/coco-done
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: services/koko-done/go.mod
-          cache-dependency-path: services/koko-done/go.sum
+          go-version-file: services/coco-done/go.mod
+          cache-dependency-path: services/coco-done/go.sum
       - run: go build ./...
       - run: go vet ./...
       - name: Static analysis (staticcheck, pinned)

@@ -100,7 +100,7 @@ func (s *PGStore) DeleteCategories(ctx context.Context, tid uuid.UUID, ids []str
 	return db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx,
 			`WITH removed AS (
-			   DELETE FROM categories WHERE tenant_id = $1 AND id = ANY(koko_uuids($2)) RETURNING name
+			   DELETE FROM categories WHERE tenant_id = $1 AND id = ANY(coco_uuids($2)) RETURNING name
 			 )
 			 UPDATE products SET category_name = $3, updated_at = NOW()
 			 WHERE tenant_id = $1 AND category_name IN (SELECT name FROM removed)`,
@@ -306,7 +306,7 @@ func loadVariants(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID strin
 	if productID == "" {
 		rows, err = tx.Query(ctx, cols+` ORDER BY position, id`, tid)
 	} else {
-		rows, err = tx.Query(ctx, cols+` AND product_id = koko_uuid($2) ORDER BY position, id`, tid, productID)
+		rows, err = tx.Query(ctx, cols+` AND product_id = coco_uuid($2) ORDER BY position, id`, tid, productID)
 	}
 	if err != nil {
 		return nil, err
@@ -332,7 +332,7 @@ func loadVariants(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID strin
 // Without it every save made a new variant, and the stock log showed its whole stock as an edit
 // (third live review, H-7: a draft toggle logged +10).
 func keepVariantIDs(ctx context.Context, tx pgx.Tx, tid uuid.UUID, productID string, variants []ProductVariant) error {
-	rows, err := tx.Query(ctx, `SELECT id::text, name FROM product_variants WHERE tenant_id = $1 AND product_id = koko_uuid($2) ORDER BY position`, tid, productID)
+	rows, err := tx.Query(ctx, `SELECT id::text, name FROM product_variants WHERE tenant_id = $1 AND product_id = coco_uuid($2) ORDER BY position`, tid, productID)
 	if err != nil {
 		return err
 	}

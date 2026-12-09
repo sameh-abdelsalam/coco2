@@ -10,7 +10,7 @@
   in 15 minutes lock that address on that account only (`429 login_locked`), so the owner signs in
   from any other device; a right password or a password reset from that address clears it.
 - A sign-in gives a JWT signed with HS256 by `APP_SECRET`, valid `JWT_TTL` (30 days by default).
-- The dashboard keeps the token in the cookie `koko_session` (`cookie.go`): `HttpOnly` (page scripts
+- The dashboard keeps the token in the cookie `coco_session` (`cookie.go`): `HttpOnly` (page scripts
   cannot read it), `SameSite=Strict`, `Secure` over HTTPS, path `/api/`. The dashboard holds the token
   only in memory and gets it again from the cookie on start; it renews it every 6 hours.
 - Every write signed by the cookie must also carry the header `X-Coco-Client` (`middleware.go`):
@@ -25,11 +25,11 @@
 ```mermaid
 sequenceDiagram
     participant D as Dashboard
-    participant A as koko-api
+    participant A as coco-api
     participant P as PostgreSQL
     D->>A: POST /auth/login (email, password)
     A->>P: user row, bcrypt check
-    A-->>D: koko_session cookie (HttpOnly, Strict) + token in memory
+    A-->>D: coco_session cookie (HttpOnly, Strict) + token in memory
     D->>A: admin call (cookie, X-Coco-Client on writes)
     A->>A: verify JWT, refuse if older than password_changed_at
     A->>A: RequirePermissions for the route
@@ -57,7 +57,7 @@ sequenceDiagram
 - Every store query runs inside `db.WithTenantTx`, which sets that value for the transaction.
 - The few lookups made before the store is known (short payment codes, ad link codes, AI tool keys,
   store keys) are separate small tables without row security that only point to the store.
-- The database role `koko` is an ordinary login role (made in `deploy/server-setup.sh`), not a
+- The database role `coco` is an ordinary login role (made in `deploy/server-setup.sh`), not a
   superuser, so row-level security applies to it.
 
 ## 4. Stores' own sites and visitors
@@ -75,16 +75,16 @@ sequenceDiagram
 
 ## 5. Secrets
 
-- Server secrets live only in `/etc/koko/koko.env` on the server (root:koko, 640), never in git.
+- Server secrets live only in `/etc/coco/coco.env` on the server (root:coco, 640), never in git.
 - Saved third-party keys (shipping company accounts, custom domain certificates' keys) are encrypted
   with AES-256-GCM using a key derived from `APP_SECRET` by HKDF-SHA256, one label per use
   (`carriers/credentials.go`, `domains/seal.go`). Without `APP_SECRET` a restored database cannot
   open them, so the backup keeps the settings file only in the encrypted off-server copy.
-- Meta tokens (channels and ads) are sealed the same way (`metachannels/seal.go`, label `koko/metachannels/token/v1`).
+- Meta tokens (channels and ads) are sealed the same way (`metachannels/seal.go`, label `coco/metachannels/token/v1`).
 - Device keys and AI tool keys are stored as hashes only.
 - Each webhook endpoint has its own secret, kept encrypted (`webhook_endpoints.secret_sealed`, `webhooks/seal.go` on `platform/seal`, bound to store and endpoint); every delivery is signed with HMAC-SHA256 of it (`webhooks/webhooks.go`). Carrier credentials, domain keys, manager TOTP secrets and Meta tokens use the same `platform/seal`.
 
-## 6. Web headers (nginx `koko-headers.conf`)
+## 6. Web headers (nginx `coco-headers.conf`)
 
 `Strict-Transport-Security` (one year, subdomains), `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`,

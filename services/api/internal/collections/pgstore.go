@@ -90,7 +90,7 @@ func (s *PGStore) remitTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []s
 		var c CollectionItem
 		err := tx.QueryRow(ctx,
 			`SELECT id::text, COALESCE(order_id::text, ''), COALESCE(order_number, ''), holder, amount_piasters, fees_piasters, status
-			 FROM collections WHERE tenant_id = $1 AND id = koko_uuid($2) FOR UPDATE`,
+			 FROM collections WHERE tenant_id = $1 AND id = coco_uuid($2) FOR UPDATE`,
 			tid, id,
 		).Scan(&c.ID, &c.OrderID, &c.OrderNumber, &c.Holder, &c.Amount, &c.Fees, &c.Status)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -126,7 +126,7 @@ func (s *PGStore) remitTx(ctx context.Context, tx pgx.Tx, tid uuid.UUID, ids []s
 		RecordRemittance(c, arrivedOf[i], feesOf[i], ref, today)
 		if _, err := tx.Exec(ctx,
 			`UPDATE collections SET fees_piasters = $1, status = $2, remitted_at = $3, remittance_ref = $4, short_amount_piasters = $5, remittance_number = $8
-			 WHERE tenant_id = $6 AND id = koko_uuid($7)`,
+			 WHERE tenant_id = $6 AND id = coco_uuid($7)`,
 			c.Fees, c.Status, c.RemittedAt, c.RemittanceRef, c.ShortAmount, tid, c.ID, number,
 		); err != nil {
 			return err
@@ -149,7 +149,7 @@ func (s *PGStore) ResolveShort(ctx context.Context, tid uuid.UUID, id, mode stri
 		var fees money.Piasters
 		var orderID, ref string
 		err := tx.QueryRow(ctx,
-			`SELECT short_amount_piasters, fees_piasters, COALESCE(order_id::text, ''), remittance_ref FROM collections WHERE tenant_id = $1 AND id = koko_uuid($2) AND status = 'short' FOR UPDATE`,
+			`SELECT short_amount_piasters, fees_piasters, COALESCE(order_id::text, ''), remittance_ref FROM collections WHERE tenant_id = $1 AND id = coco_uuid($2) AND status = 'short' FOR UPDATE`,
 			tid, id,
 		).Scan(&short, &fees, &orderID, &ref)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -162,7 +162,7 @@ func (s *PGStore) ResolveShort(ctx context.Context, tid uuid.UUID, id, mode stri
 			fees += short
 		}
 		if _, err := tx.Exec(ctx,
-			`UPDATE collections SET status = 'remitted', fees_piasters = $1, short_amount_piasters = 0 WHERE tenant_id = $2 AND id = koko_uuid($3)`,
+			`UPDATE collections SET status = 'remitted', fees_piasters = $1, short_amount_piasters = 0 WHERE tenant_id = $2 AND id = coco_uuid($3)`,
 			fees, tid, id,
 		); err != nil {
 			return err

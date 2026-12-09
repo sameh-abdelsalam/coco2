@@ -20,7 +20,7 @@ import { RecoveryOptions } from './RecoveryOptions';
  * Abandoned carts settings: WhatsApp messages on/off, when a cart counts as abandoned, up to three
  * messages (each with its own switch, delay and discount code; the text is Meta's approved cart
  * template), quiet hours, weekly limit and customers with a low delivery rate. Saved on the API (`carts-api.ts`);
- * koko-worker sends the messages.
+ * coco-worker sends the messages.
  */
 const WA_NEEDED = 'رسائل الاسترجاع مقفولة لأن واتساب غير مربوط. اربط رقم واتساب الرسمي من «تأكيد الطلبات» لتعمل.';
 

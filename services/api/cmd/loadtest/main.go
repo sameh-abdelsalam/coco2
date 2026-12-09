@@ -2,7 +2,7 @@
 // reports how fast each endpoint answers (owner, 2026-11-30). It is a test tool only: it signs
 // owner tokens with the test server's APP_SECRET and must never be pointed at the live platform.
 //
-//	APP_SECRET=... loadtest -db postgres://postgres@127.0.0.1:5440/koko_load -c 200 -d 60s
+//	APP_SECRET=... loadtest -db postgres://postgres@127.0.0.1:5440/coco_load -c 200 -d 60s
 package main
 
 import (
@@ -76,7 +76,7 @@ type endpoint struct {
 
 func main() {
 	base := flag.String("base", "http://127.0.0.1:8095/api/v1", "API address")
-	dbURL := flag.String("db", "postgres://postgres@127.0.0.1:5440/koko_load?sslmode=disable", "superuser address of the test database (reads ids only)")
+	dbURL := flag.String("db", "postgres://postgres@127.0.0.1:5440/coco_load?sslmode=disable", "superuser address of the test database (reads ids only)")
 	conc := flag.Int("c", 100, "requests in flight at once")
 	dur := flag.Duration("d", 60*time.Second, "how long to run")
 	mix := flag.String("mix", "all", "admin, store or all")

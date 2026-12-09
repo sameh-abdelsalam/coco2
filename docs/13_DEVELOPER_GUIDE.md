@@ -35,9 +35,9 @@ client in any language from it).
 CoCo Orders، ويعطيك السلة والطلب:
 
 ```js
-await Koko.cart.add('PRODUCT_ID', 'VARIANT_ID', 1);
-await Koko.cart.update({ governorate: 'القاهرة' });
-const order = await Koko.cart.checkout({ customerName: 'منى علي', customerPhone: '01012345678', address: 'الدقي، شارع التحرير' });
+await CoCo.cart.add('PRODUCT_ID', 'VARIANT_ID', 1);
+await CoCo.cart.update({ governorate: 'القاهرة' });
+const order = await CoCo.cart.checkout({ customerName: 'منى علي', customerPhone: '01012345678', address: 'الدقي، شارع التحرير' });
 // order.orderNumber = "OR-10401"، order.next = "confirmation" أو "transfer"
 ```
 
@@ -131,7 +131,7 @@ const api = (path, body, method = body ? 'POST' : 'GET') =>
 function CoCo Orders($method, $path, $body = null) {
   $ch = curl_init("https://cocoorders.com/api/v1/storefront$path");
   curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_HTTPHEADER => ['X-Store-Key: ' . getenv('KOKO_SECRET_KEY'), 'Content-Type: application/json'],
+    CURLOPT_HTTPHEADER => ['X-Store-Key: ' . getenv('COCO_SECRET_KEY'), 'Content-Type: application/json'],
     CURLOPT_POSTFIELDS => $body ? json_encode($body) : null]);
   return json_decode(curl_exec($ch), true);
 }

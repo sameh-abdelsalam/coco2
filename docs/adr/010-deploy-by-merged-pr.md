@@ -5,8 +5,8 @@
   (`.github/workflows/ci.yml`) must pass; then `.github/workflows/deploy.yml` builds everything, refuses
   a commit that did not come from a merged pull request, uploads under one server lock, keeps the
   previous release as `.old`, and puts it back by itself if the new API does not answer `/healthz`.
-  `.githooks/pre-push` refuses a direct push to `main`. Koko Done is deployed by hand
-  (`deploy/deploy-koko-done.sh`) so a routine release never restarts the linked WhatsApp numbers.
+  `.githooks/pre-push` refuses a direct push to `main`. CoCo Done is deployed by hand
+  (`deploy/deploy-coco-done.sh`) so a routine release never restarts the linked WhatsApp numbers.
 - **Why:** every live change is reviewed, tested and traceable to one pull request, and a bad release
   rolls back without a person on the server.
 - **Cost:** even a one-line fix waits for CI; GitHub Actions minutes are spent per push, so changes

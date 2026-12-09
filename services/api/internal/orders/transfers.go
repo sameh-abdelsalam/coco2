@@ -72,7 +72,7 @@ func (s *Store) AddIncomingTransfer(ctx context.Context, tid uuid.UUID, in Incom
 			return err
 		}
 		// The phone shows at once whether this receipt paid an order.
-		return tx.QueryRow(ctx, `SELECT order_id::text FROM incoming_transfers WHERE tenant_id = $1 AND id = koko_uuid($2)`, tid, in.ID).Scan(&in.OrderID)
+		return tx.QueryRow(ctx, `SELECT order_id::text FROM incoming_transfers WHERE tenant_id = $1 AND id = coco_uuid($2)`, tid, in.ID).Scan(&in.OrderID)
 	})
 	return in, err
 }
@@ -303,7 +303,7 @@ func (s *Store) applyMatch(ctx context.Context, tx pgx.Tx, tid uuid.UUID, orderI
 		return false, nil
 	}
 	tag, err := tx.Exec(ctx, `UPDATE incoming_transfers SET order_id = $3::uuid
-		WHERE tenant_id = $1 AND id = koko_uuid($2) AND order_id IS NULL`, tid, r.id, orderID)
+		WHERE tenant_id = $1 AND id = coco_uuid($2) AND order_id IS NULL`, tid, r.id, orderID)
 	if err != nil {
 		return false, err
 	}

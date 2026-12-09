@@ -34,7 +34,7 @@ type confirmView struct {
 	QuickLinked    bool             `json:"quickLinked"` // the quick link (QR) is connected: remove it first
 }
 
-// quickLinked answers whether the store's number is linked the quick way (Koko Done).
+// quickLinked answers whether the store's number is linked the quick way (CoCo Done).
 func quickLinked(ctx context.Context, tx pgx.Tx, tid uuid.UUID) (bool, error) {
 	var state string
 	err := tx.QueryRow(ctx, `SELECT state FROM whatsapp_links WHERE tenant_id = $1`, tid).Scan(&state)

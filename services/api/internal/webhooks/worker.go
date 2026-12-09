@@ -17,7 +17,7 @@ import (
 	"coco/services/api/internal/db"
 )
 
-// Worker sends the due deliveries of every store; koko-worker calls RunOnce every few seconds.
+// Worker sends the due deliveries of every store; coco-worker calls RunOnce every few seconds.
 type Worker struct {
 	pool   *pgxpool.Pool
 	sealer *Sealer

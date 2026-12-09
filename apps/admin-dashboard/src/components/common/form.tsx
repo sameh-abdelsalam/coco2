@@ -199,7 +199,7 @@ export const Chips: React.FC<{ label: string; options: { id: string; label: stri
 );
 
 /** Fired by every failed save, so fields show their errors again after being edited. */
-const FORM_ERRORS_EVENT = 'koko-form-errors';
+const FORM_ERRORS_EVENT = 'coco-form-errors';
 
 /**
  * Shows every field's error again after a failed try whose own notification is already shown (a

@@ -29,7 +29,7 @@ const setState = (next: SessionState) => {
  * Opens the dashboard's home page as a fresh page: the address goes back to the start and nothing
  * the previous account loaded stays in memory. The session cookie signs the new account back in.
  */
-const NOTICE_KEY = 'koko-notice';
+const NOTICE_KEY = 'coco-notice';
 const openFreshHome = (notice?: string) => {
   if (notice) sessionStorage.setItem(NOTICE_KEY, notice);
   window.location.replace(import.meta.env.BASE_URL);

@@ -1,6 +1,6 @@
 # Load test tools
 
-For a throwaway copy of koko only (owner, 2026-11-30). Never run these against the live platform
+For a throwaway copy of coco only (owner, 2026-11-30). Never run these against the live platform
 or a database with real stores: `seed.sql` writes fake stores and `cmd/loadtest` signs owner tokens
 with the test server's `APP_SECRET`.
 
@@ -15,8 +15,8 @@ Run on the test machine (PostgreSQL superuser on 127.0.0.1, the API on 127.0.0.1
 
 ```bash
 bash reset.sh
-sudo -u postgres psql -p 5440 -d koko_load -v stores=1000 -v big=5 -v big_orders=200000 -v small_orders=1000 -f seed.sql
+sudo -u postgres psql -p 5440 -d coco_load -v stores=1000 -v big=5 -v big_orders=200000 -v small_orders=1000 -f seed.sql
 set -a; . ./env; set +a
-./koko-loadtest -c 200 -d 60s            # dashboard and store together
-./koko-loadtest -c 200 -d 60s -mix store # store visitors only
+./coco-loadtest -c 200 -d 60s            # dashboard and store together
+./coco-loadtest -c 200 -d 60s -mix store # store visitors only
 ```

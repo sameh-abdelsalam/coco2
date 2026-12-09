@@ -359,7 +359,7 @@ func TestDaysAreCairoDays(t *testing.T) {
 	}
 	var day string
 	err = db.WithTenantTx(f.ctx, f.cases.pool, f.tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(f.ctx, `SELECT item_date::text FROM damaged_items WHERE tenant_id = $1 AND return_id = koko_uuid($2)`, f.tid, c.ID).Scan(&day)
+		return tx.QueryRow(f.ctx, `SELECT item_date::text FROM damaged_items WHERE tenant_id = $1 AND return_id = coco_uuid($2)`, f.tid, c.ID).Scan(&day)
 	})
 	if err != nil {
 		t.Fatal(err)

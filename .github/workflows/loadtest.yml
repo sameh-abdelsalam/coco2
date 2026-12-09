@@ -55,10 +55,10 @@ jobs:
       META_SYSTEM_TOKEN: load-test-system-token
       APP_ENV: production
       APP_ADDR: 127.0.0.1:8095
-      BASE_DOMAIN: koko-load.test
-      DATABASE_URL: postgres://koko_app:koko_app@127.0.0.1:5432/koko_load?sslmode=disable
+      BASE_DOMAIN: coco-load.test
+      DATABASE_URL: postgres://coco_app:coco_app@127.0.0.1:5432/coco_load?sslmode=disable
       REDIS_URL: redis://127.0.0.1:6379/0
-      SUPER_URL: postgres://postgres@127.0.0.1:5432/koko_load?sslmode=disable
+      SUPER_URL: postgres://postgres@127.0.0.1:5432/coco_load?sslmode=disable
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -75,51 +75,51 @@ jobs:
             -c auto_explain.log_nested_statements=on -c log_lock_waits=on -c deadlock_timeout=1s
           docker run -d --name redis -p 6379:6379 redis:8
           for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
-          docker exec pg psql -U postgres -q -c "CREATE ROLE koko_app LOGIN PASSWORD 'koko_app'" -c "CREATE DATABASE koko_load OWNER koko_app"
-          docker exec pg psql -U postgres -d koko_load -q -c "CREATE EXTENSION pg_stat_statements; CREATE EXTENSION pg_trgm; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext"
+          docker exec pg psql -U postgres -q -c "CREATE ROLE coco_app LOGIN PASSWORD 'coco_app'" -c "CREATE DATABASE coco_load OWNER coco_app"
+          docker exec pg psql -U postgres -d coco_load -q -c "CREATE EXTENSION pg_stat_statements; CREATE EXTENSION pg_trgm; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext"
 
       - name: Build
         working-directory: services/api
         run: |
-          go build -o "$RUNNER_TEMP/koko-api" ./cmd/api
-          go build -o "$RUNNER_TEMP/koko-worker" ./cmd/worker
-          go build -o "$RUNNER_TEMP/koko-loadtest" ./cmd/loadtest
+          go build -o "$RUNNER_TEMP/coco-api" ./cmd/api
+          go build -o "$RUNNER_TEMP/coco-worker" ./cmd/worker
+          go build -o "$RUNNER_TEMP/coco-loadtest" ./cmd/loadtest
 
       - name: Start the API (applies the migrations)
         run: |
           PORT=8096 nohup node e2e/fake-graph.mjs >"$RUNNER_TEMP/graph.log" 2>&1 &
-          nohup "$RUNNER_TEMP/koko-api" >"$RUNNER_TEMP/api.log" 2>&1 &
+          nohup "$RUNNER_TEMP/coco-api" >"$RUNNER_TEMP/api.log" 2>&1 &
           for _ in $(seq 1 60); do curl -fs http://127.0.0.1:8095/healthz >/dev/null && break; sleep 1; done
           curl -fs http://127.0.0.1:8095/healthz || { tail -50 "$RUNNER_TEMP/api.log"; exit 1; }
 
       - name: Seed fake stores
         run: |
-          docker exec -i pg psql -U postgres -d koko_load -v stores=${{ inputs.stores }} -v big=${{ inputs.big }} \
+          docker exec -i pg psql -U postgres -d coco_load -v stores=${{ inputs.stores }} -v big=${{ inputs.big }} \
             -v big_orders=${{ inputs.big_orders }} -v small_orders=${{ inputs.small_orders }} \
             -v big_products=${{ inputs.big_products }} -v small_products=${{ inputs.small_products }} < tools/loadtest/seed.sql
-          docker exec pg psql -U postgres -d koko_load -q -c "VACUUM ANALYZE"
+          docker exec pg psql -U postgres -d coco_load -q -c "VACUUM ANALYZE"
 
       - name: Start the worker and log slow queries from here on
         run: |
-          nohup "$RUNNER_TEMP/koko-worker" >"$RUNNER_TEMP/worker.log" 2>&1 &
-          docker exec pg psql -U postgres -d koko_load -q \
+          nohup "$RUNNER_TEMP/coco-worker" >"$RUNNER_TEMP/worker.log" 2>&1 &
+          docker exec pg psql -U postgres -d coco_load -q \
             -c "ALTER SYSTEM SET auto_explain.log_min_duration = '${{ inputs.slow_ms }}ms'" -c "SELECT pg_reload_conf()" \
             -c "SELECT pg_stat_statements_reset()"
           date -u +%Y-%m-%dT%H:%M:%SZ > "$RUNNER_TEMP/since"
 
       - name: Each dashboard endpoint alone
-        run: '"$RUNNER_TEMP/koko-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -probe | tee "$RUNNER_TEMP/probe.txt"'
+        run: '"$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -probe | tee "$RUNNER_TEMP/probe.txt"'
 
       - name: Dashboard and store traffic together
-        run: '"$RUNNER_TEMP/koko-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s | tee "$RUNNER_TEMP/load.txt"'
+        run: '"$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s | tee "$RUNNER_TEMP/load.txt"'
 
       - name: Store visitors only
-        run: '"$RUNNER_TEMP/koko-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s -mix store | tee "$RUNNER_TEMP/store.txt"'
+        run: '"$RUNNER_TEMP/coco-loadtest" -base http://127.0.0.1:8095/api/v1 -db "$SUPER_URL" -c ${{ inputs.concurrency }} -d 60s -mix store | tee "$RUNNER_TEMP/store.txt"'
 
       - name: Slowest queries and their plans
         if: always()
         run: |
-          docker exec -i pg psql -U postgres -d koko_load < tools/loadtest/top.sql > "$RUNNER_TEMP/top.txt" || true
+          docker exec -i pg psql -U postgres -d coco_load < tools/loadtest/top.sql > "$RUNNER_TEMP/top.txt" || true
           docker logs --since "$(cat "$RUNNER_TEMP/since" 2>/dev/null || echo 1h)" pg > "$RUNNER_TEMP/plans.log" 2>&1 || true
           # The nightly tier refresh reads every customer by design (one pass, all stores): left out of the check.
           awk '/duration: .* plan:/{if(b!~/Query Text: UPDATE customers c SET tier/)printf "%s",b; b=""} {b=b $0 "\n"} END{if(b!~/Query Text: UPDATE customers c SET tier/)printf "%s",b}' "$RUNNER_TEMP/plans.log" > "$RUNNER_TEMP/p" && mv "$RUNNER_TEMP/p" "$RUNNER_TEMP/plans.log"

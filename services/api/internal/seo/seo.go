@@ -1,7 +1,7 @@
 // Package seo serves what search engines read about the stores (owner, 2026-11-29): robots.txt
 // and sitemap.xml for every store, on its own domain or at <slug>.cocoorders.com, and a
 // sitemap index of the platform's stores. The page titles, descriptions and structured data are
-// written into each store page by the server (page.go) and set again by the store app (src/koko/seo.ts).
+// written into each store page by the server (page.go) and set again by the store app (src/coco/seo.ts).
 package seo
 
 import (

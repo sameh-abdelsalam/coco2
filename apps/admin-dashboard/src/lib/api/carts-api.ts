@@ -2,7 +2,7 @@ import { ApiError, api, errorMessage } from '@/lib/api/client';
 import { recoverySettingsStore, type RecoverySettings } from '@/lib/abandoned-carts-store';
 
 /**
- * The WhatsApp recovery messages setting on the API (`/admin/carts/recovery`). koko-worker sends
+ * The WhatsApp recovery messages setting on the API (`/admin/carts/recovery`). coco-worker sends
  * the messages from it (storefront plan S4).
  */
 

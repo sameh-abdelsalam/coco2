@@ -43,7 +43,7 @@ func RefreshTiers(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 		}
 		err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 			var n int
-			err := tx.QueryRow(ctx, `SELECT koko_refresh_store_tiers($1)`, tid).Scan(&n)
+			err := tx.QueryRow(ctx, `SELECT coco_refresh_store_tiers($1)`, tid).Scan(&n)
 			changed += n
 			return err
 		})

@@ -4,7 +4,7 @@ package seo
 // sends every store page here (Host and X-Original-URI); the answer is the store app's index.html
 // with the page's title, description, canonical address, link preview (Open Graph) and structured
 // data already in the head, so WhatsApp, Facebook and search engines read them without running
-// the page script. The store app sets the same tags again in the browser (src/koko/seo.ts).
+// the page script. The store app sets the same tags again in the browser (src/coco/seo.ts).
 
 import (
 	"context"

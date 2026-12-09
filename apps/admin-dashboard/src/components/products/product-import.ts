@@ -129,7 +129,7 @@ export const PRODUCT_IMPORT: ImportSpec<Product> = {
     ['قميص قطن', '450', 'ملابس رجالي', 'أبيض / XL', '550', '250', '6', '', '', 'نعم'],
     ['محفظة جلد', '300', 'إكسسوارات', '', '', '150', '20', '', '', 'نعم'],
   ],
-  templateName: 'koko-products-template.csv',
+  templateName: 'coco-products-template.csv',
   read,
   save: async (p) => {
     if (p.category !== UNCATEGORIZED) await ensureCategory(p.category);

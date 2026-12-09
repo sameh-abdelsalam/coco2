@@ -5,50 +5,50 @@ set -euo pipefail
 SSH=(ssh -F "D:/koko/.access/ssh_config" koko-vps)
 EMAIL="${1:?alert email required}"
 
-for f in koko-backup.sh koko-restore-test.sh koko-monitor.sh; do
+for f in coco-backup.sh coco-restore-test.sh coco-monitor.sh; do
   "${SSH[@]}" "sudo -n tee /usr/local/bin/$f >/dev/null && sudo -n chmod 755 /usr/local/bin/$f" < "deploy/ops/$f"
 done
 
 "${SSH[@]}" "sudo -n bash -s" <<EOF
 set -e
-mkdir -p /var/lib/koko /var/backups/koko
+mkdir -p /var/lib/coco /var/backups/coco
 command -v rclone >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq rclone >/dev/null
 umask 077
-printf 'ALERT_EMAIL=%s\n' '$EMAIL' > /etc/koko/ops.env
-grep -E '^MAIL_FROM=' /etc/koko/koko.env >> /etc/koko/ops.env || true
+printf 'ALERT_EMAIL=%s\n' '$EMAIL' > /etc/coco/ops.env
+grep -E '^MAIL_FROM=' /etc/coco/coco.env >> /etc/coco/ops.env || true
 
 unit() { printf '%s\n' "\$2" > /etc/systemd/system/\$1; }
-unit koko-backup.service '[Unit]
-Description=koko backup every 6 hours
+unit coco-backup.service '[Unit]
+Description=coco backup every 6 hours
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/koko-backup.sh'
-unit koko-backup.timer '[Unit]
-Description=koko backup at 03:30, 09:30, 15:30, 21:30 Cairo
+ExecStart=/usr/local/bin/coco-backup.sh'
+unit coco-backup.timer '[Unit]
+Description=coco backup at 03:30, 09:30, 15:30, 21:30 Cairo
 [Timer]
 OnCalendar=*-*-* 03,09,15,21:30:00 Africa/Cairo
 Persistent=true
 [Install]
 WantedBy=timers.target'
-unit koko-restore-test.service '[Unit]
-Description=koko weekly restore test
+unit coco-restore-test.service '[Unit]
+Description=coco weekly restore test
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/koko-restore-test.sh'
-unit koko-restore-test.timer '[Unit]
-Description=koko restore test every Friday at 04:30 Cairo
+ExecStart=/usr/local/bin/coco-restore-test.sh'
+unit coco-restore-test.timer '[Unit]
+Description=coco restore test every Friday at 04:30 Cairo
 [Timer]
 OnCalendar=Fri *-*-* 04:30:00 Africa/Cairo
 Persistent=true
 [Install]
 WantedBy=timers.target'
-unit koko-monitor.service '[Unit]
-Description=koko health monitor
+unit coco-monitor.service '[Unit]
+Description=coco health monitor
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/koko-monitor.sh'
-unit koko-monitor.timer '[Unit]
-Description=koko health monitor every 5 minutes
+ExecStart=/usr/local/bin/coco-monitor.sh'
+unit coco-monitor.timer '[Unit]
+Description=coco health monitor every 5 minutes
 [Timer]
 OnBootSec=2min
 OnUnitActiveSec=5min
@@ -56,7 +56,7 @@ OnUnitActiveSec=5min
 WantedBy=timers.target'
 
 systemctl daemon-reload
-systemctl enable --now koko-backup.timer koko-restore-test.timer koko-monitor.timer
+systemctl enable --now coco-backup.timer coco-restore-test.timer coco-monitor.timer
 EOF
 echo "Installed. Timers:"
-"${SSH[@]}" "systemctl list-timers 'koko-*' --no-pager"
+"${SSH[@]}" "systemctl list-timers 'coco-*' --no-pager"

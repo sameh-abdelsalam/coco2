@@ -1,6 +1,6 @@
 // Package webhooks tells a store's own systems about its orders and stock (storefront plan S6,
 // owner 2026-11-29). Events are queued inside the transaction that made them (so a rolled-back
-// change sends nothing); koko-worker signs and sends each one, retrying with a growing wait, and
+// change sends nothing); coco-worker signs and sends each one, retrying with a growing wait, and
 // the owner sees every delivery in Settings > الربط.
 package webhooks
 

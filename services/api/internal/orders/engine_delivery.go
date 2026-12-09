@@ -121,7 +121,7 @@ func stepShip(s *step, in ActionInput) error {
 	if !fee.Unpriced {
 		keptCost = &shipmentCost
 	}
-	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET shipping_cost_piasters = $3, shipping_billing = $4 WHERE tenant_id = $1 AND id = koko_uuid($2)`,
+	if _, err := s.tx.Exec(s.ctx, `UPDATE orders SET shipping_cost_piasters = $3, shipping_billing = $4 WHERE tenant_id = $1 AND id = coco_uuid($2)`,
 		s.tid, o.ID, keptCost, fee.Billing); err != nil {
 		return err
 	}

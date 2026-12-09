@@ -30,4 +30,4 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
 The API address is `https://dashboard.cocoorders.com/api/v1`; a local API is chosen with
-`--dart-define=KOKO_API=...`. The release build is debug-signed until a signing key is made.
+`--dart-define=COCO_API=...`. The release build is debug-signed until a signing key is made.

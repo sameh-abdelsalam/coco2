@@ -321,7 +321,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   الاستلام and CoCo Pay (`lib/coco-pay.ts`; install/uninstall both channels together). Its settings
   (`/payments/coco_pay`, `CocoPaySettingsPage`) hold one `TransferChannelCard` per channel
   (Vodafone Cash, InstaPay: numbers, prepay rules, discount, limit, fee, own save) and the phones
-  (`KokoPayDevicesCard`: DV- numbers, last contact, stop). A channel cannot be turned on until a
+  (`CoCoPayDevicesCard`: DV- numbers, last contact, stop). A channel cannot be turned on until a
   linked phone finished its setup (`phoneReady`, dashboard only); while on, an amber note shows
   when no phone was seen for 60 min, a permission is closed or reading stopped (`phoneWarnings`).
   The server still keeps each channel as its own app.
@@ -377,7 +377,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   every newly paid subscription, every new design request.
 - Platform WhatsApp messages to the store owner (owner 2026-12-08, `internal/platformwa`, docs/15 "Platform WhatsApp number"):
   «تم الاشتراك» after each paid payment (button to the subscription page, where «سجل المدفوعات» prints the invoice:
-  subscription details with the platform name, logo and site, `lib/print/subscription-invoice.ts`), and from `koko-worker` once an hour: a pay
+  subscription details with the platform name, logo and site, `lib/print/subscription-invoice.ts`), and from `coco-worker` once an hour: a pay
   reminder by email (Meta counts it as marketing) a day after sign-up for a store that never paid, «الاشتراك قرب يخلص» 7 days and 1 day before the end,
   «الاشتراك خلص» at the end; each sent once per subscription end (`billing/notices.go`, `subscription_notices`).
 - Platform subscription (`SubscriptionSettings`, owner 2026-12-07): yearly 10,000 ج.م through
@@ -393,7 +393,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   so no refresh is needed. Price: set in the platform admin panel, else `SUBSCRIPTION_PRICE_EGP`.
 - Platform admin panel (owner 2026-12-07): own bundle (`apps/admin-dashboard/platform.html`,
   `src/platform-admin/`, `vite.platform.config.ts` -> `dist-platform`, deployed to
-  `/var/www/koko/platform`), served at a secret path from `/etc/nginx/snippets/koko-platform.conf`
+  `/var/www/coco/platform`), served at a secret path from `/etc/nginx/snippets/coco-platform.conf`
   (server only). API `internal/platformadmin` at `/api/v1/platform/*`: admins listed in
   `PLATFORM_ADMIN_EMAILS`, password set by an emailed code (table `platform_admins`, migration
   0071), own HttpOnly cookie on `/api/v1/platform` and own token key. Pages: overview, stores
@@ -403,9 +403,9 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 - Custom domain (2026-11-28, `internal/domains`, migration `0032`): the owner writes the domain
   (and whether www opens too); the screen shows the DNS record to add (CNAME to cocoorders.com for
   a sub domain, A to the server's addresses for a bare domain) and the live status (waiting for DNS,
-  issuing, working, not yet). koko-worker checks the DNS every few minutes, gets a free Let's Encrypt
+  issuing, working, not yet). coco-worker checks the DNS every few minutes, gets a free Let's Encrypt
   certificate by itself (HTTP check answered by any API server from `acme_challenges`), keeps it in
-  the database with its key sealed by APP_SECRET, writes it to `/var/lib/koko/certs/<host>.crt|key`
+  the database with its key sealed by APP_SECRET, writes it to `/var/lib/coco/certs/<host>.crt|key`
   on every server and renews it 30 days before it ends. nginx's default server reads the certificate
   by the host name (no reload) and serves the same store build at the root of the domain; the store
   finds itself with `GET /api/v1/stores/by-host/{host}`, and the domain is allowed to call the store
@@ -421,10 +421,10 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   performance per platform and campaign on delivered orders (cost per delivered order, return on
   spend) with spend per month and campaign, campaign links with short links and click counts, and
   the product feed link (`/api/v1/feeds/<slug>.xml`). Every store or theme on the storefront API
-  loads the pixels and sends the events with `koko/tracking.ts`.
+  loads the pixels and sends the events with `coco/tracking.ts`.
 - Order confirmation (side-menu page «تأكيد الطلبات التلقائي» under المبيعات since 2026-12-06,
   `components/confirmation/ConfirmationPage.tsx`, cards in `settings/confirmation/`): `/confirmation`
-  offers only the official way (`ChooseWayCard`; owner 2026-12-08: Koko Done parked, `/confirmation/quick`
+  offers only the official way (`ChooseWayCard`; owner 2026-12-08: CoCo Done parked, `/confirmation/quick`
   opens the official page) with the header back button:
   `/confirmation/official` (الربط المعتمد من Meta: an official number connected there or reused, Meta's
   review of the confirmation template, Meta prices in US dollars from `lib/meta-prices.ts`). Once one
@@ -461,10 +461,10 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 
 ## 2. Backend (`services/api`)
 
-- One Go module, two programs: `koko-api` (HTTP) and `koko-worker` (every 15 seconds per store under
+- One Go module, two programs: `coco-api` (HTTP) and `coco-worker` (every 15 seconds per store under
   an advisory lock: transfer matching and expiry, reminders, no-reply and auto cancel timers; sends
-  the WhatsApp outbox through the store's official number; with `KOKO_DONE=on` also through Koko Done
-  within daily limits, reading its Redis stream `koko:whatsapp:events`).
+  the WhatsApp outbox through the store's official number; with `COCO_DONE=on` also through CoCo Done
+  within daily limits, reading its Redis stream `coco:whatsapp:events`).
 - Packages in `internal/`: `auth` (sign-up by code, login, permissions, approval context), `team`,
   `managerauth` (authenticator approval gate and audit), `catalog`, `customers`, `discounts`,
   `orders` (engine, ledger, rules, confirmation, transfers, bulk), `integrations` (apps, prices,
@@ -480,18 +480,18 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   `services/api/migrations` (embedded, run at start).
 - Tests: `go test -p 1 ./...` with a real PostgreSQL (`TEST_DATABASE_URL`; database tests are
   skipped without it), including the 38-order parity test. GitHub Actions (`.github/workflows/ci.yml`)
-  run Go build, vet and tests on PostgreSQL 18 and Redis 8, Koko Done build and vet, and the dashboard
+  run Go build, vet and tests on PostgreSQL 18 and Redis 8, CoCo Done build and vet, and the dashboard
   typecheck and build on every pull request.
 
-Koko Done (`services/koko-done`, parked since 2026-12-08: service stopped, API and worker skip it
-unless `KOKO_DONE=on`): one process for every store's WhatsApp number, sessions in
+CoCo Done (`services/coco-done`, parked since 2026-12-08: service stopped, API and worker skip it
+unless `COCO_DONE=on`): one process for every store's WhatsApp number, sessions in
 PostgreSQL, sending with pacing, polls after the confirmation request (a vote becomes the reply 1, 2
 or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
 
 ## 3. Store and intro page
 
-- `apps/storefront`: one build for every merchant at `<slug>.cocoorders.com` or its own domain (`src/koko/paths.ts`).
-  The browser tab shows the store name on the home page and "<page> | <store name>" elsewhere (product and category by name, `src/koko/page-title.ts`); the customer payment page shows "صفحة الدفع | <store name>".
+- `apps/storefront`: one build for every merchant at `<slug>.cocoorders.com` or its own domain (`src/coco/paths.ts`).
+  The browser tab shows the store name on the home page and "<page> | <store name>" elsewhere (product and category by name, `src/coco/page-title.ts`); the customer payment page shows "صفحة الدفع | <store name>".
   `StoreLoader` gets the store's public key from `GET /api/v1/stores/{slug}`, then loads config,
   categories, products and the visitor's server cart before the pages render. Unknown store: "هذا
   المتجر غير موجود"; turned off: "<name> غير متاح حاليًا". Cart and checkout show the server's totals
@@ -505,12 +505,12 @@ or 3), and events to Redis. Internal API on 127.0.0.1:8090 with a token.
   given), then "جاري مراجعة التحويل", "تم تأكيد الدفع" or "لم يصل التحويل" (polling `transferState`). Order page and
   `/track` by order number, with the phone to open the pay step (no name or address; the phone shown
   masked unless typed). A phone alone lists nothing (F-P2, 2026-12-08). One visitor address may put 30
-  different phones on carts an hour, so a script cannot fill carts with other people's numbers (F-P1). A build with `VITE_KOKO_STORE_KEY` opens one
+  different phones on carts an hour, so a script cannot fill carts with other people's numbers (F-P1). A build with `VITE_COCO_STORE_KEY` opens one
   fixed store (local work).
 - The home sections (hero, marquees, partners, gallery) are still fixed BigBoyz design content.
   The 144 bought themes in `themes-bundle/` were dropped by the owner (2026-11-28); the next step is
   CoCo Orders' own fixed template in Liquid, made from this home, rendered by the themes core.
-- `apps/landing-site`: CoCo Orders' intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only CoCo Orders' content: features in five groups (`featureGroups` in `content.ts`, owner 2026-12-04, marketing copy; it names official WhatsApp and payment gateways the owner will add before launch), an Arabic header logo «كوكو أوردرز» in `ss01` (`Logo.tsx`), three plans priced in ج.م (290, 590, 990 a month) with a 14-day refund guarantee and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp 01035036657, info@cocoorders.com, facebook.com/CocoOrders; all in `LINKS` of `src/content.ts`). The name is written «CoCo Orders» (owner, 2026-12-02) and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Thmanyah Sans only, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "koko backup" OAuth app; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`, applied on the live server 2026-11-30). Run locally with the `landing-site` launch entry (port 3001).
+- `apps/landing-site`: CoCo Orders' intro site at `cocoorders.com/` (live since 2026-11-28; it replaced the static page `apps/landing`, now deleted). It started as a copy of the owner's Coodexa site (`D:/coodexa/landing-page`) and now holds only CoCo Orders' content: features in five groups (`featureGroups` in `content.ts`, owner 2026-12-04, marketing copy; it names official WhatsApp and payment gateways the owner will add before launch), an Arabic header logo «كوكو أوردرز» in `ss01` (`Logo.tsx`), three plans priced in ج.م (290, 590, 990 a month) with a 14-day refund guarantee and the payment badges of the EasyKash gateway (`Plans.tsx`, `PaymentBadges.tsx`), sign-up and login on dashboard.cocoorders.com, a contact section (WhatsApp 01035036657, info@cocoorders.com, facebook.com/CocoOrders; all in `LINKS` of `src/content.ts`). The name is written «CoCo Orders» (owner, 2026-12-02) and always shown like the dashboard sidebar logo (`BrandName` / `withBrand`). Header tabs highlight the section in view (`src/nav-tabs.ts`); one wide page width (`page-wrap` in `index.css`); Thmanyah Sans only, 7px corners. The full privacy policy at `/privacy`, Arabic and English, is in `src/privacy-content.ts`, with the Google user data section for the "coco backup" OAuth app; the terms at `/terms` (`src/terms-content.ts`) and the refund policy at `/refund` (`src/refund-content.ts`) share `PolicyLayout`. Deploy: built with base `/store/_intro/` (nginx already serves files under `/store/`), and the built `index.html` is copied to `web/index.html`, `web/privacy.html`, `web/terms.html` and `web/refund.html`; nginx serves them at `/`, `/privacy`, `/terms` and `/refund` (`deploy/server-setup.sh`, applied on the live server 2026-11-30). Run locally with the `landing-site` launch entry (port 3001).
 - Fonts (owner, 2026-12-04): Thmanyah Sans everywhere (dashboard, store, intro page, print frame, payment page, CoCo Pay) from the owner's official files, 400 and 500 only, `ss01` on titles; the `@dawod/thmanyah-font-web` package and every other font removed. The code email names the font only.
 
 ## 4. CoCo Pay (`apps/coco-pay`)
@@ -540,10 +540,10 @@ reminder resends the same pay link with a new deadline; the app's screens rework
 
 | Metric / Requirement | Target Standard |
 | :--- | :--- |
-| **Stack** | Go (single module producing `koko-api` and `koko-worker`), PostgreSQL 18, Redis 8 |
+| **Stack** | Go (single module producing `coco-api` and `coco-worker`), PostgreSQL 18, Redis 8 |
 | **Stateless Design** | No in-memory session/order state in API processes; horizontal scaling by adding nodes |
 | **Financial Precision** | Integer piasters (`BIGINT`) in DB; immutable ledger; transactional updates |
 | **Inventory Safety** | Transactional stock hold and release in PostgreSQL with row locks (a Redis reservation for flash sales is a later option) |
-| **Background Work** | `koko-worker` for WhatsApp (outbox and Redis stream), transfer matching and expiry, confirmation timers |
+| **Background Work** | `coco-worker` for WhatsApp (outbox and Redis stream), transfer matching and expiry, confirmation timers |
 | **One source** | Every amount, status and allowed step comes from the server; the dashboard only shows it |
 | **Observability & Backups** | Structured JSON logs, `/healthz`, off-server backups with tested restore, and uptime/resource alerts before going live |

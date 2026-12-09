@@ -19,14 +19,14 @@ migration `0046` moved the saved store links.
 | `https://cocoorders.com/` | Intro site (and `/privacy`, `/terms`, `/refund`) | `apps/landing-site` (built page; files under `/store/_intro/`) |
 | `https://<slug>.cocoorders.com/` or the store domain | The platform store, one build for every merchant | `apps/storefront` |
 | `https://cocoorders.com/pay/<code>` | Customer payment page for wallet transfers | `services/api/internal/paypage` |
-| `/api/v1/*` on both hosts | Go API (`koko-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
+| `/api/v1/*` on both hosts | Go API (`coco-api`), plus `/api/v1/events` (live stream) and `/healthz` | `services/api` |
 
-Also running on the server: `koko-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `koko-done`
-(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `KOKO_DONE` unset), PostgreSQL 18 (migrations up to `0085_wa_own_templates`), Redis 8, Postfix with DKIM
+Also running on the server: `coco-worker` (timers, WhatsApp outbox, transfer matching, Meta inbox and replies), `coco-done`
+(WhatsApp sessions; parked 2026-12-08: stopped and disabled, `COCO_DONE` unset), PostgreSQL 18 (migrations up to `0085_wa_own_templates`), Redis 8, Postfix with DKIM
 for the platform emails (sign-up and reset codes go by email until Meta approves the platform code template and `PLATFORM_WA_CODES=on` is set; checked on the server 2026-12-08, docs/15 "Platform WhatsApp number"). Product images are stored in Cloudflare R2; uploads no record saved are deleted after 48 hours. The CoCo Pay Android app
 (`apps/coco-pay`) talks to the same API; since 2026-12-03 it saves its setup on the server (a reinstalled or second phone of the store starts from it), follows each sent transfer until it is matched, and reports its health once a minute, shown per phone on the dashboard (أجهزة CoCo Pay).
 
-Operations (2026-11-27): merging into `main` deploys automatically after CI passes (Koko Done stays
+Operations (2026-11-27): merging into `main` deploys automatically after CI passes (CoCo Done stays
 manual); the database is backed up daily and copied encrypted to Cloudflare R2 (since 2026-12-03), a restore
 from that copy is tested every Friday, and a 5-minute monitor emails the owner on any failure. Details in
 `10_SERVER_ACCESS.md`. Since 2026-12-02 the repo is `sameh-abdelsalam/coco2` (public, Actions free): CI runs on every pull request and a merge into `main` deploys by itself, then a live check runs.
@@ -39,13 +39,13 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 ## 2. Run, check and deploy
 
 - Local: `bash tools/testdb.sh start` (PostgreSQL on 5433, Redis on 6380), then the launch configs
-  `koko-api` (`tools/dev-api.sh`, port 8080) and `admin-dashboard-api` (port 5190, proxies `/api`).
+  `coco-api` (`tools/dev-api.sh`, port 8080) and `admin-dashboard-api` (port 5190, proxies `/api`).
   Sample mode: launch config `admin-dashboard`. Test account in `.tools/dev-account.txt` (not in git).
 - Checks: dashboard `npx tsc --noEmit -p tsconfig.app.json` and `npm run build`; store
   `npx tsc --noEmit` and `npm run build`; API `go vet ./...` and
-  `TEST_DATABASE_URL="postgres://koko@127.0.0.1:5433/koko_test?sslmode=disable" go test -count=1 -p 1 ./...`.
+  `TEST_DATABASE_URL="postgres://coco@127.0.0.1:5433/coco_test?sslmode=disable" go test -count=1 -p 1 ./...`.
 - Deploy (owner's yes each time): `bash deploy/deploy-api.sh` (API, worker and dashboard from one
-  commit), `bash deploy/deploy-storefront.sh` (store and intro page), `bash deploy/deploy-koko-done.sh`.
+  commit), `bash deploy/deploy-storefront.sh` (store and intro page), `bash deploy/deploy-coco-done.sh`.
   Details in `10_SERVER_ACCESS.md`.
 - GitHub Actions (repo public since 2026-12-02, minutes free): `ci.yml` on every PR and on demand
   (Actions, CI, Run workflow runs every job); `e2e.yml` (20 Playwright tests, `e2e/`) on every PR;
@@ -60,7 +60,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 
 - Linked shipping companies are not connected to the companies' systems (shown as "قريبًا");
   delivery statuses of own couriers and private companies are moved by hand on the order.
-- Ad tracking (built 2026-11-28, `internal/ads`, store `koko/tracking.ts`) is not tried with a
+- Ad tracking (built 2026-11-28, `internal/ads`, store `coco/tracking.ts`) is not tried with a
   merchant's real platform keys yet; the event log shows each platform's real answer. The home page
   ad and shipping sub-tabs still show figures from the dashboard data. Settings > التتبع never reads
   every order or customer (2026-11-30): orders by source, the month's delivered orders per platform
@@ -76,7 +76,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   (`internal/seo`, published categories and products only; cart, checkout and tracking kept out). Each
   product has "الظهور في جوجل" (`ProductSeoStep`: title, description, a preview of the result). Every
   store page sets its description, canonical address, link preview tags and structured data (Product
-  with its offer and stock, BreadcrumbList, OnlineStore) in `apps/storefront/src/koko/seo.ts`.
+  with its offer and stock, BreadcrumbList, OnlineStore) in `apps/storefront/src/coco/seo.ts`.
 - Profit report (owner, 2026-12-04): the home overview opens with "صافي المكسب" (`ProfitCard`: net green or red, every amount, a Recharts bar of where the money went, warnings for missing costs) and "مكسب كل منتج" (`ProductProfitCard`), "مكسب كل يوم", "مكسب كل حملة إعلانية" and "تكلفة كل جهة شحن" (`ProfitBreakdownCards.tsx`); the Reports tab adds payment plans, governorates, returns and reasons, customers, discount codes and stock now (`InsightsCards.tsx`, `GET /admin/reports/insights`, `internal/reports/insights.go`), from `GET /admin/reports/profit` (`internal/reports/profit.go`). Orders keep the product cost at sale (`order_items.unit_cost_piasters`) and the shipment cost on ship (`orders.shipping_cost_piasters`, `shipping_billing`), migration 0057.
 - Home page and reports (2026-11-29, `PLAN_dashboard_cleanup_2026-11-28.md` step 10): every figure is counted on the
   server (`GET /admin/reports/overview`, `internal/reports`, permission `reports.view`) for a period chosen with
@@ -97,7 +97,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   developer guide `docs/13_DEVELOPER_GUIDE.md` (Arabic and English: keys, five calls, errors, limits,
   webhooks, curl, JavaScript, PHP), and webhooks out (`internal/webhooks`, migration `0036`: order
   created, status changed, payment confirmed, stock changed; signed with HMAC-SHA256, retried by
-  koko-worker, https and public addresses only, Settings > ربط المتجر > إشعارات لأنظمتك with the log).
+  coco-worker, https and public addresses only, Settings > ربط المتجر > إشعارات لأنظمتك with the log).
 - Financial report (2026-11-29): the home page tab "المبالغ" (`MoneyPanel`, `GET /admin/reports/money`) reads the
   orders' money ledger by the time each amount moved: in by kind and channel, refunds, carrier fees, the
   net, cash remitted, what each carrier holds, is owed or has prepaid now, and every movement as a CSV.
@@ -108,7 +108,7 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
   on the product page (`StockMovementsStep`). The low-stock limit is Settings > الطلبات والدفع > تنبيه
   المخزون (`orderFlow.lowStockAt`, 3 by default, 0 off).
 - Store speed (2026-11-29, goal: open in under 2.5 s on 4G): lists, carts, orders and gallery thumbnails
-  load the 480 px image (`koko/images.ts` `thumb`) instead of the 1600 px one, images below the first
+  load the 480 px image (`coco/images.ts` `thumb`) instead of the 1600 px one, images below the first
   screen load lazily, and the product pages are read side by side after the first. Every uploaded
   image is already WebP in two sizes (made in the browser, checked by `internal/uploads`). Not measured
   on a real phone yet.
@@ -125,9 +125,9 @@ The parts of the system and their stack: `PROJECT_MAP.md`. What each part does: 
 
 The history of finished work is git log. Work in progress: `D:/koko/NOW.md`. Everything still to do: "Open work" at the end of this section.
 
-Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «الرسائل» > «القنوات» (Embedded Signup, coexistence allowed). Built: docs/15. Order confirmation can use an official number since #79 (one way at a time with Koko Done); cart recovery sends cart_reminder_1..3 by the official number. 2026-12-09: coexistence completed (#126: 6-month history and saved names synced at connect, disconnect asks for a reconnect), customers with only a username (#126), «إنشاء طلب» from a chat (#127), platform-number failures logged (#125). App Review: draft holds whatsapp_business_messaging, whatsapp_business_management, business_management, public_profile; waits for 3 videos and a test store (docs/16). Waiting on the 2,000 tier: the sign-up code template and the platform username (147002). A display-name-only account (WABA 29279970438362663) is registered, its plan templates in review; the platform still sends from 01554640730.
+Official WhatsApp: decided 2026-12-05, CoCo Orders is a Meta Tech Provider; stores connect their own number from «الرسائل» > «القنوات» (Embedded Signup, coexistence allowed). Built: docs/15. Order confirmation can use an official number since #79 (one way at a time with CoCo Done); cart recovery sends cart_reminder_1..3 by the official number. 2026-12-09: coexistence completed (#126: 6-month history and saved names synced at connect, disconnect asks for a reconnect), customers with only a username (#126), «إنشاء طلب» from a chat (#127), platform-number failures logged (#125). App Review: draft holds whatsapp_business_messaging, whatsapp_business_management, business_management, public_profile; waits for 3 videos and a test store (docs/16). Waiting on the 2,000 tier: the sign-up code template and the platform username (147002). A display-name-only account (WABA 29279970438362663) is registered, its plan templates in review; the platform still sends from 01554640730.
 
-Official Meta only (owner, 2026-12-08): Koko Done parked, Meta pixel and channels automatic only. What is left: "Open work".
+Official Meta only (owner, 2026-12-08): CoCo Done parked, Meta pixel and channels automatic only. What is left: "Open work".
 
 WhatsApp message system (owner, 2026-12-08): fixed Meta
 templates for every stage (confirm, reminders, payment, confirmed, cancelled, shipped, delivered, carts
@@ -193,7 +193,7 @@ Meta prices in US dollars); each way on its own page with the header back button
 only automatically, one save per platform row, menu items light on sub-pages (#80); the official way
 hides the send-result wait (#81).
 
-Done 2026-12-07, the first full review (#90, live with Koko Done the same day; its plan, now deleted (git history), had
+Done 2026-12-07, the first full review (#90, live with CoCo Done the same day; its plan, now deleted (git history), had
 every step; from now on docs are updated with each change): every doc checked against the code and
 the server, docs renumbered (13 developer guide, 14 rules, 15 Meta), rules only in `CLAUDE.md` and
 `docs/14`, old plans and other tools' rule files deleted. Security: the visitor's address only from
@@ -203,15 +203,15 @@ counted, team changes and `POST /employees` need the manager code, webhook secre
 per-store limit on AI tools, wrong store keys stopped per address. Money: subscription amounts in
 piasters (0074). Data: order phones saved in English digits (ratings and matching missed Arabic
 digits), settings read as numbers checked on save, unused uploaded images deleted after 48 h (0075),
-`owner_pin_hash` dropped (0073). Koko Done: holds messages while reconnecting, and after a restart
+`owner_pin_hash` dropped (0073). CoCo Done: holds messages while reconnecting, and after a restart
 the worker puts back what it handed. Code: one `platform/seal` for every encrypted secret, one
 `SearchSelect` picker (no native select), font weights match the two font files, `staticcheck` in CI.
 Reviewed and sound: CoCo Pay and EasyKash payments, Meta channels, the store API end to end
 (`TestStoreAPIOverHTTP`), customer rating rules.
 
 Left from the 2026-12-07 review, in this order (each needs the owner's yes or design):
-1. Done: Koko Done deployed by hand 2026-12-07.
-2. Server: done 2026-12-07: leftovers deleted (`koko-worker.broken`, an old monitor copy; `.old`
+1. Done: CoCo Done deployed by hand 2026-12-07.
+2. Server: done 2026-12-07: leftovers deleted (`coco-worker.broken`, an old monitor copy; `.old`
    files stay as the rollback copies), the last day's logs in the daily backup; `kokoorders.online` dropped (Cloudflare zone, certificates,
    DKIM keys; hostname now `mail.cocoorders.com`). Cloudflare: merchants' own domains point at
    `stores.cocoorders.com` (`DOMAIN_TARGET`, DNS only), nginx reads `CF-Connecting-IP` from
@@ -272,7 +272,7 @@ Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details 
 
 1. CoCo Pay: built on 2026-12-03 for `https://dashboard.cocoorders.com/api/v1` and installed on the
    owner's phone (debug-signed). Other phones need the new build. Keep the Android package id
-   `online.kokoorders.koko_pay`.
+   `online.kokoorders.coco_pay`.
 2. Merchant domain `masrypay.online`: its `www` record at Hostinger is a CNAME to `kokoorders.online`
    and is down; change it to `cocoorders.com` (the bare domain is an A record and works).
 3. Zoho Mail: done (checked 2026-12-05: verification TXT and the three Zoho MX records are live, SPF
@@ -283,7 +283,7 @@ Left from the domain move to `cocoorders.com` (2026-11-30, #132; server details 
    `/etc/opendkim/keys/kokoorders.online`.
 5. Done 2026-12-03: reverse DNS of the server is `mail.cocoorders.com` (mail reaches the inbox).
    Optional: add `cocoorders.com` to Google Search Console and submit the store sitemaps;
-6. `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` in `koko.env` were set by hand for the minutes before the
+6. `STORE_HOST`, `PUBLIC_URL`, `PAY_URL` in `coco.env` were set by hand for the minutes before the
    deploy; they equal the `BASE_DOMAIN` defaults and can be removed.
 7. The owner also has `cocoorders.co.uk` at LCN, unused.
 
@@ -305,7 +305,7 @@ still open a plan (CLAUDE.md), and its open items come back here when it ends.
 - Real shipping prices and the real catalog (owner).
 
 **Before going live**
-- Off-server backup of `/etc/koko/koko.env`; monitoring with alerts.
+- Off-server backup of `/etc/coco/coco.env`; monitoring with alerts.
 - A real Embedded Signup with a merchant number; a real comment answered on a reconnected page.
 - Ad tracking tried with a merchant's real keys.
 - Store speed measured on a real phone.

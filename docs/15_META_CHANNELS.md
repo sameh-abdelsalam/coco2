@@ -14,7 +14,7 @@ Owner agreed the feature 2026-12-05; what is left is in `docs/07` "Open work". M
   - `connect.go`: OAuth code exchange -> long-lived user token -> page / WABA / IG account tokens;
     subscribe the app to each page / WABA webhook.
   - `seal.go`: tokens sealed AES-256-GCM, key from `APP_SECRET` via HKDF label
-    `koko/metachannels/token/v1`, bound to tenant + channel id (same pattern as
+    `coco/metachannels/token/v1`, bound to tenant + channel id (same pattern as
     `carriers/credentials.go`). Tokens never leave the server, never logged.
   - `webhook.go`: public `GET/POST /webhooks/meta`. GET answers the verify challenge
     (`META_VERIFY_TOKEN`). POST checks `X-Hub-Signature-256` with `META_APP_SECRET` before anything,
@@ -87,7 +87,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Permission: whatsapp_business_manage_events (App Review). Not built: retry of a failed send, events after Purchase.
 
 ## Order confirmation by the official number (plan W1/W2, built, owner 2026-12-06)
-- Page «تأكيد الطلبات التلقائي» (`/confirmation`): offers only the official Meta number (`/confirmation/official`, header back button). Koko Done (quick link) parked 2026-12-08 (owner: official only): not offered, `/confirmation/quick` opens the official page, back on only with `KOKO_DONE=on`. Once one is connected the other is locked until «فصل وتغيير الطريقة»; the server refuses either way while the other is on (PUT confirmations 409 while QR linked, `whatsapp.Link` 409 while official is on).
+- Page «تأكيد الطلبات التلقائي» (`/confirmation`): offers only the official Meta number (`/confirmation/official`, header back button). CoCo Done (quick link) parked 2026-12-08 (owner: official only): not offered, `/confirmation/quick` opens the official page, back on only with `COCO_DONE=on`. Once one is connected the other is locked until «فصل وتغيير الطريقة»; the server refuses either way while the other is on (PUT confirmations 409 while QR linked, `whatsapp.Link` 409 while official is on).
 - Connect in place: `connect-url?kind=confirm` (same WhatsApp signup); Meta returns to `/messages/channels`, which sends the merchant to `/confirmation/official`. A number already connected can be reused without connecting again.
 - Each feature where it is used: a number connected for confirmations has `meta_channels.inbox = false` (migration 0069) and stays out of the inbox and channel list until connected from the inbox too (then inbox becomes true).
 - `metachannels/confirm.go`: GET/PUT/DELETE `/admin/meta/whatsapp/confirmations`; choosing a number creates every fixed template on its account (`templates.go`, `ensureTemplates`) and its review is kept in `wa_templates` (migration 0080). The worker sends the store's queued messages as templates (`wasend.go`, 50 a pass); a quick reply's payload goes to `orders.CustomerReply`.
@@ -99,7 +99,7 @@ Reply -> `messages` row `queued` + `meta_outbox`; worker `SendDue` every 2 s: Wh
 - Limit: text messages (replies) fail outside Meta's 24h window (code 131047, shown with the reason). A payment problem on the account (131042) is shown as such. A failure on CoCo's own platform number (no store owns it) is logged with Meta's reason (`platform whatsapp message failed`); Meta's raw answers stay in `meta_inbound`.
 
 ## Platform WhatsApp number (owner 2026-12-08, built)
-CoCo's own number sends to store owners only (never to customers). Messaging account "CoCo Orders" WABA 1656294519294879 in business 994923433300288, number +20 1554640730, phone id 1575173262340062 (`PLATFORM_WA_PHONE_ID`), Cloud API, sent with `META_SYSTEM_TOKEN` (`internal/platformwa`). Support stays on 01035036657 in the WhatsApp Business app, outside the API. A second account, display name only (no visible number, 2026-12-09): WABA 29279970438362663, phone id 1441013915766829, registered (PIN in `/etc/koko/wa-display-name.pin`), the three plan templates copied and in review; not used until the owner switches `PLATFORM_WA_PHONE_ID`.
+CoCo's own number sends to store owners only (never to customers). Messaging account "CoCo Orders" WABA 1656294519294879 in business 994923433300288, number +20 1554640730, phone id 1575173262340062 (`PLATFORM_WA_PHONE_ID`), Cloud API, sent with `META_SYSTEM_TOKEN` (`internal/platformwa`). Support stays on 01035036657 in the WhatsApp Business app, outside the API. A second account, display name only (no visible number, 2026-12-09): WABA 29279970438362663, phone id 1441013915766829, registered (PIN in `/etc/coco/wa-display-name.pin`), the three plan templates copied and in review; not used until the owner switches `PLATFORM_WA_PHONE_ID`.
 
 | Template | Category | Values | Sent |
 |---|---|---|---|
@@ -113,7 +113,7 @@ Meta moved `cocoorders_plan_reminder` and `cocoorders_plan_ended` to MARKETING (
 All UTILITY ones: header «كوكو أوردرز», footer «فريق كوكو أوردرز», Egyptian wording approved by the owner, one URL button to `/settings/subscription`; dates as «يوم الخميس 2027/12/09» (`platformwa.Day`). Names deleted on 2026-12-08 (`coco_sub_*`, `cocoorders_sub_*`, `cocoorders_subscription_*`, `cocoorders_pay_reminder`, `cocoorders_plan_reminder`, `cocoorders_plan_ended`) are blocked by Meta for 30 days. The system token cannot delete templates (WhatsApp Manager can).
 
 ## Keys and settings (where each lives, how to get it again)
-Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:
+Server file `/etc/coco/coco.env` (never in git; before each change a copy `coco.env.bak-before-*` is kept next to it). The owner keeps no copy; none is needed:
 
 | Name | Secret | Where it comes from | Lost? |
 |---|---|---|---|
@@ -130,7 +130,7 @@ Server file `/etc/koko/koko.env` (never in git; before each change a copy `koko.
 | `PLATFORM_WA_GRAPH_URL` | no | tests only (fake Graph address); unset in production | - |
 | `APP_SECRET` (CoCo Orders' own) | yes | server only | seals every channel token: if it changes, every store must connect its channels again |
 
-Secrets are typed only by the owner into the scripts (input hidden), never in chat or a web field by Claude. The scripts work on Windows PowerShell 5.1 (#63). A backup of `/etc/koko/koko.env` off the server is still to arrange (CLAUDE.md: off-server backups).
+Secrets are typed only by the owner into the scripts (input hidden), never in chat or a web field by Claude. The scripts work on Windows PowerShell 5.1 (#63). A backup of `/etc/coco/coco.env` off the server is still to arrange (CLAUDE.md: off-server backups).
 
 ## Left before going live
 - A real WhatsApp connect test (`assigned_users` with `META_SYSTEM_USER_ID`; if Meta refuses that id, try the app-scoped id `/me` gives for the token).

@@ -51,7 +51,7 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, no
 	set RecoverySettings, products []catalog.Product, categories []catalog.Category) error {
 	var storeName string
 	var ready bool
-	// The official number for confirmations sends them; the quick link (Koko Done, parked) too
+	// The official number for confirmations sends them; the quick link (CoCo Done, parked) too
 	// while it is linked or only offline for now.
 	err := tx.QueryRow(ctx, `SELECT COALESCE(NULLIF(s.store->>'name', ''), t.name),
 			EXISTS (SELECT 1 FROM meta_channels m WHERE m.tenant_id = $1 AND m.confirmations AND m.status = 'connected')

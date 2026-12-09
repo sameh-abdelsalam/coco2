@@ -41,7 +41,7 @@ func (f *fakeOfficial) SendOutbox(_ context.Context, tid uuid.UUID, kind, _, pho
 	return nil
 }
 
-// A store that confirms through the official connect sends there, never to Koko Done, and each
+// A store that confirms through the official connect sends there, never to CoCo Done, and each
 // result is final at once.
 func TestDeliverOfficial(t *testing.T) {
 	pool := testdb.Open(t)
@@ -147,7 +147,7 @@ func TestDeliverOfficial(t *testing.T) {
 	if err := w.deliverStore(ctx, tid); err != nil || status(fifth) != "failed" {
 		t.Fatalf("after the last try: %s %v", status(fifth), err)
 	}
-	// Without an official number and with Koko Done parked, a message fails with the reason.
+	// Without an official number and with CoCo Done parked, a message fails with the reason.
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE meta_channels SET confirmations = false WHERE tenant_id = $1`, tid)
 		return err

@@ -2,9 +2,9 @@
 
 interface ImportMetaEnv {
   /** The coco API address, for example https://cocoorders.com/api/v1 (default /api/v1). */
-  readonly VITE_KOKO_API_URL?: string;
+  readonly VITE_COCO_API_URL?: string;
   /** The store's public key (pk_live_...) from Settings > ربط المتجر in the coco dashboard. */
-  readonly VITE_KOKO_STORE_KEY?: string;
+  readonly VITE_COCO_STORE_KEY?: string;
 }
 
 interface ImportMeta {

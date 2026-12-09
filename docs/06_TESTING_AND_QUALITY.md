@@ -8,7 +8,7 @@ the merge; merging into `main` deploys.
 | Part | Checks |
 | --- | --- |
 | `services/api` | `go build`, `go vet`, `staticcheck` (v0.8.2; `staticcheck.conf`), `gofmt`, `go test -count=1 -p 1 ./...` on real PostgreSQL 18 and Redis 8, `govulncheck` |
-| `services/koko-done` | `go build`, `go vet`, `staticcheck`, `gofmt`, `go test`, `govulncheck` |
+| `services/coco-done` | `go build`, `go vet`, `staticcheck`, `gofmt`, `go test`, `govulncheck` |
 | `apps/admin-dashboard` | Prettier, `npm audit` (high, shipped packages), `tsc --noEmit -p tsconfig.app.json`, unit tests (Vitest), copy rules (`tools/copy-rules.mjs`: forbidden words, digits, emoji, name, tatweel), `npm run build` |
 | `apps/storefront`, `apps/landing-site` | Prettier, `npm audit`, `tsc --noEmit`, `npm run build` |
 
@@ -28,7 +28,7 @@ amounts exact, store isolation, wrong input and double submit never a server err
 ## 3. Locally
 
 Every check runs through `bash tools/test-quiet.sh <dir> <command>` (failures and one `DONE` line).
-Database tests need `TEST_DATABASE_URL=postgres://koko@localhost:5433/koko_test?sslmode=disable`
+Database tests need `TEST_DATABASE_URL=postgres://coco@localhost:5433/coco_test?sslmode=disable`
 after `bash tools/testdb.sh start`; without it they are skipped.
 
 ## 4. Not in place yet

@@ -19,7 +19,7 @@ const (
 	Digits     = 6
 	Skew       = 1
 	SecretSize = 20
-	Issuer     = "koko"
+	Issuer     = "coco"
 )
 
 var codeOpts = totp.ValidateOpts{Period: Period, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1}

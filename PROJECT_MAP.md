@@ -10,7 +10,7 @@ migration range), the same pull request updates this file. Live work and the nex
 | Part | Stack | What it is | Deployed by |
 | --- | --- | --- | --- |
 | `services/api` | Go, chi, pgx, go-redis | The API (`cmd/api`), the background worker (`cmd/worker`) and a load tool (`cmd/loadtest`); 41 packages in `internal/`, 88 migrations | `deploy/deploy-api.sh` (with the dashboard) |
-| `services/koko-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only. Parked 2026-12-08 (official only; `KOKO_DONE=on` to use) | `deploy/deploy-koko-done.sh` (never automatic: a restart drops linked numbers) |
+| `services/coco-done` | Go, whatsmeow | WhatsApp service: linked numbers, sending, poll answers; internal only. Parked 2026-12-08 (official only; `COCO_DONE=on` to use) | `deploy/deploy-coco-done.sh` (never automatic: a restart drops linked numbers) |
 | `apps/admin-dashboard` | React, TypeScript, Vite, Tailwind 4, Radix | Merchant dashboard at `dashboard.cocoorders.com` | with the API |
 | `apps/storefront` | React, Vite | One store build for every merchant at `<slug>.cocoorders.com` or its own domain (2026-12-09) (from the owner's EGY-ORDER site) | `deploy/deploy-storefront.sh` |
 | `apps/landing-site` | React, Vite | Intro site at `cocoorders.com` (`/privacy`, `/terms`, `/refund`, `/data-deletion`, `/ai` the AI design guide) | with the store |
@@ -25,7 +25,7 @@ migration range), the same pull request updates this file. Live work and the nex
 ## 2. How a request flows
 
 ```
-Browser / store / phone --HTTPS--> nginx --> koko-api on 127.0.0.1 (chi)
+Browser / store / phone --HTTPS--> nginx --> coco-api on 127.0.0.1 (chi)
   RealIP -> RequestID -> Recoverer -> RequestLogger (id in every log line)
   /healthz, /health              database and Redis check
   /pay/<code>                    customer payment page (internal/paypage)
@@ -40,7 +40,7 @@ Browser / store / phone --HTTPS--> nginx --> koko-api on 127.0.0.1 (chi)
 
 Worker (`cmd/worker/main.go`), every `orders.SweepEvery` (15 s): order timers (transfers,
 reminders, confirmation), ad events, webhooks; on their own loops: WhatsApp delivery, carrier
-polling; once a minute: abandoned carts, custom domains; once a day: customer tiers. It reads Koko
+polling; once a minute: abandoned carts, custom domains; once a day: customer tiers. It reads CoCo
 Done's events all the time.
 
 ## 3. API packages (`services/api/internal`, Go lines)
@@ -62,7 +62,7 @@ Done's events all the time.
 | `themes` | 710 | Theme contract and Liquid rendering |
 | `pricing` | 483 | One price calculation for the store checkout and the dashboard |
 | `collections` | 563 | Remittances from carriers and money owed on delivery, paged list |
-| `whatsapp` | 800 | Message outbox and delivery worker (reads only `wa_outbox_due`; official sends retried after 2-60 min, 6 tries; Koko Done link parked), message log |
+| `whatsapp` | 800 | Message outbox and delivery worker (reads only `wa_outbox_due`; official sends retried after 2-60 min, 6 tries; CoCo Done link parked), message log |
 | `msglinks` | 120 | `/m/<token>` for WhatsApp buttons (pay, track, store, cart): one token per record, address resolved on tap |
 | `metachannels` | 4830 | Meta app channels (docs/15): signed webhook `/api/v1/webhooks/meta` writes `meta_inbound`, worker `Process` (every 2 s, SKIP LOCKED) files messages into `conversations`/`messages` per store; tokens sealed per store + channel. connect flow (`connect.go`: Facebook Login for Business redirect, signed state, page/IG/WhatsApp tokens sealed, apps subscribed), inbox API (`inbox.go`: `/admin/conversations`, reply window 24 h WhatsApp, 7 days Messenger/Instagram with HUMAN_AGENT), sender (`send.go`: `meta_outbox`, retries, token revoked -> `needs_reconnect`); WhatsApp through CoCo's system user token, coexistence with the WhatsApp Business app (`coexist.go`: 6-month history and saved names synced at connect, disconnect -> `needs_reconnect`); ads connect (`ads.go`, `/admin/meta/ads`) and daily spend (`insights.go` -> `ad_spend_daily`), comment auto-answer (`comments.go`, general and per-post rules), delivered/read marks (`parse.go`); customers known only by a WhatsApp username keyed on their BSUID, replies through `recipient` (`waRecipientKey`); audiences (`audiences.go`), catalog feed (`catalog.go`), WhatsApp ad Purchase events (`waevents.go`); official order messages (`templates.go`, `templates_api.go` own wordings, `wasend.go`, `confirm.go`); keys: docs/15 "Keys and settings". Dashboard: `components/messages/` (page «الرسائل», tabs المحادثات / القنوات; «إنشاء طلب» opens /orders/new filled from the chat) |
 | `webhooks` | 539 | Signed webhooks to the store's own systems |
@@ -126,7 +126,7 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
 
 `App.tsx` routes; `components/` (home sections, `FullThemePage` (full AI theme), `StoreSearch`, `cart/`, `order/`,
 `product/`); `services/` (cart, category, order, product, settings) call the CoCo Orders storefront API;
-`koko/` holds the CoCo Orders wiring (`client.ts`, `store-data.ts`, `tracking.ts`, `seo.ts`, `page-title.ts`,
+`coco/` holds the CoCo Orders wiring (`client.ts`, `store-data.ts`, `tracking.ts`, `seo.ts`, `page-title.ts`,
 `paths.ts`, `money.ts`).
 
 ## 6. Where to change what
@@ -145,8 +145,8 @@ goods. Still loaded whole at sign-in: products, categories, discount codes (plan
 | A new page | `PAGE_METADATA` in `lib/page-metadata.ts`, route in `PageContent.tsx`, copy an existing module |
 | A new table in the database | next migration in `services/api/migrations`, row security like the others |
 | A new API module | package `internal/<module>`: `handler.go` (routes, JSON), `store.go` or `pgstore.go` (SQL in `db.WithTenantTx`), rules in own files, `*_test.go` beside; mount in `cmd/api/main.go`; document in `docs/03`, `docs/04` |
-| WhatsApp messages | `services/api/internal/whatsapp` (outbox worker, `wa_outbox_due`, retries), `orders/wamessages.go` (settings, queueing templates), `orders/reminders.go`, `orders/confirmation.go`, `metachannels/templates.go` + `wasend.go` + `send_errors.go` + `templates_api.go`, `msglinks` (`/m/<token>`), `services/koko-done` (parked, `KOKO_DONE`); dashboard `settings/confirmation/WAMessagesCards.tsx` |
-| Store pages | `apps/storefront/src`, data through `koko/` and `services/` |
+| WhatsApp messages | `services/api/internal/whatsapp` (outbox worker, `wa_outbox_due`, retries), `orders/wamessages.go` (settings, queueing templates), `orders/reminders.go`, `orders/confirmation.go`, `metachannels/templates.go` + `wasend.go` + `send_errors.go` + `templates_api.go`, `msglinks` (`/m/<token>`), `services/coco-done` (parked, `COCO_DONE`); dashboard `settings/confirmation/WAMessagesCards.tsx` |
+| Store pages | `apps/storefront/src`, data through `coco/` and `services/` |
 | Server, deploy, backups | `deploy/`, `docs/10_SERVER_ACCESS.md` |
 
 ## 7. Checks and deploy

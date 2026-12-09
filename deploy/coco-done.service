@@ -1,14 +1,14 @@
 [Unit]
-Description=Koko Done (WhatsApp sessions, sending and replies)
+Description=CoCo Done (WhatsApp sessions, sending and replies)
 After=network-online.target postgresql@18-main.service redis-server.service
 Wants=network-online.target
-ConditionPathExists=/opt/koko/bin/koko-done
+ConditionPathExists=/opt/coco/bin/coco-done
 
 [Service]
-User=koko
-Group=koko
-EnvironmentFile=/etc/koko/koko.env
-ExecStart=/opt/koko/bin/koko-done
+User=coco
+Group=coco
+EnvironmentFile=/etc/coco/coco.env
+ExecStart=/opt/coco/bin/coco-done
 Restart=always
 RestartSec=3
 LimitNOFILE=65536
@@ -16,7 +16,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=/var/lib/koko /var/log/koko
+ReadWritePaths=/var/lib/coco /var/log/coco
 ProtectKernelTunables=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes

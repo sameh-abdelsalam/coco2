@@ -20,7 +20,7 @@ var slugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$`)
 // under cocoorders.com/store/ (assets, images, fonts), and a few names would mislead customers.
 var reservedSlugs = map[string]bool{
 	"assets": true, "images": true, "fonts": true, "icons": true, "static": true,
-	"api": true, "admin": true, "dashboard": true, "pay": true, "store": true, "koko": true,
+	"api": true, "admin": true, "dashboard": true, "pay": true, "store": true, "coco": true,
 	// Platform host names under the base domain, so no store subdomain can take them.
 	"www": true, "mail": true, "stores": true,
 }

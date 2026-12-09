@@ -31,7 +31,7 @@ func (l *RedisLimiter) Allow(ctx context.Context, key string, limit int, window 
 	if limit <= 0 {
 		return true, 0, 0, nil
 	}
-	fullKey := fmt.Sprintf("koko:rate:%s", key)
+	fullKey := fmt.Sprintf("coco:rate:%s", key)
 	// Count and set the window in one step: a key left without an end (the expire call failing
 	// after the count) used to block that address or store for ever (audit A2).
 	count, err := incrWindow.Run(ctx, l.rdb, []string{fullKey}, window.Milliseconds()).Int64()
@@ -50,7 +50,7 @@ func (l *RedisLimiter) Allow(ctx context.Context, key string, limit int, window 
 
 // Count reads a counter without adding to it (0 when it does not exist or its window ended).
 func (l *RedisLimiter) Count(ctx context.Context, key string) (int, error) {
-	n, err := l.rdb.Get(ctx, "koko:rate:"+key).Int()
+	n, err := l.rdb.Get(ctx, "coco:rate:"+key).Int()
 	if err == redis.Nil {
 		return 0, nil
 	}
@@ -59,5 +59,5 @@ func (l *RedisLimiter) Count(ctx context.Context, key string) (int, error) {
 
 // Clear removes a counter, ending its window at once.
 func (l *RedisLimiter) Clear(ctx context.Context, key string) error {
-	return l.rdb.Del(ctx, "koko:rate:"+key).Err()
+	return l.rdb.Del(ctx, "coco:rate:"+key).Err()
 }

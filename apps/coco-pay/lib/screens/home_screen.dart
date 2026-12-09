@@ -19,7 +19,7 @@ import '../widgets/list_row.dart';
 
 /// The home screen: whether automatic confirmation runs on this phone and the steps left to turn it
 /// on. The steps (wallet SIM, senders, templates) arrive in the next phases
-/// (plans/handoffs/PLAN_koko_pay_app_2026-11-26.md); until then they say so.
+/// (plans/handoffs/PLAN_coco_pay_app_2026-11-26.md); until then they say so.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.session});
   final Session session;

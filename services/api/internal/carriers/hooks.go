@@ -103,7 +103,7 @@ func (h *Handler) recordEvent(ctx context.Context, tid uuid.UUID, carrier, track
 		err := tx.QueryRow(ctx, `SELECT id, status, attempts, events FROM carrier_shipments WHERE tenant_id = $1 AND carrier = $2 AND tracking_number = $3 FOR UPDATE`,
 			tid, carrier, tracking).Scan(&id, &status, &attempts, &events)
 		if err == pgx.ErrNoRows {
-			return nil // a shipment created outside koko: nothing to update
+			return nil // a shipment created outside coco: nothing to update
 		}
 		if err != nil {
 			return err

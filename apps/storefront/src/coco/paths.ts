@@ -4,13 +4,13 @@
 // part after the base is the store's link name. The same build also serves a store on the
 // merchant's own domain (custom domains, 2026-11-28): there the pages are at the root ("/cart") and
 // the store is found from the host; the build's files stay under /store/. A build with a fixed key
-// (VITE_KOKO_STORE_KEY, local work) has no link name in the path.
+// (VITE_COCO_STORE_KEY, local work) has no link name in the path.
 
 /** Where the build's own files are: "" or "/store". */
 const ROOT = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 /** True when the store is chosen by its link name in the path. */
-export const bySlug = !import.meta.env.VITE_KOKO_STORE_KEY;
+export const bySlug = !import.meta.env.VITE_COCO_STORE_KEY;
 
 /** True on the merchant's own domain: the address does not start with the build's base. */
 export const onOwnDomain = (() => {

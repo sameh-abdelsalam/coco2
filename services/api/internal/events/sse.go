@@ -19,7 +19,7 @@ import (
 )
 
 // Channel is the PostgreSQL NOTIFY channel.
-const Channel = "koko_events"
+const Channel = "coco_events"
 
 // Event is one message to a store's dashboards.
 type Event struct {

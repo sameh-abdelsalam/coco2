@@ -19,7 +19,7 @@ import (
 
 // Abandoned carts and their WhatsApp recovery messages (owner, 2026-11-28).
 //
-// koko-worker calls SweepCarts once a minute. For every active store it:
+// coco-worker calls SweepCarts once a minute. For every active store it:
 //  1. registers store carts that have a phone and no order and stayed idle for the merchant's
 //     wait (RecoverySettings.AbandonAfterMinutes) as abandoned carts, with their value, step,
 //     source and score, and keeps them up to date while the customer comes back;

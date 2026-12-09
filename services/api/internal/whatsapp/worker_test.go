@@ -51,7 +51,7 @@ func (f *fakeSender) SendMessage(_ context.Context, tenant, phone, _, ref string
 	return nil
 }
 
-// Queued messages go to Koko Done only while the number is linked, then the result event marks them.
+// Queued messages go to CoCo Done only while the number is linked, then the result event marks them.
 func TestDeliverAndResult(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
@@ -170,7 +170,7 @@ func TestDeliverRequeuesWhenTheSendFails(t *testing.T) {
 	}
 }
 
-// A Koko Done restart puts back what it was handed before it started, never what came after.
+// A CoCo Done restart puts back what it was handed before it started, never what came after.
 func TestRestartRequeuesOnlyOlderHanded(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()

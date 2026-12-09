@@ -1,9 +1,9 @@
 #!/bin/bash
-# Build the platform store (apps/storefront) once for every merchant and upload it with koko's
+# Build the platform store (apps/storefront) once for every merchant and upload it with coco's
 # intro page. Run from D:/koko with Git Bash:  bash deploy/deploy-storefront.sh [commit]
 #
-# Layout on the server (nginx site "koko", host cocoorders.com, root /var/www/koko/web):
-#   /, /privacy       -> web/index.html and web/privacy.html, both the built page of koko's intro site
+# Layout on the server (nginx site "coco", host cocoorders.com, root /var/www/coco/web):
+#   /, /privacy       -> web/index.html and web/privacy.html, both the built page of coco's intro site
 #                        (apps/landing-site); its files are under web/store/_intro/
 #   /store/<slug>/... -> web/store/index.html, the one store build; it reads the store's link name
 #                        from the address and gets the store's public key from GET /api/v1/stores/{slug}
@@ -24,7 +24,7 @@ trap 'git worktree remove --force "$SRC" >/dev/null 2>&1 || true' EXIT
 echo "Building the platform store ($SHA)"
 # Given through a file: Git Bash would turn an environment value starting with / into a Windows path.
 # No store key: every store is found from its link name.
-printf 'VITE_KOKO_API_URL=/api/v1\nKOKO_STORE_BASE=/store/\n' >"$SRC/apps/storefront/.env.production.local"
+printf 'VITE_COCO_API_URL=/api/v1\nCOCO_STORE_BASE=/store/\n' >"$SRC/apps/storefront/.env.production.local"
 (cd "$SRC/apps/storefront" && npm ci --silent && npm run build --silent)
 grep -rq "Program Files" "$SRC/apps/storefront/dist" && { echo "Build has a Windows path in it, stopping"; exit 1; }
 rm -rf .build/web && mkdir -p .build/web/store
@@ -41,12 +41,12 @@ cp "$SRC/apps/landing-site/dist/index.html" .build/web/data-deletion.html
 tar -C .build/web -czf .build/web.tgz .
 
 echo "Uploading"
-"${SSH[@]}" 'cat > /tmp/koko-web.tgz' < .build/web.tgz
+"${SSH[@]}" 'cat > /tmp/coco-web.tgz' < .build/web.tgz
 "${SSH[@]}" "set -e
-rm -rf /var/www/koko/web.new && mkdir -p /var/www/koko/web.new
-tar -C /var/www/koko/web.new -xzf /tmp/koko-web.tgz && rm -f /tmp/koko-web.tgz
-rm -rf /var/www/koko/web.old
-if [ -d /var/www/koko/web ]; then mv /var/www/koko/web /var/www/koko/web.old; fi
-mv /var/www/koko/web.new /var/www/koko/web
-echo '$SHA' > /var/www/koko/web.RELEASE
+rm -rf /var/www/coco/web.new && mkdir -p /var/www/coco/web.new
+tar -C /var/www/coco/web.new -xzf /tmp/coco-web.tgz && rm -f /tmp/coco-web.tgz
+rm -rf /var/www/coco/web.old
+if [ -d /var/www/coco/web ]; then mv /var/www/coco/web /var/www/coco/web.old; fi
+mv /var/www/coco/web.new /var/www/coco/web
+echo '$SHA' > /var/www/coco/web.RELEASE
 curl -fs -o /dev/null https://cocoorders.com/ && curl -fs -o /dev/null https://cocoorders.com/store/ && echo 'Up: https://cocoorders.com/ and /store/<slug> ($SHA)'"

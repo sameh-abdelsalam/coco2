@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Client talks to services/koko-done over localhost HTTP.
+// Client talks to services/coco-done over localhost HTTP.
 type Client struct {
 	baseURL string
 	token   string
@@ -24,7 +24,7 @@ func NewClient(baseURL, token string) *Client {
 	}
 }
 
-// SendMessage hands one message to Koko Done; poll, when not empty, is sent right after the text.
+// SendMessage hands one message to CoCo Done; poll, when not empty, is sent right after the text.
 func (c *Client) SendMessage(ctx context.Context, tenant, phone, text, ref string, poll json.RawMessage) error {
 	msg := map[string]any{"phone": phone, "text": text, "ref": ref}
 	if len(poll) > 0 {
@@ -43,12 +43,12 @@ func (c *Client) SendMessage(ctx context.Context, tenant, phone, text, ref strin
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {
-		return fmt.Errorf("koko-done returned status %d", resp.StatusCode)
+		return fmt.Errorf("coco-done returned status %d", resp.StatusCode)
 	}
 	return nil
 }
 
-// do calls Koko Done and decodes its JSON answer into out (when given).
+// do calls CoCo Done and decodes its JSON answer into out (when given).
 func (c *Client) do(ctx context.Context, method, path string, out any) error {
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, nil)
 	if err != nil {
@@ -61,7 +61,7 @@ func (c *Client) do(ctx context.Context, method, path string, out any) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {
-		return fmt.Errorf("koko-done returned status %d", resp.StatusCode)
+		return fmt.Errorf("coco-done returned status %d", resp.StatusCode)
 	}
 	if out == nil || resp.StatusCode == http.StatusNoContent {
 		return nil
@@ -76,7 +76,7 @@ func (c *Client) Link(ctx context.Context, tenant string) (map[string]any, error
 	return out, err
 }
 
-// Status returns the number's connection state as Koko Done sees it.
+// Status returns the number's connection state as CoCo Done sees it.
 func (c *Client) Status(ctx context.Context, tenant string) (map[string]any, error) {
 	var out map[string]any
 	err := c.do(ctx, http.MethodGet, "/v1/stores/"+tenant, &out)

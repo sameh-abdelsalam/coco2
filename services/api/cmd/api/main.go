@@ -80,7 +80,7 @@ func main() {
 		panic(err)
 	}
 	log := logger.New(cfg.AppEnv)
-	log.Info("starting koko-api", "config", cfg.String())
+	log.Info("starting coco-api", "config", cfg.String())
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -147,7 +147,7 @@ func main() {
 	reportsHandler := reports.NewHandler(reports.NewStore(pool))       // home page and reports counted on the server
 	settingsStore := settings.NewStore(pool)
 	settingsHandler := settings.NewHandler(settingsStore)
-	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), pool, cfg.KokoDone)
+	whatsappHandler := whatsapp.NewHandler(whatsapp.NewClient(cfg.WAAddr, cfg.WAToken), pool, cfg.CoCoDone)
 	// Authenticator approval: a team member's sensitive action needs a code from a linked manager's
 	// authenticator app; with none linked only the owner may do it (no PIN since 2026-11-26).
 	managerStore, err := managerauth.NewStore(pool, cfg.AppSecret)
@@ -291,7 +291,7 @@ func main() {
 	// robots.txt, sitemaps, and every store page with its search data in the head (nginx: deploy/ops/add-subdomains.sh)
 	storeIndex := os.Getenv("STORE_INDEX_FILE")
 	if storeIndex == "" {
-		storeIndex = "/var/www/koko/web/store/index.html"
+		storeIndex = "/var/www/coco/web/store/index.html"
 	}
 	seo.NewHandler(pool, domainStore, cfg.StoreHost).WithPages(storefrontSvc, storeIndex).Routes(r)
 
@@ -425,7 +425,7 @@ func main() {
 	}()
 
 	<-ctx.Done()
-	log.Info("shutting down koko-api")
+	log.Info("shutting down coco-api")
 	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutCtx)

@@ -124,7 +124,7 @@ func TestStoredTierFollowsTheRating(t *testing.T) {
 	// the shared test database keeps other tests' stores, whose tiers time may have moved).
 	var n int
 	if err := db.WithTenantTx(ctx, pool, tid, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT koko_refresh_store_tiers($1)`, tid).Scan(&n)
+		return tx.QueryRow(ctx, `SELECT coco_refresh_store_tiers($1)`, tid).Scan(&n)
 	}); err != nil || n != 0 {
 		t.Fatalf("daily pass: %d %v", n, err)
 	}

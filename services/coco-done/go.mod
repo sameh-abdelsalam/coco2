@@ -1,4 +1,4 @@
-module koko/services/koko-done
+module coco/services/coco-done
 
 go 1.27.4
 
