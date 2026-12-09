@@ -32,7 +32,7 @@ func TestMCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	token := "koko_ai_test_" + suffix
+	token := "coco_ai_test_" + suffix
 	if _, err := pool.Exec(ctx, `INSERT INTO ai_tool_tokens (tenant_id, name, token_hash, token_end) VALUES ($1, 'ChatGPT', $2, 'test')`, u.TenantID, hashToken(token)); err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestMCPTokenFailures(t *testing.T) {
 	NewServer(NewTokens(pool), themes.NewDesigns(pool), catalog.NewPGStore(pool), "cocoorders.com").Routes(r)
 	body := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
 
-	for name, tok := range map[string]string{"no header": "", "unknown": "koko_ai_unknown"} {
+	for name, tok := range map[string]string{"no header": "", "unknown": "coco_ai_unknown"} {
 		req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body))
 		if tok != "" {
 			req.Header.Set("Authorization", "Bearer "+tok)
@@ -176,7 +176,7 @@ func TestMCPTokenFailures(t *testing.T) {
 	dead, cancel := context.WithCancel(context.Background())
 	cancel()
 	req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body)).WithContext(dead)
-	req.Header.Set("Authorization", "Bearer koko_ai_unknown")
+	req.Header.Set("Authorization", "Bearer coco_ai_unknown")
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
 	if rec.Code != http.StatusInternalServerError {
@@ -239,7 +239,7 @@ func TestAITokensAdmin(t *testing.T) {
 		t.Fatal(err)
 	}
 	created := res.Data
-	if !strings.HasPrefix(created.Token, "koko_ai_") || len(created.Token) < 40 ||
+	if !strings.HasPrefix(created.Token, "coco_ai_") || len(created.Token) < 40 ||
 		created.TokenEnd != created.Token[len(created.Token)-4:] || created.ID == "" || created.CreatedAt.IsZero() {
 		t.Fatalf("created token: %+v", created)
 	}

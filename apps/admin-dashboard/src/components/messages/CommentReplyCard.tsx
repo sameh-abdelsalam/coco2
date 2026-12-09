@@ -5,7 +5,8 @@ import { Switch } from '@/components/ui/switch';
 import { Collapse } from '@/components/ui/collapse';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { Field, FormActions, inputCls, textareaCls, type FieldErrors } from '@/components/common/form';
-import { fetchCommentRule, saveCommentRule, type CommentRule } from '@/lib/api/inbox-api';
+import { NeedsConnection } from '@/components/common/NeedsConnection';
+import { fetchChannels, fetchCommentRule, saveCommentRule, type CommentRule } from '@/lib/api/inbox-api';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
 import { notify } from '@/lib/notify';
@@ -18,6 +19,9 @@ const EMPTY: CommentRule = { enabled: false, words: '', publicText: '', privateT
  */
 export function CommentReplyCard() {
   const { data, error } = useLastSeen('meta-comment-reply', fetchCommentRule);
+  const { data: channels } = useLastSeen('meta-channels', fetchChannels);
+  // Unknown while loading: not locked yet (no flash of the lock on every visit).
+  const social = !channels || channels.some((c) => c.kind !== 'whatsapp');
   const [form, setForm] = useState<CommentRule>(EMPTY);
   const [saved, setSaved] = useState<CommentRule>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -61,33 +65,35 @@ export function CommentReplyCard() {
         </div>
       ) : (
         <div className="space-y-4">
-          <Switch checked={form.enabled} onChange={(v) => set({ enabled: v })} label="تشغيل الرد التلقائي" description="عند الإيقاف لا يُرد على أي تعليق." />
-          <Collapse open={form.enabled}>
-            <div className="space-y-4">
-              <Field label="الكلمات" hint="افصل بينها بفاصلة. عند تركها فارغة يُرد على كل تعليق." error={errors.words}>
-                <input value={form.words} onChange={(e) => set({ words: e.target.value })} placeholder="بكام، السعر، متاح" className={`${inputCls} max-w-sm`} />
-              </Field>
-              <Field label="الرد أسفل التعليق" hint="يظهر للجميع تحت التعليق." error={errors.publicText}>
-                <textarea
-                  rows={2}
-                  value={form.publicText}
-                  onChange={(e) => set({ publicText: e.target.value })}
-                  placeholder="تم إرسال التفاصيل في رسالة خاصة."
-                  className={textareaCls}
-                />
-              </Field>
-              <Field label="الرسالة الخاصة" hint="تصل إلى صاحب التعليق مرة واحدة لكل تعليق." error={errors.privateText}>
-                <textarea
-                  rows={3}
-                  value={form.privateText}
-                  onChange={(e) => set({ privateText: e.target.value })}
-                  placeholder="أهلًا بك، السعر والتفاصيل في هذا الرابط:"
-                  className={textareaCls}
-                />
-              </Field>
-            </div>
-          </Collapse>
-          <FormActions saveLabel="حفظ" onSave={() => void save()} onCancel={() => setForm(saved)} cancelLabel="تراجع" disabled={!dirty} saving={saving} dirty={dirty} />
+          <NeedsConnection ok={social} reason="الرد التلقائي مقفول لأنه لا توجد صفحة فيسبوك أو حساب إنستجرام مربوط. اربطهما من «القنوات».">
+            <Switch checked={form.enabled} onChange={(v) => set({ enabled: v })} label="تشغيل الرد التلقائي" description="عند الإيقاف لا يُرد على أي تعليق." />
+            <Collapse open={form.enabled}>
+              <div className="space-y-4">
+                <Field label="الكلمات" hint="افصل بينها بفاصلة. عند تركها فارغة يُرد على كل تعليق." error={errors.words}>
+                  <input value={form.words} onChange={(e) => set({ words: e.target.value })} placeholder="بكام، السعر، متاح" className={`${inputCls} max-w-sm`} />
+                </Field>
+                <Field label="الرد أسفل التعليق" hint="يظهر للجميع تحت التعليق." error={errors.publicText}>
+                  <textarea
+                    rows={2}
+                    value={form.publicText}
+                    onChange={(e) => set({ publicText: e.target.value })}
+                    placeholder="تم إرسال التفاصيل في رسالة خاصة."
+                    className={textareaCls}
+                  />
+                </Field>
+                <Field label="الرسالة الخاصة" hint="تصل إلى صاحب التعليق مرة واحدة لكل تعليق." error={errors.privateText}>
+                  <textarea
+                    rows={3}
+                    value={form.privateText}
+                    onChange={(e) => set({ privateText: e.target.value })}
+                    placeholder="أهلًا بك، السعر والتفاصيل في هذا الرابط:"
+                    className={textareaCls}
+                  />
+                </Field>
+              </div>
+            </Collapse>
+            <FormActions saveLabel="حفظ" onSave={() => void save()} onCancel={() => setForm(saved)} cancelLabel="تراجع" disabled={!dirty} saving={saving} dirty={dirty} />
+          </NeedsConnection>
         </div>
       )}
     </Card>

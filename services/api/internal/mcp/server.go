@@ -21,7 +21,7 @@ import (
 )
 
 // The MCP endpoint (POST /api/v1/mcp, "Streamable HTTP" with JSON answers): JSON-RPC 2.0 with
-// initialize, tools/list and tools/call. The AI tool sends "Authorization: Bearer koko_ai_...".
+// initialize, tools/list and tools/call. The AI tool sends "Authorization: Bearer coco_ai_...".
 
 const protocolVersion = "2025-06-18"
 

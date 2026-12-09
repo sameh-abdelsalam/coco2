@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { AlertTriangle, MessageSquareText } from 'lucide-react';
+import { MessageSquareText } from 'lucide-react';
+import { NeedsConnection } from '@/components/common/NeedsConnection';
 import { SiWhatsapp } from 'react-icons/si';
 import { FieldError, SectionActions, scrollToFirstError, type FieldErrors } from '@/components/common/form';
 import { useSectionSaves } from '@/lib/section-save';
@@ -21,6 +22,8 @@ import { RecoveryOptions } from './RecoveryOptions';
  * template), quiet hours, weekly limit and customers with a low delivery rate. Saved on the API (`carts-api.ts`);
  * koko-worker sends the messages.
  */
+const WA_NEEDED = 'رسائل الاسترجاع مقفولة لأن واتساب غير مربوط. اربط رقم واتساب الرسمي من «تأكيد الطلبات» لتعمل.';
+
 export const RecoveryMessagesCard: React.FC = () => {
   const [settingsList] = useCollection(recoverySettingsStore);
   // Sent from the official number chosen for confirmations (or the quick link while it is linked).
@@ -73,32 +76,29 @@ export const RecoveryMessagesCard: React.FC = () => {
   return (
     <>
       <Card icon={SiWhatsapp} title="قواعد إرسال رسائل الاسترجاع" description="تُرسل من رقم واتساب المتجر المربوط، وتتوقف فور إكمال العميل طلبه. هنا متى تُرسل ولمن.">
-        {!whatsappConnected && (
-          <div role="note" className="flex items-start gap-2 p-3 rounded-container bg-amber-50 border border-amber-300 text-xs text-amber-900">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>رسائل الاسترجاع متوقفة الآن: تعمل من رقم واتساب الرسمي المربوط في «تأكيد الطلبات».</span>
-          </div>
-        )}
+        <NeedsConnection ok={whatsappConnected} reason={WA_NEEDED}>
+          <Switch
+            checked={draft.enabled}
+            onChange={(v) => setDraft((d) => ({ ...d, enabled: v }))}
+            disabled={!whatsappConnected}
+            label="تشغيل الرسائل"
+            description="تُرسل الرسائل المفعّلة تلقائيًا لكل سلة متروكة بحسب توقيت كل رسالة. السلات تُسجل في الجدول سواء كانت الرسائل مفعّلة أم لا."
+            className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
+          />
 
-        <Switch
-          checked={draft.enabled}
-          onChange={(v) => setDraft((d) => ({ ...d, enabled: v }))}
-          disabled={!whatsappConnected}
-          label="تشغيل الرسائل"
-          description="تُرسل الرسائل المفعّلة تلقائيًا لكل سلة متروكة بحسب توقيت كل رسالة. السلات تُسجل في الجدول سواء كانت الرسائل مفعّلة أم لا."
-          className="p-3 rounded-container bg-[#F4FBF7] border border-[#C8C8C8]"
-        />
-
-        <RecoveryOptions draft={draft} set={set} errors={errors} />
-        <SectionActions section={rules} />
+          <RecoveryOptions draft={draft} set={set} errors={errors} />
+          <SectionActions section={rules} />
+        </NeedsConnection>
       </Card>
 
       <Card icon={MessageSquareText} title="رسائل الاسترجاع" description="حتى ثلاث رسائل، كل واحدة بعد السابقة، ولكل رسالة توقيتها وكود الخصم الخاص بها. نصها ثابت ومعتمد من Meta.">
-        {draft.messages.map((m, i) => (
-          <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} errors={errors} disabled={!whatsappConnected} />
-        ))}
-        <FieldError message={errors.messages} />
-        <SectionActions section={texts} />
+        <NeedsConnection ok={whatsappConnected} reason={WA_NEEDED}>
+          {draft.messages.map((m, i) => (
+            <RecoveryMessageBlock key={i} index={i} message={m} onChange={(p) => setMessage(i, p)} errors={errors} disabled={!whatsappConnected} />
+          ))}
+          <FieldError message={errors.messages} />
+          <SectionActions section={texts} />
+        </NeedsConnection>
       </Card>
     </>
   );

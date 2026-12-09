@@ -3,6 +3,7 @@ import { Eye, History, RotateCcw, Send, Store, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog, DetailsTable, StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
+import { TablePagination } from '@/components/common/table-pagination';
 import { api, errorMessage } from '@/lib/api/client';
 import { notify } from '@/lib/notify';
 
@@ -58,10 +59,13 @@ function askText(a: Ask): string {
  * saved waits on top for approval (preview, publish, delete); below it every design the store
  * showed, each with its preview and a way back. Going back is itself a new entry, so nothing is lost.
  */
+const PER_PAGE = 10;
+
 export function DesignHistoryCard({ version, onChanged }: { version: number; onChanged: () => void }) {
   const [list, setList] = useState<Entry[] | null>(null);
   const [state, setState] = useState<DraftState>({ draft: null, hasLive: false });
   const [asking, setAsking] = useState<Ask | null>(null);
+  const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async () => {
@@ -149,6 +153,11 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
       </span>,
     ]);
 
+  // A long history pages by 10 rows (owner, 2026-12-09), the new design waiting on the first page.
+  const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+  const at = Math.min(page, pages);
+  const shown = rows.slice((at - 1) * PER_PAGE, at * PER_PAGE);
+
   return (
     <Card icon={History} title="سجل التعديلات" description="كل تصميم للمتجر وتاريخه. التصميم الجديد ينتظر موافقتك في أول الجدول، وأي نسخة تُعاين قبل الرجوع إليها.">
       {list === null ? (
@@ -160,7 +169,8 @@ export function DesignHistoryCard({ version, onChanged }: { version: number; onC
       ) : (
         <>
           {d && <StatusNote tone="waiting" text="يوجد تصميم جديد ينتظر موافقتك. العملاء يرون التصميم الحالي حتى تنشره." />}
-          <DetailsTable headers={['التاريخ', 'التغيير', 'التصميم', 'معاينة', 'الإجراء']} rows={rows} />
+          <DetailsTable headers={['التاريخ', 'التغيير', 'التصميم', 'معاينة', 'الإجراء']} rows={shown} />
+          {pages > 1 && <TablePagination page={at} totalPages={pages} onPage={setPage} shown={shown.length} total={rows.length} noun="تصميم" />}
         </>
       )}
       {state.hasLive && (

@@ -37,7 +37,7 @@ func TestAIToolsAttacks(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		tok := "koko_ai_test_" + s
+		tok := "coco_ai_test_" + s
 		if _, err := pool.Exec(ctx, `INSERT INTO ai_tool_tokens (tenant_id, name, token_hash, token_end) VALUES ($1, 'x', $2, 'test')`, u.TenantID, hashToken(tok)); err != nil {
 			t.Fatal(err)
 		}
@@ -63,7 +63,7 @@ func TestAIToolsAttacks(t *testing.T) {
 		return rec.Code, out
 	}
 
-	for _, tok := range []string{"", "Bearer", "koko_ai_", tokA + "x", strings.ToUpper(tokA), tokA[:len(tokA)-1], "' OR '1'='1"} {
+	for _, tok := range []string{"", "Bearer", "coco_ai_", tokA + "x", strings.ToUpper(tokA), tokA[:len(tokA)-1], "' OR '1'='1"} {
 		if code, _ := call(tok, "get_design", map[string]any{}); code != http.StatusUnauthorized {
 			t.Errorf("token %q: %d", tok, code)
 		}

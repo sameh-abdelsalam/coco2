@@ -25,6 +25,8 @@ const mcpUrl = () => new URL(`${API_URL}/mcp`, window.location.origin).href.repl
 /** The public guide every AI model can read (services/api internal/mcp docs.go). */
 /** The AI guide page on the intro site (cocoorders.com/ai). */
 export const docsUrl = () => `${window.location.origin.replace('://dashboard.', '://')}/ai`;
+/** The same guide as plain text, for a programming tool to read (a web page drawn by a script shows it nothing). */
+const guideTextUrl = () => new URL(`${API_URL}/ai/llms.txt`, window.location.origin).href.replace('://dashboard.', '://');
 
 /**
  * Connect the merchant's own AI tool (ChatGPT, Claude, Gemini...) to the store through the CoCo Orders MCP
@@ -85,7 +87,7 @@ export function AiToolsCard({ subscribed }: { subscribed: boolean }) {
         <div className="rounded-container border border-[#C8C8C8] p-3 space-y-2 text-xs text-[#333333]">
           <p className="font-medium">برامج المبرمجين (Claude Code وCursor وCodex وغيرها)</p>
           <p className="text-[#555555]">أعطِ البرنامج رابط الدليل والرمز، فيقرأ الدليل ويعمل على متجرك مباشرة.</p>
-          <CopyField value={docsUrl()} label="رابط الدليل" />
+          <CopyField value={guideTextUrl()} label="رابط الدليل" />
         </div>
       </div>
       <p className="text-xs text-[#555555]">
