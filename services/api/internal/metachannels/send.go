@@ -174,7 +174,7 @@ func deliver(ctx context.Context, o outgoing, token string) (string, error) {
 			} `json:"messages"`
 		}
 		err := graph(ctx, http.MethodPost, "/"+o.channelExt+"/messages", q, map[string]any{
-			"messaging_product": "whatsapp", "to": o.contact, "type": "text", "text": map[string]string{"body": o.text},
+			"messaging_product": "whatsapp", waRecipientKey(o.contact): o.contact, "type": "text", "text": map[string]string{"body": o.text},
 		}, &res)
 		if err != nil {
 			return "", err

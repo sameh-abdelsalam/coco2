@@ -78,6 +78,9 @@ func handleBody(ctx context.Context, pool *pgxpool.Pool, names *Sender, body []b
 	if err := answerComments(ctx, pool, names, body); err != nil {
 		errs = append(errs, err)
 	}
+	if err := saveAppData(ctx, pool, body); err != nil {
+		errs = append(errs, err)
+	}
 	// Statuses after messages: an echo in the same body must exist before its delivery mark.
 	updates, _ := parseStatuses(body) // the body already parsed above
 	for _, u := range updates {
@@ -165,7 +168,7 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 		known = true
 		var convID uuid.UUID
 		if err := tx.QueryRow(ctx, `INSERT INTO conversations (tenant_id, channel_id, contact_external_id, contact_name, contact_phone, last_message_at)
-			VALUES ($1, $2, $3, $4, $5, $6)
+			VALUES ($1, $2, $3, COALESCE((SELECT name FROM wa_contacts WHERE channel_id = $2 AND phone = $5), $4), $5, $6)
 			ON CONFLICT (channel_id, contact_external_id) DO UPDATE SET
 				contact_name = CASE WHEN EXCLUDED.contact_name <> '' THEN EXCLUDED.contact_name ELSE conversations.contact_name END,
 				contact_phone = CASE WHEN EXCLUDED.contact_phone <> '' THEN EXCLUDED.contact_phone ELSE conversations.contact_phone END
@@ -190,7 +193,9 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		if m.fromBusiness {
+		if m.fromBusiness || m.history {
+			// The store's own message, or an old chat synced from the app: placed in time, no unread, no
+			// bell, and no reply window (Meta opens it only for messages received through the Cloud API).
 			_, err = tx.Exec(ctx, `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2),
 				last_text = CASE WHEN $2 >= last_message_at THEN $3 ELSE last_text END WHERE id = $1`, convID, m.at, m.text)
 		} else {
@@ -213,7 +218,7 @@ func saveIncoming(ctx context.Context, pool *pgxpool.Pool, names *Sender, m inco
 	})
 	// The customer's WhatsApp answer moves the order waiting for it. A replayed webhook applies it
 	// again (so a failed apply is retried); CustomerReply re-checks the order under its lock.
-	if err == nil && known && !m.fromBusiness && m.contactPhone != "" && names != nil && names.OnWhatsAppReply != nil {
+	if err == nil && known && !m.fromBusiness && !m.history && m.contactPhone != "" && names != nil && names.OnWhatsAppReply != nil {
 		err = names.OnWhatsAppReply(ctx, tid, m.contactPhone, m.button, m.text)
 	}
 	return err

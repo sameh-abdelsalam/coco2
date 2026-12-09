@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -309,6 +310,7 @@ func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token stri
 		return err
 	}
 	var chans []channel
+	var onApp []string // numbers that stay on the WhatsApp Business app
 	for _, g := range dbg.Data.Granular {
 		if g.Scope != "whatsapp_business_management" {
 			continue
@@ -343,12 +345,34 @@ func (h *Handler) connectWhatsApp(ctx context.Context, tid uuid.UUID, token stri
 					if err := register(ctx, n.ID, h.cfg.SystemToken); err != nil {
 						return err
 					}
+				} else {
+					onApp = append(onApp, n.ID)
 				}
 				chans = append(chans, channel{"whatsapp", n.ID, strings.TrimSpace(n.Display + " " + n.Number), token, waba})
 			}
 		}
 	}
-	return h.save(ctx, tid, chans, inbox)
+	if err := h.save(ctx, tid, chans, inbox); err != nil {
+		return err
+	}
+	// After save: the sync webhooks need the number's route to reach this store.
+	for _, id := range onApp {
+		syncFromApp(ctx, id, h.cfg.SystemToken)
+	}
+	return nil
+}
+
+// syncFromApp asks Meta, right after a number on the WhatsApp Business app is connected, for the
+// names saved on the phone and the last 6 months of chats; both come later as webhooks
+// (smb_app_state_sync, history). Meta allows each once and only within 24 hours of onboarding, so it
+// runs here; a failure is logged and does not stop the connect.
+func syncFromApp(ctx context.Context, phoneID, token string) {
+	for _, kind := range []string{"smb_app_state_sync", "history"} {
+		if err := graph(ctx, http.MethodPost, "/"+phoneID+"/smb_app_data", url.Values{"access_token": {token}},
+			map[string]string{"messaging_product": "whatsapp", "sync_type": kind}, nil); err != nil {
+			slog.Error("whatsapp app sync", "phone_id", phoneID, "sync", kind, "error", err)
+		}
+	}
 }
 
 // register turns the Cloud API on for a number. shortcut: the two-step PIN is random and not kept;
@@ -382,8 +406,8 @@ func (h *Handler) save(ctx context.Context, tid uuid.UUID, chans []channel, inbo
 	defer func() { _ = tx.Rollback(ctx) }()
 	for _, c := range chans {
 		var owner uuid.UUID
-		if err := tx.QueryRow(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id) VALUES ($1, $2)
-			ON CONFLICT (external_id) DO UPDATE SET external_id = EXCLUDED.external_id RETURNING tenant_id`, c.externalID, tid).Scan(&owner); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO meta_channel_routes (external_id, tenant_id, waba_id) VALUES ($1, $2, $3)
+			ON CONFLICT (external_id) DO UPDATE SET waba_id = EXCLUDED.waba_id RETURNING tenant_id`, c.externalID, tid, c.waba).Scan(&owner); err != nil {
 			return err
 		}
 		if owner != tid {
