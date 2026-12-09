@@ -56,7 +56,9 @@ func bound(src string) (string, error) {
 		limit, pre := strconv.Itoa(n), ""
 		if l := limitArg.FindStringSubmatch(args); l != nil {
 			if v, err := strconv.Atoi(strings.TrimSuffix(l[1], ",")); err == nil {
-				n = min(max(v, 0), n)
+				if v >= 0 { // a negative limit means none to the engine: maxLoop stays
+					n = min(v, n)
+				}
 				limit = strconv.Itoa(n)
 			} else {
 				// A setting (limit: section.limit) stays, held to maxLoop when it runs.
@@ -142,6 +144,9 @@ func limitEngine(e *liquid.Engine) {
 			return "", tooBig()
 		}
 		return strings.ReplaceAll(s, old, x), nil
+	})
+	e.RegisterFilter("replace_first", func(s, old, x string) (string, error) {
+		return capped(strings.Replace(s, old, x, 1))
 	})
 	e.RegisterFilter("join", func(list []any, sep func(string) string) (string, error) {
 		s := sep(" ")
