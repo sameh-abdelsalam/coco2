@@ -29,6 +29,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.Post("/orders/bulk/status", h.BulkStatus)
 	r.Post("/orders/bulk/ship", h.BulkShip)
 	r.Post("/orders/{id}/transfer-reference", h.TransferReference)
+	r.Post("/orders/{id}/refusal-disputed", h.DisputeRefusal) // the courier's mistake: out of the platform rating
 	r.Get("/orders/{id}/pay-link", h.PayLink)
 	r.Post("/orders/{id}/resend", h.Resend)
 	r.Get("/transfers/incoming", h.ListIncoming)
@@ -225,6 +226,27 @@ func (h *Handler) TransferReference(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := h.store.SubmitTransferReference(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req.Reference, req.SenderPhone)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"data": v})
+}
+
+// DisputeRefusal marks a refused order as the courier's mistake ({disputed: true}) or takes it back.
+func (h *Handler) DisputeRefusal(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Disputed bool `json:"disputed"`
+	}
+	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
+		return
+	}
+	actor, ok := h.stepActor(w, r, false)
+	if !ok {
+		return
+	}
+	v, err := h.store.DisputeRefusal(r.Context(), auth.TenantID(r), chi.URLParam(r, "id"), req.Disputed, actor)
 	if err != nil {
 		writeError(w, err)
 		return

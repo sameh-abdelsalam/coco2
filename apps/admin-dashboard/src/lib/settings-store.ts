@@ -164,6 +164,10 @@ export interface OrderFlowSettings {
   rateWindowOrders?: number;
   /** ...of the last this many months. */
   rateWindowMonths?: number;
+  /** The store's rate from which a customer is good (default 70; below it, risky). */
+  goodRate?: number;
+  /** What the store does with a number the platform rates risky: show it only, treat it as critical, or block it. */
+  platformRisky?: 'warn' | 'critical' | 'block';
   /** Stock: the bell warns when a variant's stock reaches this many pieces (0 = off). */
   lowStockAt?: number;
 }

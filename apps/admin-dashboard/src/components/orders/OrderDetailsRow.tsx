@@ -3,7 +3,7 @@ import { AccordionFields, StatusNote } from '@/components/data-table';
 import { deliveryStatusNote } from './order-status-notes';
 import { DETAILS_ROW } from '@/components/common/ModulePage';
 import { AccordionRow } from '@/components/data-table/accordion-row';
-import { TierBadge } from '@/components/common/tier-badge';
+import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
 import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
 import { needsActionReason } from '@/lib/order-flow/rules';
 import { OrderActionsBar } from './actions/OrderActionsBar';
@@ -67,6 +67,7 @@ export function OrderDetailsRow({
           <AccordionFields
             fields={[
               { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
+              { label: 'على المنصة', value: <PlatformBadge tier={order.customerPlatformTier} compact /> },
               { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
               { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
               { label: 'استلم', value: order.customerDeliveredOrders?.toString() },

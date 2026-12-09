@@ -211,3 +211,13 @@ export async function quoteOrder(req: OrderQuoteRequest, signal?: AbortSignal): 
   const res = await api<{ data: OrderQuote }>('POST', '/admin/orders/quote', req, { readOnly: true, signal });
   return res.data;
 }
+
+/**
+ * Marks a refused order as the courier's mistake, or takes the mark back (owner, 2026-12-09):
+ * the refusal stays in this store's record and leaves the customer's platform rating.
+ */
+export async function disputeRefusal(id: string, disputed: boolean): Promise<FullOrder> {
+  const res = await api<{ data: FullOrder }>('POST', `/admin/orders/${id}/refusal-disputed`, { disputed });
+  putOrder(res.data);
+  return res.data;
+}

@@ -4,10 +4,9 @@ import { Field, SectionActions, inputCls, integerDigits, type FieldErrors } from
 import type { SectionOf } from '@/lib/section-save';
 import { Card } from '@/components/ui/card';
 import type { OrderFlowSettings as Flow } from '@/lib/settings-store';
-import { CustomerTiersCard } from '@/components/settings/CustomerTiersCard';
 
 /**
- * Order-flow rules: the return window, customer tiers, and the stock alert. Wallet-transfer and
+ * Order-flow rules: the return window and the stock alert (customer rules: the customers page, 2026-12-09). Wallet-transfer and
  * deposit rules moved to each payment method's page in Payment management (owner, 2026-12-02).
  */
 export const OrderFlowSettings: React.FC<{
@@ -33,12 +32,6 @@ export const OrderFlowSettings: React.FC<{
 
       <SectionActions saveLabel="حفظ مدة المرتجع" section={section('returns', ['returnWindowDays'])} />
     </Card>
-
-    <CustomerTiersCard
-      f={f}
-      setF={setF}
-      section={section('tiers', ['autoBlockRefusals', 'minDeliveredForTrusted', 'criticalRefusals30d', 'rateWindowOrders', 'rateWindowMonths'])}
-    />
 
     <Card
       icon={PackageSearch}

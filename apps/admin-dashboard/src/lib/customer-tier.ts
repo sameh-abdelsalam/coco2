@@ -70,8 +70,63 @@ export function rateText(r?: CustomerRating): string {
 export const TIER_RULES: { tier: CustomerTier; rule: string }[] = [
   { tier: 'new', rule: 'لا يوجد له طلب منتهٍ بعد.' },
   { tier: 'trusted', rule: 'استلم الحد الأدنى من الطلبات للثقة، ونسبة استلامه لا تقل عن نسبة الثقة.' },
-  { tier: 'good', rule: 'نسبة استلامه من 75% إلى أقل من نسبة الثقة.' },
-  { tier: 'risky', rule: 'نسبة استلامه من 50% إلى 74%.' },
+  { tier: 'good', rule: 'نسبة استلامه من نسبة الجيد إلى أقل من نسبة الثقة.' },
+  { tier: 'risky', rule: 'نسبة استلامه من 50% إلى أقل من نسبة الجيد.' },
   { tier: 'critical', rule: 'نسبة استلامه أقل من 50%، أو رفض خلال آخر 30 يومًا عدد الطلبات المحدد للخطر الشديد.' },
   { tier: 'blocked', rule: 'حظرته بنفسك، أو بلغ عدد طلباته المرفوضة حد الحظر التلقائي.' },
+];
+
+/**
+ * The platform rating (owner, 2026-12-09): how the number did with every store on CoCo Orders,
+ * counts and a tier only, never which stores (platform_rating, migration 0089).
+ */
+export type PlatformTier = 'new' | 'trusted' | 'good' | 'watch' | 'risky';
+
+export interface PlatformRating {
+  delivered: number;
+  refused: number;
+  /** null when no order of this number was shipped on the platform. */
+  rate: number | null;
+  /** How many stores shipped to this number (never which). */
+  stores: number;
+  /** Orders cancelled before shipping in the last 30 days (they are not refusals). */
+  cancelled30d: number;
+  tier: PlatformTier;
+}
+
+export const PLATFORM_LABELS: Record<PlatformTier, string> = {
+  new: 'جديد على المنصة',
+  trusted: 'موثوق على المنصة',
+  good: 'جيد على المنصة',
+  watch: 'تحت المراقبة',
+  risky: 'خطر على المنصة',
+};
+
+export const PLATFORM_TONES: Record<PlatformTier, string> = {
+  new: 'text-sky-800',
+  trusted: 'text-[#15803D]',
+  good: 'text-[#0B5E3B]',
+  watch: 'text-amber-800',
+  risky: 'text-rose-700',
+};
+
+/** "استلم 7 من 9 في 3 متاجر", with the cancellations when there are many. */
+export function platformText(r?: PlatformRating): string {
+  if (!r) return '';
+  const parts: string[] = [];
+  if (r.rate !== null) parts.push(`استلم ${r.delivered} من ${r.delivered + r.refused} في ${r.stores} ${r.stores === 1 ? 'متجر' : r.stores === 2 ? 'متجرين' : 'متاجر'}`);
+  if (r.cancelled30d >= 5) parts.push(`ألغى ${r.cancelled30d} طلبات قبل الشحن خلال 30 يومًا`);
+  return parts.join('، ');
+}
+
+/** One line per platform tier for the customers settings tab. */
+export const PLATFORM_RULES: { tier: PlatformTier; rule: string }[] = [
+  {
+    tier: 'risky',
+    rule: 'رفض 3 طلبات أو أكثر في متجرين على الأقل ونسبة استلامه أقل من 50%، أو رفض في متجرين خلال 30 يومًا، أو حظره 3 متاجر خلال 90 يومًا. متجر واحد وحده لا يجعل العميل خطرًا.',
+  },
+  { tier: 'new', rule: 'لم يُشحن له أي طلب على المنصة بعد.' },
+  { tier: 'watch', rule: 'نسبة استلامه أقل من 70%، أو رفض طلبًا خلال آخر 30 يومًا.' },
+  { tier: 'trusted', rule: 'استلم 5 طلبات أو أكثر من متجرين على الأقل، ونسبة استلامه 85% أو أكثر، ولم يرفض خلال 90 يومًا.' },
+  { tier: 'good', rule: 'نسبة استلامه 70% أو أكثر.' },
 ];

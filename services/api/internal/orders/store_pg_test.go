@@ -233,11 +233,13 @@ func TestCreateNumbersAndValidates(t *testing.T) {
 	}
 	// The creation line is drawn by the dashboard; the stored log starts with the customer's tier, then
 	// the confirmation state.
-	texts := map[string]bool{}
+	// The platform part depends on other tests' orders for the same number, so only its place is checked.
+	texts, rated := map[string]bool{}, false
 	for _, h := range a.History {
 		texts[h.Text] = true
+		rated = rated || (strings.HasPrefix(h.Text, "تقييم العميل: عميل جديد، ") && strings.Contains(h.Text, "على المنصة") && strings.HasSuffix(h.Text, ". المطلوب: تأكيد واتساب إجباري"))
 	}
-	if len(a.History) != 2 || !texts["تقييم العميل: عميل جديد. المطلوب: تأكيد واتساب إجباري"] || !texts["الطلب بانتظار تأكيدك بالهاتف"] {
+	if len(a.History) != 2 || !rated || !texts["الطلب بانتظار تأكيدك بالهاتف"] {
 		t.Errorf("history: %+v", a.History)
 	}
 

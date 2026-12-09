@@ -19,7 +19,7 @@ function NumberSetting({ label, hint, unit, value, onChange }: { label: string; 
 }
 
 /**
- * Settings > الطلبات والدفع > تقييم العملاء (owner, 2026-11-29): how each customer is rated from
+ * Customers > إعدادات العملاء (owner, 2026-11-29; moved 2026-12-09): how each customer is rated from
  * their past orders and what each tier needs before shipping. The server applies these numbers
  * (customer_rating); the trust rate and the call amount are in Settings > تأكيد الطلبات.
  */
@@ -27,8 +27,8 @@ export function CustomerTiersCard({ f, setF, section }: { f: Flow; setF: (p: Par
   return (
     <Card
       icon={Star}
-      title="تقييم العملاء"
-      description="يُقيَّم كل عميل من طلباته المنتهية السابقة، ويحدد التقييم ما يلزم قبل شحن طلبه. الطلب المرتجع يُحسب طلبًا مستلمًا لأن العميل استلمه."
+      title="تقييم العملاء في متجرك"
+      description="يُقيَّم كل عميل من طلباته المنتهية السابقة، ويحدد التقييم ما يلزم قبل شحن طلبه. الطلب المرتجع يُحسب طلبًا مستلمًا لأن العميل استلمه. هذا التقييم من طلبات متجرك فقط."
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         <NumberSetting
@@ -37,6 +37,13 @@ export function CustomerTiersCard({ f, setF, section }: { f: Flow; setF: (p: Par
           unit="مرات"
           value={f.autoBlockRefusals ?? 3}
           onChange={(v) => setF({ autoBlockRefusals: v })}
+        />
+        <NumberSetting
+          label="نسبة العميل الجيد"
+          hint="العميل الذي يستلم بهذه النسبة فأكثر يكون «جيد»، وأقل منها حتى 50% يكون «خطر». الافتراضي 70%."
+          unit="%"
+          value={f.goodRate ?? 70}
+          onChange={(v) => setF({ goodRate: Math.min(v, 100) })}
         />
         <NumberSetting
           label="أقل طلبات مستلمة للثقة"

@@ -4,7 +4,7 @@ import { SiWhatsapp } from 'react-icons/si';
 import { cn } from 'cn';
 import { AccordionFields, SelectionCheckbox, selectedRowClass, AccordionRow } from '@/components/data-table';
 import { RecordNo } from '@/components/data-table/record-no';
-import { TierBadge } from '@/components/common/tier-badge';
+import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
 import { TIER_ADVICE } from '@/lib/customer-tier';
 import { blockedText, isCustomerBlocked, type Customer } from '@/lib/customers-store';
 import { formatMoney as money } from '@/lib/money';
@@ -108,7 +108,10 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
             title="عرض تفاصيل تقييم العميل"
             className="motion-micro inline-flex items-center gap-0.5 px-1 py-0.5 rounded-control cursor-pointer"
           >
-            <TierBadge rating={r} />
+            <span className="inline-flex flex-col items-center gap-1">
+              <TierBadge rating={r} />
+              <PlatformBadge rating={c.platform} compact />
+            </span>
             {chevron(isOpen('delivery'))}
           </button>
         </td>
@@ -211,6 +214,7 @@ export const CustomerRow: React.FC<Props> = ({ c, selected, onSelect, isOpen, op
             <AccordionFields
               fields={[
                 { label: 'التقييم', value: <TierBadge rating={r} compact /> },
+                { label: 'على المنصة', value: <PlatformBadge rating={c.platform} /> },
                 { label: 'نسبة الاستلام', value: r?.rate == null ? 'عميل جديد' : `${r.rate}%` },
                 { label: 'استلم', value: String(r?.delivered ?? 0) },
                 { label: 'رفض', value: String(r?.refused ?? 0) },

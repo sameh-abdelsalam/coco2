@@ -97,7 +97,11 @@ type FullOrder struct {
 	Items                   []OrderItem `json:"items,omitempty"`
 	DeliverySuccessRate     int         `json:"deliverySuccessRate"`
 	// The customer's tier when the confirmation started (customer_rating, migration 0034).
-	CustomerTier        string             `json:"customerTier,omitempty"`
+	CustomerTier string `json:"customerTier,omitempty"`
+	// The platform tier at the same moment (platform_rating, migration 0089).
+	CustomerPlatformTier string `json:"customerPlatformTier,omitempty"`
+	// The merchant marked this refusal as the courier's mistake: it leaves the platform rating.
+	RefusalDisputed     bool               `json:"refusalDisputed,omitempty"`
 	ItemsCount          int                `json:"itemsCount"`
 	ItemsSummary        string             `json:"itemsSummary"`
 	Total               money.Piasters     `json:"total"`

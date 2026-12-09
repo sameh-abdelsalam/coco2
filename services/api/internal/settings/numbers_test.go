@@ -18,6 +18,9 @@ func TestBadNumber(t *testing.T) {
 	if badNumber("orderFlow", []byte(`{"rateWindowOrders": 0}`)) == "" {
 		t.Error("a zero window accepted")
 	}
+	if badChoice("orderFlow", []byte(`{"platformRisky": "blok"}`)) == "" || badChoice("orderFlow", []byte(`{"platformRisky": "block"}`)) != "" {
+		t.Error("platformRisky check")
+	}
 	if badNumber("style", []byte(`{"trustedRate": "x"}`)) != "" {
 		t.Error("a section without number settings was checked")
 	}

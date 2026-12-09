@@ -7,7 +7,7 @@ import { AccordionFields, ConfirmDialog, DetailsTable } from '@/components/data-
 import { OrderLink } from '@/components/data-table/record-no';
 import { RecordNotFound } from '@/components/common/form';
 import { DetailsHeader, detailsDangerBtn, detailsPrimaryBtn, detailsSecondaryBtn } from '@/components/common/details-header';
-import { TierBadge } from '@/components/common/tier-badge';
+import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
 import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
 import { blockedText, customersStore, deleteCustomers, isCustomerBlocked } from '@/lib/customers-store';
@@ -77,6 +77,7 @@ export function CustomerDetailsPage({ customerId }: { customerId?: string }) {
         <AccordionFields
           fields={[
             { label: 'التقييم', value: <TierBadge rating={c.rating} compact /> },
+            { label: 'على المنصة', value: <PlatformBadge rating={c.platform} /> },
             { label: 'عدد الطلبات', value: String(c.ordersCount ?? 0) },
             { label: 'إجمالي المشتريات', value: money(c.totalSpent ?? 0) },
             { label: 'طلبات مفتوحة', value: String(c.openOrders ?? 0) },

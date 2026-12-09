@@ -1,4 +1,4 @@
-import type { CustomerTier } from '@/lib/customer-tier';
+import type { CustomerTier, PlatformTier } from '@/lib/customer-tier';
 import type { PaymentStatus } from '@/lib/payment-status';
 import type { MoneySummary } from '@/lib/order-flow/ledger';
 import type { OrderActionId } from '@/lib/order-flow/rules';
@@ -91,6 +91,10 @@ export interface FullOrder {
   deliverySuccessRate: number; // e.g. 98, 86, 62
   /** The customer's tier decided by the server when the confirmation started (`lib/customer-tier.ts`). */
   customerTier?: CustomerTier;
+  /** The platform tier when the confirmation started (platform_rating). */
+  customerPlatformTier?: PlatformTier;
+  /** A refusal the store marked as the courier's mistake: out of the platform rating. */
+  refusalDisputed?: boolean;
   itemsCount: number;
   itemsSummary: string;
   total: number;

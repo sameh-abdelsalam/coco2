@@ -21,6 +21,7 @@ var numberSettings = map[string]map[string]numberRange{
 	},
 	"orderFlow": {
 		"autoBlockRefusals":      {0, 100, "عدد الرفض للحظر التلقائي"},
+		"goodRate":               {0, 100, "نسبة العميل الجيد"},
 		"criticalRefusals30d":    {0, 100, "رفض خلال 30 يوم للخطر الشديد"},
 		"minDeliveredForTrusted": {0, 1000, "أقل طلبات مستلمة للثقة"},
 		"rateWindowOrders":       {1, 1000, "عدد الطلبات المحسوبة"},
@@ -51,4 +52,23 @@ func badNumber(section string, raw json.RawMessage) string {
 		}
 	}
 	return ""
+}
+
+// badChoice refuses an unknown orderFlow.platformRisky (customers.RateWithPlatform reads it), so a
+// typo never saves as a rule that silently only warns.
+func badChoice(section string, raw json.RawMessage) string {
+	if section != "orderFlow" || len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var f struct {
+		PlatformRisky *string `json:"platformRisky"`
+	}
+	if json.Unmarshal(raw, &f) != nil || f.PlatformRisky == nil {
+		return ""
+	}
+	switch *f.PlatformRisky {
+	case "", "warn", "critical", "block":
+		return ""
+	}
+	return "قاعدة العميل الخطر على المنصة غير صالحة."
 }

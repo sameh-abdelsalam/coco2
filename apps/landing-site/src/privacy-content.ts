@@ -10,7 +10,7 @@ export const POLICY_EMAIL = 'info@cocoorders.com';
 
 export const privacyAr: Policy = {
   title: 'سياسة الخصوصية',
-  updated: 'آخر تحديث: 28 نوفمبر 2026',
+  updated: 'آخر تحديث: 9 ديسمبر 2026',
   intro: [
     'منصة CoCo Orders تابعة لشركة العرفه للتوريدات العمومية ش م م، سجل تجاري رقم 128314، وعنوانها: قطعة 2/19 المنطقة الصناعية الحرفية ج، مدينة بدر، القاهرة، مصر.',
     'CoCo Orders منصة على cocoorders.com تتيح للتجار في مصر فتح متجر إلكتروني وإدارة الطلبات والتأكيد والتحويلات والشحن والمرتجعات. تشمل المنصة موقعها، ولوحة تحكم التاجر، ومتاجر التجار، وتطبيق koko Pay على Android.',
@@ -58,6 +58,10 @@ export const privacyAr: Policy = {
         },
         { label: 'واتساب:', text: 'تمر رسائل التأكيد عبر خدمة واتساب من رقم المتجر المربوط.' },
         { label: 'مزودو الخدمة:', text: 'تُحفظ صور المنتجات في Cloudflare R2، وتُحفظ النسخ الاحتياطية المشفرة في Google Drive الخاص بمالك المنصة.' },
+        {
+          label: 'تقييم الاستلام بين المتاجر:',
+          text: 'يرى كل متجر على المنصة، عند طلب من رقم هاتف، أرقامًا مجمّعة عن استلام هذا الرقم لطلباته من كل المتاجر: عدد الطلبات المستلمة والمرفوضة وعدد المتاجر وتقييمًا عامًا. لا يرى المتجر أسماء المتاجر الأخرى ولا طلباتها ولا أي بيانات أخرى للعميل. والغرض حماية المتاجر من الطلبات التي تُرفض عند التوصيل.',
+        },
       ],
       after: ['ولا تُشارك البيانات مع أي جهة أخرى إلا إذا طلبتها جهة قانونية مختصة.'],
     },
@@ -105,7 +109,7 @@ export const privacyAr: Policy = {
 
 export const privacyEn: Policy = {
   title: 'Privacy Policy',
-  updated: 'Last updated: November 28, 2026',
+  updated: 'Last updated: December 9, 2026',
   intro: [
     "Koko Orders (CoCo Orders) is a platform at cocoorders.com that lets merchants in Egypt open an online store and manage orders, confirmation, wallet transfers, shipping and returns. It includes this website, the merchant dashboard, the merchants' stores and the koko Pay Android app.",
     "This policy explains what data the platform handles, why, who it is shared with, how it is protected, and the rights of each person. The platform handles each store's customer data on behalf of the merchant who owns the store and for no other purpose.",
@@ -158,6 +162,10 @@ export const privacyEn: Policy = {
         },
         { label: 'WhatsApp:', text: "confirmation messages pass through WhatsApp from the store's linked number." },
         { label: 'Service providers:', text: "product images are stored in Cloudflare R2; encrypted backups are kept in the platform owner's Google Drive." },
+        {
+          label: 'Delivery rating across stores:',
+          text: 'when an order comes from a phone number, every store on the platform sees aggregate figures about how that number received its orders across all stores: received and refused orders, the number of stores and an overall rating. A store never sees the names of other stores, their orders or any other customer data. The purpose is to protect stores from orders refused at the door.',
+        },
       ],
       after: ['Data is not shared with anyone else unless a competent legal authority requires it.'],
     },

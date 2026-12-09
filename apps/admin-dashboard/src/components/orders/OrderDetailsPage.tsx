@@ -8,7 +8,7 @@ import { AlertTriangle, Calculator, Compass, CreditCard, FileText, History, Pack
 import { formatMoney } from '@/lib/money';
 import { AccordionFields, ActionResultDialog, ConfirmDialog, textColorOf, type ActionResult } from '@/components/data-table';
 import { RecordNotFound } from '@/components/common/form';
-import { TierBadge } from '@/components/common/tier-badge';
+import { PlatformBadge, TierBadge } from '@/components/common/tier-badge';
 import { TIER_ACTIONS, TIER_ADVICE } from '@/lib/customer-tier';
 import { useCollection } from '@/lib/collection';
 import { ordersStore } from '@/lib/orders-store';
@@ -38,6 +38,7 @@ function confirmationText(o: FullOrder): string {
   return `تأكد ${CONFIRMED_WITH[c?.channel ?? ''] ?? (o.confirmedBy === 'auto' ? 'تلقائيًا' : 'يدويًا')}`;
 }
 import { OrderShipmentsPanel } from './OrderShipmentsPanel';
+import { RefusalDisputeButton } from './RefusalDisputeButton';
 import { orderSourceText } from '@/lib/order-sources';
 import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/client';
@@ -214,6 +215,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
           <AccordionFields
             fields={[
               { label: 'التقييم', value: <TierBadge tier={order.customerTier} compact /> },
+              { label: 'على المنصة', value: <PlatformBadge tier={order.customerPlatformTier} compact /> },
               { label: 'نسبة الاستلام', value: !order.customerTier || order.customerTier === 'new' ? 'عميل جديد' : order.deliverySuccessRate + '%' },
               { label: 'المطلوب قبل الشحن', value: TIER_ACTIONS[order.customerTier ?? 'new'] },
               { label: 'استلم', value: order.customerDeliveredOrders?.toString() },
@@ -221,6 +223,7 @@ export function OrderDetailsPage({ orderId }: { orderId?: string }) {
             ]}
           />
           <p className={order.customerTier === 'critical' ? 'text-xs text-rose-700' : 'text-xs text-[#555555]'}>{TIER_ADVICE[order.customerTier ?? 'new']}</p>
+          <RefusalDisputeButton order={order} />
         </Card>
 
         {order.attribution && (
