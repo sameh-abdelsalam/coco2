@@ -117,6 +117,7 @@ Leftovers no longer served (checked 2026-12-07): `/var/www/coco/store`, `store.o
 
 - `bash deploy/deploy-api.sh [commit]`: builds API, worker and dashboard from one commit in a clean
   copy (uncommitted work is never shipped), uploads, keeps `.old` and `dashboard.old`, restarts, health
+- `.github/workflows/deploy.yml` keeps the previous releases' `assets/` files (dashboard, platform panel, store) next to the new ones for 7 days (`keep_assets`), so a tab opened before a deploy still finds its page files and never reloads to a white screen (owner 2026-12-10).
   check, writes `/opt/coco/RELEASE`.
 - `bash deploy/deploy-storefront.sh`: builds the store for `/store/` and copies the intro page into
   `/var/www/coco/web` (previous upload kept as `web.old`). The font comes from an npm package inside
