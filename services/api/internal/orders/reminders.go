@@ -69,7 +69,7 @@ func (s *Store) remindConfirmations(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 			return err
 		}
 		n := c.Reminders + 1
-		st.setConfirmation("waiting_reply", fmt.Sprintf("أُرسل تذكير %d بالتأكيد للعميل عبر واتساب", n), func(c *ConfirmationCheck) { c.Reminders = n })
+		st.setConfirmation("waiting_reply", fmt.Sprintf("تذكير %d بالتأكيد في طريقه للعميل عبر واتساب", n), func(c *ConfirmationCheck) { c.Reminders = n })
 		if _, err := s.finishStep(st); err != nil {
 			return err
 		}

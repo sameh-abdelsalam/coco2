@@ -70,12 +70,12 @@ func (s *Store) ruleContext(ctx context.Context, tx pgx.Tx, tid uuid.UUID, order
 
 // ruleContextWith is ruleContext with the settings already read (a step reads them once, audit A24).
 func (s *Store) ruleContextWith(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSettings, orderIDs []string) (RuleContext, error) {
-	ready, err := whatsappReady(ctx, tx, tid, fs)
+	ready, confirmReady, err := whatsappReady(ctx, tx, tid, fs)
 	if err != nil {
 		return RuleContext{}, err
 	}
 	cases, err := s.returnCases(ctx, tx, tid, orderIDs)
-	return RuleContext{WhatsAppReady: ready, ReturnCases: cases}, err
+	return RuleContext{WhatsAppReady: ready, ConfirmReady: confirmReady, ReturnCases: cases}, err
 }
 
 // Page is one page of the order list.

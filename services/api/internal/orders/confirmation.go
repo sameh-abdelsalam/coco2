@@ -12,6 +12,7 @@ import (
 
 	"coco/services/api/internal/customers"
 	"coco/services/api/internal/db"
+	"coco/services/api/internal/metachannels"
 	"coco/services/api/internal/msglinks"
 )
 
@@ -20,27 +21,33 @@ import (
 // order, no reply after the reply time needs the merchant, and an optional auto cancel closes
 // unconfirmed orders.
 
-// whatsappReady: the store's number is linked and confirmation by WhatsApp is on.
-func whatsappReady(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSettings) (bool, error) {
+// whatsappReady: the store's number is linked and confirmation by WhatsApp is on. confirmReady
+// adds that the confirmation request can reach the customer: on the official number Meta approved
+// its template; before that the order stays with the merchant instead of claiming to wait for a
+// reply that never comes (owner 2026-12-11).
+func whatsappReady(ctx context.Context, tx pgx.Tx, tid uuid.UUID, fs flowSettings) (ready, confirmReady bool, err error) {
 	if !fs.WhatsAppEnabled {
-		return false, nil
+		return false, false, nil
 	}
 	// One way at a time: an official number chosen for confirmations, or else the quick link (CoCo
-	// Done, parked). A template Meta has not approved yet fails the send with its reason, so the
-	// merchant sees it on the order instead of a silent manual confirmation.
-	var official bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected')`, tid).Scan(&official); err != nil {
-		return false, err
+	// Done, parked, which needs no template).
+	var waba string
+	err = tx.QueryRow(ctx, `SELECT COALESCE(waba_id, '') FROM meta_channels WHERE tenant_id = $1 AND confirmations AND status = 'connected' LIMIT 1`, tid).Scan(&waba)
+	if err == nil {
+		c, _ := metachannels.FindCopy("order_confirm")
+		err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wa_templates WHERE tenant_id = $1 AND waba_id = $2 AND name = $3 AND status = 'APPROVED')`,
+			tid, waba, c.Name).Scan(&confirmReady)
+		return true, confirmReady, err
 	}
-	if official {
-		return true, nil
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return false, false, err
 	}
 	var state string
-	err := tx.QueryRow(ctx, `SELECT state FROM whatsapp_links WHERE tenant_id = $1`, tid).Scan(&state)
+	err = tx.QueryRow(ctx, `SELECT state FROM whatsapp_links WHERE tenant_id = $1`, tid).Scan(&state)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		return false, false, nil
 	}
-	return state == "connected", err
+	return state == "connected", state == "connected", err
 }
 
 // IntlPhone turns an Egyptian mobile (01...) into WhatsApp's international digits (201...).
@@ -77,8 +84,8 @@ func (s *step) setConfirmation(state, text string, edit func(c *ConfirmationChec
 
 // stepSendConfirmation sends (or sends again) the WhatsApp confirmation message.
 func stepSendConfirmation(s *step, _ ActionInput) error {
-	if !s.rules.WhatsAppReady || !hasWhatsApp(s.order) {
-		s.setConfirmation("send_failed", "تعذّر إرسال رسالة التأكيد: واتساب غير مربوط أو الرقم ليس عليه واتساب", func(c *ConfirmationCheck) { c.Channel = "whatsapp" })
+	if !s.rules.ConfirmReady || !hasWhatsApp(s.order) {
+		s.setConfirmation("send_failed", "تعذّر إرسال رسالة التأكيد: واتساب غير مربوط، أو رسالة التأكيد لم توافق عليها Meta بعد، أو رقم العميل ليس عليه واتساب", func(c *ConfirmationCheck) { c.Channel = "whatsapp" })
 		return nil
 	}
 	if err := s.waQueue("confirmation", "order_confirm", nil, "", ""); err != nil {
@@ -358,9 +365,9 @@ func (s *Store) autoRemindTransfers(ctx context.Context, tx pgx.Tx, tid uuid.UUI
 		t.RemindedAt = now.UTC().Format(time.RFC3339)
 		st.order.Transfer = &t
 		if restarted {
-			st.note("message", fmt.Sprintf("أُرسل تذكير تلقائي بالتحويل للعميل عبر واتساب (%s)، ومهلة جديدة %d دقيقة", missing.Format(), minutes))
+			st.note("message", fmt.Sprintf("تذكير تلقائي بالتحويل في طريقه للعميل عبر واتساب (%s)، ومهلة جديدة %d دقيقة", missing.Format(), minutes))
 		} else {
-			st.note("message", fmt.Sprintf("أُرسل تذكير تلقائي بالتحويل للعميل عبر واتساب (%s)", missing.Format()))
+			st.note("message", fmt.Sprintf("تذكير تلقائي بالتحويل في طريقه للعميل عبر واتساب (%s)", missing.Format()))
 		}
 		if _, err := s.finishStep(st); err != nil {
 			return err
