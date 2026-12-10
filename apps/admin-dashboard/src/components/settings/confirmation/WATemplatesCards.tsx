@@ -6,7 +6,6 @@ import { StatusNote } from '@/components/data-table';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { SectionActions } from '@/components/common/form';
 import { fetchWATemplates, submitWATemplate, type WATemplate } from '@/lib/api/whatsapp-api';
-import { OwnWording, primaryBtn } from './OwnWording';
 import { useLastSeen } from '@/lib/last-seen';
 import { priceLines, useMetaPrices } from '@/lib/meta-prices';
 import { useLiveTick } from '@/lib/live-areas';
@@ -14,6 +13,9 @@ import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { SectionOf } from '@/lib/section-save';
 import type { WAMessages } from '@/lib/settings-store';
+
+const primaryBtn =
+  'motion-micro motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-[#0F9D58] hover:bg-[#0B5E3B] text-white text-xs font-bold cursor-pointer disabled:opacity-50';
 
 /** Messages the merchant may turn off (orders.SwitchableMessages); the others follow the order. */
 const SWITCHABLE = new Set(['order_confirmed', 'payment_received', 'order_cancelled', 'order_shipped', 'order_delivered']);
@@ -71,11 +73,10 @@ type TileProps = {
   toggle: (key: string, on: boolean) => void;
   sending: string;
   submit: (t: WATemplate) => void;
-  changed: () => void;
 };
 
 /** One message: its text and buttons, Meta's review, what is sent now, and its custom template. */
-const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending, submit, changed }) => {
+const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending, submit }) => {
   const review = REVIEW[t.status];
   const price = useMetaPrices()?.prices.find((p) => p.category === t.category);
   return (
@@ -88,22 +89,14 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
       <p className="text-[11px] text-[#555555]">
         يُرسل للعميل الآن: <span className="font-medium text-[#0B5E3B]">{sendingNow(t, off.has(t.key))}</span>
       </p>
-      {price && (
-        <div className="text-[11px] text-[#555555]">
-          <p>سعر الرسالة لدى Meta:</p>
-          {priceLines(price).map((l) => (
-            <p key={l} className="font-medium text-[#333333]">
-              {l}
-            </p>
-          ))}
-        </div>
-      )}
       {/* The message as the customer sees it in WhatsApp: a bubble with its reply buttons under it. */}
       <div className="flex-1 rounded-container bg-[#F4FBF7] p-2.5">
         <div className="max-w-[92%] space-y-1">
-          <p className="whitespace-pre-line text-xs leading-relaxed text-[#333333] bg-[#D9F2E4] rounded-container px-2.5 py-2 shadow-2xs">{plain(t.preview)}</p>
+          <p className="whitespace-pre-line text-xs leading-relaxed text-[#333333] bg-[#D9F2E4] rounded-container px-2.5 py-2 border border-dashed border-[#0F9D58]">
+            {plain(t.preview)}
+          </p>
           {t.buttons.map((b) => (
-            <span key={b} className="block text-center text-xs text-[#0B5E3B] bg-white rounded-container px-2 py-1.5 shadow-2xs">
+            <span key={b} className="block text-center text-xs text-[#0B5E3B] bg-white rounded-container px-2 py-1.5 border border-[#0F9D58]">
               {b}
             </span>
           ))}
@@ -114,7 +107,16 @@ const TemplateTile: React.FC<TileProps> = ({ t, connected, off, toggle, sending,
           إرسال إلى Meta للمراجعة
         </button>
       )}
-      <OwnWording t={t} connected={connected} title={t.title} onChanged={changed} />
+      {price && (
+        <div className="text-[11px] text-[#555555]">
+          <p>سعر الرسالة لدى Meta:</p>
+          {priceLines(price).map((l) => (
+            <p key={l} className="font-medium text-[#333333]">
+              {l}
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -168,7 +170,7 @@ export const WATemplatesCards: React.FC<Props> = ({ m, set, section }) => {
             <ReviewSummary templates={list} connected={state.connected} />
             <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-stretch">
               {list.map((t) => (
-                <TemplateTile key={t.key} t={t} connected={state.connected} off={off} toggle={toggle} sending={sending} submit={submit} changed={changed} />
+                <TemplateTile key={t.key} t={t} connected={state.connected} off={off} toggle={toggle} sending={sending} submit={submit} />
               ))}
             </div>
             {g.id === 'status' && <SectionActions saveLabel="حفظ رسائل حالة الطلب" section={section('messages', ['off'])} />}
