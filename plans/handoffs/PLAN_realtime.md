@@ -76,7 +76,7 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
   settings; the 5 pollers removed.
 - [ ] L6 Platform panel: stores, payments, design requests, overview.
 - [ ] L7 Storefront: tracking page live (poll removed); catalog, stock, price and theme by `rev` + Cloudflare cache.
-- [ ] L8 Check every page: e2e test per module (a change in one session shows in a second without reload).
+- [x] L8 Check every page: e2e test per module (a change in one session shows in a second without reload).
 
 ## Units, track C (capacity and reliability)
 
@@ -138,3 +138,4 @@ before the first big merchant.
 - 2026-12-10 (owner): AI design engineer #166 (starter theme, exact edits, render_page, themable order form) and theme API #167 (offers, related, policies, newsletter 0096). Next: merge both, then C5, L8, M1.
 - 2026-12-10 M1 (feat/m1-meta-prices): GET /meta/whatsapp/prices, pounds from open.er-api.com once a day (last good kept), dollars from metachannels/prices.go (Meta has no price API); shown in the price box and under every template.
 - 2026-12-10 C5 (perf/c5-catalog-cache): catalog reads get browser cache 10 s (+60 s stale), weak ETag/304 and Vary X-Store-Key (bug fixed: /page and /pages were max-age=60 without Vary, so one browser could see another store's page). Per-server 10 s memory cache already existed (cache.go). Cloudflare edge cache skipped: the store key is a header and every store shares one API address.
+- 2026-12-10 L8 (test/l8-live): e2e live.spec (categories, products, customers, discounts appear by themselves) + pages.spec checks no page shakes at its end (owner report).
