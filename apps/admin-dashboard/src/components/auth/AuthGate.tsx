@@ -10,6 +10,7 @@ import { loadAllData } from '@/lib/api/sync';
 import { startLiveStream } from '@/lib/api/live';
 import { notify } from '@/lib/notify';
 import { useDocumentTitle } from '@/hooks/use-document-title';
+import { useNoAutofill } from '@/lib/no-autofill';
 
 /**
  * The dashboard opens only for a signed-in user: it checks a saved session, shows the sign-in
@@ -24,8 +25,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   // CoCo Orders' intro page links to the dashboard with ?signup=1 to open the sign-up screen first.
   const [signingUp, setSigningUp] = useState(() => new URLSearchParams(window.location.search).has('signup'));
   const signedIn = session.status === 'signedIn';
-  // Before the dashboard opens, the tab names the sign-in or sign-up screen; App.tsx names every page after that.
   const signedOut = session.status === 'signedOut';
+  // Inside the dashboard the browser fills no field by itself; sign-in and sign-up keep it (owner 2026-12-10).
+  useNoAutofill(signedIn);
+  // Before the dashboard opens, the tab names the sign-in or sign-up screen; App.tsx names every page after that.
   useDocumentTitle(signedOut ? (signingUp ? 'إنشاء حساب' : 'تسجيل الدخول') : null);
 
   useEffect(() => {
