@@ -206,3 +206,18 @@ Kept: `schema_migrations`, `acme_account` (certificates), product images in R2 (
 `pg_dump` taken right before is on the owner's computer at `D:/koko-backups/coco-before-wipe-20261201.dump`
 (outside git; it holds secrets) and on the server at `/tmp/coco-before-wipe-20261201.dump`; it was
 restored into a throwaway database with the same counts before the wipe.
+
+## Wipe of all stores (2026-12-10, owner's yes)
+
+Every store and account deleted again on the owner's word; only the platform admin is left.
+Backup right before (checked with `pg_restore -l`): `/var/backups/before-delete-all-stores-20261210.dump`.
+
+## Live nginx checked against the code (2026-12-10)
+
+The live `/etc/nginx/sites-available/coco` had lost two lines of `deploy/server-setup.sh` in the
+rename: the platform panel include (`snippets/coco-platform*.conf`) and `location = /data-deletion`
+(the Meta data deletion page answered 404). Both re-added (backups `/etc/nginx/coco.bak-before-*`).
+The panel's path is set only in `/etc/nginx/snippets/coco-platform.conf` (owner's choice, kept out
+of git; ask the owner). Checked live: intro pages, `/robots.txt`, `/sitemap.xml`, `/healthz`,
+`dashboard.`, `<slug>.cocoorders.com`, `/m/`, `/pay/<ref>`, `stores.cocoorders.com` (custom domain
+target, resolves to the server).

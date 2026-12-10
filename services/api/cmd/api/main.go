@@ -162,8 +162,8 @@ func main() {
 	teamHandler := team.NewHandler(pool)
 	// Any store, in any language, reaches CoCo Orders with its key (storefront plan S1).
 	storeKeys := storekeys.NewStore(pool)
-	storeKeys.AllowPlatform(cfg.StoreHost)    // every store is served at <StoreHost>/store/<slug>
-	storeKeys.ServeSubdomains(cfg.BaseDomain) // and at <slug>.<BaseDomain>
+	storeKeys.AllowPlatform(cfg.StoreHost)    // the platform host itself (intro site, /m/, /pay/)
+	storeKeys.ServeSubdomains(cfg.BaseDomain) // every store at <slug>.<BaseDomain>
 	storeKeysHandler := storekeys.NewHandler(storeKeys)
 	// The merchant's own domain for the store (custom domains, migration 0031).
 	domainStore, err := domains.NewStore(pool, cfg.AppSecret)
