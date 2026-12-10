@@ -23,11 +23,11 @@ func TestWaitingNewestOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := NewStore(pool, 5)
-	old, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000")
+	old, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000")
 	if err != nil {
 		t.Fatal(err)
 	}
-	newest, amount, _, _, err := s.Start(ctx, u.TenantID, u.ID, "fawry", "01000000000")
+	newest, amount, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "fawry", "01000000000")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,11 +64,11 @@ func TestPaysPerHour(t *testing.T) {
 	}
 	s := NewStore(pool, 5)
 	for i := 0; i < MaxPaysPerHour; i++ {
-		if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "fawry", "01000000000"); err != nil {
+		if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "fawry", "01000000000"); err != nil {
 			t.Fatalf("payment %d: %v", i+1, err)
 		}
 	}
-	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "aman", "01000000000"); !errors.Is(err, ErrTooManyPays) {
+	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "aman", "01000000000"); !errors.Is(err, ErrTooManyPays) {
 		t.Fatalf("payment over the limit: %v", err)
 	}
 }
@@ -84,11 +84,11 @@ func TestWindowPerMethod(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := NewStore(pool, 5)
-	fawry, amount, _, _, err := s.Start(ctx, u.TenantID, u.ID, "fawry", "01000000000")
+	fawry, amount, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "fawry", "01000000000")
 	if err != nil {
 		t.Fatal(err)
 	}
-	card, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000")
+	card, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -205,29 +205,38 @@ func (h *Handler) end(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) settings(w http.ResponseWriter, r *http.Request) {
-	p, err := h.store.Price(r.Context())
+	p, err := h.store.Prices(r.Context())
 	if err != nil {
 		h.fail(w, "settings", err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]int{"price": p})
+	httpx.JSON(w, http.StatusOK, map[string]any{"prices": p})
 }
 
 func (h *Handler) saveSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Price int `json:"price"`
+		Prices map[string]int `json:"prices"`
 	}
-	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil || req.Price < 1 || req.Price > 1_000_000 {
-		msg := "اكتب سعرًا من 1 إلى 1000000 ج.م."
-		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", msg, map[string]string{"price": msg})
+	if err := httpx.DecodeJSON(r, &req, 1<<10); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "بيانات الطلب غير صالحة.", nil)
 		return
 	}
-	if err := h.store.SetPrice(r.Context(), req.Price); err != nil {
+	fields := map[string]string{}
+	for _, id := range []string{"3m", "6m", "9m"} {
+		if p := req.Prices[id]; p < 1 || p > 1_000_000 {
+			fields[id] = "اكتب سعرًا من 1 إلى 1000000 ج.م."
+		}
+	}
+	if len(fields) > 0 {
+		httpx.Error(w, http.StatusUnprocessableEntity, "validation_error", "راجع الأسعار.", fields)
+		return
+	}
+	if err := h.store.SetPrices(r.Context(), req.Prices); err != nil {
 		h.fail(w, "save settings", err)
 		return
 	}
-	h.log.Info("platform price", "price", req.Price, "by", r.Context().Value(emailKey{}))
-	httpx.JSON(w, http.StatusOK, map[string]int{"price": req.Price})
+	h.log.Info("platform prices", "prices", req.Prices, "by", r.Context().Value(emailKey{}))
+	httpx.JSON(w, http.StatusOK, map[string]any{"prices": req.Prices})
 }
 
 func (h *Handler) designRequests(w http.ResponseWriter, r *http.Request) {

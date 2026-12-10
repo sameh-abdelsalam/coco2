@@ -27,7 +27,7 @@ func TestPlatformPanel(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := NewStore(pool, 5)
-	pid, amount, _, _, err := s.Start(ctx, u.TenantID, u.ID, "card", "01000000000")
+	pid, amount, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000")
 	if err != nil || amount < 1 {
 		t.Fatal(err, amount)
 	}
