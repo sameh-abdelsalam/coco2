@@ -100,6 +100,7 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
   `/api/v1/events`; PG pool and max_connections for more API copies; pgbouncer (transaction mode) once LISTEN is gone.
 - [ ] C10 Monitoring with alerts beyond the 5-minute check: CPU, memory, disk, DB connections and slow queries, Redis
   memory, open streams, queue and outbox lag, 5xx rate, p95 latency.
+- [ ] C12 Client error hygiene (owner 2026-12-10): find every cause of a needless error the user sees (unhandled promise rejections such as `void refreshOrder(...)`, reads after unmount, errors from shared pieces), fix at the root; ResizeObserver part done in #154.
 - [ ] C11 Leave the single box (owner decision and cost): database on its own server with a replica, Redis on its
   own, two or more API servers; the code already allows it (stateless API, LISTEN gone after L1).
 
@@ -121,3 +122,4 @@ before the first big merchant.
   AnnounceWrites; carts (sweep, recovery send), subscription (webhook, AddDays, EndSubscription), design requests,
   meta needs_reconnect (ads, coexist, send), ad spend, domain checks; `store.status` ends streams. Not announced: daily
   customer tiers (once a night), WhatsApp outbox delivery marks (L5 adds them if a page shows them).
+- 2026-12-10: L3 on feat/realtime-l3 (stacked on #152): live-stream.ts (connection, pause, backoff), live.ts (lock leader, BroadcastChannel, visibility beats, poll when down), live-areas.ts (areas, followAreas gathers 800 ms, useLiveTick); ChannelsPage follows meta. #154 (error toast noise) separate.

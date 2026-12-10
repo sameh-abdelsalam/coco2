@@ -454,7 +454,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
 | Area | Files |
 | --- | --- |
 | Stores (`createCollection`, filled from the API by `src/lib/api/sync.ts` in API mode) | `src/lib/*-store.ts` |
-| API client | `src/lib/api/` (`client.ts`: token, `Idempotency-Key`, approval retry, Arabic errors; one file per area; `live.ts` reads `/api/v1/events`) |
+| API client | `src/lib/api/` (`client.ts`: token, `Idempotency-Key`, approval retry, Arabic errors; one file per area; `live.ts` + `live-stream.ts`: one live stream per browser (Web Locks leader, BroadcastChannel to the other tabs), closed after a minute with no tab in view, pages follow areas with `useLiveTick` (`src/lib/live-areas.ts`); `live.ts` reads `/api/v1/events`) |
 | Order steps and checks | `src/lib/order-flow/` (`steps` sends each step to the server; `rules`, `ledger`, `stock`, `confirmation`, `payment-options`, `messages`, `derive` show and check) |
 | Helpers | `money.ts`, `phone.ts`, `images.ts`, `names.ts`, `notify.ts`, `record-numbers.ts`, `order-catalog.ts` |
 | Data tables | `src/components/data-table/` |
