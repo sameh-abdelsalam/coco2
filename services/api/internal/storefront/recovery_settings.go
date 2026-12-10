@@ -37,20 +37,23 @@ type RecoverySettings struct {
 	MinDeliveryRate int  `json:"minDeliveryRate"`
 	// WeeklyLimit: at most this many recovery messages to one phone in 7 days (0 = no limit).
 	WeeklyLimit int `json:"weeklyLimit"`
+	// MinCartValue: no messages to a cart worth less than this, in pounds (0 = every cart); each
+	// cart message is a paid Meta marketing message, so a small cart may cost more than it brings.
+	MinCartValue int `json:"minCartValue"`
 }
 
 // MaxRecoveryMessages is how many messages one cart can get.
 const MaxRecoveryMessages = 3
 
 // DefaultRecoverySettings are what a store that never saved any gets: messages off, a cart counts
-// as abandoned after 15 minutes, two messages (30 minutes and a day) and a third one ready but off,
+// as abandoned after 15 minutes, one message (30 minutes) and two more ready but off (a day, two days),
 // no sending at night, at most 3 messages a week to one phone.
 func DefaultRecoverySettings() RecoverySettings {
 	return RecoverySettings{
 		AbandonAfterMinutes: 15,
 		Messages: []RecoveryMessage{
 			{Enabled: true, DelayMinutes: 30},
-			{Enabled: true, DelayMinutes: 1440},
+			{Enabled: false, DelayMinutes: 1440},
 			{Enabled: false, DelayMinutes: 2880},
 		},
 		QuietHours:      QuietHours{Enabled: true, From: 23, To: 9},
@@ -107,6 +110,9 @@ func (s RecoverySettings) Validate() map[string]string {
 	}
 	if s.WeeklyLimit < 0 || s.WeeklyLimit > 20 {
 		f["weeklyLimit"] = "اكتب عددًا بين 0 و20."
+	}
+	if s.MinCartValue < 0 || s.MinCartValue > 1000000 {
+		f["minCartValue"] = "اكتب مبلغًا بين 0 و1000000."
 	}
 	return f
 }

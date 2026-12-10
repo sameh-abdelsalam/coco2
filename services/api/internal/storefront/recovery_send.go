@@ -17,8 +17,8 @@ import (
 
 // Sending the recovery messages (step 3 of SweepCarts in recovery.go): the due messages as the
 // fixed cart templates (cart_reminder_1..3) with the cart's products, the discount code and its
-// value, a «كمّل طلبك» button behind a message link, quiet hours, the weekly limit and the
-// delivery-rate rule. Inside the customer's 24 hours the sender sends them as free text.
+// value, a «كمّل طلبك» button behind a message link, quiet hours, the weekly limit, the
+// delivery-rate rule and the minimum cart value. Inside the customer's 24 hours the sender sends them as free text.
 
 // cartTemplate picks the message: with a code that works today the code copy (the last message of
 // three says it is the last), otherwise the plain reminder.
@@ -91,9 +91,9 @@ func (s *Service) sendRecovery(ctx context.Context, tx pgx.Tx, tid uuid.UUID, no
 		rows, err := tx.Query(ctx, `SELECT a.id, a.customer_name, a.phone, c.recovery_token, c.items
 			FROM abandoned_carts a JOIN storefront_carts c ON c.tenant_id = a.tenant_id AND c.id = a.cart_id
 			WHERE a.tenant_id = $1 AND a.status = 'abandoned' AND `+cond+`
-			  AND a.last_activity <= $2 AND a.last_activity >= $3
+			  AND a.last_activity <= $2 AND a.last_activity >= $3 AND a.value >= $4
 			ORDER BY a.last_activity FOR UPDATE OF a SKIP LOCKED`,
-			tid, now.Add(-time.Duration(msg.DelayMinutes)*time.Minute), now.Add(-SendWindow))
+			tid, now.Add(-time.Duration(msg.DelayMinutes)*time.Minute), now.Add(-SendWindow), int64(money.FromEGP(float64(set.MinCartValue))))
 		if err != nil {
 			return err
 		}

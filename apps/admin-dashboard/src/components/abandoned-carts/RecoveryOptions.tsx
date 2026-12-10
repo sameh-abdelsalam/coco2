@@ -28,6 +28,13 @@ export const RecoveryOptions: React.FC<{
       </label>
     </div>
 
+    <label className="flex flex-col gap-1.5 md:w-1/2">
+      <span className="text-xs font-bold text-[#555555]">أقل قيمة للسلة لإرسال الرسائل</span>
+      <UnitInput value={String(draft.minCartValue)} onChange={(v) => set({ minCartValue: Number(v) || 0 })} unit="ج.م" integer />
+      <span className="text-[11px] text-[#737373]">كل رسالة استرجاع رسالة تسويق يدفع المتجر مقابلها إلى Meta، فلا تُرسل لسلة أقل من هذا المبلغ. اكتب 0 للإرسال لكل السلات.</span>
+      <FieldError message={errors.minCartValue} />
+    </label>
+
     <Switch
       checked={draft.quietHours.enabled}
       onChange={(v) => set({ quietHours: { ...draft.quietHours, enabled: v } })}
