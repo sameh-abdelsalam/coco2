@@ -38,7 +38,8 @@ export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).d
 export const priceLines = (p: MetaPrice) => [...(p.egp ? [`بالجنيه المصري: ${formatMoney(p.egp)}`] : []), `بالدولار الأمريكي: ${p.usd} دولار`];
 
 /** One line on every templates page (owner 2026-12-10). */
-export const NO_MARKUP = 'دعمًا للتجار، لا تضيف كوكو أوردرز أي مبلغ على سعر رسائل واتساب. السعر المعروض هو سعر Meta الرسمي، ويُدفع إلى Meta مباشرة.';
+export const NO_MARKUP =
+  'اطمئن، سعر كل رسالة هنا هو سعر Meta الرسمي كما هو. بعض المنصات تضيف زيادة على سعر الرسالة فوق اشتراكها، أما كوكو أوردرز فلا تضيف أي مبلغ، وتدفع ثمن الرسائل إلى Meta مباشرة من حساب واتساب للأعمال.';
 
 export const PRICE_HINTS: Record<MetaPrice['category'], { title: string; hint: string }> = {
   UTILITY: { title: 'رسالة خدمة', hint: 'تأكيد الطلب والتذكير وحالة الشحن. مجانية إذا راسل العميل المتجر خلال آخر 24 ساعة.' },
