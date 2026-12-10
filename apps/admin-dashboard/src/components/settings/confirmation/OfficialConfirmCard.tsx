@@ -55,10 +55,7 @@ export const OfficialConfirmCard: React.FC<{ data?: OfficialConfirm; onChange: (
         <DotsSpinner />
       ) : on ? (
         <>
-          <StatusNote
-            tone={data.templateStatus === 'APPROVED' ? 'success' : 'waiting'}
-            text={REVIEW[data.templateStatus ?? ''] ?? REVIEW.PENDING}
-          />
+          <StatusNote tone={data.templateStatus === 'APPROVED' ? 'success' : 'waiting'} text={REVIEW[data.templateStatus ?? ''] ?? REVIEW.PENDING} />
           <p className="text-sm text-[#333333]">الرقم المستخدم: {data.channels.find((c) => c.id === data.channelId)?.name ?? ''}</p>
         </>
       ) : (

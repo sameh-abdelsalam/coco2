@@ -76,44 +76,44 @@ const MessagesCard: React.FC<Props> = ({ m, set, section }) => {
         <DotsSpinner />
       ) : (
         <>
-        <ReviewSummary templates={state.templates} connected={state.connected} />
-        <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-start">
-          {state.templates.map((t) => {
-            const review = REVIEW[t.status];
-            return (
-              <div key={t.key} className="rounded-container border border-[#C8C8C8] p-2.5 space-y-2 min-w-0">
-                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#0F9D58]/30">
-                  <h3 className="text-xs font-bold text-[#333333]">{t.title}</h3>
-                  {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
-                </div>
-                <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
-                <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.preview}</p>
-                {t.buttons.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {t.buttons.map((b) => (
-                      <span key={b} className="px-2 py-0.5 rounded-badge border border-[#C8C8C8] text-[11px] text-[#0B5E3B]">
-                        {b}
-                      </span>
-                    ))}
+          <ReviewSummary templates={state.templates} connected={state.connected} />
+          <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-start">
+            {state.templates.map((t) => {
+              const review = REVIEW[t.status];
+              return (
+                <div key={t.key} className="rounded-container border border-[#C8C8C8] p-2.5 space-y-2 min-w-0">
+                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#0F9D58]/30">
+                    <h3 className="text-xs font-bold text-[#333333]">{t.title}</h3>
+                    {SWITCHABLE.has(t.key) && <Switch checked={!off.has(t.key)} onChange={(v) => toggle(t.key, v)} label={`إرسال ${t.title}`} hideLabel />}
                   </div>
-                )}
-                {state.connected && t.status === 'MISSING' && (
-                  <button type="button" className={btn} disabled={!!sending} onClick={() => submit(t)}>
-                    إرسال إلى Meta للمراجعة
-                  </button>
-                )}
-                <OwnWording
-                  t={t}
-                  connected={state.connected}
-                  title={t.title}
-                  chosen={own.has(t.key)}
-                  onChoose={(on) => choose(t.key, on)}
-                  onChanged={() => setAgain((n) => n + 1)}
-                />
-              </div>
-            );
-          })}
-        </div>
+                  <StatusNote tone={review.tone} text={review.text + (t.reason ? `. السبب: ${t.reason}` : '')} />
+                  <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#333333] bg-[#F4FBF7] rounded-container p-2">{t.preview}</p>
+                  {t.buttons.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {t.buttons.map((b) => (
+                        <span key={b} className="px-2 py-0.5 rounded-badge border border-[#C8C8C8] text-[11px] text-[#0B5E3B]">
+                          {b}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {state.connected && t.status === 'MISSING' && (
+                    <button type="button" className={btn} disabled={!!sending} onClick={() => submit(t)}>
+                      إرسال إلى Meta للمراجعة
+                    </button>
+                  )}
+                  <OwnWording
+                    t={t}
+                    connected={state.connected}
+                    title={t.title}
+                    chosen={own.has(t.key)}
+                    onChoose={(on) => choose(t.key, on)}
+                    onChanged={() => setAgain((n) => n + 1)}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </>
       )}
       <SectionActions saveLabel="حفظ الرسائل" section={section('messages', ['off', 'freeText', 'own'])} />

@@ -69,7 +69,9 @@ export const ConfirmationSettings: React.FC<{
 
   return (
     <div className="space-y-3">
-      {tab === 'connect' && way && live && live !== way && <StatusNote tone="waiting" text={`التأكيد يعمل الآن بطريقة «${wayName(live)}». افصلها من صفحتها أولًا لاستخدام هذه الطريقة.`} />}
+      {tab === 'connect' && way && live && live !== way && (
+        <StatusNote tone="waiting" text={`التأكيد يعمل الآن بطريقة «${wayName(live)}». افصلها من صفحتها أولًا لاستخدام هذه الطريقة.`} />
+      )}
       {tab === 'connect' && way && live === way && (
         <div className="flex justify-end">
           <button type="button" className={changeBtn} onClick={() => setConfirmChange(true)}>
