@@ -38,7 +38,10 @@ func (s *Service) pageBindings(ctx context.Context, tid uuid.UUID, d themes.Desi
 	}
 	switch page {
 	case "product":
-		_, ok := b["product"]
+		p, ok := b["product"].(map[string]any)
+		if ok {
+			b["related"] = related(b, p)
+		}
 		return b, ok, nil
 	case "category":
 		list, _ := b["categories"].([]any)
@@ -128,6 +131,21 @@ func (s *Service) CheckDesign(ctx context.Context, tid uuid.UUID, d themes.Desig
 		}
 	}
 	return f, nil
+}
+
+// related are up to 8 other products of the product's category (the product page's suggestions).
+func related(b map[string]any, p map[string]any) []any {
+	out := []any{}
+	list, _ := b["products"].([]any)
+	for _, it := range list {
+		if m, ok := it.(map[string]any); ok && m["id"] != p["id"] && m["category"] == p["category"] {
+			out = append(out, m)
+			if len(out) == 8 {
+				break
+			}
+		}
+	}
+	return out
 }
 
 // firstID is the id of the first record of a list binding (products, categories), or "".

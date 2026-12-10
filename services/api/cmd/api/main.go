@@ -42,6 +42,7 @@ import (
 	"coco/services/api/internal/mcp"
 	"coco/services/api/internal/metachannels"
 	"coco/services/api/internal/msglinks"
+	"coco/services/api/internal/newsletter"
 	"coco/services/api/internal/notify"
 	"coco/services/api/internal/orders"
 	"coco/services/api/internal/paydevices"
@@ -204,6 +205,7 @@ func main() {
 	themeDesigns.SetChecker(storefrontSvc.CheckDesign)
 	themeDesigns.SetPageChecker(storefrontSvc.CheckPage)
 	storefrontHandler := storefront.NewHandler(storefrontSvc, limiter)
+	newsletterHandler := newsletter.NewHandler(pool, limiter)
 	// Product and category images in Cloudflare R2 (storefront plan S1b); off until configured.
 	var imageStore uploads.Putter
 	if cfg.Images.Ready() {
@@ -334,6 +336,7 @@ func main() {
 			r.Use(storekeys.RequireStore(storekeys.Cached(storeKeys, 30*time.Second), limiter))
 			storeKeysHandler.StorefrontRoutes(r)
 			storefrontHandler.Routes(r)
+			newsletterHandler.StorefrontRoutes(r)
 		})
 
 		r.Group(func(r chi.Router) {
@@ -368,6 +371,7 @@ func main() {
 				managerHandler.Routes(r) // has its own owner-only group
 				catalogHandler.Routes(r)
 				customersHandler.Routes(r)
+				newsletterHandler.Routes(r)
 				discountsHandler.Routes(r)
 				ordersHandler.Routes(r)
 				quoteHandler.Routes(r)

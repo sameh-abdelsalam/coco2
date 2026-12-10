@@ -3,9 +3,10 @@ import { urlSearch } from '@/lib/record-numbers';
 import { EmptyTableRow } from '@/components/data-table';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, MapPin, Plus, Settings2, Trash2, UsersRound } from 'lucide-react';
+import { Download, Mail, MapPin, Plus, Settings2, Trash2, UsersRound } from 'lucide-react';
 import { PageTabs } from '@/components/common/PageTabs';
 import { CustomerSettings } from './CustomerSettings';
+import { NewsletterList } from './NewsletterList';
 import {
   ConfirmDialog,
   DataTableToolbar,
@@ -255,17 +256,19 @@ const CustomersList: React.FC = () => {
 
 const TABS = [
   { id: 'list', to: '/customers', label: 'العملاء', icon: UsersRound },
+  { id: 'newsletter', to: '/customers?view=newsletter', label: 'النشرة البريدية', icon: Mail },
   { id: 'settings', to: '/customers?view=settings', label: 'إعدادات العملاء', icon: Settings2 },
 ] as const;
 
 /** Customers as tabs (owner, 2026-12-09): the list, and every customer rule of the store. */
 export const CustomersManagementPage: React.FC = () => {
   const [params] = useSearchParams();
-  const tab = params.get('view') === 'settings' ? 'settings' : 'list'; // 'tab' is the list's own status filter;
+  const view = params.get('view');
+  const tab = view === 'settings' || view === 'newsletter' ? view : 'list'; // 'tab' is the list's own status filter;
   return (
     <div className="space-y-3">
       <PageTabs tabs={TABS} active={tab} label="أقسام العملاء" />
-      <div key={tab}>{tab === 'settings' ? <CustomerSettings /> : <CustomersList />}</div>
+      <div key={tab}>{tab === 'settings' ? <CustomerSettings /> : tab === 'newsletter' ? <NewsletterList /> : <CustomersList />}</div>
     </div>
   );
 };

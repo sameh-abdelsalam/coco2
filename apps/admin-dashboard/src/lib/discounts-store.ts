@@ -20,6 +20,8 @@ export interface Discount {
   /** ISO dates (yyyy-mm-dd). */
   startsAt?: string;
   endsAt?: string;
+  /** Listed as an offer in the store's theme; off: only who has the code can use it. */
+  showInStore?: boolean;
 }
 
 export type DiscountState = 'active' | 'scheduled' | 'expired' | 'used_up' | 'stopped';

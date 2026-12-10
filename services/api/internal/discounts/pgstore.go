@@ -22,13 +22,13 @@ type PGStore struct {
 func NewPGStore(pool *pgxpool.Pool) *PGStore { return &PGStore{pool: pool} }
 
 const columns = `id, code, type, value, min_subtotal_piasters, max_uses, used, active,
-	COALESCE(to_char(starts_at, 'YYYY-MM-DD'), ''), COALESCE(to_char(ends_at, 'YYYY-MM-DD'), ''), number`
+	COALESCE(to_char(starts_at, 'YYYY-MM-DD'), ''), COALESCE(to_char(ends_at, 'YYYY-MM-DD'), ''), number, show_in_store`
 
 func scan(row pgx.Row) (Discount, error) {
 	var d Discount
 	var value int64
 	var minSubtotal *int64
-	err := row.Scan(&d.ID, &d.Code, &d.Type, &value, &minSubtotal, &d.MaxUses, &d.Used, &d.Active, &d.StartsAt, &d.EndsAt, &d.Number)
+	err := row.Scan(&d.ID, &d.Code, &d.Type, &value, &minSubtotal, &d.MaxUses, &d.Used, &d.Active, &d.StartsAt, &d.EndsAt, &d.Number, &d.ShowInStore)
 	d.Value = money.Piasters(value)
 	if minSubtotal != nil {
 		m := money.Piasters(*minSubtotal)
@@ -80,9 +80,9 @@ func (s *PGStore) Create(ctx context.Context, tid uuid.UUID, d Discount) (Discou
 	err := db.WithTenantTx(ctx, s.pool, tid, func(tx pgx.Tx) error {
 		var err error
 		d, err = scan(tx.QueryRow(ctx,
-			`INSERT INTO discounts (tenant_id, code, type, value, min_subtotal_piasters, max_uses, active, starts_at, ends_at)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, '')::date, NULLIF($9, '')::date) RETURNING `+columns,
-			tid, NormalizeCode(d.Code), d.Type, int64(d.Value), minSubtotalArg(d), d.MaxUses, d.Active, d.StartsAt, d.EndsAt))
+			`INSERT INTO discounts (tenant_id, code, type, value, min_subtotal_piasters, max_uses, active, starts_at, ends_at, show_in_store)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, '')::date, NULLIF($9, '')::date, $10) RETURNING `+columns,
+			tid, NormalizeCode(d.Code), d.Type, int64(d.Value), minSubtotalArg(d), d.MaxUses, d.Active, d.StartsAt, d.EndsAt, d.ShowInStore))
 		return err
 	})
 	return d, mapErr(err)
@@ -94,9 +94,9 @@ func (s *PGStore) Update(ctx context.Context, tid uuid.UUID, id string, d Discou
 		var err error
 		d, err = scan(tx.QueryRow(ctx,
 			`UPDATE discounts SET code = $3, type = $4, value = $5, min_subtotal_piasters = $6, max_uses = $7,
-			   active = $8, starts_at = NULLIF($9, '')::date, ends_at = NULLIF($10, '')::date
+			   active = $8, starts_at = NULLIF($9, '')::date, ends_at = NULLIF($10, '')::date, show_in_store = $11
 			 WHERE tenant_id = $1 AND id = coco_uuid($2) RETURNING `+columns,
-			tid, id, NormalizeCode(d.Code), d.Type, int64(d.Value), minSubtotalArg(d), d.MaxUses, d.Active, d.StartsAt, d.EndsAt))
+			tid, id, NormalizeCode(d.Code), d.Type, int64(d.Value), minSubtotalArg(d), d.MaxUses, d.Active, d.StartsAt, d.EndsAt, d.ShowInStore))
 		return err
 	})
 	return d, mapErr(err)

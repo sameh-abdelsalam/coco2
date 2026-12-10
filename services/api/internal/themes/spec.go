@@ -115,6 +115,15 @@ var slideFields = []Field{
 	{Name: "url", Type: "url", Doc: "رابط عند الضغط أو فارغ."},
 }
 
+var offerFields = []Field{
+	{Name: "code", Type: "string", Doc: "الكود كما يكتبه الزبون في إتمام الطلب."},
+	{Name: "label", Type: "string", Doc: "وصف جاهز: خصم 10% أو خصم 50 ج.م."},
+	{Name: "type", Type: "string", Doc: "percent أو fixed."},
+	{Name: "value", Type: "number", Doc: "النسبة (percent) أو المبلغ بالجنيه (fixed؛ اعرضه بـ | money)."},
+	{Name: "min_subtotal", Type: "money", Doc: "أقل قيمة منتجات ليعمل الكود، أو 0."},
+	{Name: "ends_at", Type: "string", Doc: "آخر يوم (YYYY-MM-DD) أو فارغ. يصلح مع data-coco-countdown=\"{{ offer.ends_at }}T23:59\"."},
+}
+
 var storeFields = []Field{
 	{Name: "name", Type: "string", Doc: "اسم المتجر."},
 	{Name: "slug", Type: "string", Doc: "اسم المتجر في الرابط."},
@@ -180,7 +189,9 @@ var Contract = Spec{
 		{Name: "results", Type: "list<product>", Doc: "في صفحة search: المنتجات المطابقة."},
 		{Name: "search_query", Type: "string", Doc: "في صفحة search: كلمات البحث."},
 		{Name: "store", Type: "object", Doc: "بيانات المتجر.", Aliases: []string{"shop"}},
-		{Name: "products", Type: "list<product>", Doc: "منتجات القسم (المنشورة فقط)."},
+		{Name: "products", Type: "list<product>", Doc: "أحدث 48 منتجًا منشورًا في المتجر (في صفحة القسم صفِّها بـ where: \"category\", category.name)."},
+		{Name: "related", Type: "list<product>", Doc: "في صفحة product: حتى 8 منتجات أخرى من قسم المنتج نفسه (اقتراحات)."},
+		{Name: "offers", Type: "list<offer>", Doc: "أكواد الخصم التي اختار التاجر إظهارها في المتجر وتعمل اليوم (فارغة إن لم يُظهر شيئًا). لا تكتب كودًا من عندك أبدًا."},
 		{Name: "categories", Type: "list<category>", Doc: "الفئات المنشورة."},
 		{Name: "slides", Type: "list<slide>", Doc: "شرائح الصفحة الرئيسية.", Aliases: []string{"hero_slides"}},
 		{Name: "section", Type: "object", Doc: "إعدادات القسم الحالي: id, title, subtitle, limit, category, view_all_url."},
@@ -199,6 +210,7 @@ var Contract = Spec{
 		{Name: "variation", Doc: "مجموعة اختيارات (لون، مقاس).", Fields: variationFields},
 		{Name: "category", Doc: "فئة منشورة.", Fields: categoryFields},
 		{Name: "slide", Doc: "شريحة.", Fields: slideFields},
+		{Name: "offer", Doc: "عرض: كود خصم ظاهر في المتجر.", Fields: offerFields},
 		{Name: "store", Doc: "المتجر.", Fields: storeFields},
 	},
 	Filters: []Field{
@@ -215,6 +227,7 @@ var Contract = Spec{
 		{Attribute: `data-coco-tabs`, Doc: "تبويبات: داخله أزرار data-coco-tab=\"اسم\" وأجزاء data-coco-panel=\"اسم\"؛ الأول مفتوح، والزر المفتوح عليه data-active."},
 		{Attribute: `data-coco-order-form="{{ product.id }}" data-buy-label="اطلب الآن" data-add-label="أضف للسلة"`, Doc: "فورم الطلب كاملًا داخل الصفحة: الاختيارات والكمية ثم التوصيل والدفع من المنصة. ضعه في عنصر فارغ. data-buy-label وdata-add-label (اختياريان، حتى 40 حرفًا) نصا الزرين. ألوانه وزواياه من متغيرات CSS --coco-* (انظر formStyle في get_theme_contract)، وأجزاؤه [data-coco-part=form-title|form-price|form-options|form-stock|form-actions|form-quantity|form-add|form-buy|form-delivery|form-payment] تُنسَّق أو تُخفى بـ CSS."},
 		{Attribute: `data-coco-countdown="2026-12-31T23:59"`, Doc: "عداد تنازلي يكتب الوقت الباقي داخل العنصر، وعليه data-ended عند الانتهاء."},
+		{Attribute: `data-coco-newsletter data-placeholder="بريدك الإلكتروني" data-button="اشترك"`, Doc: "اشتراك النشرة البريدية: ضعه في عنصر فارغ فيضع المتجر داخله حقل البريد وزرًا (وحقل موبايل اختياري مع data-phone). يصل المشترك للتاجر في العملاء > النشرة البريدية. data-done-text نص النجاح، وعليه data-done بعد الاشتراك؛ نسّق [data-coco-newsletter] input و button و[data-coco-part=newsletter-note]."},
 		{Attribute: `data-coco-search data-placeholder="ابحث عن منتج"`, Doc: "مربع بحث المنصة (القوالب لا تحمل نماذج form): ضعه في عنصر فارغ، فيضع المتجر داخله حقل بحث يفتح /search?q= عند Enter. نسّقه بـ [data-coco-search] input."},
 	},
 	FormStyle: formStyle,

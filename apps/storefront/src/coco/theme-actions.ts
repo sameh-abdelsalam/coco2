@@ -1,10 +1,11 @@
 // The platform actions a template marks with data-coco-* (templates carry no scripts; owner rule):
-// add to cart, buy now, quick view, carousel, tabs, countdown and the search box. Used by the themed home and the
+// add to cart, buy now, quick view, carousel, tabs, countdown, the search box and the newsletter. Used by the themed home and the
 // landing pages, so every designed page behaves the same.
 
 import { useEffect, type RefObject } from 'react';
 import { addToCart } from '../services/cartService';
 import { useToast } from '../context/ToastContext';
+import { coco, CocoError } from './client';
 
 interface Handlers {
   onSelectProduct: (id: string) => void;
@@ -73,6 +74,52 @@ export function useThemeActions(root: RefObject<HTMLElement | null>, deps: unkno
         else window.location.assign(path);
       });
       box.appendChild(input);
+    });
+
+    // Newsletter: the platform puts an email field (and a phone field with data-phone) and a button
+    // in the element; data-placeholder, data-button and data-done-text set the words. When it
+    // succeeds the element gets data-done, so a theme can hide the fields with CSS.
+    el.querySelectorAll<HTMLElement>('[data-coco-newsletter]').forEach((box) => {
+      if (box.querySelector('input')) return;
+      const field = (type: string, label: string) => {
+        const f = document.createElement('input');
+        f.type = type;
+        f.placeholder = label;
+        f.setAttribute('aria-label', label);
+        if (type === 'tel') f.inputMode = 'numeric';
+        return f;
+      };
+      const email = field('email', box.getAttribute('data-placeholder') || 'بريدك الإلكتروني');
+      const phone = box.hasAttribute('data-phone') ? field('tel', 'رقم الموبايل (اختياري)') : null;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = box.getAttribute('data-button') || 'اشترك';
+      const note = document.createElement('p');
+      note.setAttribute('role', 'status');
+      note.setAttribute('data-coco-part', 'newsletter-note');
+      const send = async () => {
+        if (button.disabled) return;
+        button.disabled = true;
+        note.textContent = '';
+        try {
+          await coco.post('/newsletter', { email: email.value, phone: phone?.value || '', source: window.location.pathname });
+          box.setAttribute('data-done', '');
+          note.textContent = box.getAttribute('data-done-text') || 'تم الاشتراك. شكرًا لك.';
+        } catch (err) {
+          const f = err instanceof CocoError ? err.fields : {};
+          note.textContent = f.email || f.phone || (err instanceof Error ? err.message : 'تعذّر الاشتراك، حاول مرة أخرى.');
+        } finally {
+          button.disabled = false;
+        }
+      };
+      button.addEventListener('click', () => void send());
+      email.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          void send();
+        }
+      });
+      box.append(...[email, phone, button, note].filter((n): n is HTMLInputElement | HTMLButtonElement | HTMLParagraphElement => n !== null));
     });
 
     // Tabs: the first tab of each box starts open.
