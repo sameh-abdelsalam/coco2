@@ -26,7 +26,7 @@ import (
 	"coco/services/api/internal/platform/money"
 )
 
-// DefaultPrice is the yearly price in EGP (owner 2026-12-07); SUBSCRIPTION_PRICE_EGP overrides it
+// DefaultPrice is the 9-month plan price in EGP (owner 2026-12-10); SUBSCRIPTION_PRICE_EGP overrides it
 // (owner 2026-12-07: 5 for a real trial payment).
 const DefaultPrice = 10000
 
@@ -36,7 +36,7 @@ var paymentOptions = map[string]int{"aman": 1, "card": 2, "wallet": 4, "fawry": 
 
 type Store struct {
 	pool  *pgxpool.Pool
-	price int // EGP a year
+	price int // EGP, the 9-month plan
 	// onPaid is told about every payment newly marked paid (platform admin email, owner WhatsApp).
 	onPaid func(Paid)
 }

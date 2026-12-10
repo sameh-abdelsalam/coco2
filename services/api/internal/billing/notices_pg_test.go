@@ -38,7 +38,8 @@ func (m *memNotifier) to(phone string) []string {
 	return out
 }
 
-// A store ending in 3 days gets the 7-day message once; the next run sends nothing to it.
+// A store that paid before and ends in 3 days gets the 7-day message once; the next run sends nothing
+// to it. The same store in its free week (never paid) gets none.
 func TestSendNoticesOnce(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx := context.Background()
@@ -56,6 +57,20 @@ func TestSendNoticesOnce(t *testing.T) {
 	}
 	s := NewStore(pool, DefaultPrice)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	trial := &memNotifier{}
+	if err := s.SendNotices(ctx, Notices{WA: trial}, log); err != nil {
+		t.Fatal(err)
+	}
+	if got := trial.to(phone); len(got) != 0 {
+		t.Fatalf("free week got: %v", got)
+	}
+	if err := db.WithTenantTx(ctx, pool, u.TenantID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO subscription_payments (tenant_id, amount_piasters, method, mobile, status, paid_at)
+			VALUES ($1, 100, 'card', '01000000000', 'paid', NOW() - INTERVAL '90 days')`, u.TenantID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	first := &memNotifier{}
 	if err := s.SendNotices(ctx, Notices{WA: first}, log); err != nil {
 		t.Fatal(err)
