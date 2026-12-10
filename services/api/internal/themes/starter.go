@@ -34,7 +34,7 @@ var Starter = Design{
     <div>
       <p class="footer__name">{{ store.name }}</p>
       {% if store.bio != "" %}<p class="muted">{{ store.bio }}</p>{% endif %}
-      <p class="muted">اشترك ليصلك كل جديد وعروضنا أولًا.</p>
+      <p class="muted">اشترك ليصلك كل جديد والعروض أولًا.</p>
       <div class="newsletter" data-coco-newsletter data-placeholder="بريدك الإلكتروني" data-button="اشترك"></div>
     </div>
     <ul class="footer__links">
