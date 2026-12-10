@@ -38,7 +38,11 @@ export const useMetaPrices = () => useLastSeen('meta-prices', fetchMetaPrices).d
 export const priceLines = (p: MetaPrice) => [...(p.egp ? [`بالجنيه المصري: ${formatMoney(p.egp)}`] : []), `بالدولار الأمريكي: ${p.usd} دولار`];
 
 /** The founder's note at the top of the official WhatsApp pages, two lines (owner's own words, 2026-12-10). */
-export const NO_MARKUP = ['منعًا للجشع: لا اشتراك ولا زيادة على سعر رسائل واتساب', 'تُرسل الرسائل بسعر Meta الرسمي كما هو، ويُدفع المبلغ إلى Meta مباشرة.'];
+export const NO_MARKUP = [
+  'منعًا للجشع: لا اشتراك ولا زيادة على سعر رسائل واتساب',
+  'تُرسل الرسائل بسعر Meta الرسمي كما هو، ويُدفع المبلغ إلى Meta مباشرة.',
+  'ويُحظر الحساب عند إنشاء حسابات لبيعها لآخرين.',
+];
 export const NO_MARKUP_SIGN = 'مؤسس كوكو أوردرز';
 
 export const PRICE_HINTS: Record<MetaPrice['category'], { title: string; hint: string }> = {
