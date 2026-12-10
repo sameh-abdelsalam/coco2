@@ -19,8 +19,11 @@ check "intro page" "https://$D/" 200
 check "privacy page" "https://$D/privacy" 200
 check "dashboard" "https://dashboard.$D/" 200 '<div id="root"'
 check "dashboard API health" "https://dashboard.$D/healthz" 200
-# Stores live on their own subdomain (2026-12-09); the old /store/ address is closed. The test store has its head written by the server.
-check "store on its subdomain" "https://test.$D/" 200 "<link rel=\"canonical\""
+# Stores live on their own subdomain (2026-12-09); the old /store/ address is closed. An unknown store
+# answers 404 from the server (subdomain routing works); SMOKE_STORE (a real store, repository
+# variable) must answer 200 with its head written by the server. The test store was removed 2026-12-10.
+check "unknown store answers 404" "https://no-such-store-smoke.$D/" 404 "<html"
+[ -z "${SMOKE_STORE:-}" ] || check "store on its subdomain" "https://$SMOKE_STORE.$D/" 200 "<link rel=\"canonical\""
 check "old store address closed" "https://$D/store/" 404
 check "AI guide page" "https://$D/ai" 200
 check "pay page font Regular" "https://$D/pay/fonts/thmanyahsans-Regular.woff2" 200 wOF2

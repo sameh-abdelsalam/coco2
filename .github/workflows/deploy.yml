@@ -196,6 +196,7 @@ jobs:
       - name: Live smoke (no sign-in, no writes)
         env:
           BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
+          SMOKE_STORE: ${{ vars.SMOKE_STORE }}
         run: |
           [ -n "$BASE_DOMAIN" ] || { echo "Set the repository variable BASE_DOMAIN"; exit 1; }
           sleep 20
