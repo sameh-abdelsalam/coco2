@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"coco/services/api/internal/events"
 	"context"
 	"encoding/json"
 	"errors"
@@ -249,8 +250,24 @@ func asJSON(v any) string {
 	return string(b)
 }
 
-// call runs one tool; the text is what the AI reads, isErr says it should fix something.
+// writes names the tools that change the store and the live area their pages follow.
+var writes = map[string]string{
+	"save_design": "theme", "publish_design": "theme", "discard_draft": "theme", "rollback_design": "theme", "upload_asset": "theme",
+	"save_page": "pages", "publish_page": "pages", "discard_page_draft": "pages", "delete_page": "pages", "rollback_page": "pages",
+}
+
+// call runs one tool and, when it changed the store, tells the open dashboard pages (the same
+// areas as the dashboard's own saves under /admin/theme and /admin/pages).
 func (s *Server) call(ctx context.Context, tid uuid.UUID, name string, args json.RawMessage) (string, bool) {
+	text, isErr := s.run(ctx, tid, name, args)
+	if area, ok := writes[name]; ok && !isErr {
+		events.Publish(tid, area+".changed", nil)
+	}
+	return text, isErr
+}
+
+// run runs one tool; the text is what the AI reads, isErr says it should fix something.
+func (s *Server) run(ctx context.Context, tid uuid.UUID, name string, args json.RawMessage) (string, bool) {
 	if text, isErr, ok := s.callPage(ctx, tid, name, args); ok {
 		return text, isErr
 	}
