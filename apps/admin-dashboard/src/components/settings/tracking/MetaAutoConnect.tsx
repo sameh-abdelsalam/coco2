@@ -9,6 +9,7 @@ import { chooseAds, fetchAdsLink, fetchConnectUrl, removeAdsLink, setAdsRate } f
 import { loadSettings } from '@/lib/api/settings-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 
 export const primaryBtn =
@@ -24,7 +25,7 @@ export const primaryBtn =
  */
 export function MetaAutoConnect() {
   const [reload, setReload] = useState(0);
-  const { data, error } = useLastSeen(`meta-ads:${reload}`, fetchAdsLink);
+  const { data, error } = useLastSeen(`meta-ads:${reload}`, fetchAdsLink, useLiveTick('meta'));
   const [opening, setOpening] = useState(false);
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);

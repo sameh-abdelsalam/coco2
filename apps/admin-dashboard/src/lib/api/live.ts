@@ -1,6 +1,7 @@
 import { refreshOrder } from '@/lib/api/orders-api';
 import { loadAllData, refreshSideData } from '@/lib/api/sync';
 import { runStream, type StreamHooks } from '@/lib/api/live-stream';
+import { followStores } from '@/lib/api/live-stores';
 import { announceAll, announceArea, areaOfEvent, LIVE_GATHER_MS } from '@/lib/live-areas';
 import { ordersChanged, ordersStore } from '@/lib/orders-store';
 import { announceInboxChange } from '@/lib/api/inbox-api';
@@ -86,6 +87,7 @@ interface Message {
 /** Starts the live view; the returned function stops it (sign out). */
 export function startLiveStream(): () => void {
   const stop = new AbortController();
+  const unfollow = followStores();
   let lastId = '';
   let lastVisible = Date.now();
   const waiting = new Set<() => void>();
@@ -142,6 +144,7 @@ export function startLiveStream(): () => void {
 
   return () => {
     stop.abort();
+    unfollow();
     clearInterval(beating);
     document.removeEventListener('visibilitychange', beat);
     bc?.close();

@@ -104,6 +104,8 @@ Two tracks: L (live) and C (capacity and reliability). Each unit: own draft PR f
 - [ ] C11 Leave the single box (owner decision and cost): database on its own server with a replica, Redis on its
   own, two or more API servers; the code already allows it (stateless API, LISTEN gone after L1).
 
+- [ ] M1 Meta prices automatic (owner 2026-12-10; start ONLY after every L and C unit is done): under every WhatsApp template the merchant sees the price of one message automatically, in ج.م and in US dollars, from Meta's own current prices (no typed table; today `lib/meta-prices.ts` is fixed). Needs a rate source for USD to EGP. The CLAUDE.md / docs/14 rule "Meta prices stay in US dollars" changes to "both" in the same PR.
+
 Order: L1, L2, L3, L4 (the owner sees results), C1 and C2 next, then L5-L8 with C3-C10; C11 when C1 shows the need or
 before the first big merchant.
 
@@ -124,3 +126,7 @@ before the first big merchant.
   customer tiers (once a night), WhatsApp outbox delivery marks (L5 adds them if a page shows them).
 - 2026-12-10: L3 on feat/realtime-l3 (stacked on #152): live-stream.ts (connection, pause, backoff), live.ts (lock leader, BroadcastChannel, visibility beats, poll when down), live-areas.ts (areas, followAreas gathers 800 ms, useLiveTick); ChannelsPage follows meta. #154 (error toast noise) separate.
 - 2026-12-10: C1 target from owner: tens of thousands (orders/s and stores). #152 review: AI tool writes announced, area events follow permissions.
+- 2026-12-10: L4 part 1 on feat/realtime-l4: live-stores.ts (shared lists + attention counters by area), useLiveTick on subscription, design requests, landing pages, Meta cards. Left for L4: home metrics and reports, order record page, platform panel (L5).
+- 2026-12-10 handoff: session ended on owner's limit; state and next steps in NOW.md lane.
+- 2026-12-10: M1 added (Meta prices automatic, EGP + USD under each template), after the whole plan.
+- 2026-12-10 M1 research: USD->EGP rate: open.er-api.com/v6/latest/USD (free, daily, keyless per guides; official docs say key + attribution, verify) or exchangerate-api.com free key; read once a day by the worker, cache in Redis/DB, keep last good rate. Meta per-message rates: by template category + recipient country, published as Meta's rate card (CSV), can change quarterly; no public price-list API found, pricing_analytics gives the store's own spend, not the list. So: rate card table refreshed by hand per Meta notice, or pricing_analytics cost per message.

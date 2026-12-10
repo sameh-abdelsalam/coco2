@@ -11,6 +11,7 @@ import { ChannelIcon } from '@/components/messages/ChannelIcon';
 import { fetchChannelPosts, fetchChannels, removePostRule, savePostRule, type ChannelPost, type CommentRule } from '@/lib/api/inbox-api';
 import { ApiError, errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 
 const NEW_RULE: CommentRule = { enabled: true, words: '', publicText: '', privateText: '' };
@@ -20,7 +21,7 @@ const NEW_RULE: CommentRule = { enabled: true, words: '', publicText: '', privat
  * a post without one follows the general rule in the card above.
  */
 export function PostRepliesCard() {
-  const { data: channels } = useLastSeen('meta-channels', fetchChannels);
+  const { data: channels } = useLastSeen('meta-channels', fetchChannels, useLiveTick('meta'));
   const social = (channels ?? []).filter((c) => c.kind !== 'whatsapp');
   const [channelId, setChannelId] = useState('');
   const current = channelId || social[0]?.id || '';

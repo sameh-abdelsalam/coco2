@@ -7,6 +7,7 @@ import { StatusNote } from '@/components/data-table/status-note';
 import { fetchAdsLink, fetchAudiences, setAudience, type AudienceKind, type MetaAudience } from '@/lib/api/inbox-api';
 import { errorMessage } from '@/lib/api/client';
 import { useLastSeen } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 import { notify } from '@/lib/notify';
 
 const COPY: Record<AudienceKind, { label: string; description: string }> = {
@@ -30,9 +31,9 @@ const COPY: Record<AudienceKind, { label: string; description: string }> = {
  * these audiences in Ads Manager.
  */
 export function MetaAudiencesCard() {
-  const { data: link } = useLastSeen('meta-ads:0', fetchAdsLink);
+  const { data: link } = useLastSeen('meta-ads:0', fetchAdsLink, useLiveTick('meta'));
   const [reload, setReload] = useState(0);
-  const { data: rows, error } = useLastSeen(`meta-audiences:${reload}`, fetchAudiences);
+  const { data: rows, error } = useLastSeen(`meta-audiences:${reload}`, fetchAudiences, useLiveTick('meta'));
   const [busy, setBusy] = useState<AudienceKind | null>(null);
 
   if (!link?.connected || link.status !== 'connected' || !link.adAccountId) return null;

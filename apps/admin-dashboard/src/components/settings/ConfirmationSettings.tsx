@@ -5,6 +5,7 @@ import { useOrdersMatching } from '@/components/orders/use-orders-matching';
 import { ConfirmDialog, StatusNote } from '@/components/data-table';
 import { fetchOfficialConfirm, setOfficialConfirm, refreshWhatsApp, unlinkWhatsApp, useWhatsApp, whatsappReady } from '@/lib/api/whatsapp-api';
 import { useLastSeen } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { StoreSettings, WAMessages } from '@/lib/settings-store';
@@ -51,7 +52,7 @@ export const ConfirmationSettings: React.FC<{
   const closeQr = useCallback(() => setQrOpen(false), []);
   // The official way; only one of the two ways sends confirmations at a time.
   const [again, setAgain] = useState(0);
-  const official = useLastSeen('wa-official', () => fetchOfficialConfirm(), again + (wa.linked ? 1000 : 0)).data;
+  const official = useLastSeen('wa-official', () => fetchOfficialConfirm(), again + (wa.linked ? 1000 : 0) + useLiveTick('meta')).data;
   const officialOn = !!official?.channelId;
   // The connected way (from the server) locks the other until it is removed (owner 2026-12-06).
   const live: ConfirmWay | '' = officialOn ? 'official' : wa.linked ? 'quick' : '';
