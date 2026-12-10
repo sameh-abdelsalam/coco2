@@ -16,11 +16,11 @@ import (
 // Live phase (PLAN_realtime C2): dashboards hold streams while customers order; each order's
 // event is timed from the moment its checkout answered to the moment a stream of its store got it.
 
-// placed holds when each order's checkout answered, by order number.
+// placed holds when each order's checkout answered, by store and order number (numbers repeat across stores).
 var placed sync.Map
 
 // notePlaced records a checkout answer body (`{orderNumber}` or `{data: {orderNumber}}`).
-func notePlaced(b []byte) {
+func notePlaced(storeID string, b []byte) {
 	var r struct {
 		OrderNumber string `json:"orderNumber"`
 		Data        struct {
@@ -29,7 +29,7 @@ func notePlaced(b []byte) {
 	}
 	if json.Unmarshal(b, &r) == nil {
 		if n := r.OrderNumber + r.Data.OrderNumber; n != "" {
-			placed.Store(n, time.Now())
+			placed.Store(storeID+" "+n, time.Now())
 		}
 	}
 }
@@ -77,7 +77,7 @@ func openStreams(ctx context.Context, base string, stores []*store, n, perUser i
 				if json.Unmarshal([]byte(line[6:]), &ev) != nil {
 					continue
 				}
-				if at, ok := placed.Load(ev.Data.OrderNumber); ok {
+				if at, ok := placed.Load(s.id + " " + ev.Data.OrderNumber); ok {
 					st.mu.Lock()
 					st.delays = append(st.delays, time.Since(at.(time.Time)))
 					st.mu.Unlock()

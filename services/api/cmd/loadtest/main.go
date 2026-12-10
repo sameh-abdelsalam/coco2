@@ -409,7 +409,7 @@ func endpoints(writes bool) []endpoint {
 				"governorate": "القاهرة", "address": "شارع تجربة 1", "payment": "cod"}
 			code, t2, msg, body := send(c, base, "POST", "/storefront/carts/"+cmp.Or(cart.ID, cart.Data.ID)+"/checkout", in, s, true, rng)
 			if code < 300 {
-				notePlaced(body)
+				notePlaced(s.id, body)
 			}
 			return code, t1 + t2, msg
 		}})
