@@ -29,7 +29,7 @@ const sleep = (ms: number, stop: AbortSignal) =>
   });
 
 /** Reads server-sent events from body until it ends. */
-async function read(body: ReadableStream<Uint8Array>, onEvent: StreamHooks['onEvent']) {
+async function read(body: NonNullable<Response['body']>, onEvent: StreamHooks['onEvent']) {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   for (;;) {
