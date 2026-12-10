@@ -1,5 +1,4 @@
-		// Meta counts markup and punctuation around a slot as part of it (subcode 2388299).
-		if strings.HasPrefix(c.Body, "{{") || strings.HasSuffix(strings.TrimRight(c.Body, "*_~.،! "), "}}") {package metachannels
+package metachannels
 
 import (
 	"errors"
@@ -31,7 +30,8 @@ func TestTemplateCopies(t *testing.T) {
 			}
 			values[s] = example(s)
 		}
-		if strings.HasPrefix(c.Body, "{{") || strings.HasSuffix(c.Body, "}}") {
+		// Meta counts markup and punctuation around a slot as part of it (subcode 2388299).
+		if strings.HasPrefix(c.Body, "{{") || strings.HasSuffix(strings.TrimRight(c.Body, "*_~.،! "), "}}") {
 			t.Fatalf("%s: starts or ends with a slot", c.Name)
 		}
 		// Reply buttons must sit together (subcode 2388158).

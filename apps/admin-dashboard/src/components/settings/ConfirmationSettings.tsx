@@ -8,7 +8,7 @@ import { useLastSeen } from '@/lib/last-seen';
 import { reportFailure } from '@/lib/api/records';
 import { notify } from '@/lib/notify';
 import type { StoreSettings, WAMessages } from '@/lib/settings-store';
-import { WASettingsCards, WATemplatesCard } from './confirmation/WAMessagesCards';
+import { WAOptionsCards, WATemplatesCard } from './confirmation/WAMessagesCards';
 import { WhatsAppQrDialog } from './whatsapp/WhatsAppQrDialog';
 import { Bullets } from './confirmation/confirmation-parts';
 import { LinkNumberCard } from './confirmation/LinkNumberCard';
@@ -106,7 +106,7 @@ export const ConfirmationSettings: React.FC<{
             section={section('messages', ['whatsappEnabled', 'autoSend'])}
           />
           <ConfirmationRulesCards c={c} set={set} section={section} official={live === 'official'} />
-          {live === 'official' && <WASettingsCards m={waMsgs} set={setWa} section={waSection} />}
+          {live === 'official' && <WAOptionsCards m={waMsgs} set={setWa} section={waSection} />}
           <MessageLogCard />
           {live === 'quick' && <HowItWorksCard />}
           {live === 'quick' && <LimitsCard />}

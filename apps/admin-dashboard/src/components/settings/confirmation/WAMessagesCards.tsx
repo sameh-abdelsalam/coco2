@@ -206,7 +206,7 @@ const PaymentCard: React.FC<Props> = ({ m, set, section }) => (
 export const WATemplatesCard = MessagesCard;
 
 /** The official way's message settings on the «الإعدادات» tab. */
-export const WASettingsCards: React.FC<Props> = (p) => (
+export const WAOptionsCards: React.FC<Props> = (p) => (
   <>
     <ConfirmReminderCard {...p} />
     <PaymentCard {...p} />
