@@ -144,3 +144,28 @@ func TestStreamsPerUserAreCapped(t *testing.T) {
 		t.Fatalf("expected 429 with Retry-After, got %d", rec.Code)
 	}
 }
+
+// A quiet store (no stream in Redis) still gives the dashboard an id, so coming back later is no
+// reset (no reading everything again), and a change made meanwhile is replayed.
+func TestQuietStoreReconnectsWithoutReset(t *testing.T) {
+	rdb := testRedis(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	tid := uuid.New()
+	hub := events.NewHub(rdb)
+	go hub.Run(ctx, slog.Default())
+
+	hello := stream(hub, tid.String(), "owner", "", all, 300*time.Millisecond)
+	ids := idLine.FindAllStringSubmatch(hello, -1)
+	if !strings.Contains(hello, `"event":"hello"`) || len(ids) == 0 {
+		t.Fatalf("a quiet store must still say hello with an id: %s", hello)
+	}
+	last := ids[0][1]
+	if r := stream(hub, tid.String(), "owner", last, all, 300*time.Millisecond); strings.Contains(r, `"event":"reset"`) {
+		t.Fatalf("nothing changed, yet reset: %s", r)
+	}
+	events.Publish(tid, "products.changed", nil)
+	if r := stream(hub, tid.String(), "owner", last, all, 300*time.Millisecond); !strings.Contains(r, "products.changed") || strings.Contains(r, `"event":"reset"`) {
+		t.Fatalf("the change after the hello id must be replayed: %s", r)
+	}
+}

@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
@@ -281,28 +282,38 @@ func (h *Hub) start(ctx context.Context, tid, lastID string, c *client, write fu
 		}
 		return xs[0].ID
 	}
+	// A quiet store has no stream: the dashboard still gets an id ("now"), or every reconnect
+	// would read everything again.
+	here := func() string {
+		if id := newest(); id != "" {
+			return id
+		}
+		return h.nowID(ctx)
+	}
 	reset := func() string {
-		id := newest()
+		id := here()
 		write(message{id: id, body: `{"event":"reset"}`})
 		return id
 	}
 	if lastID == "" {
-		id := newest()
+		id := here()
 		if id != "" {
 			write(message{id: id, body: `{"event":"hello"}`})
 		}
 		return id
 	}
 	xs, err := h.rdb.XRangeN(ctx, key(tid), lastID, "+", catchUpMax+1).Result()
-	if err != nil || len(xs) == 0 || xs[0].ID != lastID || len(xs) > catchUpMax {
-		// Gone from the stream (a day passed, or trimmed), unreadable, or too much to replay.
-		if err == nil && len(xs) == 0 && h.rdb.Exists(ctx, key(tid)).Val() == 1 {
-			return lastID // nothing newer
-		}
+	if err == nil && len(xs) > 0 && xs[0].ID == lastID {
+		xs = xs[1:]
+	} else if err != nil || !h.keptSince(ctx, tid, lastID) {
+		// Gone from the stream (a day passed, or trimmed) or unreadable.
 		return reset()
 	}
+	if len(xs) > catchUpMax {
+		return reset() // too much to replay
+	}
 	sent := lastID
-	for _, x := range xs[1:] {
+	for _, x := range xs {
 		body, _ := x.Values["d"].(string)
 		if c.can(eventName(body), body) {
 			write(message{id: x.ID, body: body})
@@ -320,6 +331,31 @@ func after(a, b string) bool {
 	am, as := splitID(a)
 	bm, bs := splitID(b)
 	return am > bm || (am == bm && as > bs)
+}
+
+// nowID is an id just before Redis's clock: every change written later comes after it, none equals it.
+func (h *Hub) nowID(ctx context.Context) string {
+	t, err := h.rdb.Time(ctx).Result()
+	if err != nil {
+		return ""
+	}
+	return strconv.FormatInt(t.UnixMilli()-1, 10) + "-18446744073709551615"
+}
+
+// keptSince says whether every change after lastID is still in the stream though lastID is not (an
+// id from nowID): lastID is less than ttl old (an older stream may have expired and started again)
+// and nothing after it was trimmed (Redis keeps the newest id it ever dropped; no stream: nothing).
+func (h *Hub) keptSince(ctx context.Context, tid, lastID string) bool {
+	ms, _ := splitID(lastID)
+	t, err := h.rdb.Time(ctx).Result()
+	if err != nil || uint64(t.UnixMilli()) >= ms+uint64(ttl.Milliseconds()) {
+		return false
+	}
+	info, err := h.rdb.XInfoStream(ctx, key(tid)).Result()
+	if err != nil {
+		return errors.Is(err, redis.Nil) || strings.Contains(err.Error(), "no such key")
+	}
+	return !after(info.MaxDeletedEntryID, lastID)
 }
 
 func splitID(id string) (uint64, uint64) {

@@ -8,6 +8,7 @@ import { isConnected, PLATFORMS, type Tracking } from '@/components/settings/tra
 import { fetchChannels } from '@/lib/api/inbox-api';
 import { currentUser } from '@/lib/api/session';
 import { useLastSeen } from '@/lib/last-seen';
+import { useLiveTick } from '@/lib/live-areas';
 import { useSettingsDraft } from '@/lib/settings-draft';
 import type { AdPlatform } from '@/lib/settings-store';
 import { SocialCard, WhatsAppCard } from './MetaChannelsCards';
@@ -52,7 +53,8 @@ export const ChannelsPage: React.FC = () => {
   const [reload, setReload] = useState(0);
   const again = () => setReload((n) => n + 1);
   const finishing = useMetaReturn(again);
-  const seen = useLastSeen(`meta-channels:${reload}`, fetchChannels);
+  // Follows Meta's area live: a connect, a disconnect or a link needing a reconnect shows at once.
+  const seen = useLastSeen(`meta-channels:${reload}`, fetchChannels, useLiveTick('meta'));
   const channels = seen.data ?? undefined;
   const { draft, setDraft, errors, show, partOf } = useSettingsDraft();
   const t = draft.tracking;

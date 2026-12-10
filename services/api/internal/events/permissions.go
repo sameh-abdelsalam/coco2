@@ -5,8 +5,20 @@ import "strings"
 // need is the team permission an event family needs; a family not listed is seen by every member
 // (its events carry ids and labels only).
 var need = map[string]string{
-	"order": "orders.view",
-	"inbox": "inbox.reply",
+	"order": "orders.view", "orders": "orders.view", "quote": "orders.view",
+	"inbox": "inbox.reply", "conversations": "inbox.reply",
+	"customers": "customers.view",
+	"products":  "catalog.view", "categories": "catalog.view", "inventory": "catalog.view", "damaged": "catalog.view",
+	"discounts": "discounts.manage",
+	"returns":   "returns.view",
+	"carts":     "carts.view",
+	"ads":       "ads.manage", "meta": "ads.manage",
+	"reports":  "reports.view",
+	"settings": "settings.manage", "theme": "settings.manage", "pages": "settings.manage", "domain": "settings.manage",
+	"collections": "money.collections", "transfers": "money.transfers",
+	// Routes no rule opens to members (auth.RequiredPermissions): their areas are the owner's too.
+	"subscription": OwnerOnly, "design-requests": OwnerOnly, "team": OwnerOnly, "employees": OwnerOnly, "managers": OwnerOnly,
+	"webhooks": OwnerOnly, "ai-tools": OwnerOnly, "store-connection": OwnerOnly, "whatsapp": OwnerOnly, "carriers": OwnerOnly,
 }
 
 // OwnerOnly is a permission no member holds: only the owner passes auth.Can with it.
