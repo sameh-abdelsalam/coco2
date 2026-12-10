@@ -18,7 +18,7 @@ Worktree D:/koko-wt/realtime. Owner agreed in chat 2026-12-11; tests on GitHub o
   `subscription_ended` except subscription, profile, me, events; storefront `store_paused`/closed;
   workers skip stopped stores; free week to start of day 7 Cairo. Tests.
 - [x] S2 Dashboard banner, countdown, lock screen.
-- [ ] S3 Storefront paused / closed page.
+- [x] S3 Storefront paused / closed page.
 - [ ] S4 Closing after 3 days, deletion after 30/90 days, warning emails, platform panel states.
 - [ ] S5 Whole path test: trial -> stop -> pay -> everything back.
 - [ ] S6 Platform admin restyle.
