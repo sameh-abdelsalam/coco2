@@ -84,7 +84,7 @@ export function OrderPaymentSteps({ p, existing, errors }: { p: OrderPayment; ex
         )}
       </Card>
 
-      <Card icon={Truck} title="الشحن" description="شركات الشحن والمناديب التي ثبّتها في إدارة الشحن، بأسعارها لكل محافظة.">
+      <Card icon={Truck} title="الشحن" description="شركات الشحن التي ثبّتها في إدارة الشحن، بأسعارها لكل محافظة.">
         {!existing && <Chips label="مع من يُشحن الطلب؟" options={p.shipApps.map((a) => ({ id: a.id, label: a.name }))} value={p.carrier} onChange={p.setCarrier} />}
         {existing && <p className="text-xs text-[#555555]">يُغيَّر المسؤول عن الشحنة من صفحة الطلب. الحالي: {existing.carrierLabel}</p>}
         <FieldError message={errors.carrier} />

@@ -279,10 +279,11 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   Settings cards (transfer time, deposit, transfer reminder) and the shipping-policy cash-on-delivery
   fee were removed.
 - Shipping (2026-11-29, `PLAN_shipping_carriers_2026-11-28.md`): one
-  "إضافة جهة شحن" button (`AddShippingDialog`) adds any number of shipping companies (`co_<id>`, the
+  "إضافة شركة شحن" button (`AddShippingDialog`) adds any number of private shipping companies (`co_<id>`, the
   first keeps `private_company`; each with its name, phone, delivery days, prices, policies, billing
-  and account; deleted only with no orders being prepared or on their way) or a courier to the one
-  "مناديب المتجر" list. The linked company cards (Bosta, Aramex, Mylerz) were deleted; a company whose
+  and account; deleted only with no orders being prepared or on their way). Store couriers («مناديب
+  المتجر») are hidden (owner, 2026-12-10): shipping is by companies only, private or linked by API; the
+  couriers tab, the courier choice, the collections courier tile and type filter are gone. The linked company cards (Bosta, Aramex, Mylerz) were deleted; a company whose
   API CoCo Orders connects gets its own plan. One method per governorate: a governorate is served by the one
   enabled method that ships there with a price (`lib/shipping-coverage.ts`, `internal/integrations/coverage.go`);
   saving an overlap is refused with the message under the governorate row, the price table shows
@@ -290,7 +291,7 @@ The full lifecycle agreed with the owner is `11_ORDER_LIFECYCLE.md`; the rules a
   number serves them). The default-method switch is gone: the store, new orders, imports and return
   suggestions use the method that serves the governorate. The billing choice saves with its own
   container's save button (`PUT /admin/integrations/{id}/settings`); the old autosave and its route are deleted (2026-12-04).
-  The orders carrier list shows only enabled companies and the couriers the merchant added.
+  The orders carrier list shows only enabled companies (an order already with a courier keeps showing it).
 - Shipping work on the orders (2026-11-28): assigning a company or courier before shipping is saved
   on the API with a history line (`assign_carrier`); "طباعة البوالص" prints real A6 waybills (store,
   order number with a QR code, customer, phone, area, address, items, amount to collect, notes) and

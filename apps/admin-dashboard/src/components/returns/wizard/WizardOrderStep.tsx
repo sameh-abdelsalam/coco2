@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useOrderSearch } from '@/components/orders/use-order-search';
 import { Search } from 'lucide-react';
 import { cn } from 'cn';
+import { FloatingList } from '@/components/common/FloatingList';
 import { FieldError, inputCls } from '@/components/common/form';
 import { getPaymentStatus } from '@/lib/payment-status';
 import { formatMoney } from '@/lib/money';
@@ -37,18 +38,11 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
 
   return (
     <div className="space-y-3">
-      <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
-        <input
-          autoFocus
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="رقم الطلب أو اسم العميل أو الموبايل"
-          aria-label="البحث عن الطلب"
-          className={cn(inputCls, 'pr-9', w.errors.order && '!border-rose-400')}
-        />
-        {results.length > 0 && (
-          <ul className="motion-overlay absolute z-10 mt-1 w-full bg-white border border-[#C8C8C8] rounded-container shadow-lg overflow-hidden">
+      <FloatingList
+        open={results.length > 0}
+        onClose={() => setQuery('')}
+        list={
+          <ul>
             {results.map((o) => (
               <li key={o.id}>
                 <button
@@ -66,8 +60,20 @@ export function WizardOrderStep({ w }: { w: ReturnWizard }) {
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        }
+      >
+        <div className="relative">
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#737373]" />
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="رقم الطلب أو اسم العميل أو الموبايل"
+            aria-label="البحث عن الطلب"
+            className={cn(inputCls, 'pr-9', w.errors.order && '!border-rose-400')}
+          />
+        </div>
+      </FloatingList>
       <FieldError message={w.errors.order} />
       <OrderSummary w={w} />
     </div>

@@ -169,11 +169,17 @@ func (s *Store) RunAction(ctx context.Context, tid uuid.UUID, id, action string,
 }
 
 func (s *Store) beginStep(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, actor Actor) (*step, error) {
-	o, err := loadOrder(ctx, tx, tid, id, true)
+	fs, err := loadFlowSettings(ctx, tx, tid)
 	if err != nil {
 		return nil, err
 	}
-	fs, err := loadFlowSettings(ctx, tx, tid)
+	return s.beginStepWith(ctx, tx, tid, id, actor, fs)
+}
+
+// beginStepWith is beginStep with the flow settings already read (a new order reads them before
+// it takes its number, so the number's lock is held for less).
+func (s *Store) beginStepWith(ctx context.Context, tx pgx.Tx, tid uuid.UUID, id string, actor Actor, fs flowSettings) (*step, error) {
+	o, err := loadOrder(ctx, tx, tid, id, true)
 	if err != nil {
 		return nil, err
 	}

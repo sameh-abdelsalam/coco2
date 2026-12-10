@@ -26,6 +26,7 @@ export function StatusChanger({
   onChange: (id: string) => void;
   inline?: boolean;
 }) {
+  if (options.length === 0) return null; // an empty group (for example no couriers) shows nothing
   return (
     <div className={cn('motion-enter w-full text-xs', inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2 text-right' : 'text-center')}>
       <p className={inline ? 'shrink-0 text-xs font-bold text-[#555555]' : 'text-[11px] text-[#555555] pb-1.5 mb-2.5 border-b border-[#0F9D58]/30'}>{title}</p>
