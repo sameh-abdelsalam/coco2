@@ -37,7 +37,6 @@ const payReminderSubject = "متجرك جاهز على كوكو أوردرز: ن
 
 // payReminderEmail builds the pay reminder; link is the dashboard's subscription page.
 func payReminderEmail(to, name, store, link string) (mail.Message, error) {
-	var b bytes.Buffer
 	return billingEmail(to, payReminderSubject, name, link, "الاشتراك الآن",
 		"متجر "+store+" جاهز على كوكو أوردرز، ناقص خطوة واحدة بس وهي تفعيل الاشتراك عشان تشتغل بكل مزايا المنصة",
 		"تقدر تدفع من صفحة الاشتراك في لوحة التحكم بالكارت أو المحفظة أو فوري أو أمان أو Apple Pay")
