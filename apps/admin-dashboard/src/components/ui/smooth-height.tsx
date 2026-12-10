@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from 'cn';
+import { observeSize } from '@/lib/observe-size';
 
 /**
  * A block whose height follows its content smoothly (owner, 2026-12-03: no jumps): when a card
@@ -19,7 +20,7 @@ export function SmoothHeight({ className, children }: { className?: string; chil
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let last = i.offsetHeight;
     let done: number | undefined;
-    const ro = new ResizeObserver(() => {
+    const stop = observeSize(i, () => {
       const next = i.offsetHeight;
       if (next === last || reduce) {
         last = next;
@@ -39,9 +40,8 @@ export function SmoothHeight({ className, children }: { className?: string; chil
         o.style.transition = '';
       }, 200);
     });
-    ro.observe(i);
     return () => {
-      ro.disconnect();
+      stop();
       window.clearTimeout(done);
     };
   }, []);

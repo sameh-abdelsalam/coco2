@@ -3,6 +3,8 @@ import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { cn } from 'cn';
 import { DotsSpinner } from '@/components/ui/dots-spinner';
 import { notify, useToasts, type NotifyType, type Toast } from '@/lib/notify';
+import { observeSize } from '@/lib/observe-size';
+import { isAppFailure } from '@/lib/unexpected-error';
 
 /** Newest toasts drawn; older ones wait (and expire) out of sight. */
 const VISIBLE = 4;
@@ -34,9 +36,12 @@ export function Toaster() {
   const [open, setOpen] = useState(false);
   const [heights, setHeights] = useState<Record<string, number>>({});
 
-  // The safety net: anything that fails unexpectedly, and the internet connection, always tell the user.
+  // The safety net: anything of the dashboard that fails unexpectedly, and the internet connection,
+  // always tell the user; browser notes and extensions do not (isAppFailure).
   useEffect(() => {
-    const onError = () => notify.error('حدث خطأ غير متوقع', { description: 'حاول مرة أخرى. إذا تكرر الخطأ فأعد تحميل الصفحة.', group: 'unexpected' });
+    const onError = (e: ErrorEvent | PromiseRejectionEvent) =>
+      isAppFailure(e) &&
+      notify.error('حدث خطأ غير متوقع', { description: 'حاول مرة أخرى. إذا تكرر الخطأ فأعد تحميل الصفحة.', group: 'unexpected' });
     const offline = () => notify.warning('انقطع الاتصال بالإنترنت', { description: 'التغييرات تبقى في هذه الصفحة حتى يعود الاتصال.', duration: 0, group: 'network' });
     const online = () => notify.success('عاد الاتصال بالإنترنت', { group: 'network' });
     window.addEventListener('error', onError);
@@ -125,9 +130,7 @@ function ToastCard({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => onMeasure(t.id, el.offsetHeight));
-    ro.observe(el);
-    return () => ro.disconnect();
+    return observeSize(el, () => onMeasure(t.id, el.offsetHeight));
   }, [t.id, onMeasure]);
 
   const y = open ? -offset : -index * PEEK;
