@@ -221,3 +221,16 @@ The panel's path is set only in `/etc/nginx/snippets/coco-platform.conf` (owner'
 of git; ask the owner). Checked live: intro pages, `/robots.txt`, `/sitemap.xml`, `/healthz`,
 `dashboard.`, `<slug>.cocoorders.com`, `/m/`, `/pay/<ref>`, `stores.cocoorders.com` (custom domain
 target, resolves to the server).
+
+## Capacity settings (PLAN_realtime C9 and C10, 2026-12-10, owner: the current server for 10-20 merchants, up to 1,000 orders a second)
+
+- nginx: `worker_connections 16384`, `worker_rlimit_nofile 65536`, systemd `LimitNOFILE=65536`
+  (`/etc/systemd/system/nginx.service.d/nofile.conf`); API rate per visitor address `60r/s` (was 30) in
+  `/etc/nginx/conf.d/coco-http.conf`. Backups of the old files: `/etc/nginx/nginx.conf.bak-20261210-*`,
+  `/var/backups/coco-http.conf.bak-20261210-*`.
+- Kernel already `somaxconn 8192`, `tcp_max_syn_backlog 8192`; PostgreSQL `max_connections 200`
+  (3 programs x 24 connections), `idle_in_transaction_session_timeout 60s`.
+- Monitor (`deploy/ops/coco-monitor.sh`, every 5 minutes, mail to the owner) also warns on: memory under
+  10%, 15-minute load over 2 x cores, database connections over 80%, Redis memory over 80%, more than 50
+  server errors (over 5%) in the last 5,000 requests.
+- Restore test ran by hand 2026-12-10 after the rename (success); weekly on Fridays.
