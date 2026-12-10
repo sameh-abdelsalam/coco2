@@ -68,6 +68,8 @@ export async function runStream(stop: AbortSignal, h: StreamHooks): Promise<void
     const onStop = () => conn.abort();
     stop.addEventListener('abort', onStop);
     let idle = false;
+    // What the server asked for (Retry-After): the random part comes on top, never taken off it.
+    let atLeast = 0;
     const offIdle = h.onIdle(() => {
       idle = true;
       conn.abort();
@@ -83,7 +85,7 @@ export async function runStream(stop: AbortSignal, h: StreamHooks): Promise<void
       if (res.status === 403) delay = 60000;
       // Too many streams or a full server: come back when the server says.
       const retry = Number(res.headers.get('Retry-After'));
-      if ((res.status === 429 || res.status === 503) && retry > 0) delay = retry * 1000;
+      if ((res.status === 429 || res.status === 503) && retry > 0) atLeast = retry * 1000;
       if (!res.ok || !res.body) throw new Error(String(res.status));
       delay = 1000;
       failures = 0;
@@ -100,7 +102,7 @@ export async function runStream(stop: AbortSignal, h: StreamHooks): Promise<void
     // Paused because no tab is in view: wait for one, then resume from the last id at once.
     if (idle) continue;
     h.onDown(++failures);
-    await sleep(jitter(delay), stop);
+    await sleep(atLeast + jitter(delay), stop);
     delay = Math.min(delay * 2, 30000);
   }
 }
