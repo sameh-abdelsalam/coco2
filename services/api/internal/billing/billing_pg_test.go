@@ -134,6 +134,9 @@ func TestStatusSettlesMissedPayment(t *testing.T) {
 	if _, _, _, _, err := s.Start(ctx, u.TenantID, u.ID, "9m", "card", "01000000000"); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := pool.Exec(ctx, `UPDATE tenants SET paid_until = NULL WHERE id = $1`, u.TenantID); err != nil { // the free week ended
+		t.Fatal(err)
+	}
 	open := func() Status {
 		h.settle(ctx, u.TenantID)
 		st, err := s.Status(ctx, u.TenantID)
