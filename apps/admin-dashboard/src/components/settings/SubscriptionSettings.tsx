@@ -42,8 +42,8 @@ const METHODS: { id: PayMethod; icon: LucideIcon; title: string; hint: string }[
 ];
 
 /**
- * The yearly subscription (owner, 2026-12-07): its state, then the payment ways. A way opens
- * EasyKash's page on that way; the year is added only when EasyKash confirms the payment to the API.
+ * The subscription (plans since 2026-12-10): its state, then the payment ways. A way opens
+ * EasyKash's page on that way; the plan's months are added only when EasyKash confirms the payment to the API.
  */
 export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storePhone = '' }) => {
   // Read again every 15 seconds while a payment is awaited and the page is in view, and on coming
@@ -70,7 +70,7 @@ export const SubscriptionSettings: React.FC<{ storePhone?: string }> = ({ storeP
   // The payment that was awaited is confirmed: say so once.
   const wasWaiting = useRef(false);
   useEffect(() => {
-    if (wasWaiting.current && !waiting && data?.active) notify.success('تم تأكيد الدفع', { description: 'تم تفعيل الاشتراك السنوي.' });
+    if (wasWaiting.current && !waiting && data?.active) notify.success('تم تأكيد الدفع', { description: 'تم تفعيل الاشتراك.' });
     wasWaiting.current = !!waiting;
   }, [waiting, data?.active]);
   // Filled from the store's saved phone (owner 2026-12-07); the owner may change it.

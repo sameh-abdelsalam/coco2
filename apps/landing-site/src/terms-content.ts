@@ -59,7 +59,7 @@ export const termsAr: Policy = {
       title: '4. الاشتراكات والرسوم والدفع الإلكتروني',
       items: [
         { label: 'باقات الخدمة:', text: 'توفر المنصة باقات اشتراك متعددة، موضحة الرسوم والمميزات بوضوح على الموقع الإلكتروني بالجنيه المصري (ج.م).' },
-        { label: 'الفوترة والتجديد:', text: 'تُدفع رسوم الاشتراك مقدمًا بحسب دورة الفوترة المختارة (شهريًا أو سنويًا). ويحق للتاجر ترقية أو خفض باقته في أي وقت.' },
+        { label: 'الفوترة والتجديد:', text: 'تُدفع رسوم الاشتراك مقدمًا بحسب مدة الباقة المختارة (3 أو 6 أو 9 أشهر). ويحق للتاجر ترقية أو خفض باقته في أي وقت.' },
         {
           label: 'بوابة الدفع الإلكتروني:',
           text: 'تتم معالجة المدفوعات والاشتراكات عبر بوابة الدفع الإلكتروني المعتمدة إيزي كاش (EasyKash)، الخاضعة لضوابط البنك المركزي المصري ومعايير أمان بطاقات الدفع العالمية (PCI-DSS). تدعم البوابة الدفع ببطاقات فيزا، ماستركارد، ميزة، والمحافظ الإلكترونية، وانستا باي.',
@@ -183,7 +183,7 @@ export const termsEn: Policy = {
       title: '4. Subscriptions, Fees, and Electronic Payments',
       items: [
         { label: 'Plans:', text: 'Subscription tiers and pricing are clearly displayed on the website in Egyptian Pounds (EGP / ج.م).' },
-        { label: 'Billing:', text: 'Subscriptions are billed in advance based on the chosen cycle (monthly or annually). Merchants may upgrade or downgrade at any time.' },
+        { label: 'Billing:', text: 'Subscriptions are billed in advance based on the chosen plan (3, 6 or 9 months). Merchants may upgrade or downgrade at any time.' },
         {
           label: 'Payment Gateway:',
           text: 'Payments and subscriptions are securely processed through EasyKash, an authorized payment gateway operating under Central Bank of Egypt regulations and PCI-DSS compliance standards. Supported methods include Visa, Mastercard, Meeza cards, mobile wallets, and InstaPay.',

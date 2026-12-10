@@ -45,16 +45,19 @@ type notice struct {
 
 // dueNotices: 7 days and 1 day before the end, the end (within a week, so an old end is not sent
 // late), and a pay reminder by email a day after sign-up for a store that never paid; none already sent.
+// The free week (paid_until set at sign-up) gets no "7 days left" on its first day: only the store
+// that paid before gets ending7.
 const dueNotices = `SELECT t.id, k.kind, t.name, o.name, o.phone, COALESCE(o.email::text, ''),
 		COALESCE(t.paid_until, 'epoch'::timestamptz)
 	FROM tenants t
 	JOIN LATERAL (SELECT name, phone, email FROM users WHERE tenant_id = t.id AND role = 'owner' AND phone IS NOT NULL
 		ORDER BY created_at LIMIT 1) o ON TRUE
+	CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM subscription_payments sp WHERE sp.tenant_id = t.id AND sp.status = 'paid') AS paid) p
 	CROSS JOIN LATERAL (VALUES
-		('ending7', t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '7 days'),
+		('ending7', t.paid_until > NOW() + INTERVAL '1 day' AND t.paid_until <= NOW() + INTERVAL '7 days' AND p.paid),
 		('ending1', t.paid_until > NOW() AND t.paid_until <= NOW() + INTERVAL '1 day'),
 		('ended', t.paid_until <= NOW() AND t.paid_until > NOW() - INTERVAL '7 days'),
-		('pay', t.paid_until IS NULL AND t.created_at <= NOW() - INTERVAL '1 day')) k(kind, due)
+		('pay', NOT p.paid AND t.created_at <= NOW() - INTERVAL '1 day')) k(kind, due)
 	WHERE k.due AND t.status <> 'suspended'
 		AND NOT EXISTS (SELECT 1 FROM subscription_notices n
 			WHERE n.tenant_id = t.id AND n.kind = k.kind AND n.period_end = COALESCE(t.paid_until, 'epoch'::timestamptz))
