@@ -15,7 +15,7 @@ func TestApplyEdits(t *testing.T) {
 	}
 	for _, bad := range [][]edit{
 		{{In: "style", Old: "red", New: "blue"}, {In: "home", Old: "missing", New: "x"}},
-		{{In: "home", Old: "a", New: "x"}},
+		{{In: "home", Old: "p>", New: "x"}}, // twice: <p> and </p>
 		{{In: "nope", Old: "a", New: "x"}},
 		{{In: "home", Old: "", New: "x"}},
 	} {
@@ -26,7 +26,7 @@ func TestApplyEdits(t *testing.T) {
 	if texts["style"] != "h1{color:red}" {
 		t.Fatalf("a refused batch changed a text: %q", texts["style"])
 	}
-	if msg := applyEdits([]edit{{In: "home", Old: "a", New: "z", ReplaceAll: true}}, get, set); msg != "" || strings.Contains(texts["home"], "a<") {
+	if msg := applyEdits([]edit{{In: "home", Old: "p>", New: "q>", ReplaceAll: true}}, get, set); msg != "" || texts["home"] != "<h2>b</h2><q>a</q>" {
 		t.Fatalf("replaceAll: %q %q", msg, texts["home"])
 	}
 }
