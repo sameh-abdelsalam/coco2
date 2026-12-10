@@ -441,7 +441,7 @@ Tabs, each at `/settings/<tab>`, saved through `PUT /admin/settings` (owner only
   الدفع المقدم, حالة الطلب, السلات المتروكة, each with one line on Meta's review of its messages; every
   message a same-size tile: review and reason on top, «يُرسل للعميل الآن» (base, custom or nothing yet),
   the text as a WhatsApp bubble with its buttons (no bold stars), then outside it the green send
-  button when it did not reach Meta and the custom template («قالب مخصص», used once approved).
+  button when it did not reach Meta, then the price per message (EGP and USD). The dashboard no longer offers a custom template (owner 2026-12-10; the API routes stay).
   «حالة الطلب» holds the on/off of the optional messages and their save; «السلات المتروكة» holds free
   text inside 24 hours and its save. Template notices open this tab. Settings and templates ask to connect first.
 - Orders and payment (`OrderFlowSettings`): return window days, customer tiers, the stock alert, and
